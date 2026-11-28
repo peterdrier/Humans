@@ -15,7 +15,7 @@ public sealed class GoogleEmailsTests
     private static GoogleEmails Create() => TestGoogleEmails.Create();
 
     [HumansFact]
-    public void WorkspaceCredentials_IsAlwaysSend_AndTimeSensitive()
+    public void WorkspaceCredentials_Sent_IsTimeSensitive()
     {
         var msg = Create().WorkspaceCredentials(Guid.NewGuid(), "recovery@x.com", "Alice", "alice@nobodies.team", "hunter2", "en");
 
@@ -47,7 +47,7 @@ public sealed class GoogleEmailsTests
     }
 
     [HumansFact]
-    public void RendersInTheRecipientsCulture_AndEncodesTheResourceName()
+    public void Templates_Rendered_UseRecipientsCulture()
     {
         var msg = Create().GoogleDriveRemovalLossOfAccess(Guid.NewGuid(), "a@x.com", "Alice", "Lights & sound", "es");
 
@@ -56,7 +56,7 @@ public sealed class GoogleEmailsTests
     }
 
     [HumansFact]
-    public void RemovalNotices_keep_html_encoding_out_of_plain_text_subjects()
+    public void RemovalNotices_PlainTextSubjects_SkipHtmlEncoding()
     {
         var emails = TestGoogleEmails.Create(new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -81,7 +81,7 @@ public sealed class GoogleEmailsTests
     }
 
     [HumansFact]
-    public void EveryTemplateHasAPreviewSample()
+    public void Templates_EachHasPreviewSample()
     {
         var emails = Create();
         var templates = TemplateNames(emails);
@@ -96,7 +96,7 @@ public sealed class GoogleEmailsTests
     }
 
     [HumansFact]
-    public void PreviewSampleIdsAreUnique()
+    public void PreviewSampleIds_AreUnique()
     {
         var samples = new GoogleEmailPreviews(Create())
             .Samples(new EmailPreviewPersona("en", "Sally Smith", "sally@example.com"));
@@ -106,7 +106,7 @@ public sealed class GoogleEmailsTests
 
     /// <summary>
     /// Every template the builder can produce, found by reflection rather than listed, so a
-    /// template added without a gallery sample fails <see cref="EveryTemplateHasAPreviewSample"/>.
+    /// template added without a gallery sample fails <see cref="Templates_EachHasPreviewSample"/>.
     /// </summary>
     private static IReadOnlyList<string> TemplateNames(GoogleEmails emails) =>
     [

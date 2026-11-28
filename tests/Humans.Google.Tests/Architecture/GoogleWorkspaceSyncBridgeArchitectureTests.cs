@@ -29,7 +29,7 @@ public class GoogleWorkspaceSyncBridgeArchitectureTests
     /// </summary>
     [HumansFact]
     public void SectionServiceLayer_NamesNoGoogleSdkType() =>
-        GoogleSdkContainment.AssertServiceLayerNamesNoGoogleSdkType();
+        GoogleSdkContainment.AssertNoGoogleSdkTypes();
 
     [HumansTheory]
     [MemberData(nameof(BridgeInterfaceCases))]

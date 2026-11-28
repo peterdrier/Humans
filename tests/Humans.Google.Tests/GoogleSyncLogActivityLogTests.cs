@@ -78,7 +78,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task GetRecentAsync_ActionSourceAndSuccessFilters_NarrowTogether()
+    public async Task GetRecentAsync_CombinedFilters_NarrowTogether()
     {
         var match = Entry(T0, GoogleSyncLogAction.AccessRevoked, GoogleSyncSource.ManualSync, success: false);
         await SeedAsync(
@@ -108,7 +108,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task Viewer_GetRecentAsync_ResolvesNamesAndFiltersByResourceNameInTheRepository()
+    public async Task GetRecentAsync_NameFilter_ResolvesInRepository()
     {
         var docs = Guid.NewGuid();
         var other = Guid.NewGuid();
@@ -137,7 +137,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task GetRecentAsync_UnlinkedDescriptionFilter_MatchesOnlyGuidEmptyRowsCaseInsensitively()
+    public async Task GetRecentAsync_UnlinkedFilter_MatchesEmptyGuidRows()
     {
         var linked = Guid.NewGuid();
         var unlinkedMatch = Entry(T0, resourceId: Guid.Empty,
@@ -155,7 +155,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task GetRecentAsync_LiteralDescriptionMatchIsCultureIndependent_AndPrecedesLimit()
+    public async Task GetRecentAsync_DescriptionMatch_IgnoresCulture()
     {
         using var culture = new CultureScope("tr");
         var match = Entry(T0, resourceId: Guid.Empty, description: "Synced ITEM.[+]_50%");
@@ -169,7 +169,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task Viewer_GetRecentAsync_NameFilterWithNoMatchingResource_StillQueriesUnlinkedDescriptions()
+    public async Task GetRecentAsync_UnmatchedName_QueriesUnlinkedRows()
     {
         var repo = Substitute.For<IGoogleSyncLogRepository>();
         repo.GetResourceIdsAsync().ReturnsForAnyArgs([Guid.NewGuid()]);

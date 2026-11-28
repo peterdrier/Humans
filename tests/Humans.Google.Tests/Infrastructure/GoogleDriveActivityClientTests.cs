@@ -61,7 +61,7 @@ public sealed class GoogleDriveActivityClientTests
     [Xunit.InlineData(DirectoryPersonFailure.Cancelled)]
     [Xunit.InlineData(DirectoryPersonFailure.Unexpected)]
     [Xunit.InlineData(DirectoryPersonFailure.Caller)]
-    public async Task Person_resolution_classifies_failures_and_preserves_caller_cancellation(DirectoryPersonFailure failureKind)
+    public async Task PersonResolution_Failures_KeepCallerCancellation(DirectoryPersonFailure failureKind)
     {
         using var request = new CancellationTokenSource();
         Exception failure = failureKind switch
@@ -124,7 +124,7 @@ public sealed class GoogleDriveActivityClientTests
     [Xunit.InlineData("")]
     [Xunit.InlineData("  ")]
     [Xunit.InlineData("member@nobodies.team")]
-    public async Task Person_resolution_returns_null_for_unusable_email_addresses(string? email)
+    public async Task PersonResolution_UnusableEmail_ReturnsNull(string? email)
     {
         using var handler = new SequenceHandler((HttpStatusCode.OK, System.Text.Json.JsonSerializer.Serialize(new { primaryEmail = email })));
         var factory = Substitute.For<global::Google.Apis.Http.IHttpClientFactory>();

@@ -73,7 +73,7 @@ public sealed class WorkspaceIdentityServiceTests
     [HumansTheory]
     [Xunit.InlineData("alice@nobodies.team", GoogleEmailStatus.Valid)]
     [Xunit.InlineData("alice@gmail.com", GoogleEmailStatus.Rejected)]
-    public async Task PersistedDesignation_PreservesTheAddressAndVerdict(string address, GoogleEmailStatus status)
+    public async Task Identity_Persisted_KeepsAddressVerdict(string address, GoogleEmailStatus status)
     {
         var info = Seed(new Addr("alice@example.org", Primary: true),
             new Addr(address, Designated: true, Status: status));
@@ -85,7 +85,7 @@ public sealed class WorkspaceIdentityServiceTests
     [HumansTheory]
     [Xunit.InlineData(true)]
     [Xunit.InlineData(false)]
-    public async Task NoDesignation_FallsBackToTheVerifiedPrimaryOrFirstAddress(bool hasPrimary)
+    public async Task Identity_NoDesignation_UsesVerifiedPrimary(bool hasPrimary)
     {
         var info = Seed(
             new Addr("aaa@example.org"),
@@ -106,7 +106,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task IsNobodiesTeamAccount_TrueOnlyWhileAVerifiedNobodiesAddressIsTheIdentity()
+    public async Task IsNobodiesTeamAccount_VerifiedNobodiesIdentity_ReturnsTrue()
     {
         var withNobodies = Seed(new Addr("alice@example.org", Primary: true), new Addr("Alice@Nobodies.Team"));
         var without = Seed(new Addr("bob@example.org", Primary: true), new Addr("bob@nobodies.team", Verified: false));
@@ -163,7 +163,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task Set_DesignatesAVerifiedAddress_AndAuditsTheChange()
+    public async Task Set_VerifiedAddress_IsAudited()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice@gmail.com"));
         var actor = Guid.NewGuid();
@@ -180,7 +180,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task Set_RefusesUnverified_UnknownAndLockedAddresses()
+    public async Task Set_UnverifiedOrLocked_IsRefused()
     {
         var info = Seed(
             new Addr("alice@example.org", Primary: true),
@@ -210,7 +210,7 @@ public sealed class WorkspaceIdentityServiceTests
     [HumansTheory]
     [Xunit.InlineData(GoogleEmailStatus.Valid, GoogleEmailStatus.Valid)]
     [Xunit.InlineData(GoogleEmailStatus.Rejected, GoogleEmailStatus.Unknown)]
-    public async Task Set_SameAddress_KeepsItsVerdict_ExceptARejectionWhichRetries(
+    public async Task Set_SameAddress_RetriesOnlyRejected(
         GoogleEmailStatus before, GoogleEmailStatus after)
     {
         var info = Seed(new Addr("alice@example.org", Primary: true));
@@ -222,7 +222,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task SetStatusFromSync_WritesTheVerdictForTheCurrentIdentity()
+    public async Task SetStatusFromSync_Current_WritesVerdict()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true, Designated: true));
 
@@ -232,7 +232,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task SetStatusFromSync_ForAnAddressNoLongerTheIdentity_IsDropped()
+    public async Task SetStatusFromSync_FormerIdentity_IsDropped()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice@gmail.com"));
 
@@ -253,7 +253,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task SetDriveEmailFromSync_RecordsTheDriveAddress_KeepingTheIdentityAndVerdict()
+    public async Task SetDriveEmailFromSync_Current_RecordsDriveAddress()
     {
         var info = Seed(new Addr("alice+burn@example.org", Primary: true, Designated: true, Status: GoogleEmailStatus.Valid));
 
@@ -267,7 +267,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task SetDriveEmailFromSync_ForAnAddressNoLongerTheIdentity_IsDropped()
+    public async Task SetDriveEmailFromSync_FormerIdentity_IsDropped()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice+burn@example.org"));
 
@@ -277,7 +277,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task DriveEmail_IsClearedWhenTheIdentityMoves_AndKeptByAVerdictOnTheSameAddress()
+    public async Task DriveEmail_IdentityMoves_IsCleared()
     {
         var info = Seed(new Addr("alice+burn@example.org", Primary: true), new Addr("alice@gmail.com"));
         await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org", Ct);
@@ -291,7 +291,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task Merge_DeletesTheArchivedRow_AndKeepsTheSurvivors()
+    public async Task Merge_ArchivedRow_IsDeleted()
     {
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
@@ -304,7 +304,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task Export_CarriesTheIdentity_AndErasureDeletesTheRow()
+    public async Task ExportErase_Identity_ExportedThenDeleted()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true));
         await _repo.UpsertAsync(info.Id, "alice@example.org", GoogleEmailStatus.Rejected, Instant.MinValue, Ct);
@@ -334,7 +334,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public void Controller_SetRoutesAreAntiforgery_AndTheAdminRouteNeedsUsersManage()
+    public void SetRoutes_Posted_RequireAntiforgery()
     {
         var type = typeof(WorkspaceIdentityController);
         type.GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
@@ -368,7 +368,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task SetRoute_DesignatesTheCurrentUsersRow_AndReturnsToTheGrid()
+    public async Task SetRoute_OwnRow_DesignatesIt()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice@gmail.com"));
         var identities = Substitute.For<IWorkspaceIdentityManagement>();
@@ -382,7 +382,7 @@ public sealed class WorkspaceIdentityServiceTests
     }
 
     [HumansFact]
-    public async Task AdminSetRoute_ForAMergedAwayId_IsNotFound_AndAnotherUsersRowIsIgnored()
+    public async Task AdminSetRoute_MergedAwayId_IsNotFound()
     {
         var target = Seed(new Addr("bob@example.org", Primary: true));
         var archivedId = Guid.NewGuid();

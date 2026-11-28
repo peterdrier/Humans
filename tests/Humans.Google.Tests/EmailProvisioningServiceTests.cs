@@ -74,7 +74,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public void SanitizeEmailPrefix_TrimsLeadingAndTrailingWhitespace()
+    public void SanitizeEmailPrefix_Whitespace_IsTrimmed()
     {
         EmailProvisioningService.SanitizeEmailPrefix("  alice  ").Should().Be("alice");
     }
@@ -116,7 +116,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_RejectsInvalidUsernameBeforeWorkspaceReadsOrWrites()
+    public async Task ProvisionNobodiesEmailAsync_InvalidUsername_RejectsFirst()
     {
         var f = BuildFixture();
         var userId = Guid.NewGuid();
@@ -217,7 +217,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_EmailAdditionRefused_DoesNotReportProvisioningSuccess()
+    public async Task ProvisionNobodiesEmailAsync_AdditionRefused_ReportsFailure()
     {
         var f = BuildFixture();
         var userId = Guid.NewGuid();
@@ -278,7 +278,7 @@ public class EmailProvisioningServiceTests
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ProvisionNobodiesEmailAsync_ReportsCommittedAccountWhenCredentialsCannotBeQueued(bool hasRecoveryEmail)
+    public async Task ProvisionNobodiesEmailAsync_CredentialsNotQueued_ReportsAccount(bool hasRecoveryEmail)
     {
         var f = BuildFixture();
         var userId = Guid.NewGuid();
@@ -340,7 +340,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_RejectsWhenEmailBelongsToAnotherUserEmail()
+    public async Task ProvisionNobodiesEmailAsync_OtherUsersEmail_IsRejected()
     {
         var f = BuildFixture();
 
@@ -368,7 +368,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_RejectsWhenPrefixCollidesWithTeamGoogleGroup()
+    public async Task ProvisionNobodiesEmailAsync_TeamGroupPrefix_IsRejected()
     {
         var f = BuildFixture();
 
@@ -467,7 +467,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_HalfCompletedPriorProvisioning_VerifiesAndSetsWorkspaceIdentity()
+    public async Task ProvisionNobodiesEmailAsync_HalfCompleted_SetsWorkspaceIdentity()
     {
         // A prior failed attempt (or a manual add) left an UNVERIFIED @nobodies.team row, and
         // AddVerifiedEmailAsync short-circuits without promoting it: the service must close the
@@ -537,7 +537,7 @@ public class EmailProvisioningServiceTests
     // provisioned under an archived id.
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_RejectsMergedAwayId_WhenLookupResolvesToSurvivor()
+    public async Task ProvisionNobodiesEmailAsync_MergedAwayId_IsRejected()
     {
         var f = BuildFixture();
 

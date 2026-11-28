@@ -57,7 +57,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ExecuteAsync_SyncsDriveResourcesAndReconcilesGroupMembership()
+    public async Task ExecuteAsync_Run_SyncsDriveThenGroups()
     {
         _googleSyncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new GroupSettingsDriftResult());
@@ -73,7 +73,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ExecuteAsync_WithoutCredentials_SkipsEveryPhaseAndRecordsSkipped()
+    public async Task ExecuteAsync_NoCredentials_SkipsEveryPhase()
     {
         _googleClient.IsConfigured.Returns(false);
 
@@ -113,7 +113,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ExecuteAsync_WhenDriveResultHasErrors_RecordsPartialFailureAndNotifiesSyncError()
+    public async Task ExecuteAsync_DriveErrors_RecordsPartialFailure()
     {
         _googleSyncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new GroupSettingsDriftResult());
@@ -229,7 +229,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ReturnedGroupErrorsReachTheFailureSummary()
+    public async Task ExecuteAsync_GroupErrors_ReachFailureSummary()
     {
         _googleGroupSync.ReconcileAllAsync(SyncAction.Execute, Arg.Any<CancellationToken>())
             .Returns(new SyncPreviewResult { Diffs = [new ResourceSyncDiff { ErrorMessage = "Group refused" }] });
@@ -244,7 +244,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ReturnedSettingsCheckErrorsReachTheFailureSummary()
+    public async Task ExecuteAsync_SettingsCheckErrors_ReachFailureSummary()
     {
         _googleSyncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GroupSettingsDriftResult
         {
@@ -260,7 +260,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SettingsSummaryCountsSuccessfulRepairsAndReportsFailures()
+    public async Task ExecuteAsync_SettingsSummary_CountsRepairs()
     {
         _googleSyncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GroupSettingsDriftResult
         {
@@ -282,7 +282,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Shutdown_ReportsCompletedRepairsAndStopsTheNextGroup()
+    public async Task Shutdown_Repairs_StopsNextGroup()
     {
         using var shutdown = new CancellationTokenSource();
         _googleSyncService.CheckGroupSettingsAsync(shutdown.Token).Returns(new GroupSettingsDriftResult

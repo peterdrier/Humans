@@ -26,7 +26,7 @@ namespace Humans.Google.Tests;
 public sealed class GoogleIdentityViewTests
 {
     [HumansFact]
-    public async Task SyncAndRenames_RenderLocalIdentity_AndKeepExternalNames()
+    public async Task SyncAndRenames_Render_KeepExternalNames()
     {
         using var culture = new CultureScope("en");
         var known = Guid.NewGuid();

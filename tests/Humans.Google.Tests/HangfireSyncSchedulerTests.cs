@@ -40,7 +40,7 @@ public sealed class HangfireSyncSchedulerTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public void GroupScheduler_WithCredentials_PreservesSourceAndSafeToken(bool retry)
+    public void GroupScheduler_WithCredentials_KeepsSafeToken(bool retry)
     {
         _googleClient.IsConfigured.Returns(true);
         var scheduler = GroupScheduler();

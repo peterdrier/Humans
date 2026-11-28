@@ -143,7 +143,7 @@ public sealed class GoogleRemovalNotificationServiceTests
     [Xunit.InlineData(" ", "en")]
     [Xunit.InlineData("not a culture!", "en")]
     [Xunit.InlineData("fr-FR", "en")]
-    public async Task NotifyRemovalAsync_LossOfAccess_Group_SendsVariant1Group(string language, string expectedCulture)
+    public async Task NotifyRemovalAsync_GroupAccessLost_SendsVariant1Group(string language, string expectedCulture)
     {
         using var actorCulture = new CultureScope("fr");
         var userId = Guid.NewGuid();
@@ -187,7 +187,7 @@ public sealed class GoogleRemovalNotificationServiceTests
     [Xunit.InlineData(" ", "en")]
     [Xunit.InlineData("not a culture!", "en")]
     [Xunit.InlineData("fr-FR", "en")]
-    public async Task NotifyRemovalAsync_LossOfAccess_Drive_SendsVariant1Drive(string language, string expectedCulture)
+    public async Task NotifyRemovalAsync_DriveAccessLost_SendsVariant1Drive(string language, string expectedCulture)
     {
         using var actorCulture = new CultureScope("fr");
         var userId = Guid.NewGuid();

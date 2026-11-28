@@ -12,7 +12,7 @@ namespace Humans.Google.Tests;
 public sealed class GoogleSyncSettingsTabViewComponentTests
 {
     [HumansFact]
-    public async Task InvokeAsync_MapsEachServiceWithItsFormattedNameAndUpdater()
+    public async Task InvokeAsync_EachService_HasFormattedName()
     {
         var updaterId = Guid.NewGuid();
         var settings = Substitute.For<ISyncSettingsService>();
