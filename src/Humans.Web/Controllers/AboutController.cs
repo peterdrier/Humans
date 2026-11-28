@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
 using NodaTime;
+using NodaTime.Text;
 using Humans.Web.Models;
 using Humans.Users.Contracts;
 
@@ -96,25 +97,25 @@ public class AboutController(
             && string.Equals(r.Version, e.Version, StringComparison.OrdinalIgnoreCase));
 
         var history = entries
-            .Where(e => e.Live is not null)
-            .OrderBy(e => e.Live, StringComparer.Ordinal)
+            .Where(e => e.LiveMonth is not null)
+            .OrderBy(e => e.LiveMonth)
             .ToList();
 
         // Released date, then models.json order (smallest first on a shared day); unlisted models last.
         var museum = entries
-            .Where(e => e.Live is null)
+            .Where(e => e.LiveMonth is null)
             .GroupBy(e => (e.Family, e.Model, e.Version))
             .Select(g =>
             {
                 var index = ReleaseIndex(g.First());
                 var row = new LogoMuseumRow(g.Key.Family, g.Key.Model, g.Key.Version,
-                    index < 0 ? null : releases[index].Released,
+                    index >= 0 && LocalDatePattern.Iso.Parse(releases[index].Released) is { Success: true } released ? released.Value : null,
                     g.OrderBy(e => Array.IndexOf(EffortOrder, e.Effort?.ToLowerInvariant()))
                         .ThenBy(e => e.Date, StringComparer.Ordinal)
                         .ToList());
                 return (Row: row, Index: index < 0 ? int.MaxValue : index);
             })
-            .OrderBy(x => x.Row.Released ?? "9999", StringComparer.Ordinal)
+            .OrderBy(x => x.Row.Released ?? LocalDate.MaxIsoValue)
             .ThenBy(x => x.Index)
             .ThenBy(x => x.Row.Family, StringComparer.OrdinalIgnoreCase)
             .ThenBy(x => x.Row.Model, StringComparer.OrdinalIgnoreCase)

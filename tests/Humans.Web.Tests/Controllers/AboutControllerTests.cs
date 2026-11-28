@@ -204,7 +204,7 @@ public class AboutControllerTests
             File.ReadAllText(Path.Combine(library, "models.json")),
             new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
         var problems = releases
-            .Where(r => !DateOnly.TryParseExact(r.Released, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
+            .Where(r => !NodaTime.Text.LocalDatePattern.Iso.Parse(r.Released).Success)
             .Select(r => $"models.json: {r.Family} {r.Model} {r.Version} released '{r.Released}' is not yyyy-MM-dd")
             .ToList();
         foreach (var dir in Directory.GetDirectories(library))

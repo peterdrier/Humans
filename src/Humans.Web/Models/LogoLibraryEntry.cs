@@ -1,3 +1,6 @@
+using NodaTime;
+using NodaTime.Text;
+
 namespace Humans.Web.Models;
 
 /// <summary>
@@ -15,6 +18,7 @@ public sealed record LogoLibraryEntry
     public string? Effort { get; init; }
     public string? Brief { get; init; }
     public string? Live { get; init; }
+    public YearMonth? LiveMonth => Live is not null && YearMonthPattern.Iso.Parse(Live) is { Success: true } parsed ? parsed.Value : null;
     public IReadOnlyDictionary<string, string> Notes { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
     public LogoRunStats? Stats { get; init; }
 
@@ -49,7 +53,7 @@ public sealed record LogoModelRelease
 }
 
 /// <summary>One model and version in the museum: its drawings at each effort, lowest first.</summary>
-public sealed record LogoMuseumRow(string Family, string Model, string Version, string? Released, IReadOnlyList<LogoLibraryEntry> Entries);
+public sealed record LogoMuseumRow(string Family, string Model, string Version, LocalDate? Released, IReadOnlyList<LogoLibraryEntry> Entries);
 
 /// <summary>/About/Logos: the logos the site has worn, then every drawing by model release.</summary>
 public sealed record LogoLibraryViewModel(IReadOnlyList<LogoLibraryEntry> History, IReadOnlyList<LogoMuseumRow> Museum, string? Brief);
