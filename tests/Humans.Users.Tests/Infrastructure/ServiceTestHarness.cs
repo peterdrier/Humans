@@ -5,7 +5,6 @@ using Humans.Base.Enums;
 using Humans.Teams.Data;
 using Humans.Teams.Domain;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
 using NodaTime;
 using NodaTime.Testing;

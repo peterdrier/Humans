@@ -12,7 +12,6 @@ using Humans.Expenses.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Users.Contracts;
-using Humans.Teams.Contracts;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 

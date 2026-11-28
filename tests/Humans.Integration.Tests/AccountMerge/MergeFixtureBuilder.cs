@@ -8,7 +8,6 @@ using Humans.Shifts.Data;
 using Humans.Shifts.Domain;
 using Humans.Auth.Data;
 using Humans.Auth.Domain;
-using Humans.Audit.Data;
 using Humans.Audit.Domain;
 using Humans.Teams.Data;
 using Humans.Teams.Domain;

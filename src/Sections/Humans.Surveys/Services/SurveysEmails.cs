@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using Humans.Base.Configuration;
 using Humans.Base.Extensions;

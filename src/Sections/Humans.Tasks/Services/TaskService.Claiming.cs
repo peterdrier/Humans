@@ -1,6 +1,5 @@
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
-using Humans.Email.Contracts;
 using Humans.Tasks.Domain;
 
 namespace Humans.Tasks.Services;

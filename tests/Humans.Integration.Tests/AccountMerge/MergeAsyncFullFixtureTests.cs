@@ -2,7 +2,6 @@ using Humans.AuditLog.Data;
 using Humans.Users.Services;
 using Humans.Auth.Data;
 using Humans.Auth.Domain;
-using Humans.Audit.Data;
 using Humans.Teams.Data;
 using AwesomeAssertions;
 using Humans.Base.Constants;

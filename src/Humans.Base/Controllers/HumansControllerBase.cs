@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Humans.Base.Extensions;
 using Humans.Base.Constants;
 using Microsoft.AspNetCore.Authorization;

@@ -2,7 +2,6 @@ using Humans.Backdoor.Authentication;
 using System.Security.Claims;
 using System.Text.Json;
 using AwesomeAssertions;
-using Humans.Backdoor.Filters;
 using Humans.Backdoor.Controllers;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Claims;
 using Humans.Audit.Contracts;
 using Humans.Base.Constants;

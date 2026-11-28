@@ -1,4 +1,3 @@
-using Humans.Testing;
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
 using Humans.Shifts.Contracts;

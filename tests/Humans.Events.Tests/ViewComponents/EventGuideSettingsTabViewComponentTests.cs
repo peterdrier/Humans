@@ -4,8 +4,6 @@ using Humans.Events.Models;
 using Humans.Events.Services;
 using Humans.Events.ViewComponents;
 using Humans.Settings.Contracts;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
 using NodaTime;
 using NSubstitute;

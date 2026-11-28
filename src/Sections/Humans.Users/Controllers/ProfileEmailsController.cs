@@ -3,7 +3,6 @@ using Humans.Users.Services;
 // @e2e: profile.spec.ts
 using Humans.Base.Attributes;
 using Humans.Base.Controllers;
-using System.Globalization;
 using Humans.Users.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;

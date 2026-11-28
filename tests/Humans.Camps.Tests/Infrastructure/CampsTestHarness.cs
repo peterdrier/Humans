@@ -2,7 +2,6 @@ using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Notifications.Contracts;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
 using NodaTime;
 using NodaTime.Testing;

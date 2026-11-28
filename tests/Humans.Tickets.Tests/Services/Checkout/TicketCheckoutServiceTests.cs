@@ -1,18 +1,13 @@
-using Humans.Testing;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Base.Configuration;
 using Humans.Email.Contracts;
 using Humans.Grants.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
-using Humans.Tickets.Data;
-using Humans.Tickets.Services;
 using Humans.Tickets.Domain.Checkout;
 using Humans.Tickets.Services.Checkout;
 using Humans.Users.Contracts;
 using NodaTime;
-using NodaTime.Testing;
 using NSubstitute;
 using Xunit;
 

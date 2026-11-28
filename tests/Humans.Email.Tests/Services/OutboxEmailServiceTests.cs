@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Microsoft.Extensions.Logging;
 using Humans.Base.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -11,7 +10,6 @@ using Humans.Email.Services;
 using Humans.Base.Enums;
 using Humans.Email.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;

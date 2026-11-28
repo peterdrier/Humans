@@ -10,8 +10,6 @@ using Humans.Governance.Services.Dtos;
 using Humans.Notifications.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;

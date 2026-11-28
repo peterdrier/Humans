@@ -2,8 +2,6 @@ using Humans.Audit.Contracts;
 using Humans.Auth.Data;
 using Humans.Auth.Domain;
 using Humans.Notifications.Contracts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;

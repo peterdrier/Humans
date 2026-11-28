@@ -1,6 +1,4 @@
 using Humans.Grants.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Humans.Grants.Tests.Infrastructure;
 

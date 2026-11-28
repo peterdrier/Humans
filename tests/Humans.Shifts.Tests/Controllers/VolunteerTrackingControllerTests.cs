@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Shifts.Services.Dtos;
 using System.Reflection;
 using System.Security.Claims;

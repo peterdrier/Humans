@@ -1,6 +1,5 @@
 using Humans.Governance.Contracts;
 using Humans.Audit.Contracts;
-using Humans.Auth.Contracts;
 using Humans.Base.Helpers;
 using Humans.Users.Contracts;
 

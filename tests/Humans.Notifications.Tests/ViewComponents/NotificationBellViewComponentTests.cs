@@ -5,7 +5,6 @@ using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Notifications.ViewComponents;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
 using NSubstitute;

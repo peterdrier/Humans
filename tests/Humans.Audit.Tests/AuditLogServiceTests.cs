@@ -1,9 +1,6 @@
 using Humans.AuditLog.Data;
 using Humans.Base.Extensions;
 using Humans.Audit.Data;
-using Humans.Audit.Controllers;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Humans.Audit.Domain;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;

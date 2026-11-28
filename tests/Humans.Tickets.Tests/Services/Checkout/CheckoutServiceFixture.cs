@@ -1,4 +1,3 @@
-using Humans.Testing;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Configuration;

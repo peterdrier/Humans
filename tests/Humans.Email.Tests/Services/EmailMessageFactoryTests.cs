@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Email.Contracts;
 using Xunit;
 using AwesomeAssertions;

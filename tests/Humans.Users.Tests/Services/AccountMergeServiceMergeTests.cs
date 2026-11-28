@@ -1,4 +1,3 @@
-using Humans.Testing;
 using System.Transactions;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

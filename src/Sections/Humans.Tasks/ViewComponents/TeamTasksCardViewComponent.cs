@@ -1,4 +1,3 @@
-using Humans.Base.Extensions;
 using Humans.Permissions.Contracts;
 using Humans.Tasks.Authorization;
 using Humans.Tasks.Models;

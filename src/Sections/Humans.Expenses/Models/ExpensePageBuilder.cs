@@ -8,7 +8,6 @@ using Humans.Expenses.Services;
 using Humans.Finance.Contracts;
 using Humans.Preapprovals.Contracts;
 using Humans.Users.Contracts;
-using Humans.Teams.Contracts;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 

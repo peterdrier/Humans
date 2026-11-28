@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
 using Humans.Email.Contracts;
 using Humans.Tasks.Domain;
 using Humans.Tasks.Services;

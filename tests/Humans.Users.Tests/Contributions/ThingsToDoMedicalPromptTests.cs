@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Base.Interfaces;
 using Humans.Users.Services;
 using Humans.Audit.Contracts;

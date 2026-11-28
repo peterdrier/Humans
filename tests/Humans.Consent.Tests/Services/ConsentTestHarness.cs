@@ -2,8 +2,6 @@ using Humans.Consent.Data;
 using Humans.Base.Enums;
 using Humans.Teams.Contracts;
 using Humans.Notifications.Contracts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;

@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 using Humans.Users.Services;
-using Humans.Users.Tests.Infrastructure;
 using NodaTime;
 using NSubstitute;
 

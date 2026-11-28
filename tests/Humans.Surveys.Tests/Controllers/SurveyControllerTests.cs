@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Governance.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;

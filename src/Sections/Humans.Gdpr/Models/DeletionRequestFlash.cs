@@ -1,4 +1,3 @@
-using System.Globalization;
 using Humans.Base.Extensions;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Localization;

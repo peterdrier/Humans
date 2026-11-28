@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Xunit;
 using System.Globalization;
 using System.Resources;

@@ -1,5 +1,4 @@
 using Humans.Rideshare.Data;
-using Microsoft.EntityFrameworkCore;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Base.Extensions;

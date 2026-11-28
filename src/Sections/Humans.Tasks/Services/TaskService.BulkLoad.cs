@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Resources;
 using Humans.Settings.Contracts;
 using Humans.Tasks.Contracts;
-using Humans.Tasks.Data;
 using Humans.Tasks.Domain;
 using Humans.Teams.Contracts;
 using NodaTime;

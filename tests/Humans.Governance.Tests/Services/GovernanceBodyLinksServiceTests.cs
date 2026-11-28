@@ -7,7 +7,6 @@ using Humans.Governance.Data;
 using Humans.Governance.Domain;
 using Humans.Governance.Services;
 using Humans.Teams.Contracts;
-using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
