@@ -51,7 +51,7 @@ This section also surfaces your two core GDPR rights: a copy of everything the o
 
 **Requesting account deletion (Article 17).** On the same My Data page, use "Delete my account." Your team memberships are revoked immediately, so you stop showing up in rosters and Google Groups. The data purge runs as a background job once the 30-day grace period ends — or, if you hold a ticket for the current event, once its post-event hold date passes, whichever is later. A few records are kept as required by law (consent records, append-only audit entries), but personal identifiers on those are scrubbed or rewritten to a placeholder.
 
-## As a Consent Admin
+## As a Coordinator (Consent Admin)
 
 Consent Admins review signed paperwork and keep an audit record of whether each human's consents look right. App access and Volunteers membership do not wait on this review — a human gets into the app once they've entered their legal name, and is admitted to the Volunteers team automatically once they've entered their name and signed all required documents.
 
