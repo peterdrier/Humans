@@ -44,7 +44,7 @@ public class ShiftRepositoryRotaSearchTests(HumansTestDatabase database)
     }
 
     [HumansFact]
-    public async Task SearchVolunteerVisibleRotasAsync_MatchesCaseInsensitively_WithinTheGivenEventOnly()
+    public async Task SearchVolunteerVisibleRotasAsync_GivenEvent_IgnoresCase()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TeamsDbContext>();

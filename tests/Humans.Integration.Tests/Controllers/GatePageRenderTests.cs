@@ -17,7 +17,7 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     private const string GateKeypadJsPath = "/_content/Humans.Gate/js/gate/gate-keypad.js";
 
     [HumansFact(Timeout = 60000)]
-    public async Task Scan_terminal_renders_through_the_sections_own_kiosk_layout()
+    public async Task ScanTerminal_Renders_UsesKioskLayout()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -37,7 +37,7 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Kiosk_pages_link_the_sections_static_assets_with_cache_busting_hashes()
+    public async Task KioskPages_StaticAssets_HaveCacheHash()
     {
         // An RCL asset comes from the static-web-assets manifest; a file provider that can't see it emits the bare href
         // with no ?v= rather than failing.
@@ -53,7 +53,7 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task The_sections_static_assets_are_served_from_its_own_RCL()
+    public async Task StaticAssets_Served_FromOwnRCL()
     {
         // An href resolving doesn't mean the file is served.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -66,7 +66,7 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Every_gate_page_renders_with_its_tag_helpers_applied()
+    public async Task GatePages_Render_ApplyTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);

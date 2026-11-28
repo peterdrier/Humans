@@ -70,7 +70,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_UserEmails_OrCombinesFlags_KeepsTargetPrimaryAndGoogle()
+    public async Task MergeAsync_UserEmails_KeepTargetPrimary()
     {
         var sharedEmail = $"shared-{Guid.NewGuid():N}@example.com";
         var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync(b =>
@@ -172,7 +172,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_Profile_AnonymizesAndKeepsTombstoneRow()
+    public async Task MergeAsync_Profile_KeepsAnonymizedTombstone()
     {
         var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync();
         var requestId = await Factory.SeedMergeRequestAsync(sourceId, targetId);
@@ -201,7 +201,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_VolunteerHistory_Move_DedupIdenticalEntries()
+    public async Task MergeAsync_VolunteerHistory_DedupIdenticalEntries()
     {
         var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync(b =>
         {
@@ -236,7 +236,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_Languages_Move_DedupKeepHighestProficiency()
+    public async Task MergeAsync_Languages_KeepHighestProficiency()
     {
         var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync(b =>
         {
@@ -316,7 +316,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_EventParticipation_HighestStatusWins_ByEnumPrecedence()
+    public async Task MergeAsync_EventParticipation_HighestStatusWins()
     {
         var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync(b =>
         {
@@ -358,7 +358,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_Applications_Move_AllHistorical()
+    public async Task MergeAsync_Applications_MovesAllHistorical()
     {
         var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync(b =>
         {
@@ -389,7 +389,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_AuditLog_NotMutated_StaysAtSourceId()
+    public async Task MergeAsync_AuditLog_StaysAtSourceId()
     {
         var description = $"audit-source-action-{Guid.NewGuid():N}";
 
@@ -456,7 +456,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_ContactFields_Move_DedupOnTypeValue()
+    public async Task MergeAsync_ContactFields_DedupOnTypeValue()
     {
         var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync(b =>
         {
@@ -492,7 +492,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_RoleAssignments_ReFKs_DropsSameKey()
+    public async Task MergeAsync_RoleAssignments_DropSameKey()
     {
         var sharedRole = $"shared-role-{Guid.NewGuid():N}";
         var sourceOnlyRole = $"source-only-role-{Guid.NewGuid():N}";
@@ -533,7 +533,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_TeamMembers_AddTargetRemoveSource_NonSystemOnly()
+    public async Task MergeAsync_TeamMembers_MoveNonSystemOnly()
     {
         Guid sharedTeamId = Guid.Empty, sourceOnlyTeamId = Guid.Empty;
 
@@ -575,7 +575,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_TeamJoinRequests_Move_DropDuplicateActive()
+    public async Task MergeAsync_TeamJoinRequests_DropDuplicateActive()
     {
         Guid contestedTeamId = Guid.Empty, sourceOnlyTeamId = Guid.Empty;
 
@@ -618,7 +618,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_NotificationRecipients_Move_DropDuplicate()
+    public async Task MergeAsync_NotificationRecipients_DropDuplicate()
     {
         Guid sharedNotificationId = Guid.Empty, sourceOnlyNotificationId = Guid.Empty;
 
@@ -658,7 +658,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_CampaignGrants_Move_DedupPerCampaign()
+    public async Task MergeAsync_CampaignGrants_DedupPerCampaign()
     {
         Guid contestedCampaignId, sourceOnlyCampaignId;
 
@@ -706,7 +706,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_BudgetChange_NotMutated_StaysAtSourceId()
+    public async Task MergeAsync_BudgetChange_StaysAtSourceId()
     {
         var description = $"budget-source-action-{Guid.NewGuid():N}";
 
@@ -738,7 +738,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 60_000)]
-    public async Task MergeAsync_KeepsTheChosenAccount_AndClosesTheLeftoverRequest()
+    public async Task MergeAsync_Accepted_ClosesLeftoverRequest()
     {
         // A leftover request is Target=<new account>, Source=<primary>; the merge keeps whichever account it is told to.
         var (requestId, requestTargetId, requestSourceId) =

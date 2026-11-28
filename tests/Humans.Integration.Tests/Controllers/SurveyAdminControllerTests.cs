@@ -23,7 +23,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     private static readonly DateTimeZone Madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_binds_OpensAt_and_ClosesAt_from_datetime_local_wire_formats()
+    public async Task Save_LocalDateTimes_BindsOpenClose()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
@@ -61,7 +61,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_rejects_team_audience_without_a_team()
+    public async Task Save_TeamAudienceWithoutTeam_IsRejected()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var token = await GetCreateTokenAsync();
@@ -86,7 +86,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_and_review_recipients_redirects_to_send_with_persisted_audience()
+    public async Task SaveReview_Recipients_RedirectsToSend()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var token = await GetCreateTokenAsync();
@@ -129,7 +129,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_updates_invitation_email_copy_on_an_existing_survey()
+    public async Task Save_ExistingSurvey_UpdatesInvitationCopy()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -163,7 +163,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_binds_and_persists_grid_rows_columns_and_selection_mode()
+    public async Task Save_Grid_PersistsRowsColumnsMode()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -234,7 +234,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_persists_the_posted_question_order()
+    public async Task Save_QuestionOrder_IsPersisted()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -301,7 +301,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_uploads_and_preview_renders_an_information_block()
+    public async Task Save_InformationBlock_PreviewRenders()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -395,7 +395,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_rejects_grid_when_selection_mode_is_omitted()
+    public async Task Save_GridWithoutSelectionMode_IsRejected()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -426,7 +426,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_adds_grid_with_client_generated_ids_to_existing_survey()
+    public async Task Save_ClientGridIds_AddsGrid()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -521,7 +521,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Preview_routes_render_the_shared_notice_from_SurveyAdminController()
+    public async Task Preview_Routes_RenderSharedNotice()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -581,7 +581,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Preview_question_controls_clear_the_legend_before_hidden_binding_fields()
+    public async Task Preview_QuestionControls_ClearLegendFirst()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;

@@ -17,14 +17,14 @@ namespace Humans.Integration.Tests.Controllers;
 public class StoreControllerTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 30000)]
-    public async Task Anonymous_GET_Store_redirects_to_login()
+    public async Task Store_Anonymous_RedirectsToLogin()
     {
         var resp = await Client.GetAsync("/Store", Xunit.TestContext.Current.CancellationToken);
         resp.StatusCode.Should().BeOneOf(HttpStatusCode.Redirect, HttpStatusCode.Found, HttpStatusCode.Unauthorized);
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task LoggedIn_camp_lead_can_GET_Store()
+    public async Task Store_CampLead_Renders()
     {
         // The lead persona's camp and season are only seeded into an active event.
         await Factory.SeedActiveEventAsync();
@@ -40,7 +40,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Volunteer_GET_Store_returns_200_with_catalog_only()
+    public async Task Store_Volunteer_ShowsCatalogOnly()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         await SeedActiveProductAsync("Volunteer-visible product");
@@ -53,7 +53,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Volunteer_cannot_create_order_against_someone_elses_camp_season()
+    public async Task CreateOrder_OtherCampSeason_IsDenied()
     {
         // The lead persona seeds barrio-1's camp and season.
         using (var leadClient = Factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
@@ -88,7 +88,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     /// helper: it ships as inert markup with no runtime error.
     /// </summary>
     [HumansFact(Timeout = 60000)]
-    public async Task Order_page_renders_price_changes_through_the_audit_view_component()
+    public async Task OrderPage_PriceChanges_UseAuditComponent()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         // The lead persona's camp and season are only seeded into an active event.

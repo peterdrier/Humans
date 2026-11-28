@@ -14,7 +14,7 @@ public class SurveyRepositoryAnswerPersistenceTests(HumansTestDatabase database)
     : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task IdentifiedDraft_InsertsReplacementAnswers_OnAutosaveAndFinalise()
+    public async Task IdentifiedDraft_AutosaveOrFinalise_ReplacesAnswers()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();

@@ -71,7 +71,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
         Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(instant));
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_calendar_page_renders_without_raw_resource_keys_or_unbound_tag_helpers()
+    public async Task CalendarPages_Render_NoRawKeys()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -89,7 +89,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_month_view_renders_the_sections_own_copy_and_the_seeded_series()
+    public async Task MonthView_Renders_SeededSeries()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -106,7 +106,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_event_page_renders_the_shared_keys_that_stayed_in_SharedResource()
+    public async Task EventPage_Renders_SharedResourceKeys()
     {
         // Shared keys the section reads through SharedLocalizer; a mis-bind renders the raw key on a green build.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -122,7 +122,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Calendar_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task CalendarPages_Spanish_UseSatelliteAssemblies()
     {
         // HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -153,7 +153,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Shell_renders_the_sections_user_calendar_component()
+    public async Task Shell_Renders_UserCalendarComponent()
     {
         // An @using doesn't import the tag helper: Shell needs its own @addTagHelper *, Humans.Calendar and the
         // component must stay public, or the element ships inert. The card header renders only if the component ran,
@@ -169,7 +169,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Users_admin_detail_resolves_the_component_view_across_the_rcl_boundary()
+    public async Task UsersAdminDetail_Renders_ResolvesComponentAcrossRcl()
     {
         // Invoked by name, but Default.cshtml lives in the Calendar RCL, so the view lookup is the cross-assembly half.
         var ct = Xunit.TestContext.Current.CancellationToken;

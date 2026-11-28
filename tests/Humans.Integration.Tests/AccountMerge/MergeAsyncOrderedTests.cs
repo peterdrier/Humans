@@ -22,7 +22,7 @@ public class MergeAsyncOrderedTests(HumansTestDatabase database)
     : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60_000)]
-    public async Task MergeAsync_FoldsArchivedIntoSurvivor_AndTombstonesArchivedOnly()
+    public async Task MergeAsync_Ordered_TombstonesArchivedOnly()
     {
         // The fixture's target survives and its source is archived, as in the other fold tests.
         var runTag = Guid.NewGuid().ToString("N");

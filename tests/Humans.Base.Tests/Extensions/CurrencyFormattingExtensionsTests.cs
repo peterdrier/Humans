@@ -11,7 +11,7 @@ public sealed class CurrencyFormattingExtensionsTests
 {
     [HumansTheory]
     [Xunit.MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public void Euro_display_uses_ui_culture_while_parsing_stays_english(string culture)
+    public void EuroDisplay_UiCulture_KeepsEnglishParsing(string culture)
     {
         using var scope = new CultureScope(culture);
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en");
@@ -35,7 +35,7 @@ public sealed class CurrencyFormattingExtensionsTests
     [HumansTheory]
     [Xunit.InlineData(CultureCatalog.DefaultCultureCode, "1,234.56 €", "1,235 €")]
     [Xunit.InlineData(CultureCatalog.CanonicalLegalCultureCode, "1.234,56 €", "1.235 €")]
-    public void Euro_display_trails_the_symbol_after_the_grouped_amount(
+    public void EuroDisplay_GroupedAmount_TrailsSymbol(
         string culture, string expected, string expectedWhole)
     {
         using var scope = new CultureScope(culture);

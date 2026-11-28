@@ -22,7 +22,7 @@ public sealed class DatabaseIsolationTests(HumansTestDatabase database) : Integr
     [HumansTheory(Timeout = 60_000)]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task EachTestGetsAnEmptyDatabaseAndACoherentApp(int caseNumber)
+    public async Task Database_EachTest_StartsEmpty(int caseNumber)
     {
         var ct = TestContext.Current.CancellationToken;
 

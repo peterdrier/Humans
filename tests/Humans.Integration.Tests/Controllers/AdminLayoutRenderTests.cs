@@ -72,7 +72,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     ];
 
     [HumansFact(Timeout = 600000)]
-    public async Task The_admin_layout_wraps_a_page_in_every_assembly_that_names_it()
+    public async Task AdminLayout_EachAssembly_WrapsPage()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBurnAsync();
@@ -109,7 +109,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     /// groups whose every item is <c>AdminOnly</c> (Campaigns, Email) cover the Admin-only gate.
     /// </remarks>
     [HumansFact(Timeout = 180000)]
-    public async Task The_sidebar_shows_an_admin_every_group()
+    public async Task Sidebar_Admin_ShowsEveryGroup()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -132,7 +132,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
 
     /// <summary>The dashboard renders its summary, and the layout's <c>authorize-policy</c> attributes are bound.</summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_admin_dashboard_renders_with_authorize_policy_bound()
+    public async Task AdminDashboard_Renders_BindsAuthorizePolicy()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -184,7 +184,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     /// nothing; the pill's own text is the marker.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_authorization_pill_renders_inside_the_admin_layout()
+    public async Task AuthorizationPill_Renders_InsideAdminLayout()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -201,7 +201,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_member_layout_still_renders_its_chrome_partials()
+    public async Task MemberLayout_Renders_ChromePartials()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -223,7 +223,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     /// would be worse than none: whichever the view engine found first would win, per request.
     /// </summary>
     [HumansFact]
-    public void Every_admin_layout_call_site_resolves_to_the_one_layout_in_the_shell()
+    public void AdminLayout_EachCallSite_ResolvesToShell()
     {
         var src = Path.Combine(FindRepoRoot(), "src");
 
@@ -251,7 +251,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     /// behind still compiles and returns 200; it just renders nothing.
     /// </summary>
     [HumansFact]
-    public void Every_partial_the_layouts_render_resolves_to_exactly_one_file()
+    public void LayoutPartials_EachOne_ResolvesToOneFile()
     {
         var src = Path.Combine(FindRepoRoot(), "src");
         var views = RazorViews(src).ToList();

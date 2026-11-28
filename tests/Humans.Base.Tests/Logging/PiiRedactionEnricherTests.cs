@@ -10,7 +10,7 @@ public class PiiRedactionEnricherTests
     private readonly PiiRedactionEnricher _enricher = new();
 
     [HumansFact]
-    public void Enrich_ICalFeedRequestPath_RedactsTokenAndKeepsUserId()
+    public void Enrich_ICalFeedRequestPath_RedactsToken()
     {
         var userId = Guid.NewGuid();
         var token = Guid.NewGuid();
@@ -68,7 +68,7 @@ public class PiiRedactionEnricherTests
     [Xunit.InlineData("Recipient", "alice@example.com", "al***@example.com")]
     [Xunit.InlineData("recipient", "x😀@example.com", "x***@example.com")]
     [Xunit.InlineData("Email", "😀@example.com", "😀***@example.com")]
-    public void Enrich_retained_pii_prefix_preserves_unicode_without_exposing_more(
+    public void Enrich_RetainedPiiPrefix_KeepsUnicode(
         string propertyName, string text, string expected)
     {
         var logEvent = CreateLogEvent(propertyName, text);

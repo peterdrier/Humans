@@ -53,7 +53,7 @@ public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_guide_page_renders_its_sidebar_and_applies_the_shared_tag_helpers()
+    public async Task GuidePages_Render_ShowSidebar()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -79,7 +79,7 @@ public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Role_scoped_blocks_are_filtered_per_viewer()
+    public async Task RoleBlocks_Rendered_FilteredPerViewer()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -104,7 +104,7 @@ public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task An_unknown_stem_renders_the_sections_not_found_view()
+    public async Task Guide_UnknownStem_RendersNotFound()
     {
         // A 404 with a body: the status alone would pass with Views/Guide/NotFound.cshtml missing.
         var ct = Xunit.TestContext.Current.CancellationToken;

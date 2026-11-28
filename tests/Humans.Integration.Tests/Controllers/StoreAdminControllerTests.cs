@@ -15,7 +15,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class StoreAdminControllerTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60000)]
-    public async Task Volunteer_GET_admin_catalog_returns_403_or_redirect()
+    public async Task AdminCatalog_Volunteer_IsDenied()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
@@ -28,7 +28,7 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Full_create_edit_deactivate_cycle_works_for_StoreAdmin()
+    public async Task Catalog_StoreAdmin_CreatesEditsDeactivates()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("store-admin"));
         var year = await GetActiveYearAsync();

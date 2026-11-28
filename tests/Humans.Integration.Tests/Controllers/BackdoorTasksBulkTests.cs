@@ -14,7 +14,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class BackdoorTasksBulkTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60000)]
-    public async Task Bulk_with_missing_title_empty_key_and_unknown_priority_is_422_listing_all()
+    public async Task Bulk_InvalidRows_Returns422ListingAll()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);

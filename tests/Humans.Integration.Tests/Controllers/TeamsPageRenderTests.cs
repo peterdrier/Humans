@@ -30,7 +30,7 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     ];
 
     [HumansFact(Timeout = 180000)]
-    public async Task Every_teams_page_renders_with_tag_helpers_applied_and_no_raw_keys()
+    public async Task TeamsPages_Render_NoRawKeys()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -57,7 +57,7 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_directory_renders_the_access_matrix_tag_helper()
+    public async Task Directory_Renders_AccessMatrixTagHelper()
     {
         // An unbound <vc:> ships as inert markup, so the emitted modal id is the proof, not the 200.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -69,7 +69,7 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task A_volunteer_cannot_reach_the_teams_admin_pages()
+    public async Task TeamsAdmin_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -85,7 +85,7 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_directory_renders_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task Directory_Spanish_UsesSatelliteAssemblies()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.

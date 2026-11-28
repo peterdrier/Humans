@@ -69,7 +69,7 @@ public class PageHeaderTagHelperTests
     }
 
     [HumansFact]
-    public async Task SubtitleSlot_RendersMarkupAndWinsOverAttribute()
+    public async Task SubtitleSlot_WithAttribute_WinsOverAttribute()
     {
         var html = await RenderAsync(
             new PageHeaderTagHelper { Title = "T", Subtitle = "ignored" },
@@ -112,7 +112,7 @@ public class PageHeaderTagHelperTests
     }
 
     [HumansFact]
-    public async Task TitleSlot_RendersMarkupInsideTheHeadingAndWinsOverAttribute()
+    public async Task TitleSlot_WithAttribute_WinsOverAttribute()
     {
         var html = await RenderAsync(
             new PageHeaderTagHelper { Title = "ignored" },

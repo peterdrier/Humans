@@ -22,7 +22,7 @@ public class SectionHelpContributionTests
         new(key, 10, $"## {key} guide", $"## {key} Glossary");
 
     [HumansFact]
-    public void Resolves_help_from_any_contribution_not_a_list_Base_keeps()
+    public void Invoke_AnyContribution_ResolvesHelp()
     {
         var component = new AccessMatrixViewComponent([], [new Stub(Entry("First")), new Stub(Entry("Second"))]);
 
@@ -37,7 +37,7 @@ public class SectionHelpContributionTests
 
     /// <summary>A key nobody contributed — and with no access matrix either — renders nothing at all.</summary>
     [HumansFact]
-    public void Renders_nothing_for_a_key_no_section_contributed()
+    public void Invoke_UncontributedKey_RendersNothing()
     {
         new AccessMatrixViewComponent([], [new Stub(Entry("First"))])
             .Invoke("NotASection")
@@ -49,7 +49,7 @@ public class SectionHelpContributionTests
     /// spells the key the contributing section declared.
     /// </summary>
     [HumansFact]
-    public void Matches_the_key_ordinally()
+    public void Invoke_Key_MatchesOrdinally()
     {
         new AccessMatrixViewComponent([], [new Stub(Entry("First"))])
             .Invoke("first")

@@ -43,7 +43,7 @@ public class AnonymousAccessTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task ICalFeed_UnknownUserAndToken_Returns404NotLoginRedirect()
+    public async Task ICalFeed_UnknownToken_Returns404()
     {
         // Proves the route binds with the .ics literal suffix and that
         // AllowAnonymous holds — a bad token must 404, never bounce to login.

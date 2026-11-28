@@ -19,8 +19,8 @@ public static class MergeFixtureExtensions
 
         await using var scope = fx.Services.CreateAsyncScope();
 
-        var sourceId = await SeedUserAndProfileAsync(scope, "Source");
-        var targetId = await SeedUserAndProfileAsync(scope, "Target");
+        var sourceId = await SeedUserProfileAsync(scope, "Source");
+        var targetId = await SeedUserProfileAsync(scope, "Target");
 
         var builder = new MergeFixtureBuilder(scope, sourceId, targetId);
         configure?.Invoke(builder);
@@ -88,7 +88,7 @@ public static class MergeFixtureExtensions
     }
 
     /// <summary>A minimal Profile so seeders can attach profile child rows directly.</summary>
-    private static async Task<Guid> SeedUserAndProfileAsync(IServiceScope scope, string displayNameTag)
+    private static async Task<Guid> SeedUserProfileAsync(IServiceScope scope, string displayNameTag)
     {
         var um = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
         var db = scope.ServiceProvider.GetRequiredService<UsersDbContext>();

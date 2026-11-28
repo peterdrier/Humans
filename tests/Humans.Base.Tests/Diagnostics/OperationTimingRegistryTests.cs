@@ -6,7 +6,7 @@ namespace Humans.Base.Tests.Diagnostics;
 public class OperationTimingRegistryTests
 {
     [HumansFact]
-    public void Single_record_produces_correct_aggregates()
+    public void Record_Single_ProducesAggregates()
     {
         var reg = new OperationTimingRegistry();
         reg.Record("Foo.Bar", 200.0);
@@ -25,7 +25,7 @@ public class OperationTimingRegistryTests
     }
 
     [HumansFact]
-    public void Multiple_records_accumulate_min_max_total_correctly()
+    public void Record_Multiple_AccumulatesMinMaxTotal()
     {
         var reg = new OperationTimingRegistry();
         reg.Record("Op.Method", 100.0);
@@ -42,7 +42,7 @@ public class OperationTimingRegistryTests
     }
 
     [HumansFact]
-    public void Records_for_different_keys_are_isolated()
+    public void Record_DifferentKeys_AreIsolated()
     {
         var reg = new OperationTimingRegistry();
         reg.Record("A.X", 50.0);
@@ -54,7 +54,7 @@ public class OperationTimingRegistryTests
     }
 
     [HumansFact]
-    public void Snapshot_is_immutable_from_subsequent_records()
+    public void Snapshot_LaterRecords_LeaveItUnchanged()
     {
         var reg = new OperationTimingRegistry();
         reg.Record("Key", 10.0);
@@ -68,7 +68,7 @@ public class OperationTimingRegistryTests
     }
 
     [HumansFact]
-    public void Concurrent_records_produce_consistent_count()
+    public void Record_Concurrent_KeepsCountConsistent()
     {
         var reg = new OperationTimingRegistry();
         const int iterations = 1000;
@@ -80,7 +80,7 @@ public class OperationTimingRegistryTests
     }
 
     [HumansFact]
-    public void Avg_ms_is_zero_on_empty_registry()
+    public void Snapshot_EmptyRegistry_HasZeroAverage()
     {
         var snapshot = new OperationTimingSnapshot("K", 0, 0, 0, 0, 0, default);
         snapshot.AvgMs.Should().Be(0);

@@ -55,17 +55,17 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         await db.SaveChangesAsync(ct);
     }
 
-    private async Task SignInAndSeedAsync(CancellationToken ct)
+    private async Task SeedAdminInboxAsync(CancellationToken ct)
     {
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         await SeedNotificationsAsync(userId, ct);
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_inbox_renders_without_raw_resource_keys_or_unbound_tag_helpers()
+    public async Task Inbox_Renders_NoRawKeys()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
-        await SignInAndSeedAsync(ct);
+        await SeedAdminInboxAsync(ct);
 
         var response = await Client.GetAsync("/Notifications?tab=all", ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -82,12 +82,12 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_bell_popup_partial_renders_its_own_copy()
+    public async Task BellPopup_Renders_OwnCopy()
     {
         // The bell dropdown's partial has its own localizer bindings and row partial, so a _ViewImports gap shows here
         // only.
         var ct = Xunit.TestContext.Current.CancellationToken;
-        await SignInAndSeedAsync(ct);
+        await SeedAdminInboxAsync(ct);
 
         var response = await Client.GetAsync("/Notifications/Popup", ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -100,12 +100,12 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_bell_is_discovered_and_rendered_from_shells_layout()
+    public async Task Bell_ShellLayout_IsRendered()
     {
         // Without SectionViewComponentFeatureProvider the bell throws in _Layout and this Shell page 500s. The
         // hidden bell name proves it resolved the section's resource set.
         var ct = Xunit.TestContext.Current.CancellationToken;
-        await SignInAndSeedAsync(ct);
+        await SeedAdminInboxAsync(ct);
 
         var response = await Client.GetAsync("/Teams", ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -119,12 +119,12 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Notification_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task NotificationPages_Spanish_UseSatelliteAssemblies()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
         var ct = Xunit.TestContext.Current.CancellationToken;
-        await SignInAndSeedAsync(ct);
+        await SeedAdminInboxAsync(ct);
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.

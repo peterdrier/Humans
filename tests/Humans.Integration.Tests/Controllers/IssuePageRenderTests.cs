@@ -57,7 +57,7 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_issues_index_renders_without_raw_resource_keys_or_unbound_tag_helpers()
+    public async Task IssuesIndex_Renders_NoRawKeys()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedIssueAsync(ct);
@@ -79,7 +79,7 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_new_issue_form_renders_its_area_and_category_selects()
+    public async Task NewIssueForm_Renders_AreaCategorySelects()
     {
         // Category keys render through EnumLocalizationExtensions, not a Localizer[…] call, so a Localizer grep misses
         // them.
@@ -99,7 +99,7 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_issue_detail_partial_renders_its_thread_and_the_human_component()
+    public async Task IssueDetail_Renders_ThreadWithHumanComponent()
     {
         // A plain GET redirects to the list; only the page's XHR gets the partial that holds <vc:human>.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -119,7 +119,7 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Issue_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task IssuePages_Spanish_UseSatelliteAssemblies()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.

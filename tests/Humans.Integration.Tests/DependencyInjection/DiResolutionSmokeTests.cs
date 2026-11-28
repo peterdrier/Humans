@@ -15,7 +15,7 @@ public class DiResolutionSmokeTests(HumansTestDatabase database) : IntegrationTe
     ];
 
     [HumansFact(Timeout = 60000)]
-    public async Task All_application_registrations_resolve_from_a_real_app_scope()
+    public async Task Registrations_AppScope_AllResolve()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -68,7 +68,7 @@ public class DiResolutionSmokeTests(HumansTestDatabase database) : IntegrationTe
     /// shipped before.
     /// </summary>
     [HumansFact(Timeout = 60000)]
-    public async Task Every_scheduled_recurring_job_resolves_from_a_real_app_scope()
+    public async Task RecurringJobs_AppScope_AllResolve()
     {
         var ct = TestContext.Current.CancellationToken;
         var contributedJobs = RecurringJobExtensions.ContributedJobs(Factory.Services).ToList();

@@ -28,7 +28,7 @@ public sealed class LanguageCatalogTests
     [InlineData(null, "")]
     [InlineData(" ", "")]
     [InlineData("xx", "xx")]
-    public void GetDisplayName_PreservesEmptyAndUnknownCodeFallbacks(string? code, string expected)
+    public void GetDisplayName_EmptyOrUnknown_KeepsFallback(string? code, string expected)
     {
         using var scope = new CultureScope("es");
 

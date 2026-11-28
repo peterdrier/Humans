@@ -20,7 +20,7 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
     ];
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_cantina_page_renders_its_own_copy_with_tag_helpers_applied()
+    public async Task CantinaPages_Render_ApplyTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -41,7 +41,7 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_weekly_roster_renders_its_aggregate_cards_and_per_day_table()
+    public async Task WeeklyRoster_Renders_CardsWithDayTable()
     {
         // The per-day table is the section's only <partial>; _Table resolves by name across parts and a miss renders
         // nothing.
@@ -59,7 +59,7 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Both_csv_exports_stream_from_the_sections_own_writers()
+    public async Task CsvExports_Stream_FromOwnWriters()
     {
         // No view links the CSV writers, so nothing else would notice their routes breaking.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -74,7 +74,7 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task A_volunteer_cannot_reach_the_roster_or_the_export()
+    public async Task Roster_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -90,7 +90,7 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Cantina_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task CantinaPages_Spanish_UseSatelliteAssemblies()
     {
         // Only Spanish proves the satellites shipped. HtmlEncoder escapes non-ASCII ("únicas" becomes "&#xFA;nicas"),
         // so the checks stay on ASCII runs.

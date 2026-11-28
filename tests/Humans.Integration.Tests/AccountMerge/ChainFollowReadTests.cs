@@ -25,7 +25,7 @@ namespace Humans.Integration.Tests.AccountMerge;
 public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 30_000)]
-    public async Task AuditLog_ReadByUserId_FollowsMergedToUserIdChain()
+    public async Task AuditLog_ReadByUserId_FollowsMergeChain()
     {
         var description = $"chain-follow-audit-{Guid.NewGuid():N}";
 
@@ -50,7 +50,7 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30_000)]
-    public async Task ConsentRecords_ReadByUserId_FollowsMergedToUserIdChain()
+    public async Task ConsentRecords_ReadByUserId_FollowsMergeChain()
     {
         Guid versionId;
 
@@ -81,7 +81,7 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
 
     // Only the GDPR contributor path chain-follows; the year-scoped GetChangesAsync is not a per-user read.
     [HumansFact(Timeout = 30_000)]
-    public async Task BudgetChange_ContributeForUserAsync_FollowsMergedToUserIdChain()
+    public async Task BudgetChange_ContributeForUser_FollowsMergeChain()
     {
         var description = $"chain-follow-budget-{Guid.NewGuid():N}";
 
