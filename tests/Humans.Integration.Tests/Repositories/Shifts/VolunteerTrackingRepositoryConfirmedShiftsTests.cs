@@ -19,7 +19,7 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
     : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task ReturnsOnlyConfirmedSignups()
+    public async Task GetConfirmedShiftsInRangeAsync_Signups_ReturnsConfirmedOnly()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
@@ -40,7 +40,7 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
     }
 
     [HumansFact]
-    public async Task ExcludesShiftsOutsideRange()
+    public async Task GetConfirmedShiftsInRangeAsync_OutsideRange_IsExcluded()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<UsersDbContext>();

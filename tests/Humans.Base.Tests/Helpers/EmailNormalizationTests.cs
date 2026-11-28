@@ -66,7 +66,7 @@ public class EmailNormalizationTests
     [InlineData("us.er+tag@gmail.com", "user@gmail.com")]
     [InlineData("Us.Er+Tag@GoogleMail.COM", "user@gmail.com")]
     [InlineData("user@gmail.com", "user@gmail.com")]
-    public void CanonicalizeGmailAlias_StripsDotsAndPlusTag(string input, string expected)
+    public void CanonicalizeGmailAlias_Gmail_StripsDotsPlusTag(string input, string expected)
     {
         EmailNormalization.CanonicalizeGmailAlias(input).Should().Be(expected);
     }
@@ -75,7 +75,7 @@ public class EmailNormalizationTests
     [InlineData("us.er@outlook.com", "us.er@outlook.com")]
     [InlineData("us.er+tag@outlook.com", "us.er+tag@outlook.com")]
     [InlineData("user@nobodies.team", "user@nobodies.team")]
-    public void CanonicalizeGmailAlias_NonGmail_LeavesDotsAndTagIntact(string input, string expected)
+    public void CanonicalizeGmailAlias_NonGmail_IsUnchanged(string input, string expected)
     {
         EmailNormalization.CanonicalizeGmailAlias(input).Should().Be(expected);
     }
@@ -113,7 +113,7 @@ public class EmailNormalizationTests
     }
 
     [HumansFact]
-    public void GmailAliasEmailComparer_KeyedDictionary_FindsAliasStoredRowByReportedAddress()
+    public void GmailAliasEmailComparer_KeyedDictionary_FindsAliasRow()
     {
         var byEmail = new Dictionary<string, int>(GmailAliasEmailComparer.Instance)
         {

@@ -10,7 +10,7 @@ namespace Humans.Integration.Tests;
 public class BarriosQueryTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60000)]
-    public async Task AuthenticatedBarriosPage_DoesNotSelectUsers_WhenUserInfoCacheIsWarm()
+    public async Task BarriosPage_WarmUserCache_SelectsNoUsers()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 

@@ -55,7 +55,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 180000)]
-    public async Task Every_shifts_page_renders_with_tag_helpers_applied()
+    public async Task ShiftsPages_Render_ApplyTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBurnAsync();
@@ -82,7 +82,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     /// proves the tag bound.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_browse_page_renders_the_access_matrix_widget()
+    public async Task BrowsePage_Renders_AccessMatrixWidget()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBurnAsync();
@@ -97,7 +97,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Shifts_pages_render_spanish_from_the_sections_own_satellite_assemblies()
+    public async Task ShiftsPages_Spanish_UseSatelliteAssemblies()
     {
         // Razor's HtmlEncoder escapes non-ASCII to entities, so every expected string below is ASCII-only.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -146,7 +146,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_browse_page_links_the_sections_own_static_asset()
+    public async Task BrowsePage_Renders_LinksOwnStaticAsset()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBurnAsync();
@@ -163,7 +163,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 60000)]
-    public void The_shift_info_action_pair_shell_addresses_still_resolves()
+    public void ShiftInfo_ShellAddresses_StillResolve()
     {
         // ThingsToDo addresses the shift-info page by an (action, controller) string pair; an unresolvable pair makes
         // Url.Action return null and the to-do renders without a link on a green 200. Read from the action descriptor
@@ -189,7 +189,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 60000)]
-    public void No_call_site_still_addresses_shift_info_on_the_profile_controller()
+    public void ShiftInfo_CallSites_AvoidProfileController()
     {
         // The anchor tag helper turns a stale asp-controller/asp-action pair into no href, so grep both spellings.
         var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -218,7 +218,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task A_volunteer_cannot_reach_the_shift_dashboard()
+    public async Task ShiftDashboard_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         var ct = Xunit.TestContext.Current.CancellationToken;

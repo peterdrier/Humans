@@ -144,6 +144,8 @@ public class MarkdownEditorTagHelper(
                 httpContext.Items[InstanceCounterKey] = counter;
             }
             uniqueId = $"{elementId}-mde-{counter.ToString(CultureInfo.InvariantCulture)}";
+            // A <label asp-for> still points at the derived id; the init script re-points it here.
+            textarea.Attributes["data-label-for"] = elementId;
         }
         textarea.Attributes["id"] = uniqueId;
 
@@ -268,6 +270,16 @@ public class MarkdownEditorTagHelper(
                     }}
                 }});
             }}
+            // CodeMirror types into its own hidden textarea; hand it the original field's name for screen readers.
+            var labelFor = el.dataset.labelFor;
+            if ((!el.labels || !el.labels.length) && labelFor && !document.getElementById(labelFor)) {{
+                var orphan = Array.prototype.find.call((el.form || document).querySelectorAll('label[for]'), function (label) {{
+                    return label.htmlFor === labelFor;
+                }});
+                if (orphan) {{ orphan.htmlFor = el.id; }}
+            }}
+            var fieldName = el.getAttribute('aria-label') || (el.labels && el.labels[0] && el.labels[0].textContent.trim());
+            if (fieldName) {{ mde.codemirror.getInputField().setAttribute('aria-label', fieldName); }}
             el.humansMde = mde;
             el.dataset.mdeInitialized = 'true';
         }} catch (e) {{

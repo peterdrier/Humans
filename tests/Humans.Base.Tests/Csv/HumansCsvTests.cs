@@ -15,7 +15,7 @@ namespace Humans.Base.Tests.Csv;
 public sealed class HumansCsvTests
 {
     [HumansFact]
-    public void WriteBytes_EmitsUtf8BomAndCrlfRecords()
+    public void WriteBytes_Records_UseBomCrlf()
     {
         var bytes = HumansCsv.WriteBytes(csv => csv.WriteRow("a", "b"));
 
@@ -24,7 +24,7 @@ public sealed class HumansCsvTests
     }
 
     [HumansFact]
-    public void WriteRow_NullBecomesEmptyCell_AndNumbersFormatInvariant()
+    public void WriteRow_Null_BecomesEmptyCell()
     {
         Text(csv => csv.WriteRow("x", null, 1234.5m, 60)).Should().Be("x,,1234.5,60\r\n");
     }
@@ -42,7 +42,7 @@ public sealed class HumansCsvTests
     }
 
     [HumansFact]
-    public void WriteRow_QuotesOnlyWhenNeeded_AndDoublesEmbeddedQuotes()
+    public void WriteRow_Values_QuoteOnlyWhenNeeded()
     {
         Text(csv => csv.WriteRow("plain", "a,b", "say \"hi\"")).Should().Be("plain,\"a,b\",\"say \"\"hi\"\"\"\r\n");
     }
@@ -78,7 +78,7 @@ public sealed class HumansCsvTests
     }
 
     [HumansFact]
-    public void ReadConfig_MatchesHeadersCaseAndWhitespaceInsensitively_AndDetectsSemicolons()
+    public void ReadConfig_Headers_IgnoreCaseWhitespace()
     {
         using var csv = CsvReader.FromText(" NAME ;Count\nAna;3\n", HumansCsv.ReadConfig());
 

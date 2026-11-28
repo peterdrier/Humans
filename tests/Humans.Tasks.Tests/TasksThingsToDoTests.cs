@@ -8,7 +8,6 @@ using Humans.Teams.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
-using Xunit;
 using static Humans.Tasks.Tests.TaskTestKit;
 
 namespace Humans.Tasks.Tests;

@@ -1,5 +1,3 @@
-using Humans.Testing;
-using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -13,7 +11,6 @@ using Humans.Expenses.Services;
 using Humans.Finance.Contracts;
 using Humans.Preapprovals.Contracts;
 using Humans.Users.Contracts;
-using Humans.Teams.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

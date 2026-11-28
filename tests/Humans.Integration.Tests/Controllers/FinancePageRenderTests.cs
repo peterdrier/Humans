@@ -12,7 +12,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class FinancePageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 120000)]
-    public async Task The_finance_index_renders_and_links_to_every_finance_screen()
+    public async Task FinanceIndex_Renders_LinksEveryScreen()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -36,7 +36,7 @@ public class FinancePageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_purchase_mirror_renders_unsynced_and_links_to_finance_attribution()
+    public async Task PurchaseMirror_Unsynced_LinksAttribution()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);

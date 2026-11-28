@@ -18,7 +18,7 @@ namespace Humans.Google.Tests.Infrastructure;
 public sealed class GoogleDrivePermissionsClientTests
 {
     [HumansFact]
-    public async Task ListPermissionsAsync_PreservesDirectGrantAndInheritedRoles()
+    public async Task ListPermissionsAsync_Mixed_KeepsDirectInheritedRoles()
     {
         using var handler = new RecordingHandler("""
             {"permissions":[{"id":"perm-1","type":"user","role":"writer","emailAddress":"alice@nobodies.team",

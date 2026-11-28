@@ -1,4 +1,3 @@
-using Humans.Testing;
 using System.Globalization;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -123,7 +122,7 @@ public class TeamResourcesControllerTests
     [InlineData("restriction")]
     [InlineData("unlink")]
     [InlineData("sync")]
-    public async Task UnknownTeam_IsNotFound_AndNeverReachesResources(string action)
+    public async Task TeamResources_UnknownTeam_IsNotFound(string action)
     {
         var controller = BuildSut();
 
@@ -138,7 +137,7 @@ public class TeamResourcesControllerTests
     [InlineData("index")]
     [InlineData("linkdrive")]
     [InlineData("linkgroup")]
-    public async Task NonManager_IsForbidden_AndNeverMutates(string action)
+    public async Task TeamResources_NonManager_IsForbidden(string action)
     {
         _resources.CanManageTeamResourcesAsync(_team.Id, _userId, Arg.Any<CancellationToken>()).Returns(false);
         var controller = BuildSut();
@@ -175,7 +174,7 @@ public class TeamResourcesControllerTests
     [HumansTheory]
     [InlineData(RoleNames.Admin)]
     [InlineData(TeamsRoles.TeamsAdmin)]
-    public async Task TeamsAdminOrAdmin_ManagesAnyTeam_WithoutTheResourceManagerCheck(string role)
+    public async Task TeamResources_TeamsAdmin_ManagesAnyTeam(string role)
     {
         var controller = BuildSut(role);
 

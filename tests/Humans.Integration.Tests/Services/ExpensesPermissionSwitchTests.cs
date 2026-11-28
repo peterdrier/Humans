@@ -17,7 +17,7 @@ namespace Humans.Integration.Tests.Services;
 public class ExpensesPermissionSwitchTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task Todays_coordinators_endorse_claims_exactly_where_they_did_before()
+    public async Task Coordinators_ClaimEndorsements_MatchBefore()
     {
         var ct = TestContext.Current.CancellationToken;
         // The coordinator persona seeds a department it coordinates and a sub-team below it.

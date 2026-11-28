@@ -33,7 +33,7 @@ public sealed class LocalizationCoverageSweep(
         Timeout = 600_000,
         Skip = "Set HUMANS_INTEGRATION_TESTS=1 and RUN_LOCALIZATION_SWEEP=1 to run the localization-coverage sweep (bi-weekly maintenance job).",
         SkipUnless = nameof(SweepEnabled))]
-    public async Task Public_pages_are_localized_and_admin_pages_are_not()
+    public async Task Pages_PublicOnly_AreLocalized()
     {
         // Built here, not injected as a fixture, which would pay for the second boot on runs that skip the sweep.
         var connectionString = await database.CloneTemplateAsync(

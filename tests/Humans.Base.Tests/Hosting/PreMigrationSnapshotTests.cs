@@ -21,13 +21,13 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     [HumansFact]
-    public void No_snapshots_means_nothing_to_carry_forward()
+    public void UnfinishedSnapshots_None_ReturnsEmpty()
     {
         PreMigrationSnapshot.UnfinishedSnapshots(_directory, Database).Should().BeEmpty();
     }
 
     [HumansFact]
-    public void Completed_deploys_are_not_carried_forward()
+    public void UnfinishedSnapshots_CompletedDeploys_AreSkipped()
     {
         Snapshot("humans-20260805T120000Z.dump");
 
@@ -35,7 +35,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     }
 
     [HumansFact]
-    public void Unfinished_snapshot_survives_the_boot_that_took_it()
+    public void UnfinishedSnapshots_SameBoot_ReturnsSnapshot()
     {
         var unfinished = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
 
@@ -48,7 +48,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// among live markers the earliest is the one that predates the most.
     /// </summary>
     [HumansFact]
-    public void Unfinished_snapshots_come_back_oldest_first()
+    public void UnfinishedSnapshots_Several_ReturnOldestFirst()
     {
         var first = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         var second = Snapshot("humans-20260805T130000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
@@ -62,7 +62,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// next boot's dump and let it migrate on the strength of an unrestorable file.
     /// </summary>
     [HumansFact]
-    public void A_dump_still_being_written_is_never_carried_forward()
+    public void UnfinishedSnapshots_DumpBeingWritten_IsSkipped()
     {
         Snapshot("humans-20260805T120000Z.dump.writing");
 
@@ -70,7 +70,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     }
 
     [HumansFact]
-    public void A_dump_still_being_written_is_never_promoted()
+    public void PromoteUnfinishedSnapshots_DumpBeingWritten_IsSkipped()
     {
         Snapshot("humans-20260805T120000Z.dump.writing");
 
@@ -79,7 +79,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     }
 
     [HumansFact]
-    public void Another_databases_snapshot_is_never_carried_forward()
+    public void UnfinishedSnapshots_OtherDatabase_IsSkipped()
     {
         Snapshot("humans_pr_42-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
 
@@ -87,7 +87,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     }
 
     [HumansFact]
-    public void Completing_the_migrations_retains_the_snapshot_and_ends_the_carry_forward()
+    public void PromoteUnfinishedSnapshots_Completed_KeepsSnapshot()
     {
         Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
 
@@ -104,7 +104,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// an operator has recovered a failed deploy by restoring and rolling the image back.
     /// </summary>
     [HumansFact]
-    public void Completing_the_migrations_clears_a_previous_deploys_marker()
+    public void PromoteUnfinishedSnapshots_PreviousMarker_IsCleared()
     {
         Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         Snapshot("humans_pr_42-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
@@ -120,7 +120,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// deploy that took the marker still has not finished, keeps carrying its snapshot forward.
     /// </summary>
     [HumansFact]
-    public void A_marker_with_migrations_still_pending_is_not_stale()
+    public void FrontierStillPending_Pending_ReturnsTrue()
     {
         var unfinished = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         PreMigrationSnapshot.WriteFrontier(unfinished, ["UsersDbContext:20260805100000_AddFoo"]);
@@ -134,7 +134,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// recorded migration still pending", not "all".
     /// </summary>
     [HumansFact]
-    public void A_marker_with_only_some_of_its_migrations_still_pending_is_not_stale()
+    public void FrontierStillPending_SomePending_ReturnsTrue()
     {
         var unfinished = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         PreMigrationSnapshot.WriteFrontier(
@@ -150,7 +150,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// deploy that took it finished, so it is stale rather than a rollback point worth reusing.
     /// </summary>
     [HumansFact]
-    public void A_marker_whose_migrations_have_all_been_applied_is_stale()
+    public void FrontierStillPending_AllApplied_ReturnsFalse()
     {
         var unfinished = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         PreMigrationSnapshot.WriteFrontier(unfinished, ["UsersDbContext:20260805100000_AddFoo"]);
@@ -167,7 +167,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// rather than risk losing a real rollback point.
     /// </summary>
     [HumansFact]
-    public void A_marker_with_no_recorded_frontier_is_not_stale()
+    public void FrontierStillPending_NoFrontier_ReturnsTrue()
     {
         var unfinished = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
 
@@ -181,7 +181,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// is still pending and retire a marker that is this deploy's live rollback point.
     /// </summary>
     [HumansFact]
-    public void A_frontier_write_killed_half_way_is_never_read_as_the_frontier()
+    public void FrontierStillPending_HalfWrittenFrontier_IsIgnored()
     {
         var unfinished = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         File.WriteAllText(unfinished + ".migrations.writing", "UsersDbContext:2026080510");
@@ -191,7 +191,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     }
 
     [HumansFact]
-    public void Publishing_a_frontier_leaves_no_temporary_file_behind()
+    public void WriteFrontier_Published_LeavesNoTempFile()
     {
         var unfinished = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
 
@@ -208,7 +208,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// whether the marker is stale, it carries forward like a marker with no sidecar at all.
     /// </summary>
     [HumansFact]
-    public void A_marker_whose_frontier_cannot_be_read_is_not_stale()
+    public void FrontierStillPending_UnreadableFrontier_ReturnsTrue()
     {
         var unfinished = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         PreMigrationSnapshot.WriteFrontier(unfinished, ["UsersDbContext:20260805100000_AddFoo"]);
@@ -228,7 +228,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// orphan file next to the completed snapshot.
     /// </summary>
     [HumansFact]
-    public void Promoting_a_marker_drops_its_frontier_sidecar()
+    public void PromoteUnfinishedSnapshots_Marker_DropsFrontierSidecar()
     {
         var unfinished = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         PreMigrationSnapshot.WriteFrontier(unfinished, ["UsersDbContext:20260805100000_AddFoo"]);
@@ -242,7 +242,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// A single live marker is what a crash-loop retry carries forward, and it is not retired.
     /// </summary>
     [HumansFact]
-    public void A_live_marker_is_carried_forward()
+    public void CarryForwardMarker_LiveMarker_IsCarried()
     {
         var live = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         PreMigrationSnapshot.WriteFrontier(live, ["UsersDbContext:20260805100000_AddFoo"]);
@@ -257,7 +257,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// and the boot goes on to take its own dump.
     /// </summary>
     [HumansFact]
-    public void All_markers_stale_means_this_boot_takes_its_own_dump()
+    public void CarryForwardMarker_AllStale_ReturnsNull()
     {
         var stale = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         PreMigrationSnapshot.WriteFrontier(stale, ["UsersDbContext:20260805100000_AddFoo"]);
@@ -276,7 +276,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// and finds the live one.
     /// </summary>
     [HumansFact]
-    public void A_stale_marker_in_front_of_a_live_one_is_stepped_over()
+    public void CarryForwardMarker_StaleBeforeLive_SkipsStale()
     {
         var stale = Snapshot("humans-20260805T120000Z.dump" + PreMigrationSnapshot.UnfinishedSuffix);
         PreMigrationSnapshot.WriteFrontier(stale, ["UsersDbContext:20260805100000_AddFoo"]);

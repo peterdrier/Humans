@@ -5,7 +5,6 @@ using Humans.Holded.Data;
 using Humans.Holded.Domain;
 using Humans.Holded.Models;
 using Humans.Holded.Services;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;

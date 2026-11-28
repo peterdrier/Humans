@@ -8,7 +8,6 @@ using Humans.Budget.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Humans.Base.Constants;
-using Humans.Base.Enums;
 using Humans.Expenses.Authorization;
 using Humans.Preapprovals.Contracts;
 using Microsoft.AspNetCore.Authorization;

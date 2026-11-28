@@ -1,4 +1,3 @@
-using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Xunit;
 using AwesomeAssertions;
@@ -10,11 +9,9 @@ using Humans.Budget.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Expenses.Data;
-using Humans.Teams.Contracts;
 using Humans.Expenses.Services;
 using Humans.Expenses.Services.Dtos;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 using NodaTime;

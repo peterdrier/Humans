@@ -1,5 +1,4 @@
 using Humans.Base.Interfaces;
-using System.Globalization;
 using Humans.Base.Controllers;
 using Humans.Surveys.Authorization;
 using Humans.Surveys.Contracts;

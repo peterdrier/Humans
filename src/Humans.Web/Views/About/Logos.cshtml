@@ -1,74 +1,89 @@
-@model IReadOnlyList<Humans.Web.Models.LogoLibraryEntry>
+@model Humans.Web.Models.LogoLibraryViewModel
 @{
     ViewData["Title"] = Localizer["About_Logos_Title"].Value;
+    static string Month(NodaTime.YearMonth month) => month.OnDayOfMonth(1).ToDateTimeUnspecified().ToMonthYear();
+    var families = Model.Museum.GroupBy(r => r.Family).Select(g => (Name: g.Key, Count: g.Count())).ToList();
 }
 
-<page-header title="@(Localizer["About_Logos_Title"].Value)" subtitle="@(Localizer["About_Logos_Intro"].Value)" />
+<page-header title="@(Localizer["About_Logos_Title"].Value)" subtitle="Every model that helped build Humans drew its own Vitruvian Man. First the ones the site has worn, then the museum: each model at low, medium and high effort, from the same brief." />
 
-@if (ViewData["Brief"] is string brief)
+@if (Model.Brief is { } brief)
 {
     <div class="card mb-5">
         <div class="card-body">
             <h2 class="h5 card-title"><i class="fa-solid fa-scroll me-2"></i>The prompt</h2>
-            <p class="small text-muted">Every drawing from November 2026 on started from exactly this text, word for word. The three earlier rounds (February, June and October 2026) were drawn against looser briefs that changed between rounds.</p>
+            <p class="small text-muted">Every museum drawing started from exactly this text, word for word. The logos the site has worn were drawn against looser briefs that changed between rounds.</p>
             <div class="logo-brief">@Html.SanitizedMarkdown(brief)</div>
         </div>
     </div>
 }
 
-@if (Model.Count == 0)
-{
-    <empty-state>@Localizer["About_Logos_Empty"]</empty-state>
-}
-@foreach (var family in Model.GroupBy(e => e.Family))
+@if (Model.History.Count > 0)
 {
     <section class="mb-5">
-        <h2 class="h3 mb-3">@family.Key</h2>
-        @foreach (var byModel in family.GroupBy(e => e.Model))
-        {
-        <h3 class="h5 mb-3">@byModel.Key</h3>
-        @foreach (var version in byModel.GroupBy(e => e.Version))
-        {
-        <div class="logo-library mb-4">
-            @foreach (var entry in version)
+        <h2 class="h3 mb-1">On the site</h2>
+        <p class="text-muted mb-4">The logos Humans has actually worn, oldest first.</p>
+        <div class="logo-library">
+            @for (var i = 0; i < Model.History.Count; i++)
             {
-                <div class="logo-entry">
-                    <div class="about-mark"><img src="~/img/logo-library/@entry.Slug/logo.svg" alt="" aria-hidden="true" /></div>
-                    <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
-                        <span class="logo-entry-small"><img src="~/img/logo-library/@entry.Slug/logo.svg" alt="" aria-hidden="true" /></span>
-                        <span>
-                            <strong>@entry.Family @entry.Model @entry.Version</strong><br />
-                            <span class="text-muted small">@(entry.Effort is null ? Localizer["About_Logos_EffortUnrecorded"].Value : Localizer[$"About_Logos_Effort_{entry.Effort}"].Value) · @entry.Date</span>
-                        </span>
-                    </div>
-                    @if (entry.Stats is { } run)
-                    {
-                        var inv = System.Globalization.CultureInfo.InvariantCulture;
-                        var parts = new List<string>();
-                        if (run.Minutes is { } minutes)
-                        {
-                            parts.Add($"{minutes.ToString("0.0", inv)} min");
-                        }
-                        if (run.OutputTokens is { } tokens)
-                        {
-                            parts.Add($"{(tokens / 1_000d).ToString("0", inv)}k tokens out");
-                        }
-                        if (run.CostUsd is { } cost)
-                        {
-                            parts.Add($"~${cost.ToString("0.00", inv)}");
-                        }
-                        if (parts.Count > 0)
-                        {
-                            <p class="small text-muted mb-1">@string.Join(" · ", parts)</p>
-                        }
-                    }
-                    <p class="small text-muted mb-0">@entry.NotesIn(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)</p>
-                </div>
+                var entry = Model.History[i];
+                var until = i + 1 < Model.History.Count ? Month(Model.History[i + 1].LiveMonth!.Value) : "now";
+                <partial name="_LogoEntry" model="entry" view-data="@(new ViewDataDictionary(ViewData) { ["Caption"] = $"{Month(entry.LiveMonth!.Value)} – {until}" })" />
             }
         </div>
-        }
-        }
     </section>
 }
 
+<section>
+    <h2 class="h3 mb-1">Museum</h2>
+    <p class="text-muted mb-3">Every model this site could reach, drawing the same brief at each effort level, ordered by when the model came out.</p>
+
+    @if (Model.Museum.Count == 0)
+    {
+        <empty-state>@Localizer["About_Logos_Empty"]</empty-state>
+    }
+    else
+    {
+        <div class="logo-filter d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-label="Show families">
+            <span class="small text-muted me-1">Show</span>
+            @foreach (var family in families)
+            {
+                var id = "logo-family-" + family.Name.ToLowerInvariant();
+                <input type="checkbox" class="btn-check" id="@id" value="@family.Name" autocomplete="off" checked />
+                <label class="btn btn-sm btn-outline-secondary" for="@id">@family.Name <span class="opacity-75 ms-1">@family.Count</span></label>
+            }
+        </div>
+
+        @foreach (var row in Model.Museum)
+        {
+            <div class="logo-row" data-family="@row.Family">
+                <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
+                    <h3 class="h5 mb-0">@row.Family @row.Model @row.Version</h3>
+                    <span class="small text-muted">@(row.Released is { } released ? "released " + released.ToDate() : "release date not recorded")</span>
+                </div>
+                <div class="logo-library">
+                    @foreach (var entry in row.Entries)
+                    {
+                        <partial name="_LogoEntry" model="entry" />
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>
+
 <p class="mt-4"><a asp-controller="About" asp-action="Index">@Localizer["About_Logos_Back"]</a></p>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.logo-filter input').forEach(function (box) {
+            box.addEventListener('change', function () {
+                document.querySelectorAll('.logo-row').forEach(function (row) {
+                    if (row.dataset.family === box.value) {
+                        row.hidden = !box.checked;
+                    }
+                });
+            });
+        });
+    </script>
+}

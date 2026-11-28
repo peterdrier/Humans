@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
 using NodaTime;
+using NodaTime.Text;
 using Humans.Web.Models;
 using Humans.Users.Contracts;
 
@@ -81,21 +82,68 @@ public class AboutController(
             }
         }
 
-        var brief = files.GetFileInfo("img/logo-library/brief-v1.md");
-        if (brief.Exists)
+        string? brief = null;
+        var briefFile = files.GetFileInfo("img/logo-library/brief-v1.md");
+        if (briefFile.Exists)
         {
-            using var reader = new StreamReader(brief.CreateReadStream());
-            ViewData["Brief"] = reader.ReadToEnd();
+            using var reader = new StreamReader(briefFile.CreateReadStream());
+            brief = reader.ReadToEnd();
         }
 
-        var ordered = entries
-            .OrderBy(e => e.Family, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(e => e.Model, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(e => VersionKey(e.Version))
-            .ThenBy(e => Array.IndexOf(EffortOrder, e.Effort?.ToLowerInvariant()))
-            .ThenBy(e => e.Date, StringComparer.Ordinal)
+        var releases = ReadLogoReleases(files);
+        int ReleaseIndex(LogoLibraryEntry e) => releases.FindIndex(r =>
+            string.Equals(r.Family, e.Family, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(r.Model, e.Model, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(r.Version, e.Version, StringComparison.OrdinalIgnoreCase));
+
+        var history = entries
+            .Where(e => e.LiveMonth is not null)
+            .OrderBy(e => e.LiveMonth)
             .ToList();
-        return View(ordered);
+
+        // Released date, then models.json order (smallest first on a shared day); unlisted models last.
+        var museum = entries
+            .Where(e => e.LiveMonth is null)
+            .GroupBy(e => (e.Family, e.Model, e.Version))
+            .Select(g =>
+            {
+                var index = ReleaseIndex(g.First());
+                var row = new LogoMuseumRow(g.Key.Family, g.Key.Model, g.Key.Version,
+                    index >= 0 && LocalDatePattern.Iso.Parse(releases[index].Released) is { Success: true } released ? released.Value : null,
+                    g.OrderBy(e => Array.IndexOf(EffortOrder, e.Effort?.ToLowerInvariant()))
+                        .ThenBy(e => e.Date, StringComparer.Ordinal)
+                        .ToList());
+                return (Row: row, Index: index < 0 ? int.MaxValue : index);
+            })
+            .OrderBy(x => x.Row.Released ?? LocalDate.MaxIsoValue)
+            .ThenBy(x => x.Index)
+            .ThenBy(x => x.Row.Family, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => x.Row.Model, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => VersionKey(x.Row.Version))
+            .Select(x => x.Row)
+            .ToList();
+
+        return View(new LogoLibraryViewModel(history, museum, brief));
+    }
+
+    private List<LogoModelRelease> ReadLogoReleases(IFileProvider files)
+    {
+        var file = files.GetFileInfo("img/logo-library/models.json");
+        if (!file.Exists)
+        {
+            return [];
+        }
+        try
+        {
+            using var stream = file.CreateReadStream();
+            return System.Text.Json.JsonSerializer.Deserialize<List<LogoModelRelease>>(
+                stream, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        {
+            logger.LogError(ex, "Failed to read logo library models.json");
+            return [];
+        }
     }
 
     private LogoRunStats? ReadLogoStats(IFileProvider files, string slug)

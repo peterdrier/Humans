@@ -12,7 +12,7 @@ public sealed class DateFormattingExtensionsTests
     /// </summary>
     [HumansTheory]
     [Xunit.MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public void Display_uses_ui_culture_without_changing_parsing_or_machine_formats(string culture)
+    public void DisplayDate_UiCulture_KeepsMachineFormats(string culture)
     {
         using var scope = new CultureScope(culture);
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en");
@@ -73,7 +73,7 @@ public sealed class DateFormattingExtensionsTests
     [HumansTheory]
     [Xunit.InlineData(CultureCatalog.DefaultCultureCode, "Jun 5, 2026")]
     [Xunit.InlineData(CultureCatalog.CanonicalLegalCultureCode, "5 jun 2026")]
-    public void Display_date_order_follows_the_culture(string culture, string expected)
+    public void DisplayDate_Culture_SetsOrder(string culture, string expected)
     {
         using var scope = new CultureScope(culture);
 

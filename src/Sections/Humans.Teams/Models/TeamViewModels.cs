@@ -1,4 +1,3 @@
-using Humans.Teams.Domain;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;

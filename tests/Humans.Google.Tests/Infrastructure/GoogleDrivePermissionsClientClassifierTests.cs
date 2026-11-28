@@ -159,7 +159,7 @@ public class GoogleDrivePermissionsClientInheritedErrorClassifierTests
     }
 
     [HumansFact]
-    public void NullMessageAndNoInnerErrors_NotClassifiedAsInheritedPermission()
+    public void Classify_NullMessageNoErrors_IsNotInherited()
     {
         var error = new RequestError { Code = 403 };
 

@@ -1,6 +1,4 @@
 using Humans.Workgroups.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Humans.Workgroups.Tests.Infrastructure;
 

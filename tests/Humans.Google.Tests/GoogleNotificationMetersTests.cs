@@ -41,7 +41,7 @@ public sealed class GoogleNotificationMetersTests : IDisposable
     }
 
     [HumansFact]
-    public async Task NonAdmin_GetsNoMeterAndNoQuery()
+    public async Task Meters_NonAdmin_GetsNone()
     {
         var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board), Guid.NewGuid(), TestContext.Current.CancellationToken);
 

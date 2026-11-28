@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Humans.Holded.Data;
 using Humans.Holded.Domain;
-using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
 namespace Humans.Holded.Tests;

@@ -71,7 +71,7 @@ public sealed class GoogleControllerSyncAuditTests
     }
 
     [HumansFact]
-    public async Task ActivityLog_ConvertsInclusiveDatesToUtcRange_AndPassesFilters()
+    public async Task ActivityLog_InclusiveDates_ConvertToUtcRange()
     {
         using var cancellation = new CancellationTokenSource();
         IReadOnlyList<GoogleSyncLogView> views = [];
@@ -93,7 +93,7 @@ public sealed class GoogleControllerSyncAuditTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task UpdateSyncSetting_OnlyValidBindingsReachTheActorAttributedWrite(bool malformed)
+    public async Task UpdateSyncSetting_InvalidBinding_SkipsWrite(bool malformed)
     {
         var actorId = Guid.NewGuid();
         var controller = BuildSut(TestContext.Current.CancellationToken);

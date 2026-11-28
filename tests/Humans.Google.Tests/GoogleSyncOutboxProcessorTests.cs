@@ -265,7 +265,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_PermanentGrantFailure_RecordsFailureWithoutRejectingAGuessedAddress()
+    public async Task ProcessQueuedAsync_PermanentGrantFailure_KeepsAddressUnrejected()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
@@ -285,7 +285,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_AddUserEvent_ProcessesAndMarksAsCompleted()
+    public async Task ProcessQueuedAsync_AddUserEvent_MarksCompleted()
     {
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
@@ -406,7 +406,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_GrantThrows_IncrementsRetryAndStoresError()
+    public async Task ProcessQueuedAsync_GrantThrows_IncrementsRetry()
     {
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
@@ -423,7 +423,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_FinalFailure_RecordsLastErrorAndExhaustsRetries()
+    public async Task ProcessQueuedAsync_FinalFailure_ExhaustsRetries()
     {
         var outboxEvent = await SeedOutboxEventAsync(
             GoogleSyncOutboxEventTypes.AddUserToTeamResources,
@@ -491,7 +491,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_AddUserEventForAMergedAwayId_MarksTheSurvivorsEmailValid()
+    public async Task ProcessQueuedAsync_MergedAwayAddUser_MarksSurvivorValid()
     {
         // The sync carried the event out for the survivor, so the status lands there.
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);

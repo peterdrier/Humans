@@ -27,7 +27,6 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
-using Humans.Base.Enums;
 using Humans.Email.Contracts;
 using Humans.Expenses.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;

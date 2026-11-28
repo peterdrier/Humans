@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Governance.Contracts;
 using Humans.Base.Extensions;
 using AwesomeAssertions;

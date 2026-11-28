@@ -25,7 +25,6 @@ using Humans.Campaigns.Services;
 using Humans.Campaigns.Services.Dtos;
 using Humans.Base.Enums;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;

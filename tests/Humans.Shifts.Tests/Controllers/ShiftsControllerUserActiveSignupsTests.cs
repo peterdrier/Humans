@@ -1,9 +1,7 @@
-using Humans.Testing;
 using Humans.Shifts.Domain;
 using AwesomeAssertions;
 using System.Security.Claims;
 using Humans.Shifts.Services.Dtos;
-using Humans.Audit.Contracts;
 using Humans.Shifts.Services;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
@@ -169,7 +167,7 @@ public class ShiftsControllerUserActiveSignupsTests
     }
 
     [HumansFact]
-    public async Task Index_SignupsSpanningTwoBurns_ResolvesEachRowAgainstItsOwnBurn()
+    public async Task Index_SignupsInTwoBurns_UseOwnBurn()
     {
         // Same DayOffset + StartTime in both burns: any difference in the rendered
         // instants can only come from the burn each row was resolved against.
@@ -218,7 +216,7 @@ public class ShiftsControllerUserActiveSignupsTests
     }
 
     [HumansFact]
-    public async Task Index_InactiveStatusesAndUnresolvableBurns_AreDropped()
+    public async Task Index_InactiveOrUnresolvableRows_AreDropped()
     {
         var unknownBurnId = Guid.NewGuid();
         _burnSettings.GetByIdAsync(unknownBurnId, Arg.Any<CancellationToken>()).Returns((BurnSettingsInfo?)null);

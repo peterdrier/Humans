@@ -20,7 +20,7 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     ];
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_audit_log_page_renders_with_tag_helpers_applied()
+    public async Task AuditLogPages_Render_ApplyTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -41,7 +41,7 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Audit_log_is_closed_to_a_non_privileged_human()
+    public async Task AuditLog_Unprivileged_IsDenied()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -59,7 +59,7 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// <c>&lt;vc:</c> proves nothing.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_audit_log_view_component_binds_and_renders_in_every_consuming_assembly()
+    public async Task AuditLogComponent_EachAssembly_Renders()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -96,7 +96,7 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// coordinator-gated and never shows on one's own profile, so this signs in twice.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_profile_sent_messages_panel_renders_through_the_table_layout()
+    public async Task SentMessagesPanel_Renders_UsesTableLayout()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var volunteerId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -128,7 +128,7 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// translated member page gets three English headers.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_profile_sent_messages_panel_localizes_its_column_headers()
+    public async Task SentMessagesPanel_Renders_LocalizesHeaders()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var volunteerId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -184,7 +184,7 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// The call sites that need seeded data to render, covered structurally, along with any added later.
     /// </summary>
     [HumansFact]
-    public void Every_audit_log_call_site_sits_under_a_view_imports_that_binds_it()
+    public void AuditLog_EachCallSite_HasBindingViewImports()
     {
         const string directive = "@addTagHelper *, Humans.Audit";
         var src = Path.Combine(FindRepoRoot(), "src");

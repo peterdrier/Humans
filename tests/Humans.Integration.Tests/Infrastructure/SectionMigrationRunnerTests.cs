@@ -2,7 +2,6 @@ using Humans.AuditLog.Data;
 using Humans.Shifts.Data;
 using Humans.Camps.Data;
 using Humans.Auth.Data;
-using Humans.Audit.Data;
 using Humans.Teams.Data;
 using Humans.Email.Data;
 using Humans.Tickets.Data;
@@ -207,7 +206,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
     ];
 
     [HumansFact]
-    public async Task FreshDatabase_BaselineExecutes_TablesSeedAndHistoryAppear()
+    public async Task FreshDatabase_Baseline_CreatesTablesWithHistory()
     {
         foreach (var section in Sections)
         {
@@ -243,7 +242,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
     }
 
     [HumansFact]
-    public async Task ExistingDatabase_UsersBaselineMarkedApplied_WithoutExecuting_AndIdempotent()
+    public async Task ExistingDatabase_UsersBaseline_MarkedAppliedOnly()
     {
         // Tables present, history empty. Baseline-only, so post-baseline migrations still execute for real.
         var connectionString = await CreateDatabaseAsync("existing_users");

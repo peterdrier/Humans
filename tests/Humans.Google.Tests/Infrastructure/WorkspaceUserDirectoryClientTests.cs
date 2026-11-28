@@ -79,7 +79,7 @@ public sealed class WorkspaceUserDirectoryClientTests
     [InlineData(true, "{\"primaryEmail\":\" \"}")]
     [InlineData(false, "null")]
     [InlineData(true, "null")]
-    public async Task Account_reads_reject_items_without_a_usable_identity(bool lookup, string row)
+    public async Task AccountReads_NoUsableIdentity_AreRejected(bool lookup, string row)
     {
         var prefix = lookup ? "" : "{\"primaryEmail\":\"valid@nobodies.team\"},";
         using var handler = new ResponseHandler("{\"users\":[" + prefix + row + "]}");
@@ -100,7 +100,7 @@ public sealed class WorkspaceUserDirectoryClientTests
     [InlineData(false, true)]
     [InlineData(true, true)]
     [InlineData(true, false)]
-    public async Task Account_reads_preserve_empty_results_and_usable_identities(bool lookup, bool empty)
+    public async Task AccountReads_EmptyResults_ArePreserved(bool lookup, bool empty)
     {
         using var handler = new ResponseHandler(empty ? "{}"
             : "{\"users\":[{\"primaryEmail\":\"ana@nobodies.team\"}]}");

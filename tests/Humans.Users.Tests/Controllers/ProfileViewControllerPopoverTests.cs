@@ -1,5 +1,3 @@
-using Humans.Testing;
-using Humans.Users.Tests.Infrastructure;
 using Humans.Users.Controllers;
 using Humans.Users.Services;
 using Humans.Users.Models;
@@ -14,15 +12,11 @@ using Humans.Teams.Contracts;
 using Humans.Base.Enums;
 using Humans.Base.Authorization;
 using Humans.Base;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using NSubstitute;
 using Xunit;
@@ -92,7 +86,7 @@ public class ProfileViewControllerPopoverTests
     [InlineData(true, false)]
     [InlineData(false, false)]
     [InlineData(false, true)]
-    public async Task ViewProfile_SharedCoordinatorReadPreservesSelfAndRoleAccess(bool ownProfile, bool privileged)
+    public async Task ViewProfile_SharedCoordinatorRead_KeepsSelfRoleAccess(bool ownProfile, bool privileged)
     {
         var targetId = ownProfile ? _viewerId : Guid.NewGuid();
         var ct = TestContext.Current.CancellationToken;
@@ -162,7 +156,7 @@ public class ProfileViewControllerPopoverTests
     }
 
     [HumansFact]
-    public async Task Popover_UserWithProfile_RendersFullCardWithHasProfileTrue()
+    public async Task Popover_UserWithProfile_RendersFullCard()
     {
         var id = Guid.NewGuid();
         var user = new User
@@ -197,7 +191,7 @@ public class ProfileViewControllerPopoverTests
     }
 
     [HumansFact]
-    public async Task Popover_UserInCampWithRoles_PopulatesCampNameAndRoles()
+    public async Task Popover_CampMemberWithRoles_ShowsCampRoles()
     {
         var id = Guid.NewGuid();
         var user = new User

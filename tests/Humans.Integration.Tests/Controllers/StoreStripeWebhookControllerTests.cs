@@ -18,7 +18,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task Webhook_with_invalid_signature_returns_400()
+    public async Task Webhook_InvalidSignature_Returns400()
     {
         var payload = BuildCheckoutSessionCompletedJson(
             sessionId: "cs_test_invalid_sig",
@@ -32,7 +32,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     }
 
     [HumansFact]
-    public async Task Webhook_with_unknown_event_type_is_a_200_no_op()
+    public async Task Webhook_UnknownEventType_ReturnsOk()
     {
         var payload = BuildEventJson(eventType: "customer.subscription.created", dataObjectJson: "{}");
         var sig = SignPayload(payload, HumansWebApplicationFactory.TestStripeWebhookSecret);
@@ -43,7 +43,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Webhook_checkout_session_completed_records_payment()
+    public async Task Webhook_CheckoutCompleted_RecordsPayment()
     {
         var orderId = await SeedOpenOrderAsync();
         const string paymentIntentId = "pi_test_record_once";
@@ -70,7 +70,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Webhook_duplicate_event_does_not_double_record_payment()
+    public async Task Webhook_DuplicateEvent_RecordsOnce()
     {
         var orderId = await SeedOpenOrderAsync();
         const string paymentIntentId = "pi_test_dedup";
@@ -94,7 +94,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Webhook_completed_unpaid_records_pending_and_excludes_from_balance()
+    public async Task Webhook_CompletedUnpaid_ExcludedFromBalance()
     {
         var orderId = await SeedOpenOrderAsync();
         const string paymentIntentId = "pi_test_sepa_pending";
@@ -118,7 +118,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Webhook_async_payment_succeeded_transitions_pending_to_paid()
+    public async Task Webhook_AsyncSucceeded_MarksPendingPaid()
     {
         var orderId = await SeedOpenOrderAsync();
         const string paymentIntentId = "pi_test_async_succeeded";
@@ -142,7 +142,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Webhook_async_payment_failed_after_completed_leaves_order_unpaid()
+    public async Task Webhook_AsyncFailedAfterCompleted_LeavesUnpaid()
     {
         var orderId = await SeedOpenOrderAsync();
         const string paymentIntentId = "pi_test_async_failed";
@@ -166,7 +166,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Webhook_async_payment_succeeded_redelivery_is_idempotent()
+    public async Task Webhook_AsyncSucceededRedelivery_IsIdempotent()
     {
         var orderId = await SeedOpenOrderAsync();
         const string paymentIntentId = "pi_test_async_dedup";
@@ -192,7 +192,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Webhook_async_payment_succeeded_out_of_order_records_paid_directly()
+    public async Task Webhook_AsyncSucceededOutOfOrder_RecordsPaid()
     {
         // async_payment_succeeded arrives before completed: no pending row yet. Record Paid now.
         var orderId = await SeedOpenOrderAsync();
@@ -213,7 +213,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Webhook_expired_removes_orphan_pending_payment()
+    public async Task Webhook_Expired_RemovesOrphanPending()
     {
         var orderId = await SeedOpenOrderAsync();
         const string paymentIntentId = "pi_test_expired";

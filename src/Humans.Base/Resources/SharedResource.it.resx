@@ -1068,6 +1068,18 @@
   <data name="Nav_Guide" xml:space="preserve">
     <value>Aiuto</value>
   </data>
+  <data name="Nav_HighContrast" xml:space="preserve">
+    <value>Alto contrasto</value>
+  </data>
+  <data name="Nav_HighContrast_Device" xml:space="preserve">
+    <value>Come il mio dispositivo</value>
+  </data>
+  <data name="Nav_HighContrast_On" xml:space="preserve">
+    <value>Attivo</value>
+  </data>
+  <data name="Nav_HighContrast_Off" xml:space="preserve">
+    <value>Disattivo</value>
+  </data>
   <data name="Privacy_Lead" xml:space="preserve">
     <value>Humans gestisce l'appartenenza a Nobodies Collective e tratta i dati personali in conformità con il GDPR e la legge spagnola sulla protezione dei dati (LOPDGDD).</value>
   </data>
@@ -1328,7 +1340,6 @@
   <data name="About_MailKitDesc" xml:space="preserve"><value>Email transazionali per notifiche e onboarding. L'unica libreria che rende SMTP quasi piacevole.</value></data>
   <data name="About_MeetTheStaff" xml:space="preserve"><value>Conosci lo staff</value></data>
   <data name="About_Logos_Title" xml:space="preserve"><value>La biblioteca dei loghi</value></data>
-  <data name="About_Logos_Intro" xml:space="preserve"><value>Ogni modello che ha aiutato a costruire Humans ha disegnato il proprio Uomo vitruviano a partire dalla stessa consegna. Eccoli, per famiglia di modelli e versione, dall’impegno più basso al più alto.</value></data>
   <data name="About_Logos_Empty" xml:space="preserve"><value>Ancora nessun disegno.</value></data>
   <data name="About_Logos_EffortUnrecorded" xml:space="preserve"><value>impegno non registrato</value></data>
   <data name="About_Logos_Effort_low" xml:space="preserve"><value>basso</value></data>
@@ -1525,4 +1536,5 @@
   <data name="Todo_Medical_Pending" xml:space="preserve"><value>Facoltativo. Lo vedete solo tu e i No-Info Admin.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Ruoli</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Attività</value></data>
+  <data name="Common_SkipToContent" xml:space="preserve"><value>Vai al contenuto principale</value></data>
 </root>

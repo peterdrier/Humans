@@ -1,4 +1,3 @@
-using Humans.Testing;
 using System.Globalization;
 using Humans.Base.Extensions;
 using Microsoft.AspNetCore.Builder;

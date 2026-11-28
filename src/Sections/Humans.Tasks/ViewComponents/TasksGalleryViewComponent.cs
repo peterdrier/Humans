@@ -1,4 +1,3 @@
-using Humans.Base.Authorization;
 using Humans.Tasks.Domain;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;

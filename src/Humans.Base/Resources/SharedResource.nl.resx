@@ -1068,6 +1068,18 @@
   <data name="Nav_Guide" xml:space="preserve">
     <value>Help</value>
   </data>
+  <data name="Nav_HighContrast" xml:space="preserve">
+    <value>Hoog contrast</value>
+  </data>
+  <data name="Nav_HighContrast_Device" xml:space="preserve">
+    <value>Zoals mijn apparaat</value>
+  </data>
+  <data name="Nav_HighContrast_On" xml:space="preserve">
+    <value>Aan</value>
+  </data>
+  <data name="Nav_HighContrast_Off" xml:space="preserve">
+    <value>Uit</value>
+  </data>
   <data name="Privacy_Lead" xml:space="preserve">
     <value>Humans beheert het lidmaatschap van Nobodies Collective en verwerkt persoonsgegevens in overeenstemming met de AVG en de Spaanse wet op de gegevensbescherming (LOPDGDD).</value>
   </data>
@@ -1328,7 +1340,6 @@
   <data name="About_MailKitDesc" xml:space="preserve"><value>Transactionele e-mail voor meldingen en onboarding. De enige bibliotheek waardoor SMTP bijna prettig aanvoelt.</value></data>
   <data name="About_MeetTheStaff" xml:space="preserve"><value>Maak kennis met de medewerkers</value></data>
   <data name="About_Logos_Title" xml:space="preserve"><value>De logobibliotheek</value></data>
-  <data name="About_Logos_Intro" xml:space="preserve"><value>Elk model dat aan Humans heeft meegebouwd, tekende vanuit dezelfde opdracht zijn eigen Vitruviusman. Hier staan ze, per modelfamilie en versie, van lage tot hoge inspanning.</value></data>
   <data name="About_Logos_Empty" xml:space="preserve"><value>Nog geen tekeningen.</value></data>
   <data name="About_Logos_EffortUnrecorded" xml:space="preserve"><value>inspanning niet vastgelegd</value></data>
   <data name="About_Logos_Effort_low" xml:space="preserve"><value>laag</value></data>
@@ -1525,4 +1536,5 @@
   <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optioneel. Alleen jij en de No-Info-beheerders kunnen dit zien.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Taken</value></data>
+  <data name="Common_SkipToContent" xml:space="preserve"><value>Naar hoofdinhoud springen</value></data>
 </root>

@@ -651,6 +651,10 @@
   <data name="Nav_Legal" xml:space="preserve"><value>Legal</value></data>
   <data name="Nav_Staff" xml:space="preserve"><value>Staff</value></data>
   <data name="Nav_Guide" xml:space="preserve"><value>Help</value></data>
+  <data name="Nav_HighContrast" xml:space="preserve"><value>High contrast</value></data>
+  <data name="Nav_HighContrast_Device" xml:space="preserve"><value>Match my device</value></data>
+  <data name="Nav_HighContrast_On" xml:space="preserve"><value>On</value></data>
+  <data name="Nav_HighContrast_Off" xml:space="preserve"><value>Off</value></data>
   <data name="Privacy_Lead" xml:space="preserve"><value>Humans manages membership for Nobodies Collective and processes personal data in accordance with GDPR and Spanish data protection law (LOPDGDD).</value></data>
   <data name="Privacy_DataControllerTitle" xml:space="preserve"><value>Data Controller</value></data>
   <data name="Privacy_DataControllerBody" xml:space="preserve"><value>A Spanish nonprofit association based in Madrid (NIF G26726299).</value></data>
@@ -793,7 +797,6 @@
   <data name="About_MailKitDesc" xml:space="preserve"><value>Transactional email for notifications and onboarding. The one library that makes SMTP feel almost pleasant.</value></data>
   <data name="About_MeetTheStaff" xml:space="preserve"><value>Meet the Staff</value></data>
   <data name="About_Logos_Title" xml:space="preserve"><value>The logo library</value></data>
-  <data name="About_Logos_Intro" xml:space="preserve"><value>Every model that helped build Humans drew its own Vitruvian Man from the same brief. Here they are, by model family and version, from low effort to high.</value></data>
   <data name="About_Logos_Empty" xml:space="preserve"><value>No drawings yet.</value></data>
   <data name="About_Logos_EffortUnrecorded" xml:space="preserve"><value>effort not recorded</value></data>
   <data name="About_Logos_Effort_low" xml:space="preserve"><value>low</value></data>
@@ -961,4 +964,5 @@
   <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optional. Only you and the No-Info Admins can see it.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Roles</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tasks</value></data>
+  <data name="Common_SkipToContent" xml:space="preserve"><value>Skip to main content</value></data>
 </root>

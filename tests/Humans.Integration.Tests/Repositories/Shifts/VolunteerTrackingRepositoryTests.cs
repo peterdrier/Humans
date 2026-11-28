@@ -18,7 +18,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task GetBuildStatusesForEventAsync_returns_empty_when_no_row_exists()
+    public async Task GetBuildStatusesForEventAsync_NoRow_ReturnsEmpty()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
@@ -31,7 +31,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     }
 
     [HumansFact]
-    public async Task UpsertCampSetupAsync_inserts_when_no_row_exists()
+    public async Task UpsertCampSetupAsync_NoRow_Inserts()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
@@ -57,7 +57,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     }
 
     [HumansFact]
-    public async Task GetBuildStatusesForEventAsync_returns_only_rows_for_requested_event()
+    public async Task GetBuildStatusesForEventAsync_OtherEvents_AreExcluded()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
@@ -82,7 +82,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     }
 
     [HumansFact]
-    public async Task GetEligibleBuildSignupsAsync_returns_only_build_period_active_signups_in_event()
+    public async Task GetEligibleBuildSignupsAsync_Event_ReturnsActiveBuildOnly()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
@@ -124,7 +124,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     // The day-off tests fail without the NodaTime-aware jsonb converter on VolunteerBuildStatusConfiguration:
     // DayOffEntry.MarkedAt would deserialize as Instant.MinValue.
     [HumansFact(Timeout = 30000)]
-    public async Task UpsertDayOffAsync_inserts_first_entry_and_creates_row_if_absent()
+    public async Task UpsertDayOffAsync_NoRow_CreatesRow()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
@@ -148,7 +148,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task UpsertDayOffAsync_replaces_entry_for_same_day_offset()
+    public async Task UpsertDayOffAsync_SameDay_ReplacesEntry()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
@@ -175,7 +175,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task UpsertDayOffAsync_appends_entries_for_distinct_days_sorted_by_offset()
+    public async Task UpsertDayOffAsync_DistinctDays_AppendsSorted()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
@@ -196,7 +196,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task RemoveDayOffAsync_drops_only_the_specified_day()
+    public async Task RemoveDayOffAsync_Day_DropsOnlyThatDay()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
@@ -219,7 +219,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task RemoveDayOffAsync_returns_false_when_entry_absent()
+    public async Task RemoveDayOffAsync_NoEntry_ReturnsFalse()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
@@ -238,7 +238,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task UpsertCampSetupAsync_does_not_disturb_existing_DayOffs()
+    public async Task UpsertCampSetupAsync_ExistingDayOffs_AreKept()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();

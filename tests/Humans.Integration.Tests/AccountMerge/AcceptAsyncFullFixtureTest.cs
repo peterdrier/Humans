@@ -4,7 +4,6 @@ using Humans.Email.Contracts;
 using Humans.Governance.Contracts;
 using Humans.Auth.Data;
 using Humans.Auth.Domain;
-using Humans.Audit.Data;
 using Humans.Teams.Data;
 using Humans.Notifications.Data;
 using Humans.Consent.Data;
@@ -35,7 +34,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
     : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60_000)]
-    public async Task MergeAsync_FullFixture_FoldsAllSectionsAndTombstonesSource()
+    public async Task MergeAsync_FullFixture_FoldsAllSections()
     {
         var runTag = Guid.NewGuid().ToString("N");
         var sourceOnlyEmail = $"src-only-{runTag}@example.com";

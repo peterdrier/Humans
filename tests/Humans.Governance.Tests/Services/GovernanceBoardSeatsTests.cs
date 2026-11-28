@@ -1,4 +1,3 @@
-using Humans.Testing;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
@@ -6,7 +5,6 @@ using Humans.Auth.Contracts;
 using Humans.Governance.Data;
 using Humans.Google.Contracts;
 using Humans.Governance.Domain;
-using Microsoft.EntityFrameworkCore;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Governance.Controllers;

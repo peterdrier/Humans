@@ -78,7 +78,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_StaleSecondaryEmail_EnqueuesOneVariant2_ZeroVariant1()
+    public async Task ReconcileOneAsync_StaleSecondaryEmail_EnqueuesVariant2Only()
     {
         const string removedEmail = "old@nobodies.team";
         const string primaryEmail = "new@nobodies.team";

@@ -1068,6 +1068,18 @@
   <data name="Nav_Guide" xml:space="preserve">
     <value>Aide</value>
   </data>
+  <data name="Nav_HighContrast" xml:space="preserve">
+    <value>Contraste élevé</value>
+  </data>
+  <data name="Nav_HighContrast_Device" xml:space="preserve">
+    <value>Comme mon appareil</value>
+  </data>
+  <data name="Nav_HighContrast_On" xml:space="preserve">
+    <value>Activé</value>
+  </data>
+  <data name="Nav_HighContrast_Off" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
   <data name="Privacy_Lead" xml:space="preserve">
     <value>Humans gère les adhésions de Nobodies Collective et traite les données personnelles conformément au RGPD et à la loi espagnole sur la protection des données (LOPDGDD).</value>
   </data>
@@ -1328,7 +1340,6 @@
   <data name="About_MailKitDesc" xml:space="preserve"><value>E-mails transactionnels pour les notifications et l'intégration. La seule bibliothèque qui rend SMTP presque agréable.</value></data>
   <data name="About_MeetTheStaff" xml:space="preserve"><value>Rencontrez l'équipe</value></data>
   <data name="About_Logos_Title" xml:space="preserve"><value>La bibliothèque des logos</value></data>
-  <data name="About_Logos_Intro" xml:space="preserve"><value>Chaque modèle qui a contribué à Humans a dessiné son propre Homme de Vitruve à partir de la même consigne. Les voici, par famille de modèles et version, de l’effort le plus faible au plus élevé.</value></data>
   <data name="About_Logos_Empty" xml:space="preserve"><value>Aucun dessin pour l’instant.</value></data>
   <data name="About_Logos_EffortUnrecorded" xml:space="preserve"><value>effort non enregistré</value></data>
   <data name="About_Logos_Effort_low" xml:space="preserve"><value>faible</value></data>
@@ -1525,4 +1536,5 @@
   <data name="Todo_Medical_Pending" xml:space="preserve"><value>Facultatif. Seuls toi et les No-Info Admins pouvez le voir.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rôles</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tâches</value></data>
+  <data name="Common_SkipToContent" xml:space="preserve"><value>Aller au contenu principal</value></data>
 </root>

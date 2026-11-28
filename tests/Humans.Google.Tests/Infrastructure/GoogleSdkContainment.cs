@@ -35,7 +35,7 @@ internal static class GoogleSdkContainment
     /// nested connector namespace). Catches an SDK type reintroduced by a service the
     /// per-type tests do not name.
     /// </summary>
-    internal static void AssertServiceLayerNamesNoGoogleSdkType()
+    internal static void AssertNoGoogleSdkTypes()
     {
         var serviceTypes = typeof(Section).Assembly.GetTypes()
             .Where(t => string.Equals(t.Namespace, ServiceNamespace, StringComparison.Ordinal))

@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Humans.Base.Enums;
 using AwesomeAssertions;
 using Humans.Base.Constants;
 using Humans.Base.Controllers;
@@ -14,7 +13,7 @@ namespace Humans.Base.Tests.Controllers;
 public sealed class HumansControllerBaseTests
 {
     [HumansFact]
-    public void SetError_without_service_provider_sets_the_toast()
+    public void SetError_NoServiceProvider_SetsToast()
     {
         var controller = new TestController(Substitute.For<IUserService>());
         var http = new DefaultHttpContext();

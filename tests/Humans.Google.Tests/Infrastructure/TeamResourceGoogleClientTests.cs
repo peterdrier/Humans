@@ -22,7 +22,7 @@ public sealed class TeamResourceGoogleClientTests
     [InlineData("crew-alias@nobodies.team", "crew@nobodies.team", "https://groups.google.com/a/nobodies.team/g/crew")]
     [InlineData("ops@other.example", "operations@other.example", "https://groups.google.com/a/other.example/g/operations")]
     [InlineData("crew@nobodies.team", "crew@nobodies.team", "https://groups.google.com/a/nobodies.team/g/crew")]
-    public async Task LookupGroupAsync_UsesResolvedGroupEmailAndDomain(string submittedEmail, string resolvedEmail, string url)
+    public async Task LookupGroupAsync_Resolved_UsesGroupEmail(string submittedEmail, string resolvedEmail, string url)
     {
         using var handler = new GroupHandler(resolvedEmail);
         using var cloudIdentity = new CloudIdentityService(CreateInitializer(handler));
@@ -147,7 +147,7 @@ public sealed class TeamResourceGoogleClientTests
     [InlineData(GroupResourceNamePath.Create, "groups/ ")]
     [InlineData(GroupResourceNamePath.Create, "groups/a/b")]
     [InlineData(GroupResourceNamePath.Create, "groups/abc123")]
-    public async Task Group_reads_and_creation_require_a_usable_resource_name(GroupResourceNamePath path, string? resourceName)
+    public async Task GroupCalls_UnusableName_AreRefused(GroupResourceNamePath path, string? resourceName)
     {
         var creating = path is GroupResourceNamePath.Create;
         using var handler = new GroupHandler("crew@nobodies.team", resourceName, creating);

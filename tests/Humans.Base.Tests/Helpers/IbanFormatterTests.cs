@@ -43,7 +43,7 @@ public class IbanFormatterTests
     }
 
     [HumansFact]
-    public void MaskAllIn_MasksAnIbanEchoedBackInsideAVendorErrorBody()
+    public void MaskAllIn_VendorErrorBody_MasksIban()
     {
         IbanFormatter.MaskAllIn("""{"status":0,"info":"invalid iban ES9121000418450200051332"}""")
             .Should().Be("""{"status":0,"info":"invalid iban ES91****332"}""");
@@ -109,7 +109,7 @@ public class IbanFormatterTests
     [InlineData("\u00a0")]
     [InlineData("\t")]
     [InlineData("\r\n")]
-    public void Mask_HandlesWhitespaceAroundAndWithinCopiedIban(string separator)
+    public void Mask_CopiedWhitespace_MasksIban(string separator)
     {
         var formatted = separator + string.Join(separator, "es91", "2100", "0418", "4502", "0005", "1332") + separator;
 

@@ -1,4 +1,3 @@
-using Humans.Testing;
 using System.Reflection;
 using AwesomeAssertions;
 using Humans.Email.Contracts;

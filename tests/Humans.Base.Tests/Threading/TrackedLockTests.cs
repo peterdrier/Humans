@@ -10,7 +10,7 @@ namespace Humans.Base.Tests.Threading;
 public class TrackedLockTests
 {
     [HumansFact]
-    public async Task AcquireAsync_uncontended_acquires_and_releases()
+    public async Task AcquireAsync_Uncontended_AcquiresReleases()
     {
         var sut = new TrackedLock("test");
 
@@ -29,7 +29,7 @@ public class TrackedLockTests
     }
 
     [HumansFact]
-    public async Task Releaser_double_dispose_is_safe()
+    public async Task Releaser_DoubleDispose_IsSafe()
     {
         var sut = new TrackedLock("test");
 
@@ -44,7 +44,7 @@ public class TrackedLockTests
     }
 
     [HumansFact]
-    public async Task AcquireAsync_serializes_concurrent_acquirers()
+    public async Task AcquireAsync_Concurrent_Serializes()
     {
         var sut = new TrackedLock("test");
         var insideLock = 0;
@@ -77,7 +77,7 @@ public class TrackedLockTests
     [InlineData(14999, LogLevel.Information)]
     [InlineData(15000, LogLevel.Warning)]
     [InlineData(60000, LogLevel.Warning)]
-    public void WaitToLogLevel_returns_expected_level(int elapsedMs, LogLevel? expected)
+    public void WaitToLogLevel_Wait_ReturnsLevel(int elapsedMs, LogLevel? expected)
     {
         var debug = TimeSpan.FromSeconds(1);
         var info = TimeSpan.FromSeconds(5);
@@ -90,7 +90,7 @@ public class TrackedLockTests
     }
 
     [HumansFact]
-    public async Task AcquireAsync_contended_logs_when_wait_exceeds_debug_threshold()
+    public async Task AcquireAsync_LongContendedWait_Logs()
     {
         // Tiny thresholds so the test doesn't sleep for real seconds.
         var sut = new TrackedLock("contended-test",
@@ -126,7 +126,7 @@ public class TrackedLockTests
     }
 
     [HumansFact]
-    public async Task AcquireAsync_throws_TimeoutException_when_lock_held_past_timeout()
+    public async Task AcquireAsync_HeldPastTimeout_ThrowsTimeout()
     {
         const string lockName = "timeout-test-lock";
         var sut = new TrackedLock(lockName,
@@ -146,7 +146,7 @@ public class TrackedLockTests
     }
 
     [HumansFact]
-    public async Task AcquireAsync_cancelled_token_throws_OperationCanceledException()
+    public async Task AcquireAsync_CancelledToken_ThrowsCanceled()
     {
         var sut = new TrackedLock("cancel-test",
             timeout: TimeSpan.FromSeconds(10));

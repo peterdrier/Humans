@@ -1,5 +1,4 @@
 using Humans.Tickets.Contracts;
-using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Gate.Contracts;

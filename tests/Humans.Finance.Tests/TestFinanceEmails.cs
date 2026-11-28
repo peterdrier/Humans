@@ -1,4 +1,3 @@
-using Humans.Testing;
 using System.Globalization;
 using Humans.Finance.Services;
 using Microsoft.Extensions.Localization;

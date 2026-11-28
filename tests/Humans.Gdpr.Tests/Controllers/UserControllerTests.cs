@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Xunit;
 using System.Security.Claims;
 using AwesomeAssertions;

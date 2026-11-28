@@ -24,7 +24,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     private const string AgentWidgetJsPath = "/_content/Humans.Agent/js/agent/widget.js";
 
     [HumansFact(Timeout = 60000)]
-    public async Task My_conversations_renders_localized_copy_from_the_sections_own_resource_set()
+    public async Task MyConversations_Renders_UsesOwnResourceSet()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -42,7 +42,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task My_conversations_renders_in_Spanish_from_the_sections_satellite_assembly()
+    public async Task MyConversations_Spanish_UsesSatelliteAssembly()
     {
         // Only Spanish proves the satellites shipped. Accept-Language doesn't reach a signed-in user, so set the
         // preference through IUserService, which also invalidates the cached UserInfo the culture provider reads.
@@ -62,7 +62,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Conversation_transcript_renders_every_carved_key()
+    public async Task ConversationTranscript_Renders_EveryCarvedKey()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -82,7 +82,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Conversation_page_links_the_sections_stylesheet_with_a_cache_busting_hash()
+    public async Task ConversationPage_Stylesheet_HasCacheHash()
     {
         // An RCL asset comes from the static-web-assets manifest; a file provider that can't see it emits the bare href
         // with no ?v= rather than failing.
@@ -98,7 +98,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Help_widget_links_the_agent_assets_with_cache_busting_hashes()
+    public async Task HelpWidget_AgentAssets_HaveCacheHash()
     {
         // HelpWidget links the stylesheet always and the script only when the agent is on.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -114,7 +114,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task The_sections_static_assets_are_served_from_its_own_RCL()
+    public async Task StaticAssets_Served_FromOwnRCL()
     {
         // An href resolving doesn't mean the file is served.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -127,7 +127,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Admin_agent_pages_render()
+    public async Task AdminAgentPages_Render_ReturnOk()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);

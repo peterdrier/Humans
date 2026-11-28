@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Humans.EarlyEntry.Contracts;
 using Humans.Teams.Authorization;
 using Humans.Teams.Contracts;
-using Xunit;
 
 namespace Humans.Teams.Tests.Authorization;
 

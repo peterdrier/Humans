@@ -1,6 +1,5 @@
 using System.Transactions;
 using Humans.Base.Extensions;
-using Humans.Users.Services;
 using Humans.Auth.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
@@ -14,7 +13,6 @@ using Humans.Tickets.Contracts;
 using Humans.Base.Interfaces;
 using Microsoft.Extensions.Hosting;
 using NodaTime;
-using Humans.Users;
 
 namespace Humans.Users.Services;
 

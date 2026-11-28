@@ -17,7 +17,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60000)]
-    public async Task Public_survey_intro_renders_localized_copy_from_the_sections_own_resource_set()
+    public async Task SurveyIntro_Renders_UsesOwnResourceSet()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var slug = $"render-test-{Guid.NewGuid():N}";
@@ -39,7 +39,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Logged_in_public_survey_intro_offers_all_three_representation_choices()
+    public async Task SurveyIntro_SignedIn_OffersThreeChoices()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -58,7 +58,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Public_survey_intro_renders_sanitized_markdown_and_preserves_line_breaks()
+    public async Task SurveyIntro_Markdown_KeepsLineBreaks()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var slug = $"render-test-{Guid.NewGuid():N}";
@@ -76,7 +76,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Closed_survey_renders_the_closed_page_rather_than_the_wizard()
+    public async Task Survey_Closed_RendersClosedPage()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var slug = $"render-test-{Guid.NewGuid():N}";
@@ -94,7 +94,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Public_survey_intro_renders_in_Spanish_from_the_sections_satellite_assembly()
+    public async Task SurveyIntro_Spanish_UsesSatelliteAssembly()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites reach the host's probing path.
@@ -116,7 +116,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Admin_survey_index_and_results_render()
+    public async Task AdminSurveyPages_Render_ReturnOk()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -135,7 +135,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Admin_survey_builder_renders_shared_markdown_editors_and_dynamic_question_controls()
+    public async Task SurveyBuilder_Renders_MarkdownEditors()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);

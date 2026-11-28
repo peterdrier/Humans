@@ -7,7 +7,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class CalendarControllerTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task Anonymous_GET_Calendar_redirects_to_login()
+    public async Task Calendar_Anonymous_RedirectsToLogin()
     {
         var resp = await Client.GetAsync("/Calendar", Xunit.TestContext.Current.CancellationToken);
 
@@ -16,7 +16,7 @@ public class CalendarControllerTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact]
-    public async Task LoggedIn_Volunteer_can_GET_Calendar()
+    public async Task Calendar_Volunteer_Renders()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
@@ -25,7 +25,7 @@ public class CalendarControllerTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact]
-    public async Task LoggedIn_Volunteer_can_GET_Create()
+    public async Task Create_Volunteer_Renders()
     {
         // Calendar editing is open to any authenticated human; changes are audited.
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -35,7 +35,7 @@ public class CalendarControllerTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact]
-    public async Task LoggedIn_Admin_GET_Agenda_renders()
+    public async Task Agenda_Admin_Renders()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 

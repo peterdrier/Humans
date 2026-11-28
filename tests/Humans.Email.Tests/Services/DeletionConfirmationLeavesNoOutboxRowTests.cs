@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Users.Data;
 using Humans.Auth.Contracts;
 using Humans.Gdpr.Contracts;
@@ -16,7 +15,6 @@ using Humans.Users.Contracts;
 using Humans.Users.Jobs;
 using Humans.Users.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;

@@ -1,4 +1,3 @@
-using Humans.Testing;
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
 using Humans.Governance.Contracts;

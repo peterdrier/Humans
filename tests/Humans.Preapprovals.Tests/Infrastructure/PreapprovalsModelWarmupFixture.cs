@@ -1,6 +1,4 @@
 using Humans.Preapprovals.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Humans.Preapprovals.Tests.Infrastructure;
 

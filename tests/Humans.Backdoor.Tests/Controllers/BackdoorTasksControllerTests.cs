@@ -3,7 +3,6 @@ using System.Security.Claims;
 using System.Text.Json;
 using AwesomeAssertions;
 using Humans.Backdoor.Controllers;
-using Humans.Backdoor.Filters;
 using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Permissions.Contracts;

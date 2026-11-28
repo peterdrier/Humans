@@ -19,7 +19,6 @@ using Humans.Users.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Google.Contracts;
 using Humans.Teams.Contracts;
-using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
 using Xunit;

@@ -84,7 +84,7 @@ public sealed class GoogleGroupClientTransportErrorTests
     [Xunit.InlineData(GooglePagedRead.Permissions, PageTokenSequence.Limit)]
     [Xunit.InlineData(GooglePagedRead.Activity, PageTokenSequence.Endless)]
     [Xunit.InlineData(GooglePagedRead.Activity, PageTokenSequence.Limit)]
-    public async Task Paginated_reads_reject_repeated_tokens_without_completing_a_partial_list(GooglePagedRead kind, PageTokenSequence sequence)
+    public async Task PaginatedReads_RepeatedToken_AreRejected(GooglePagedRead kind, PageTokenSequence sequence)
     {
         using var handler = new PageHandler(kind, sequence);
         var initializer = CreateInitializer(handler);
@@ -197,7 +197,7 @@ public sealed class GoogleGroupClientTransportErrorTests
     [Xunit.InlineData(GoogleStructuredCall.Folder, GoogleCallFailure.Io)]
     [Xunit.InlineData(GoogleStructuredCall.Folder, GoogleCallFailure.Cancel)]
     [Xunit.InlineData(GoogleStructuredCall.Folder, GoogleCallFailure.Credentials)]
-    public async Task Structured_calls_keep_transport_failures_separate_from_cancellation_and_credentials(GoogleStructuredCall kind, GoogleCallFailure failure)
+    public async Task StructuredCalls_TransportFailure_StaysSeparate(GoogleStructuredCall kind, GoogleCallFailure failure)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Xunit.TestContext.Current.CancellationToken);
         if (failure is GoogleCallFailure.Cancel) await cancellation.CancelAsync();
@@ -289,7 +289,7 @@ public sealed class GoogleGroupClientTransportErrorTests
     [Xunit.InlineData(GoogleGroupCredentialOperation.ListMembers)]
     [Xunit.InlineData(GoogleGroupCredentialOperation.CreateMember)]
     [Xunit.InlineData(GoogleGroupCredentialOperation.DeleteMember)]
-    public async Task Group_calls_propagate_credential_file_failures(GoogleGroupCredentialOperation operation)
+    public async Task GroupCalls_CredentialFileFails_Propagate(GoogleGroupCredentialOperation operation)
     {
         var settings = Options.Create(new GoogleWorkspaceSettings
         {
@@ -314,7 +314,7 @@ public sealed class GoogleGroupClientTransportErrorTests
     }
 
     [HumansFact]
-    public async Task DeleteMembershipAsync_refuses_malformed_names_before_loading_credentials()
+    public async Task DeleteMembershipAsync_MalformedName_RefusesFirst()
     {
         var client = new GoogleGroupMembershipClient(Options.Create(new GoogleWorkspaceSettings()),
             NullLogger<GoogleGroupMembershipClient>.Instance);

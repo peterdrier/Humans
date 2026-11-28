@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Humans.Tickets.Contracts;
 using NodaTime;
 using NSubstitute;
 using Xunit;

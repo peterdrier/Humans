@@ -1,5 +1,3 @@
-using Humans.Testing;
-using Humans.Base.Enums;
 using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;

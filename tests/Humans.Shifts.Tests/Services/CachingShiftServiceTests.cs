@@ -9,7 +9,6 @@ using Humans.Shifts.Services;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -23,7 +22,7 @@ namespace Humans.Shifts.Tests.Services;
 public class CachingShiftServiceTests
 {
     [HumansFact]
-    public async Task Writes_Through_Any_Interface_Refresh_The_Cached_Rotas()
+    public async Task Writes_AnyInterface_RefreshCachedRotas()
     {
         var options = TestDbOptions.InMemory<ShiftsDbContext>();
         var now = Instant.FromUtc(2026, 3, 1, 12, 0);

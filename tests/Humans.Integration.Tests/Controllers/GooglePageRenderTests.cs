@@ -37,7 +37,7 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     ];
 
     [HumansFact(Timeout = 300000)]
-    public async Task Every_admin_page_renders_with_tag_helpers_and_view_components_bound()
+    public async Task AdminPages_Render_BindTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -57,7 +57,7 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_TempData_backed_page_routes_to_its_action()
+    public async Task TempDataPages_EachOne_RoutesToAction()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -74,7 +74,7 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Accounts_page_renders_the_sections_own_resource_set()
+    public async Task AccountsPage_Renders_UsesOwnResourceSet()
     {
         // A wrong manifest prefix degrades every string to its raw key without failing anything else, so assert the
         // resolved English value.
@@ -89,7 +89,7 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Accounts_page_renders_the_sections_Spanish_satellite()
+    public async Task AccountsPage_Spanish_UsesSatelliteAssembly()
     {
         // Only Spanish proves the satellites shipped. Accept-Language doesn't reach a signed-in user, so switch the way
         // the UI does.
@@ -114,7 +114,7 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Google_admin_pages_are_closed_to_a_non_privileged_human()
+    public async Task GoogleAdminPages_Unprivileged_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         var ct = Xunit.TestContext.Current.CancellationToken;

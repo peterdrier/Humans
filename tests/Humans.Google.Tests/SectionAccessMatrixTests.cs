@@ -6,7 +6,7 @@ namespace Humans.Google.Tests;
 public class SectionAccessMatrixTests
 {
     [HumansFact]
-    public void Pins_the_GoogleSync_matrix()
+    public void AccessMatrix_MatchesGoogleSyncPin()
     {
         var matrix = ((ISectionAccessMatrix)new Section()).AccessMatrices
             .Single(m => string.Equals(m.Key, "GoogleSync", StringComparison.Ordinal));

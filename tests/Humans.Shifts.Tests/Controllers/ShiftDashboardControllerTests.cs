@@ -1,10 +1,8 @@
 using System.Security.Claims;
-using Humans.Shifts.Contracts;
 using Humans.Shifts.Controllers;
 using Humans.Shifts.Helpers;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services;
-using Humans.Shifts.Services.Dtos;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -42,7 +40,7 @@ public class ShiftDashboardControllerTests
     }
 
     [HumansFact]
-    public async Task Index_OrdersCoverageAndCoordinatorActivityForDisplay()
+    public async Task Index_Coverage_IsOrderedForDisplay()
     {
         var settings = Event;
         var empty = new PeriodStaffing(0, 0, 0, 0, 0);

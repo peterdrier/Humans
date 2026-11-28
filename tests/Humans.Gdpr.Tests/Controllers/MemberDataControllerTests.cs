@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Xunit;
 using AwesomeAssertions;
 using Humans.Base;

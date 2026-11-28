@@ -20,7 +20,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task Pay_with_valid_amount_redirects_to_Stripe_session_url()
+    public async Task Pay_ValidAmount_RedirectsToStripe()
     {
         // The lead persona's camp and season are only seeded into an active event.
         await Factory.SeedActiveEventAsync();
@@ -61,7 +61,7 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact]
-    public async Task Pay_with_amount_over_balance_redirects_back_to_order_without_calling_Stripe()
+    public async Task Pay_OverBalance_RedirectsToOrder()
     {
         // The lead persona's camp and season are only seeded into an active event.
         await Factory.SeedActiveEventAsync();

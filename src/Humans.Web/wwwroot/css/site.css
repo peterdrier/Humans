@@ -24,20 +24,20 @@ html { scrollbar-gutter: stable; }
     --bs-secondary-color: var(--h-umber);
     --bs-tertiary-bg: var(--h-vellum);
     --bs-link-color: var(--h-gold-dark);
-    --bs-link-color-rgb: 168, 138, 78;
+    --bs-link-color-rgb: 132, 106, 62;
     --bs-link-hover-color: var(--h-aged-ink);
     --bs-link-hover-color-rgb: 61, 43, 31;
     --bs-focus-ring-color: rgba(201, 169, 110, 0.2);
     --bs-code-color: var(--h-umber);
 
     --bs-primary: var(--h-gold-dark);
-    --bs-primary-rgb: 168, 138, 78;
+    --bs-primary-rgb: 132, 106, 62;
     --bs-secondary: var(--h-sepia);
-    --bs-secondary-rgb: 139, 115, 85;
+    --bs-secondary-rgb: 119, 96, 71;
     --bs-success: var(--h-sage-dark);
     --bs-success-rgb: 79, 112, 84;
     --bs-info: var(--h-blue-muted);
-    --bs-info-rgb: 91, 125, 143;
+    --bs-info-rgb: 90, 121, 138;
     --bs-warning: var(--h-amber);
     --bs-warning-rgb: 196, 138, 42;
     --bs-danger: var(--h-rust);
@@ -73,8 +73,9 @@ html { scrollbar-gutter: stable; }
     --bs-dark-border-subtle: var(--h-aged-ink);
 }
 
-/* Code on a dark band (card-header bg-danger text-white) follows the band's text colour. */
-.text-white code {
+/* Code and headings on a dark band (card-header bg-danger text-white) follow the band's text colour. */
+.text-white code,
+.text-white :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
     color: inherit;
 }
 
@@ -348,6 +349,18 @@ h5, .h5 { font-size: 1.1rem; }
     font-size: 0.82rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+}
+
+/* Phones show only the avatar; the name stays in the button's accessible name. */
+@media (max-width: 767.98px) {
+    .profile-dropdown-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
 }
 
 .profile-dropdown-menu {
@@ -724,7 +737,6 @@ body.page-wide .main-content {
 .btn:focus-visible,
 .form-control:focus-visible,
 .form-select:focus-visible {
-    outline: none;
     box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.2);
 }
 
@@ -804,7 +816,7 @@ body.page-wide .main-content {
 }
 
 .navbar .nav-link.nav-restricted {
-    color: var(--h-amber) !important;
+    color: var(--h-amber-light) !important;
 }
 
 /* --- Badges ---
@@ -1014,7 +1026,7 @@ body.page-wide .main-content {
 /* --- Forms --- */
 .form-control,
 .form-select {
-    border-color: var(--h-border);
+    border-color: var(--h-field-border);
     border-radius: var(--h-radius);
     font-family: var(--h-font-body);
     background-color: var(--h-warm-white);
@@ -1050,6 +1062,10 @@ body.page-wide .main-content {
     background-color: var(--h-vellum);
     border-color: var(--h-border);
     color: var(--h-umber);
+}
+
+.form-check-input {
+    border-color: var(--h-field-border);
 }
 
 /* WCAG: appearance:none checkboxes/switches can't use accent-color, so the checked state is styled
@@ -1163,13 +1179,12 @@ body.page-wide .main-content {
 }
 
 .sortable-table-header {
-    cursor: pointer;
     user-select: none;
 }
 
-.sortable-table-header:focus-visible {
-    outline: 2px solid var(--h-gold);
-    outline-offset: 2px;
+.sortable-table-button {
+    all: unset;
+    cursor: pointer;
 }
 
 .sortable-table-header.sort-asc,
@@ -1551,6 +1566,16 @@ a:hover {
     padding: 4px;
     border-radius: var(--h-radius-sm);
     background: var(--h-aged-ink);
+}
+
+.logo-row {
+    padding-top: 1.5rem;
+    margin-bottom: 2.5rem;
+    border-top: 1px solid var(--h-parchment-dark);
+}
+
+.logo-row .logo-library {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 280px));
 }
 
 .logo-brief {
@@ -3122,14 +3147,15 @@ body.city-map-fullscreen main {
     .stats { grid-template-columns: 1fr; }
 }
 
-/* Task rows (Tasks lists, the tasks card on a team page): a priority-coloured edge, slot dots in the meta line. */
-.task-row {
+/* Task rows (Tasks lists, the tasks card on a team page): a priority-coloured edge, slot dots in the meta line.
+   Three classes deep so the card's .list-group-flush > .list-group-item does not zero the edge. */
+.list-group > .list-group-item.task-row {
     border-left: 4px solid var(--h-border);
 }
 
-.task-row--critical { border-left-color: var(--h-rust); }
-.task-row--important { border-left-color: var(--h-amber); }
-.task-row--nice { border-left-color: var(--h-sage); }
+.list-group > .list-group-item.task-row--critical { border-left-color: var(--h-rust); }
+.list-group > .list-group-item.task-row--important { border-left-color: var(--h-amber); }
+.list-group > .list-group-item.task-row--nice { border-left-color: var(--h-sage); }
 
 .task-row-main {
     min-width: 0;
@@ -3153,6 +3179,166 @@ body.city-map-fullscreen main {
     .task-row-claim {
         width: 100%;
     }
+}
+
+/* Tasks timeline (/Tasks/Timeline): a label column and a time axis. Positions are integers in hundredths of a percent
+   (--left, --width), so the markup carries no decimals. A one-date task is a marker, a dot at the middle of its day. */
+.tl-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 16rem) 1fr;
+    gap: 1rem;
+    align-items: center;
+}
+
+.tl-row + .tl-row {
+    margin-top: 0.25rem;
+}
+
+.tl-row > :first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tl-track {
+    position: relative;
+    height: 1.75rem;
+}
+
+.tl-months .tl-track {
+    height: 1.5rem;
+}
+
+.tl-month {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--left) * 0.01%);
+    width: calc(var(--width) * 0.01%);
+    padding-left: 0.25rem;
+    border-left: 1px solid var(--h-border-light);
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--h-text-secondary);
+}
+
+.tl-team {
+    margin-top: 1rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid var(--h-border-light);
+    font-weight: 600;
+}
+
+.tl-bar {
+    position: absolute;
+    top: 0.4rem;
+    height: 1rem;
+    left: calc(var(--left) * 0.01%);
+    width: calc(var(--width) * 0.01%);
+    min-width: 0.5rem;
+    border-radius: var(--h-radius-sm);
+    background: var(--h-sepia-light);
+}
+
+.tl-bar--critical { background: var(--h-rust); }
+.tl-bar--important { background: var(--h-amber); }
+.tl-bar--nice { background: var(--h-sage); }
+
+.tl-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 0.75rem;
+}
+
+.tl-swatch {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.6rem;
+    border-radius: var(--h-radius-sm);
+    vertical-align: baseline;
+}
+
+.tl-bar--marker {
+    top: 0.45rem;
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 50%;
+    transform: translateX(-50%);
+}
+
+.tl-bar--finished {
+    opacity: 0.45;
+}
+
+.tl-bar:hover,
+.tl-bar:focus-visible {
+    outline: 2px solid var(--h-aged-ink);
+    outline-offset: 1px;
+}
+
+/* Dependency graph: server-drawn SVG. It scrolls inside its own box, never the page. */
+.dep-graph {
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 0.5rem;
+    background: var(--h-bg-card);
+    border: 1px solid var(--h-border);
+    border-radius: var(--h-radius-lg);
+}
+
+.dep-graph svg {
+    display: block;
+    max-width: none;
+}
+
+.dep-node a {
+    text-decoration: none;
+}
+
+.dep-node rect {
+    fill: var(--h-bg-card);
+    stroke: var(--h-border);
+    stroke-width: 1.5;
+}
+
+.dep-node--blocked rect { stroke: var(--h-rust); }
+.dep-node--waiting rect { stroke: var(--h-amber); }
+.dep-node--done rect { stroke: var(--h-sage); }
+.dep-node--hidden rect { stroke-dasharray: 4 3; }
+.dep-node--context { opacity: 0.6; }
+
+.dep-node a:hover rect,
+.dep-node a:focus-visible rect {
+    fill: var(--h-bg-hover);
+}
+
+.dep-node-title {
+    fill: var(--h-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dep-node-status {
+    fill: var(--h-text-secondary);
+    font-size: 11px;
+}
+
+.dep-node--hidden .dep-node-title {
+    fill: var(--h-text-secondary);
+    font-weight: 400;
+}
+
+.dep-edge {
+    fill: none;
+    stroke: var(--h-sepia-light);
+    stroke-width: 1.5;
+}
+
+.dep-arrowhead {
+    fill: var(--h-sepia-light);
 }
 
 /* Member checkout pages (/Tickets/Buy): the price summary beside the form, its lines, the pay button. */
@@ -3235,4 +3421,51 @@ body.city-map-fullscreen main {
 .ticket-rules .document-content :is(h1, h2, h3) {
     font-size: 1.15rem;
     margin-top: 1rem;
+}
+
+/* Keyboard focus must stay visible (WCAG 2.4.7). Bootstrap and the rules above swap the outline for a faint
+   glow; these selectors match Bootstrap's specificity and come later, so the solid ring wins. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
+.btn:focus-visible,
+.nav-link:focus-visible,
+.dropdown-item:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible,
+.accordion-button:focus-visible {
+    outline: 2px solid var(--h-aged-ink);
+    outline-offset: 2px;
+}
+
+.navbar :focus-visible,
+.m-nav :focus-visible,
+#cookieConsent :focus-visible {
+    outline-color: var(--h-parchment);
+}
+
+/* Menus and popups that open from the dark bars are light again. */
+.navbar .dropdown-menu :focus-visible,
+.m-nav .dropdown-menu :focus-visible,
+.notification-popup :focus-visible {
+    outline-color: var(--h-aged-ink);
+}
+
+/* Shown only while focused (Bootstrap's visually-hidden-focusable), so keyboard users can jump past the nav. */
+.skip-link:focus {
+    position: fixed !important;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 2000;
+    padding: 0.5rem 1rem;
+    background: var(--h-warm-white);
+    color: var(--h-aged-ink);
+    border-radius: var(--h-radius);
+}
+
+/* The skip link's target: focus lands here so the next Tab starts in the page, with no ring round it. */
+#main-content:focus {
+    outline: none;
 }

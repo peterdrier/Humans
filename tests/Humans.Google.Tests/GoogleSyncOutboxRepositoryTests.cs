@@ -81,7 +81,7 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetRecentAsync_OrdersByOccurredAtDescending_AndAppliesTakeLimit()
+    public async Task GetRecentAsync_Rows_NewestFirstLimited()
     {
         Seed(occurredAt: Instant.FromUtc(2026, 4, 20, 10, 0));
         var middle = Seed(occurredAt: Instant.FromUtc(2026, 4, 22, 10, 0));
@@ -95,7 +95,7 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetProcessingBatchAsync_ExcludesProcessedPermanentAndExhaustedRows_OrdersByOldest()
+    public async Task GetProcessingBatchAsync_DoneRows_AreExcluded()
     {
         var oldest = Seed(occurredAt: Instant.FromUtc(2026, 4, 20, 10, 0));
         var newest = Seed(occurredAt: Instant.FromUtc(2026, 4, 23, 10, 0));
@@ -109,7 +109,7 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task MarkProcessedAsync_StampsProcessedAtAndClearsLastError()
+    public async Task MarkProcessedAsync_Processed_ClearsLastError()
     {
         var id = Seed(lastError: "transient");
         var at = Instant.FromUtc(2026, 4, 23, 14, 0);
@@ -133,7 +133,7 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task MarkPermanentlyFailedAsync_SetsFlagProcessedAtAndTruncatesLastError(bool splitPair)
+    public async Task MarkPermanentlyFailedAsync_LongError_IsTruncated(bool splitPair)
     {
         var id = Seed();
         var at = Instant.FromUtc(2026, 4, 23, 14, 0);
@@ -172,7 +172,7 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task IncrementRetryAsync_AtMax_MarksPermanentAndStampsProcessedAt()
+    public async Task IncrementRetryAsync_AtMax_MarksPermanent()
     {
         var id = Seed(retryCount: 4);
         var at = Instant.FromUtc(2026, 4, 23, 14, 0);

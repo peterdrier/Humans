@@ -12,7 +12,6 @@ using Humans.Audit.Contracts;
 using Humans.Pleo.Data;
 using Humans.Pleo.Models;
 using Humans.Pleo.Services;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
