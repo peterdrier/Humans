@@ -2,7 +2,12 @@
 @{
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var name = $"{Model.Family} {Model.Model} {Model.Version}";
-    var effort = Model.Effort is null ? Localizer["About_Logos_EffortUnrecorded"].Value : Localizer[$"About_Logos_Effort_{Model.Effort}"].Value;
+    var effort = Model.Effort switch
+    {
+        null => Localizer["About_Logos_EffortUnrecorded"].Value,
+        "thinking" => "thinking on", // models with no effort levels, only a thinking switch
+        _ => Localizer[$"About_Logos_Effort_{Model.Effort}"].Value,
+    };
     // History cards lead with the model and show when it was worn; museum rows already name the model.
     var (title, subtitle) = ViewData["Caption"] is string caption ? (name, caption) : (effort, (string?)null);
 }

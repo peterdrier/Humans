@@ -36,7 +36,7 @@ know you are and ask for the effort — it is not recoverable afterwards.
   **version** the number alone (`5.5`, `6.2`, `4`), **effort** the level. The gallery groups by
   family, then model, then version. Save the
   file as UTF-8 without a BOM. `effort` is one of `low` / `medium` / `high` / `xhigh` / `max` — the page
-  translates those labels.
+  translates those labels — or `thinking` for a model with only a thinking on/off switch.
 
 If the folder already exists, stop and say so — the entry has been drawn.
 

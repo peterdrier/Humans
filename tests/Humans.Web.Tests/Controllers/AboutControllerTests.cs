@@ -199,7 +199,7 @@ public class AboutControllerTests
     public void LogoLibrary_CommittedEntriesAreComplete()
     {
         var library = Path.Combine(RatchetTestRunner.LocateRepoRoot(), "src", "Humans.Web", "wwwroot", "img", "logo-library");
-        string?[] efforts = [null, "low", "medium", "high", "xhigh", "max"];
+        string?[] efforts = [null, "thinking", "low", "medium", "high", "xhigh", "max"];
         var releases = System.Text.Json.JsonSerializer.Deserialize<List<LogoModelRelease>>(
             File.ReadAllText(Path.Combine(library, "models.json")),
             new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
