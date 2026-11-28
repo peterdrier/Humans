@@ -1547,7 +1547,7 @@
   <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>Un modo de alto contraste en blanco y negro, en el menú de tu cuenta. Puede seguir la configuración de contraste de tu dispositivo.</value></data>
   <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Todas las páginas funcionan con teclado, empiezan con un enlace para saltar al contenido principal y muestran un contorno claro alrededor del elemento con el foco.</value></data>
   <data name="A11y_Measure_Labels" xml:space="preserve"><value>Los campos de formulario, botones e iconos tienen nombres que los lectores de pantalla anuncian, y los mensajes de error están vinculados a sus campos.</value></data>
-  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>El texto sigue la configuración de tamaño de texto y de zoom de tu navegador.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Las páginas funcionan con un zoom del 200 %, y la mayor parte del texto también sigue el tamaño de texto de tu navegador.</value></data>
   <data name="A11y_Measure_Motion" xml:space="preserve"><value>Las animaciones se detienen cuando tu dispositivo pide movimiento reducido.</value></data>
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Limitaciones conocidas</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Revisamos las páginas con una herramienta automática y con teclado, pero todavía no las hemos probado con lectores de pantalla como NVDA o VoiceOver.</value></data>

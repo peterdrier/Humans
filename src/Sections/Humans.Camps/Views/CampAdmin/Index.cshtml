@@ -8,7 +8,7 @@
             <form authorize-policy="@CampsPolicies.Manage" method="post" asp-controller="CampAdmin" asp-action="SetCampSeasonEeSlotCount"
                   asp-route-seasonId="@item.SeasonId" class="d-inline">
                 @Html.AntiForgeryToken()
-                <input type="number" name="slotCount" min="0"
+                <input type="number" name="slotCount" min="0" aria-label="Early entry slots"
                        value="@item.EeSlotCount"
                        class="form-control form-control-sm d-inline" style="width:5rem" />
                 <small class="text-muted ms-1">@item.EeGrantedCount / @item.EeSlotCount</small>
@@ -52,6 +52,8 @@
             new TableFooterCell(""))
         .Build();
 }
+
+<h1 class="visually-hidden">@ViewData["Title"]</h1>
 
 
 
@@ -276,13 +278,13 @@
                 <p class="text-muted">After this date, camps can no longer change their name for a season.</p>
                 <form authorize-policy="@CampsPolicies.Manage" asp-controller="CampAdmin" asp-action="SetNameLockDate" method="post" class="d-flex gap-2">
                     @Html.AntiForgeryToken()
-                    <select name="eventSettingsId" class="form-select form-select-sm" style="max-width: 220px;" required>
+                    <select name="eventSettingsId" class="form-select form-select-sm" style="max-width: 220px;" required aria-label="Event">
                         @foreach (var lockEvent in Model.Events)
                         {
                             <option value="@lockEvent.EventSettingsId">@lockEvent.EventName</option>
                         }
                     </select>
-                    <input type="date" name="lockDate" class="form-control form-control-sm" style="max-width: 180px;" required />
+                    <input type="date" name="lockDate" class="form-control form-control-sm" style="max-width: 180px;" required aria-label="Name lock date" />
                     <button type="submit" class="btn btn-outline-primary btn-sm text-nowrap">
                         <i class="fa-solid fa-lock me-1"></i>Set
                     </button>

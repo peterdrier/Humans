@@ -350,6 +350,9 @@
         fpStart = flatpickr(startDate, { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y', allowInput: true });
         fpEnd = flatpickr(endDate, { dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y', allowInput: true });
         if (startDate.value) fpEnd.set('minDate', startDate.value);
+        // The visible alt inputs are new elements the <label for> doesn't reach.
+        fpStart.altInput.setAttribute('aria-label', 'Start date');
+        fpEnd.altInput.setAttribute('aria-label', 'End date');
     }
 
     var gateOpeningIso = form.getAttribute('data-gate-opening') || '';

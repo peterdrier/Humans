@@ -1547,7 +1547,7 @@
   <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>Ein Schwarz-Weiß-Modus mit hohem Kontrast, in deinem Kontomenü. Er kann der Kontrasteinstellung deines Geräts folgen.</value></data>
   <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Jede Seite lässt sich mit der Tastatur bedienen, beginnt mit einem Link zum Hauptinhalt und zeigt einen deutlichen Rahmen um das fokussierte Element.</value></data>
   <data name="A11y_Measure_Labels" xml:space="preserve"><value>Formularfelder, Schaltflächen und Symbole haben Namen, die Screenreader vorlesen, und Fehlermeldungen sind mit ihren Feldern verknüpft.</value></data>
-  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Der Text folgt den Einstellungen deines Browsers für Schriftgröße und Zoom.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Die Seiten funktionieren mit 200 % Zoom, und der meiste Text folgt auch der Schriftgröße deines Browsers.</value></data>
   <data name="A11y_Measure_Motion" xml:space="preserve"><value>Animationen stoppen, wenn dein Gerät reduzierte Bewegung anfordert.</value></data>
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Bekannte Einschränkungen</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Wir prüfen die Seiten mit einem automatischen Werkzeug und mit der Tastatur, haben sie aber noch nicht mit Screenreadern wie NVDA oder VoiceOver getestet.</value></data>

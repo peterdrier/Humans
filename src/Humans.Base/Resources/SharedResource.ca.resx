@@ -1547,7 +1547,7 @@
   <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>Un mode d'alt contrast en blanc i negre, al menú del teu compte. Pot seguir la configuració de contrast del teu dispositiu.</value></data>
   <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Totes les pàgines funcionen amb teclat, comencen amb un enllaç per saltar al contingut principal i mostren un contorn clar al voltant de l'element amb el focus.</value></data>
   <data name="A11y_Measure_Labels" xml:space="preserve"><value>Els camps de formulari, botons i icones tenen noms que els lectors de pantalla anuncien, i els missatges d'error estan vinculats als seus camps.</value></data>
-  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>El text segueix la configuració de mida de text i de zoom del teu navegador.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Les pàgines funcionen amb un zoom del 200 %, i la major part del text també segueix la mida de text del teu navegador.</value></data>
   <data name="A11y_Measure_Motion" xml:space="preserve"><value>Les animacions s'aturen quan el teu dispositiu demana moviment reduït.</value></data>
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Limitacions conegudes</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Revisem les pàgines amb una eina automàtica i amb teclat, però encara no les hem provat amb lectors de pantalla com NVDA o VoiceOver.</value></data>

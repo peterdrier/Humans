@@ -975,7 +975,7 @@
   <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>A black-and-white high contrast mode, in your account menu. It can follow your device's contrast setting.</value></data>
   <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Every page works with a keyboard, starts with a link to skip to the main content, and shows a clear outline around the focused item.</value></data>
   <data name="A11y_Measure_Labels" xml:space="preserve"><value>Form fields, buttons and icons have names that screen readers announce, and error messages are linked to their fields.</value></data>
-  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Text follows your browser's text size and zoom settings.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Pages work when zoomed to 200%, and most text also follows your browser's text size setting.</value></data>
   <data name="A11y_Measure_Motion" xml:space="preserve"><value>Animations stop when your device asks for reduced motion.</value></data>
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Known limitations</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>We check pages with an automated tool and with a keyboard, but we have not yet tested them with screen readers such as NVDA or VoiceOver.</value></data>

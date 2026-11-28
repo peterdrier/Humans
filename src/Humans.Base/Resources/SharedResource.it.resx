@@ -1547,7 +1547,7 @@
   <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>Una modalità ad alto contrasto in bianco e nero, nel menu del tuo account. Può seguire l'impostazione di contrasto del tuo dispositivo.</value></data>
   <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Ogni pagina funziona da tastiera, inizia con un link per saltare al contenuto principale e mostra un contorno chiaro intorno all'elemento attivo.</value></data>
   <data name="A11y_Measure_Labels" xml:space="preserve"><value>Campi dei moduli, pulsanti e icone hanno nomi che i lettori di schermo annunciano, e i messaggi di errore sono collegati ai loro campi.</value></data>
-  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Il testo segue le impostazioni di dimensione del testo e di zoom del tuo browser.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Le pagine funzionano con lo zoom al 200%, e la maggior parte del testo segue anche la dimensione del testo del tuo browser.</value></data>
   <data name="A11y_Measure_Motion" xml:space="preserve"><value>Le animazioni si fermano quando il tuo dispositivo chiede di ridurre il movimento.</value></data>
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Limiti noti</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Controlliamo le pagine con uno strumento automatico e da tastiera, ma non le abbiamo ancora provate con lettori di schermo come NVDA o VoiceOver.</value></data>

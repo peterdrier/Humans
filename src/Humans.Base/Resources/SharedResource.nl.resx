@@ -1547,7 +1547,7 @@
   <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>Een zwart-witte hoog-contrastmodus, in je accountmenu. Die kan de contrastinstelling van je apparaat volgen.</value></data>
   <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Elke pagina werkt met een toetsenbord, begint met een link om naar de hoofdinhoud te springen en toont een duidelijke rand rond het element met focus.</value></data>
   <data name="A11y_Measure_Labels" xml:space="preserve"><value>Formuliervelden, knoppen en pictogrammen hebben namen die schermlezers voorlezen, en foutmeldingen zijn aan hun velden gekoppeld.</value></data>
-  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Tekst volgt de instellingen voor tekstgrootte en zoom van je browser.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Pagina's werken bij 200% zoom, en de meeste tekst volgt ook de tekstgrootte van je browser.</value></data>
   <data name="A11y_Measure_Motion" xml:space="preserve"><value>Animaties stoppen wanneer je apparaat om minder beweging vraagt.</value></data>
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Bekende beperkingen</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>We controleren pagina's met een automatisch hulpmiddel en met het toetsenbord, maar we hebben ze nog niet getest met schermlezers zoals NVDA of VoiceOver.</value></data>

@@ -1,8 +1,7 @@
-@using System.Globalization
 @{
     ViewData["Title"] = Localizer["A11y_Title"].Value;
     // Bump when the statement is reviewed again.
-    var reviewed = new DateOnly(2026, 11, 28);
+    var reviewed = new NodaTime.LocalDate(2026, 11, 28);
 }
 <page-header title="@(Localizer["A11y_Title"].Value)" />
 
@@ -35,4 +34,4 @@
 <h2>@Localizer["A11y_MethodHeading"]</h2>
 <p>@Localizer["A11y_Method"]</p>
 
-<p class="text-muted small">@Localizer["A11y_Reviewed", reviewed.ToString("D", CultureInfo.CurrentCulture)]</p>
+<p class="text-muted small">@Localizer["A11y_Reviewed", reviewed.ToDate()]</p>
