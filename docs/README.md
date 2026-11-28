@@ -95,7 +95,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Event Participation Tracking](../src/Sections/Humans.Tickets/Docs/features/event-participation.md) | Yearly event participation status per human, including self-service opt-out and ticket-driven auto-tracking |
 | [Ticket Vendor Integration](../src/Sections/Humans.Tickets/Docs/features/ticket-vendor-integration.md) | Dedicated Tickets section with TicketTailor sync, sales dashboard, revenue metrics, and attendee tracking |
 | [Ticket Checkout (2027)](../src/Sections/Humans.Tickets/Docs/features/checkout.md) | Humans owns the order, price and named ticket behind the `ITicketingPlatform` port; pretix, Hi.Events or Box Office only take the payment and refund it |
-| [Ticket Checkout Design Record](../src/Sections/Humans.Tickets/Docs/features/checkout-design.md) | Dated record of the 2027 checkout design decisions and why: account-first purchase, no discount codes, three platforms run side by side |
+| [Ticket Checkout Design Record](../src/Sections/Humans.Tickets/Docs/features/checkout-design.md) | Dated record of the 2027 checkout design decisions and why: account-first purchase, no discount codes, the platforms run side by side |
 | [Ticket Delivery (2027)](../src/Sections/Humans.Tickets/Docs/features/ticket-delivery.md) | Every named person gets their own barcoded ticket by email and can open it in Humans at any time |
 | [User Search Overhaul](../src/Sections/Humans.Users/Docs/features/user-search-overhaul.md) | Rework of human-name matching so search hits resolved burner names and legal names with accent folding and token splitting, while excluding board/private profiles |
 

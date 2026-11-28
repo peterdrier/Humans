@@ -47,7 +47,7 @@ The goal is to identify cross-section table overlap, duplicated caching, and cac
 > | `TasksDbContext` | `task_items`, `task_assignments`, `task_dependencies` (own project, `src/Sections/Humans.Tasks/`) |
 > | `ExpensesDbContext` | `ExpenseReports`, `ExpenseLines`, `ExpenseAttachments`, `HoldedExpenseOutboxEvents` (own project, `src/Sections/Humans.Expenses/`) |
 > | `FinanceDbContext` | `HoldedCategoryMap`, `HoldedCreditorContacts`, `HoldedManagedAccounts`, `SepaPayoutFiles`, `SepaPayoutTransfers`, `finance_payment_details`, `StripeLedgerLinks`, `finance_settings`, `PleoBookingClaims`, `PleoReceiptUploads` (own project, `src/Sections/Humans.Finance/`). The ledger mirror (`HoldedLedgerLines`, its sync state, the chart-of-accounts cache, and the API call log) lives in the separate `HoldedDbContext` below. |
-> | `HoldedDbContext` | `HoldedLedgerLines`, `HoldedSyncStates`, `HoldedAccounts`, `HoldedApiCalls`, `HoldedPurchaseDocs`, `HoldedContacts`, `HoldedBankMovements` (own project, `src/Sections/Humans.Holded/`). The daybook-journal ledger mirror, purchase-document, contact and bank-movement mirrors, chart-of-accounts cache, and Holded API call-log/metering — split out of Finance so the two sections that both touch Holded data stay structurally isolated from each other. |
+> | `HoldedDbContext` | `HoldedLedgerLines`, `HoldedSyncStates`, `HoldedAccounts`, `HoldedApiCalls`, `HoldedPurchaseDocs`, `HoldedContacts`, `HoldedBankMovements` (own project, `src/Sections/Humans.Holded/`). The daybook-journal ledger mirror, purchase-document, contact and bank-movement mirrors, chart-of-accounts cache, and Holded API call-log/metering — split out of Finance so the sections that both touch Holded data stay structurally isolated from each other. |
 > | `PleoDbContext` | `PleoEntries`, `PleoEmployees`, `PleoAccounts`, `PleoBalances`, `PleoSyncStates`, `PleoCategories` (own project, `src/Sections/Humans.Pleo/`). The read-only Pleo mirror plus the hand-linked category → Holded account mapping. |
 > | `StripeDbContext` | `StripeBalanceTransactions`, `StripePayouts`, `StripeBalances`, `StripeSyncStates` (own project, `src/Sections/Humans.Stripe/`). The read-only Stripe mirror across every configured account. |
 > | `EventGuideDbContext` | `EventGuideSettings`, `EventCategories`, `EventVenues`, `Events`, `EventModerationActions`, `EventPreferences`, `EventFavourites` (own project, `src/Sections/Humans.Events/`; the Shifts-owned `EventSettings` / `EventParticipations` tables deliberately stay off this context, despite the name collision) |
@@ -348,7 +348,7 @@ Every table is owned by exactly one repository; there are no HUM0025
     `ISurveyAnalysisRead` (Surveys) — and formats the result.
     Backdoor's own services touch only its own repositories:
     `IBackdoorApiKeyRepository` (`backdoor_api_keys`) and `IBackdoorOAuthRepository`
-    (`backdoor_oauth_connections`, `backdoor_oauth_tokens`). The four consumed
+    (`backdoor_oauth_connections`, `backdoor_oauth_tokens`). The consumed
     interfaces exist solely for the Backdoor API and carry no other
     caller, so their `###` headings live in the owning section's own
     `Docs/data-access.md`, not here.

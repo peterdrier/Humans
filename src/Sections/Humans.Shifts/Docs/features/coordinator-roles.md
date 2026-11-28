@@ -19,7 +19,7 @@
 
 ## Business Context
 
-Two new coordinator roles add structured safety and facilitation gates to the onboarding pipeline. The **Consent Admin** performs safety checks on new humans; the review is an audit annotation and does not gate Volunteer access. The **Shifts Admin** serves as a facilitation contact for onboarding humans; it has no access to the consent review queue. Both roles authorize the onboarding-review tools after the user has passed the `UserState == Active` access gate.
+New coordinator roles add structured safety and facilitation gates to the onboarding pipeline. The **Consent Admin** performs safety checks on new humans; the review is an audit annotation and does not gate Volunteer access. The **Shifts Admin** serves as a facilitation contact for onboarding humans; it has no access to the consent review queue. Both roles authorize the onboarding-review tools after the user has passed the `UserState == Active` access gate.
 
 The consent check is purely a **Volunteer-level safety gate**. It is independent of tier applications — it does not evaluate whether someone should be a Colaborador or Asociado.
 

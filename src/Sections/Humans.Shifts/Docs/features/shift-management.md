@@ -35,7 +35,7 @@ Nobodies Collective runs multi-day events (e.g., Nowhere) where volunteers are n
 
 **Acceptance Criteria:**
 - The calendar (gate opening date, build/event/strike offsets, timezone, early entry capacity/barrios allocation/close instant) and "which cycle is active" are configured on the `/Settings#event` tab (Settings section) — only one active cycle at a time
-- Shifts' own knobs — shift browsing open/closed, the four build sub-period starts, global volunteer cap, reminder lead time — are configured on the `/Settings#shifts` tab, saved via `POST /Shifts/Settings`
+- Shifts' own knobs — shift browsing open/closed, the build sub-period starts, global volunteer cap, reminder lead time — are configured on the `/Settings#shifts` tab, saved via `POST /Shifts/Settings`
 
 ### US-25.2: Coordinator Manages Rotas and Shifts
 **As a** department coordinator
@@ -149,7 +149,7 @@ Browse signup display ordering is shared by the browse page, row refresh, onboar
 
 | Entity | Purpose |
 |--------|---------|
-| `EventSettings` | Shifts' own per-event knobs row: `IsShiftBrowsingOpen` and the four nullable `SubPeriod*Start` offsets (defaults -25/-16/-9/-4). The global calendar (dates, timezone, EE capacity) and "active cycle" are Settings-owned; this entity holds no calendar columns |
+| `EventSettings` | Shifts' own per-event knobs row: `IsShiftBrowsingOpen` and the nullable `SubPeriod*Start` offsets (defaults -25/-16/-9/-4). The global calendar (dates, timezone, EE capacity) and "active cycle" are Settings-owned; this entity holds no calendar columns |
 | `Rota` | Shift container per department+event, with period (Build/Event/Strike), priority, signup policy, practical info, and visibility toggle (`IsVisibleToVolunteers`, default true) |
 | `Shift` | Single work slot: day offset, time, duration, volunteer min/max; IsAllDay flag for build/strike shifts |
 | `ShiftSignup` | User-to-shift link with state machine; SignupBlockId groups range signups |
@@ -221,7 +221,7 @@ Pending --> Cancelled   (system: shift deleted, account deletion)
 
 **Filter (Period vs Date Range — mutually exclusive):**
 
-- **Period buttons** — All / Set-up (Build) / Event / Strike. When Set-up is selected, a second segmented row appears underneath: **All set-up / First crew / Set-up week / Pre-event week / Finishing weekend**, defaulting to "All set-up". Sub-period boundaries are Shifts' four knobs (`SubPeriodFirstCrewStart`, `SubPeriodSetupWeekStart`, `SubPeriodPreEventWeekStart`, `SubPeriodFinishingWeekendStart` — default `-25 / -16 / -9 / -4`), configured on the `/Settings#shifts` tab.
+- **Period buttons** — All / Set-up (Build) / Event / Strike. When Set-up is selected, a second segmented row appears underneath: **All set-up / First crew / Set-up week / Pre-event week / Finishing weekend**, defaulting to "All set-up". Sub-period boundaries are Shifts' knobs (`SubPeriodFirstCrewStart`, `SubPeriodSetupWeekStart`, `SubPeriodPreEventWeekStart`, `SubPeriodFinishingWeekendStart` — default `-25 / -16 / -9 / -4`), configured on the `/Settings#shifts` tab.
 - **Date range** — start + end inputs. End-date input enforces `min = startDate` so the user cannot pick an end before the start. Either input can be left blank (start-only = "from this date onwards", end-only = "up to this date"). Active range is reflected in a "Showing DD MMM – DD MMM YYYY" banner under the form.
 - **Mutex semantics:**
   - Picking a period or sub-period button **auto-populates the date inputs** with that range as a visual cue. The server still uses period+sub-period as the canonical filter; dates are display-only in this case.
