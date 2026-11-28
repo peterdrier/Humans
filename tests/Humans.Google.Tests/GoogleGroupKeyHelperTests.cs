@@ -29,7 +29,7 @@ public sealed class GoogleGroupKeyHelperTests
     }
 
     [HumansFact]
-    public void TryGetGroupKey_DerivesUrlPrefixWithConfiguredDomainFallback()
+    public void TryGetGroupKey_NoDomain_UsesConfiguredFallback()
     {
         var resource = GroupResource(
             googleId: "numeric-group-id",

@@ -89,7 +89,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     [HumansTheory]
     [InlineData("12345")]
     [InlineData("CREW@nobodies.team")]
-    public async Task LinkGroup_ResolvedIdentityAlreadyActive_RefusesWithoutMutationOrAudit(string storedGoogleId)
+    public async Task LinkGroup_IdentityAlreadyActive_Refuses(string storedGoogleId)
     {
         var teamId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
@@ -166,7 +166,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task DeactivateResourcesForTeamAsync_FlipsIsActiveAndLogsAudit()
+    public async Task DeactivateResourcesForTeamAsync_Deactivated_Audits()
     {
         var teamId = Guid.NewGuid();
         var otherTeamId = Guid.NewGuid();
@@ -203,7 +203,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task DeactivateResourcesForTeamAsync_WithResourceType_OnlyFlipsMatchingType()
+    public async Task DeactivateResourcesForTeamAsync_ResourceType_FlipsMatchingOnly()
     {
         // Guards the reconciliation-ordering bug: the nightly job runs DriveFolder then
         // Group, so when the Drive pass calls this, it must NOT touch the team's Group
@@ -227,7 +227,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task SetRestrictInheritedAccessWithResultAsync_ReturnsSuccessAndUpdatesFolder()
+    public async Task SetRestrictInheritedAccessWithResultAsync_Valid_UpdatesFolder()
     {
         var teamId = Guid.NewGuid();
         var resourceId = SeedResource(teamId, "Folder", GoogleResourceType.DriveFolder);
@@ -256,7 +256,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task GetResourceNamesByIdsAsync_MixedKnownAndUnknownIds_ReturnsOnlyKnown()
+    public async Task GetResourceNamesByIdsAsync_UnknownIds_AreSkipped()
     {
         var teamId = Guid.NewGuid();
 
@@ -330,7 +330,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task LookUpDriveLink_ResolvesAFolderAndExplainsARefusalWithoutStoringAnything()
+    public async Task LookUpDriveLink_Folder_StoresNothing()
     {
         _googleClient.GetDriveItemAsync("abc", true, Arg.Any<CancellationToken>())
             .Returns(new DriveLookupResult(new DriveItem("abc", "Board", "https://drive/abc", true, "Shared/Board"), null));

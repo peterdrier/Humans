@@ -20,7 +20,7 @@ public class GoogleWorkspaceUserArchitectureTests
     }
 
     [HumansFact]
-    public void IWorkspaceUserDirectoryClient_HasNoGoogleSdkTypesInSignatures()
+    public void IWorkspaceUserDirectoryClient_Signatures_AvoidGoogleSdk()
     {
         // No method parameter or return type may name a global::Google.Apis.* type.
         var methods = typeof(IWorkspaceUserDirectoryClient).GetMethods();

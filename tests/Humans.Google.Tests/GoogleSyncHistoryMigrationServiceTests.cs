@@ -167,7 +167,7 @@ public sealed class GoogleSyncHistoryMigrationServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task PreviewAsync_ReportsNothingWhenTheAuditLogHasNoGoogleRows()
+    public async Task PreviewAsync_NoGoogleRows_ReportsNothing()
     {
         Legacy();
 

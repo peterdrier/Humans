@@ -22,7 +22,7 @@ public sealed class GoogleCredentiallessProductionTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task Cancelled_activity_reads_stop_before_credential_initialization(bool resolvePerson)
+    public async Task ActivityReads_Cancelled_StopBeforeCredentials(bool resolvePerson)
     {
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
@@ -92,7 +92,7 @@ public sealed class GoogleCredentiallessProductionTests
     }
 
     [HumansFact]
-    public async Task Cancelled_health_check_does_not_report_a_credential_failure()
+    public async Task HealthCheck_Cancelled_ReportsNoCredentialFailure()
     {
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();

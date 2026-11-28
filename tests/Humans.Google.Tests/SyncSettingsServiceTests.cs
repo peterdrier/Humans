@@ -72,7 +72,7 @@ public class SyncSettingsServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpdateModeAsync_ChangesModeAndTracksActor()
+    public async Task UpdateModeAsync_Changed_TracksActor()
     {
         var actorId = Guid.NewGuid();
         _seedContext.SyncServiceSettings.Add(new SyncServiceSettings
@@ -123,7 +123,7 @@ public class SyncSettingsServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CachingDecorator_ServesModesFromMemory_UntilAModeChangeClearsIt()
+    public async Task CachingDecorator_ModeChange_ClearsCache()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         _seedContext.SyncServiceSettings.Add(new SyncServiceSettings
