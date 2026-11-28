@@ -3,7 +3,7 @@
   src/Humans.Base/Authorization/PolicyNames.cs
   src/Humans.Web/Authorization/AuthorizationPolicyExtensions.cs
   src/Humans.Web/Program.cs
-  src/Sections/Humans.Issues/Contracts/IIssueQueueOwner.cs
+  src/Humans.Base/Issues/IIssueQueueOwner.cs
   src/Sections/Humans.Settings/Contracts/ISettingsService.cs
   src/Sections/Humans.Settings/Contracts/EventSettingsInfo.cs
   tests/Humans.Web.Tests/Authorization/EndpointAuthorizationTests.cs

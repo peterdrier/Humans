@@ -6,7 +6,7 @@
   src/Humans.Web/Controllers/AccountController.cs
   src/Sections/Humans.Development/Controllers/DevLoginController.cs
   src/Humans.Base/Users/User.cs
-  src/Sections/Humans.Auth/Domain/RoleAssignment.cs
+  src/Sections/Humans.Roles/Domain/RoleAssignment.cs
   src/Humans.Base/Constants/RoleNames.cs
   src/Humans.Base/Interfaces/ISectionRoles.cs
   src/Humans.Web/Program.cs

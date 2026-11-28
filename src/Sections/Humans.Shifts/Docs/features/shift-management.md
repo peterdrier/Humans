@@ -14,7 +14,7 @@
   src/Sections/Humans.Shifts/Domain/VolunteerEventProfile.cs
   src/Sections/Humans.Shifts/Domain/VolunteerTagPreference.cs
   src/Sections/Humans.Shifts/Data/Configurations/**
-  src/Sections/Humans.Shifts/Contracts/ShiftSignupsViewComponent.cs
+  src/Sections/Humans.Shifts/ViewComponents/ShiftSignupsViewComponent.cs
 -->
 <!-- freshness:flag-on-change
   Shift entities, state machine, urgency scoring, dashboard panels, routes, or coordinator/admin auth may have changed; reconcile US-25.* and the data model table.

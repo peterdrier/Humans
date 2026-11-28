@@ -4,7 +4,7 @@
   src/Sections/Humans.Google/Views/Google/**
   src/Sections/Humans.Google/Contracts/TeamGoogleResource.cs
   src/Sections/Humans.Google/Contracts/GoogleSyncOutboxEvent.cs
-  src/Sections/Humans.Google/Contracts/SyncServiceSettings.cs
+  src/Sections/Humans.Google/Domain/SyncServiceSettings.cs
   src/Sections/Humans.Google/Contracts/GoogleSyncOutboxEventTypes.cs
   src/Sections/Humans.Google/Data/Configurations/GoogleResourceConfiguration.cs
   src/Sections/Humans.Google/Data/Configurations/GoogleSyncOutboxEventConfiguration.cs

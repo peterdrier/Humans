@@ -12,7 +12,7 @@
   src/Sections/Humans.Governance/Domain/BoardVote.cs
   src/Sections/Humans.Governance/Domain/AssemblyVote.cs
   src/Sections/Humans.Governance/Domain/AssemblyBallot.cs
-  src/Sections/Humans.Auth/Domain/RoleAssignment.cs
+  src/Sections/Humans.Roles/Domain/RoleAssignment.cs
   src/Humans.Base/Constants/RoleNames.cs
   src/Humans.Base/Interfaces/ISectionRoles.cs
   src/Humans.Base/Constants/SystemTeamIds.cs
