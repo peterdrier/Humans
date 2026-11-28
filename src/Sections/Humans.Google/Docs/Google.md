@@ -162,7 +162,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 
 - Activity-log resource-name filtering combines linked resource ids with a case-insensitive literal match on unlinked descriptions. Escaped matching runs before the database row limit; the growing log is never loaded into memory for this search.
 
-- Base's `Truncate` string extension bounds persisted resource errors to 2000 UTF-16 units and outbox errors and sync-log text (including the job prefix) to 4000. All three persistence paths reuse its surrogate-safe boundary so long vendor failures cannot prevent failure-state or audit-row persistence.
+- Base's `Truncate` string extension bounds persisted resource errors to 2000 UTF-16 units and outbox errors and sync-log text (including the job prefix) to 4000. All these persistence paths reuse its surrogate-safe boundary so long vendor failures cannot prevent failure-state or audit-row persistence.
 
 - Drive grant-failure diagnostics mask email local parts to at most two UTF-16 units without splitting surrogate pairs, retaining any `+tag` and domain. Failure classification and identity rejection remain unchanged.
 

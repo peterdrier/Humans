@@ -12,7 +12,7 @@
 
 ## Business Context
 
-The inbox today is a stored copy of state other sections already own. Nine "actionable" sources mirror a pending join request, a coverage gap, an open issue, an expiring term, a suspension, a failed sync, a pending re-consent. Only three ever auto-resolve; the rest sit open forever. Twenty-two "informational" sources are echo: news that is already in the audit log, and in ten cases already an email. Meters sit beside the rows as a second, computed mechanism, each owning section contributing its own. The result is a bell that is busy and noisy enough not to be useful.
+The inbox today is a stored copy of state other sections already own. The "actionable" sources mirror a pending join request, a coverage gap, an open issue, an expiring term, a suspension, a failed sync, a pending re-consent. Only three ever auto-resolve; the rest sit open forever. Twenty-two "informational" sources are echo: news that is already in the audit log, and in ten cases already an email. Meters sit beside the rows as a second, computed mechanism, each owning section contributing its own. The result is a bell that is busy and noisy enough not to be useful.
 
 The decisions that reshape it:
 

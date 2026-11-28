@@ -169,7 +169,7 @@ No membership status is stored on `Profile` or computed: the account state is `U
 
 ## Profile Edit Sections
 
-The Profile Edit page (`/Profile/Me/Edit`) is organized into three card sections within a single form:
+The Profile Edit page (`/Profile/Me/Edit`) is organized into card sections within a single form:
 
 ### Section 1: General Information (always visible)
 Profile picture, burner name, pronouns, location (Google Places), birthday, contact information, bio.

@@ -16,13 +16,13 @@
 - `service-data-access-map`: 12 missing service headings added; new Permissions and Roles maps; stale BudgetReader dropped; repo deps fixed; DbContext table rollup re-resolved (incl. DevelopmentDbContext); cache inventory rebuilt.
 - `guid-reservations`: No change: table matches source (blocks 0000-0004, 0010, 0026).
 - `docs-readme-index`: Added 9 missing rows (BoxOffice, HiEvents, Pretix invariants; Backdoor MCP, Stripe mirror, Tasks, Ticket checkout + design record, ticket delivery), repointed sign-in-link-auth, removed deleted Gate spec row.
-- `about-page-packages`: OpenIddict.AspNetCore replaced by the six OpenIddict 7.9.0 packages Backdoor references; QRCoder 1.8.1 to 1.9.0.
+- `about-page-packages`: OpenIddict.AspNetCore replaced by the OpenIddict 7.9.0 packages Backdoor references; QRCoder 1.8.1 to 1.9.0.
 - `authorization-inventory`: new maps for BoxOffice, HiEvents, Pretix, Roles, Tasks, Permissions; new Tickets controllers; drifted rows fixed in Users, Store, Teams, Agent, Development, Holded, Rideshare; global AuthorizeAsync call-site table and view-map line numbers rebuilt; Roles/Tasks/EarlyEntry policies and roles added.
 - `code-analysis-suppressions`: checked, no change.
 
 ## Editorial drift fixed
 
-- `docs/sections/admin-shell.md`: Sidebar groups and role matrix updated to current nav (Consent review queue, Tasks group, RolesAdmin/TasksAdmin, 18 admin roles, Pre-Approvals label, Development non-prod gate, audit.total tile, High contrast card).
+- `docs/sections/admin-shell.md`: Sidebar groups and role matrix updated to current nav (Consent review queue, Tasks group, RolesAdmin/TasksAdmin, admin roles list, Pre-Approvals label, Development non-prod gate, audit.total tile, High contrast card).
 - `src/Humans.Base/Docs/Base.md`: Audit/ and FAQ folder names; added Issues/, Demo/, Http/, SectionBase, SectionRepository, SectionDesignTimeDbContextFactory, ApiControllerBase, Owner, IOrgTimeZone, search/retention seams, _HighContrast partial.
 - `src/Humans.Web/Docs/Shell.md`: _HighContrast chrome partial; IIssueQueueOwner in Base Issues/; ISearchContributor seam.
 - `docs/architecture/roslyn-analysis.md`: Rule count 29 -> 34 (HUM0042-46), next id HUM0047, analyzers attach to test projects with Architecture category off.
@@ -30,7 +30,7 @@
 - `docs/architecture/conventions.md`: Added CellFormat.Human to list-table formats.
 - `docs/seed-data.md`: Added TicketSettingsConfiguration HasData row; Development nav gate argument is environmentGate.
 - `docs/features/global/background-jobs.md`: New ticket, Stripe and Backdoor jobs; Google sync settings at /Settings#google-sync; Hangfire Admin+Board; deletion job holds ticket takers; SectionBase sample.
-- `docs/features/global/gdpr-export.md`: RoleAssignments->SystemRoles, CachingShiftService, RefusalReason->Outcome; added BoardPosition, AuditTemporary, BackdoorConnections, VolunteerBuildStatuses, HoldedCreditorContacts, four TicketCheckout slices.
+- `docs/features/global/gdpr-export.md`: RoleAssignments->SystemRoles, CachingShiftService, RefusalReason->Outcome; added BoardPosition, AuditTemporary, BackdoorConnections, VolunteerBuildStatuses, HoldedCreditorContacts, TicketCheckout slices.
 - `docs/features/global/preapprovals.md`: Table prefix preapproval_; management FinanceAdmin/Admin, Board read-only.
 - `docs/features/global/workgroup-budget.md`: IHoldedClient -> IHoldedService.
 - `docs/features/global/section-activation.md`: Startup reports dependency breaches (Error log + /Debug/Sections) instead of refusing to boot; SectionBase sample.
@@ -41,7 +41,7 @@
 - `src/Sections/Humans.Tickets/Docs/features/ticket-vendor-integration.md`: Removed POST /check_ins gate-admit mirror (CreateCheckInAsync dropped from port).
 - `src/Sections/Humans.Tickets/Docs/Tickets.md`: Audit-action list completed (settings, erasure, 2027 checkout); added /Tickets/ScheduledSync and /Tickets/PostEventHold routes.
 - `src/Sections/Humans.Backdoor/Docs/Backdoor.md`: Key-handling POSTs check own key or AdminOnly imperatively, not a per-POST AdminOnly attribute.
-- `src/Sections/Humans.Development/Docs/Development.md`: Dropped Shifts/Settings deps of the removed dashboard seeder; added IAccountDeletionService; owning services now two seeders plus demo runner.
+- `src/Sections/Humans.Development/Docs/Development.md`: Dropped Shifts/Settings deps of the removed dashboard seeder; added IAccountDeletionService; owning services now the seeders plus demo runner.
 - `docs/guide/Governance.md`: Approval/lapse via Colaboradores/Asociados bodies (Google group, files), not system teams; Board seats on /Governance/Board; RolesAdmin/TasksAdmin.
 - `src/Sections/Humans.Governance/Docs/features/asociado-applications.md`: Approval puts member on the body; body sync replaces team sync.
 - `src/Sections/Humans.Governance/Docs/features/membership-tiers.md`: Approval no longer writes state history; Board role holder's badge shows Board.

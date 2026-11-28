@@ -57,7 +57,7 @@ Callers decide resolution scope:
 
 ## Dispatch Service
 
-Two dispatch methods, on two interfaces:
+Dispatch methods:
 - `INotificationEmitter.SendAsync` -- individual users, one notification per user
 - `INotificationService.SendToRoleAsync` -- shared notification for all users with a role
 

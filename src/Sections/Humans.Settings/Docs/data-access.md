@@ -43,7 +43,7 @@ per call. The snapshot holds every `settings_events` row, the timezone id and al
 `GetValueAsync`, `GetAllValuesAsync`, `GetTimeZoneIdAsync`, `GetRetentionDaysAsync` and the event
 reads never reach the database; `GetActiveEventSettings` and `IOrgTimeZone.Zone` read it
 synchronously. `Service` calls `ReloadAsync` after each write to replace the snapshot. One instance,
-five ways in: `ISettingsService` for everyone outside the section, the section-internal
+reached through `ISettingsService` for everyone outside the section, the section-internal
 `ISettingsWriteService` for the section's own controller and view component, `IEventSettingsSeeding`
 for `Humans.Development`'s dashboard seeder, `IOrgTimeZone`, and `ICacheStats`.
 

@@ -99,7 +99,7 @@ Nothing depends on Development in the other direction. Shell reaches it twice an
 
 ## Architecture
 
-**Owning services:** None - two controllers over two internal fixture seeders and the demo world runner.
+**Owning services:** None - controllers over the internal fixture seeders and the demo world runner.
 **Owned tables:** `demo_ledger` (outside Production only).
 **Status:** Own project at `src/Sections/Humans.Development`, with `DevelopmentDbContext` registered outside Production only.
 
