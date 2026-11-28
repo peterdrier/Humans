@@ -46,8 +46,8 @@
                     <form method="post" action="/CityPlanning/BarrioMap/Admin/UploadLimitZone" enctype="multipart/form-data" class="mt-3">
                         @Html.AntiForgeryToken()
                         <div class="mb-2">
-                            <label class="form-label small fw-semibold">@Localizer["CityPlanning_Admin_UploadGeoJson"]</label>
-                            <input type="file" name="file" accept=".geojson,.json" class="form-control form-control-sm" required />
+                            <label for="cityadmin-file-limit-zone" class="form-label small fw-semibold">@Localizer["CityPlanning_Admin_UploadGeoJson"]</label>
+                            <input id="cityadmin-file-limit-zone" type="file" name="file" accept=".geojson,.json" class="form-control form-control-sm" required />
                             <div class="form-text">@Localizer["CityPlanning_Admin_LimitZoneHint"]</div>
                         </div>
                         <button type="submit" class="btn btn-primary btn-sm">
@@ -87,8 +87,8 @@
                     <form method="post" action="/CityPlanning/BarrioMap/Admin/UploadOfficialZones" enctype="multipart/form-data" class="mt-3">
                         @Html.AntiForgeryToken()
                         <div class="mb-2">
-                            <label class="form-label small fw-semibold">@Localizer["CityPlanning_Admin_UploadGeoJson"]</label>
-                            <input type="file" name="file" accept=".geojson,.json" class="form-control form-control-sm" required />
+                            <label for="cityadmin-file-official-zones" class="form-label small fw-semibold">@Localizer["CityPlanning_Admin_UploadGeoJson"]</label>
+                            <input id="cityadmin-file-official-zones" type="file" name="file" accept=".geojson,.json" class="form-control form-control-sm" required />
                             <div class="form-text">@Localizer["CityPlanning_Admin_OfficialZonesHint"]</div>
                         </div>
                         <button type="submit" class="btn btn-primary btn-sm">
@@ -135,7 +135,7 @@
                 <div class="card-body">
                     <p class="mb-2">@Localizer["CityPlanning_Admin_ImportDescription", settings.Year]</p>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">@Localizer["CityPlanning_Admin_ImportFileLabel"]</label>
+                        <label for="import-file-input" class="form-label small fw-semibold">@Localizer["CityPlanning_Admin_ImportFileLabel"]</label>
                         <input type="file" id="import-file-input" accept=".geojson,.json,application/geo+json" class="form-control form-control-sm" />
                     </div>
                     <button id="import-preview-btn" type="button" class="btn btn-primary btn-sm">

@@ -98,8 +98,8 @@
                     <input type="hidden" name="applicationId" value="@Model.ApplicationId" />
 
                     <div class="mb-3">
-                        <label class="form-label">@Localizer["Governance_BoardVoting_YourVote"]</label>
-                        <div class="d-grid gap-2">
+                        <div class="form-label" id="your-vote-label">@Localizer["Governance_BoardVoting_YourVote"]</div>
+                        <div role="group" aria-labelledby="your-vote-label" class="d-grid gap-2">
                             @foreach (var choice in Enum.GetValues<VoteChoice>())
                             {
                                 var btnClass = choice switch

@@ -117,16 +117,16 @@
                     <input type="hidden" name="trendWindow" value="@Model.TrendWindow" />
                 }
                 <div class="col-md-3">
-                    <label class="form-label">Start date</label>
+                    <label for="dashboard-start-date" class="form-label">Start date</label>
                     <input type="date" name="startDate" id="dashboard-start-date" value="@Model.SelectedStartDate" class="form-control" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">End date</label>
+                    <label for="dashboard-end-date" class="form-label">End date</label>
                     <input type="date" name="endDate" id="dashboard-end-date" value="@Model.SelectedEndDate" class="form-control" min="@Model.SelectedStartDate" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">@Localizer["Shifts_ShiftDash_Department"]</label>
-                    <select name="departmentId" class="form-select">
+                    <label for="shiftdash-department-id" class="form-label">@Localizer["Shifts_ShiftDash_Department"]</label>
+                    <select id="shiftdash-department-id" name="departmentId" class="form-select">
                         <option value="">@Localizer["Shifts_ShiftDash_AllDepartments"]</option>
                         @foreach (var dept in Model.Departments)
                         {
@@ -278,8 +278,8 @@
                                 <tr class="collapse" id="@collapseId" authorize-policy="@ShiftsPolicies.Manage">
                                     <td colspan="3">
                                         <div class="p-3 bg-light rounded border">
-                                            <label class="form-label fw-semibold">@Localizer["Shifts_ShiftDash_SearchHumans", item.Rota.Name]</label>
-                                            <input type="text"
+                                            <label for="shiftdash-item-rota-name-@shift.Id" class="form-label fw-semibold">@Localizer["Shifts_ShiftDash_SearchHumans", item.Rota.Name]</label>
+                                            <input id="shiftdash-item-rota-name-@shift.Id" type="text"
                                                    class="form-control mb-2 volunteer-search-input"
                                                    placeholder="@Localizer["Shifts_ShiftDash_SearchPlaceholder"].Value"
                                                    data-shift-id="@shift.Id"

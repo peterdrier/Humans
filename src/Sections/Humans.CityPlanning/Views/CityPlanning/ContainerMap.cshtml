@@ -132,8 +132,8 @@
                                       placeholder="@ContainersLocalizer["Containers_PlacementNotesPlaceholder"]"></textarea>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">@ContainersLocalizer["Containers_FieldPlacementImage"]</label>
-                            <div class="mb-2 d-none" data-role="existing-image-wrap">
+                            <div class="form-label" id="placement-image-label">@ContainersLocalizer["Containers_FieldPlacementImage"]</div>
+                            <div role="group" aria-labelledby="placement-image-label" class="mb-2 d-none" data-role="existing-image-wrap">
                                 <img data-role="existing-image" alt="" class="city-map-image-thumb" />
                             </div>
                             <div class="form-check mb-2 d-none" data-role="remove-image-wrap">

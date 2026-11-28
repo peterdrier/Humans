@@ -116,7 +116,7 @@
 
             <div class="row g-3 mt-1">
                 <div class="col-md-3">
-                    <label class="form-label small">@Localizer["Surveys_Admin_Builder_DefaultLanguage"]</label>
+                    <label asp-for="DefaultCulture" class="form-label small">@Localizer["Surveys_Admin_Builder_DefaultLanguage"]</label>
                     <select asp-for="DefaultCulture" class="form-select form-select-sm">
                         @* asp-for selects the matching option — no manual selected attribute. *@
                         @foreach (var c in CultureCatalog.SupportedCultureCodes)
@@ -126,12 +126,12 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">@Localizer["Surveys_Admin_Builder_OpensAt"]</label>
-                    <input type="datetime-local" name="OpensAt" value="@Model.OpensAtInput" class="form-control form-control-sm" />
+                    <label for="surveybuilder-opens-at" class="form-label small">@Localizer["Surveys_Admin_Builder_OpensAt"]</label>
+                    <input id="surveybuilder-opens-at" type="datetime-local" name="OpensAt" value="@Model.OpensAtInput" class="form-control form-control-sm" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">@Localizer["Surveys_Admin_Builder_ClosesAt"]</label>
-                    <input type="datetime-local" name="ClosesAt" value="@Model.ClosesAtInput" class="form-control form-control-sm" />
+                    <label for="surveybuilder-closes-at" class="form-label small">@Localizer["Surveys_Admin_Builder_ClosesAt"]</label>
+                    <input id="surveybuilder-closes-at" type="datetime-local" name="ClosesAt" value="@Model.ClosesAtInput" class="form-control form-control-sm" />
                 </div>
                 <div class="col-md-3 align-self-end">
                     <div class="form-check">
@@ -169,7 +169,7 @@
 
             <div class="row g-3 mt-1">
                 <div class="col-md-3">
-                    <label class="form-label small">@Localizer["Surveys_Admin_Builder_AudienceLabel"]</label>
+                    <label asp-for="AudienceType" class="form-label small">@Localizer["Surveys_Admin_Builder_AudienceLabel"]</label>
                     <select asp-for="AudienceType" class="form-select form-select-sm">
                         <option value="">@Localizer["Surveys_Admin_Builder_NoAudienceSelected"]</option>
                         @foreach (var a in Enum.GetValues<SurveyAudienceType>())
@@ -180,7 +180,7 @@
                     <div class="form-text">@Localizer["Surveys_Admin_Builder_AudienceHelp"]</div>
                 </div>
                 <div class="col-md-3" id="audience-team-field" style="@(Model.AudienceType == SurveyAudienceType.Team ? "" : "display:none")">
-                    <label class="form-label small">@Localizer["Surveys_Admin_Builder_TeamLabel"]</label>
+                    <label asp-for="AudienceTeamId" class="form-label small">@Localizer["Surveys_Admin_Builder_TeamLabel"]</label>
                     <select asp-for="AudienceTeamId" class="form-select form-select-sm">
                         <option value="">@Localizer["Surveys_Admin_Builder_ChooseTeam"]</option>
                         @foreach (var t in Model.Teams)
@@ -191,12 +191,12 @@
                     <span asp-validation-for="AudienceTeamId" class="text-danger small"></span>
                 </div>
                 <div class="col-md-2" id="logged-in-since-field" style="@(Model.AudienceType == SurveyAudienceType.LoggedInSince ? "" : "display:none")">
-                    <label class="form-label small">@Localizer["Surveys_Admin_Builder_LoggedInSinceLabel"]</label>
-                    <input type="date" name="AudienceLoggedInSince" value="@Model.AudienceLoggedInSinceInput" class="form-control form-control-sm" />
+                    <label for="surveybuilder-audience-logged-in-since" class="form-label small">@Localizer["Surveys_Admin_Builder_LoggedInSinceLabel"]</label>
+                    <input id="surveybuilder-audience-logged-in-since" type="date" name="AudienceLoggedInSince" value="@Model.AudienceLoggedInSinceInput" class="form-control form-control-sm" />
                     <span asp-validation-for="AudienceLoggedInSince" class="text-danger small"></span>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">@Localizer["Surveys_Admin_Builder_SlugLabel"]</label>
+                    <label asp-for="PublicSlug" class="form-label small">@Localizer["Surveys_Admin_Builder_SlugLabel"]</label>
                     <input type="text" asp-for="PublicSlug" class="form-control form-control-sm" placeholder="@Localizer["Surveys_Admin_Builder_SlugPlaceholder"]" />
                     <div class="form-text">
                         @Localizer["Surveys_Admin_Builder_SlugHelp"]
@@ -218,7 +218,7 @@
                 var invitationActiveCulture = ViewData["SurveyActiveCulture"] as string ?? CultureCatalog.DefaultCultureCode;
             }
             <div class="mb-2 survey-localized-field">
-                <label class="form-label small fw-semibold mb-1">@Localizer["Surveys_Admin_Builder_Field_EmailMessage"]</label>
+                <div class="form-label small fw-semibold mb-1">@Localizer["Surveys_Admin_Builder_Field_EmailMessage"]</div>
                 @foreach (var culture in CultureCatalog.SupportedCultureCodes)
                 {
                     Model.InvitationEmailMessage.TryGetValue(culture, out var invitationMessageValue);

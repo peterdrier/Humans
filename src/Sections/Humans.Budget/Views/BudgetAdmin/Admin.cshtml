@@ -18,12 +18,12 @@
         <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="CreateYear" method="post" class="row g-3 align-items-end">
             @Html.AntiForgeryToken()
             <div class="col-md-3">
-                <label class="form-label">Year Identifier</label>
-                <input type="text" name="year" class="form-control" placeholder="e.g. 2026" required />
+                <label for="budgetadmin-year-new" class="form-label">Year Identifier</label>
+                <input id="budgetadmin-year-new" type="text" name="year" class="form-control" placeholder="e.g. 2026" required />
             </div>
             <div class="col-md-5">
-                <label class="form-label">Name</label>
-                <input type="text" name="name" class="form-control" placeholder="e.g. Budget 2026" required />
+                <label for="budgetadmin-name-new" class="form-label">Name</label>
+                <input id="budgetadmin-name-new" type="text" name="name" class="form-control" placeholder="e.g. Budget 2026" required />
             </div>
             <div class="col-md-4">
                 <button type="submit" class="btn btn-primary">
@@ -127,16 +127,16 @@
                     <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateYear" asp-route-id="@budgetYear.Id" method="post" class="row g-2 align-items-end p-3 bg-light rounded">
                         @Html.AntiForgeryToken()
                         <div class="col-md-3">
-                            <label class="form-label form-label-sm">Year Identifier</label>
-                            <input type="text" name="year" class="form-control form-control-sm" value="@budgetYear.Year" required />
+                            <label for="budgetadmin-year-@budgetYear.Id.ToString("N")" class="form-label form-label-sm">Year Identifier</label>
+                            <input id="budgetadmin-year-@budgetYear.Id.ToString("N")" type="text" name="year" class="form-control form-control-sm" value="@budgetYear.Year" required />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label form-label-sm">Name</label>
-                            <input type="text" name="name" class="form-control form-control-sm" value="@budgetYear.Name" required />
+                            <label for="budgetadmin-name-@budgetYear.Id.ToString("N")" class="form-label form-label-sm">Name</label>
+                            <input id="budgetadmin-name-@budgetYear.Id.ToString("N")" type="text" name="name" class="form-control form-control-sm" value="@budgetYear.Name" required />
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label form-label-sm">Ticketing platform event ID</label>
-                            <input type="text" name="platformEventId" class="form-control form-control-sm" value="@budgetYear.PlatformEventId" maxlength="256" placeholder="blank = current event" />
+                            <label for="budgetadmin-platform-event-id-@budgetYear.Id.ToString("N")" class="form-label form-label-sm">Ticketing platform event ID</label>
+                            <input id="budgetadmin-platform-event-id-@budgetYear.Id.ToString("N")" type="text" name="platformEventId" class="form-control form-control-sm" value="@budgetYear.PlatformEventId" maxlength="256" placeholder="blank = current event" />
                         </div>
                         <div class="col-md-2">
                             <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
@@ -184,12 +184,12 @@
                             <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateGroup" asp-route-id="@group.Id" method="post" class="row g-2 align-items-end p-2 bg-light rounded">
                                 @Html.AntiForgeryToken()
                                 <div class="col-md-4">
-                                    <label class="form-label form-label-sm">Name</label>
-                                    <input type="text" name="name" class="form-control form-control-sm" value="@group.Name" required />
+                                    <label for="budgetadmin-name-@group.Id.ToString("N")" class="form-label form-label-sm">Name</label>
+                                    <input id="budgetadmin-name-@group.Id.ToString("N")" type="text" name="name" class="form-control form-control-sm" value="@group.Name" required />
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="form-label form-label-sm">Sort Order</label>
-                                    <input type="number" name="sortOrder" class="form-control form-control-sm" value="@group.SortOrder" />
+                                    <label for="budgetadmin-sort-order-@group.Id.ToString("N")" class="form-label form-label-sm">Sort Order</label>
+                                    <input id="budgetadmin-sort-order-@group.Id.ToString("N")" type="number" name="sortOrder" class="form-control form-control-sm" value="@group.SortOrder" />
                                 </div>
                                 <div class="col-md-3">
                                     <div class="form-check mt-4">
@@ -211,8 +211,8 @@
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="budgetYearId" value="@budgetYear.Id" />
                         <div class="col-md-4">
-                            <label class="form-label form-label-sm">Group Name</label>
-                            <input type="text" name="name" class="form-control form-control-sm" placeholder="New group name" required />
+                            <label for="budgetadmin-name-newgroup-@budgetYear.Id.ToString("N")" class="form-label form-label-sm">Group Name</label>
+                            <input id="budgetadmin-name-newgroup-@budgetYear.Id.ToString("N")" type="text" name="name" class="form-control form-control-sm" placeholder="New group name" required />
                         </div>
                         <div class="col-md-3">
                             <div class="form-check mt-4">

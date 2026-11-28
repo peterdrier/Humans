@@ -1,0 +1,38 @@
+@using System.Globalization
+@{
+    ViewData["Title"] = Localizer["A11y_Title"].Value;
+    // Bump when the statement is reviewed again.
+    var reviewed = new DateOnly(2026, 11, 28);
+}
+<page-header title="@(Localizer["A11y_Title"].Value)" />
+
+<p class="lead">@Localizer["A11y_Intro"]</p>
+
+<h2>@Localizer["A11y_StatusHeading"]</h2>
+<p>@Localizer["A11y_Status"]</p>
+
+<h2>@Localizer["A11y_MeasuresHeading"]</h2>
+<ul>
+    <li>@Localizer["A11y_Measure_Contrast"]</li>
+    <li>@Localizer["A11y_Measure_HighContrast"]</li>
+    <li>@Localizer["A11y_Measure_Keyboard"]</li>
+    <li>@Localizer["A11y_Measure_Labels"]</li>
+    <li>@Localizer["A11y_Measure_TextSize"]</li>
+    <li>@Localizer["A11y_Measure_Motion"]</li>
+</ul>
+
+<h2>@Localizer["A11y_LimitsHeading"]</h2>
+<ul>
+    <li>@Localizer["A11y_Limit_ScreenReader"]</li>
+    <li>@Localizer["A11y_Limit_Maps"]</li>
+    <li>@Localizer["A11y_Limit_MemberContent"]</li>
+    <li>@Localizer["A11y_Limit_ThirdParty"]</li>
+</ul>
+
+<h2>@Localizer["A11y_FeedbackHeading"]</h2>
+<p>@Localizer["A11y_Feedback"] <a href="mailto:hello@nobodies.team">hello@nobodies.team</a></p>
+
+<h2>@Localizer["A11y_MethodHeading"]</h2>
+<p>@Localizer["A11y_Method"]</p>
+
+<p class="text-muted small">@Localizer["A11y_Reviewed", reviewed.ToString("D", CultureInfo.CurrentCulture)]</p>

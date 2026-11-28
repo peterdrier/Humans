@@ -1537,4 +1537,26 @@
   <data name="Nav_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Aufgaben</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Zum Hauptinhalt springen</value></data>
+  <data name="Nav_Accessibility" xml:space="preserve"><value>Barrierefreiheit</value></data>
+  <data name="A11y_Title" xml:space="preserve"><value>Erklärung zur Barrierefreiheit</value></data>
+  <data name="A11y_Intro" xml:space="preserve"><value>Nobodies Collective möchte, dass alle Humans nutzen können, unabhängig von ihren Fähigkeiten und dem Gerät, das sie verwenden.</value></data>
+  <data name="A11y_StatusHeading" xml:space="preserve"><value>Stand der Vereinbarkeit</value></data>
+  <data name="A11y_Status" xml:space="preserve"><value>Wir wollen die Richtlinien für barrierefreie Webinhalte (WCAG) 2.2 auf Stufe AA erfüllen. Humans erfüllt sie teilweise: Die meisten Seiten entsprechen dem Standard, und die uns bekannten Lücken stehen unten.</value></data>
+  <data name="A11y_MeasuresHeading" xml:space="preserve"><value>Was wir getan haben</value></data>
+  <data name="A11y_Measure_Contrast" xml:space="preserve"><value>Texte und Formularfelder erfüllen die Kontrastwerte nach WCAG AA.</value></data>
+  <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>Ein Schwarz-Weiß-Modus mit hohem Kontrast, in deinem Kontomenü. Er kann der Kontrasteinstellung deines Geräts folgen.</value></data>
+  <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Jede Seite lässt sich mit der Tastatur bedienen, beginnt mit einem Link zum Hauptinhalt und zeigt einen deutlichen Rahmen um das fokussierte Element.</value></data>
+  <data name="A11y_Measure_Labels" xml:space="preserve"><value>Formularfelder, Schaltflächen und Symbole haben Namen, die Screenreader vorlesen, und Fehlermeldungen sind mit ihren Feldern verknüpft.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Der Text folgt den Einstellungen deines Browsers für Schriftgröße und Zoom.</value></data>
+  <data name="A11y_Measure_Motion" xml:space="preserve"><value>Animationen stoppen, wenn dein Gerät reduzierte Bewegung anfordert.</value></data>
+  <data name="A11y_LimitsHeading" xml:space="preserve"><value>Bekannte Einschränkungen</value></data>
+  <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Wir prüfen die Seiten mit einem automatischen Werkzeug und mit der Tastatur, haben sie aber noch nicht mit Screenreadern wie NVDA oder VoiceOver getestet.</value></data>
+  <data name="A11y_Limit_Maps" xml:space="preserve"><value>Die Karten der Stadtplanung sind visuell und lassen sich mit Tastatur oder Screenreader nicht vollständig bedienen. Schreib uns, und wir helfen dir mit allem, was du daraus brauchst.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Inhalte, die Mitglieder hinzufügen, etwa Bilder und Veranstaltungsbeschreibungen, haben nicht immer Textalternativen.</value></data>
+  <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Einige Schritte finden bei anderen Diensten statt, die wir nicht kontrollieren, etwa die Google-Anmeldung, Zahlungen und Ticketshops.</value></data>
+  <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Rückmeldung</value></data>
+  <data name="A11y_Feedback" xml:space="preserve"><value>Wenn dich auf Humans etwas behindert, sag uns bitte Bescheid:</value></data>
+  <data name="A11y_MethodHeading" xml:space="preserve"><value>Wie wir geprüft haben</value></data>
+  <data name="A11y_Method" xml:space="preserve"><value>Humans ist mit HTML, CSS, JavaScript und WAI-ARIA gebaut. Wir haben es selbst bewertet, mit dem Prüfwerkzeug axe auf jeder Seite und mit Tests per Tastatur.</value></data>
+  <data name="A11y_Reviewed" xml:space="preserve"><value>Diese Erklärung wurde zuletzt am {0} überprüft.</value></data>
 </root>

@@ -50,8 +50,8 @@
                     <input asp-for="ContactPhone" class="form-control" type="tel" pattern="\+[\d\s\-()]{6,20}" placeholder="@Localizer["Camps_ContactPhonePlaceholder"]" />
                 </div>
                 <div class="col-12">
-                    <label class="form-label">@Localizer["Camps_Edit_Links"]</label>
-                    <div id="links-container">
+                    <div class="form-label" id="camp-links-label">@Localizer["Camps_Edit_Links"]</div>
+                    <div role="group" aria-labelledby="camp-links-label" id="links-container">
                         @if (Model.Links.Count > 0)
                         {
                             for (var i = 0; i < Model.Links.Count; i++)
@@ -166,8 +166,8 @@
                     <input asp-for="PerformanceTypes" class="form-control" placeholder="@Localizer["Camps_PerformanceTypesPlaceholder"]" />
                 </div>
                 <div class="col-12">
-                    <label class="form-label">@Localizer["Camps_VibesLabel"]</label>
-                    <div class="d-flex flex-wrap gap-3">
+                    <div class="form-label" id="camp-vibes-label">@Localizer["Camps_VibesLabel"]</div>
+                    <div role="group" aria-labelledby="camp-vibes-label" class="d-flex flex-wrap gap-3">
                         @foreach (var vibe in Enum.GetValues<CampVibe>())
                         {
                             <div class="form-check">

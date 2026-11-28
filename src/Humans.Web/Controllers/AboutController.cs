@@ -50,6 +50,10 @@ public class AboutController(
         return View(stats);
     }
 
+    [AllowAnonymous]
+    [HttpGet("Accessibility")]
+    public IActionResult Accessibility() => View();
+
     private static readonly string[] EffortOrder = ["low", "medium", "high", "xhigh", "max"];
 
     [AllowAnonymous]

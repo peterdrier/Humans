@@ -965,4 +965,26 @@
   <data name="Nav_Roles" xml:space="preserve"><value>Roles</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tasks</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Skip to main content</value></data>
+  <data name="Nav_Accessibility" xml:space="preserve"><value>Accessibility</value></data>
+  <data name="A11y_Title" xml:space="preserve"><value>Accessibility statement</value></data>
+  <data name="A11y_Intro" xml:space="preserve"><value>Nobodies Collective wants everyone to be able to use Humans, whatever their abilities and whatever device they use.</value></data>
+  <data name="A11y_StatusHeading" xml:space="preserve"><value>Conformance status</value></data>
+  <data name="A11y_Status" xml:space="preserve"><value>We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. Humans partially conforms: most pages meet the standard, and the gaps we know about are listed below.</value></data>
+  <data name="A11y_MeasuresHeading" xml:space="preserve"><value>What we have done</value></data>
+  <data name="A11y_Measure_Contrast" xml:space="preserve"><value>Text and form fields meet the WCAG AA contrast ratios.</value></data>
+  <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>A black-and-white high contrast mode, in your account menu. It can follow your device's contrast setting.</value></data>
+  <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Every page works with a keyboard, starts with a link to skip to the main content, and shows a clear outline around the focused item.</value></data>
+  <data name="A11y_Measure_Labels" xml:space="preserve"><value>Form fields, buttons and icons have names that screen readers announce, and error messages are linked to their fields.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Text follows your browser's text size and zoom settings.</value></data>
+  <data name="A11y_Measure_Motion" xml:space="preserve"><value>Animations stop when your device asks for reduced motion.</value></data>
+  <data name="A11y_LimitsHeading" xml:space="preserve"><value>Known limitations</value></data>
+  <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>We check pages with an automated tool and with a keyboard, but we have not yet tested them with screen readers such as NVDA or VoiceOver.</value></data>
+  <data name="A11y_Limit_Maps" xml:space="preserve"><value>The city planning maps are visual and cannot be fully used with a keyboard or a screen reader. Contact us and we will help with anything you need from them.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Content that members add, such as images and event descriptions, may not always have text alternatives.</value></data>
+  <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Some steps happen on other services that we do not control, such as Google sign-in, payments and ticket shops.</value></data>
+  <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Feedback</value></data>
+  <data name="A11y_Feedback" xml:space="preserve"><value>If something on Humans gets in your way, please tell us:</value></data>
+  <data name="A11y_MethodHeading" xml:space="preserve"><value>How we checked</value></data>
+  <data name="A11y_Method" xml:space="preserve"><value>Humans is built with HTML, CSS, JavaScript and WAI-ARIA. We assessed it ourselves, running the axe accessibility checker on every page and testing by keyboard.</value></data>
+  <data name="A11y_Reviewed" xml:space="preserve"><value>This statement was last reviewed on {0}.</value></data>
 </root>
