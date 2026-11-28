@@ -63,7 +63,7 @@ public class CampaignPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_campaign_page_renders_without_unbound_tag_helpers()
+    public async Task CampaignPages_Render_BindTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -91,7 +91,7 @@ public class CampaignPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_detail_page_renders_the_grant_recipient_through_the_human_component()
+    public async Task DetailPage_GrantRecipient_UsesHumanComponent()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);

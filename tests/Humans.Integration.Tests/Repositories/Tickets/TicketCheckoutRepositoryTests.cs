@@ -19,7 +19,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     private static readonly Instant Now = Instant.FromUtc(2027, 1, 10, 12, 0);
 
     [HumansFact]
-    public async Task Detached_order_and_ticketing_settings_round_trip_their_json_lists()
+    public async Task DetachedOrderSettings_RoundTrip_KeepJsonLists()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -101,7 +101,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     }
 
     [HumansFact]
-    public async Task Renamed_members_keep_their_stored_names_so_older_rows_still_read()
+    public async Task RenamedMembers_OlderRows_StillRead()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -159,7 +159,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     }
 
     [HumansFact]
-    public async Task Tickets_and_offers_round_trip_and_erasure_clears_their_personal_data()
+    public async Task TicketsOffers_Erasure_ClearsPersonalData()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -258,7 +258,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     }
 
     [HumansFact]
-    public async Task An_offer_with_several_invites_updates_twice_and_keeps_its_list()
+    public async Task Offer_SeveralInvites_KeepsList()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -293,7 +293,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     }
 
     [HumansFact]
-    public async Task Erasure_clears_a_companion_on_an_order_of_its_own()
+    public async Task Erasure_OwnOrder_ClearsCompanion()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -347,7 +347,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     }
 
     [HumansFact]
-    public async Task Companion_requests_round_trip_and_erasure_of_either_person_clears_the_notes()
+    public async Task CompanionRequests_EitherErased_ClearsNotes()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();

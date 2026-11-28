@@ -10,7 +10,7 @@ namespace Humans.Base.Tests.Caching;
 public class TrackedCacheStartupSafetyTests
 {
     [HumansFact]
-    public async Task StartAsync_swallows_warmup_exception_and_logs_warning()
+    public async Task StartAsync_WarmupThrows_LogsWarning()
     {
         var logger = Substitute.For<ILogger>();
         var sut = new ThrowingCache("test-cache", warmOnStartup: true, logger);
@@ -31,7 +31,7 @@ public class TrackedCacheStartupSafetyTests
     }
 
     [HumansFact]
-    public async Task StartAsync_completes_then_next_read_retries_warm()
+    public async Task StartAsync_Completed_NextReadRetriesWarm()
     {
         var sut = new ThrowingCache("test-cache", warmOnStartup: true);
 
@@ -48,7 +48,7 @@ public class TrackedCacheStartupSafetyTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task StartAsync_propagates_OperationCanceledException_when_token_canceled(bool loaderThrows)
+    public async Task StartAsync_TokenCanceled_ThrowsCanceled(bool loaderThrows)
     {
         using var cts = new CancellationTokenSource();
         var sut = new CancellingCache("test-cache", warmOnStartup: true, cts, loaderThrows);
@@ -62,7 +62,7 @@ public class TrackedCacheStartupSafetyTests
     }
 
     [HumansFact]
-    public async Task Warmup_failure_discards_partial_rows_before_retrying_a_changed_source()
+    public async Task Warmup_Failed_DiscardsPartialRows()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var sut = new ThrowingCache("partial-warm", warmOnStartup: true);
@@ -82,7 +82,7 @@ public class TrackedCacheStartupSafetyTests
     }
 
     [HumansFact]
-    public async Task StartAsync_is_noop_when_warmOnStartup_false()
+    public async Task StartAsync_WarmOnStartupOff_DoesNothing()
     {
         var sut = new ThrowingCache("test-cache", warmOnStartup: false);
 

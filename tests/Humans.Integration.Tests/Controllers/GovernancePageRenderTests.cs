@@ -75,7 +75,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_governance_overview_renders_its_copy_and_the_access_matrix_widget()
+    public async Task Overview_Renders_AccessMatrixWidget()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -94,7 +94,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_my_applications_list_and_detail_render_without_raw_keys()
+    public async Task MyApplications_Render_NoRawKeys()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -121,7 +121,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_new_application_form_renders_its_shared_and_carved_copy()
+    public async Task NewApplicationForm_Renders_SharedCopy()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -140,7 +140,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_admin_list_and_detail_render_the_moved_shell_partials()
+    public async Task AdminPages_Render_MovedShellPartials()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var applicantId = Guid.NewGuid();
@@ -166,7 +166,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_board_voting_dashboard_and_detail_render_the_profile_card()
+    public async Task BoardVoting_Renders_ProfileCard()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var applicantId = Guid.NewGuid();
@@ -189,7 +189,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Governance_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task GovernancePages_Spanish_UseSatelliteAssemblies()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.

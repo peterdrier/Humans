@@ -35,7 +35,7 @@ public sealed class HtmlPlainTextConverterTests
     [InlineData("<pre>one\n    two</pre><div>After</div>", "one\n    two\n\nAfter")]
     [InlineData("<ul><li>First</li><li>Second</li></ul>", "First\nSecond")]
     [InlineData("<span>Inline</span><strong>text</strong>", "Inlinetext")]
-    public void Convert_PreservesReadableBlocksAndActionDestinations(string html, string expected)
+    public void Convert_Html_KeepsBlocksLinks(string html, string expected)
     {
         HtmlPlainTextConverter.Convert(html).Should().Be(expected);
     }

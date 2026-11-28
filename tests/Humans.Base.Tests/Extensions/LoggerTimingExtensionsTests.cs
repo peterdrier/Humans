@@ -20,13 +20,13 @@ public class LoggerTimingExtensionsTests
     [InlineData(29999, LogLevel.Warning)]
     [InlineData(30000, LogLevel.Error)]
     [InlineData(60000, LogLevel.Error)]
-    public void SelectLogLevel_maps_elapsed_to_expected_level(double ms, LogLevel expected)
+    public void SelectLogLevel_Elapsed_MapsToLevel(double ms, LogLevel expected)
     {
         LoggerTimingExtensions.SelectLogLevel(ms).Should().Be(expected);
     }
 
     [HumansFact]
-    public void TimeOperation_records_entry_under_derived_key()
+    public void TimeOperation_Called_RecordsUnderDerivedKey()
     {
         var logger = NullLogger.Instance;
         var registry = OperationTimingRegistry.Instance;
@@ -43,7 +43,7 @@ public class LoggerTimingExtensionsTests
     }
 
     [HumansFact]
-    public void TimeOperation_increments_count_on_repeated_calls()
+    public void TimeOperation_RepeatedCalls_IncrementCount()
     {
         var logger = NullLogger.Instance;
         var registry = OperationTimingRegistry.Instance;
@@ -60,7 +60,7 @@ public class LoggerTimingExtensionsTests
     }
 
     [HumansFact]
-    public void OperationTimer_double_dispose_is_safe()
+    public void OperationTimer_DoubleDispose_IsSafe()
     {
         var logger = NullLogger.Instance;
         var timer = logger.TimeOperation(operation: "DoubleDispose", filePath: "/src/SafeClass.cs");

@@ -22,7 +22,7 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
     ];
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_scanner_page_renders_its_own_copy_with_tag_helpers_applied()
+    public async Task ScannerPages_Render_ApplyTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -40,7 +40,7 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_ticket_card_renders_the_stub_component_the_section_can_actually_bind()
+    public async Task TicketCard_Renders_StubComponent()
     {
         // The only section view using <vc:ticket-stub>; a Shell-resident component would be inert here. The not-found
         // branch proves the partial renders; the found branch needs a seeded ticket.
@@ -56,7 +56,7 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Scanner_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task ScannerPages_Spanish_UseSatelliteAssemblies()
     {
         // Only Spanish proves the satellites shipped. HtmlEncoder escapes non-ASCII ("Escáner" becomes "Esc&#xE1;ner"),
         // so the checks stay on ASCII runs.
@@ -85,7 +85,7 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Scanner_pages_link_the_sections_static_assets_with_cache_busting_hashes()
+    public async Task ScannerPages_StaticAssets_HaveCacheHash()
     {
         // The modules go through IFileVersionProvider because asp-append-version can't reach an ES module import.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -103,7 +103,7 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_sections_static_assets_are_served_from_its_own_RCL()
+    public async Task StaticAssets_Served_FromOwnRCL()
     {
         // A URL resolving doesn't mean the file is served. tickets.js relative-imports barcode.js, so both must share
         // the served prefix.

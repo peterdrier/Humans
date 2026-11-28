@@ -21,7 +21,7 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
     private WebApplicationFactory<Program> _demoHost = null!;
 
     [HumansFact(Timeout = 300000)]
-    public async Task Build_twice_adds_nothing_the_second_time_and_reset_retires_through_purge()
+    public async Task Build_Twice_AddsNothingSecondTime()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);

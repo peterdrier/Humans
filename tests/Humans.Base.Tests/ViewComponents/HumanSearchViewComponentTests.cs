@@ -15,7 +15,7 @@ public class HumanSearchViewComponentTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Prefill_UsesResolvedIdentityForNameAndHiddenValue(bool archivedId)
+    public async Task Prefill_Resolved_UsesIdentity(bool archivedId)
     {
         var userId = Guid.NewGuid();
         var requestedId = archivedId ? Guid.NewGuid() : userId;

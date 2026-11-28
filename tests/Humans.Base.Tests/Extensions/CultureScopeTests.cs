@@ -8,7 +8,7 @@ namespace Humans.Base.Tests.Extensions;
 public class CultureScopeTests
 {
     [HumansFact]
-    public void Sets_both_cultures_inside_the_scope_and_restores_them_after()
+    public void CultureScope_Disposed_RestoresCultures()
     {
         var before = CultureInfo.CurrentCulture;
         var beforeUi = CultureInfo.CurrentUICulture;
@@ -28,7 +28,7 @@ public class CultureScopeTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("!!invalid!!")]
-    public void Leaves_the_ambient_culture_alone_for_a_blank_or_unknown_culture(string? culture)
+    public void CultureScope_BlankOrUnknown_KeepsAmbientCulture(string? culture)
     {
         var before = CultureInfo.CurrentCulture;
 

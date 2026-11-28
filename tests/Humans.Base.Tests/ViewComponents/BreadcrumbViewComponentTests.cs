@@ -33,14 +33,14 @@ public class BreadcrumbViewComponentTests
     }
 
     [HumansFact]
-    public void No_Trail_Yields_No_Items()
+    public void Invoke_NoTrail_YieldsNoItems()
     {
         Items(null).Should().BeEmpty();
         Items("  \n  ").Should().BeEmpty();
     }
 
     [HumansFact]
-    public void Each_Top_Level_Element_Is_One_Item_In_Order()
+    public void Invoke_TopLevelElements_AreItemsInOrder()
     {
         Items("""
             <a href="/teams">Teams</a>
@@ -51,14 +51,14 @@ public class BreadcrumbViewComponentTests
     }
 
     [HumansFact]
-    public void A_Bare_Span_Contributes_Its_Content_But_A_Span_With_Attributes_Stays_Whole()
+    public void Invoke_BareSpan_ContributesContent()
     {
         Items("<span><b>Ann</b> Lee</span><span class=\"x\">Here</span>")
             .Should().Equal("<b>Ann</b> Lee", "<span class=\"x\">Here</span>");
     }
 
     [HumansFact]
-    public void Nested_Links_Do_Not_Split_An_Item()
+    public void Invoke_NestedLinks_StayOneItem()
     {
         Items("<span><a href=\"/u\">Ann</a> <i>(admin)</i></span>")
             .Should().Equal("<a href=\"/u\">Ann</a> <i>(admin)</i>");

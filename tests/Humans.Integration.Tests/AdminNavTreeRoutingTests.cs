@@ -24,7 +24,7 @@ namespace Humans.Integration.Tests;
 public class AdminNavTreeRoutingTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60000)]
-    public void Every_admin_nav_entry_resolves_to_a_real_action()
+    public void AdminNav_EachEntry_ResolvesToAction()
     {
         var actions = Factory.Services
             .GetRequiredService<IActionDescriptorCollectionProvider>()

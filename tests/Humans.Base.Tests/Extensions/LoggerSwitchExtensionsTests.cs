@@ -9,7 +9,7 @@ public class LoggerSwitchExtensionsTests
     private enum SampleEnum { Unknown }
 
     [HumansFact]
-    public void SwitchDefaultWarn_logs_a_warning_naming_the_type_value_and_site()
+    public void SwitchDefaultWarn_Unmatched_LogsTypeValueSite()
     {
         var logger = new CapturingLogger<LoggerSwitchExtensionsTests>();
 
@@ -23,13 +23,13 @@ public class LoggerSwitchExtensionsTests
     }
 
     [HumansFact]
-    public void SwitchDefaultWarn_defaults_site_to_the_caller_member_name()
+    public void SwitchDefaultWarn_NoSite_UsesCallerName()
     {
         var logger = new CapturingLogger<LoggerSwitchExtensionsTests>();
 
         logger.SwitchDefaultWarn(SampleEnum.Unknown);
 
         logger.Entries.Should().ContainSingle()
-            .Which.Message.Should().Contain(nameof(SwitchDefaultWarn_defaults_site_to_the_caller_member_name));
+            .Which.Message.Should().Contain(nameof(SwitchDefaultWarn_NoSite_UsesCallerName));
     }
 }

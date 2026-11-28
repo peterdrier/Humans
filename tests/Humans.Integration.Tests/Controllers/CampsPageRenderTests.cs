@@ -34,7 +34,7 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     ];
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_camps_page_renders_without_raw_resource_keys_or_unbound_tag_helpers()
+    public async Task CampsPages_Render_NoRawKeys()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var eventId = await Factory.SeedActiveEventAsync();
@@ -66,7 +66,7 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_camps_index_renders_the_sections_own_copy()
+    public async Task CampsIndex_Renders_OwnCopy()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
@@ -88,7 +88,7 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// every camp page.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_shared_camp_plural_key_still_resolves_on_both_sides()
+    public async Task CampPluralKey_Renders_ResolvesBothSides()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
@@ -103,7 +103,7 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Camps_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task CampsPages_Spanish_UseSatelliteAssemblies()
     {
         // HtmlEncoder escapes non-ASCII ("Guía" reaches the body as "Gu&#xED;a"), so the checks stay on ASCII runs.
         var ct = Xunit.TestContext.Current.CancellationToken;

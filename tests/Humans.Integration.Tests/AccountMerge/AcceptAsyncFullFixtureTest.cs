@@ -35,7 +35,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
     : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60_000)]
-    public async Task MergeAsync_FullFixture_FoldsAllSectionsAndTombstonesSource()
+    public async Task MergeAsync_FullFixture_FoldsAllSections()
     {
         var runTag = Guid.NewGuid().ToString("N");
         var sourceOnlyEmail = $"src-only-{runTag}@example.com";

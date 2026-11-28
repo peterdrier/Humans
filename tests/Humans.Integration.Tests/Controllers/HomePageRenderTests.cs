@@ -27,7 +27,7 @@ public class HomePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_dashboard_renders_every_section_contributed_card()
+    public async Task Dashboard_Renders_EverySectionCard()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);

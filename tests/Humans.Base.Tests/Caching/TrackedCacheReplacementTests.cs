@@ -49,7 +49,7 @@ public class TrackedCacheReplacementTests
     }
 
     [HumansFact]
-    public async Task DelayedNullReplacement_DoesNotHideANewerRowFromWarmedReads()
+    public async Task DelayedNullReplacement_NewerRow_StaysVisible()
     {
         var ct = TestContext.Current.CancellationToken;
         var sut = new ReplacementCache(warmOnStartup: true) { SourceValue = "current" };
@@ -70,7 +70,7 @@ public class TrackedCacheReplacementTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(false, false)]
-    public async Task FailedReplacement_DiscardsStaleValueAndRetriesSource(bool warmOnStartup, bool previouslyCached)
+    public async Task FailedReplacement_StaleValue_IsDiscarded(bool warmOnStartup, bool previouslyCached)
     {
         var sut = new ReplacementCache(warmOnStartup);
         await sut.WarmAsync(TestContext.Current.CancellationToken);
@@ -96,7 +96,7 @@ public class TrackedCacheReplacementTests
     }
 
     [HumansFact]
-    public async Task CancelledReplacement_InvalidatesStaleValueAndPreservesCancellation()
+    public async Task CancelledReplacement_StaleValue_IsInvalidated()
     {
         var sut = new ReplacementCache(warmOnStartup: true);
         await sut.WarmAsync(TestContext.Current.CancellationToken);
@@ -117,7 +117,7 @@ public class TrackedCacheReplacementTests
     [InlineData(true, null)]
     [InlineData(false, "stale")]
     [InlineData(false, null)]
-    public async Task CancelledReplacementAfterLoad_EvictsInsteadOfPublishing_AndRetries(bool warmOnStartup, string? value)
+    public async Task CancelledReplacementAfterLoad_Loaded_EvictsEntry(bool warmOnStartup, string? value)
     {
         using var cancellation = new CancellationTokenSource();
         var sut = new ReplacementCache(warmOnStartup) { SourceValue = "old" };
@@ -169,7 +169,7 @@ public class TrackedCacheReplacementTests
     [HumansTheory]
     [InlineData("stale")]
     [InlineData(null)]
-    public async Task CancelledMiss_DoesNotPublishReturnedData_AndRetriesSource(string? value)
+    public async Task CancelledMiss_ReturnedData_IsNotPublished(string? value)
     {
         using var cancellation = new CancellationTokenSource();
         var sut = new ReplacementCache(warmOnStartup: false)
@@ -191,7 +191,7 @@ public class TrackedCacheReplacementTests
     }
 
     [HumansFact]
-    public void BulkPublication_KeepsItsOwnRows_ButStopsAfterAnInterveningMutation()
+    public void BulkPublication_InterveningMutation_StopsPublishing()
     {
         var sut = new ReplacementCache(warmOnStartup: false);
         var publish = sut.BeginLoad();
