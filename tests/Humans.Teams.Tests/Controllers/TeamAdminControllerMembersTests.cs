@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Settings.Contracts;
 using System.Security.Claims;
 using System.Globalization;

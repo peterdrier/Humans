@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
 using Humans.Shifts.Services.Dtos;

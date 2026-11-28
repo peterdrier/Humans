@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Microsoft.Extensions.Localization;
 using Humans.Base.Extensions;
 using Humans.Base.Constants;

@@ -1,4 +1,3 @@
-using Humans.Base.Enums;
 using Humans.Base.Extensions;
 using AwesomeAssertions;
 using Humans.Email.Contracts;

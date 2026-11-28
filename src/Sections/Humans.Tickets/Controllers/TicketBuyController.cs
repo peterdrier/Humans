@@ -3,7 +3,6 @@ using Humans.Auth.Contracts;
 using Humans.Base.Attributes;
 using Humans.Base.Controllers;
 using Humans.EarlyEntry.Contracts;
-using Humans.Tickets.Domain.Checkout;
 using Humans.Tickets.Services.Checkout;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;

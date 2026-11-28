@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Resources;
 using Humans.Settings.Contracts;
 using Humans.Tasks.Contracts;
-using Humans.Tasks.Data;
 using Humans.Tasks.Domain;
 using Humans.Teams.Contracts;
 using NodaTime;
@@ -103,13 +102,9 @@ internal sealed partial class TaskService
         CancellationToken ct)
     {
         var key = task.Key?.Trim();
-        var found = 0;
+        var problemsBefore = problems.Count;
 
-        void Problem(string field, string message)
-        {
-            found++;
-            problems.Add(new(index, key, field, message));
-        }
+        void Problem(string field, string message) => problems.Add(new(index, key, field, message));
 
         void Refused(string field, string resourceKey) => Problem(field, English(resourceKey));
 
@@ -142,7 +137,7 @@ internal sealed partial class TaskService
         if (start is not null && due is not null && OrderRefusal(start, due, taskEvent) is { } orderRefusal)
             Refused("due", orderRefusal);
 
-        return found == 0 && key is not null && start is not null && due is not null
+        return problems.Count == problemsBefore && key is not null && start is not null && due is not null
             ? new BulkPlan(task, key, input, start, due)
             : null;
     }

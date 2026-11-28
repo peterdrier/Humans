@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Consent.Contracts;
 using Humans.Consent.Controllers;
 using Humans.Consent.Models;

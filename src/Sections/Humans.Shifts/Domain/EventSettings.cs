@@ -1,5 +1,4 @@
 using NodaTime;
-using Humans.Shifts.Services;
 
 namespace Humans.Shifts.Domain;
 

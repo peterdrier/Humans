@@ -1,4 +1,3 @@
-using Humans.Testing;
 using AwesomeAssertions;
 using ImageMagick;
 using Humans.Auth.Contracts;

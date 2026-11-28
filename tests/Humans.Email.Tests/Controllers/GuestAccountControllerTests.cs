@@ -1,4 +1,3 @@
-using Humans.Testing;
 using System.Security.Claims;
 using Humans.Users.Contracts;
 using Humans.Email.Contracts;

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Humans.Base.Attributes;
 using Humans.Base.Controllers;
 using Humans.Users.Contracts;

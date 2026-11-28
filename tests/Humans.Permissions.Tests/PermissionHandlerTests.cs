@@ -7,7 +7,6 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using NSubstitute;
-using Humans.Testing;
 using Xunit;
 
 namespace Humans.Permissions.Tests;

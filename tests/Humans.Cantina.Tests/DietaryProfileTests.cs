@@ -8,7 +8,6 @@ using Humans.Cantina.Domain;
 using Humans.Cantina.Services;
 using Humans.Shifts.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NodaTime;

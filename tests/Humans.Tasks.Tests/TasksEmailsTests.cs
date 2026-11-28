@@ -2,9 +2,7 @@ using System.Reflection;
 using AwesomeAssertions;
 using Humans.Email.Contracts;
 using Humans.Tasks.Services;
-using Humans.Testing;
 using Xunit;
-using static Humans.Tasks.Tests.TaskTestKit;
 
 namespace Humans.Tasks.Tests;
 

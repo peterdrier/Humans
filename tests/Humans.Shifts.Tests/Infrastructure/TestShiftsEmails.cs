@@ -1,4 +1,3 @@
-using Humans.Testing;
 using System.Globalization;
 using Humans.Shifts.Services;
 using Microsoft.Extensions.Localization;

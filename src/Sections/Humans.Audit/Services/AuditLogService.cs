@@ -3,7 +3,6 @@ using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
 using Humans.Audit.Data;
-using Humans.Audit.Domain;
 using Humans.Gdpr.Contracts;
 using NodaTime;
 using Humans.Users.Contracts;

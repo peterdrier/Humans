@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
 using Humans.Store.Domain;
-using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
 namespace Humans.Store.Tests.Data;

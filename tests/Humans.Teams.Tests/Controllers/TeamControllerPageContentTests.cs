@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Teams.Domain;
 using Xunit;
 using System.Globalization;

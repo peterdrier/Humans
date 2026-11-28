@@ -1,5 +1,4 @@
 using Humans.MailerLite.Data;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Humans.MailerLite.Tests.Infrastructure;

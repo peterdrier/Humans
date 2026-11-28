@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Microsoft.Extensions.Localization;
 using AwesomeAssertions;
 using Humans.Teams.Contracts;

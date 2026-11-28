@@ -2,7 +2,6 @@ using Humans.Backdoor.Authentication;
 using Humans.Backdoor.Services;
 using Humans.Base.Extensions;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 

@@ -7,8 +7,6 @@ using Humans.Rideshare.Services;
 using Humans.Rideshare.Services.Routing;
 using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;

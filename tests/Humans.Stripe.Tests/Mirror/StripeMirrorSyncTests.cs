@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Humans.Stripe.Data;
 using Humans.Stripe.Domain;
 using Humans.Stripe.Services;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;

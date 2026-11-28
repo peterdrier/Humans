@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Humans.Base.Enums;
 using AwesomeAssertions;
 using Humans.Base.Constants;
 using Humans.Base.Controllers;

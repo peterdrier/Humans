@@ -1,4 +1,3 @@
-using Humans.Testing;
 using Humans.Consent.Contracts;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;

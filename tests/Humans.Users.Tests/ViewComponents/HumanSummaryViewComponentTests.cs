@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Humans.Users.Tests.Infrastructure;
 using Humans.Governance.Contracts;
 using AwesomeAssertions;
 using Humans.Teams.Contracts;
