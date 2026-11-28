@@ -16,20 +16,18 @@ else
             </defs>
             @foreach (var edge in Model.Edges)
             {
-                var x1 = edge.From.X + DependencyGraph.NodeWidth;
-                var y1 = edge.From.Y + DependencyGraph.NodeHeight / 2;
-                var x2 = edge.To.X;
-                var y2 = edge.To.Y + DependencyGraph.NodeHeight / 2;
-                var bend = DependencyGraph.ColumnGap / 2;
-                <path class="dep-edge" d="M @x1 @y1 C @(x1 + bend) @y1, @(x2 - bend) @y2, @x2 @y2" marker-end="url(#dep-arrow)" />
+                <path class="dep-edge" d="@edge.Path" marker-end="url(#dep-arrow)" />
             }
-            @foreach (var node in Model.Nodes)
+            @for (var i = 0; i < Model.Nodes.Count; i++)
             {
+                var node = Model.Nodes[i];
+                var clip = $"dep-clip-{i}";
+                <clipPath id="@clip"><rect x="@(node.X + 12)" y="@node.Y" width="@(DependencyGraph.NodeWidth - 24)" height="@DependencyGraph.NodeHeight" /></clipPath>
                 if (node.Task is not { } task)
                 {
                     <g class="dep-node dep-node--hidden">
                         <rect x="@node.X" y="@node.Y" width="@DependencyGraph.NodeWidth" height="@DependencyGraph.NodeHeight" rx="6" />
-                        <text x="@(node.X + 12)" y="@(node.Y + 33)" class="dep-node-title">@Localizer["Tasks_Task_HiddenTask"]</text>
+                        <text x="@(node.X + 12)" y="@(node.Y + 33)" class="dep-node-title" clip-path="url(#@clip)">@Localizer["Tasks_Task_HiddenTask"]</text>
                     </g>
                     continue;
                 }
@@ -39,8 +37,8 @@ else
                     <a href="@Url.Action("Details", "Tasks", new { id = task.Id })">
                         <title>@task.Title</title>
                         <rect x="@node.X" y="@node.Y" width="@DependencyGraph.NodeWidth" height="@DependencyGraph.NodeHeight" rx="6" />
-                        <text x="@(node.X + 12)" y="@(node.Y + 24)" class="dep-node-title">@task.Title.Truncate(28, "…")</text>
-                        <text x="@(node.X + 12)" y="@(node.Y + 43)" class="dep-node-status">@Localizer[$"Enum_TaskItemStatus_{task.Status}"]@(task.IsWaiting ? " · " + Localizer["Tasks_Task_WaitingOnTitle"].Value : null)</text>
+                        <text x="@(node.X + 12)" y="@(node.Y + 24)" class="dep-node-title" clip-path="url(#@clip)">@task.Title.Truncate(28, "…")</text>
+                        <text x="@(node.X + 12)" y="@(node.Y + 43)" class="dep-node-status" clip-path="url(#@clip)">@Localizer[$"Enum_TaskItemStatus_{task.Status}"]@(task.IsWaiting ? " · " + Localizer["Tasks_Graph_Waiting"].Value : null)</text>
                     </a>
                 </g>
             }

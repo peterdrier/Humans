@@ -88,6 +88,30 @@ public sealed class TaskTimelineTests
     }
 
     [HumansFact]
+    public void Graph_EdgeSkippingAColumn_RunsInARowGap()
+    {
+        var fence = After("Fence");
+        var signs = After("Signs", fence);
+        var tanks = After("Tanks");
+        var handover = After("Handover", tanks, signs);
+
+        var graph = Build([fence, signs, tanks, handover]).Graph;
+        var lane = graph.Edges.Single(e => e.From.Task!.Id == tanks.Id).Lane;
+
+        lane.Should().NotBeNull();
+        graph.Nodes.Should().NotContain(n => lane >= n.Y && lane <= n.Y + DependencyGraph.NodeHeight);
+    }
+
+    [HumansFact]
+    public void Graph_EdgeToNextColumn_HasNoLane()
+    {
+        var fence = After("Fence");
+        var signs = After("Signs", fence);
+
+        Build([fence, signs]).Graph.Edges.Single().Lane.Should().BeNull();
+    }
+
+    [HumansFact]
     public void Graph_CircularLinks_StillGiveEveryTaskAColumn()
     {
         var a = After("A");
@@ -278,6 +302,19 @@ public sealed class TaskTimelineTests
         var bar = Build([fence, signs], [fence, secret, signs], t => t.Id != secret.Id).Weeks.SelectMany(w => w.Bars).Single(b => b.Task.Id == signs.Id);
 
         bar.WaitsOn.Select(w => w.Title).Should().BeEquivalentTo(["Fence", null]);
+    }
+
+    [HumansFact]
+    public void Build_WaitsOn_LeavesOutFinishedLinks()
+    {
+        var done = Make("Done", D(3, 1), D(3, 2), null, "Gate", TaskItemStatus.Done);
+        var cancelled = Make("Cancelled", D(3, 1), D(3, 2), null, "Gate", TaskItemStatus.Cancelled);
+        var fence = Make("Fence", D(3, 1), D(3, 5));
+        var signs = Make("Signs", D(3, 6), D(3, 7), null, "Gate", TaskItemStatus.Todo, done, cancelled, fence);
+
+        var bar = Build([done, cancelled, fence, signs]).Weeks.SelectMany(w => w.Bars).Single(b => b.Task.Id == signs.Id);
+
+        bar.WaitsOn.Select(w => w.Id).Should().Equal(fence.Id);
     }
 
     [HumansFact]

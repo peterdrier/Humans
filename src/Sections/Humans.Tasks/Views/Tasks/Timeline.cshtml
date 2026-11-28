@@ -37,7 +37,7 @@
 else
 {
     <div class="card d-none d-md-block mb-4">
-        <div class="card-body tl">
+        <div class="card-body">
             <div class="tl-row tl-months">
                 <div></div>
                 <div class="tl-track">
@@ -64,7 +64,7 @@ else
                     var dates = bar.IsMarker ? bar.From.ToDate() : $"{bar.From.ToDate()} – {bar.To.ToDate()}";
                     var barUrl = Url.Action("Details", "Tasks", new { id = bar.Task.Id });
                     <div class="tl-row">
-                        <div class="tl-label"><a href="@barUrl">@bar.Task.Title</a></div>
+                        <div><a href="@barUrl">@bar.Task.Title</a></div>
                         <div class="tl-track">
                             <a href="@barUrl" class="tl-bar tl-bar--@TaskRowOrder.Edge(bar.Task.Priority) @(bar.IsMarker ? "tl-bar--marker" : null) @(bar.Task.IsFinished ? "tl-bar--finished" : null)"
                                style="--left: @bar.Left; --width: @bar.Width" title="@bar.Task.Title: @dates" aria-label="@bar.Task.Title: @dates"></a>
@@ -106,14 +106,14 @@ else
                                     @for (var i = 0; i < bar.WaitsOn.Count; i++)
                                     {
                                         var wait = bar.WaitsOn[i];
-                                        @(i > 0 ? ", " : null)
+                                        var comma = i < bar.WaitsOn.Count - 1 ? ", " : null;
                                         @if (wait.Title is null)
                                         {
-                                            @Localizer["Tasks_Task_HiddenTask"]
+                                            @Localizer["Tasks_Task_HiddenTask"]@comma
                                         }
                                         else
                                         {
-                                            <a href="@Url.Action("Details", "Tasks", new { id = wait.Id })" class="text-muted">@wait.Title</a>
+                                            <a href="@Url.Action("Details", "Tasks", new { id = wait.Id })" class="text-muted">@wait.Title</a>@comma
                                         }
                                     }
                                 </div>

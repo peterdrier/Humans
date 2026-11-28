@@ -51,8 +51,36 @@ internal sealed record GraphNode(TaskInfo? Task, bool IsContext, int Column, int
     public int Y => DependencyGraph.Margin + Row * (DependencyGraph.NodeHeight + DependencyGraph.RowGap);
 }
 
-/// <summary>An arrow from the task waited on to the task waiting.</summary>
-internal sealed record GraphEdge(GraphNode From, GraphNode To);
+/// <summary>
+/// An arrow from the task waited on to the task waiting. An arrow that skips a column runs along <see cref="Lane"/>, the
+/// gap between two rows, so it never passes behind a node it does not link.
+/// </summary>
+internal sealed record GraphEdge(GraphNode From, GraphNode To)
+{
+    /// <summary>The y of the row gap a column-skipping arrow runs along: below its start row, or above it when the arrow climbs. Null for neighbours.</summary>
+    public int? Lane => To.Column - From.Column <= 1
+        ? null
+        : (To.Row < From.Row ? From.Y : From.Y + DependencyGraph.NodeHeight + DependencyGraph.RowGap) - DependencyGraph.RowGap / 2;
+
+    /// <summary>The SVG path: one curve between neighbours, else a curve down into <see cref="Lane"/> in the column gap, along it, and a curve up into the target.</summary>
+    public string Path
+    {
+        get
+        {
+            var x1 = From.X + DependencyGraph.NodeWidth;
+            var y1 = From.Y + DependencyGraph.NodeHeight / 2;
+            var x2 = To.X;
+            var y2 = To.Y + DependencyGraph.NodeHeight / 2;
+            var bend = DependencyGraph.ColumnGap / 2;
+            if (Lane is not { } lane)
+                return FormattableString.Invariant($"M {x1} {y1} C {x1 + bend} {y1}, {x2 - bend} {y2}, {x2} {y2}");
+
+            var (out1, in2) = (x1 + bend, x2 - bend);
+            return FormattableString.Invariant(
+                $"M {x1} {y1} C {out1} {y1}, {x1} {lane}, {out1} {lane} L {in2} {lane} C {x2} {lane}, {in2} {y2}, {x2} {y2}");
+        }
+    }
+}
 
 /// <summary>The tasks that have a link, in columns by depth, with an arrow for each link. Pixel sizes are the SVG's.</summary>
 internal sealed record DependencyGraph(IReadOnlyList<GraphNode> Nodes, IReadOnlyList<GraphEdge> Edges)
@@ -128,7 +156,7 @@ internal static class TaskTimeline
     {
         var left = Place(Offset(first, span.From), days);
         var width = Share(Offset(span.From, span.To) + 1, days);
-        var waitsOn = task.WaitingOn
+        var waitsOn = task.HeldUpBy
             .Select(l => visibleIds.Contains(l.Id) ? new DependencyRow(l.Id, l.Title, l.Status) : new DependencyRow(l.Id, null, null))
             .ToList();
         return span.From == span.To

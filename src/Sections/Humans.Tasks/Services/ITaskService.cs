@@ -159,8 +159,11 @@ internal sealed record TaskInfo(
     /// <summary>Requests waiting for a manager's answer, oldest first, on a finished task too: it still owes an answer.</summary>
     public IEnumerable<TaskAssignmentInfo> WaitingRequests => Assignments.Where(a => !a.IsConfirmed).OrderBy(a => a.CreatedAt);
 
-    /// <summary>An unfinished task with something it waits on not finished. A cancelled task holds nothing up.</summary>
-    public bool IsWaiting => !IsFinished && WaitingOn.Any(l => l.Status is not (TaskItemStatus.Done or TaskItemStatus.Cancelled));
+    /// <summary>What an unfinished task still waits on: the links not finished. A cancelled task holds nothing up.</summary>
+    public IEnumerable<TaskLinkInfo> HeldUpBy =>
+        IsFinished ? [] : WaitingOn.Where(l => l.Status is not (TaskItemStatus.Done or TaskItemStatus.Cancelled));
+
+    public bool IsWaiting => HeldUpBy.Any();
 
     public bool IsFinished => Status is TaskItemStatus.Done or TaskItemStatus.Cancelled;
 

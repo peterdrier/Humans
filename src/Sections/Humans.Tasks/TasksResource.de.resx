@@ -194,4 +194,5 @@
   <data name="Tasks_Graph_Intro" xml:space="preserve"><value>Jeder Pfeil führt von einer Aufgabe zu der Aufgabe, die auf sie wartet. Aufgaben ohne Verknüpfung fehlen. Blasse Aufgaben sind verknüpft, gehören aber nicht zu dieser Ansicht.</value></data>
   <data name="Tasks_Graph_Empty" xml:space="preserve"><value>Keine Aufgabe hier wartet auf eine andere.</value></data>
   <data name="Tasks_Filter_Undated" xml:space="preserve"><value>Nur ohne Datum</value></data>
+  <data name="Tasks_Graph_Waiting" xml:space="preserve"><value>wartet</value></data>
 </root>
