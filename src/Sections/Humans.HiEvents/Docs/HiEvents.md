@@ -125,6 +125,8 @@ Stripe customer row and the webhook delivery logs that carried the order, and ke
 customer record inside Stripe itself stays: Stripe holds it as payment processor. The whole order goes, not just the named person, because
 Hi.Events copies the buyer's email onto every holder's attendee row, so the person cannot be told apart from the others; Humans
 keeps the names it needs. A failure throws, so Tickets retries before tombstoning its own copy.
+`EraseEventPersonalDataAsync`, Tickets' per-event erasure after the post-event hold, is a no-op here: anonymizing each
+order already scrubs what Hi.Events keeps.
 
 ## Negative Access Rules
 

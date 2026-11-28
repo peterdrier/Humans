@@ -37,7 +37,7 @@ Ticket data syncs automatically. Attendees are auto-matched to humans by email, 
 
 ### See whether you have a ticket
 
-Your home dashboard (`/`) shows a Ticket Status card. If at least one valid attendee record is matched to you, it confirms you have a ticket and shows the count when you have more than one. If nothing is matched, it shows a button linking out to the vendor's purchase page (and a "Different email?" link to your profile emails). If ticketing is not configured at all, you see a warning instead, and if your ticket status can't be loaded the card says so rather than claiming you have no ticket. Between events, while the event is marked off season, the card is hidden.
+Your home dashboard (`/`) shows a Ticket Status card. If at least one valid attendee record is matched to you, it confirms you have a ticket and shows the count when you have more than one. If nothing is matched, it shows a buy button: to the Humans buy page (`/Tickets/Buy`) while an event is on sale in Humans, otherwise out to the vendor's purchase page (and a "Different email?" link to your profile emails). Tickets bought in Humans are listed with their QR codes at `/Tickets/Buy/Mine`, linked from the card. If ticketing is not configured at all, you see a warning instead, and if your ticket status can't be loaded the card says so rather than claiming you have no ticket. Between events, while the event is marked off season, the card is hidden.
 
 Matching is by **attendee email**, not buyer email. The sync compares each attendee email against every **verified** email on every user, normalized so gmail/googlemail aliases collide. If you bought tickets for other people but not one for yourself, you do not count as having a ticket — buyer-only matches don't earn coverage.
 
@@ -45,7 +45,7 @@ Matching is by **attendee email**, not buyer email. The sync compares each atten
 
 ### Get your ticket matched
 
-If you have paid but your card still says you do not have a ticket, the attendee email on the order probably is not on your profile. Go to `/Profile/Me/Emails`, add the email you used at checkout, verify it, and the next sync picks it up. You buy tickets on the vendor's site — the Dashboard ticket card links out when you do not already have one matched.
+If you have paid but your card still says you do not have a ticket, the attendee email on the order probably is not on your profile. Go to `/Profile/Me/Emails`, add the email you used at checkout, verify it, and the next sync picks it up. The Dashboard ticket card links to where you can buy when you do not already have one matched.
 
 ## As a Board member / Admin (Tickets Admin)
 
@@ -67,7 +67,7 @@ The gate laptop signs in with a shared, admin-free account and lands on the Gate
 
 ### Trigger a sync
 
-Sync runs on a schedule (every 5 minutes in the shipped configuration); Tickets Admins and Admins can also trigger one manually with the **Sync Now** button at the bottom of the dashboard. A sync pulls new and updated orders, attendees, and gate check-ins from the vendor since the last successful sync (using `LastSyncAt` as the cursor), upserts them, re-runs email matching, enriches paid orders with Stripe fee data when a payment-intent id is present, recomputes VAT using the VIP split, marks used vendor codes as redeemed on their campaign grants, and reconciles `EventParticipation` rows for matched users.
+Sync runs on a schedule (every 5 minutes in the shipped configuration) while **Scheduled sync** is switched on under the Tickets tab of `/Settings` (off by default; turn it off once sales have ended). Tickets Admins and Admins can also trigger one manually with the **Sync Now** button at the bottom of the dashboard, whether or not the schedule is on. A sync pulls new and updated orders, attendees, and gate check-ins from the vendor since the last successful sync (using `LastSyncAt` as the cursor), upserts them, re-runs email matching, enriches paid orders with Stripe fee data when a payment-intent id is present, recomputes VAT using the VIP split, marks used vendor codes as redeemed on their campaign grants, and reconciles `EventParticipation` rows for matched users.
 
 A separate **Full Re-sync** button (Admin-only, with a confirmation prompt) clears the cursor and re-fetches every order from the vendor. Use this only when you suspect the incremental sync has missed historical data.
 
@@ -91,7 +91,7 @@ When you import historical attendance from outside the vendor (e.g. from a previ
 
 ### Sync configuration
 
-Vendor `EventId`, sync interval, and break-even target live in `appsettings`'s `TicketVendor` section; the API key comes from the `TICKET_VENDOR_API_KEY` environment variable. None of these are editable from inside the app — they're set at deploy time. Stripe enrichment requires `STRIPE_TICKETS_KEY` to be set; if it's missing, fee columns stay empty but everything else still syncs.
+Vendor `EventId`, sync interval, and break-even target live in `appsettings`'s `TicketVendor` section; the API key comes from the `TICKET_VENDOR_API_KEY` environment variable. None of these are editable from inside the app — they're set at deploy time. The Tickets tab of `/Settings` (Tickets Admin and Admin) holds the two in-app settings: the scheduled-sync switch, and the post-event hold, how many days after an event a ticket holder's account deletion waits before the event's personal data is erased at its ticketing platform. Stripe enrichment requires `STRIPE_TICKETS_KEY` to be set; if it's missing, fee columns stay empty but everything else still syncs.
 
 ## Related sections
 

@@ -73,7 +73,7 @@ While your application is still **Submitted**, you can withdraw it from the appl
 
 ### Renew your tier
 
-About 90 days before your term expires, a renewal reminder email and in-app notification go out, and a reminder appears on your dashboard. A renewal creates a new application for the same tier and goes through the normal Board vote. Board and Admin see the same upcoming expirations on the Board voting dashboard, so renewals can be prompted or processed proactively. If you do not renew before the term ends, the next hourly system-team sync removes you from the Colaboradors or Asociados system team, so you lose the access tied to that membership. A daily job also updates your membership tier, back to another tier you still hold, or to Volunteer if you hold none. Volunteer access is unaffected.
+About 90 days before your term expires, a renewal reminder email and in-app notification go out, and a reminder appears on your dashboard. A renewal creates a new application for the same tier and goes through the normal Board vote. Board and Admin see the same upcoming expirations on the Board voting dashboard, so renewals can be prompted or processed proactively. If you do not renew before the term ends, you drop off the Colaboradores or Asociados member list at once, and the next Google sync removes your access to that body's Google group and files. A daily job also updates your membership tier, back to another tier you still hold, or to Volunteer if you hold none. Volunteer access is unaffected.
 
 ### Vote in an assembly vote
 
@@ -123,7 +123,7 @@ The system does not count votes for you — this is a consensus model. The Final
 
 On the detail page, fill in the **meeting date** (required) and a **decision note**, then choose **Approve** or **Reject**. The decision note is required for rejections and optional for approvals.
 
-On **Approve**, the applicant's membership tier is recorded, their term expiry is set to December 31 of the current cycle's odd year, and they are added to the Colaboradors or Asociados system team. An approval email and an in-app notification are sent. On **Reject**, the applicant stays at their current tier and receives a rejection email plus an in-app notification with the decision note.
+On **Approve**, the applicant's membership tier is recorded, their term expiry is set to December 31 of the current cycle's odd year, and they join the Colaboradores or Asociados member list, which gives them that body's Google group and files. An approval email and an in-app notification are sent. On **Reject**, the applicant stays at their current tier and receives a rejection email plus an in-app notification with the decision note.
 
 Either way, finalization immediately **deletes all individual Board vote records** for that application. Only the collective decision — final status, meeting date, and decision note — is retained, per GDPR data minimization. Finalization is not reversible.
 
@@ -133,7 +133,8 @@ Role assignments live on each human's detail page under the Admin area (`/Users/
 
 - **Admin** can assign and revoke any role, including Admin itself.
 - **UsersAdmin** can assign and revoke any role **except** Admin.
-- Board sees the role roster but does not assign or end roles. The full set of roles Users Admin can manage is every catalogued role but Admin: Board, UsersAdmin, TeamsAdmin, CampsAdmin, TicketsAdmin, FinanceAdmin, EventsAdmin, StoreAdmin, CantinaAdmin, EarlyEntryAdmin, RideshareAdmin, GrantsAdmin, SurveysAdmin, ConsentAdmin, ShiftsAdmin.
+- Board sees the role roster but does not assign or end roles. The full set of roles Users Admin can manage is every catalogued role but Admin: Board, UsersAdmin, TeamsAdmin, CampsAdmin, TicketsAdmin, FinanceAdmin, EventsAdmin, StoreAdmin, CantinaAdmin, EarlyEntryAdmin, RideshareAdmin, GrantsAdmin, SurveysAdmin, ConsentAdmin, ShiftsAdmin, RolesAdmin, TasksAdmin.
+- Board seats are the exception: they are added and ended on `/Governance/Board` (Users Admin and Admin), where a Board member's office (President, Vice-President, Secretary, Treasurer) is also set. The role admin pages do not offer Board.
 - Coordinator roles (Consent Admin, Shifts Admin) are assigned here too; what those coordinators actually do is described in [LegalAndConsent.md](LegalAndConsent.md) and [Onboarding.md](Onboarding.md).
 
 To end a role, set the **valid to** date. Historical assignments remain on the profile for the audit trail.
@@ -147,4 +148,3 @@ Application state history, past and present role assignments, and the collective
 - [Profiles](Profiles.md) — [membership tier](Glossary.md#membership-tier) lives on the profile and is updated automatically on approval, and again on term expiry (down to another still-active tier, or Volunteer).
 - [Legal and Consent](LegalAndConsent.md) — the consent signing flow, independent of Board voting.
 - [Onboarding](Onboarding.md) — how a new human becomes a Volunteer. Tier applications do not replace or block this.
-- [Teams](Teams.md) — the Colaboradors and Asociados system teams that approved applicants join.

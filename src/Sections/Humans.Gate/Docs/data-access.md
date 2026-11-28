@@ -27,7 +27,7 @@ Repository: `IGateRepository`.
 |-------|-----|
 | gate_scan_events | R/W (append-only verdict log; admit dedupe via unique index on `AdmitDedupeKey`; retention purge; merge reassignment) |
 | gate_settings | R/W (singleton row — general-entry cutoff) |
-| tickets_event_participations | W via `ITicketWrite.RecordParticipationAsync` and `ITicketWrite.UndoCheckInAsync` (**not** a foreign table access — an admit projects an `Attended` participation row through the owning Tickets service, so consumed camp EE can't be revoked) |
+| ticket_event_participations | W via `ITicketWrite.RecordParticipationAsync` and `ITicketWrite.UndoCheckInAsync` (**not** a foreign table access — an admit projects an `Attended` participation row through the owning Tickets service, so consumed camp EE can't be revoked) |
 
 Checkout-issued tickets come from `ITicketGateLookup` (Tickets, live, no cache): `GetIssuedTicketsForEventAsync` and `FindIssuedTicketAsync`. `GateAdmissionReads` serves
 `IGateAdmissions` (admitted codes) to Tickets from `gate_scan_events`.
@@ -45,6 +45,18 @@ export key declared as `GateService.GateScans` — data-minimized:
 verdict/time/role/lane, no barcode, no other person's identifiers). No
 `IMemoryCache`.
 
+### GateAdmissionReads (Scoped, internal, serves `IGateAdmissions`)
+
+Repository: `IGateRepository`.
+
+| Table | R/W |
+|-------|-----|
+| gate_scan_events | R (admitted `AdmitDedupeKey`s for a barcode set) |
+
+Normalizes the asked barcodes with `GateBarcode.Normalize` and returns the
+ones already admitted. Consumed by Tickets' `TicketCheckoutService`. No
+cross-section calls, no cache.
+
 ### GateAdmissionRules / GateBarcode
 
 Pure static helpers — no DI, no DB access. `GateAdmissionRules.Evaluate`
@@ -58,8 +70,8 @@ state (single-server in-memory, see Appendix B). `GatePinThrottle` lives in the
 Gate section itself (`src/Sections/Humans.Gate/Services/Stores/`,
 `GatePinFailures:{key}` — supervisor PIN brute-force lockout, 5 failures /
 15 min). Two helpers live outside the section because they
-gate terminal *sign-in*, not gate *admission*: `GateLoginThrottle`
-(`src/Humans.Web/Services/`, `GateLoginFailures:{sourceIp}` — per-IP
+gate terminal *sign-in*, not gate *admission*: `GateSignInThrottle`
+(`src/Humans.Web/Services/`, `GateSignInFailures:{source}` — per-source
 terminal sign-in throttle) and `GateTerminalAccountSeeder`
 (`src/Sections/Humans.Tickets/Services/`), which provisions the shared
 kiosk account.

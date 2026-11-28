@@ -116,6 +116,6 @@ Gated to `ShiftsPolicies.Read` at the controller — the same policy that contro
 
 ## Related Features
 
-- [Shift Management](shift-management.md) — workload reads source data through the same `IShiftRowView` cache.
+- [Shift Management](shift-management.md) — workload reads source data through the same rota cache (`IShiftRotaRows`).
 - [Department Coverage Pies](department-coverage-pies.md) — same shape (planned/filled hours) but volunteer-facing and on `/Shifts`.
 - Section invariants: [`src/Sections/Humans.Shifts/Docs/Shifts.md`](../Shifts.md).

@@ -58,7 +58,7 @@ Six months after an issue is finally closed, it and its attachment are deleted f
 
 Other people's issues. You see exactly the ones you reported — no more, in any area — unless you hold a role that owns a queue.
 
-## As a Coordinator (Tickets Admin, Camps Admin, Teams Admin, Consent Admin, Shifts Admin, Users Admin, Finance Admin, Board)
+## As a queue owner (Tickets Admin, Camps Admin, Teams Admin, Consent Admin, Shifts Admin, Users Admin, Finance Admin, Board)
 
 If you hold a role that owns an area, that area's queue is yours. You see it at `/Issues` alongside your own reports, and the badge in your user menu counts everything in it still needing attention — issues in **Triage** or **Open**.
 

@@ -42,6 +42,8 @@ supplies audience and access predicates; approval sends through `ISurveyInvitati
 
 ### SurveyResponseService (Scoped — `ISurveyResponses`)
 
+Repository: `ISurveyRepository`.
+
 Answering: invitation and public starts, tracked drafts, the wizard, submission. The only writer of
 `survey_responses` and `survey_answers`; marks `survey_invitations` started and completed. Holds the
 static response-finalization lock. Reads definitions through `ISurveyService.GetForEditAsync` and
@@ -49,6 +51,8 @@ eligibility through `SurveyAudience`; uses `ISurveyInviteTokenProvider`, `IUserS
 No audit dependency: individual responses are never audited.
 
 ### SurveyResultsService (Scoped — `ISurveyResults`, `ISurveyAnalysisRead`)
+
+Repository: `ISurveyRepository` (read-only: summaries, response and invitation counts, responses for results).
 
 Read-only analysis: survey summaries, the flattened question graph, results, scoped results and
 the response export. Implements `ISurveyAnalysisRead` — Backdoor's and Workgroups' machine-readable

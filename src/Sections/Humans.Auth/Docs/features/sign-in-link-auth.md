@@ -15,7 +15,7 @@
   Sign-in link token strategy (Identity vs DataProtection), email-lookup order, single-use enforcement, account-linking on OAuth, or rate limiting may have changed.
 -->
 
-# Feature 30: Magic Link Authentication
+# Feature 30: Sign-in Link Authentication
 
 ## Business Context
 
@@ -43,14 +43,14 @@ Sign-in link authentication is the foundation: a human enters their email, recei
 **So that** I don't need to use Google OAuth.
 
 **Acceptance criteria:**
-- Login page shows an "Email me a login link" option alongside the Google button
+- Login page shows a "Send me a sign-in link" option alongside the Google button
 - Entering any verified email address associated with an account sends a sign-in link to **that specific address** (not the primary — the one they typed)
 - A user with 3 verified emails can enter any of them and get a sign-in link sent to that address, signing in as the same human
 - Entering an unknown or unverified email shows a generic "If that email exists, we've sent a link" message (no account enumeration)
 - The link signs the user in and redirects to the return URL (or home)
 - The link expires after 15 minutes
 - The link is single-use (consumed on first click)
-- If the link is expired or already used, show a clear message with a "Request new link" option
+- If the link is expired or already used, show a message naming which, with a "Request a new link" option
 
 ### US-2: Signup via sign-in link (new user)
 
@@ -185,7 +185,7 @@ No `userId` in the URL because the user doesn't exist yet. The encrypted email i
 
 The DataProtection token carries no server-side state, so single-use is enforced separately, and both link types enforce it the same way: at the moment of redemption, `ISignInLinkRateLimiter.TryConsumeTokenAsync` reserves the token (keyed on a SHA-256 digest of the complete token string) in `IMemoryCache` for the remainder of its 15-minute lifetime. A second attempt with the same token finds the reservation already held and fails. Login and signup tokens come from different protector purposes, so their strings never collide in that cache.
 
-**Login tokens (existing users):** consumed inside `VerifySignInTokenAsync`, on the POST to `/Account/SignInLink`. It returns `bool`, not the user; `AccountController` signs in by id through `IUserSignInService.SignInAsync`, as it does for the signup result's `UserId`.
+**Login tokens (existing users):** consumed inside `VerifySignInTokenAsync`, on the POST to `/Account/SignInLink`. It returns null on success or the `SignInLinkFailure` that `SignInLinkError` names, never the user; `AccountController` signs in by id through `IUserSignInService.SignInAsync`, as it does for the signup result's `UserId`.
 
 **Signup tokens (new users):** consumed inside `ConsumeSignupTokenAsync`, called from `AccountController.CompleteSignup`. Two placement rules matter:
 
@@ -235,7 +235,7 @@ The link attempt is wrapped in try-catch so a linking failure doesn't block the 
 
 ### Email Template
 
-Subject: `Your login link for Nobodies`
+Subject: `Your sign-in link for Nobodies`
 
 Body (login — existing user):
 ```

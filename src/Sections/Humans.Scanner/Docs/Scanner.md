@@ -2,6 +2,7 @@
   src/Sections/Humans.Scanner/**
   src/Humans.Base/Authorization/PolicyNames.cs
   src/Humans.Web/Authorization/AuthorizationPolicyExtensions.cs
+  src/Sections/Humans.Tickets/Section.cs
   src/Humans.Web/Program.cs
   src/Humans.Base/Issues/IIssueQueueOwner.cs
   src/Sections/Humans.Settings/Contracts/ISettingsService.cs
@@ -65,7 +66,7 @@
 
 ## Cross-Section Dependencies
 
-Project references (`Humans.Scanner.csproj`): `Humans.Base`, `Humans.Issues` (`IIssueQueueOwner`), `Humans.Events`, `Humans.Consent`, `Humans.Settings` (active event settings), `Humans.Users.Contracts`, `Humans.Tickets.Contracts`, `Humans.Tickets` (section project as well — the `<vc:ticket-stub>` tag helper is generated from the component type, which lives there), `Humans.EarlyEntry`, and `Humans.Calendar`. A section whose contracts are a `Contracts/` folder is referenced as its section project.
+Project references (`Humans.Scanner.csproj`): `Humans.Base` (including `IIssueQueueOwner`), `Humans.Events`, `Humans.Consent`, `Humans.Settings` (active event settings), `Humans.Users.Contracts`, `Humans.Tickets.Contracts`, `Humans.Tickets` (section project as well — the `<vc:ticket-stub>` tag helper is generated from the component type, which lives there), `Humans.EarlyEntry`, and `Humans.Calendar`. A section whose contracts are a `Contracts/` folder is referenced as its section project.
 
 - **Tickets**: `ITicketService.FindCurrentEventAttendeeByBarcodeAsync` (read-only) and `<vc:ticket-stub>`. The barcode tool has no runtime Tickets coupling — it is gated behind `ScannerAccess` because its use case is reading TicketTailor ticket stubs.
 - **EarlyEntry**: `IEarlyEntryService.GetForUserAsync` — earliest entry date and grant-source list for the matched Human.
@@ -90,8 +91,8 @@ Project references (`Humans.Scanner.csproj`): `Humans.Base`, `Humans.Issues` (`I
 
 `Section` also declares this queue’s Area-label resource key and page-path aliases; Issues discovers both with the queue.
 
-Scanner owns the `Scanner` issue queue: it implements `IIssueQueueOwner` (Issues' `Contracts/`
-folder) on its `Section` entry point, declaring the queue key and the roles that handle
+Scanner owns the `Scanner` issue queue: it implements `IIssueQueueOwner` (in `Humans.Base`)
+on its `Section` entry point, declaring the queue key and the roles that handle
 issues filed against it — `TicketsAdmin, Board`, plus `Admin`, which handles every queue. Issues
 discovers the declaration through DI and holds no list of sections; dropping the seam
 sends this section's stored issues to the Admin-only queue.

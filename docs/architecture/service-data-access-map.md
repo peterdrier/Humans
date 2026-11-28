@@ -22,17 +22,17 @@ The goal is to identify cross-section table overlap, duplicated caching, and cac
 > |-----------|------|
 > | `UsersDbContext` | `Profiles`, `ContactFields`, `UserEmails`, `VolunteerHistoryEntries`, `AccountMergeRequests`, `ProfileLanguages`, plus the Identity base (`IdentityDbContext<User, IdentityRole<Guid>, Guid>`: `users`/`roles`/`user_roles`/`user_claims`/`user_logins`/`role_claims`/`user_tokens`). Own project, `src/Sections/Humans.Users/` (Profiles folded in — no separate Profiles project). |
 > | `TeamsDbContext` | `Teams`, `TeamMembers`, `TeamJoinRequests`, `TeamJoinRequestStateHistories`, `TeamRoleDefinitions`, `TeamRoleAssignments`, `TeamEarlyEntryGrants` — owned by `src/Sections/Humans.Teams`; `TeamRepository` injects `IDbContextFactory<TeamsDbContext>` |
-> | `AuditLogDbContext` | `AuditLogEntries` — owned by `src/Sections/Humans.Audit` (a *horizontal* section — see [AuditLog](../../src/Sections/Humans.Audit/Docs/data-access.md)) |
+> | `AuditLogDbContext` | `AuditLogEntries`, `TemporaryAuditLogEntries` (`audit_log_temporary_entries`) — owned by `src/Sections/Humans.Audit` (a *horizontal* section — see [AuditLog](../../src/Sections/Humans.Audit/Docs/data-access.md)) |
 > | `LegalDbContext` | `LegalDocuments`, `DocumentVersions`, `ConsentRecords`, `consent_reviews`, `consent_reminders` — own project, `src/Sections/Humans.Consent/Data/`. `ConsentRecords` lives here (not a separate Consent context) — Consent has never owned its own DbContext. |
 > | `ShiftsDbContext` | `EventSettings`, `Rotas`, `Shifts`, `ShiftSignups`, `ShiftTags`, `RotaShiftTags` (`shift_rota_tags` — the implicit many-to-many mapped by `ShiftTagConfiguration` via `UsingEntity`), `VolunteerEventProfiles`, `GeneralAvailability`, `VolunteerBuildStatuses`, `VolunteerTagPreferences` (own project, `src/Sections/Humans.Shifts/`) |
-> | `TicketsDbContext` | `TicketOrders`, `TicketAttendees`, `TicketSyncStates`, `TicketTransferRequests`, `EventParticipations` (`ticket_event_participations`) — owned by `src/Sections/Humans.Tickets`, alongside a `src/Sections/Humans.Tickets.Contracts` leaf and the `src/Sections/Humans.TicketTailor` vendor adapter (see [Tickets](../../src/Sections/Humans.Tickets/Docs/data-access.md)) |
-> | `AuthDbContext` | `RoleAssignments` (own project, `src/Sections/Humans.Auth/`) |
-> | `GovernanceDbContext` | `Applications`, `ApplicationStateHistories`, `BoardVotes`, `AssemblyVotes`, `AssemblyVoteOptions`, `AssemblyVoteRosterEntries`, `AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `governance_membership_tiers` (own project, `src/Sections/Humans.Governance/`) |
+> | `TicketsDbContext` | `TicketOrders`, `TicketAttendees`, `TicketSyncStates`, `TicketSettings`, `TicketTransferRequests`, `EventParticipations` (`ticket_event_participations`), `TicketingSettings` (`ticket_sales_events`), `TicketCheckoutOrders`, `TicketCheckoutRefunds`, `TicketCheckoutOrderEvents`, `TicketCheckoutTickets`, `TicketResaleOffers`, `TicketCompanionRequests` — owned by `src/Sections/Humans.Tickets`, alongside a `src/Sections/Humans.Tickets.Contracts` leaf and the `src/Sections/Humans.TicketTailor` vendor adapter (see [Tickets](../../src/Sections/Humans.Tickets/Docs/data-access.md)) |
+> | `AuthDbContext` | `SystemRoles` (`auth_role_assignments`) (own project, `src/Sections/Humans.Auth/`) |
+> | `GovernanceDbContext` | `Applications`, `ApplicationStateHistories`, `BoardVotes`, `AssemblyVotes`, `AssemblyVoteOptions`, `AssemblyVoteRosterEntries`, `AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `governance_membership_tiers`, `governance_body_links`, `governance_body_files`, `governance_board_positions` (own project, `src/Sections/Humans.Governance/`) |
 > | `CampaignsDbContext` | `Campaigns`, `CampaignCodes`, `CampaignGrants` (own project, `src/Sections/Humans.Campaigns/`) |
 > | `GoogleIntegrationDbContext` | `GoogleResources`, `GoogleSyncOutboxEvents`, `SyncServiceSettings`, `GoogleSyncLog`, `google_workspace_identities` (own project, `src/Sections/Humans.Google/`; owns no table beyond these — see [Monitor](../../src/Sections/Humans.Monitor/Docs/data-access.md) for the related horizontal section) |
 > | `CityPlanningDbContext` | `CityPlanningSettings`, `CampPolygons`, `CampPolygonHistories` (own project, `src/Sections/Humans.CityPlanning/`) |
 > | `BudgetDbContext` | `BudgetYears`, `BudgetGroups`, `BudgetCategories`, `BudgetLineItems`, `BudgetChanges`, `TicketingProjections` (own project, `src/Sections/Humans.Budget/`) |
-> | `CampsDbContext` | `Camps`, `CampSeasons`, `CampHistoricalNames`, `CampImages`, `CampSettings`, `CampMembers`, `CampRoleDefinitions`, `CampRoleAssignments` (own project, `src/Sections/Humans.Camps/`) |
+> | `CampsDbContext` | `Camps`, `CampSeasons`, `CampHistoricalNames`, `CampImages`, `CampSettings`, `CampEventSettings`, `CampMembers`, `CampRoleDefinitions`, `CampRoleAssignments` (own project, `src/Sections/Humans.Camps/`) |
 > | `GateDbContext` | `GateScanEvents`, `GateSettings` (own project, `src/Sections/Humans.Gate/`, table names `gate_scan_events` / `gate_settings`) |
 > | `SystemDbContext` | `DataProtectionKeys` — ASP.NET Data Protection key ring storage, wired directly in `src/Humans.Web/Program.cs`; **no owning Application section, no repository, no service** |
 > | `EmailDbContext` | `EmailOutboxMessages`, `EmailDailySendCounts` (`email_daily_send_counts`), `CommunicationPreferences` (`email_communication_preferences`) (own project, `src/Sections/Humans.Email/`) |
@@ -46,19 +46,20 @@ The goal is to identify cross-section table overlap, duplicated caching, and cac
 > | `RolesDbContext` | `role_definitions`, `role_assignments` (own project, `src/Sections/Humans.Roles/`) |
 > | `TasksDbContext` | `task_items`, `task_assignments`, `task_dependencies` (own project, `src/Sections/Humans.Tasks/`) |
 > | `ExpensesDbContext` | `ExpenseReports`, `ExpenseLines`, `ExpenseAttachments`, `HoldedExpenseOutboxEvents` (own project, `src/Sections/Humans.Expenses/`) |
-> | `FinanceDbContext` | `HoldedCategoryMap`, `HoldedCreditorContacts`, `HoldedManagedAccounts`, `SepaPayoutFiles`, `SepaPayoutTransfers`, `finance_payment_details` (own project, `src/Sections/Humans.Finance/`). The ledger mirror (`HoldedLedgerLines`, its sync state, the chart-of-accounts cache, and the API call log) lives in the separate `HoldedDbContext` below. |
-> | `HoldedDbContext` | `HoldedLedgerLines`, `HoldedSyncStates`, `HoldedAccounts`, `HoldedApiCalls`, `HoldedPurchaseDocs` (own project, `src/Sections/Humans.Holded/`). The daybook-journal ledger mirror, purchase-document mirror, chart-of-accounts cache, and Holded API call-log/metering — split out of Finance so the two sections that both touch Holded data stay structurally isolated from each other. |
+> | `FinanceDbContext` | `HoldedCategoryMap`, `HoldedCreditorContacts`, `HoldedManagedAccounts`, `SepaPayoutFiles`, `SepaPayoutTransfers`, `finance_payment_details`, `StripeLedgerLinks`, `finance_settings`, `PleoBookingClaims`, `PleoReceiptUploads` (own project, `src/Sections/Humans.Finance/`). The ledger mirror (`HoldedLedgerLines`, its sync state, the chart-of-accounts cache, and the API call log) lives in the separate `HoldedDbContext` below. |
+> | `HoldedDbContext` | `HoldedLedgerLines`, `HoldedSyncStates`, `HoldedAccounts`, `HoldedApiCalls`, `HoldedPurchaseDocs`, `HoldedContacts`, `HoldedBankMovements` (own project, `src/Sections/Humans.Holded/`). The daybook-journal ledger mirror, purchase-document, contact and bank-movement mirrors, chart-of-accounts cache, and Holded API call-log/metering — split out of Finance so the two sections that both touch Holded data stay structurally isolated from each other. |
 > | `PleoDbContext` | `PleoEntries`, `PleoEmployees`, `PleoAccounts`, `PleoBalances`, `PleoSyncStates`, `PleoCategories` (own project, `src/Sections/Humans.Pleo/`). The read-only Pleo mirror plus the hand-linked category → Holded account mapping. |
 > | `StripeDbContext` | `StripeBalanceTransactions`, `StripePayouts`, `StripeBalances`, `StripeSyncStates` (own project, `src/Sections/Humans.Stripe/`). The read-only Stripe mirror across every configured account. |
 > | `EventGuideDbContext` | `EventGuideSettings`, `EventCategories`, `EventVenues`, `Events`, `EventModerationActions`, `EventPreferences`, `EventFavourites` (own project, `src/Sections/Humans.Events/`; the Shifts-owned `EventSettings` / `EventParticipations` tables deliberately stay off this context, despite the name collision) |
-> | `StoreDbContext` | `Products`, `Orders`, `OrderLines`, `Payments`, `Invoices` (own project, `src/Sections/Humans.Store/`, table names `store_products` / `store_orders` / `store_order_lines` / `store_payments` / `store_invoices`) |
-> | `BackdoorDbContext` | `backdoor_api_keys` (own project, `src/Sections/Humans.Backdoor/`) |
+> | `StoreDbContext` | `Products`, `Orders`, `OrderLines`, `Payments`, `Invoices`, `Settings` (own project, `src/Sections/Humans.Store/`, table names `store_products` / `store_orders` / `store_order_lines` / `store_payments` / `store_invoices` / `store_settings`) |
+> | `BackdoorDbContext` | `backdoor_api_keys`, `backdoor_oauth_connections`, `backdoor_oauth_tokens` (own project, `src/Sections/Humans.Backdoor/`) |
 > | `MailerLiteDbContext` | `MailerLiteSyncStates` (`mailerlite_sync_states`) (own project, `src/Sections/Humans.MailerLite/`) |
 > | `RideshareDbContext` | `RideshareTrips`, `RideshareRequests`, `RideshareInterests`, `RideshareSettings` (own project, `src/Sections/Humans.Rideshare/`, table names `rideshare_trips` / `rideshare_requests` / `rideshare_interests` / `rideshare_settings`) |
 > | `WorkgroupsDbContext` | `workgroups`, `workgroup_members`, `workgroup_meetings`, `workgroup_log_entries`, `workgroup_documents`, `workgroup_document_comments`, `workgroup_settings` (own project, `src/Sections/Humans.Workgroups/`) |
 > | `CantinaDbContext` | `cantina_dietary_profiles` (own project, `src/Sections/Humans.Cantina/`) |
 > | `GrantsDbContext` | `Programs` (`grant_programs`), `Managers` (`grant_program_managers`), `Grants` (`grants`) (own project, `src/Sections/Humans.Grants/`) |
 > | `PreapprovalsDbContext` | `preapproval_programs`, `preapproval_program_managers`, `preapproval_grants`, `preapproval_sent_reminders` (own project, `src/Sections/Humans.Preapprovals/`) |
+> | `DevelopmentDbContext` | `DemoLedger` (`demo_ledger`) (own project, `src/Sections/Humans.Development/`; `IDemoLedgerRepository`, called by `DemoWorldRunner`; no section map) |
 >
 > Each context applies its `IEntityTypeConfiguration` classes explicitly (no
 > assembly scanning), so a section's model can never accrete another
@@ -240,7 +241,7 @@ Every table is owned by exactly one repository; there are no HUM0025
    - `CachingUserService` → `UserInfo` per user (Users + Profiles
      unified read-model).
    - `CachingTeamService` → `TeamInfo` per team (replaced `ActiveTeams`).
-   - `CachingShiftViewService` → `ShiftView.UserView` + `ShiftView.RotaView`.
+   - `CachingShiftService` → `ShiftAdminRota` per rota (`Shifts.Rota`).
    - `CachingTicketQueryService` → `Tickets.Orders` + `Tickets.UserHoldings`.
    - `CachingCampService` → `CampInfo` per camp + settings slot.
    - `CachingCalendarService` → `CalendarEventInfo` per event.
@@ -249,6 +250,11 @@ Every table is owned by exactly one repository; there are no HUM0025
    - `CachingConsentService` → `UserConsentInfo` per user.
    - `CachingLegalDocumentSyncService` → `LegalDocumentInfo` per document.
    - `CachingSystemRoleService` → `SystemRoleRow` set.
+   - `CachingRoleService` → `RoleInfo` per role.
+   - `CachingGovernanceService` / `CachingGovernanceManagement` → tier per member, unvoted count per Board member.
+   - `CachingSettingsService` → one settings snapshot (events, timezone, key/value pairs).
+   - `CachingSyncSettingsService` → `SyncServiceSettingsInfo` per sync service.
+   - `CachingRideshareService`, `CachingWorkgroupService`, `CachingTicketVendorService` → see the table above.
    All are surfaced on `/Debug/CacheStats` via `ICacheStats` and evicted
    by their owning decorator on its own writes (or EF
    `SaveChangesInterceptor`s for Legal / User-Identity writes) — no direct
@@ -304,13 +310,14 @@ Every table is owned by exactly one repository; there are no HUM0025
     table.** `GateService` resolves a scanned barcode by filtering
     the cached `ITicketService.GetTicketOrdersAsync` projection in
     memory (no new interface method), checks early entry via
-    `IEarlyEntryService`, verifies supervisor roles via
-    `ISystemRoleService`, and pulls the gate-crew roster via
-    `IShiftManagement` — all contract-compliant service-interface calls.
+    `IEarlyEntryService`, looks up checkout-issued tickets via
+    `ITicketGateLookup`, and searches people via `IUserService`; supervisor
+    overrides verify the shared `Gate:SupervisorPin`. All are
+    contract-compliant service-interface calls.
     Its one cross-section **write** — projecting an admit onto the guest's
     participation record as `Attended` — goes through the
     owning `ITicketWrite.RecordParticipationAsync` (Tickets), so no
-    design-rule violation. `IGateRepository` reads/writes only the three
+    design-rule violation. `IGateRepository` reads/writes only the two
     Gate-owned tables. The section deliberately has **no caching
     decorator**: admission verdicts must be live.
 
@@ -339,8 +346,9 @@ Every table is owned by exactly one repository; there are no HUM0025
     one other section's read/triage contracts interface —
     `IAgentTranscriptRead` (Agent), `IIssueTriage` (Issues),
     `ISurveyAnalysisRead` (Surveys) — and formats the result.
-    `IBackdoorApiKeyRepository` is the only repository Backdoor's own service
-    touches, scoped to its one table, `backdoor_api_keys`. The four consumed
+    Backdoor's own services touch only its own repositories:
+    `IBackdoorApiKeyRepository` (`backdoor_api_keys`) and `IBackdoorOAuthRepository`
+    (`backdoor_oauth_connections`, `backdoor_oauth_tokens`). The four consumed
     interfaces exist solely for the Backdoor API and carry no other
     caller, so their `###` headings live in the owning section's own
     `Docs/data-access.md`, not here.
@@ -361,19 +369,22 @@ separately below the key table.
 
 | Key | TTL | Type | Populated By | Invalidated By |
 |-----|-----|------|-------------|----------------|
-| `HoldedContacts` | 2 min | Static | **Finance** `Service` (Holded contact list) | expiry only |
-| `NavBadge:Voting:{userId}` | 2 min | Per-User | **ApplicationDecisionService** (`GetUnvotedApplicationCountAsync`) | ApplicationDecisionService (evicts its own key) |
 | `Legal:{slug}` | 1 hr | Per-Entity | LegalDocumentService (GitHub-source read-through) | LegalDocumentService |
 | `CampContactRateLimit:{userId}:{campId}` | 10 min | Rate Limit | CampContactService | CampContactService |
 | `magic_link_used:{tokenDigest}` | 15 min | Rate Limit | SignInLinkRateLimiter (`Humans.Auth`) | SignInLinkRateLimiter |
 | `magic_link_signup:{normalizedEmail}` | 60 sec | Rate Limit | SignInLinkRateLimiter (`Humans.Auth`) | SignInLinkRateLimiter |
-| `GateLoginFailures:{sourceIp}` | 1 min window | Rate Limit | GateSignInThrottle (Web) | GateSignInThrottle (reset on success) |
+| `GateSignInFailures:{source}` | 1 min window | Rate Limit | GateSignInThrottle (Web) | GateSignInThrottle (reset on success) |
 | `GatePinFailures:{key}` | 15 min lockout after 5 failures | Rate Limit | GatePinThrottle (`Humans.Gate`) | GatePinThrottle (only a correct PIN clears it) |
+| `tickets:rules:{folder}` | 10 min (1 min after a failed read) | Per-Entity | GitHubTicketRulesSource (`Humans.Tickets`) | expiry, or a forced refresh |
+| `guide:{stem}` | `CacheTtlHours` (min 1 hr) | Per-Entity | GuideContentService (`Humans.Guide`) | expiry |
+| `agent:preload`, `agent:section:{key}`, `agent:feature:index`, `agent:feature:{stem}`, `agent:community-faq:index`, `agent:community-faq:doc:{stem}` | held until restart | Static | Agent preload readers (`Humans.Agent/Services/Preload/`) | `AgentPreloadCorpusBuilder` rebuild replaces `agent:preload` |
 
-> The three `Gate*` keys are held by helper singletons (`GateSignInThrottle` in
-> `src/Humans.Web/Services/`, the other two in `src/Sections/Humans.Gate/Services/Stores/`),
-> not `CacheKeys.cs` /
-> `CacheKeys.Metadata` — they never appear on `/Debug/CacheStats`.
+> Of the keys above, only `CampContactRateLimit`, `Legal` and `magic_link_*` are declared in `CacheKeys.cs`
+> (which also holds `SepaStuckBankLines`, the Finance tracked-cache entry key).
+> The `Gate*`, `tickets:rules`, `guide` and `agent` keys are owned by the helper that sets them
+> (`GateSignInThrottle` in `src/Humans.Web/Services/`, `GatePinThrottle` in
+> `src/Sections/Humans.Gate/Services/Stores/`) and have no `CacheKeys.Metadata` entry.
+> `CacheKeys.Metadata` still lists a `NavBadge` prefix that no code sets.
 
 ### Section Decorator Caches (`TrackedCache`, not `IMemoryCache`)
 
@@ -381,7 +392,7 @@ separately below the key table.
 |-------|---------|-----|------|-------------|----------------|
 | `TrackedCache<Guid, UserInfo>` | Users (+Profiles) | `User.UserInfo` | Per-User | CachingUserService warmup + lazy load | own write pass-throughs + section-internal `IUserInfoSliceRefresher` (`UserInfoSaveChangesInterceptor`, Users' own services) |
 | `TrackedCache<Guid, TeamReadSnapshot>` | Teams | `Team.TeamInfo` | Per-Entity | CachingTeamService warmup + lazy load | own writes, `IUserMerge`, GDPR erasure; member display data resolves live from Users |
-| `TrackedCache<Guid, ShiftUserView>` / `TrackedCache<Guid, ShiftRotaView>` | Shifts | `ShiftView.UserView` / `ShiftView.RotaView` | Per-User / Per-Entity | CachingShiftViewService lazy load | `InvalidateUser` / `InvalidateRota`, called only by Shifts' own services |
+| `TrackedCache<Guid, ShiftAdminRota>` | Shifts | `Shifts.Rota` | Per-Entity | CachingShiftService warmup | reload after every rota, shift or signup write; user-wide writes, merge, erasure and event deletion reload every rota |
 | `TrackedCache<Guid, TicketOrderInfo>` | Tickets | `Tickets.Orders` | Per-Entity | CachingTicketQueryService warmup + lazy load | own write pass-throughs (clear-all on sync, transfer, contact import, erasure, merge) |
 | `TrackedCache<Guid, CachedUserTicketHoldings>` | Tickets | `Tickets.UserHoldings` | Per-User (5-min freshness in value) | CachingTicketQueryService lazy load | own write pass-throughs (both users on merge; clear-all otherwise) |
 | `TrackedCache<Guid, CampInfo>` + settings slot | Camps | `Camp.CampInfo` | Per-Entity / Static | CachingCampService warmup + lazy load | own writes, role writes, merge, GDPR erasure (`RefreshAll`) |
@@ -395,11 +406,15 @@ separately below the key table.
 | `TrackedCache<byte, IReadOnlyList<WorkgroupInfo>>` | Workgroups | `Workgroups.Register` | Single entry | CachingWorkgroupService lazy load | full `Clear()` after every delegated write |
 | `TrackedCache<string, CachedVendorEventSummary>` | Tickets | `Tickets.VendorEventSummary` | Per-Entity (15-min freshness in value) | CachingTicketVendorService lazy load | own `GetOrdersAsync` pass-through (per event, after a successful pull) |
 | `TrackedCache<string, Dictionary<string, int>>` | Finance | `Finance.SepaStuckBankLines` | Single entry | Finance `Service` sweep | Finance `Service` (cleared when no line is stuck) |
+| `TrackedCache<Guid, MembershipTier>` | Governance | `Governance.MembershipTiers` | Per-User | CachingGovernanceService lazy load | full `Clear()` by `MembershipTierService` (expiry, merge) and `ApplicationDecisionService` (tier grant) |
+| `TrackedCache<Guid, int>` | Governance | `Governance.UnvotedApplicationCounts` | Per-User | CachingGovernanceManagement lazy load | `ApplicationDecisionService`: full `Clear()` on submit, withdraw, decision and merge; per-voter evict on a Board vote |
+| `TrackedCache<int, SettingsSnapshot>` | Settings | `Settings.Events` | Single entry | CachingSettingsService warmup | `ReloadAsync` by the inner `Service` after each write |
+| `TrackedCache<SyncServiceType, SyncServiceSettingsInfo>` | Google | `Google.SyncServiceSettings` | Per-Entity | CachingSyncSettingsService warmup | full `Clear()` after each mode update |
 
 ### Cache Issues / Notes
 
-1. **Nav-badge caches are owned by services.** `NavBadge:Voting:{userId}` is populated by
-   `ApplicationDecisionService`.
+1. **The voting nav badge is a tracked cache.** `Governance.UnvotedApplicationCounts` on
+   `CachingGovernanceManagement` holds each Board member's unvoted count.
    Notifications reads unread recipient counts and Issues reads actionable counts directly, without badge caches.
 
 2. **Ticket user holdings are tracked, not `IMemoryCache` keys.**
@@ -414,10 +429,12 @@ separately below the key table.
    listed above lives in its owning section's `Services/` (or, for Users,
    `Data/`) folder. They are transparent
    decorators over an inner Scoped service (registered keyed
-   `"user-inner"`, `"team-inner"`, `"shift-view-inner"`,
+   `"user-inner"`, `"team-inner"`, `"shift-inner"`,
    `"ticket-query-inner"`, `"camp-inner"`, `"calendar-inner"`,
-   `"event-inner"`, `"role-assignment-inner"`, `"legal-document-sync-inner"`,
-   plus the Consent inner key) and inherit
+   `"event-inner"`, `"system-role-inner"`, `"roles-inner"`, `"governance-inner"`,
+   `"governance-management-inner"`, `"settings-inner"`, `"legal-document-sync-inner"`,
+   `"consent-inner"`, `"rideshare-inner"`, `"workgroups-inner"`, `"sync-settings-inner"`,
+   `"ticket-vendor-inner"`) and inherit
    `TrackedCache<TKey, TValue>` (`src/Humans.Base/Caching/TrackedCache.cs`)
    rather than using `IMemoryCache` for their projection state.
 
@@ -468,9 +485,9 @@ Controllers and components that touch `IMemoryCache` directly.
 
 | Controller / Component | Cache Operation | Key |
 |------------------------|-----------------|-----|
-| **GateSignInThrottle** (Web infrastructure, used by the gate-terminal sign-in) | TryGetValue / Set / Remove | `GateLoginFailures:{sourceIp}` |
+| **GateSignInThrottle** (Web infrastructure, used by the gate-terminal sign-in) | TryGetValue / Set / Remove | `GateSignInFailures:{source}` |
 | **GatePinThrottle** (`Humans.Gate/Services/Stores/`; used by `GateService` for the supervisor PIN) | TryGetValue / Set / Remove | `GatePinFailures:{key}` |
 
 The caching-pattern work continues to push cache populators into the owning service
-behind transparent decorators. No view component injects `IMemoryCache`; nav
-badge counts are owned by `ApplicationDecisionService` (`NavBadge:Voting:{userId}`).
+behind transparent decorators. No view component injects `IMemoryCache`; the voting nav
+badge count is the `Governance.UnvotedApplicationCounts` tracked cache.

@@ -15,7 +15,7 @@
 
 ## Business Context
 
-The Store section lets Camp Leads order infrastructure-as-a-service items from the collective for the year (containers, electrical hookups, generator hours, etc.) and pay against those orders incrementally as the camp budget firms up. It provides: a section-owned product catalog (priced once per year by `StoreAdmin`), a per-camp running tab of order lines snapshotted at add-time, payments (Stripe Checkout for cards; bank transfer / cash entry is not yet built) accumulating against the order, and a single Holded-issued factura emitted by a Store admin once the camp finishes and all reconciliation is done.
+The Store section lets Camp Leads order infrastructure-as-a-service items from the collective for the year (containers, electrical hookups, generator hours, etc.) and pay against those orders incrementally as the camp budget firms up. It provides: a section-owned product catalog (priced once per year by `StoreAdmin`), a per-camp running tab of order lines snapshotted at add-time, payments (Stripe Checkout for cards; bank transfers booked by a FinanceAdmin; cash entry is not yet built) accumulating against the order, and a single Holded-issued factura emitted by a Store admin once the camp finishes and all reconciliation is done.
 
 This is fundamentally **camp data** with provenance recording (per `memory/architecture/provenance-fks-not-user-scoped.md`): order lines, payments, and invoices belong to the `CampSeason`, not to the lead who clicked the button. The `AddedByUserId` / `RecordedByUserId` / `IssuedByUserId` columns are audit/provenance only — deleting a user does not delete the order data.
 
@@ -61,7 +61,7 @@ The section invariant doc is [`Store.md`](../Store.md).
 - POST to `/Store/Order/{id}/Pay` calls `IStripeService.CreateCheckoutSessionAsync` with `humans_store_order_id` metadata, EUR-cents amount (rounded `MidpointRounding.AwayFromZero`), success and cancel URLs (absolute, scheme + host from request), and the lead's email if available; redirects the browser to Stripe's hosted checkout. The order holds one open checkout attempt: the same amount again reuses its session, a changed amount expires it before a new one is opened, and a session that already completed opens nothing (the lead sees the pending-payment refusal).
 - Stripe's POST to `/Store/StripeWebhook` is verified via `EventUtility.ConstructEvent(body, signature, signingSecret, throwOnApiVersionMismatch: false)`. The endpoint is subscribed to all four `checkout.session.*` events, all handled by `HandleStripeCheckoutWebhookEventAsync` (nobodies-collective/Humans#638): `completed` records a payment, `async_payment_succeeded`/`async_payment_failed` transition the matching Pending row, `expired` cleans up an orphan Pending row. Malformed JSON, unsupported payload shapes, missing event identity/type/data, or checkout events without a session object return 400 before dispatch, even with a valid signature. Unrelated well-formed event types log at Debug + return 200.
 - For `completed`, the handler extracts `humans_store_order_id` metadata, the `PaymentIntentId`, `AmountTotal / 100m`, and `payment_status`, then calls the private payment-ingestion path under the shared ingestion lock with status `Paid` when `payment_status == "paid"` (sync card/wallet) or `Pending` when `"unpaid"` (async mandate captured, e.g. SEPA). The service is idempotent on `paymentIntentId` — duplicate webhook deliveries record nothing.
-- `async_payment_succeeded` flips the matching Pending payment to `Paid`; `async_payment_failed` flips it to `Failed` (the order returns to unpaid, never paid-then-reversed). Both are idempotent and tolerate out-of-order delivery. Only `Paid` rows count toward the order balance.
+- `async_payment_succeeded` flips the matching Pending payment to `Paid`; `async_payment_failed` flips it to `Failed` (the order returns to unpaid, never paid-then-reversed). Both are idempotent and tolerate out-of-order delivery. `Paid` rows count toward the order balance, plus `Pending` refunds (negative).
 - Stripe payments insert a `Payment` row with `Method = Stripe`, `RecordedByUserId = null`, the appropriate `Status`, audit-logged with job actor `"StripeWebhook"`.
 - Pay is allowed regardless of order state (payments continue after invoice issuance — see `OrderOperationRequirement.Pay`).
 - The controller returns 503 when `STRIPE_STORE_WEBHOOK_SECRET` is unset and 400 for an unparseable or badly signed body. Exceptions thrown by the handler propagate (non-2xx), so Stripe retries; recording is idempotent on the payment intent.
@@ -71,13 +71,13 @@ The section invariant doc is [`Store.md`](../Store.md).
 **As** a Store admin, **I want** to credit returned deposits to a camp's order and book the refunds I send from the Stripe dashboard, **so that** every camp's balance shows what we owe them before any money goes out.
 
 **Acceptance Criteria:**
-- POST to `/Store/Order/{id}/RecordPayment` with a positive amount, method (`DepositReturn` | `Refund`), an external reference (e.g. Stripe refund id; required for `Refund`, optional for `DepositReturn`), and optional notes.
+- POST to `/Store/Order/{id}/RecordPayment` with a positive amount, method (`DepositReturn` | `Refund`, or for FinanceAdmin/Admin also `BankTransfer` | `WriteOff`), an external reference (e.g. Stripe refund id; required for `Refund` and `BankTransfer`, optional for `DepositReturn`), and optional notes. The full rules for bank transfers and write-offs are in `Store.md`.
 - Step 1, `DepositReturn`: stored positive, so a paid-up order goes negative — the overage owed to the camp. Partial returns are just smaller amounts.
 - Step 2, `Refund`: stored negative after the money is sent from the Stripe dashboard, bringing the order back to zero.
 - Inserts a `Paid` `Payment` row with `RecordedByUserId = actorUserId`. Any other method is rejected. A deposit return is capped at the deposit still held (deposit total minus returns already recorded); a refund has no cap — a camp may have overpaid.
 - Store admins only; never on a team order. Allowed in any order state (deposits come back after issuance).
 - Audit-logged (`StorePaymentRecorded`) with the actor.
-- *Bank-transfer / cash entry (`BankTransfer`, `Manual`) is not built.*
+- *Cash entry (`Manual`) is not built.*
 
 ### US-30.5: Issue the Consolidated Factura (Treasurer)
 
@@ -159,7 +159,7 @@ All cross-section linkage is bare `Guid` columns — no FK constraints, no nav p
 
 ## Authorization
 
-Resource-based via `OrderAuthorizationHandler` keyed on `OrderOperationRequirement` ({`View`, `Create`, `AddLine`, `RemoveLine`, `EditCounterparty`, `Pay`, `Delete`, `IssueInvoice`, `RecordPayment`, `Refund`, `DeletePayment`}). Logic for the camp-order operations (`Delete`, `IssueInvoice`, `RecordPayment`, `Refund` and `DeletePayment` are never granted to camp leads or coordinators; `Refund` needs FinanceAdmin/Admin, `DeletePayment` needs Admin, and a TeamsAdmin also gets `Delete` on team orders — see `Store.md`):
+Resource-based via `OrderAuthorizationHandler` keyed on `OrderOperationRequirement` ({`View`, `Create`, `AddLine`, `RemoveLine`, `EditCounterparty`, `Pay`, `Delete`, `IssueInvoice`, `RecordPayment`, `RecordFinancePayment`, `DeletePayment`}). Logic for the camp-order operations (`Delete`, `IssueInvoice`, `RecordPayment`, `RecordFinancePayment` and `DeletePayment` are never granted to camp leads or coordinators; `RecordFinancePayment` needs FinanceAdmin/Admin, `DeletePayment` needs Admin, and a TeamsAdmin also gets `Delete` on team orders — see `Store.md`):
 
 | Role | View | AddLine / RemoveLine / EditCounterparty | Pay |
 |---|---|---|---|
@@ -175,11 +175,13 @@ Resource-based via `OrderAuthorizationHandler` keyed on `OrderOperationRequireme
 | Dependency | Used for |
 |---|---|
 | `ICampService` | resolve current user's lead camp season for the active year, fetch season name |
-| `ITeamService` | department (team order) lookups: team name, top-level check, coordinator check |
+| `ITeamService` | department (team order) lookups: team name, top-level check |
+| `IPermissionService` | coordinator check: `Store.TeamOrders` holdings on a department |
 | `ISettingsService` | derive the active event year + time zone for OrderableUntil deadline gate |
 | `IAuditLogService` | audit every write |
 | `IStripeService` | Checkout Session creation; webhook signature verification; listing Store Checkout Sessions (`ListStoreCheckoutSessionsAsync`) for reconciliation |
-| `IHoldedService` / `IHoldedWrite` | factura issuance and the chart check (treasury sync is not built) |
+| `IHoldedService` / `IHoldedWrite` | factura issuance, booking the order's money, team transfers and the chart check (treasury sync is not built) |
+| `IBudgetService` / `IFinanceService` | team transfers' department accounts; the bank treasury for booking |
 | `IUserService` | current-user resolution in the Store controllers |
 | Backdoor (consumer) | `/api/backdoor/store/*` reads the accounting export through `IStoreAccountingRead` |
 

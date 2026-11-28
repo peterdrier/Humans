@@ -302,7 +302,7 @@ Caching<Section>Service   (optional decorator)      [Services/ or Data/ — Sing
   ↓ IDbContextFactory<TContext>                     [Singleton — the section's own context]
 ```
 
-The decorator is optional in the sense that removing it leaves the system fully functional: the inner service implements every method against the DB, except declared cache-only reads. The decorator is a pure performance layer. It is registered keyed-inner + factory-forward: the inner is registered against the interface under a key (`AddKeyedScoped<IUserService, UserService>(CachingUserService.InnerServiceKey)`), the decorator as itself, and the interface forwarded to the decorator, so callers inject the interface and get caching transparently. Every section registers its own DI from its `Section.cs`.
+The decorator is optional in the sense that removing it leaves the system fully functional: the inner service implements every method against the DB, except declared cache-only reads. The decorator is a pure performance layer. It is registered keyed-inner + factory-forward: the inner is registered against the interface under a key (`AddKeyedScoped<IUserManagement, UserService>(CachingUserService.InnerServiceKey)`), the decorator as itself, and the interface forwarded to the decorator, so callers inject the interface and get caching transparently. Every section registers its own DI from its `Section.cs`.
 
 ### Repository rules
 

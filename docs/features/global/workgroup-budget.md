@@ -126,7 +126,7 @@ it. No `WorkgroupAdmin` role exists; adding one is a separate change.
   under `/Workgroups/Admin/*` is localization-exempt.
 
 **Docs.** `Workgroups.md` (data model, invariants, triggers, cross-section dependencies gain
-`IFinanceWrite` and `IHoldedClient`), `authorization.md`, `data-access.md`; Finance's
+`IFinanceWrite` and `IHoldedService`), `authorization.md`, `data-access.md`; Finance's
 `Finance.md` (new table, new surface, sync rule). Dependency graph edge Workgroups → Finance.
 
 **GDPR.** No personal data added. Nothing to export or erase.

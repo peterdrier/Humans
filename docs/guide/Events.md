@@ -17,7 +17,7 @@ If you run a camp or a workshop space, you can submit events on behalf of your c
 
 - **Browse events** (`/Events/Browse`) — the full programme of approved events, searchable and filterable by day, category, venue, keyword, or favourites only
 - **Submit a camp event** (`/Events/Barrio/{slug}/Submit`) — submit an event on behalf of your camp (camp & workshop leads)
-- **Bulk upload** (`/Events/Barrio/{slug}/BulkUpload`) — upload a CSV of camp events all at once
+- **Bulk upload** (on each barrio block of `/Events/MySubmissions`) — upload a CSV of camp events all at once
 - **Moderation queue** (`/Events/Moderate`) — review pending submissions (moderators only)
 - **Dashboard** (`/Events/Dashboard`) — submission and approval statistics (moderators only)
 - **Export** (`/Events/Export`) — download a CSV or the printable guide for print production (moderators only)
@@ -49,7 +49,7 @@ Your submitted events show their status: **Pending**, **Approved**, **Rejected**
 
 If you're a camp lead or workshop lead, you can submit and manage events for your camp at `/Events/Barrio/{slug}/Submit`. The same submission window and moderation steps apply, and your camp's events show up in your submissions list.
 
-Got a lot to enter? Use the **bulk upload** at `/Events/Barrio/{slug}/BulkUpload` to add them all from a spreadsheet (CSV). Every row is checked before anything is saved — if one row has a mistake, nothing is saved, so you can fix it and try again.
+Got a lot to enter? Use the **bulk upload** form on your barrio's block of `/Events/MySubmissions` to add them all from a spreadsheet (CSV). Every row is checked before anything is saved — if one row has a mistake, nothing is saved, so you can fix it and try again.
 
 ## As a Board member / Admin (Events Admin)
 

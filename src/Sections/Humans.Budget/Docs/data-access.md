@@ -21,7 +21,7 @@ Repository: `IBudgetRepository`.
 | BudgetChanges | R (retired; data migration and GDPR export) |
 | TicketingProjections | R/W |
 
-Cross-section calls via `ITeamService`, `IUserService`, `IAuditLogService`, `ITemporaryAuditImport`, plus `IClock`.
+Cross-section calls via `ITeamService`, `IUserService`, `ISettingsService`, `IAuditLogService`, `ITemporaryAuditImport`, plus `IClock`. Summary math lives in the static `BudgetSummaryCalculator`.
 Team labels are stitched at the service layer via `ITeamService`.
 Implements `IUserDataContributor`. No `IMemoryCache`.
 Cash flow (`/Finance/CashFlow`) is not Budget's: Finance's `CashFlowService`
@@ -42,14 +42,3 @@ for `TicketingBudgetSyncJob` in `Humans.Budget/Jobs/`; `BudgetAdminController`
 deliberately injects the concrete class for its sync/projection actions. The job's constructor is
 internal too, so its DI registration lives in Budget's own `Section.Register`;
 Hangfire scheduling names the public job class from Shell's roll-call.
-
----
-
-
-
-### BudgetReader (internal, owned by BudgetService)
-
-Repository: `IBudgetRepository`. Owns budget view reads, coordinator scope and
-shared DTO mapping; uses the existing Teams contract for names/scope and clock
-for ticketing projection dates. Mutation results reuse its mapping. No writes,
-cache or separate DI registration.

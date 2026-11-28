@@ -12,7 +12,7 @@
 
 ## Business Context
 
-The inbox today is a stored copy of state other sections already own. Nine "actionable" sources mirror a pending join request, a coverage gap, an open issue, an expiring term, a suspension, a failed sync, a pending re-consent. Only three ever auto-resolve; the rest sit open forever. Twenty-two "informational" sources are echo: news that is already in the audit log, and in ten cases already an email. Meters sit beside the rows as a second, computed mechanism with hardcoded role checks and English titles. The result is a bell that is busy and noisy enough not to be useful.
+The inbox today is a stored copy of state other sections already own. Nine "actionable" sources mirror a pending join request, a coverage gap, an open issue, an expiring term, a suspension, a failed sync, a pending re-consent. Only three ever auto-resolve; the rest sit open forever. Twenty-two "informational" sources are echo: news that is already in the audit log, and in ten cases already an email. Meters sit beside the rows as a second, computed mechanism, each owning section contributing its own. The result is a bell that is busy and noisy enough not to be useful.
 
 The decisions that reshape it:
 
@@ -126,7 +126,7 @@ All user-facing strings on the bell, popup and `/Notifications` come from `Notif
 
 The bell is the section's own view component, rendered by Shell by name in the header chrome slot as today. The badge is the count of open items. There is no unread state: without rows there is no "new since you last looked", and that is accepted.
 
-The dashboard things-to-do list (`ThingsToDoViewComponent` and `ISectionThingsToDo`, both in Base) becomes a second renderer over the board: the three contributors (Users, Governance, Shifts) become publishers with a `User` audience, the component moves into Notifications so there is one aggregator, and `ISectionThingsToDo` is retired. Shell renders it by name as it renders the bell. `IsDone` entries (rendered struck through today) do not exist on the board; done is absent.
+The dashboard things-to-do list (`ThingsToDoViewComponent` and `ISectionThingsToDo`, both in Base) becomes a second renderer over the board: its contributors become publishers with a `User` audience, the component moves into Notifications so there is one aggregator, and `ISectionThingsToDo` is retired. Shell renders it by name as it renders the bell. `IsDone` entries (rendered struck through today) do not exist on the board; done is absent.
 
 No POST routes act on entries. Deciding it happens at `ActionUrl`, in the owning section.
 
@@ -174,8 +174,8 @@ Every source today, and what it becomes. Audience is who the entry is published 
 | TermRenewalReminder | Governance | one per term expiring within the job's window, excluding terms with a pending renewal application for the same tier (the predicate `TermRenewalReminderJob` uses) | `User` | renewed, expired, or a renewal application submitted |
 | Board-vote meter | Governance | one per (application, board member) still to vote, since "awaiting *your* vote" is per person | `Role:Board`, with a single-member recipient set on each entry, so a Board membership refresh attributes to the role | voted or decided |
 | AccessSuspended | Users | one while suspended | `User` | unsuspended |
-| ReConsentRequired, LegalDocumentPublished, consents things-to-do | Governance | one per required consent outstanding | `User` | consent signed |
-| Consent-review meter, onboarding-pending meter | Users | one per profile awaiting review | `Role:ConsentAdmin`, `Role:Board`, `Role:ShiftsAdmin` | reviewed |
+| ReConsentRequired, LegalDocumentPublished, consents things-to-do | Consent | one per required consent outstanding | `User` | consent signed |
+| Consent-review meter, onboarding-pending meter | Consent | one per profile awaiting review | `Role:ConsentAdmin`, `Role:Board`, `Role:ShiftsAdmin` | reviewed |
 | Pending-deletions meter | Users | one per pending deletion | `Role:Admin` | deletion executed or cancelled |
 | SyncError, failed-sync meter | Google | one per failed sync event | `Role:Admin` | retried or discarded |
 | Ticket-sync meter | Tickets | one while in error state | `Role:Admin` | sync recovers |
@@ -217,7 +217,7 @@ Every `NotificationSourceDefinition` declared at the time of writing appears in 
 - `NotificationService`, `NotificationEmitter`, `NotificationInboxService`, `NotificationMeterProvider`, `NotificationRepository`, `CleanupNotificationsJob`, the `IUserMerge` and `IUserDataContributor` participation (the board holds nothing to export; a merged or deleted user's entries go with the owning section's state and the next reconcile).
 - Controller routes Resolve, Dismiss, MarkRead, MarkAllRead, BulkResolve, BulkDismiss, ClickThrough, and the inbox views behind them.
 - The 35 emitting call sites across Teams, Shifts, Issues, Camps, Auth, Governance, Feedback, Onboarding, Users, Campaigns, Google, Consent, Rideshare; the three auto-resolve call sites.
-- `ISectionThingsToDo` and its three implementations, `ThingsToDoViewComponent` in Base.
+- `ISectionThingsToDo` and its implementations, `ThingsToDoViewComponent` in Base.
 - Users' `CommunicationPreference.InboxEnabled`: property override first, column drop in the same drop PR as the tables, per [`no-column-drops-for-decoupling`](../../../../../memory/architecture/no-column-drops-for-decoupling.md).
 
 ## Authorization

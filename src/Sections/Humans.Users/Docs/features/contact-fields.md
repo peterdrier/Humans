@@ -77,7 +77,7 @@ Members need to share contact information (Signal, Telegram, WhatsApp, Discord, 
 ```
 ContactField
 ├── Id: Guid
-├── UserId: Guid? (FK → User)
+├── UserId: Guid (FK → User)
 ├── FieldType: ContactFieldType [enum]
 ├── CustomLabel: string? (100) [for "Other" type]
 ├── Value: string (500)
@@ -211,7 +211,7 @@ IContactFieldService
 ```sql
 CREATE TABLE user_contact_fields (
     "Id" uuid PRIMARY KEY,
-    "UserId" uuid REFERENCES users("Id") ON DELETE CASCADE,
+    "UserId" uuid NOT NULL REFERENCES users("Id") ON DELETE CASCADE,
     "FieldType" varchar(50) NOT NULL,
     "CustomLabel" varchar(100),
     "Value" varchar(500) NOT NULL,

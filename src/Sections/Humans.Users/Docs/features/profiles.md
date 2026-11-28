@@ -51,7 +51,7 @@ Members need to maintain personal information for organizational records while p
 **Acceptance Criteria:**
 - Burner name displayed in team listings and public views
 - Legal name only visible to member and board members
-- User's display name syncs with burner name
+- Burner and legal names are stored on the user record, not the profile
 
 ### US-2.4: Location Autocomplete
 **As a** member
@@ -71,9 +71,6 @@ Members need to maintain personal information for organizational records while p
 Profile
 ├── Id: Guid
 ├── UserId: Guid (FK → User, 1:1)
-├── BurnerName: string (256)
-├── FirstName: string (256) [legal]
-├── LastName: string (256) [legal]
 ├── Pronouns: string? (100)
 ├── DateOfBirth: LocalDate?
 ├── City: string? (256)
@@ -90,6 +87,8 @@ Profile
 ├── CreatedAt: Instant
 └── UpdatedAt: Instant
 ```
+
+`BurnerName`, `FirstName` and `LastName` (max 256 each) live on `User`, not `Profile`; the profile save writes them to the `users` row.
 
 ## Emergency Contact
 
@@ -170,13 +169,13 @@ No membership status is stored on `Profile` or computed: the account state is `U
 
 ## Profile Edit Sections
 
-The Profile Edit page (`/Profile/Me/Edit`) is organized into four card sections within a single form:
+The Profile Edit page (`/Profile/Me/Edit`) is organized into three card sections within a single form:
 
 ### Section 1: General Information (always visible)
 Profile picture, burner name, pronouns, location (Google Places), birthday, contact information, bio.
 
 ### Section 2: Contributor Information (always visible)
-Burner CV entries with "No prior burn experience" checkbox, contribution interests. Includes a note that this info may be considered for tier applications.
+Burner CV entries with "No prior burn experience" checkbox, contribution interests.
 
 ### Section 3: Private Information (always visible)
 Legal first name(s), last name, emergency contact, board notes. Prefixed with lock icon and "only visible to you and the board" note.

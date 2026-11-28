@@ -285,13 +285,13 @@ Stored as string via `HasConversion<string>()`.
 - **Finance:** `IFinanceService.GetActualsForYearAsync` — the year page's per-category Holded figure (`BudgetAdminController`).
 - **Camps:** `ICampService` — the development demo seeder (`Services/DevelopmentBudgetSeeder.cs`) only.
 - **Gdpr:** implements `IUserDataContributor` (`BudgetService`) for the legacy audit-log export.
-- **AuditLog:** `IAuditLogService` for `BudgetChanged`; the temporary `ITemporaryAuditImport` for the data migration; `<vc:audit-log>` on the changes page.
+- **Audit:** `IAuditLogService` for `BudgetChanged`; the temporary `ITemporaryAuditImport` for the data migration; `<vc:audit-log>` on the changes page.
 - **Issues:** implements `IIssueQueueOwner` on `Section` (see Issue queue).
 - **Admin:** Budget year lifecycle management is restricted to FinanceAdmin and Admin.
 
 ## Architecture
 
-The internal `BudgetReader` owns year/category/line-item views, Edit budget scope, audit rows, ticketing projection entries and their shared DTO mapping. `BudgetService` forwards the existing reads and reuses those mappings after mutations. Edit budget restrictions, missing-team fallbacks, field/order preservation, projection dates/formatting and cancellation are unchanged. Mutation validation, audit writes, ticketing synchronization, calculations and GDPR retain their existing owners; no public contract or DI registration is added.
+`BudgetService` owns year/category/line-item views, Edit budget scope, audit rows, ticketing projection entries and their shared DTO mapping, and reuses those mappings after mutations. Edit budget restrictions, missing-team fallbacks, field/order preservation, projection dates/formatting and cancellation are unchanged. Mutation validation, audit writes, ticketing synchronization, calculations and GDPR retain their existing owners; no public contract or DI registration is added.
 
 **Owning services:** `BudgetService`, `TicketingBudgetService`
 **Owned tables:** `budget_years`, `budget_groups`, `budget_categories`, `budget_line_items`, `budget_audit_logs`, `budget_ticketing_projections`
@@ -316,10 +316,9 @@ The internal `BudgetReader` owns year/category/line-item views, Edit budget scop
 
 `Section` also declares this queue’s Area-label resource key and page-path aliases; Issues discovers both with the queue.
 
-Budget owns the `Budget` issue queue: it implements `IIssueQueueOwner` (Issues' `Contracts/`
-folder) on its `Section` entry point, declaring the queue key and the roles that handle
+Budget owns the `Budget` issue queue: it implements `IIssueQueueOwner` (`Humans.Base.Issues`) on its `Section` entry point, declaring the queue key and the roles that handle
 issues filed against it — `FinanceAdmin`, plus `Admin`, which handles every queue. Issues
 discovers the declaration through DI and holds no list of sections; dropping the seam
 sends this section's stored issues to the Admin-only queue.
 
-Internal `BudgetYearManagement` owns year creation, status/edit/archive operations, department scaffolding/synchronization and ticketing-group setup. `BudgetService` retains its existing entry points. Budgetable-team selection/order, vendor-event normalization, timestamp evaluation, service-owned audit writes, refusals and logger category are unchanged. Category, line-item and ticketing-projection mutations retain their existing amount/tax validation. No public contract or DI registration is added.
+`BudgetService` also owns year creation, status/edit/archive operations, department scaffolding/synchronization and ticketing-group setup. Budgetable-team selection/order, vendor-event normalization, timestamp evaluation, service-owned audit writes, refusals and logger category are unchanged. Category, line-item and ticketing-projection mutations retain their existing amount/tax validation. No public contract or DI registration is added.

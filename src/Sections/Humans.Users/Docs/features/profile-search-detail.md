@@ -95,11 +95,11 @@ The view defends against broken URLs with `img.onerror = () => img.remove();` â€
 
 - **Search index**: served from the `CachingUserService` `ConcurrentDictionary<Guid, UserInfo>` warmed at startup by the decorator's own `IHostedService.StartAsync` (inherited from `TrackedCache`, see design-rules.md, *Section caching pattern*). No DB hit for the matcher itself.
 - **Single-person lookup endpoint**: served from the same dict via `IUserService.GetUserInfoAsync(userId)`.
-- **Per-result email / contact-field reads**: not cached. These remain DB-bound, one round-trip per result row per visibility category. Acceptable at the project's small scale per `CLAUDE.md` ("prefer in-memory caching over query optimization"). Batching these is a separate, follow-up optimization if the picker latency ever becomes user-visible.
+- **Per-result email / contact-field reads**: served from the same cached `UserInfo` (its `UserEmails` and profile contact fields); no DB round-trip per row.
 
 ## XSS Posture
 
-The Razor partial renders all user-controlled values (`displayName`, `detail`) via DOM `textContent`, never `innerHTML`. Avatar URLs come from `Url.Action` (server-side route generation), not user input. No raw HTML injection path exists.
+The Razor partial renders all user-controlled values (`displayName`, `detail`) via DOM `textContent`, never `innerHTML`. Avatar URLs come from `UserInfo.ProfilePictureUrl` (built server-side), not user input. No raw HTML injection path exists.
 
 ## Endpoints
 

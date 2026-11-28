@@ -77,7 +77,7 @@ Reads and writes use only Email's table. The copy and legacy fallback retired af
 
 - `GET /Email/CommunicationPreferences` — view/edit preferences (`CommunicationPreferencesController`)
 - `POST /Email/CommunicationPreferences/Update` — save one category's preference
-- Member and guest preference updates return HTTP 400 for malformed binding before saving channels; missing users/tokens remain HTTP 401.
+- Member and guest preference updates return HTTP 400 for malformed binding before saving channels, and for a locked category; missing users/tokens, and a merged-away or erased account, return HTTP 401 (`PreferenceUpdateOutcome.UserUnavailable`).
 - `GET /Email/Guest/CommunicationPreferences`, `POST /Email/Guest/CommunicationPreferences/Update` — profileless-account variant (`GuestAccountController`, `[AllowAnonymous]`; accepts an unsubscribe token in place of a session; `UpdateSource` is `"Guest"` when signed in, `"MagicLink"` via token)
 
 ## Migration History

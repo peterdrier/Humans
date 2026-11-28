@@ -146,7 +146,7 @@ Nobodies Collective uses Google Workspace for collaboration. The system integrat
 **Acceptance Criteria:**
 - Controlled by `TeamResourceManagement:AllowCoordinatorsToManageResources` config setting
 - Default: false (only TeamsAdmins and Admins can manage)
-- When enabled, Coordinators can link/unlink/sync resources for their teams
+- When enabled, holders of `Google.ManageResources` on a department (its coordinators) can link/unlink/sync resources for that department and its sub-teams; a holding on a sub-team grants nothing
 
 ## Google Group Membership Sync Architecture
 
@@ -154,7 +154,7 @@ Google Group membership is reconciled by `IGoogleGroupSync`, not by the Drive-or
 
 When a team prefix points back to an inactive group resource, the existing team-edit form requests explicit reactivation confirmation. Recovery recognizes both legacy email-valued IDs and numeric IDs through their canonical group URL. Confirmation restores the same row with the current team name and URL, atomically retires the selected previous group link, and audits both changes. Other manually linked group resources remain active; no duplicate row or provisioning call is needed.
 
-`TeamService` directly implements `IGoogleGroupMembershipSource` for team Google Groups, and Camps' `CampRoleService` implements it for camp role groups. `ITeamService` intentionally does not inherit the source interface; Teams registers the concrete service as a source so group membership ownership remains explicit and does not expand the general Teams boundary.
+`TeamService` directly implements `IGoogleGroupMembershipSource` for team Google Groups, Camps' `CampRoleService` implements it for camp role groups, and Workgroups' `WorkgroupGoogleGroupSource` for a workgroup's optional email group. `ITeamService` intentionally does not inherit the source interface; Teams registers the concrete service as a source so group membership ownership remains explicit and does not expand the general Teams boundary.
 
 Collision handling is fail-closed. If more than one source claims the same group key, `IGoogleGroupSync` logs and audits the collision and skips mutation for that group. First-wins would be unsafe because one source could silently remove members owned by another source.
 
@@ -393,7 +393,7 @@ When `GoogleGroupPrefix` is set on a team, `EnsureTeamGroupAsync` is called to:
 When `GoogleGroupPrefix` is cleared, the existing Group resource is deactivated (soft unlink). The Google Group itself is not deleted.
 
 ### Group Settings
-Group creation applies all expected settings via `BuildExpectedGroupSettings()` — the same method used by drift detection, ensuring creation and detection share a single source of truth.
+Group creation applies all expected settings via `GroupSettingsPolicy.BuildExpected` — the same method used by drift detection, ensuring creation and detection share a single source of truth.
 
 ### Group Settings Drift Detection
 Settings applied at group creation can drift if someone changes them manually in Google Admin. The system detects this drift:
@@ -423,7 +423,7 @@ Instead of creating resources with domain-wide delegation, admins can link exist
 
 ### ITeamResourceService / ITeamResourceManagement
 Separate from the IGoogleSync* interfaces: linking/validation, not provisioning.
-- `ITeamResourceService` (public reads): `GetTeamResourcesAsync`, `GetResourcesByTeamIdsAsync`, `GetTeamResourceSummariesAsync`, `GetActiveDriveFoldersAsync`.
+- `ITeamResourceService` (public reads): `LookUpDriveLinkAsync`, `GetTeamResourcesAsync`, `GetResourcesByTeamIdsAsync`, `GetTeamResourceSummariesAsync`, `GetActiveDriveFoldersAsync`.
 - `ITeamResourceManagement` (internal): resource permission checks (`CanManageTeamResourcesAsync`), service-account email (`GetServiceAccountEmailAsync`) and single-resource lookup (`GetResourceByIdAsync`), alongside resource mutations.
 - `ITeamResourceManagement : ITeamResourceService` (internal): `LinkDriveResourceAsync`, `LinkGroupAsync`, `UnlinkResourceAsync`, `UpdatePermissionLevelAsync`, `SetRestrictInheritedAccessWithResultAsync`, `GetActiveResourceCountsByTeamAsync`, `MarkResourceSyncedAsync`, `RecordResourceErrorAsync`, `GetResourceCountAsync`, `DeactivateResourcesForTeamAsync`, `GetResourceNamesByIdsAsync`.
 

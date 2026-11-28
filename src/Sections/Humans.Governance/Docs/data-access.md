@@ -16,8 +16,8 @@ All four repositories (`GovernanceBodyRepository` included) are registered **Sin
 and take an `IDbContextFactory`. The services below are Scoped.
 
 `IGovernanceManagement` (internal) carries application reads, admin counts and renewal reminders
-on `ApplicationDecisionService`. The existing `MembershipTierService` implements the public
-`IGovernanceService` directly. Readers outside this section inject
+on `ApplicationDecisionService`. `MembershipTierService` implements the public
+`IGovernanceService`. Both are keyed inner services behind Singleton caching decorators. Readers outside this section inject
 `IGovernanceService` — tier reads from Users (popover, human summary, admin detail, duplicate
 accounts), Onboarding, Workgroups, Tickets, Surveys, Agent and Teams. Nothing outside the section
 writes Governance data: the section's own `MembershipTierExpiryJob` calls
@@ -72,6 +72,21 @@ Cross-section reads: `IUserService` resolves the merge chain for single-user rea
 Implements `IUserDataContributor` (slice `MembershipTier`; erasure retains the row — register
 of members, Ley Orgánica 1/2002 Art. 14, GDPR Art. 17(3)(b)) and `IUserMerge` (survivor's tier
 wins).
+
+### CachingGovernanceService (Singleton, decorator of `IGovernanceService`)
+
+No repository. `TrackedCache<Guid, MembershipTier>` (`Governance.MembershipTiers`, not warmed on
+startup) over the keyed inner `MembershipTierService` (`"governance-inner"`), resolved in a fresh
+scope per call. Only `GetMembershipTierAsync` is cached; every other read passes through. Cleared by
+`MembershipTierService` and `ApplicationDecisionService`. Registered as `ICacheStats`.
+
+### CachingGovernanceManagement (Singleton, decorator of `IGovernanceManagement`)
+
+No repository. `TrackedCache<Guid, int>` (`Governance.UnvotedApplicationCounts`, not warmed on
+startup) over the keyed inner `ApplicationDecisionService` (`"governance-management-inner"`),
+resolved in a fresh scope per call. Only `GetUnvotedApplicationCountAsync` is cached; reads and
+`MarkRenewalReminderSentAsync` pass through. Cleared or evicted by `ApplicationDecisionService`.
+Registered as `ICacheStats`.
 
 ### GovernanceBodyLinksService (Scoped, internal)
 

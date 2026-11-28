@@ -20,7 +20,7 @@ The Application entity serves all tier-based membership applications: **Colabora
 
 After initial onboarding, existing volunteers apply for Colaborador or Asociado through the same route.
 
-Applications go through a review workflow: once submitted, the Application enters the Board's voting queue — this is not gated on the human's Volunteer consent-check status. The Board votes individually, then finalizes the decision. Approved applications set the human's tier and enroll them in the appropriate system team with a synchronized 2-year term.
+Applications go through a review workflow: once submitted, the Application enters the Board's voting queue — this is not gated on the human's Volunteer consent-check status. The Board votes individually, then finalizes the decision. Approved applications set the human's tier, with a synchronized 2-year term, and put them on the Colaboradores or Asociados body, whose Google group and files follow.
 
 **Volunteer access does not require an Application.** Only Colaborador and Asociado tiers use the Application entity. Volunteer access gates on name + required consents, separate from tier applications. See [Onboarding Pipeline](../../../Humans.Onboarding/Docs/features/onboarding-pipeline.md).
 
@@ -239,7 +239,7 @@ When an Application is approved:
 7. Individual BoardVote records deleted
 8. Approval email attempted best-effort, including recipient lookup; missing or tombstoned recipients are skipped. Email failure does not skip the in-app notice.
 
-Steps 1–5 and 7 commit together before team sync, audit and notices. A failed tier grant leaves the application Submitted and retains its Board votes.
+Steps 1–5 and 7 commit together before the body sync, audit and notices. A failed tier grant leaves the application Submitted and retains its Board votes.
 
 ## Business Rules
 

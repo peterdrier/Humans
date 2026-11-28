@@ -10,7 +10,7 @@
 
 ## What this section is for
 
-Budget plans and tracks money across a fiscal year — the single source of truth for allocations, actuals, and audit history. Every change is recorded in an append-only audit log.
+Budget plans and tracks money across a fiscal year — the single source of truth for allocations, actuals, and audit history. Every change is recorded in the audit log, kept for one season.
 
 The structure is four fixed levels:
 
@@ -23,7 +23,7 @@ Budget Year ("2026", "2027-A", ...)
 
 Allocations live on the category; line items are the free-text breakdown. Positive amounts are income, negative expense. All amounts are entered **VAT/IVA-inclusive** — the gross figure actually paid or received; the VAT rate (0 / 10 / 21 %) only records the IVA portion (for projecting settlement about six weeks after the end of its quarter) and is never added on top of the amount you enter.
 
-Only one Budget Year can be **Active** at a time. Years progress **Draft -> Active -> Closed**. Archived years are hidden from non-admin views but their audit history is preserved.
+Only one Budget Year can be **Active** at a time. Years progress **Draft -> Active -> Closed**. Archived years are hidden from non-admin views.
 
 ![TODO: screenshot — the budget index accordion: year selector, groups, categories with budget vs actual, and inline line items]
 
@@ -34,7 +34,7 @@ Only one Budget Year can be **Active** at a time. Years progress **Draft -> Acti
 - `/Budget/Admin` — consolidated budget index: accordion, summary cards, charts. FinanceAdmin and Admin; Board can read it but change nothing.
 - `/Finance` — the treasurer's overview of actual money (cash, what the org owes, work to do), linking out to the budget pages. FinanceAdmin and Admin; Board can read it but change nothing.
 - `/Finance/CashFlow` — weekly or monthly cash-flow projection. FinanceAdmin and Admin; Board can read it but change nothing.
-- Category and line-item editors open from the accordion via **Manage Line Items**; the audit log (filtered by year) from the year-detail toolbar.
+- Category and line-item editors open from the accordion via **Manage Line Items**; the budget changes (filtered by year) from the year-detail toolbar's **Budget changes** button.
 
 ## As a Volunteer
 
@@ -44,13 +44,13 @@ Open `/Budget/Summary`. You see the Active Budget Year with Total Income / Total
 
 Line-item detail and individual ticketing line items are never exposed here. Restricted groups (e.g. salaries) and ticketing both fold into the category-level aggregates.
 
-If you coordinate a team or are a Finance Admin / Admin, a **Department Detail** link to `/Budget` appears at the top.
+If you hold **Edit budget** anywhere or are a Finance Admin / Admin, a **Department Detail** link to `/Budget` appears at the top.
 
 ## As a Coordinator
 
 (assumes Volunteer knowledge)
 
-If you coordinate a team linked to a budget category, you have edit rights on that category's line items — nothing more.
+If you hold the **Edit budget** permission on a department (its coordinators do), you have edit rights on the line items of categories linked to that department or any team below it — nothing more.
 
 ### See your department's budget
 
@@ -60,9 +60,9 @@ Restricted groups (typically the Admin group holding staff and meeting costs) ap
 
 ### Add, edit, and remove line items
 
-Inside a category linked to a team you coordinate, use **Add Line Item** or inline edit controls. Each line item has a description, an amount entered VAT/IVA-inclusive (positive income, negative expense — enter the gross figure, do not subtract VAT), an optional expected date that feeds the cash-flow projection, a VAT rate, an optional responsible team, and optional notes.
+Inside a category you can edit, use **Add Line Item** or inline edit controls. Each line item has a description, an amount entered VAT/IVA-inclusive (positive income, negative expense — enter the gross figure, do not subtract VAT), an optional expected date that feeds the cash-flow projection, a VAT rate, an optional responsible team, and optional notes.
 
-Every edit is audit-logged. You cannot change the category's allocated amount or CapEx / OpEx flag — those belong to FinanceAdmin. Coordinator access follows child teams: if you coordinate a department, you can edit line items on its sub-teams' categories too.
+Every edit is audit-logged. You cannot change the category's allocated amount or CapEx / OpEx flag — those belong to FinanceAdmin. Access follows child teams: Edit budget on a department covers its sub-teams' categories too, and only a holding on a department counts.
 
 ### Track actuals against your plan
 
@@ -92,7 +92,7 @@ On the Ticketing group's panel, open **Projection Parameters** to set event star
 
 ### See real spend from the accounting system
 
-Each category on the year detail shows a **Holded** figure next to budget, actual, and remaining whenever real spend has been booked against it in the accounting system — so you can compare what was planned with what was actually invoiced; expand the category to see the Holded documents behind that figure, each linking to Holded. The figure is refreshed by a nightly pull; the year-detail toolbar has **Holded Accounts** (provision the accounting-side accounts), **Unmatched** (documents that could not be tied to a budget category), and **Creditor Accounts** (per-person creditor statements) and **SEPA Transfers** (payout files and their booking) for working through the gaps.
+Each category on the year detail shows a **Holded** figure next to budget, actual, and remaining whenever real spend has been booked against it in the accounting system — so you can compare what was planned with what was actually invoiced; expand the category to see the Holded documents behind that figure, each linking to Holded. The figure is refreshed by a nightly pull; the Finance section's own pages, reached from its navigation, cover **Holded Accounts** (provision the accounting-side accounts), **Unmatched** (documents that could not be tied to a budget category), **Creditor Accounts** (per-person creditor statements) and **SEPA Transfers** (payout files and their booking) for working through the gaps.
 
 ### Watch cash flow
 
@@ -100,7 +100,7 @@ Each category on the year detail shows a **Holded** figure next to budget, actua
 
 ### Review the audit log
 
-Reachable from the year-detail toolbar, filtered by Budget Year. Append-only — entries cannot be edited or deleted, even by Admin.
+Reachable from the year-detail toolbar (**Budget changes**), filtered by Budget Year. Entries cannot be edited or deleted, even by Admin, and are kept for one season (the app-wide retention period).
 
 ## Related sections
 

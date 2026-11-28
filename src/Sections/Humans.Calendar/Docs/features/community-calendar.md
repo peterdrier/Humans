@@ -20,7 +20,7 @@ Nobodies Collective teams coordinate through meetings, workshops, and gatherings
 - Cancel or override individual occurrences without deleting the entire series
 - Team-owned events; any authenticated human can create, edit, or delete events for any team
 - Changes captured in the audit log (who / when / what) rather than gated by upfront authorization
-- NodaTime and IANA timezone-aware recurrence expansion (occurrences expand in their configured timezone and render in the viewer's browser-reported timezone, falling back to `Europe/Madrid`)
+- NodaTime and IANA timezone-aware recurrence expansion (occurrences expand in their configured timezone and render in the viewer's browser-reported timezone, falling back to the org time zone setting)
 
 ## Out of Scope — Post-v1 Slices
 
@@ -174,7 +174,7 @@ The calendar is intentionally open: any authenticated human can create, edit, de
 
 - Every mutation (create, update, delete, occurrence cancel, occurrence override) writes an `AuditLogEntry` via `IAuditLogService` with the actor's user ID.
 - The event detail page renders the full audit history via the shared `AuditLog` view component, with an inline "Created {date} · Last updated {date}" line above it.
-- The owning team is recorded on each audit entry as `relatedEntityId` so audit queries can filter by team.
+- The owning team is recorded on each audit entry as its `targetId` so audit queries can filter by team.
 
 No resource-based authorization handler, no `CalendarEditor` policy. If upfront gates become needed later (e.g., to restrict deletion), add them via the standard `IAuthorizationService` pattern used by Teams / Camps / Budget.
 
@@ -185,7 +185,7 @@ Every timed recurring event is tied to an IANA timezone (e.g., `"Europe/Madrid"`
 1. Recurrence rule is expanded in the event's configured timezone using `Ical.Net`
 2. Each occurrence start/end is calculated in that timezone, respecting DST transitions
 3. Occurrences are stored/queried in UTC (`StartUtc`, `EndUtc`)
-4. Window reads use the viewer zone for all-day date bounds and mixed-source display ordering. Rendering converts back with `NodaTime`, server-side, into the viewer's zone (`CalendarController.GetViewerZone`): the browser-reported session timezone when it is a valid IANA id, otherwise the org default `Europe/Madrid`. The zone is labelled on the page. Its picker disables further changes while saving, reloads on success, and restores the displayed zone with a localized error if saving fails.
+4. Window reads use the viewer zone for all-day date bounds and mixed-source display ordering. Rendering converts back with `NodaTime`, server-side, into the viewer's zone (`CalendarController.GetViewerZone`): the browser-reported session timezone when it is a valid IANA id, otherwise the org time zone setting (`IOrgTimeZone`). The zone is labelled on the page. Its picker disables further changes while saving, reloads on success, and restores the displayed zone with a localized error if saving fails.
 
 This ensures a recurring "19:00 weekly on Monday" stays at 19:00 local time even when daylight saving changes occur.
 

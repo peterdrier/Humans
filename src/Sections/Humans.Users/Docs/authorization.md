@@ -3,8 +3,8 @@
 | Controller | Scope | Roles | Source |
 |---|---|---|---|
 | `ProfileController` (own profile), `ProfileEmailsController` (email grids), `ProfileViewController` (others' profiles, picture, popovers) — all `[Route("Profile")]` | Class | `[Authorize]` (authenticated) | — |
-| `ProfileController` / `ProfileEmailsController` own-profile actions (`Index`, `Me`, `Me/Edit`, `Me/Medical`, `Me/Emails/*`, `Me/LinkedAccounts/Unlink`) | Action | `[Authorize]` (authenticated) | `[AllowBeforeActiveMembership]` — own-profile maintenance stays reachable before Active; `ProfileViewController` has none |
-| `UserEmailConfirmationController` (`/Users/Emails/Confirm`, `/Users/Emails/Merge`) | Class | Authenticated | `[Authorize]`; each action also requires the signed-in account to be the one the emailed token names |
+| `ProfileController` / `ProfileEmailsController` own-profile actions (`Index`, `Me`, `UsersMe` (`/Users/Me`), `Me/Edit`, `Me/Medical`, `SetHighContrast` (`Me/HighContrast`), `Emails`, `AddEmail`, `SetPrimary`, `SetEmailVisibility`, `DeleteEmail`, `ClearPrimary`, `Link`, `Unlink`, `UnlinkLinkedAccount`) | Action | `[Authorize]` (authenticated) | `[AllowBeforeActiveMembership]` — own-profile maintenance stays reachable before Active; `ProfileViewController` has none |
+| `UserEmailConfirmationController` (`/Users/Emails/Confirm`, `/Users/Emails/Merge`) | Class | Authenticated | `[Authorize]`; `Confirm` (GET), `ConfirmAddress` (`Confirm` POST) and `Merge` carry `[AllowBeforeActiveMembership]`, and each requires the signed-in account to be the one the emailed token names |
 | `ProfileViewController.Picture` | Action | `AllowAnonymous` | Override |
 | `ProfileViewController.RevealMedical` (POST `{id:guid}/Medical/Reveal`) | Action | `Admin, Board` | `UsersPolicies.MedicalDataViewer` — returns the medical-conditions text as JSON and writes a `MedicalConditionsRevealed` audit entry per reveal, which is what admits Board |
 | `ProfileViewController.PublicPopover` | Action | `AllowAnonymous` | Override (`[HttpGet("{id:guid}/PublicPopover")]`; 404s unless target is a coordinator on a public-page team) |

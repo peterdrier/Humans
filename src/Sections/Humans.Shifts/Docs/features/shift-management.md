@@ -34,8 +34,8 @@ Nobodies Collective runs multi-day events (e.g., Nowhere) where volunteers are n
 **So that** the shift system is configured for the current event cycle
 
 **Acceptance Criteria:**
-- The calendar (gate opening date, build/event/strike/sub-period offsets, timezone, early entry capacity/barrios allocation/close instant) and "which cycle is active" are configured on the `/Settings#event` tab (Settings section) — only one active cycle at a time
-- Shifts' own knobs — shift browsing open/closed, global volunteer cap, reminder lead time — are configured on the `/Settings#shifts` tab, saved via `POST /Shifts/Settings`
+- The calendar (gate opening date, build/event/strike offsets, timezone, early entry capacity/barrios allocation/close instant) and "which cycle is active" are configured on the `/Settings#event` tab (Settings section) — only one active cycle at a time
+- Shifts' own knobs — shift browsing open/closed, the four build sub-period starts, global volunteer cap, reminder lead time — are configured on the `/Settings#shifts` tab, saved via `POST /Shifts/Settings`
 
 ### US-25.2: Coordinator Manages Rotas and Shifts
 **As a** department coordinator
@@ -149,7 +149,7 @@ Browse signup display ordering is shared by the browse page, row refresh, onboar
 
 | Entity | Purpose |
 |--------|---------|
-| `EventSettings` | Shifts' own per-event knobs row: `IsShiftBrowsingOpen` and the four nullable `SubPeriod*Start` offsets (defaults -25/-16/-9/-4). The global calendar (dates, timezone, EE capacity) and "active cycle" are Settings-owned; their legacy columns on this entity are dead |
+| `EventSettings` | Shifts' own per-event knobs row: `IsShiftBrowsingOpen` and the four nullable `SubPeriod*Start` offsets (defaults -25/-16/-9/-4). The global calendar (dates, timezone, EE capacity) and "active cycle" are Settings-owned; this entity holds no calendar columns |
 | `Rota` | Shift container per department+event, with period (Build/Event/Strike), priority, signup policy, practical info, and visibility toggle (`IsVisibleToVolunteers`, default true) |
 | `Shift` | Single work slot: day offset, time, duration, volunteer min/max; IsAllDay flag for build/strike shifts |
 | `ShiftSignup` | User-to-shift link with state machine; SignupBlockId groups range signups |
@@ -202,7 +202,7 @@ Pending --> Cancelled   (system: shift deleted, account deletion)
 | `/Shifts/Dashboard/PostEventStats` | Post-event stats: completion/no-show rates by department and period (`ShiftsPolicies.Read` policy) |
 | `/Teams/{slug}/Shifts` | Coordinator: manage rotas/shifts for a department |
 | `/` (Dashboard) | Shift signups ViewComponent + guided discovery when no signups |
-| `/Human/{id}/Admin` | Shift signups ViewComponent (admin view of user's shifts) |
+| `/Users/Admin/{id}` | Shift signups ViewComponent (admin view of user's shifts) |
 
 ## Coordinator Dashboard
 
@@ -221,7 +221,7 @@ Pending --> Cancelled   (system: shift deleted, account deletion)
 
 **Filter (Period vs Date Range — mutually exclusive):**
 
-- **Period buttons** — All / Set-up (Build) / Event / Strike. When Set-up is selected, a second segmented row appears underneath: **All set-up / First crew / Set-up week / Pre-event week / Finishing weekend**, defaulting to "All set-up". Sub-period boundaries are four offset fields on Settings' event calendar (`FirstCrewStartOffset`, `SetupWeekStartOffset`, `PreEventWeekStartOffset`, `FinishingWeekendStartOffset` — default `-25 / -16 / -9 / -4`), configured on the `/Settings#event` tab.
+- **Period buttons** — All / Set-up (Build) / Event / Strike. When Set-up is selected, a second segmented row appears underneath: **All set-up / First crew / Set-up week / Pre-event week / Finishing weekend**, defaulting to "All set-up". Sub-period boundaries are Shifts' four knobs (`SubPeriodFirstCrewStart`, `SubPeriodSetupWeekStart`, `SubPeriodPreEventWeekStart`, `SubPeriodFinishingWeekendStart` — default `-25 / -16 / -9 / -4`), configured on the `/Settings#shifts` tab.
 - **Date range** — start + end inputs. End-date input enforces `min = startDate` so the user cannot pick an end before the start. Either input can be left blank (start-only = "from this date onwards", end-only = "up to this date"). Active range is reflected in a "Showing DD MMM – DD MMM YYYY" banner under the form.
 - **Mutex semantics:**
   - Picking a period or sub-period button **auto-populates the date inputs** with that range as a visual cue. The server still uses period+sub-period as the canonical filter; dates are display-only in this case.
@@ -241,13 +241,7 @@ Pending --> Cancelled   (system: shift deleted, account deletion)
 
 **Authorization:** The controller is gated by `[Authorize(Policy = ShiftsPolicies.DepartmentRead)]`; `PostEventStats` narrows to `ShiftsPolicies.Read` (Admin, Board, ShiftsAdmin); `SearchVolunteers` and `Voluntell` narrow to `ShiftsPolicies.Manage` → Admin, ShiftsAdmin. The service (`IShiftManagement`) is auth-free per `design-rules.md`.
 
-**Caching:** Each dashboard query memoizes into `IMemoryCache` with a 5-minute sliding expiration. Keys:
-
-- `dashboard-overview:{eventSettingsId}:{period|all}`
-- `dashboard-coordinator-activity:{eventSettingsId}:{period|all}`
-- `dashboard-trends:{eventSettingsId}:{window}:{period|all}`
-
-At our small scale, the dashboard view hits the cache on most loads and the underlying aggregation queries only run on first visit per coordinator per 5 minutes. Signup mutations evict the event's dashboard aggregates after a successful save, so approving, refusing, bailing, or creating signups is reflected on the next dashboard read.
+**Caching:** There is no dashboard memo. Every dashboard figure is computed on each request from the rota cache (`CachingShiftService`), which reloads the touched rotas after every write, so approving, refusing, bailing or creating signups shows on the next dashboard read.
 
 **Demo data:** the demo world (`/dev/seed`, outside Production) fills the dashboard: `ShiftsDemoStory` adds rotas, shifts and signups for the demo departments on the active event.
 

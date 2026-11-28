@@ -81,7 +81,7 @@ All under `FinancePolicies.Read`; English-only finance-admin pages like `/Holded
 
 - A category link with a missing or blank Pleo id is refused before anything is saved or audited.
 - Entry notes and stored sync errors are cut to their column length, and HTTP-error previews to 300 characters,
-  never mid-character (`PleoTextBounds`). `Raw` keeps the entry as Pleo returned it.
+  never mid-character (Base's `Truncate` string extension). `Raw` keeps the entry as Pleo returned it.
 - Whoever last set a category row owns it. A sweep never changes a row a person linked, unlinked or added
   (`SetByUserId` set); an id whose name matches a person's unlinked row stays unlinked, so a hand unlink sticks and a
   hand-added row is linked only by hand. An id nobody linked is linked to the seeded unlinked row of the same name
@@ -144,7 +144,7 @@ actor; otherwise its result is the sync row.
 ## Cross-Section Dependencies
 
 - Finance.Contracts: `FinancePolicies` only.
-- Base: `IUserService` through `HumansControllerBase`, `IAuditLogService`.
+- Base: `IUserService` through `HumansControllerBase`, `IAuditLogService`, `IOrgTimeZone`.
 - No Holded call and no Holded reference: the Holded codes shown come from Pleo's own chart.
 
 ## GDPR
@@ -161,7 +161,7 @@ reads).
 
 ### Public contract
 
-`IPleoService` (`Contracts/`): `GetSettledEntriesAsync(from, to)` — entries settled in a Madrid-date window, each with
+`IPleoService` (`Contracts/`): `GetSettledEntriesAsync(from, to)` — entries settled in an org-zone date window (`IOrgTimeZone`), each with
 its Holded code or null, whether it has a receipt, its note, cardholder name and receipt ids (read from `Raw`, the entry
 as the sweep stored it). Finance books only entries with a code. `GetWalletBalanceAsync` — the wallet's current EUR
 balance at the last sweep (`PleoWalletBalance`), null before one or in another currency; the `/Finance` and

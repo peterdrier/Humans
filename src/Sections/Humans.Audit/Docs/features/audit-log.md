@@ -148,7 +148,7 @@ Agent dispatcher tool that returns the calling user's audit history as plain tex
 
 ## Authorization
 
-The global audit log (`/Audit`, `AuditController.Index`) is visible only to Board and Admin. Per-resource and per-human sync views are `GoogleController`'s; per-user history is `<vc:audit-log>` on host pages and inherits the host page's policy. The Finance audit log (`/Budget/Admin/Changes`) is restricted to FinanceAdmin and Admin.
+The global audit log (`/Audit`, `AuditController.Index`) is visible only to Board and Admin. Per-resource and per-human sync views are `GoogleController`'s; per-user history is `<vc:audit-log>` on host pages and inherits the host page's policy. Budget's change history (`/Budget/Admin/Changes`, `<vc:audit-log>` over `BudgetChanged`) is visible to FinanceAdmin, Board and Admin.
 
 ## Related Features
 

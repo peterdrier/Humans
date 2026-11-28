@@ -34,7 +34,7 @@ Members sign in using their Google account, which provides their primary email a
 - Must verify the email before it becomes active
 - Verification email contains a secure link
 - 5-minute cooldown between verification requests (rate limiting)
-- Cannot claim an email already verified by another account
+- The add page says the same words whether or not another account has the address
 
 ### US-11.2: Verify Email Address
 **As a** member
@@ -42,9 +42,9 @@ Members sign in using their Google account, which provides their primary email a
 **So that** the system knows I own that email address
 
 **Acceptance Criteria:**
-- Verification link works without being logged in
-- Link expires based on token provider settings
-- Cannot claim an email already verified by another account
+- Verification link works only for the browser signed in as the account that added the address; opening it changes nothing until a button press
+- Link expires after one hour
+- An address already verified on another account is never verified twice: confirming merges the two accounts instead
 - Race condition check during verification
 
 ### US-11.3: Choose Notification Target
@@ -74,7 +74,7 @@ Members sign in using their Google account, which provides their primary email a
 
 **Acceptance Criteria:**
 - Cannot remove the *last verified email* — the delete is blocked if it would leave the user with zero verified `UserEmail` rows. Signing in is not enough: every system email needs a verified address to go to.
-- If the deleted row was the notification target, hand off to the next verified row (ordered alphabetically by `Email`) before removal.
+- The notification target cannot be removed: the member promotes another verified email first.
 - Unverified rows are always deletable — they aren't notification targets and can't be used for magic-link sign-in.
 - Confirmation prompt before removal.
 
@@ -88,7 +88,7 @@ Members sign in using their Google account, which provides their primary email a
 - If user has a verified @nobodies.team email, it's auto-selected and locked
 - Default is the workspace identity's read-time resolution (@nobodies.team, else the designated address, else the primary)
 - Change takes effect on next Google sync cycle; admins can apply it sooner via the per-human **Re-run Google Sync** action (`POST /Google/Human/{id}/RerunSync`) or by requeueing failed sync-outbox events from `/Google/SyncOutbox`
-- Profile/Emails page shows "Google Services Email" card
+- The Profile/Emails grid shows a Google column
 
 ### US-11.7: Admin Provisions @nobodies.team Account
 
@@ -144,30 +144,31 @@ The `GoogleEmail` column is retained on disk as an EF shadow property pending a 
 ```
 [User adds email]
     → Validate email format
-    → Check uniqueness (among verified emails only)
+    → Refuse an address already on this account
     → Check rate limit (5 min cooldown)
-    → Generate token via Identity
     → Create UserEmail record (IsVerified=false)
-    → Send verification email
+    → Mint signed token bound to the account and row
+    → Send verification email (/Users/Emails/Confirm)
 
-[User clicks link]
+[Signed-in account that asked opens link, presses Confirm]
     → Validate token
     → Re-check uniqueness (race condition guard)
-    → Set IsVerified=true
+    → Verified on another account: offer the merge (/Users/Emails/Merge)
+    → Otherwise set IsVerified=true
     → Email can now be set as notification target or given visibility
 ```
 
 ## Security Considerations
 
 ### Token Generation
-Uses ASP.NET Identity's built-in token providers:
-- `UserManager.GenerateUserTokenAsync()` with custom purpose
-- `UserManager.VerifyUserTokenAsync()` for validation
-- Token expiration handled by Identity configuration
+`EmailConfirmationService` mints the link token with ASP.NET Data Protection:
+- A time-limited protector (purpose `Users.EmailConfirmation`) over the asking account id and the pending row id
+- Expires after one hour (`EmailConfirmationService.LinkLifetime`)
+- Every check re-runs on each request, so the pages can be re-posted
 
 ### Uniqueness Enforcement
 - Partial unique index: only verified emails must be unique
-- Prevents claiming an email verified by another account
+- An address verified on another account leads to an account merge, never a second verified row
 - Race condition check during verification
 
 ### Rate Limiting

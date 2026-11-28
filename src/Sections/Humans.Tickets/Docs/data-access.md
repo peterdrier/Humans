@@ -249,6 +249,64 @@ vendor port, `src/Sections/Humans.Tickets/Contracts/`). Implements `ITicketDisco
 (`CampaignService`'s discount-code grant waves) depend on the section's own
 leaf rather than the raw vendor port. No DB access, no cache in this gateway.
 
+### TicketCheckoutService (Scoped, `Services/Checkout/`)
+
+Repository: `ITicketCheckoutRepository`.
+
+| Table | R/W |
+|-------|-----|
+| ticket_sales_events | R/W (ticketing settings per event: save, open/close) |
+| ticket_checkout_orders | R/W (start, platform status, paid claim, merge, erasure) |
+| ticket_checkout_refunds | R/W |
+| ticket_checkout_order_events | W (append-only), R (order history) |
+| ticket_checkout_tickets | R/W (issue, holder change, resale, void) |
+| ticket_resale_offers | R/W |
+| ticket_companion_requests | R/W |
+
+The in-house checkout lane. Implements `ITicketCheckoutService` (which carries
+`ITicketingPlatformEvents`, the callback surface each platform adapter calls),
+`IUserDataContributor` (slices `TicketCheckoutOrders`, `TicketCheckoutTickets`,
+`TicketResaleOffers`; erasure scrubs PII via `ErasePiiForUserAsync`) and `IUserMerge`.
+Payment runs through every registered `ITicketingPlatform` (the BoxOffice, HiEvents and Pretix adapter sections);
+issued tickets hand off to `ITicketDelivery`. Cross-section calls via `IGrantService`
+(active grants), `ISettingsService`, `IUserService`, `IAccountProvisioningService`
+(find-or-create buyer by email), `IUserEmailService`, `ICommunicationPreferenceService` /
+`ICommunicationPreferenceWrite`, `IEmailService` (messages built by `TicketsEmails`),
+Gate's `IGateAdmissions` (a ticket already admitted, or with an admitted companion, cannot be offered for resale) and
+`IAuditLogService`, plus `IClock`. Rules come from `ITicketRulesSource`
+(`GitHubTicketRulesSource`, Singleton, `IMemoryCache` key `tickets:rules:{folder}`).
+Evicts holder entries on `CachingTicketQueryService` via `InvalidateHoldings` after holder
+changes. No `IMemoryCache` of its own.
+
+### TicketGateLookup (Scoped, `Services/Checkout/`)
+
+Repository: `ITicketCheckoutRepository`. Serves `ITicketGateLookup` to Gate, live with no cache.
+
+| Table | R/W |
+|-------|-----|
+| ticket_sales_events | R |
+| ticket_checkout_tickets | R (by barcode, by event, parent ticket) |
+
+Maps issued tickets to `IssuedTicketInfo`: a child enters with its adult's holder, and a ticket
+in an open resale offer is not valid at the gate while the event can still sell. `IClock` only;
+no cross-section calls.
+
+### TicketReconService (Scoped, `Services/Checkout/`)
+
+Repository: `ITicketCheckoutRepository`.
+
+| Table | R/W |
+|-------|-----|
+| ticket_sales_events | R |
+| ticket_checkout_orders | R |
+| ticket_checkout_refunds | R |
+| ticket_checkout_tickets | R |
+
+Implements `ITicketReconService`: platform health checks and the order/refund reconciliation
+of Humans' checkout rows against each `ITicketingPlatform`'s own records, for the recon page
+and `TicketReconJob`. Outside production the platforms are treated as a shared account. No
+writes, no cross-section service calls, no cache.
+
 ---
 ### TicketCheckoutRepository (Singleton)
 

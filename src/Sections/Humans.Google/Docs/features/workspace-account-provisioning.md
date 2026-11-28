@@ -217,7 +217,7 @@ Ambiguous characters (0, O, l, 1, I) are excluded for readability.
 Task<IReadOnlyList<WorkspaceUserAccount>> ListAccountsAsync(CancellationToken ct);
 
 // Provision a new account (creates in Google Workspace)
-Task<WorkspaceUserAccount> ProvisionAccountAsync(
+Task ProvisionAccountAsync(
     string primaryEmail, string firstName, string lastName,
     string temporaryPassword, string? recoveryEmail, CancellationToken ct);
 
@@ -244,7 +244,7 @@ Task<IReadOnlyList<string>> GenerateBackupCodesAsync(string email, CancellationT
 ```csharp
 // GoogleEmails (internal to this section)
 EmailMessage WorkspaceCredentials(
-    string recoveryEmail, string userName, string workspaceEmail,
+    Guid userId, string recoveryEmail, string userName, string workspaceEmail,
     string tempPassword, string? culture = null);
 
 // EmailProvisioningService (Step 5)

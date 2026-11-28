@@ -134,7 +134,7 @@ If there is no active event, the service returns an empty DTO with `WeekStartDat
 **Acceptance Criteria:**
 - Route: `GET /Cantina/Roster/Day` — optional `?dayOffset=<int>`, defaulting to today's offset in the event timezone (`0` when there is no active event). Reached by clicking any cell of the weekly per-day mini-summary row.
 - Page renders a summary card with two numbers: total on site that day, and how many of them have no `DietaryPreference`.
-- Below it, a **matrix**: one row per on-site human, one column per canonical dietary preference, allergy and intolerance chip, plus the two free-text columns, and a **totals row** counting each column over the rendered rows. Coordinators scan a column to count portions and a row to find one person. The per-chip counts live in that totals row, counted in the view from the rendered rows. This page renders no separate roll-up panel.
+- Below it, a **matrix**: one row per on-site human, one column per canonical dietary preference, allergy and intolerance chip, plus the two free-text columns, and a **totals row** counting each column over the rendered rows. Coordinators scan a column to count portions and a row to find one person. The per-chip counts live in that totals row, counted over the rendered rows by `DailyMatrixDto`'s shared column counts, which the day CSV also uses. This page renders no separate roll-up panel.
 - Matrix rows sort alphabetically by burner name (cultural collation, case-insensitive) — deliberately *not* the weekly arrival/allergy/dietary ordering, because this is a look-up surface.
 - The day's cohort includes arrival-day humans (those whose first confirmed shift is the following day), matching the weekly mini-summary count for the same day.
 - A "Today" badge appears when the day being viewed is today in the event timezone; a back button links to the containing week (the admin crumb goes to the current week).
@@ -179,7 +179,7 @@ Reads:
 | `DietaryProfileInfo.AllergyOtherText` | "Other (N): …" list, deduped across the week | Same read path |
 | `DietaryProfileInfo.Intolerances` (`List<string>`) | Intolerance chips + roll-up | Same read path |
 | `DietaryProfileInfo.IntoleranceOtherText` | "Other (N): …" list, deduped across the week | Same read path |
-| `UserInfo.BurnerName` | Row label on the drill-down matrix and in both CSVs | Already resolved by Users (`User.BurnerName` → `Profile.BurnerName` → legacy display name, nobodies-collective/Humans#1097); `"(unknown)"` covers a user id the cohort read did not return |
+| `UserInfo.BurnerName` | Row label on the drill-down matrix and in both CSVs | Already resolved by Users from `User.BurnerName` (the anonymized label for a GDPR tombstone); `"(unknown)"` covers a user id the cohort read did not return |
 | `EventSettingsInfo.GateOpeningDate`, `EventSettingsInfo.TimeZoneId` | Compute calendar dates for each day in the week + default week | Existing, via `ISettingsService` |
 
 At our small scale, the service issues 7 sequential per-day cohort queries (`GetOnSiteUserIdsAsync`, one per day) plus a single batched `IUserService.GetUserInfosAsync` (names) and `ICantinaService.GetDietaryProfilesAsync` (answers) for the week's unique cohort. For the arrival-day rule it additionally scans per-day cohorts from build start up to the window's end (capped at strike end) to find each human's first confirmed shift.

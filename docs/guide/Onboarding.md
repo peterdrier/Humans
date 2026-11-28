@@ -48,7 +48,7 @@ If you are brand new, start with [GettingStarted.md](GettingStarted.md).
 - `/Profile/Me/Edit` — profile setup (one-shot during onboarding, then a regular edit page).
 - `/Shifts/ShiftInfo` — skills, work-style preferences, and languages used to staff shifts.
 - `/Consent` — the legal documents to read and sign.
-- `/Account/Login` — Google sign-in and the "Send me a login link" magic-link option.
+- `/Account/Login` — Google sign-in and the "Send me a sign-in link" option.
 - `/Guest` — a dashboard for accounts that never get a profile. The name gate turns those accounts away today, so in practice only a named member sees it.
 
 ## As a Volunteer
@@ -58,9 +58,9 @@ If you are brand new, start with [GettingStarted.md](GettingStarted.md).
 You have two ways to create an account:
 
 - **Google OAuth.** Click "Sign in with Google" on the login page. Your display name comes across automatically. If you already have an account with the same email — verified or not — Google sign-in links to it rather than creating a duplicate (the OAuth callback checks verified UserEmails, then unverified UserEmails, then `User.Email`).
-- **Magic link.** Enter your email and click "Send me a login link". You receive a one-time link that expires in 15 minutes. If no account exists yet, the same flow creates one (via the "Complete signup" page) and asks you for a burner name and your first and last name. To prevent email-scanner replay, the link goes to a landing page with a confirm button — clicking the button is what actually signs you in.
+- **Sign-in link.** Enter your email and click "Send me a sign-in link". You receive a one-time link that expires in 15 minutes. If no account exists yet, the same flow creates one (via the "Complete signup" page) and asks you for a burner name and your first and last name. To prevent email-scanner replay, the link goes to a landing page with a confirm button — clicking the button is what actually signs you in.
 
-If your email was imported from a mailing list, your account already exists and clicking your first magic link claims it.
+If your email was imported from a mailing list, your account already exists and clicking your first sign-in link claims it.
 
 ### 2. Work through the guided flow
 
@@ -92,8 +92,6 @@ like. It asks for your pronouns, location, bio, birthday, and any contact fields
 
 A separate step (`/Shifts/ShiftInfo`) walks you through your skills, work-style preferences, and languages. Coordinators search by skill to find the right person for a role, so a thin profile is harder to place — fill these in honestly and fully even if you're not sure what you'll end up doing.
 
-During this one-shot setup you also see a membership tier card explaining Volunteer, Colaborador and Asociado. You are a Volunteer by default; if you want to apply for Colaborador or Asociado, its link opens the tier application form in a new tab. After initial onboarding, the profile edit page shows profile fields only; the tier card does not reappear.
-
 ### 3. Sign the required legal documents
 
 The guided flow's third step shows you each required document in turn. `/Consent` is the
@@ -111,8 +109,6 @@ Until you enter that name the app stays shut: every page sends you back to the n
 ## As a [Coordinator](Glossary.md#coordinator)
 
 If you hold the **Consent Admin** role, your work in onboarding is reviewing the queue at `/Consent/ReviewQueue` — clearing, flagging, or rejecting new humans. Rejection records a reason and timestamp and notifies the human. That flow is documented in [LegalAndConsent.md](LegalAndConsent.md).
-
-If you hold the **Shifts Admin** role, you have read-only access to the same queue so you can assist new humans, but you cannot clear, flag, or reject — those actions all require Consent Admin (or Board / Admin).
 
 ## As a Board member / Admin (Users Admin)
 

@@ -90,7 +90,7 @@ recording path under a process-wide `TrackedLock`.
 
 ### StoreTransferBooking (internal — `IApplicationService`, Scoped)
 
-Owns no table access of its own: reads team-order lines through `IStoreAccountingRead`. Cross-section calls via
+Repository: `IStoreRepository` (read-only, `GetAllProductsForYearAsync` for `store_products`). Reads team-order lines through `IStoreAccountingRead`. Cross-section calls via
 `IBudgetService` (active year's department categories), `IFinanceService` (category → Holded account map),
 `IHoldedService` (transfer-account ledger mirror and its re-pull), `IHoldedWrite.PostJournalEntryAsync`, and
 `IAuditLogService`, plus `IClock`. No `IMemoryCache`.

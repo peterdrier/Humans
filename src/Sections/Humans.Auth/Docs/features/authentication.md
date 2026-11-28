@@ -6,7 +6,7 @@
   src/Humans.Web/Controllers/AccountController.cs
   src/Sections/Humans.Development/Controllers/DevLoginController.cs
   src/Humans.Base/Users/User.cs
-  src/Sections/Humans.Roles/Domain/RoleAssignment.cs
+  src/Sections/Humans.Auth/Domain/SystemRole.cs
   src/Humans.Base/Constants/RoleNames.cs
   src/Humans.Base/Interfaces/ISectionRoles.cs
   src/Humans.Web/Program.cs
@@ -71,9 +71,9 @@ User (extends IdentityUser<Guid>)
 └── Navigation: UserEmails (internal to Base/Users; required for the Email override)
 ```
 
-### RoleAssignment Entity
+### SystemRole Entity
 ```
-RoleAssignment
+SystemRole
 ├── Id: Guid
 ├── UserId: Guid              (bare user id — no FK, no nav property)
 ├── RoleName: string (256) ["Admin", "Board", etc.]
@@ -123,7 +123,7 @@ neither id carries a database FK and neither has a navigation property to
 
 ## Authorization Roles
 
-All roles are stored as temporal `RoleAssignment` records. Role claims are added to the user's identity via `SystemRoleClaimsTransformation` on each request.
+All roles are stored as temporal `SystemRole` records. Role claims are added to the user's identity via `SystemRoleClaimsTransformation` on each request.
 
 ### Governance Roles (manage the platform)
 
@@ -162,7 +162,7 @@ In addition to governance roles, `SystemRoleClaimsTransformation` stamps the use
 
 - **Granted when**: `UserState == Active` (legal name entered)
 - **Checked by**: `MembershipRequiredFilter` (global action filter, routes non-Active users by state) and the `AppAccess` policy used for `_Layout.cshtml` nav visibility
-- **Escape**: none for a browsing session — roles do not bypass the stored `UserState` access gate. A Backdoor-API-key-authenticated machine request skips the gate entirely (it carries no `UserState` claim); see `src/Sections/Humans.Backdoor/Docs/Backdoor.md`.
+- **Escape**: none — roles do not bypass the stored `UserState` access gate. Only `[AllowAnonymous]` endpoints (except `Home/Index`) skip it, which is how Backdoor-API-key requests reach their controllers; see `src/Sections/Humans.Backdoor/Docs/Backdoor.md`.
 - **Effect**: non-Active users are routed by state (Bare → name entry, DeletePending → cancel-deletion, Suspended/AdminSuspended/Rejected/Deleted/Merged → account-status page)
 
 ### Authorization Policies
@@ -171,7 +171,7 @@ The app registers named authorization policies (`PolicyNames` constants in `Huma
 
 ### Onboarding Name Gate
 
-A second global action filter, `NameRequiredFilter`, runs strictly after authentication. Any authenticated user whose profile has no real `BurnerName` (a Stub profile, or an Active profile with blank required names) is redirected to the burner + legal-name form at `OnboardingWidget/Names` before they can reach the rest of the app. It is the single gate covering OAuth/Google first sign-in, imported contacts hitting the sign-in-link `ExistingUser` branch, and legacy blank-`BurnerName` accounts. It only ever redirects — it **never blocks sign-in** — and keys on the cache-backed `UserInfo.HasRequiredNameFields`, so the gate opens on the next request once names are saved. The `Account` and `Language` controllers, plus `OnboardingWidget/Names`, `Home/Error`, and `Home/Privacy`, are exempt — as is a Backdoor-API-key-authenticated request, which has no name form for a machine to fill in.
+A second global action filter, `NameRequiredFilter`, runs strictly after authentication. Any authenticated user whose profile has no real `BurnerName` (a Stub profile, or an Active profile with blank required names) is redirected to the burner + legal-name form at `OnboardingWidget/Names` before they can reach the rest of the app. It is the single gate covering OAuth/Google first sign-in, imported contacts hitting the sign-in-link `ExistingUser` branch, and legacy blank-`BurnerName` accounts. It only ever redirects — it **never blocks sign-in** — and keys on the cache-backed `UserInfo.HasRequiredNameFields`, so the gate opens on the next request once names are saved. The `Account` and `Language` controllers, plus `OnboardingWidget/Names`, `Home/Error`, and `Home/Privacy`, are exempt, as are `[AllowAnonymous]` endpoints other than `Home/Index` (Backdoor-API-key requests pass only because their controllers are `[AllowAnonymous]`) and `Deleted`/`Merged` accounts, which `MembershipRequiredFilter` sends to their status wall.
 
 See [Volunteer Status](../../../Humans.Onboarding/Docs/features/volunteer-status.md) for the full onboarding pipeline and gating details.
 
@@ -181,7 +181,7 @@ See [Volunteer Status](../../../Humans.Onboarding/Docs/features/volunteer-status
 2. **Session Management**: Every sign-in path (Google OAuth, sign-in link, gate terminal, dev login) signs in with `isPersistent: true`; the Identity application cookie carries a 14-day sliding lifetime (`ExpireTimeSpan` + `SlidingExpiration` in `Program.cs`) — any visit inside the window extends it, 14 days away requires re-login
 3. **Role Validation**: Temporal roles checked against current timestamp
 4. **Access Gating**: Global action filter routes non-Active users by `UserState`
-5. **Audit Trail**: RoleAssignment tracks who assigned roles and when
+5. **Audit Trail**: SystemRole tracks who assigned roles and when
 
 ## Related Features
 
