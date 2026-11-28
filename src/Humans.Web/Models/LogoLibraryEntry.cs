@@ -3,7 +3,7 @@ namespace Humans.Web.Models;
 /// <summary>
 /// One drawing in the logo library: wwwroot/img/logo-library/&lt;Slug&gt;/entry.json beside its logo.svg,
 /// written by the /redraw-logo skill. Effort and Brief are null for rounds drawn before they were recorded.
-/// Notes carry every supported culture inside the entry, so parallel entries never share a resource file.
+/// Live is the month the drawing became the site's logo, null if it never did.
 /// </summary>
 public sealed record LogoLibraryEntry
 {
@@ -14,6 +14,7 @@ public sealed record LogoLibraryEntry
     public string Version { get; init; } = string.Empty;
     public string? Effort { get; init; }
     public string? Brief { get; init; }
+    public string? Live { get; init; }
     public IReadOnlyDictionary<string, string> Notes { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
     public LogoRunStats? Stats { get; init; }
 
@@ -34,3 +35,21 @@ public sealed record LogoRunStats
     public long? CacheWriteTokens { get; init; }
     public decimal? CostUsd { get; init; }
 }
+
+/// <summary>
+/// One row of img/logo-library/models.json: when a model was first released. The file's order breaks
+/// ties between models released the same day, smallest model first.
+/// </summary>
+public sealed record LogoModelRelease
+{
+    public string Family { get; init; } = string.Empty;
+    public string Model { get; init; } = string.Empty;
+    public string Version { get; init; } = string.Empty;
+    public string Released { get; init; } = string.Empty;
+}
+
+/// <summary>One model and version in the museum: its drawings at each effort, lowest first.</summary>
+public sealed record LogoMuseumRow(string Family, string Model, string Version, string? Released, IReadOnlyList<LogoLibraryEntry> Entries);
+
+/// <summary>/About/Logos: the logos the site has worn, then every drawing by model release.</summary>
+public sealed record LogoLibraryViewModel(IReadOnlyList<LogoLibraryEntry> History, IReadOnlyList<LogoMuseumRow> Museum, string? Brief);

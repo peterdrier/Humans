@@ -1,0 +1,42 @@
+@model Humans.Web.Models.LogoLibraryEntry
+@{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var name = $"{Model.Family} {Model.Model} {Model.Version}";
+    var effort = Model.Effort is null ? Localizer["About_Logos_EffortUnrecorded"].Value : Localizer[$"About_Logos_Effort_{Model.Effort}"].Value;
+    // History cards lead with the model and show when it was worn; museum rows already name the model.
+    var (title, subtitle) = ViewData["Caption"] is string caption ? (name, caption) : (effort, (string?)null);
+}
+<div class="logo-entry">
+    <div class="about-mark"><img src="~/img/logo-library/@Model.Slug/logo.svg" alt="" aria-hidden="true" loading="lazy" /></div>
+    <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+        <span class="logo-entry-small"><img src="~/img/logo-library/@Model.Slug/logo.svg" alt="" aria-hidden="true" loading="lazy" /></span>
+        <span class="text-start">
+            <strong>@title</strong>
+            @if (subtitle is not null)
+            {
+                <br /><span class="text-muted small">@subtitle</span>
+            }
+        </span>
+    </div>
+    @if (Model.Stats is { } run)
+    {
+        var parts = new List<string>();
+        if (run.Minutes is { } minutes)
+        {
+            parts.Add($"{minutes.ToString("0.0", inv)} min");
+        }
+        if (run.OutputTokens is { } tokens)
+        {
+            parts.Add($"{(tokens / 1_000d).ToString("0", inv)}k tokens out");
+        }
+        if (run.CostUsd is { } cost)
+        {
+            parts.Add($"~${cost.ToString("0.00", inv)}");
+        }
+        if (parts.Count > 0)
+        {
+            <p class="small text-muted mb-1">@string.Join(" · ", parts)</p>
+        }
+    }
+    <p class="small text-muted mb-0">@Model.NotesIn(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)</p>
+</div>

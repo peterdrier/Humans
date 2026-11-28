@@ -40,6 +40,12 @@ know you are and ask for the effort — it is not recoverable afterwards.
 
 If the folder already exists, stop and say so — the entry has been drawn.
 
+The museum orders rows by when each model first came out, from
+`src/Humans.Web/wwwroot/img/logo-library/models.json` (`family`, `model`, `version`, `released` as
+`yyyy-mm-dd`). The orchestrator, not the drawing run, adds a line for a model that isn't listed yet,
+keeping the file in date order; on a shared day the smaller model goes first. The
+`LogoLibrary` test fails while a drawn model has no line.
+
 ## Steps
 1. **Branch.** Off `origin/main`, branch `logo/<slug>`, in your own worktree. Parallel runs are
    expected; you touch only your own folder, so they never conflict.
@@ -72,7 +78,8 @@ This is the old "round": the chosen entry becomes the site's mark.
    `.ico`, apple-touch and 512 icons. Look at the review sheet and the `.ico` sizes zoomed. If the
    strip regex no longer matches the drawing's structure, fix the script, not the SVG.
 3. Check the About page disc (`.about-mark`, 260px) still fits the drawing.
-4. Record the promotion in `src/Humans.Web/wwwroot/img/logo.md` ("Live logo").
+4. Record the promotion in `src/Humans.Web/wwwroot/img/logo.md` ("Live logo") and add
+   `"live": "<yyyy-mm>"` to the entry's `entry.json`; that moves it from the museum to "On the site".
 5. Build the Shell (`dotnet build src/Humans.Web -v quiet`), commit, PR.
 
 ## Don'ts

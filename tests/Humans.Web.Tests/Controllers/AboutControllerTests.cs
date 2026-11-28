@@ -103,14 +103,15 @@ public class AboutControllerTests
     }
 
     [HumansFact]
-    public void Logos_OrdersByFamilyModelVersionThenEffort()
+    public void Logos_OrdersMuseumByReleaseThenEffort()
     {
         var root = Directory.CreateTempSubdirectory();
         try
         {
+            var library = Path.Combine(root.FullName, "img", "logo-library");
             void Entry(string slug, string? json)
             {
-                var dir = Directory.CreateDirectory(Path.Combine(root.FullName, "img", "logo-library", slug));
+                var dir = Directory.CreateDirectory(Path.Combine(library, slug));
                 if (json is not null)
                 {
                     File.WriteAllText(Path.Combine(dir.FullName, "entry.json"), json);
@@ -119,22 +120,32 @@ public class AboutControllerTests
             Entry("2026-11-opus-5.5-high", """{"date":"2026-11","family":"Claude","model":"Opus","version":"5.5","effort":"high"}""");
             Entry("2026-11-opus-5.5-low", """{"date":"2026-11","family":"Claude","model":"Opus","version":"5.5","effort":"low"}""");
             Entry("2026-11-haiku-5.5-medium", """{"date":"2026-11","family":"Claude","model":"Haiku","version":"5.5","effort":"medium"}""");
-            Entry("2026-02-opus-4.6-unrecorded", """{"date":"2026-02","family":"Claude","model":"Opus","version":"4.6","effort":null}""");
             Entry("2026-11-gpt-6-luna-low", """{"date":"2026-11","family":"GPT","model":"Luna","version":"6","effort":"low"}""");
-            Entry("2026-11-opus-10.0-low", """{"date":"2026-11","family":"Claude","model":"Opus","version":"10.0","effort":"low"}""");
+            Entry("2026-11-unlisted-low", """{"date":"2026-11","family":"Claude","model":"Unlisted","version":"1","effort":"low"}""");
+            Entry("2026-10-fable-5.1-high", """{"date":"2026-10","family":"Claude","model":"Fable","version":"5.1","effort":"high","live":"2026-10"}""");
+            Entry("2026-02-opus-4.6-unrecorded", """{"date":"2026-02","family":"Claude","model":"Opus","version":"4.6","effort":null,"live":"2026-02"}""");
             Entry("2026-11-broken", "{not json");
             Entry("2026-11-unfinished", null);
+            File.WriteAllText(Path.Combine(library, "models.json"), """
+                [
+                  {"family":"GPT","model":"Luna","version":"6","released":"2026-08-01"},
+                  {"family":"Claude","model":"Haiku","version":"5.5","released":"2026-09-10"},
+                  {"family":"Claude","model":"Opus","version":"5.5","released":"2026-09-10"}
+                ]
+                """);
             using var files = new PhysicalFileProvider(root.FullName);
             var environment = Substitute.For<IWebHostEnvironment>();
             environment.WebRootFileProvider.Returns(files);
             var controller = new AboutController(Substitute.For<IUserService>(), Substitute.For<ISystemRoleService>(),
                 new RoleCatalog(Array.Empty<ISectionRoles>()), SystemClock.Instance, NullLogger<AboutController>.Instance);
 
-            var view = Assert.IsType<ViewResult>(controller.Logos(environment));
+            var model = Assert.IsType<LogoLibraryViewModel>(Assert.IsType<ViewResult>(controller.Logos(environment)).Model);
 
+            Assert.Equal("2026-02-opus-4.6-unrecorded,2026-10-fable-5.1-high", string.Join(',', model.History.Select(e => e.Slug)));
             Assert.Equal(
-                "2026-11-haiku-5.5-medium,2026-02-opus-4.6-unrecorded,2026-11-opus-5.5-low,2026-11-opus-5.5-high,2026-11-opus-10.0-low,2026-11-gpt-6-luna-low",
-                string.Join(',', Assert.IsAssignableFrom<IReadOnlyList<LogoLibraryEntry>>(view.Model).Select(e => e.Slug)));
+                "2026-11-gpt-6-luna-low|2026-11-haiku-5.5-medium|2026-11-opus-5.5-low,2026-11-opus-5.5-high|2026-11-unlisted-low",
+                string.Join('|', model.Museum.Select(r => string.Join(',', r.Entries.Select(e => e.Slug)))));
+            Assert.Null(model.Museum[^1].Released);
         }
         finally
         {
@@ -169,7 +180,7 @@ public class AboutControllerTests
 
             var view = Assert.IsType<ViewResult>(controller.Logos(environment));
 
-            var entries = Assert.IsAssignableFrom<IReadOnlyList<LogoLibraryEntry>>(view.Model).ToDictionary(e => e.Slug, StringComparer.Ordinal);
+            var entries = Assert.IsType<LogoLibraryViewModel>(view.Model).Museum.SelectMany(r => r.Entries).ToDictionary(e => e.Slug, StringComparer.Ordinal);
             var priced = entries["2026-11-opus-5.5-low"].Stats!;
             Assert.Equal(6.2, priced.Minutes);
             Assert.Equal(50, priced.OutputTokens);
@@ -189,7 +200,13 @@ public class AboutControllerTests
     {
         var library = Path.Combine(RatchetTestRunner.LocateRepoRoot(), "src", "Humans.Web", "wwwroot", "img", "logo-library");
         string?[] efforts = [null, "low", "medium", "high", "xhigh", "max"];
-        var problems = new List<string>();
+        var releases = System.Text.Json.JsonSerializer.Deserialize<List<LogoModelRelease>>(
+            File.ReadAllText(Path.Combine(library, "models.json")),
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        var problems = releases
+            .Where(r => !DateOnly.TryParseExact(r.Released, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
+            .Select(r => $"models.json: {r.Family} {r.Model} {r.Version} released '{r.Released}' is not yyyy-MM-dd")
+            .ToList();
         foreach (var dir in Directory.GetDirectories(library))
         {
             var slug = Path.GetFileName(dir);
@@ -207,6 +224,12 @@ public class AboutControllerTests
             if (!efforts.Contains(entry.Effort, StringComparer.Ordinal))
             {
                 problems.Add($"{slug}: effort '{entry.Effort}' has no localized label");
+            }
+            if (entry.Live is null && !releases.Any(r => string.Equals(r.Family, entry.Family, StringComparison.Ordinal)
+                    && string.Equals(r.Model, entry.Model, StringComparison.Ordinal)
+                    && string.Equals(r.Version, entry.Version, StringComparison.Ordinal)))
+            {
+                problems.Add($"{slug}: {entry.Family} {entry.Model} {entry.Version} has no release date in models.json");
             }
         }
 
