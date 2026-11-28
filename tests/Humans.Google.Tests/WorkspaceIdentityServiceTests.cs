@@ -210,7 +210,7 @@ public sealed class WorkspaceIdentityServiceTests
     [HumansTheory]
     [Xunit.InlineData(GoogleEmailStatus.Valid, GoogleEmailStatus.Valid)]
     [Xunit.InlineData(GoogleEmailStatus.Rejected, GoogleEmailStatus.Unknown)]
-    public async Task Set_SameAddress_KeepsVerdict(
+    public async Task Set_SameAddress_RetriesOnlyRejected(
         GoogleEmailStatus before, GoogleEmailStatus after)
     {
         var info = Seed(new Addr("alice@example.org", Primary: true));
