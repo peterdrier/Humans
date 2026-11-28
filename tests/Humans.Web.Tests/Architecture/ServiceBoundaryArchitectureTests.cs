@@ -33,7 +33,7 @@ public class ServiceBoundaryArchitectureTests
     ];
 
     [HumansFact]
-    public void Application_boundary_interfaces_are_marked_as_application_services()
+    public void BoundaryInterfaces_Each_IsMarkedApplicationService()
     {
         var unmarked = ApplicationInterfaceTypes()
             .Where(IsApplicationServiceBoundaryName)
@@ -50,7 +50,7 @@ public class ServiceBoundaryArchitectureTests
     }
 
     [HumansFact]
-    public void Repository_named_interfaces_are_marked_as_repositories()
+    public void RepositoryInterfaces_Each_IsMarkedRepository()
     {
         var unmarked = ApplicationInterfaceTypes()
             .Where(t => t.Name.EndsWith("Repository", StringComparison.Ordinal))
@@ -65,7 +65,7 @@ public class ServiceBoundaryArchitectureTests
     }
 
     [HumansFact]
-    public void Application_service_read_methods_do_not_add_new_entity_return_types()
+    public void ServiceReads_EntityReturnTypes_AddNoNew()
     {
         RatchetTestRunner.Run(
             "ApplicationServiceEntityReadReturns",
@@ -162,7 +162,7 @@ public class ServiceBoundaryArchitectureTests
 
         foreach (var member in declaringTypes
                      .SelectMany(t => t.GetMethods().Where(IsReadMethod)
-                         .Select(m => (MemberName: m.Name, ReturnType: m.ReturnType))
+                         .Select(m => (MemberName: m.Name, m.ReturnType))
                          .Concat(t.GetProperties().Where(p => p.GetMethod is not null)
                              .Select(p => (MemberName: p.Name, ReturnType: p.PropertyType))))
                      .Distinct())

@@ -2,8 +2,6 @@ using Humans.Consent.Data;
 using Humans.Base.Enums;
 using Humans.Teams.Contracts;
 using Humans.Notifications.Contracts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -28,10 +26,7 @@ public abstract class ConsentTestHarness : IDisposable
     {
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 3, 1, 12, 0));
 
-        var options = new DbContextOptionsBuilder<LegalDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+        var options = TestDbOptions.InMemory<LegalDbContext>();
         LegalDb = new LegalDbContext(options);
         LegalDbFactory = new TestDbContextFactory<LegalDbContext>(options);
     }
@@ -51,10 +46,7 @@ public abstract class ConsentTestHarness : IDisposable
             IsHidden: false,
             IsPromotedToDirectory: false,
             CreatedAt: Clock.GetCurrentInstant(),
-            Members: [])
-        {
-            UpdatedAt = Clock.GetCurrentInstant()
-        };
+            Members: []);
         Teams[teamId] = team;
         return team;
     }

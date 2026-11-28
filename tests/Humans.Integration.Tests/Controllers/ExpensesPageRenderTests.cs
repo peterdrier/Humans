@@ -101,7 +101,7 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_review_queue_groups_by_status_and_carries_no_decision_controls()
+    public async Task ReviewQueue_Renders_GroupsByStatus()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedEndorsedReportAsync(ct);
@@ -113,8 +113,9 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
 
         html.Should().NotContain("Expenses_", "the queue must resolve its own resource set");
 
-        // Coordinators share the queue, so it stays on the member layout for everyone (docs/sections/admin-shell.md).
-        html.Should().NotContain("class=\"crumb\"");
+        // Coordinators share the queue on the member layout; a finance admin reaches it from the sidebar,
+        // so it opens in the shell for them (docs/sections/admin-shell.md).
+        html.Should().Contain("admin-shell", "the Review item is the admin's own nav page");
 
         html.Should().Contain(DepartmentName, "the department column is what the queue is filtered by");
         html.Should().Contain("Coordinator endorsed", "rows are grouped under a localized status heading");
@@ -125,7 +126,7 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_report_page_carries_the_decision_card_and_the_audit_trail()
+    public async Task ReportPage_Renders_DecisionCardWithAudit()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var reportId = await SeedEndorsedReportAsync(ct);
@@ -148,7 +149,7 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task A_volunteer_gets_the_queue_in_the_member_shell_scoped_to_their_own_reports()
+    public async Task Queue_Volunteer_ShowsOwnReports()
     {
         // A plain member reaches the queue, in the member shell, seeing only their own rows.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -166,7 +167,7 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_review_queue_renders_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task ReviewQueue_Spanish_UsesSatelliteAssemblies()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites.

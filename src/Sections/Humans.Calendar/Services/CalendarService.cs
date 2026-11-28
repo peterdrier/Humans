@@ -2,12 +2,11 @@ using Humans.Calendar.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Calendar.Services.Dtos;
 using Humans.Base.Extensions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Calendar.Data;
 using Humans.Calendar.Domain;
 using Humans.Teams.Contracts;
 using NodaTime;
-using Humans.Base.Interfaces;
 
 namespace Humans.Calendar.Services;
 
@@ -62,10 +61,12 @@ internal sealed class CalendarService(
 
     private async Task<CalendarEventMutationResult?> RejectOwningTeamAsync(Guid owningTeamId, CancellationToken ct)
     {
-        if (await teams.GetTeamAsync(owningTeamId, ct) is { } team && CanOwnEvents(team))
+        var team = await teams.GetTeamAsync(owningTeamId, ct);
+        if (team is not null && CanOwnEvents(team))
             return null;
 
-        logger.LogWarning("Calendar event rejected: owning team {TeamId} is missing, inactive or hidden", owningTeamId);
+        logger.LogWarning("Calendar event rejected: owning team {TeamId} {Problem}", owningTeamId,
+            team is null ? "does not exist" : !team.IsActive ? "is inactive" : "is hidden");
         return CalendarEventMutationResult.ValidationFailed(nameof(CreateCalendarEventDto.OwningTeamId),
             "Calendar_OwningTeamUnavailable");
     }
@@ -261,9 +262,9 @@ internal sealed class CalendarService(
         try
         {
             await audit.LogAsync(
-                action, AuditEntityTypes.CalendarEvent, eventId, description, actorUserId,
-                relatedEntityId: owningTeamId,
-                relatedEntityType: owningTeamId.HasValue ? AuditEntityTypes.Team : null);
+                action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description, actorUserId,
+                targetId: owningTeamId,
+                targetType: owningTeamId.HasValue ? CalendarAuditSubjectTypes.Team : null);
         }
         catch (Exception ex)
         {
@@ -309,16 +310,11 @@ internal sealed class CalendarService(
                 var occurrences = contributed.SelectMany(item => ToOccurrences(item, from, to)).ToList();
                 items.AddRange(occurrences);
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogError(ex,
                     "Community calendar contributor {Contributor} failed for window [{From}, {To}); its items are skipped",
                     contributor.GetType().Name, from, to);
-                continue;
             }
         }
 
@@ -340,7 +336,6 @@ internal sealed class CalendarService(
         Description: item.Description,
         Location: item.Location,
         LocationUrl: item.LocationUrl,
-        OwningTeamId: Guid.Empty,
         OwningTeamName: string.Empty,
         IsRecurring: recurring,
         OriginalOccurrenceStartUtc: recurring ? start : null,
@@ -450,7 +445,7 @@ internal sealed class CalendarService(
         try
         {
             var from = info.IsAllDay ? originalDate!.Value.AtMidnight().InUtc().ToInstant() : originalUtc!.Value;
-            var to = from.Plus(info.IsAllDay ? NodaTime.Duration.FromDays(1) : NodaTime.Duration.FromTicks(1));
+            var to = from.Plus(info.IsAllDay ? Duration.FromDays(1) : Duration.FromTicks(1));
             return CalendarOccurrenceExpander.Expand([info with { Exceptions = [] }], from, to,
                 new Dictionary<Guid, string>(), logger, DateTimeZone.Utc)
                 .Any(x => info.IsAllDay

@@ -1,3 +1,5 @@
+using Humans.Backdoor.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using System.Security.Claims;
 using System.Text.Json;
 using AwesomeAssertions;
@@ -81,7 +83,7 @@ public class BackdoorFinanceControllerTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task MergedSubmitter_DetailRetainsPaymentAndFinanceFieldSeparation(bool financeAccess)
+    public async Task ExpenseReport_MergedSubmitter_KeepsFieldSeparation(bool financeAccess)
     {
         using var request = new CancellationTokenSource();
         var survivor = Guid.NewGuid();
@@ -108,7 +110,7 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task MissingViewer_DetailDoesNotInferFinancialOwnershipFromTheCookie()
+    public async Task ExpenseReport_MissingViewer_IsNotOwner()
     {
         var actor = Guid.NewGuid();
         SetPrincipal(actor);
@@ -127,7 +129,7 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task ExpenseReports_AuthorizesCandidatesBeforeProjectingNamesAndTimelines()
+    public async Task ExpenseReports_Candidates_AreAuthorizedFirst()
     {
         var userId = Guid.NewGuid();
         var archived = Guid.NewGuid();
@@ -150,7 +152,7 @@ public class BackdoorFinanceControllerTests
         json.Should().Contain(allowed.Id.ToString()).And.Contain(current.Id.ToString()).And.Contain(managed.Id.ToString())
             .And.NotContain(denied.Id.ToString()).And.NotContain(historical.Id.ToString());
         await _users.DidNotReceive().GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(denied.SubmitterUserId) || ids.Contains(historical.SubmitterUserId)),
+            Arg.Is<IEnumerable<Guid>>(ids => ids.Intersect(new[] { denied.SubmitterUserId, historical.SubmitterUserId }).Any()),
             Arg.Any<CancellationToken>());
         await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
     }
@@ -171,7 +173,7 @@ public class BackdoorFinanceControllerTests
     /// <summary>Read-only surface, GET only — no <c>[Http{Post,Put,Patch,Delete}]</c> action anywhere
     /// on this controller.</summary>
     [HumansFact]
-    public void Every_action_is_HttpGet_only()
+    public void Actions_Each_IsHttpGetOnly()
     {
         var actions = typeof(BackdoorFinanceController)
             .GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance
@@ -197,7 +199,7 @@ public class BackdoorFinanceControllerTests
         };
         if (userId is { } id)
             httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, id.ToString())], BackdoorApiKeyAuthFilter.AuthenticationScheme));
+                [new Claim(ClaimTypes.NameIdentifier, id.ToString())], BackdoorApiKeyHandler.SchemeName));
         _sut.ControllerContext = new ControllerContext { HttpContext = httpContext };
     }
 
@@ -226,7 +228,7 @@ public class BackdoorFinanceControllerTests
         var groupId = Guid.NewGuid();
         _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(yearId, "2026", "Year", BudgetYearStatus.Active, false,
             [new BudgetGroupDetail(groupId, yearId, "Group", 0, false, false, false, null,
-                [new BudgetCategoryDetail(report.BudgetCategoryId!.Value, groupId, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])]));
+                [new BudgetCategoryDetail(report.BudgetCategoryId!.Value, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])]));
     }
 
     private void SetFinanceAdmin(bool isFinanceAdmin) =>
@@ -273,7 +275,7 @@ public class BackdoorFinanceControllerTests
     };
 
     [HumansFact]
-    public async Task ExpenseReports_NonFinanceAdmin_SeesOnlyTheirOwnReviewQueue()
+    public async Task ExpenseReports_NonFinanceAdmin_SeesOwnReviewQueue()
     {
         var userId = Guid.NewGuid();
         SetPrincipal(userId);
@@ -292,7 +294,7 @@ public class BackdoorFinanceControllerTests
     /// only — a non-finance-admin submitter's own report shows the masked IBAN (submitter) but no
     /// push fields, and the timeline is never even fetched.</summary>
     [HumansFact]
-    public async Task ExpenseReports_NonFinanceAdminSubmitter_SeesNoPushStateAndSkipsTheTimelineFetch()
+    public async Task ExpenseReports_Submitter_SeesNoPushState()
     {
         var userId = Guid.NewGuid();
         SetPrincipal(userId);
@@ -310,7 +312,7 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task ExpenseReports_FinanceAdmin_MasksTheIbanAndProjectsPushState()
+    public async Task ExpenseReports_FinanceAdmin_MasksIban()
     {
         var userId = Guid.NewGuid();
         SetPrincipal(userId);
@@ -351,7 +353,7 @@ public class BackdoorFinanceControllerTests
     /// review queue never includes reports they submitted or a finance admin's, so this exercises
     /// the "neither" row shape the detail test already covers.</summary>
     [HumansFact]
-    public async Task ExpenseReports_NonSubmitterNonFinanceAdminRow_SeesNoPayeeIbanOrPush()
+    public async Task ExpenseReports_OtherPersonsRow_HidesPayeeIban()
     {
         var userId = Guid.NewGuid();
         SetPrincipal(userId);
@@ -419,7 +421,7 @@ public class BackdoorFinanceControllerTests
     /// submitter/finance-admin split <c>ExpensesController.Detail</c> uses, not a blanket grant to
     /// anyone whose <c>View</c> check passes.</summary>
     [HumansFact]
-    public async Task ExpenseReport_Submitter_SeesThePaymentHalfNotThePushHalf()
+    public async Task ExpenseReport_Submitter_SeesPaymentHalf()
     {
         var userId = Guid.NewGuid();
         SetPrincipal(userId);
@@ -431,7 +433,7 @@ public class BackdoorFinanceControllerTests
             [
                 new ExpenseLineDto
                 {
-                    Id = Guid.NewGuid(), ExpenseReportId = Guid.NewGuid(), Description = "Taxi",
+                    Id = Guid.NewGuid(), Description = "Taxi",
                     Amount = 20m, LineType = ExpenseLineType.Receipt, SortOrder = 0,
                 },
             ],
@@ -452,7 +454,7 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task ExpenseReport_FinanceAdminNotSubmitter_SeesThePushHalfNotThePaymentHalf()
+    public async Task ExpenseReport_FinanceAdminNotSubmitter_SeesPushHalf()
     {
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(true);
@@ -474,7 +476,7 @@ public class BackdoorFinanceControllerTests
     /// ground, but they are neither the submitter nor a finance admin — so they get none of the
     /// payee name, IBAN, or Holded ids.</summary>
     [HumansFact]
-    public async Task ExpenseReport_CoordinatorNeitherSubmitterNorFinanceAdmin_SeesNoPayeeIbanOrTimeline()
+    public async Task ExpenseReport_OtherCoordinator_SeesNoPayeeIban()
     {
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(false);
@@ -497,7 +499,7 @@ public class BackdoorFinanceControllerTests
     /// <summary>The submitter half: they see the payee name (it is their own reimbursement)
     /// but not the finance-admin-only Holded ids.</summary>
     [HumansFact]
-    public async Task ExpenseReport_Submitter_SeesPayeeNameButNotFinanceAdminOnlyHoldedIds()
+    public async Task ExpenseReport_Submitter_SeesNoHoldedIds()
     {
         var userId = Guid.NewGuid();
         SetPrincipal(userId);
@@ -520,7 +522,6 @@ public class BackdoorFinanceControllerTests
     private static ExpenseLineDto LineWithHoldedDoc(string docId) => new()
     {
         Id = Guid.NewGuid(),
-        ExpenseReportId = Guid.NewGuid(),
         Description = "Taxi",
         Amount = 20m,
         LineType = ExpenseLineType.Receipt,
@@ -531,7 +532,7 @@ public class BackdoorFinanceControllerTests
     /// <summary>The finance-admin half: they see everything, including the payee name and the
     /// Holded ids the browser's finance card shows only them.</summary>
     [HumansFact]
-    public async Task ExpenseReport_FinanceAdmin_SeesPayeeNameAndHoldedIds()
+    public async Task ExpenseReport_FinanceAdmin_SeesHoldedIds()
     {
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(true);
@@ -600,7 +601,7 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task CreditorAccounts_ListsBothBindingsOnOneAccountAndTheUnresolvedOnes()
+    public async Task CreditorAccounts_TwoBindingsOneAccount_ListsBoth()
     {
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(true);
@@ -710,7 +711,7 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task SepaTransfers_FinanceAdmin_ProjectsMaskedIbanAndBookingState()
+    public async Task SepaTransfers_FinanceAdmin_MasksIban()
     {
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(true);
@@ -751,7 +752,7 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task HoldedSync_FinanceAdmin_ProjectsSyncStateAndUnmatchedDocs()
+    public async Task HoldedSync_FinanceAdmin_ShowsSyncState()
     {
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(true);
@@ -788,7 +789,7 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task ExpenseRecon_FinanceAdmin_ProjectsTheReport_WithNoIbanField()
+    public async Task ExpenseRecon_FinanceAdmin_HasNoIbanField()
     {
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(true);
@@ -801,9 +802,10 @@ public class BackdoorFinanceControllerTests
         var warning = new ExpenseReconMember(member, "Ana", 41000001, -100m, -200m, 0m, -100m, 0, 1, [],
             [new ExpenseReconMovement(new LocalDate(2026, 10, 12), 12, "payment", "Compra  Hand", 200m)],
             ExpenseReconMemberStatus.Off,
-            [new ExpenseReconOpenTransfer(Guid.NewGuid(), "batch.xml", Instant.FromUtc(2026, 10, 18, 9, 0), 200m)]);
+            [new ExpenseReconOpenTransfer(Guid.NewGuid(), "later.xml", Instant.FromUtc(2026, 10, 19, 9, 0), 50m),
+                new ExpenseReconOpenTransfer(Guid.NewGuid(), "batch.xml", Instant.FromUtc(2026, 10, 18, 9, 0), 200m)]);
         _finance.GetExpenseReconAsync(2026, Arg.Any<CancellationToken>()).Returns(new ExpenseReconReport(
-            2026, Instant.FromUtc(2026, 10, 29, 2, 45), null, [2026],
+            2026, Instant.FromUtc(2026, 10, 29, 2, 45), null, [2024, 2026, 2025],
             [line with { ExpenseReportId = Guid.NewGuid(), LineId = Guid.NewGuid(), Status = ExpenseReconLineStatus.Booked,
                 HoldedDocId = "booked", DuplicateEntryNumbers = [], ExcessAmount = 0m }, line],
             [orphan with { EntryNumber = 3, Date = orphan.Date.PlusDays(-1) }, orphan],
@@ -822,12 +824,17 @@ public class BackdoorFinanceControllerTests
         json.Should().Contain(@"""warnings"":2");
         json.Should().NotContainEquivalentOf("iban");
         using var body = JsonDocument.Parse(json);
+        body.RootElement.GetProperty("years").EnumerateArray().Select(y => y.GetInt32())
+            .Should().Equal(2026, 2025, 2024);
         body.RootElement.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("holdedDocId").GetString())
             .Should().Equal("d1", "booked");
         body.RootElement.GetProperty("orphans").EnumerateArray().Select(o => o.GetProperty("entryNumber").GetInt32())
             .Should().Equal(9, 3);
         body.RootElement.GetProperty("members").EnumerateArray().Select(m => m.GetProperty("memberName").GetString())
             .Should().Equal("Ana", "Zed", "Aardvark");
+        foreach (var projectedMember in body.RootElement.GetProperty("members").EnumerateArray())
+            projectedMember.GetProperty("openTransfers").EnumerateArray().Select(t => t.GetProperty("fileName").GetString())
+                .Should().Equal("batch.xml", "later.xml");
     }
 
     private const string SpacedIban = "es79 2100 0813 6101 2345 6789";
@@ -838,7 +845,7 @@ public class BackdoorFinanceControllerTests
     /// for every string field of every route and for the download filename, not per field: an
     /// IBAN planted in each one is masked on the way out.</summary>
     [HumansFact]
-    public async Task Every_route_masks_an_Iban_planted_in_every_string_it_emits()
+    public async Task Routes_PlantedIban_IsMasked()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
@@ -967,7 +974,7 @@ public class BackdoorFinanceControllerTests
     /// <summary>The scrub above is called by hand; this proves MVC itself runs it. A real host,
     /// the real key filter and a real HTTP GET: an IBAN planted in a note comes back masked.</summary>
     [HumansFact]
-    public async Task Http_get_through_the_mvc_pipeline_masks_an_Iban_planted_in_a_note()
+    public async Task HttpGet_IbanInNote_IsMasked()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
@@ -977,6 +984,7 @@ public class BackdoorFinanceControllerTests
         SetReportViewer(userId, report);
         var keys = Substitute.For<IBackdoorApiKeyService>();
         keys.ResolveOwnerAsync("key", Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(userId, []));
+        keys.AdmitsAsync(userId, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(true);
 
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -987,6 +995,8 @@ public class BackdoorFinanceControllerTests
                 apm.FeatureProviders.Remove(apm.FeatureProviders.OfType<ControllerFeatureProvider>().Single());
                 apm.FeatureProviders.Add(new FinanceControllerOnly());
             });
+        builder.Services.AddAuthentication()
+            .AddScheme<AuthenticationSchemeOptions, BackdoorApiKeyHandler>(BackdoorApiKeyHandler.SchemeName, null);
         builder.Services.AddSingleton(keys).AddScoped<BackdoorApiKeyAuthFilter>()
             .AddSingleton(_expenses).AddSingleton(_finance).AddSingleton(_holded).AddSingleton(_budget).AddSingleton(_auth)
             .AddSingleton(_users);
@@ -994,8 +1004,9 @@ public class BackdoorFinanceControllerTests
         app.MapControllers();
         await app.StartAsync(ct);
 
-        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-        client.DefaultRequestHeaders.Add(BackdoorApiKeyAuthFilter.ApiKeyHeaderName, "key");
+        using var client = new HttpClient();
+        client.BaseAddress = new Uri(app.Urls.Single());
+        client.DefaultRequestHeaders.Add(BackdoorApiKeyHandler.HeaderName, "key");
         var body = await client.GetStringAsync("/api/backdoor/finance/expense-reports", ct);
         await app.StopAsync(ct);
 

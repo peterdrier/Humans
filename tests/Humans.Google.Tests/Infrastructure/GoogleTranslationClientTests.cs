@@ -56,7 +56,7 @@ public sealed class GoogleTranslationClientTests
     }
 
     [HumansFact]
-    public async Task ReadTranslationsAsync_PreservesOrderUnicodeAndExplicitEmptyText()
+    public async Task ReadTranslationsAsync_Texts_KeepOrderUnicode()
     {
         using var content = new StringContent(
             """{"data":{"translations":[{"translatedText":"Bonjour, café"},{"translatedText":""}]}}""",

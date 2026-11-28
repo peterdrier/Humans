@@ -29,7 +29,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     public void Dispose() => _localization.Dispose();
 
     [HumansTheory]
-    [InlineData(ConsentRoles.ConsentCoordinator)]
+    [InlineData(ConsentRoles.ConsentAdmin)]
     [InlineData(RoleNames.Admin)]
     public async Task Reviewers_SeeThePendingCountExcludingApprovedMembers(string role)
     {
@@ -38,7 +38,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
         _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(users);
         _consent.GetConsentReviewsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, ConsentReviewInfo>
         {
-            [approved] = ConsentReviewInfo.None(approved) with { Status = ConsentCheckStatus.Cleared, IsApproved = true },
+            [approved] = ConsentReviewInfo.None() with { Status = ConsentCheckStatus.Cleared, IsApproved = true },
         });
 
         var meters = await _sut.GetMetersAsync(Viewer(role), Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -47,7 +47,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
         meter.Title.Should().Be("Consent reviews pending");
         meter.Count.Should().Be(2);
         meter.ActionUrl.Should().Be("/Consent/ReviewQueue");
-        meter.Audience.Should().Be("Consent Coordinators");
+        meter.Audience.Should().Be("Consent Admins");
         meter.Priority.Should().Be(10);
     }
 
@@ -69,12 +69,12 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     [HumansTheory]
     [InlineData]
     [InlineData("ShiftsAdmin")]
-    public async Task OtherViewers_GetNoMeterAndNoReads(params string[] roles)
+    public async Task Meters_OtherViewers_GetNone(params string[] roles)
     {
         var meters = await _sut.GetMetersAsync(Viewer(roles), Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         meters.Should().BeEmpty();
-        await _users.DidNotReceiveWithAnyArgs().GetAllUserInfosAsync(default);
+        await _users.DidNotReceiveWithAnyArgs().GetAllUserInfosAsync();
     }
 
     [HumansFact]

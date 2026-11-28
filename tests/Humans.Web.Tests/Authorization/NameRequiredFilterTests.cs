@@ -113,7 +113,7 @@ public class NameRequiredFilterTests
     [InlineData("OnboardingWidget", "SignUpRange")]
     [InlineData("OnboardingWidget", "Skip")]
     [InlineData("OnboardingWidget", "Consents")]
-    public async Task OnboardingWidgetNonNameRoutes_RedirectNamelessUserToNameForm(
+    public async Task OnboardingWidgetNonNameRoutes_Nameless_RedirectToNameForm(
         string controllerName, string actionName)
     {
         var users = StubUserInfo(burnerName: "");

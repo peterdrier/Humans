@@ -122,7 +122,7 @@ public class TeamResourcesControllerTests
     [InlineData("restriction")]
     [InlineData("unlink")]
     [InlineData("sync")]
-    public async Task UnknownTeam_IsNotFound_AndNeverReachesResources(string action)
+    public async Task TeamResources_UnknownTeam_IsNotFound(string action)
     {
         var controller = BuildSut();
 
@@ -137,7 +137,7 @@ public class TeamResourcesControllerTests
     [InlineData("index")]
     [InlineData("linkdrive")]
     [InlineData("linkgroup")]
-    public async Task NonManager_IsForbidden_AndNeverMutates(string action)
+    public async Task TeamResources_NonManager_IsForbidden(string action)
     {
         _resources.CanManageTeamResourcesAsync(_team.Id, _userId, Arg.Any<CancellationToken>()).Returns(false);
         var controller = BuildSut();
@@ -174,7 +174,7 @@ public class TeamResourcesControllerTests
     [HumansTheory]
     [InlineData(RoleNames.Admin)]
     [InlineData(TeamsRoles.TeamsAdmin)]
-    public async Task TeamsAdminOrAdmin_ManagesAnyTeam_WithoutTheResourceManagerCheck(string role)
+    public async Task TeamResources_TeamsAdmin_ManagesAnyTeam(string role)
     {
         var controller = BuildSut(role);
 
@@ -331,7 +331,7 @@ public class TeamResourcesControllerTests
 
     private TeamResourcesController BuildSut(string? role = null)
     {
-        var localizer = Substitute.For<IStringLocalizer<GoogleResource>>();
+        var localizer = Substitute.For<IStringLocalizer<GoogleResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, _userId.ToString()) };
         if (role is not null) claims.Add(new Claim(ClaimTypes.Role, role));

@@ -2,6 +2,18 @@
 
 @{
     var nextAnswerIndex = 0;
+
+    void RenderComment(SurveyPageQuestion q, int answerIndex)
+    {
+        if (!q.AsksForComment) return;
+        var shown = Model.IsPreview || q.SelectedOptionValues.Count > 0
+            && (q.CommentOptionValues.Count == 0 || q.SelectedOptionValues.Any(v => q.CommentOptionValues.Contains(v, StringComparer.Ordinal)));
+        var prompt = string.IsNullOrWhiteSpace(q.CommentPrompt) ? Localizer["Surveys_Answer_CommentDefault"].Value : q.CommentPrompt;
+        <div class="survey-comment mt-2" data-comment-options="@string.Join("\n", q.CommentOptionValues)" hidden="@(shown ? null : "hidden")">
+            <label class="form-label small" for="q@(answerIndex)_comment">@prompt</label>
+            <textarea class="form-control" rows="2" id="q@(answerIndex)_comment" name="Answers[@answerIndex].TextValue">@q.TextValue</textarea>
+        </div>
+    }
 }
 
 @for (var i = 0; i < Model.Questions.Count; i++)
@@ -87,18 +99,24 @@
     }
 
     var answerIndex = nextAnswerIndex++;
-    <fieldset class="mb-4 @(hasError ? "border-start border-danger border-3 ps-3" : string.Empty)">
-        <legend class="form-label fw-semibold">
+    // The legend names the question; help and errors describe it, for the group and for text fields alike.
+    var legendId = $"q{answerIndex}-legend";
+    var hasHelp = !string.IsNullOrWhiteSpace(q.HelpText);
+    var describedBy = string.Join(' ', new[] { hasHelp ? $"q{answerIndex}-help" : null, hasError ? $"q{answerIndex}-error" : null }.OfType<string>());
+    var describedByAttr = describedBy.Length > 0 ? describedBy : null;
+    <fieldset class="mb-4 @(hasError ? "border-start border-danger border-3 ps-3" : string.Empty)" aria-describedby="@describedByAttr">
+        <legend class="h5" id="@legendId">
             @q.Prompt
             @if (q.IsRequired)
             {
                 <span class="text-danger" aria-hidden="true">*</span>
+                <span class="visually-hidden">@Localizer["Surveys_Answer_Required"]</span>
             }
         </legend>
 
-        @if (!string.IsNullOrWhiteSpace(q.HelpText))
+        @if (hasHelp)
         {
-            <div class="form-text mt-0 mb-2 survey-question-help">
+            <div class="mb-2" id="q@(answerIndex)-help">
                 @Html.SanitizedMarkdown(q.HelpText)
             </div>
         }
@@ -116,6 +134,7 @@
                         <label class="form-check-label" for="q@(answerIndex)_@opt.Value">@opt.Label</label>
                     </div>
                 }
+                RenderComment(q, answerIndex);
                 break;
 
             case SurveyQuestionType.MultiChoice:
@@ -129,15 +148,20 @@
                         <label class="form-check-label" for="q@(answerIndex)_@opt.Value">@opt.Label</label>
                     </div>
                 }
+                RenderComment(q, answerIndex);
                 break;
 
             case SurveyQuestionType.ShortText:
                 <input class="form-control" type="text"
-                       name="Answers[@answerIndex].TextValue" value="@q.TextValue" />
+                       name="Answers[@answerIndex].TextValue" value="@q.TextValue"
+                       aria-labelledby="@legendId" aria-describedby="@describedByAttr"
+                       aria-required="@(q.IsRequired ? "true" : null)" aria-invalid="@(hasError ? "true" : null)" />
                 break;
 
             case SurveyQuestionType.LongText:
-                <textarea class="form-control" rows="4" name="Answers[@answerIndex].TextValue">@q.TextValue</textarea>
+                <textarea class="form-control" rows="4" name="Answers[@answerIndex].TextValue"
+                          aria-labelledby="@legendId" aria-describedby="@describedByAttr"
+                          aria-required="@(q.IsRequired ? "true" : null)" aria-invalid="@(hasError ? "true" : null)">@q.TextValue</textarea>
                 break;
 
             case SurveyQuestionType.Rating:
@@ -240,7 +264,7 @@
                                 var option = q.Options[optionIndex];
                                 ranks.TryGetValue(option.Value, out var selectedRank);
                                 <tr>
-                                    <th scope="row">
+                                    <th scope="row" id="q@(answerIndex)-rank-@optionIndex">
                                         @option.Label
                                         <input type="hidden"
                                                name="Answers[@answerIndex].RankedOptions[@optionIndex].OptionValue"
@@ -248,6 +272,7 @@
                                     </th>
                                     <td>
                                         <select class="form-select form-select-sm ranked-selection"
+                                                aria-labelledby="q@(answerIndex)-rank-@optionIndex"
                                                 name="Answers[@answerIndex].RankedOptions[@optionIndex].Selection">
                                             <option value="">@Localizer["Surveys_Ranked_Unranked"]</option>
                                             @for (var rank = 1; rank <= q.Options.Count; rank++)
@@ -291,15 +316,25 @@
 
         @if (hasError)
         {
-            @foreach (var error in entry!.Errors)
-            {
-                <div class="text-danger small mt-1">@error.ErrorMessage</div>
-            }
+            <div id="q@(answerIndex)-error">
+                @foreach (var error in entry!.Errors)
+                {
+                    <div class="text-danger small mt-1">@error.ErrorMessage</div>
+                }
+            </div>
         }
     </fieldset>
 }
 
 <script>
+document.addEventListener('change', function (event) {
+    const fieldset = event.target.closest('fieldset');
+    const comment = fieldset && fieldset.querySelector('.survey-comment');
+    if (!comment || !event.target.classList.contains('form-check-input')) return;
+    const triggers = comment.dataset.commentOptions ? comment.dataset.commentOptions.split('\n') : [];
+    const picked = Array.from(fieldset.querySelectorAll('.form-check-input:checked')).map(input => input.value);
+    comment.hidden = !picked.some(value => triggers.length === 0 || triggers.includes(value));
+});
 document.addEventListener('change', function (event) {
     const table = event.target.closest('.survey-ranked-choice');
     if (!table || !event.target.classList.contains('ranked-selection')) return;
@@ -307,8 +342,8 @@ document.addEventListener('change', function (event) {
         table.querySelectorAll('.ranked-selection').forEach(select => {
             if (select !== event.target && select.value === event.target.value) {
                 select.value = '';
-            });
-        }
+            }
+        });
     }
 });
 </script>

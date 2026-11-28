@@ -2,7 +2,7 @@ using Humans.Google.Domain;
 using Humans.Google.Tests.Infrastructure;
 using Humans.Google.Contracts;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Google.Services;
@@ -161,7 +161,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task AddUserToTeamResourcesAsync_SelectionChangesDuringGrant_KeepsAttemptedEmailRow(bool rejectsTarget)
+    public async Task AddUserToTeamResourcesAsync_SelectionChanges_KeepsAttemptedRow(bool rejectsTarget)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var attempted = MakeUser(TestUserId, "old@example.org");
@@ -212,7 +212,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToTeamResourcesAsync_CallerCancelsAfterSuccessfulGrant_FinishesGrantAndLogs()
+    public async Task AddUserToTeamResourcesAsync_CancelledAfterGrant_FinishesGrant()
     {
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
@@ -243,7 +243,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToTeamResourcesAsync_CallerCancelsAfterTargetRejection_FinishesStatusAndLog()
+    public async Task AddUserToTeamResourcesAsync_CancelledAfterRejection_FinishesStatus()
     {
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
@@ -277,7 +277,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToTeamResourcesAsync_CallerCancelsAfterRefusedPlusAddress_CompletesFallbackAndLogs()
+    public async Task AddUserToTeamResourcesAsync_CancelledAfterRefusal_CompletesFallback()
     {
         const string plusEmail = "alice+burn@example.org";
         using var cancellation = new CancellationTokenSource();
@@ -316,7 +316,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToTeamResourcesAsync_CallerCancelsAfterFirstGrant_StopsBeforeSecondResource()
+    public async Task AddUserToTeamResourcesAsync_CancelledAfterFirst_StopsNext()
     {
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
@@ -351,7 +351,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToTeamResourcesAsync_CallerCancelsDuringPreflight_DoesNotMutateDrive()
+    public async Task AddUserToTeamResourcesAsync_CancelledInPreflight_SkipsDrive()
     {
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
@@ -377,12 +377,12 @@ public sealed class GoogleWorkspaceSyncServiceTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task GetAllDomainGroups_CallerCancellationIsNotAGroupSettingsError(bool callerAborted)
+    public async Task GetAllDomainGroups_CallerCancelled_IsNotSettingsError(bool callerAborted)
     {
         using var cancellation = new CancellationTokenSource();
         var failure = new OperationCanceledException("Group settings cancelled", cancellation.Token);
         _directory.ListDomainGroupsAsync(Arg.Any<CancellationToken>())
-            .Returns(new DirectoryGroupListResult([new DirectoryGroup("id", "group@nobodies.team", "Group", 1)], null));
+            .Returns(new DirectoryGroupListResult([new DirectoryGroup("group@nobodies.team", "Group", 1)], null));
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         _groupProvisioning.GetGroupSettingsAsync("group@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(async _ =>
@@ -431,7 +431,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task CreateSubfolderAsync_GoogleApiFailure_ThrowsRatherThanReturningABogusId()
+    public async Task CreateSubfolderAsync_GoogleApiFailure_Throws()
     {
         _syncSettingsService
             .GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>())
@@ -478,7 +478,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToDriveAsync_WhenSyncModeIsNone_DoesNotCallGoogle()
+    public async Task AddUserToDriveAsync_SyncModeNone_SkipsGoogle()
     {
         // AddUserToDriveAsync is private; we reach it through AddUserToTeamResourcesAsync.
         _syncSettingsService
@@ -531,7 +531,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task RemoveUserFromDriveAsync_WhenSyncModeIsNotAddAndRemove_DoesNotCallGoogle()
+    public async Task RemoveUserFromDriveAsync_NoRemoveMode_SkipsGoogle()
     {
         // RemoveUserFromDriveAsync is private; we reach it through SyncSingleResourceAsync
         // with SyncAction.Execute where there is an extra member to remove.
@@ -589,7 +589,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToDriveAsync_When400NoGoogleAccount_MarksGoogleEmailRejected()
+    public async Task AddUserToDriveAsync_NoGoogleAccount_MarksEmailRejected()
     {
         // Drive's permissions.create returns 400 referencing SendNotificationEmail when the recipient
         // is not on a Google domain: mark the owner Rejected so the orchestrator stops retrying.
@@ -651,7 +651,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToDriveAsync_RefusedPlusAddress_GrantsBaseAddressAndRecordsIt()
+    public async Task AddUserToDriveAsync_RefusedPlusAddress_GrantsBaseAddress()
     {
         // Drive can refuse local+tag@domain while the base address works.
         const string plusEmail = "alice+burn@example.org";
@@ -683,7 +683,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     [Xunit.InlineData(UserState.AdminSuspended, false)]
     [Xunit.InlineData(UserState.Rejected, false)]
     [Xunit.InlineData(UserState.Active, true)]
-    public async Task AddUserToTeamResourcesAsync_IneligibleMember_DoesNotRestoreAccess(
+    public async Task AddUserToTeamResourcesAsync_IneligibleMember_GrantsNothing(
         UserState state, bool deletionPending)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -757,7 +757,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToTeamResourcesAsync_AccessSourceThrows_PropagatesSoTheOutboxRetriesAndNothingIsGranted()
+    public async Task AddUserToTeamResourcesAsync_SourceThrows_GrantsNothing()
     {
         // A failing source must not read as "no claim": that would return Deferred, which the
         // outbox processor marks processed, silently dropping the new member's Drive grant.
@@ -782,7 +782,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToTeamResourcesAsync_ForAMergedAwayId_GrantsAndLogsAgainstTheSurvivor()
+    public async Task AddUserToTeamResourcesAsync_MergedAwayId_GrantsSurvivor()
     {
         // The outbox event names the archived id; the emails, the permission level and
         // the sync-log attribution all belong to the survivor the read resolved to.
@@ -843,7 +843,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToDriveAsync_WhenCreateFails_RecordsFailedSyncLogEntry()
+    public async Task AddUserToDriveAsync_CreateFails_LogsFailure()
     {
         // A failed Drive grant must still append a google_sync_log row (success: false) with the
         // API error, so the failure surfaces on the monitor pages and in the GDPR export.
@@ -913,7 +913,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToDriveAsync_WhenGeneric400_DoesNotMarkGoogleEmailRejected()
+    public async Task AddUserToDriveAsync_Generic400_KeepsEmailUnrejected()
     {
         // A generic 400 (malformed role, etc.) is not a target rejection: the orchestrator keeps
         // retrying, so GoogleEmailStatus must not flip.
@@ -967,7 +967,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToDriveAsync_WhenPreconditionCheckFailed_DoesNotMarkGoogleEmailRejected()
+    public async Task AddUserToDriveAsync_PreconditionFailed_KeepsEmailUnrejected()
     {
         // Drive returns 400 "precondition check failed" for admin-configured policies (e.g.
         // sharing outside the domain), not just missing accounts. Unlike the Cloud Identity path,
@@ -1024,7 +1024,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task AddUserToDriveAsync_WhenTargetIsPlusAddressedGmail_GrantsToCanonicalAddress()
+    public async Task AddUserToDriveAsync_PlusAddressedGmail_GrantsCanonical()
     {
         // Drive's permissions.create rejects a plus-addressed local part with
         // an opaque HTTP 400. Plus-addressing is a guaranteed alias only on
@@ -1084,7 +1084,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task RemoveExtraDriveAccessAsync_WhenPermissionHasInheritedComponent_ExcludesFromRemovalUpfront()
+    public async Task RemoveExtraDriveAccessAsync_InheritedPart_IsExcluded()
     {
         // A permission with an inherited component still 403s on delete, so it must never be
         // selected for deletion: detect it upfront rather than persist the failure afterward.
@@ -1100,7 +1100,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task RemoveUserFromDriveAsync_WhenInheritedPermission403_LogsDefensivelyWithoutThrowing()
+    public async Task RemoveUserFromDriveAsync_Inherited403_LogsWithoutThrowing()
     {
         // Defensive fallback only: the upfront exclusion normally prevents
         // this outcome, but a race (inheritance changed between list and
@@ -1126,7 +1126,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task RemoveUserFromDriveAsync_WhenDeleteFails_RecordsFailedSyncLogEntry()
+    public async Task RemoveUserFromDriveAsync_DeleteFails_LogsFailure()
     {
         // A failed Drive revocation must still append a google_sync_log row (success: false)
         // carrying the API error, matching GoogleGroupSyncService's failure rows.
@@ -1159,7 +1159,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task DriveReconciliation_WhenMemberIsPlusAddressedGmail_RoundTripsToCorrectState()
+    public async Task DriveReconciliation_PlusAddressedGmail_RoundTrips()
     {
         // Drive lists the canonical Gmail address AddUserToDriveAsync granted to, so expected-member
         // keys built from the raw plus-tagged email must be canonicalized the same way, or the
@@ -1182,7 +1182,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
             .Returns([driveResource]);
 
         var member = new TeamMemberInfo(
-            Guid.NewGuid(), TestUserId, "Alice Test", plusAddressedEmail, null,
+            Guid.NewGuid(), TestUserId, "Alice Test", plusAddressedEmail,
             TeamMemberRole.Member, Instant.MinValue);
         var teamInfo = new TeamInfo(
             TestTeamId, "Test Team", null, "test-team",
@@ -1263,7 +1263,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task SyncSingleResourceAsync_ExtraDriveMember_ResolvesIdentityFromAGmailAliasRow()
+    public async Task SyncSingleResourceAsync_ExtraMember_ResolvesGmailAlias()
     {
         // Drive reports the canonical Gmail address while the
         // only user_emails row is a dotted "+tag" alias. Without an alias-keyed lookup the id
@@ -1379,7 +1379,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
             _drivePermissions.GetFileAsync("folder-1", ct).Returns(new DriveFileMetadataResult(
                 new DriveFileMetadata("folder-1", null, [], "folder-1", null), null));
             _drivePermissions.GetSharedDriveAsync("folder-1", ct).Returns(string.Equals(scenario, "complete", StringComparison.Ordinal)
-                ? new SharedDriveMetadataResult(new SharedDriveMetadata("folder-1", "Shared Drive"), null)
+                ? new SharedDriveMetadataResult(new SharedDriveMetadata("Shared Drive"), null)
                 : new SharedDriveMetadataResult(null, new GoogleClientError(503, "Drive unavailable")));
         }
 
@@ -1393,7 +1393,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateDriveFolderPathsAsync_CallerCancellationDuringReadPropagatesAndStopsBeforeNextResource()
+    public async Task UpdateDriveFolderPathsAsync_CancelledRead_Stops()
     {
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
@@ -1437,7 +1437,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task EnforceInheritedAccessRestrictionsAsync_CallerCancellationDuringReadPropagatesAndStopsBeforeNextResource()
+    public async Task EnforceInheritedAccessRestrictionsAsync_CancelledRead_Stops()
     {
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
@@ -1484,7 +1484,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task EnforceInheritedAccessRestrictionsAsync_CallerCancelsDuringMutationFinishesAuditAndStopsBeforeNextResource()
+    public async Task EnforceInheritedAccessRestrictionsAsync_CancelledMutation_FinishesAudit()
     {
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
@@ -1501,7 +1501,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
             .Returns(async _ =>
             {
                 await cancellation.CancelAsync();
-                return (GoogleClientError?)null;
+                return null;
             });
 
         var act = () => _syncService.EnforceInheritedAccessRestrictionsAsync(ct);
@@ -1510,7 +1510,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         await _drivePermissions.Received(1).SetInheritedPermissionsDisabledAsync("first", true, CancellationToken.None);
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.GoogleResourceInheritanceDriftCorrected,
-            TeamGoogleResource.AuditEntityType, TestDriveFolderResourceId, Arg.Any<string>(), "GoogleResourceReconciliationJob");
+            TeamGoogleResource.AuditSubjectType, TestDriveFolderResourceId, Arg.Any<string>(), "GoogleResourceReconciliationJob");
         await _drivePermissions.DidNotReceive().GetFileAsync("next", Arg.Any<CancellationToken>());
     }
 
@@ -1537,11 +1537,11 @@ public sealed class GoogleWorkspaceSyncServiceTests
 
         await act.Should().ThrowAsync<OperationCanceledException>();
         await _drivePermissions.DidNotReceiveWithAnyArgs()
-            .SetInheritedPermissionsDisabledAsync(default!, default, default);
+            .SetInheritedPermissionsDisabledAsync(default!, default);
     }
 
     [HumansFact]
-    public async Task RemediateGroupSettingsAsync_PreCanceledCallerDoesNotMutateOrAudit()
+    public async Task RemediateGroupSettingsAsync_PreCanceled_DoesNothing()
     {
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
@@ -1549,14 +1549,14 @@ public sealed class GoogleWorkspaceSyncServiceTests
         var act = () => _syncService.RemediateGroupSettingsAsync("group@nobodies.team", cancellation.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
-        await _groupProvisioning.DidNotReceiveWithAnyArgs().UpdateGroupSettingsAsync(default!, default!, default);
+        await _groupProvisioning.DidNotReceiveWithAnyArgs().UpdateGroupSettingsAsync(default!, default!);
         await _auditLogService.DidNotReceive().LogAsync(
             GoogleAuditActions.GoogleResourceSettingsRemediated,
-            TeamGoogleResource.AuditEntityType, Guid.Empty, Arg.Any<string>(), nameof(GoogleWorkspaceSyncService));
+            TeamGoogleResource.AuditSubjectType, Guid.Empty, Arg.Any<string>(), nameof(GoogleWorkspaceSyncService));
     }
 
     [HumansFact]
-    public async Task RemediateGroupSettingsAsync_CallerCancelsDuringMutationUsesNoneAndFinishesAudit()
+    public async Task RemediateGroupSettingsAsync_CancelledMutation_FinishesAudit()
     {
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
@@ -1564,7 +1564,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
             .Returns(async _ =>
             {
                 await cancellation.CancelAsync();
-                return (GoogleClientError?)null;
+                return null;
             });
 
         var result = await _syncService.RemediateGroupSettingsAsync("group@nobodies.team", ct);
@@ -1574,14 +1574,14 @@ public sealed class GoogleWorkspaceSyncServiceTests
             "group@nobodies.team", Arg.Any<GroupSettingsExpected>(), CancellationToken.None);
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.GoogleResourceSettingsRemediated,
-            TeamGoogleResource.AuditEntityType, Guid.Empty, Arg.Any<string>(), nameof(GoogleWorkspaceSyncService));
+            TeamGoogleResource.AuditSubjectType, Guid.Empty, Arg.Any<string>(), nameof(GoogleWorkspaceSyncService));
     }
 
     private static Dictionary<Guid, TeamInfo> ExpectedMemberTeam() => new()
     {
         [TestTeamId] = new TeamInfo(TestTeamId, "Test Team", null, "test-team", true, false,
             SystemTeamType.None, false, false, false, false, Instant.MinValue,
-            [new TeamMemberInfo(Guid.NewGuid(), TestUserId, "Alice Test", TestUserEmail, null,
+            [new TeamMemberInfo(Guid.NewGuid(), TestUserId, "Alice Test", TestUserEmail,
                 TeamMemberRole.Member, Instant.MinValue)])
     };
 
@@ -1616,14 +1616,15 @@ public sealed class GoogleWorkspaceSyncServiceTests
     [Xunit.InlineData(false)]
     public async Task RequeueOutboxEventAsync_AuditsOnlyWhenTheEventWasRequeued(bool requeued)
     {
+        var requeue = requeued ? OutboxRequeue.Requeued : OutboxRequeue.NotFailed;
         var id = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        _googleSyncOutboxRepository.RequeueAsync(id, Arg.Any<CancellationToken>()).Returns(requeued);
+        _googleSyncOutboxRepository.RequeueAsync(id, Arg.Any<CancellationToken>()).Returns(requeue);
 
         (await _syncService.RequeueOutboxEventAsync(id, actor, Xunit.TestContext.Current.CancellationToken))
-            .Should().Be(requeued);
+            .Should().Be(requeue);
 
-        await _auditLogService.Received(requeued ? 1 : 0).LogAsync(
+        await _auditLogService.Received(requeue == OutboxRequeue.Requeued ? 1 : 0).LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled, "GoogleSyncOutboxEvent", id,
             $"Admin manually requeued Google sync outbox event {id}", actor);
     }
@@ -1643,7 +1644,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task EnqueueUserSyncAsync_AuditsTheRerunEvenWhenNothingWasEnqueued()
+    public async Task EnqueueUserSyncAsync_NothingEnqueued_StillAudits()
     {
         var userId = Guid.NewGuid();
         var actor = Guid.NewGuid();

@@ -16,7 +16,7 @@ namespace Humans.Integration.Tests.Services;
 public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task CreateEventWithResultAsync_persists_and_GetEventById_returns_it()
+    public async Task CreateEventWithResultAsync_Valid_IsReadable()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -54,7 +54,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task GetOccurrencesInWindow_returns_single_event_when_overlapping()
+    public async Task GetOccurrencesInWindow_Overlapping_ReturnsSingleEvent()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -88,7 +88,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task GetOccurrencesInWindow_filters_by_team()
+    public async Task GetOccurrencesInWindow_Team_FiltersByTeam()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -120,7 +120,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task Soft_deleted_events_do_not_appear_in_window()
+    public async Task Occurrences_SoftDeleted_AreHidden()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -147,7 +147,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task Recurring_weekly_event_stays_at_local_time_across_Madrid_DST()
+    public async Task Occurrences_WeeklyAcrossDst_KeepLocalTime()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -187,7 +187,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task Recurring_bounded_event_is_skipped_when_until_before_window()
+    public async Task Occurrences_UntilBeforeWindow_AreSkipped()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -215,7 +215,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task Cancelled_exception_removes_that_occurrence()
+    public async Task Occurrences_CancelledException_RemovesOccurrence()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -248,7 +248,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task Override_changes_title_and_moves_occurrence()
+    public async Task Occurrences_Override_MovesRetitled()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -291,7 +291,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task UpdateEvent_changes_fields_and_preserves_id()
+    public async Task UpdateEvent_Fields_KeepsId()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -320,7 +320,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task CreateEvent_rejects_malformed_rrule()
+    public async Task CreateEvent_MalformedRrule_IsRejected()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -342,7 +342,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task UpdateEvent_rejects_malformed_rrule()
+    public async Task UpdateEvent_MalformedRrule_IsRejected()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();
@@ -369,7 +369,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact]
-    public async Task DeleteEvent_soft_deletes_and_hides_from_queries()
+    public async Task DeleteEvent_Deleted_HiddenFromQueries()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<ICalendarService>();

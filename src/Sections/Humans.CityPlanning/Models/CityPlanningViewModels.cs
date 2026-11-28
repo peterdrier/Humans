@@ -1,5 +1,4 @@
 using Humans.CityPlanning.Services;
-using Humans.CityPlanning.Contracts;
 using Humans.Containers.Contracts;
 
 namespace Humans.CityPlanning.Models;
@@ -8,14 +7,7 @@ internal sealed class OrgContainerIndexViewModel
 {
     public int Year { get; set; }
     public bool IsContainerPlacementOpen { get; set; }
-    public List<BarrioContainerGroup> BarrioGroups { get; set; } = [];
-}
-
-internal sealed class BarrioContainerGroup
-{
-    public Guid CampId { get; set; }
-    public string CampName { get; set; } = string.Empty;
-    public List<ContainerWithPlacement> Containers { get; set; } = [];
+    public List<ContainerCampGroup> BarrioGroups { get; set; } = [];
 }
 
 internal sealed class ContainerMapViewModel
@@ -41,7 +33,7 @@ internal sealed class CityPlanningBarrioMapViewModel
     public BarrioPlacementState PlacementState { get; set; }
     public bool IsMapAdmin { get; set; }
     public string UserCampSeasonId { get; set; } = string.Empty;
-    public List<Services.CampSeasonSummaryDto> SeasonsWithoutCampPolygon { get; set; } =
+    public List<CampSeasonSummaryDto> SeasonsWithoutCampPolygon { get; set; } =
         [];
     /// <summary>
     /// Each day null when unset. A tuple, not a type, because Camps' Details page renders the same partial and sees

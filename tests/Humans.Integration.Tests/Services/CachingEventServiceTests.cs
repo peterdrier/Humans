@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Humans.Events.Services;
 using Humans.Events.Services.Dtos;
-using Humans.Events.Contracts;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -17,7 +16,7 @@ namespace Humans.Integration.Tests.Services;
 public class CachingEventServiceTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task CreateCategoryAsync_through_decorator_is_visible_to_next_read()
+    public async Task CreateCategoryAsync_Decorator_VisibleToNextRead()
     {
         var svc = Factory.Services.GetRequiredService<IEventManagement>();
         svc.Should().BeOfType<CachingEventService>(
@@ -46,7 +45,7 @@ public class CachingEventServiceTests(HumansTestDatabase database) : Integration
     }
 
     [HumansFact]
-    public async Task UpdateCategoryAsync_through_decorator_updates_cached_projection()
+    public async Task UpdateCategoryAsync_Decorator_UpdatesCachedProjection()
     {
         var svc = Factory.Services.GetRequiredService<IEventManagement>();
         await ((CachingEventService)svc).WarmAllAsync(TestContext.Current.CancellationToken);
@@ -73,7 +72,7 @@ public class CachingEventServiceTests(HumansTestDatabase database) : Integration
     }
 
     [HumansFact]
-    public async Task GetCategoryAsync_returns_inactive_category_for_admin_edit()
+    public async Task GetCategoryAsync_Inactive_ReturnsCategory()
     {
         // GetCategoryAsync must see inactive rows, or EditCategory breaks for them: the IsActive filter belongs in
         // GetActive*Async, not the snapshot.
@@ -103,7 +102,7 @@ public class CachingEventServiceTests(HumansTestDatabase database) : Integration
     }
 
     [HumansFact]
-    public async Task GetVenueAsync_returns_inactive_venue_for_admin_edit()
+    public async Task GetVenueAsync_Inactive_ReturnsVenue()
     {
         // Same for venues, or EditVenue 404s.
         var svc = Factory.Services.GetRequiredService<IEventManagement>();
@@ -129,7 +128,7 @@ public class CachingEventServiceTests(HumansTestDatabase database) : Integration
     }
 
     [HumansFact]
-    public async Task AdminUpdateAsync_through_decorator_updates_cached_approved_event()
+    public async Task AdminUpdateAsync_Decorator_UpdatesCachedEvent()
     {
         // An Approved event edited via AdminUpdateAsync stays approved, and the cached projection shows the new values.
         await Factory.OpenEventSubmissionWindowAsync();
@@ -190,7 +189,7 @@ public class CachingEventServiceTests(HumansTestDatabase database) : Integration
     }
 
     [HumansFact]
-    public async Task CategorySlugExistsAsync_detects_collision_with_inactive_row()
+    public async Task CategorySlugExistsAsync_InactiveRow_DetectsCollision()
     {
         // The unique index covers inactive rows too, so the cache check must, or INSERT throws DbUpdateException instead
         // of a friendly ModelState message.

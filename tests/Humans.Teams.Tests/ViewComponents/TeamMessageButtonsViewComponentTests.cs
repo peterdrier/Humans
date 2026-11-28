@@ -2,7 +2,7 @@ using Xunit;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Enums;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Google.Contracts;
 using Humans.Teams.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -94,7 +94,7 @@ public sealed class TeamMessageButtonsViewComponentTests
     [HumansFact]
     public void Parts_ContributeTheButtonsToTheProfileSlot()
     {
-        IUserPart contribution = ((IUserPart)new Section());
+        IUserPart contribution = new Section();
 
         contribution.Parts().Should().Contain(
             new UserPart(UserPartSlots.Profile, typeof(TeamMessageButtonsViewComponent), 200));
@@ -121,7 +121,7 @@ public sealed class TeamMessageButtonsViewComponentTests
         var result = await Build(_viewerId).InvokeAsync(_viewerId, ProfileCardViewMode.Self);
 
         AssertEmpty(result);
-        await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync(default);
+        await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync();
     }
 
     [HumansFact]
@@ -132,7 +132,7 @@ public sealed class TeamMessageButtonsViewComponentTests
         var result = await Build(_viewerId).InvokeAsync(_targetId, ProfileCardViewMode.Public);
 
         AssertEmpty(result);
-        await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync(default);
+        await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync();
     }
 
     [HumansFact]
@@ -147,7 +147,7 @@ public sealed class TeamMessageButtonsViewComponentTests
     public async Task RendersNothing_ForAnAnonymousViewer()
     {
         AssertEmpty(await Build(null).InvokeAsync(_targetId, ProfileCardViewMode.Public));
-        await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync(default);
+        await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync();
     }
 
     private void StubOptions(Guid viewerId, params TeamMessageOption[] options)
@@ -155,7 +155,7 @@ public sealed class TeamMessageButtonsViewComponentTests
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(options.ToDictionary(t => t.TeamId, t =>
             new TeamInfo(t.TeamId, t.TeamName, null, t.TeamName, true, false, SystemTeamType.None,
                 false, false, false, false, Instant.MinValue,
-                [new TeamMemberInfo(Guid.NewGuid(), viewerId, "Viewer", null, null, TeamMemberRole.Coordinator, Instant.MinValue)],
+                [new TeamMemberInfo(Guid.NewGuid(), viewerId, "Viewer", null, TeamMemberRole.Coordinator, Instant.MinValue)],
                 GoogleGroupPrefix: t.GoogleGroupEmail.Split('@')[0])));
         _resources.GetResourcesByTeamIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(options.ToDictionary(t => t.TeamId, t => (IReadOnlyList<GoogleResourceSnapshot>)

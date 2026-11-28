@@ -16,7 +16,7 @@ public sealed class TicketsEmailsTests
     private static TicketsEmails Create() => TestTicketsEmails.Create();
 
     [HumansFact]
-    public void ReconciliationAlert_GoesToTheTicketsInbox_WithEachFindingEncoded()
+    public void ReconciliationAlert_Findings_AreEncoded()
     {
         var msg = Create().ReconciliationAlert(["boxoffice orders: <out> of balance", "pretix orders: could not be checked"],
             "/Tickets/Admin/Sales/Recon?from=2027-01-01&to=2027-01-09");
@@ -32,19 +32,19 @@ public sealed class TicketsEmailsTests
 
     private static IssuedTicketMail SampleTicket(string holderName = "Ana", string? buyerName = null, params TicketCard[] riders) => new(
         Guid.NewGuid(), "ana@x.com", holderName, "Nowhere 2027",
-        [new TicketCard(holderName, "Adult", "H7K2M9QX4T8VB3NRP", new Uri("https://humans.example/Tickets/Code/tok")), .. riders],
+        [new TicketCard(holderName, TicketHolderKind.Adult, "H7K2M9QX4T8VB3NRP", new Uri("https://humans.example/Tickets/Code/tok")), .. riders],
         new Uri("https://humans.example/Tickets/Buy/Mine"), buyerName, Guid.NewGuid());
 
     private static OrderReceiptMail SampleReceipt(long refundedMinor = 0) => new(
-        Guid.NewGuid(), "payer@x.com", "Payer", "Nowhere 2027", "3F9A0C1B", new NodaTime.LocalDate(2027, 1, 2), "card",
+        Guid.NewGuid(), "buyer@x.com", "Buyer", "Nowhere 2027", "3F9A0C1B", new NodaTime.LocalDate(2027, 1, 2), "card",
         [
-            new TicketCheckoutOrderLine { Kind = CheckoutLineKind.Ticket, AmountMinor = 22500, VatRate = 0.10m, AttendeeName = "Ana <A>" },
-            new TicketCheckoutOrderLine { Kind = CheckoutLineKind.Donation, AmountMinor = 17500, DonationPurpose = "More low income tickets" },
+            new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, AmountMinor = 22500, VatRate = 0.10m, HolderName = "Ana <A>" },
+            new TicketCheckoutOrderLine { Kind = OrderLineKind.Donation, AmountMinor = 17500, DonationPurpose = "More low income tickets" },
         ],
         40000, refundedMinor, new Uri("https://humans.example/Tickets/Buy/Order/1"), Guid.NewGuid());
 
     [HumansFact]
-    public void TicketIssued_GoesToTheHolder_WithTheCodeImageAndRules_System()
+    public void TicketIssued_Holder_GetsCodeImage()
     {
         var ticket = SampleTicket("Ana <Holder>", buyerName: "Ben & Co");
 
@@ -68,14 +68,14 @@ public sealed class TicketsEmailsTests
     [HumansFact]
     public void TicketIssued_CarriesAChildTicketRidingOnTheAdults()
     {
-        var msg = Create().TicketIssued(SampleTicket(riders: new TicketCard("Kid", "Child", "HKID0000000000000", new Uri("https://humans.example/Tickets/Code/kid"))), "en");
+        var msg = Create().TicketIssued(SampleTicket(riders: new TicketCard("Kid", TicketHolderKind.Child, "HKID0000000000000", new Uri("https://humans.example/Tickets/Code/kid"))), "en");
 
         msg.HtmlBody.Should().Contain("HKID0000000000000").And.Contain("Child ticket").And.Contain("children coming with you")
             .And.Contain("H7K2M9QX4T8VB3NRP");
     }
 
     [HumansFact]
-    public void TicketIssued_ForTheBuyerThemselves_SaysNothingAboutWhoPaid()
+    public void TicketIssued_BuyerIsHolder_OmitsWhoPaid()
     {
         Create().TicketIssued(SampleTicket(), "en").HtmlBody.Should().NotContain("bought this ticket for you")
             .And.NotContain("children coming with you");
@@ -88,11 +88,11 @@ public sealed class TicketsEmailsTests
     }
 
     [HumansFact]
-    public void OrderReceipt_SplitsTheTicketWithItsVatFromTheDonationWithout()
+    public void OrderReceipt_Donation_HasNoVat()
     {
         var msg = Create().OrderReceipt(SampleReceipt(), "en");
 
-        msg.RecipientEmail.Should().Be("payer@x.com");
+        msg.RecipientEmail.Should().Be("buyer@x.com");
         msg.Category.Should().Be(MessageCategory.System);
         msg.TemplateName.Should().Be("ticket_order_receipt");
         msg.Urgent.Should().BeTrue();
@@ -112,7 +112,7 @@ public sealed class TicketsEmailsTests
     }
 
     [HumansFact]
-    public void JoinInvitation_IsAVolunteerUpdate_AndLinksProfileAndShifts()
+    public void JoinInvitation_Rendered_LinksProfileShifts()
     {
         var msg = Create().JoinInvitation(Guid.NewGuid(), "ana@x.com", "Ana", "Nowhere 2027",
             new Uri("https://humans.example/Profile"), new Uri("https://humans.example/Shifts"), null, "en");
@@ -123,7 +123,7 @@ public sealed class TicketsEmailsTests
     }
 
     [HumansFact]
-    public void EveryTemplateHasAPreviewSample()
+    public void Templates_EachHasPreviewSample()
     {
         var emails = Create();
         var templates = TemplateNames(emails);
@@ -138,7 +138,7 @@ public sealed class TicketsEmailsTests
     }
 
     [HumansFact]
-    public void PreviewSampleIdsAreUnique()
+    public void PreviewSampleIds_AreUnique()
     {
         var samples = new TicketsEmailPreviews(Create(), TestTicketCodeImages.Create())
             .Samples(new EmailPreviewPersona("en", "Sally Smith", "sally@example.com"));
@@ -148,7 +148,7 @@ public sealed class TicketsEmailsTests
 
     /// <summary>
     /// Every template the builder can produce, found by reflection rather than listed, so a
-    /// template added without a gallery sample fails <see cref="EveryTemplateHasAPreviewSample"/>.
+    /// template added without a gallery sample fails <see cref="Templates_EachHasPreviewSample"/>.
     /// The decision builder is one method over two outcomes, so each <c>bool</c> arm is sampled.
     /// </summary>
     private static IReadOnlyList<string> TemplateNames(TicketsEmails emails) =>
@@ -166,7 +166,7 @@ public sealed class TicketsEmailsTests
         var type = parameter.ParameterType;
         if (type == typeof(Guid) || type == typeof(Guid?)) return Guid.NewGuid();
         if (type == typeof(Uri)) return new Uri("https://humans.example/x");
-        if (type == typeof(IssuedTicketMail)) return SampleTicket(buyerName: flag ? "Payer" : null);
+        if (type == typeof(IssuedTicketMail)) return SampleTicket(buyerName: flag ? "Buyer" : null);
         if (type == typeof(OrderReceiptMail)) return SampleReceipt();
         if (type == typeof(bool)) return flag;
         if (type == typeof(int)) return 3;

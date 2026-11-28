@@ -27,7 +27,7 @@ internal static class TestWorkgroupsEmails
 
     public static WorkgroupsEmails Create()
     {
-        var localizer = Substitute.For<IStringLocalizer<WorkgroupsResource>>();
+        var localizer = Substitute.For<IStringLocalizer<WorkgroupsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call =>
         {
             var key = call.Arg<string>();

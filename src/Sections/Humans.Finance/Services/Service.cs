@@ -1,4 +1,4 @@
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Base.Caching;
 using Humans.Base.Extensions;
@@ -13,12 +13,10 @@ using Humans.Finance.Domain;
 using Humans.Finance.Models;
 using Humans.Users.Contracts;
 using System.Globalization;
-using System.Text.Json;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using static Humans.Finance.Services.SepaText;
 using Humans.Base.Interfaces;
-using Humans.Base.Constants;
 using System.Text.RegularExpressions;
 using System.Security.Cryptography;
 using System.Text;
@@ -81,7 +79,7 @@ internal sealed class Service(
                 Account: contacts.GetValueOrDefault(b.HoldedContactId)?.SupplierAccountNum))
             .Where(x => IsMemberCreditorAccount(x.Account))
             .GroupBy(x => x.UserId)
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Own == g.Key).First().Account!.Value);
+            .ToDictionary(g => g.Key, g => g.MaxBy(x => x.Own == g.Key).Account!.Value);
 
         var ledger = new Dictionary<int, IReadOnlyList<HoldedLedgerLineInfo>>();
         foreach (var account in balances.Keys
@@ -119,7 +117,8 @@ internal sealed class Service(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to refresh the Holded chart while creating or linking account '{Name}'", name);
+            logger.LogError(ex, "Failed to refresh the Holded chart while {Purpose} account '{Name}'",
+                existingAccountNum is null ? "creating" : $"linking existing {existingAccountNum} as", name);
             throw;
         }
 
@@ -939,7 +938,6 @@ internal sealed class Service(
         var payments = lines.Where(l => l.Debit > 0m).ToList();
 
         return new CreditorStatus(
-            SupplierAccountNum: num,
             Balance: balance,
             OwedToMember: Math.Max(0m, -balance),
             LastPaymentDate: payments.Count == 0
@@ -1018,7 +1016,7 @@ internal sealed class Service(
         var pendingFileByAccount = (await repo.GetSepaPayoutTransferRowsAsync(ct))
             .Where(r => !r.IsBooked && !r.IsWithdrawn && !IsStale(r))
             .GroupBy(r => r.SupplierAccountNum)
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.GeneratedAt).First().FileName);
+            .ToDictionary(g => g.Key, g => g.MaxBy(r => r.GeneratedAt)!.FileName);
 
         // Plus bound accounts with no lines yet and every Holded creditor contact: a first-time submitter's account
         // exists before any activity. The mirror spans the whole chart, so balances are range-filtered here.
@@ -1367,7 +1365,7 @@ internal sealed class Service(
         "The Holded purchase-document mirror has never synced, so no duplicate can be judged. Run Sync now on /Holded.";
 
     /// <summary>The kept expense line: its id is the one Guid in the story; Holded ids go in the text.</summary>
-    private const string ExpenseLineEntityType = "ExpenseLine";
+    private const string ExpenseLineSubjectType = "ExpenseLine";
 
     public Task<HoldedDuplicatesVm> GetHoldedDuplicatesAsync(CancellationToken ct = default) =>
         BuildDuplicatePlanAsync(ct);
@@ -1416,7 +1414,7 @@ internal sealed class Service(
             var deletable = ok?.Duplicates.Select(d => d.Id).ToList() ?? [];
             var refused = (named?.Duplicates ?? [])
                 .Where(d => !deletableIds.Contains(d.Id))
-                .Select(d => new HoldedDuplicateRefusal(d.Id, d.Total, Refusal(d)
+                .Select(d => new HoldedDuplicateRefusal(d.Id, Refusal(d)
                     ?? (d.Notes is null
                         ? "its notes are not mirrored yet — the next sync reads them"
                         : "notes do not match the push — judge it by hand")))
@@ -1436,10 +1434,10 @@ internal sealed class Service(
                 var lines = g.Select(l => l.Line).ToList();
 
                 // A contact the race created beside the bound one holds only duplicates, so it goes once they do.
-                var deletableIds = lines.SelectMany(l => l.DeletableDocIds).ToHashSet(StringComparer.Ordinal);
+                var memberDeletableIds = lines.SelectMany(l => l.DeletableDocIds).ToHashSet(StringComparer.Ordinal);
                 var orphans = contactsByUser[g.Key]
                     .Where(c => !string.Equals(c, binding?.HoldedContactId, StringComparison.Ordinal))
-                    .Where(c => docsByContact[c].Any() && docsByContact[c].All(d => deletableIds.Contains(d.Id)))
+                    .Where(c => docsByContact[c].Any() && docsByContact[c].All(d => memberDeletableIds.Contains(d.Id)))
                     .Order(StringComparer.Ordinal)
                     .ToList();
 
@@ -1524,7 +1522,7 @@ internal sealed class Service(
                         await holdedWrite.DeletePurchaseDocumentByIdAsync(docId, ct);
                         deletedDocs.Add(docId);
                         await audit.LogAsync(
-                            FinanceAuditActions.HoldedDuplicateRemoved, ExpenseLineEntityType, line.LineId,
+                            FinanceAuditActions.HoldedDuplicateRemoved, ExpenseLineSubjectType, line.LineId,
                             $"DELETED duplicate Holded purchase document {docId} ({Euros(line.Amount)}, "
                             + $"'{line.Description}') of {member.ContactName} on creditor account {account}; "
                             + $"kept {line.KeptDocId}.",
@@ -1605,13 +1603,13 @@ internal sealed class Service(
 
 
     // Persisted audit entity type, shared with payout generation: never rename.
-    private const string SepaTransferEntityType = nameof(SepaPayoutTransfer);
+    private const string SepaTransferSubjectType = nameof(SepaPayoutTransfer);
 
     /// <summary>The audit actor for the sweep.</summary>
     private const string SepaBookingJobName = "sepa-bank-booking";
 
     /// <summary>The line has no Guid, so its movement id rides in the description.</summary>
-    private const string SepaBankLineEntityType = "SepaBankLine";
+    private const string SepaBankLineSubjectType = "SepaBankLine";
 
     /// <summary>Below half a cent is zero at two decimal places.</summary>
     private const decimal CentEpsilon = 0.005m;
@@ -1750,8 +1748,7 @@ internal sealed class Service(
                 continue;
 
             unmatched.Add(new SepaBankMovementVm(
-                m.Id, m.Date, m.Amount, m.Description, account, m.Status,
-                files.Count > 1
+                m.Date, m.Amount, m.Description, account, files.Count > 1
                     ? $"{files.Count} payout files total {Euros(Math.Abs(m.Amount))} — settle it in Holded by hand"
                     : files.Count == 1
                         ? "another bank line matches that file's total too — settle it in Holded by hand"
@@ -1909,7 +1906,7 @@ internal sealed class Service(
                 {
                     await repo.MarkSepaTransferReconciledAsync(row.TransferId, at.Value, completionCt);
                     await audit.LogAsync(
-                        FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferEntityType, row.TransferId,
+                        FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferSubjectType, row.TransferId,
                         $"RECONCILED the Sabadell line {row.HoldedBankMovementId} that booked the SEPA payout "
                         + $"{Euros(row.Amount)} to {row.IbanMasked} on creditor account {row.SupplierAccountNum}.",
                         SepaBookingJobName, row.UserId, AuditSubjectTypes.User);
@@ -1998,7 +1995,7 @@ internal sealed class Service(
                     + "for {Runs} consecutive runs; the rest of the feed is booked without it.", id, runs);
                 if (runs == StuckLineSkipAfterRuns)
                     await audit.LogAsync(
-                        FinanceAuditActions.SepaBankLineSkipped, SepaBankLineEntityType, Guid.Empty,
+                        FinanceAuditActions.SepaBankLineSkipped, SepaBankLineSubjectType, Guid.Empty,
                         $"The SEPA sweep skipped Sabadell line {id}: it has been pending outgoing with no "
                         + $"readable date for {runs} consecutive runs, and blocked every booking until now. "
                         + "The rest of the feed books without it, so it can no longer count as a rival of a "
@@ -2050,9 +2047,15 @@ internal sealed class Service(
         if (file.Count == 0)
             return new SepaBookingResult(false, "That payout file no longer exists — reload the page.");
         // A withdrawn transfer is not the file's to book: the gate is over the rest.
-        var unbooked = Live(file).Where(r => !r.IsBooked).OrderBy(r => r.SupplierAccountNum).ToList();
+        var live = Live(file).ToList();
+        var unbooked = live.Where(r => !r.IsBooked).OrderBy(r => r.SupplierAccountNum).ToList();
         if (unbooked.Count == 0)
-            return new SepaBookingResult(false, "Every transfer in that file is already booked or withdrawn — nothing was posted.");
+            return new SepaBookingResult(false, (live.Count, file.Count - live.Count) switch
+            {
+                (_, 0) => "Every transfer in that file is already booked. Nothing was posted.",
+                (0, _) => "Every transfer in that file was withdrawn. Nothing was posted.",
+                var (bookedCount, withdrawnCount) => $"Nothing is left to post: {bookedCount} transfer(s) in that file are already booked and {withdrawnCount} withdrawn."
+            });
         var unmatched = unbooked.Where(r => !r.CanBook).ToList();
         if (unmatched.Count > 0)
             return new SepaBookingResult(false,
@@ -2098,7 +2101,7 @@ internal sealed class Service(
         await repo.SaveSepaTransfersWithdrawnAsync([transferId], now, actorUserId, ct);
 
         await audit.LogAsync(
-            FinanceAuditActions.SepaPayoutTransferWithdrawn, SepaTransferEntityType, transferId,
+            FinanceAuditActions.SepaPayoutTransferWithdrawn, SepaTransferSubjectType, transferId,
             $"WITHDRAWN the SEPA payout {Euros(transfer.Amount)} to {transfer.IbanMasked} on creditor account "
             + $"{transfer.SupplierAccountNum} (file {row.FileName}): cancelled at the bank before execution.",
             actorUserId, transfer.UserId, AuditSubjectTypes.User);
@@ -2107,7 +2110,7 @@ internal sealed class Service(
 
         return new SepaBookingResult(true,
             $"Withdrew the {Euros(transfer.Amount)} transfer to {transfer.IbanMasked} from {row.FileName}; "
-            + "the member has been told and the account is payable again.");
+            + "the account is payable again.");
     }
 
     /// <summary>For a file the bank rejected whole: withdraws every transfer still live in it, in one save, so it is
@@ -2131,7 +2134,7 @@ internal sealed class Service(
 
         foreach (var r in live)
             await audit.LogAsync(
-                FinanceAuditActions.SepaPayoutTransferWithdrawn, SepaTransferEntityType, r.TransferId,
+                FinanceAuditActions.SepaPayoutTransferWithdrawn, SepaTransferSubjectType, r.TransferId,
                 $"WITHDRAWN the SEPA payout {Euros(r.Amount)} to {r.IbanMasked} on creditor account "
                 + $"{r.SupplierAccountNum}: file {fileName} was cancelled whole, the bank never executed it.",
                 actorUserId, r.UserId, AuditSubjectTypes.User);
@@ -2286,7 +2289,7 @@ internal sealed class Service(
             {
                 await repo.MarkSepaTransferReconciledAsync(row.TransferId, reconciledAt.Value, ct);
                 await audit.LogAsync(
-                    FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferEntityType, row.TransferId,
+                    FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferSubjectType, row.TransferId,
                     $"RECONCILED the Sabadell line {movement.Id} that paid the whole file "
                     + $"{row.FileName}, including this transfer of {Euros(row.Amount)} to "
                     + $"{row.IbanMasked} on creditor account {row.SupplierAccountNum}.",
@@ -2485,7 +2488,6 @@ internal sealed class Service(
                     entry = await holdedWrite.PostJournalEntryAsync(
                         movement.Date, transfer.SupplierAccountNum, sepa.Value.TreasuryLedgerAccount!.Value,
                         remaining, tag, ct);
-                    remaining -= entryAmount;
                 }
                 catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
                 {
@@ -2595,10 +2597,10 @@ internal sealed class Service(
         Task AuditBookingAsync(string text) =>
             actorUserId is { } actor
                 ? audit.LogAsync(
-                    FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferEntityType, transfer.Id,
+                    FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferSubjectType, transfer.Id,
                     text, actor, transfer.UserId, AuditSubjectTypes.User)
                 : audit.LogAsync(
-                    FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferEntityType, transfer.Id,
+                    FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferSubjectType, transfer.Id,
                     text, SepaBookingJobName, transfer.UserId, AuditSubjectTypes.User);
 
         string PostingSummary()
@@ -3117,10 +3119,10 @@ internal sealed class Service(
         {
             infos.TryGetValue(t.UserId, out var member);
             var recipient = member?.Email;
-            if (member is null || string.IsNullOrWhiteSpace(recipient))
+            if (member is null || member.IsTombstone || string.IsNullOrWhiteSpace(recipient))
             {
                 logger.LogWarning(
-                    "Skipping SEPA payout email for transfer {TransferId}: member {UserId} has no notification email",
+                    "Skipping SEPA payout email for transfer {TransferId}: member {UserId} is unavailable or has no notification email",
                     t.Id, t.UserId);
                 continue;
             }
@@ -3150,10 +3152,10 @@ internal sealed class Service(
             var infos = await users.GetUserInfosAsync([t.UserId], ct);
             infos.TryGetValue(t.UserId, out var member);
             var recipient = member?.Email;
-            if (member is null || string.IsNullOrWhiteSpace(recipient))
+            if (member is null || member.IsTombstone || string.IsNullOrWhiteSpace(recipient))
             {
                 logger.LogWarning(
-                    "Skipping SEPA withdrawal email for transfer {TransferId}: member {UserId} has no notification email",
+                    "Skipping SEPA withdrawal email for transfer {TransferId}: member {UserId} is unavailable or has no notification email",
                     t.Id, t.UserId);
                 return;
             }
@@ -3170,7 +3172,7 @@ internal sealed class Service(
         }
     }
 
-    // Persisted in audit_log.entity_type; pinned so a rename cannot silently orphan old rows.
+    // Persisted in audit_log_entries.SubjectType; pinned so a rename cannot silently orphan old rows.
 
     public SepaPayoutSettings GetSepaPayoutSettings() => sepa.Value.GetPayoutSettings();
 
@@ -3208,7 +3210,7 @@ internal sealed class Service(
         // After the save: a rolled-back write must not leave a ghost audit row.
         foreach (var t in transfers)
             await audit.LogAsync(
-                FinanceAuditActions.SepaPayoutTransfer, SepaTransferEntityType, t.Id,
+                FinanceAuditActions.SepaPayoutTransfer, SepaTransferSubjectType, t.Id,
                 $"SEPA payout {Euros(t.Amount)} to {t.IbanMasked} on creditor account "
                 + $"{t.SupplierAccountNum} (file {fileName}).",
                 actorUserId, t.UserId, AuditSubjectTypes.User);

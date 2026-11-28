@@ -41,7 +41,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Hides_Items_When_Authorization_Fails()
+    public async Task Invoke_AuthorizationFails_HidesItem()
     {
         var auth = Substitute.For<IAuthorizationService>();
         auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
@@ -71,7 +71,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Marks_Active_Item_From_RouteData()
+    public async Task Invoke_RouteData_MarksActiveItem()
     {
         var auth = AlwaysAllow();
         var sut = MakeSut(auth, "Ticket", "Index");
@@ -86,7 +86,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Active_Item_Match_Requires_Both_Controller_And_Action()
+    public async Task Invoke_ActiveItem_MatchesControllerAction()
     {
         // Regression: a controller-only match lit up every item under controller="Debug".
         var auth = AlwaysAllow();
@@ -100,7 +100,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Rows_Are_Alphabetical_And_Link_To_The_First_Visible_Item()
+    public async Task Invoke_Rows_SortedLinkFirstVisible()
     {
         var sut = MakeSut(AlwaysAllow(), "Home", "Index");
         var result = await sut.InvokeAsync() as ViewViewComponentResult;
@@ -110,7 +110,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Subpage_Marks_Its_Group_Row_Active()
+    public async Task Invoke_Subpage_MarksGroupActive()
     {
         // /Scanner/Barcode is no nav item; it belongs under Scanner by controller.
         var sut = MakeSut(AlwaysAllow(), "Scanner", "Barcode");
@@ -120,7 +120,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Hides_Development_Group_In_Production()
+    public async Task Invoke_Production_HidesDevelopmentGroup()
     {
         var env = Substitute.For<IWebHostEnvironment>();
         env.EnvironmentName.Returns("Production");
@@ -131,7 +131,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Dashboard_Row_Shows_Only_For_Admin_Shaped_Roles()
+    public async Task Invoke_DashboardRow_AdminRolesOnly()
     {
         // A team coordinator reaches the shell on /Shifts/Dashboard but not the /Admin dashboard.
         var auth = AlwaysAllow();
@@ -145,7 +145,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Tabs_Reuse_The_Sidebars_Item_Checks_Within_A_Request()
+    public async Task Invoke_Tabs_ReuseItemChecks()
     {
         var auth = AlwaysAllow();
         var sidebar = MakeSut(auth, "Debug", "Logs");

@@ -1,6 +1,4 @@
 using Humans.Tickets.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -23,10 +21,7 @@ public abstract class TicketsTestHarness : IDisposable
 
     protected TicketsTestHarness(Instant? now = null)
     {
-        var options = new DbContextOptionsBuilder<TicketsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+        var options = TestDbOptions.InMemory<TicketsDbContext>();
         TicketsDb = new TicketsDbContext(options);
         TicketsDbFactory = new TestDbContextFactory<TicketsDbContext>(options);
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 3, 1, 12, 0));
@@ -72,7 +67,7 @@ public abstract class TicketsTestHarness : IDisposable
     {
         userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<UserInfo?>(
-                Db.Users.FirstOrDefault(u => u.Id == call.Arg<Guid>()) is { } u ? UserInfoFor(u) : null));
+                Db.Users.FirstOrDefault(user => user.Id == call.Arg<Guid>()) is { } u ? UserInfoFor(u) : null));
 
         userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call =>

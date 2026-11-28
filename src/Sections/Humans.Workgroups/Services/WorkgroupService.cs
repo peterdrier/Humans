@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Auth.Contracts;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
@@ -14,19 +14,19 @@ using Humans.Users.Contracts;
 using Humans.Workgroups.Data;
 using Humans.Workgroups.Domain;
 using NodaTime;
-using Humans.Base.Interfaces;
 using Humans.Calendar.Contracts;
 using System.Globalization;
 using Humans.Gdpr.Contracts;
 using Humans.Workgroups.Services.Contributors;
+using Humans.Base.Helpers;
 
 namespace Humans.Workgroups.Services;
 
-internal sealed partial class WorkgroupService(
+internal sealed class WorkgroupService(
     IWorkgroupRepository repository,
     IUserService users,
     ISurveyAnalysisRead surveys,
-    IRoleAssignmentService roles,
+    ISystemRoleService roles,
     ISettingsService settings,
     IGoogleSyncService googleSync,
     IGoogleSyncWrite googleSyncWrite,
@@ -198,7 +198,7 @@ internal sealed partial class WorkgroupService(
         ct = CancellationToken.None;
 
         await AuditAsync(WorkgroupsAuditActions.WorkgroupGoogleGroupSet, workgroup,
-            workgroup.GoogleGroupEmail is { } email ? $"Email group set to {email}" : "Email group cleared", actorUserId);
+            workgroup.GoogleGroupEmail is { } groupEmail ? $"Email group set to {groupEmail}" : "Email group cleared", actorUserId);
         await RequestGoogleSyncAsync(workgroup, ct);
         return new();
     }
@@ -206,7 +206,7 @@ internal sealed partial class WorkgroupService(
     /// <summary>Same rule as a team's group prefix. Admins paste the full address as often as its local part; only our own domain is accepted.</summary>
     private static WorkgroupMutationResult<string?> ParseGoogleGroupPrefix(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return new((string?)null);
+        if (string.IsNullOrWhiteSpace(value)) return new(null);
 
         var prefix = value.Trim().ToLowerInvariant();
         var at = prefix.IndexOf('@', StringComparison.Ordinal);
@@ -306,7 +306,7 @@ internal sealed partial class WorkgroupService(
         // The row is overwritten, so the audit entry is the only record of the meeting the members were told about.
         await AuditAsync(WorkgroupsAuditActions.WorkgroupMeetingUpdated, workgroup,
             $"Edited the meeting of {meeting.StartUtc.InUtc().Date.ToInvariantDate()}", actorUserId,
-            AuditEntityTypes.WorkgroupMeeting, meeting.Id);
+            WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meeting.Id);
         return new();
     }
 
@@ -326,7 +326,7 @@ internal sealed partial class WorkgroupService(
 
         await AuditAsync(WorkgroupsAuditActions.WorkgroupMeetingDeleted, workgroup,
             $"Deleted the meeting of {meeting.StartUtc.InUtc().Date.ToInvariantDate()}", actorUserId,
-            AuditEntityTypes.WorkgroupMeeting, meeting.Id);
+            WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meeting.Id);
         return new();
     }
 
@@ -393,7 +393,7 @@ internal sealed partial class WorkgroupService(
         // The log keeps no history of its own, so without this an edit is as invisible as a deletion.
         await AuditAsync(WorkgroupsAuditActions.WorkgroupLogEntryUpdated, workgroup,
             $"Edited the {entry.Kind} entry of {entry.OccurredOn.ToInvariantDate()}", actorUserId,
-            AuditEntityTypes.WorkgroupLogEntry, entryId);
+            WorkgroupsAuditSubjectTypes.WorkgroupLogEntry, entryId);
         return new();
     }
 
@@ -410,7 +410,7 @@ internal sealed partial class WorkgroupService(
         // The log keeps no tombstone, so the audit trail is where the deletion stays visible.
         await AuditAsync(WorkgroupsAuditActions.WorkgroupLogEntryDeleted, workgroup,
             $"Deleted the {entry.Kind} entry of {entry.OccurredOn.ToInvariantDate()}", actorUserId,
-            AuditEntityTypes.WorkgroupLogEntry, entryId);
+            WorkgroupsAuditSubjectTypes.WorkgroupLogEntry, entryId);
         return new();
     }
 
@@ -1033,7 +1033,7 @@ internal sealed partial class WorkgroupService(
         // Audited so the Board can review moderation; the row shows only "hidden by the group".
         await AuditAsync(WorkgroupsAuditActions.WorkgroupCommentHidden, workgroup,
             $"Hid a comment on {comment.Document.Title}: {reason.Trim()}", actorUserId,
-            AuditEntityTypes.WorkgroupComment, comment.Id);
+            WorkgroupsAuditSubjectTypes.WorkgroupComment, comment.Id);
         return new();
     }
 
@@ -1042,7 +1042,7 @@ internal sealed partial class WorkgroupService(
         WorkgroupCommentDisposition disposition,
         string? response,
         Guid actorUserId,
-        NodaTime.Instant now)
+        Instant now)
     {
         comment.Disposition = disposition;
         comment.Response = Trimmed(response);
@@ -1084,7 +1084,7 @@ internal sealed partial class WorkgroupService(
 
         await repository.SetRootDriveFolderIdAsync(id, ct);
         await auditLog.LogAsync(WorkgroupsAuditActions.WorkgroupsRootFolderUpdated,
-            AuditEntityTypes.WorkgroupsSettings, Guid.Empty,
+            WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty,
             $"Root Drive folder set to {id}", actorUserId);
         return new();
     }
@@ -1147,13 +1147,13 @@ internal sealed partial class WorkgroupService(
         Workgroup w,
         string description,
         Guid actorUserId,
-        string entityType = AuditEntityTypes.Workgroup,
-        Guid? entityId = null)
+        string subjectType = WorkgroupsAuditSubjectTypes.Workgroup,
+        Guid? subjectId = null)
     {
-        var id = entityId ?? w.Id;
-        await auditLog.LogAsync(action, entityType, id, description, actorUserId,
-            relatedEntityId: id == w.Id ? null : w.Id,
-            relatedEntityType: id == w.Id ? null : AuditEntityTypes.Workgroup);
+        var id = subjectId ?? w.Id;
+        await auditLog.LogAsync(action, subjectType, id, description, actorUserId,
+            targetId: id == w.Id ? null : w.Id,
+            targetType: id == w.Id ? null : WorkgroupsAuditSubjectTypes.Workgroup);
     }
 
     internal static WorkgroupLogEntry SystemEntry(
@@ -1228,9 +1228,9 @@ internal sealed partial class WorkgroupService(
         pending.LeftAt = clock.GetCurrentInstant();
         await repository.UpdateMembersAsync([pending], ct);
         ct = CancellationToken.None;
-        await auditLog.LogAsync(WorkgroupsAuditActions.WorkgroupMembershipDeclined, AuditEntityTypes.Workgroup, workgroup.Id,
+        await auditLog.LogAsync(WorkgroupsAuditActions.WorkgroupMembershipDeclined, WorkgroupsAuditSubjectTypes.Workgroup, workgroup.Id,
             $"Declined the join request of {name}", actorUserId,
-            relatedEntityId: userId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: userId, targetType: AuditSubjectTypes.User);
         await NotifyAsync([userId], WorkgroupsNotificationSources.WorkgroupMembershipDecided,
             "Workgroups_Notice_MembershipDeclined", ToInfo(workgroup), body: null, ct);
         return new();
@@ -1271,9 +1271,9 @@ internal sealed partial class WorkgroupService(
         else await repository.UpdateMembersAsync([member], ct, entries);
         ct = CancellationToken.None;
         // Related entity is the person admitted: their GDPR export selects audit rows by that column.
-        await auditLog.LogAsync(auditAction, AuditEntityTypes.Workgroup, workgroup.Id,
+        await auditLog.LogAsync(auditAction, WorkgroupsAuditSubjectTypes.Workgroup, workgroup.Id,
             $"{name} admitted to the group", actorUserId,
-            relatedEntityId: member.UserId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: member.UserId, targetType: AuditSubjectTypes.User);
         await NotifyAsync([member.UserId], WorkgroupsNotificationSources.WorkgroupMembershipDecided,
             noticeKey, ToInfo(workgroup), body: null, ct);
         await RequestGoogleSyncAsync(workgroup, ct);
@@ -1465,18 +1465,21 @@ internal sealed partial class WorkgroupService(
             return 0;
         }
         // In-app notices are keyed by user id: deliver to the live id the read resolved to.
-        var recipients = recipientUserIds.Select(id =>
+        var recipients = recipientUserIds.Select(id => people.GetValueOrDefault(id))
+            .OfType<UserInfo>()
+            .Where(person => !person.IsTombstone)
+            .DistinctBy(person => person.Id)
+            .Select(person =>
         {
-            var person = people.GetValueOrDefault(id);
-            var language = person?.PreferredLanguage;
-            return (Id: person?.Id ?? id, Language: language.IsSupportedCultureCode() ? language! : "en");
-        }).DistinctBy(person => person.Id);
+            var language = person.PreferredLanguage;
+            return (person.Id, Language: language.IsSupportedCultureCode() ? language! : "en");
+        });
         var dispatched = 0;
         foreach (var group in recipients.GroupBy(person => person.Language, StringComparer.OrdinalIgnoreCase))
         {
             try
             {
-                var culture = System.Globalization.CultureInfo.GetCultureInfo(group.Key);
+                var culture = CultureInfo.GetCultureInfo(group.Key);
                 var title = $"{NoticeResources.GetString(titleKey, culture)}: {w.Name}";
                 var ids = group.Select(person => person.Id).ToList();
                 await notificationEmitter.SendAsync(source, NotificationClass.Informational, NotificationPriority.Normal,
@@ -1549,10 +1552,10 @@ internal sealed partial class WorkgroupService(
         {
             infos.TryGetValue(id, out var info);
             var address = info?.Email;
-            if (info is null || string.IsNullOrWhiteSpace(address))
+            if (info is null || info.IsTombstone || string.IsNullOrWhiteSpace(address))
             {
                 logger.LogWarning(
-                    "Skipping workgroup {Kind} email for {UserId} on {WorkgroupId}: no effective email",
+                    "Skipping workgroup {Kind} email for {UserId} on {WorkgroupId}: unavailable recipient or no effective email",
                     kind, id, w.Id);
                 continue;
             }
@@ -1636,7 +1639,7 @@ internal sealed partial class WorkgroupService(
         w.RegisteredAt,
         w.EndedAt,
         w.Members
-            .Select(m => new WorkgroupMemberInfo(m.Id, m.UserId, m.Role, m.JoinedAt, m.LeftAt, m.IsPending == true))
+            .Select(m => new WorkgroupMemberInfo(m.UserId, m.Role, m.JoinedAt, m.LeftAt, m.IsPending == true))
             .ToList(),
         // Soft-deleted meetings are gone outside the repository; the log keeps the history.
         w.Meetings
@@ -1648,8 +1651,7 @@ internal sealed partial class WorkgroupService(
             .ToList(),
         w.LogEntries
             .Select(e => new WorkgroupLogEntryInfo(
-                e.Id, e.Kind, e.OccurredOn, e.Title, e.Body, e.AuthorUserId, e.DocumentId,
-                e.SurveyId, e.CreatedAt, e.MeetingId))
+                e.Id, e.Kind, e.OccurredOn, e.Title, e.Body, e.AuthorUserId, e.CreatedAt, e.MeetingId))
             .ToList(),
         w.Documents
             .Select(ToInfo)
@@ -1662,7 +1664,6 @@ internal sealed partial class WorkgroupService(
 
     public static WorkgroupDocumentInfo ToInfo(WorkgroupDocument d) => new(
         d.Id,
-        d.WorkgroupId,
         d.Title,
         d.Kind,
         d.Body,
@@ -1673,17 +1674,15 @@ internal sealed partial class WorkgroupService(
         d.DeliveredAt,
         d.Disposition,
         d.DispositionNote,
-        d.DispositionAt,
-        d.DispositionByUserId,
         d.CreatedByUserId,
         d.UpdatedByUserId,
         d.CreatedAt,
         d.UpdatedAt,
         d.Comments
             .Select(c => new WorkgroupCommentInfo(
-                c.Id, c.DocumentId, c.Category, c.AuthorUserId, c.Body, c.CreatedAt,
-                c.Disposition, c.Response, c.RespondedByUserId, c.RespondedAt, c.HiddenAt,
-                c.HiddenByUserId, c.HiddenReason))
+                c.Id, c.Category, c.AuthorUserId, c.Body, c.CreatedAt,
+                c.Disposition, c.Response, c.HiddenAt,
+                c.HiddenReason))
             .ToList());
 
     // Also guards stored legacy links when projecting them into an href.
@@ -1773,9 +1772,443 @@ internal sealed partial class WorkgroupService(
         elapsed >= threshold && elapsed - threshold < Duration.FromDays(1);
     private async Task AuditJobAsync(AuditActionDefinition action, Workgroup w, string description)
     {
-        await auditLog.LogAsync(action, AuditEntityTypes.Workgroup, w.Id, description,
+        await auditLog.LogAsync(action, WorkgroupsAuditSubjectTypes.Workgroup, w.Id, description,
             WorkgroupRhythmJobName);
     }
 
     internal const string WorkgroupRhythmJobName = "WorkgroupRhythmJob";
+
+    public async Task<WorkgroupMutationResult> RegisterAsync(Guid workgroupId, Guid actorUserId, CancellationToken ct = default)
+    {
+        // Registration completes even if the initiating request disconnects.
+        ct = CancellationToken.None;
+        var workgroupResult = await RequireAsync(workgroupId, ct);
+        if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
+        var workgroup = workgroupResult.Value!;
+        if (RequireStatus(workgroup, WorkgroupStatus.Applied, WorkgroupStatus.Referred) is { } statusRefusal) return new(Refusal: statusRefusal);
+
+        // The folder comes first: a failure here leaves the row as it was, so the Secretary can retry.
+        if (workgroup.DriveFolderId is null)
+        {
+            var folderResult = await CreateGroupFolderAsync(workgroup, ct);
+            if (folderResult.Refusal is { } folderRefusal) return new(Refusal: folderRefusal);
+            workgroup.DriveFolderId = folderResult.Value!;
+        }
+
+        var now = clock.GetCurrentInstant();
+        workgroup.Status = WorkgroupStatus.Active;
+        workgroup.RegisteredAt = now;
+        workgroup.Reasons = null;
+        workgroup.UpdatedAt = now;
+        await repository.UpdateWorkgroupAsync(workgroup, ct,
+            [SystemEntry(workgroup.Id, WorkgroupLogKind.Registered, now, body: null)]);
+
+        await AuditAsync(WorkgroupsAuditActions.WorkgroupRegistered, workgroup,
+            $"Registered '{workgroup.Name}' with Drive folder {workgroup.DriveFolderId}", actorUserId);
+        await AnnounceDecisionAsync(workgroup, WorkgroupNoticeKind.Registered, detail: null, ct);
+        await RequestGoogleSyncAsync(workgroup, ct);
+        return new();
+    }
+
+    public async Task<WorkgroupMutationResult> ReferAsync(
+        Guid workgroupId, Guid actorUserId, string? note, CancellationToken ct = default)
+    {
+        var workgroupResult = await RequireAsync(workgroupId, ct);
+        if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
+        var workgroup = workgroupResult.Value!;
+        if (RequireStatus(workgroup, WorkgroupStatus.Applied) is { } statusRefusal) return new(Refusal: statusRefusal);
+
+        var now = clock.GetCurrentInstant();
+        workgroup.Status = WorkgroupStatus.Referred;
+        workgroup.UpdatedAt = now;
+        await repository.UpdateWorkgroupAsync(workgroup, ct,
+            [SystemEntry(workgroup.Id, WorkgroupLogKind.Referred, now, Trimmed(note))]);
+        ct = CancellationToken.None;
+
+        await AuditAsync(WorkgroupsAuditActions.WorkgroupReferred, workgroup,
+            $"Referred '{workgroup.Name}' to the Board{(Trimmed(note) is { } n ? $": {n}" : "")}",
+            actorUserId);
+
+        var info = ToInfo(workgroup);
+        await NotifyBoardAsync(WorkgroupsNotificationSources.WorkgroupRegistrationPending,
+            $"Referred to the Board: {workgroup.Name}", info,
+            Trimmed(note) ?? "A refusal ground may apply; the Board decides at its next meeting.", ct);
+        await EmailBoardAsync(WorkgroupNoticeKind.Referred, info, Trimmed(note), ct);
+        return new();
+    }
+
+    public async Task<WorkgroupMutationResult> RefuseAsync(
+        Guid workgroupId, Guid actorUserId, string reasons, CancellationToken ct = default)
+    {
+        if (RequireReasons(reasons) is { } reasonsRefusal) return new(Refusal: reasonsRefusal);
+        var workgroupResult = await RequireAsync(workgroupId, ct);
+        if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
+        var workgroup = workgroupResult.Value!;
+        if (RequireStatus(workgroup, WorkgroupStatus.Applied, WorkgroupStatus.Referred) is { } statusRefusal) return new(Refusal: statusRefusal);
+
+        var now = clock.GetCurrentInstant();
+        workgroup.Status = WorkgroupStatus.Refused;
+        workgroup.Reasons = reasons.Trim();
+        workgroup.UpdatedAt = now;
+        await repository.UpdateWorkgroupAsync(workgroup, ct,
+            [SystemEntry(workgroup.Id, WorkgroupLogKind.Refused, now, reasons.Trim())]);
+        ct = CancellationToken.None;
+
+        await AuditAsync(WorkgroupsAuditActions.WorkgroupRefused, workgroup,
+            $"Refused '{workgroup.Name}': {reasons.Trim()}", actorUserId);
+        await AnnounceDecisionAsync(workgroup, WorkgroupNoticeKind.Refused, reasons.Trim(), ct);
+        return new();
+    }
+
+    public async Task<WorkgroupMutationResult> WithdrawAsync(
+        Guid workgroupId, Guid actorUserId, string reasons, CancellationToken ct = default)
+    {
+        if (RequireReasons(reasons) is { } reasonsRefusal) return new(Refusal: reasonsRefusal);
+        var workgroupResult = await RequireAsync(workgroupId, ct);
+        if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
+        var workgroup = workgroupResult.Value!;
+        if (RequireStatus(workgroup, WorkgroupStatus.Active, WorkgroupStatus.Dormant) is { } statusRefusal) return new(Refusal: statusRefusal);
+
+        var now = clock.GetCurrentInstant();
+        workgroup.Status = WorkgroupStatus.Withdrawn;
+        workgroup.DormantReason = null;
+        workgroup.Reasons = reasons.Trim();
+        workgroup.EndedAt = now;
+        workgroup.UpdatedAt = now;
+        await repository.UpdateWorkgroupAsync(workgroup, ct,
+            [SystemEntry(workgroup.Id, WorkgroupLogKind.Withdrawn, now, reasons.Trim())],
+            ClosePendingRequests(workgroup, now));
+        ct = CancellationToken.None;
+        await AuditAsync(WorkgroupsAuditActions.WorkgroupWithdrawn, workgroup,
+            $"Withdrew registration of '{workgroup.Name}': {reasons.Trim()}", actorUserId);
+        await AnnounceDecisionAsync(workgroup, WorkgroupNoticeKind.Withdrawn, reasons.Trim(), ct);
+        // Withdrawn isn't Active, so the source stops claiming write 
+        await RequestGoogleSyncAsync(workgroup, ct);
+        await SetAccountActiveAsync(workgroup, isActive: false, ct);
+        return new();
+    }
+
+    public async Task<WorkgroupMutationResult> CloseAsync(
+        Guid workgroupId, Guid actorUserId, string reasons, CancellationToken ct = default)
+    {
+        if (RequireReasons(reasons) is { } reasonsRefusal) return new(Refusal: reasonsRefusal);
+        var workgroupResult = await RequireAsync(workgroupId, ct);
+        if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
+        var workgroup = workgroupResult.Value!;
+        if (RequireStatus(workgroup, WorkgroupStatus.Active) is { } statusRefusal) return new(Refusal: statusRefusal);
+
+        // The member's own ending is MarkDoneAsync, which can't reach the Quiet reason.
+        await EndAsync(workgroup, actorUserId, WorkgroupDormantReason.Quiet, reasons, ct);
+        return new();
+    }
+
+    public async Task<WorkgroupMutationResult> ReactivateAsync(Guid workgroupId, Guid actorUserId, CancellationToken ct = default)
+    {
+        var workgroupResult = await RequireAsync(workgroupId, ct);
+        if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
+        var workgroup = workgroupResult.Value!;
+        if (RequireStatus(workgroup, WorkgroupStatus.Dormant) is { } statusRefusal) return new(Refusal: statusRefusal);
+
+        var now = clock.GetCurrentInstant();
+        workgroup.Status = WorkgroupStatus.Active;
+        workgroup.DormantReason = null;
+        workgroup.EndedAt = null;
+        workgroup.Reasons = null;
+        workgroup.UpdatedAt = now;
+        await repository.UpdateWorkgroupAsync(workgroup, ct,
+            [SystemEntry(workgroup.Id, WorkgroupLogKind.Reactivated, now, body: null)]);
+        ct = CancellationToken.None;
+
+        await AuditAsync(WorkgroupsAuditActions.WorkgroupReactivated, workgroup,
+            $"Reactivated '{workgroup.Name}'", actorUserId);
+        await AnnounceDecisionAsync(workgroup, WorkgroupNoticeKind.Reactivated, detail: null, ct);
+        await RequestGoogleSyncAsync(workgroup, ct);
+        await SetAccountActiveAsync(workgroup, isActive: true, ct);
+        return new();
+    }
+
+    public async Task<WorkgroupMutationResult<Guid>> RegisterExistingAsync(
+        Guid actorUserId, WorkgroupBootstrap bootstrap, CancellationToken ct = default)
+    {
+        ct = CancellationToken.None;
+        ArgumentNullException.ThrowIfNull(bootstrap);
+        var validation = await ValidateApplicationAsync(bootstrap.Application, ct);
+        if (validation.Refusal is { } applicationRefusal) return new(Refusal: applicationRefusal);
+        var application = validation.Value!;
+        if (await ResolveMemberTargetAsync(bootstrap.CoordinatorUserId, ct) is not { } coordinatorId)
+            return new(Refusal: new(WorkgroupErrorKeys.NotFound));
+
+        var now = clock.GetCurrentInstant();
+        var slugResult = await ReserveSlugAsync(bootstrap.Application.Name, null, ct);
+        if (slugResult.Refusal is { } slugRefusal) return new(Refusal: slugRefusal);
+        var slug = slugResult.Value!;
+        var workgroup = new Workgroup
+        {
+            Id = Guid.NewGuid(),
+            Slug = slug,
+            // The application it never filed takes the same backdated date.
+            Status = WorkgroupStatus.Active,
+            AppliedByUserId = coordinatorId,
+            AppliedAt = bootstrap.RegisteredAt,
+            RegisteredAt = bootstrap.RegisteredAt,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        ApplyFields(workgroup, application.Name, application.Purpose, application.Deliverable,
+            application.DeliverableKind, application.Audience, application.TargetDate,
+            application.DiscordChannelUrl, application.IsSensitive);
+
+        workgroup.Members.Add(NewMember(workgroup.Id, coordinatorId,
+            WorkgroupMemberRole.Coordinator, bootstrap.RegisteredAt));
+        if (application.SecondCoordinatorUserId is { } second && second != coordinatorId)
+        {
+            workgroup.Members.Add(NewMember(workgroup.Id, second,
+                WorkgroupMemberRole.Coordinator, bootstrap.RegisteredAt));
+        }
+
+        workgroup.LogEntries.Add(SystemEntry(workgroup.Id, WorkgroupLogKind.Registered,
+            bootstrap.RegisteredAt, body: null));
+
+        // Finance before anything durable: otherwise a Holded failure reports an error for a group that exists,
+        // and a retry registers it twice.
+        var budget = bootstrap.Budget is { Amount: not null } b ? b : null;
+        if (budget is not null)
+        {
+            if (ValidateBudgetAmount(budget.Amount) is { } budgetRefusal)
+                return new(Refusal: budgetRefusal);
+            var accountResult = await ResolveBudgetAccountAsync(workgroup, budget.ExistingAccountNum, ct);
+            if (accountResult.Refusal is { } accountRefusal) return new(Refusal: accountRefusal);
+            var account = accountResult.Value!;
+            workgroup.BudgetAmount = budget.Amount;
+            workgroup.HoldedAccountNumber = account.AccountNum;
+            workgroup.HoldedAccountId = account.AccountId;
+            workgroup.LogEntries.Add(SystemEntry(workgroup.Id, WorkgroupLogKind.BudgetSet, now,
+                BudgetLogBody(workgroup), actorUserId));
+        }
+
+        var folderResult = await CreateGroupFolderAsync(workgroup, ct);
+        if (folderResult.Refusal is { } folderRefusal) return new(Refusal: folderRefusal);
+        workgroup.DriveFolderId = folderResult.Value!;
+        await repository.AddWorkgroupAsync(workgroup, ct);
+
+        await AuditAsync(WorkgroupsAuditActions.WorkgroupRegisteredExisting, workgroup,
+            $"Registered the existing group '{workgroup.Name}', backdated to "
+                + $"{bootstrap.RegisteredAt.InUtc().Date.ToInvariantDate()}",
+            actorUserId);
+        await AnnounceDecisionAsync(workgroup, WorkgroupNoticeKind.Registered, detail: null, ct);
+        await RequestGoogleSyncAsync(workgroup, ct);
+        if (budget is not null)
+            await AuditAsync(WorkgroupsAuditActions.WorkgroupBudgetSet, workgroup, BudgetAuditSummary(workgroup), actorUserId);
+
+        return new(workgroup.Id);
+    }
+
+    public async Task<WorkgroupMutationResult> RecordDispositionAsync(
+        Guid documentId,
+        Guid actorUserId,
+        WorkgroupDisposition disposition,
+        string note,
+        CancellationToken ct = default)
+    {
+        if (RequireReasons(note) is { } noteRefusal)
+            return new(Refusal: noteRefusal);
+
+        var documentResult = await RequireDocumentAsync(documentId, ct, requireActive: false);
+        if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
+        var (workgroup, document) = documentResult.Value;
+        if (document.Status != WorkgroupDocumentStatus.Delivered)
+            return new(Refusal: new(WorkgroupErrorKeys.NotDelivered));
+
+        var now = clock.GetCurrentInstant();
+        document.Disposition = disposition;
+        document.DispositionNote = note.Trim();
+        document.DispositionAt = now;
+        document.DispositionByUserId = actorUserId;
+        document.UpdatedAt = now;
+        await repository.UpdateDocumentAsync(document, ct,
+            [SystemEntry(workgroup.Id, WorkgroupLogKind.DispositionRecorded, now,
+                $"{disposition}: {note.Trim()}", documentId: document.Id)]);
+        ct = CancellationToken.None;
+        await AuditAsync(WorkgroupsAuditActions.WorkgroupDispositionRecorded, workgroup,
+            $"Recorded {disposition} on '{document.Title}': {note.Trim()}", actorUserId,
+            WorkgroupsAuditSubjectTypes.WorkgroupDocument, document.Id);
+
+        var info = ToInfo(workgroup);
+        await NotifyAsync(info.CurrentMemberUserIds(), WorkgroupsNotificationSources.WorkgroupDispositionRecorded,
+            $"Enum_WorkgroupDisposition_{disposition}", info, $"{document.Title}: {note.Trim()}", ct);
+        // The coordinators owe the follow-up, so they also get the email.
+        await EmailAsync(info.CoordinatorUserIds(), WorkgroupNoticeKind.DispositionRecorded, info,
+            $"{disposition}: {note.Trim()}", ct);
+        return new();
+    }
+
+    private async Task AnnounceDecisionAsync(
+        Workgroup workgroup,
+        WorkgroupNoticeKind kind,
+        string? detail,
+        CancellationToken ct)
+    {
+        var info = ToInfo(workgroup);
+        var coordinators = info.CoordinatorUserIds();
+        await NotifyAsync(coordinators, WorkgroupsNotificationSources.WorkgroupRegistrationDecided, $"Enum_WorkgroupLogKind_{kind}", info, detail, ct);
+        await EmailAsync(coordinators, kind, info, detail, ct);
+    }
+
+    private static WorkgroupRefusal? RequireReasons(string? reasons)
+    {
+        if (string.IsNullOrWhiteSpace(reasons))
+            return new(WorkgroupErrorKeys.ReasonsRequired);
+        if (reasons.Trim().Length > 4000)
+            return new(WorkgroupErrorKeys.TextTooLong, 4000);
+        return null;
+    }
+
+    private async Task<WorkgroupMutationResult<WorkgroupApplication>> ValidateApplicationAsync(
+        WorkgroupApplication application, CancellationToken ct)
+    {
+        if (ValidateRegisterFields(application.Name, application.Purpose, application.Deliverable, application.DiscordChannelUrl) is { } refusal)
+            return new(Refusal: refusal);
+        if (application.SecondCoordinatorUserId is not { } second)
+            return new(application);
+        var coordinator = await ResolveMemberTargetAsync(second, ct);
+        return coordinator is null
+            ? new(Refusal: new(WorkgroupErrorKeys.NotFound))
+            : new(application with { SecondCoordinatorUserId = coordinator.Value });
+    }
+
+    private static WorkgroupRefusal? ValidateRegisterFields(string name, string purpose, string deliverable, string? discordChannelUrl)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return new(WorkgroupErrorKeys.NameRequired);
+        if (string.IsNullOrWhiteSpace(purpose))
+            return new(WorkgroupErrorKeys.PurposeRequired);
+        if (string.IsNullOrWhiteSpace(deliverable))
+            return new(WorkgroupErrorKeys.DeliverableRequired);
+        if (!string.IsNullOrWhiteSpace(discordChannelUrl) && SafeHttpLink(discordChannelUrl) is null)
+            return new(WorkgroupErrorKeys.DiscordUrlInvalid);
+        return null;
+    }
+
+    private static void ApplyFields(
+        Workgroup w,
+        string name,
+        string purpose,
+        string deliverable,
+        WorkgroupDeliverableKind kind,
+        WorkgroupAudience audience,
+        LocalDate? targetDate,
+        string? discordChannelUrl,
+        bool isSensitive)
+    {
+        w.Name = name.Trim();
+        w.Purpose = purpose.Trim();
+        w.Deliverable = deliverable.Trim();
+        w.DeliverableKind = kind;
+        w.Audience = audience;
+        w.TargetDate = targetDate;
+        w.DiscordChannelUrl = Trimmed(discordChannelUrl);
+        w.IsSensitive = isSensitive ? true : null;
+    }
+
+    /// <summary>
+    /// Suffixed until free. Reserved route segments count as taken, so a group called "Apply" gets <c>apply-2</c>
+    /// rather than shadowing the form.
+    /// </summary>
+    private async Task<WorkgroupMutationResult<string>> ReserveSlugAsync(string name, Guid? exceptId, CancellationToken ct)
+    {
+        var baseSlug = SlugHelper.GenerateSlug(name);
+        if (string.IsNullOrEmpty(baseSlug))
+            baseSlug = "workgroup";
+
+        // Name allows 200 characters but Slug holds 100, with room for a "-100" suffix: trim rather than fail on insert.
+        if (baseSlug.Length > SlugBudget)
+            baseSlug = baseSlug[..SlugBudget].TrimEnd('-');
+
+        var candidate = baseSlug;
+        for (var suffix = 2; ; suffix++)
+        {
+            if (!ReservedSlugs.Contains(candidate, StringComparer.Ordinal)
+                && !await repository.SlugTakenAsync(candidate, exceptId, ct))
+            {
+                return new(candidate);
+            }
+
+            // A hundred groups sharing one name is a data problem, not a naming problem.
+            if (suffix > 100)
+                return new(Refusal: new(WorkgroupErrorKeys.NameTaken));
+
+            candidate = $"{baseSlug}-{suffix}";
+        }
+    }
+
+    private const int SlugBudget = 96;
+
+    /// <summary>A group that stops being Active has nobody left to decide its join requests. Nothing is logged.</summary>
+    private static IReadOnlyList<WorkgroupMember> ClosePendingRequests(Workgroup w, Instant now)
+    {
+        var pending = w.Members.Where(m => m.LeftAt is null && m.IsPending == true).ToList();
+        foreach (var m in pending) m.LeftAt = now;
+        return pending;
+    }
+
+    /// <summary>The one place a group ends, whether a member marked it done or the Secretary closed it.</summary>
+    private async Task EndAsync(
+        Workgroup w,
+        Guid actorUserId,
+        WorkgroupDormantReason reason,
+        string? reasons,
+        CancellationToken ct)
+    {
+        var now = clock.GetCurrentInstant();
+        w.Status = WorkgroupStatus.Dormant;
+        w.DormantReason = reason;
+        w.Reasons = Trimmed(reasons) ?? w.Reasons;
+        w.EndedAt = now;
+        w.UpdatedAt = now;
+        await repository.UpdateWorkgroupAsync(w, ct,
+            [SystemEntry(w.Id, WorkgroupLogKind.Ended, now, Trimmed(reasons) ?? reason.ToString(),
+                authorUserId: reason == WorkgroupDormantReason.Quiet ? null : actorUserId)],
+            ClosePendingRequests(w, now));
+        ct = CancellationToken.None;
+
+        await AuditAsync(WorkgroupsAuditActions.WorkgroupClosed, w, $"Group ended ({reason})", actorUserId);
+
+        var info = ToInfo(w);
+        var coordinators = info.CoordinatorUserIds();
+        await NotifyAsync(coordinators, WorkgroupsNotificationSources.WorkgroupRegistrationDecided,
+            "Enum_WorkgroupLogKind_Ended", info, Trimmed(reasons), ct);
+        await EmailAsync(coordinators, WorkgroupNoticeKind.Ended, info, Trimmed(reasons), ct);
+
+        // Dormant: the access source now returns Viewer.
+        await RequestGoogleSyncAsync(w, ct);
+        await SetAccountActiveAsync(w, isActive: false, ct);
+    }
+
+    // Erasure keeps the content: comments, log bodies, minutes and documents are the association's record of what it
+    // decided and why, under Art. 17(3)(b).
+    public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
+    {
+        var now = clock.GetCurrentInstant();
+
+        // Read before the row is gone: the Board must know when a group's only coordinator is erased.
+        var graph = await repository.GetGraphAsync(ct);
+        var orphaned = graph.Workgroups
+            .Where(w => w.Status == WorkgroupStatus.Active)
+            .Select(ToInfo)
+            .Where(w => w.CoordinatorUserIds() is [var only] && only == userId)
+            .ToList();
+
+        await repository.EraseUserAsync(userId, now, ct);
+
+        foreach (var info in orphaned)
+        {
+            await NotifyBoardAsync(WorkgroupsNotificationSources.WorkgroupRegistrationPending,
+                $"No coordinator: {info.Name}", info,
+                "The group's only coordinator was erased under GDPR. Name a coordinator from its members.", ct);
+        }
+    }
+
+    public Task ReassignAsync(
+        Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>
+        repository.ReassignToUserAsync(mergedFromUserId, mergedToUserId, now, ct);
 }

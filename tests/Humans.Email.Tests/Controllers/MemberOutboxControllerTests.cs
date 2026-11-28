@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Email.Services;
 using Humans.Email.Controllers;
 using Humans.Users.Contracts;
@@ -48,7 +47,7 @@ public sealed class MemberOutboxControllerTests
 
     private static EmailOutboxMessageDto Message(Guid userId) => new(
         Guid.NewGuid(), "m@example.org", "Member", "Hello", "<p>Hi</p>", "welcome", userId,
-        Humans.Base.Enums.EmailOutboxStatus.Sent, Instant.FromUnixTimeSeconds(1), null, 0, null);
+        Base.Enums.EmailOutboxStatus.Sent, Instant.FromUnixTimeSeconds(1), null, 0, null);
 
     [HumansFact]
     public async Task MyOutbox_ShowsOnlyTheSignedInMembersMessages()
@@ -67,7 +66,7 @@ public sealed class MemberOutboxControllerTests
     }
 
     [HumansFact]
-    public async Task MyOutbox_IsNotFound_WhenTheSignedInAccountIsUnknown()
+    public async Task MyOutbox_UnknownAccount_IsNotFound()
     {
         var result = await BuildController(UserId).MyOutbox();
 
@@ -103,7 +102,7 @@ public sealed class MemberOutboxControllerTests
     }
 
     [HumansFact]
-    public async Task MyOutbox_StopsLoading_WhenTheRequestIsAbandonedDuringTheViewerLookup()
+    public async Task MyOutbox_RequestAbandoned_StopsLoading()
     {
         using var request = new CancellationTokenSource();
         async ValueTask<UserInfo?> AbandonDuringLookupAsync(CancellationToken ct)
@@ -141,7 +140,7 @@ public sealed class MemberOutboxControllerTests
     }
 
     [HumansFact]
-    public void Authorization_AnyMemberForOwnPage_HumanAdminBoardOrAdminForTheAdminPage()
+    public void Authorization_OwnOrAdminPage_HasExpectedPolicy()
     {
         // Deny path: the admin page is policy-gated; the own-page action takes no id, so a member
         // cannot read another member's outbox through it.

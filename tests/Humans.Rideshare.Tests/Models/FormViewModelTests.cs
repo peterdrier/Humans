@@ -1,5 +1,4 @@
 using Humans.Rideshare.Data;
-using Microsoft.EntityFrameworkCore;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Base.Extensions;
@@ -97,7 +96,7 @@ public sealed class FormViewModelTests
     }
 
     [HumansFact]
-    public void DefaultDate_IsTheDirectionsWindowStart_OrTodayWhenTheYearIsNotSetUp()
+    public void DefaultDate_NoWindow_FallsBackToToday()
     {
         BoardViewModel.DefaultDate(Settings, RideshareDirection.Inbound, Today).Should().Be(Settings.InboundWindowStart);
         BoardViewModel.DefaultDate(Settings, RideshareDirection.Outbound, Today).Should().Be(Settings.OutboundWindowStart);
@@ -112,7 +111,7 @@ public sealed class FormViewModelTests
     }
 
     [HumansFact]
-    public void OfferForm_ToSave_TrimsThePlace_AndSplitsWaypointsPerLine_DroppingBlanks()
+    public void OfferForm_ToSave_TrimsPlaceSplitsWaypoints()
     {
         var form = new OfferFormViewModel
         {
@@ -165,7 +164,7 @@ public sealed class FormViewModelTests
     [InlineData(0)]
     [InlineData(201)]
     [InlineData(256)]
-    public void ForNew_PrefillsTheProfilesPlace_AndTheDirectionsWindowStart(int cityLength)
+    public void ForNew_ProfileWithPlace_PrefillsForm(int cityLength)
     {
         var city = cityLength == 0 ? "Berlin" : new string('x', cityLength);
         var user = User(UserFixtures.Profile(city: city, latitude: 52.52, longitude: 13.405));
@@ -192,8 +191,7 @@ public sealed class FormViewModelTests
         }
         offer.ToSave()!.MemberPlaceLabel.Should().Be(city);
         request.ToSave()!.PickupPlaceLabel.Should().Be(city);
-        using var db = new RideshareDbContext(new DbContextOptionsBuilder<RideshareDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        using var db = new RideshareDbContext(TestDbOptions.InMemory<RideshareDbContext>());
         // InMemory does not enforce varchar bounds; both complete labels must fit production storage.
         city.Length.Should().BeLessThanOrEqualTo(db.Model.FindEntityType(typeof(RideshareTrip))!
             .FindProperty(nameof(RideshareTrip.MemberPlaceLabel))!.GetMaxLength() ?? int.MaxValue);
@@ -202,7 +200,7 @@ public sealed class FormViewModelTests
     }
 
     [HumansFact]
-    public void ForNew_WithoutAProfileOrSettings_StartsBlankOnToday()
+    public void ForNew_NoProfileOrSettings_StartsBlank()
     {
         var offer = OfferFormViewModel.ForNew(User(null), RideshareDirection.Inbound, null, Today);
 

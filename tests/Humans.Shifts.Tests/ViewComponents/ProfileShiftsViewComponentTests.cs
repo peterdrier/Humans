@@ -10,7 +10,6 @@ using Humans.Users.Contracts;
 using Humans.Users.Domain;
 using Humans.Users.Services;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
 using NodaTime;
@@ -41,7 +40,7 @@ public sealed class ProfileShiftsViewComponentTests
     [Xunit.InlineData(ProfileCardViewMode.Admin, false, false)]
     [Xunit.InlineData(ProfileCardViewMode.Admin, true, true)]
     [Xunit.InlineData(ProfileCardViewMode.Public, false, true)]
-    public async Task Shows_only_to_a_coordinator_or_privileged_approver_on_someone_elses_profile(
+    public async Task Invoke_OtherViewers_SeeNothing(
         ProfileCardViewMode viewMode, bool coordinator, bool shown)
     {
         if (coordinator)
@@ -56,7 +55,7 @@ public sealed class ProfileShiftsViewComponentTests
     }
 
     [HumansFact]
-    public async Task Orders_no_shows_newest_review_first_and_preserves_cancellation()
+    public async Task Invoke_NoShows_NewestReviewFirst()
     {
         using var source = new CancellationTokenSource();
         var reviewed = Instant.FromUtc(2026, 3, 1, 12, 0);
@@ -80,7 +79,7 @@ public sealed class ProfileShiftsViewComponentTests
     private ProfileShiftsViewComponent Build(bool privileged)
     {
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, _viewerId.ToString()) };
-        if (privileged) claims.Add(new Claim(ClaimTypes.Role, ShiftsRoles.ShiftsNoInfo));
+        if (privileged) claims.Add(new Claim(ClaimTypes.Role, ShiftsRoles.ShiftsAdmin));
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")) };
         return new ProfileShiftsViewComponent(_signups, _shifts, _teams, _users)
         {

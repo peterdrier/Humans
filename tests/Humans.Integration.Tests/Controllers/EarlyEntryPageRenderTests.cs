@@ -25,7 +25,7 @@ public class EarlyEntryPageRenderTests(HumansTestDatabase database) : Integratio
     private const string RosterUrl = "/Shifts/Admin/EarlyEntry";
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_roster_renders_a_seeded_grant_with_its_table_and_tag_helpers()
+    public async Task Roster_SeededGrant_RendersTable()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -54,9 +54,9 @@ public class EarlyEntryPageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task A_volunteer_cannot_reach_the_roster()
+    public async Task Roster_Volunteer_IsDenied()
     {
-        // An internal controller in another assembly, guarded by a policy Shifts registers, not this section.
+        // An internal controller in another assembly, guarded by the policy EarlyEntry's Section registers.
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 

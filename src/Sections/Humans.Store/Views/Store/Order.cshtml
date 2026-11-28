@@ -5,7 +5,7 @@
     ViewData["Title"] = Localizer["Store_OrderTitle", Model.Order.CounterpartyDisplayName].Value;
     var order = Model.Order;
     var isTeamOrder = order.CounterpartyType == OrderCounterpartyType.Team;
-    var checkoutMaximum = Math.Min(order.BalanceEur, Humans.Store.Services.Service.MaximumCheckoutAmountEur);
+    var checkoutMaximum = Math.Min(order.BalanceEur, Service.MaximumCheckoutAmountEur);
     var canRefundInStripe = Model.StripeRefundUrls.Count > 0;
 }
 
@@ -227,8 +227,8 @@ else
 
 @* The audit log is the order's history: entries about the order, its lines, payments and invoice, plus price changes
    to its products while it has existed. *@
-<vc:audit-log entity-ids="@order.Lines.Select(l => l.ProductId).Prepend(order.Id).Distinct().ToList()"
-              include-related="true"
+<vc:audit-log subject-ids="@order.Lines.Select(l => l.ProductId).Prepend(order.Id).Distinct().ToList()"
+              include-targets="true"
               actions="@string.Join(',', (Model.CanRecordPayment ? StoreAuditActions.OrderHistoryForAdmins : StoreAuditActions.OrderHistory).Select(a => a.Name))"
               since="@order.CreatedAt" limit="500"
               layout="table" columns="when,actor,action,description"
@@ -336,8 +336,8 @@ else
             <form asp-action="Pay" asp-route-id="@order.Id" method="post" class="row g-2 mt-3 mb-3 align-items-end">
                 @Html.AntiForgeryToken()
                 <div class="col-md-4">
-                    <label class="form-label">@Localizer["Store_AmountToPay"]</label>
-                    <input type="number" name="amountEur" class="form-control"
+                    <label for="amountEur" class="form-label">@Localizer["Store_AmountToPay"]</label>
+                    <input id="amountEur" type="number" name="amountEur" class="form-control"
                            min="0.01" max="@checkoutMaximum.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
                            step="0.01"
                            value="@checkoutMaximum.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" required />

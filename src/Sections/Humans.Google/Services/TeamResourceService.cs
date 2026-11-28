@@ -1,13 +1,14 @@
 using Humans.Google.Contracts;
 using Humans.Auth.Contracts;
+using JetBrains.Annotations;
 using System.Text.RegularExpressions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
+using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-using Humans.Google.Data;
 using Humans.Google.Services.Workspace;
-using Humans.Base.Interfaces;
 
 namespace Humans.Google.Services;
 
@@ -15,18 +16,20 @@ internal sealed partial class TeamResourceService(
     IGoogleResourceRepository repository,
     ITeamResourceGoogleClient googleClient,
     IGoogleDrivePermissionsClient drivePermissions,
-    ITeamService teamService,
     IServiceProvider serviceProvider,
     IAuditLogService auditLogService,
     TeamResourceManagementOptions resourceOptions,
     IClock clock,
     ILogger<TeamResourceService> logger) : ITeamResourceManagement
 {
-    // Lazy resolution: eagerly injecting IRoleAssignmentService creates a
-    // ctor cycle TeamResourceService → IRoleAssignmentService → ISystemTeamSync
-    // → IGoogleGroupSync → ITeamResourceManagement. Only one method uses it.
-    private IRoleAssignmentService RoleAssignmentService
-        => serviceProvider.GetRequiredService<IRoleAssignmentService>();
+    // Lazy resolution: eagerly injecting ISystemRoleService (or IPermissionService, which takes it) creates a
+    // ctor cycle TeamResourceService → ISystemRoleService → ISystemTeamSync
+    // → IGoogleGroupSync → ITeamResourceManagement. Only one method uses them.
+    private ISystemRoleService SystemRoleService
+        => serviceProvider.GetRequiredService<ISystemRoleService>();
+
+    private IPermissionService Permissions
+        => serviceProvider.GetRequiredService<IPermissionService>();
 
     public Task MarkResourceSyncedAsync(Guid resourceId, Instant now, CancellationToken ct = default)
         => repository.MarkSyncedAsync(resourceId, now, ct);
@@ -116,7 +119,7 @@ internal sealed partial class TeamResourceService(
         return new LinkResourceResult(true, Resource: resource);
     }
 
-    private const string TeamAuditEntityType = "Team";
+    private const string TeamAuditSubjectType = "Team";
 
     public async Task<LinkResourceResult> LinkDriveResourceAsync(
         Guid teamId,
@@ -308,7 +311,7 @@ internal sealed partial class TeamResourceService(
         {
             await auditLogService.LogAsync(
                 GoogleAuditActions.GoogleResourceDeactivated,
-                TeamGoogleResource.AuditEntityType,
+                TeamGoogleResource.AuditSubjectType,
                 resource.Id,
                 $"Resource '{resource.Name}' deactivated because owning team was soft-deleted.",
                 nameof(TeamResourceService));
@@ -394,21 +397,21 @@ internal sealed partial class TeamResourceService(
     private Task AuditResourceChangeAsync(
         AuditActionDefinition action, TeamGoogleResource resource, string description, Guid? actorUserId) =>
         actorUserId is { } actor
-            ? auditLogService.LogAsync(action, TeamGoogleResource.AuditEntityType, resource.Id, description,
-                actor, resource.TeamId, TeamAuditEntityType)
-            : auditLogService.LogAsync(action, TeamGoogleResource.AuditEntityType, resource.Id, description,
-                nameof(TeamResourceService), resource.TeamId, TeamAuditEntityType);
+            ? auditLogService.LogAsync(action, TeamGoogleResource.AuditSubjectType, resource.Id, description,
+                actor, resource.TeamId, TeamAuditSubjectType)
+            : auditLogService.LogAsync(action, TeamGoogleResource.AuditSubjectType, resource.Id, description,
+                nameof(TeamResourceService), resource.TeamId, TeamAuditSubjectType);
 
     public async Task<bool> CanManageTeamResourcesAsync(Guid teamId, Guid userId, CancellationToken ct = default)
     {
-        if (await RoleAssignmentService.IsUserTeamsAdminAsync(userId, ct))
+        if (await SystemRoleService.IsUserTeamsAdminAsync(userId, ct))
         {
             return true;
         }
 
         if (resourceOptions.AllowCoordinatorsToManageResources)
         {
-            return await teamService.IsUserCoordinatorOfTeamAsync(teamId, userId, ct);
+            return await Permissions.HasAsync(userId, GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, teamId), ct);
         }
 
         return false;
@@ -644,6 +647,7 @@ internal sealed partial class TeamResourceService(
             resource.RestrictInheritedAccess);
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class TeamResourceManagementOptions
 {
     public const string SectionName = "TeamResourceManagement";

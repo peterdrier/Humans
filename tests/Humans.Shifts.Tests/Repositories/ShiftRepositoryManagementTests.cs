@@ -18,9 +18,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
 
     public ShiftRepositoryManagementTests()
     {
-        var shiftsOptions = new DbContextOptionsBuilder<ShiftsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var shiftsOptions = TestDbOptions.InMemory<ShiftsDbContext>();
         _shiftsDbContext = new ShiftsDbContext(shiftsOptions);
         _repo = new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(shiftsOptions), _shiftsDbContext, _clock);
     }
@@ -30,7 +28,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     [HumansFact]
     public async Task GetEventSettingsByIdAsync_ReturnsRowForItsId()
     {
-        var es = NewEvent(isActive: true);
+        var es = NewEvent();
         await _shiftsDbContext.EventSettings.AddAsync(es);
         await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
 
@@ -41,7 +39,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetEventSettingsByIdAsync_ReturnsNullForAnUnknownId()
+    public async Task GetEventSettingsByIdAsync_UnknownId_ReturnsNull()
     {
         var result = await _repo.GetEventSettingsByIdAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
@@ -66,12 +64,12 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     [HumansTheory]
     [Xunit.InlineData(40, false)]
     [Xunit.InlineData(48, true)]
-    public async Task ConfirmedShiftsInRange_IncludesEarlierStartsOnlyWhenTheyStillOverlap(int durationHours, bool overlaps)
+    public async Task ConfirmedShiftsInRange_EarlierStart_IncludedOnlyIfOverlapping(int durationHours, bool overlaps)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var (settings, rota) = await SeedRotaAsync(RotaPeriod.Event);
         var calendar = BurnFixtures.Burn(id: settings.Id,
-            gateOpeningDate: settings.GateOpeningDate, timeZoneId: settings.TimeZoneId);
+            gateOpeningDate: new LocalDate(2026, 7, 1), timeZoneId: "Europe/Madrid");
         var shift = NewShift(rota, dayOffset: 0);
         shift.IsAllDay = false;
         shift.StartTime = new LocalTime(8, 0);
@@ -173,7 +171,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     [Xunit.InlineData("first_aid", "firstXaid")]
     [Xunit.InlineData("100% ready", "100X ready")]
     [Xunit.InlineData("a\\b", "ab")]
-    public async Task GetOrCreateTagAsync_UsesLiteralNamesAndReusesCaseVariants(string name, string otherName)
+    public async Task GetOrCreateTagAsync_CaseVariant_ReusesTag(string name, string otherName)
     {
         var other = new ShiftTag { Id = Guid.NewGuid(), Name = otherName };
         _shiftsDbContext.ShiftTags.Add(other);
@@ -255,7 +253,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ReassignProfilesAndTagPrefsToUserAsync_BothHoldSameTagPreference_TargetWinsNoDuplicate()
+    public async Task ReassignTagPrefs_SameTagPreference_TargetWins()
     {
         // Both source and target already prefer the same tag — the fold must
         // drop the source's row rather than insert a second (UserId, ShiftTagId)
@@ -269,7 +267,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
             new VolunteerTagPreference { Id = Guid.NewGuid(), UserId = targetUserId, ShiftTagId = tag.Id });
         await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
 
-        await _repo.ReassignProfilesAndTagPrefsToUserAsync(
+        await _repo.ReassignProfilesToUserAsync(
             sourceUserId, targetUserId, TestNow, Xunit.TestContext.Current.CancellationToken);
 
         _shiftsDbContext.ChangeTracker.Clear();
@@ -286,23 +284,16 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         sourcePrefs.Should().BeEmpty("the source row was folded away, not left orphaned");
     }
 
-    private EventSettings NewEvent(bool isActive) => new()
+    private EventSettings NewEvent() => new()
     {
         Id = Guid.NewGuid(),
-        EventName = "Event",
-        TimeZoneId = "Europe/Madrid",
-        GateOpeningDate = new LocalDate(2026, 7, 1),
-        BuildStartOffset = -14,
-        EventEndOffset = 6,
-        StrikeEndOffset = 9,
-        IsActive = isActive,
         CreatedAt = TestNow,
         UpdatedAt = TestNow
     };
 
     private async Task<(EventSettings es, Rota rota)> SeedRotaAsync(RotaPeriod period)
     {
-        var es = NewEvent(isActive: true);
+        var es = NewEvent();
         _shiftsDbContext.EventSettings.Add(es);
 
         var rota = new Rota

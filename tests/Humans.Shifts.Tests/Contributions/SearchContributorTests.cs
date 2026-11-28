@@ -12,12 +12,12 @@ namespace Humans.Shifts.Tests.Contributions;
 public sealed class SearchContributorTests
 {
     [HumansFact]
-    public async Task Category_SearchesWithAnUnboundedCap_AndPassesKeySortKeyAndScoreThrough()
+    public async Task Category_Search_PassesKeyWithScoreThrough()
     {
         var id = Guid.NewGuid();
         var service = Substitute.For<IShiftService>();
         service.SearchAsync("Kitchen", int.MaxValue, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<RotaSearchHit>>([new RotaSearchHit(id, "Kitchen", 80)]));
-        var localizer = Substitute.For<IStringLocalizer<ShiftsResource>>();
+        var localizer = Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting();
         localizer["Shifts_Search_Category"].Returns(new LocalizedString("Shifts_Search_Category", "Shifts"));
         var services = new ServiceCollection().AddSingleton(service).AddSingleton(localizer).BuildServiceProvider();
 

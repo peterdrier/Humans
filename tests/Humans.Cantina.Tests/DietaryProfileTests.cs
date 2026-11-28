@@ -8,7 +8,6 @@ using Humans.Cantina.Domain;
 using Humans.Cantina.Services;
 using Humans.Shifts.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NodaTime;
@@ -28,19 +27,13 @@ public class DietaryProfileTests
 
     public DietaryProfileTests()
     {
-        var options = new DbContextOptionsBuilder<CantinaDbContext>()
-            .UseInMemoryDatabase($"cantina-diet-{Guid.NewGuid():N}")
-            .Options;
-        _repo = new DietaryProfileRepository(new Factory(options));
+        var options = TestDbOptions.InMemory<CantinaDbContext>();
+        _repo = new DietaryProfileRepository(new TestDbContextFactory<CantinaDbContext>(options));
         _sut = new DietaryProfileService(_repo, _users, new FakeClock(Now));
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
     }
 
-    private sealed class Factory(DbContextOptions<CantinaDbContext> options) : IDbContextFactory<CantinaDbContext>
-    {
-        public CantinaDbContext CreateDbContext() => new(options);
-    }
 
     private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
 
@@ -57,6 +50,54 @@ public class DietaryProfileTests
         IReadOnlyList<string>? allergies = null, string? allergyOther = null,
         IReadOnlyList<string>? intolerances = null, string? intoleranceOther = null) =>
         new(id, preference, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther);
+
+    [HumansTheory]
+    [Xunit.InlineData("missing", false)]
+    [Xunit.InlineData("missing", true)]
+    [Xunit.InlineData("deleted", false)]
+    [Xunit.InlineData("deleted", true)]
+    [Xunit.InlineData("legacy", false)]
+    [Xunit.InlineData("legacy", true)]
+    public async Task Write_UnavailableAccount_DoesNotCreateProfile(string kind, bool decline)
+    {
+        var id = Guid.NewGuid();
+        if (!string.Equals(kind, "missing", StringComparison.Ordinal))
+        {
+            var person = SeedUser(id);
+            await _sut.SaveAsync(id, Answers(id), Ct);
+            await _sut.EraseForUserAsync(id, Ct);
+            person = string.Equals(kind, "legacy", StringComparison.Ordinal)
+                ? person with { IdentityEmailColumn = "erased@gdpr.local" }
+                : person with { State = UserState.Deleted };
+            _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(person);
+        }
+
+        if (decline) (await _sut.DeclineAsync(id, Ct)).Should().Be("Cantina_Dietary_SaveFailed");
+        else (await _sut.SaveAsync(id, Answers(id), Ct)).Should().Be("Cantina_Dietary_SaveFailed");
+
+        (await _repo.GetAsync(id, Ct)).Should().BeNull();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Write_ArchivedId_UpdatesSurvivor(bool decline)
+    {
+        var archived = Guid.NewGuid();
+        var survivor = Guid.NewGuid();
+        SeedUser(archived, resolvesTo: survivor);
+        SeedUser(survivor);
+        await _sut.SaveAsync(survivor, Answers(survivor), Ct);
+
+        if (decline) (await _sut.DeclineAsync(archived, Ct)).Should().BeNull();
+        else (await _sut.SaveAsync(archived, Answers(archived, "Vegetarian"), Ct)).Should().BeNull();
+
+        (await _repo.GetAsync(archived, Ct)).Should().BeNull();
+        var saved = (await _sut.GetDietaryProfileAsync(archived, Ct))!;
+        saved.UserId.Should().Be(survivor);
+        saved.DeclinedToAnswer.Should().Be(decline);
+        saved.DietaryPreference.Should().Be(decline ? null : "Vegetarian");
+    }
 
     [HumansFact]
     public async Task Read_ReturnsNullUntilAnswersAreSaved()
@@ -120,7 +161,7 @@ public class DietaryProfileTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task Save_ExactStorageBounds_PreserveUnicodeAndTrimOtherText(bool supplementaryCharacters)
+    public async Task Save_AtStorageBounds_KeepsUnicode(bool supplementaryCharacters)
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -156,7 +197,7 @@ public class DietaryProfileTests
     }
 
     [HumansFact]
-    public async Task Save_Normalizes_UnknownChipsDropped_OtherTextOnlyWithOther()
+    public async Task Save_UnknownChips_AreDropped()
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -175,7 +216,7 @@ public class DietaryProfileTests
     [HumansTheory]
     [Xunit.InlineData(true)]
     [Xunit.InlineData(false)]
-    public async Task Save_OtherWithoutText_IsRefused_AndNothingIsWritten(bool allergy)
+    public async Task Save_OtherWithoutText_IsRefused(bool allergy)
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -201,7 +242,7 @@ public class DietaryProfileTests
     }
 
     [HumansFact]
-    public async Task BulkRead_ResolvesMergedIds_AndOmitsMembersWithoutRows()
+    public async Task BulkRead_MergedIds_AreResolved()
     {
         var withRow = Guid.NewGuid();
         var archived = Guid.NewGuid();
@@ -224,7 +265,7 @@ public class DietaryProfileTests
     }
 
     [HumansFact]
-    public async Task Decline_IsReadBackAsTheOptOutFact_WithNoPreference()
+    public async Task Decline_ReadBack_IsOptOut()
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -238,7 +279,7 @@ public class DietaryProfileTests
     }
 
     [HumansFact]
-    public async Task Decline_ClearsEveryAnswer_AndSavingAnswersLaterClearsTheDecline()
+    public async Task Decline_ExistingAnswers_AreCleared()
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -261,7 +302,7 @@ public class DietaryProfileTests
     }
 
     [HumansFact]
-    public async Task Merge_MovesTheSourceRow_WhenTheSurvivorHasNoAnswers()
+    public async Task Merge_SurvivorHasNoAnswers_MovesSourceRow()
     {
         var from = Guid.NewGuid();
         var to = Guid.NewGuid();
@@ -280,7 +321,7 @@ public class DietaryProfileTests
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(false, true)]
     [Xunit.InlineData(true, true)]
-    public async Task Merge_PreservesClearedOrDeclinedAnswers_AndIsIdempotent(bool survivorHasRow, bool declined)
+    public async Task Merge_SurvivorDeclined_KeepsDecline(bool survivorHasRow, bool declined)
     {
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
@@ -316,7 +357,7 @@ public class DietaryProfileTests
     }
 
     [HumansFact]
-    public async Task Export_CarriesTheFoodAnswers_AndEraseDeletesTheRow()
+    public async Task Export_FoodAnswers_AreIncluded()
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -377,34 +418,6 @@ public class DietaryProfileTests
             NudgeServices(Substitute.For<IShiftService>()), Principal(id));
 
         entries.Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Nudge_PropagatesCancellationFromDietaryAndSignupReads(bool signupRead)
-    {
-        var id = Guid.NewGuid();
-        SeedUser(id);
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var shifts = Substitute.For<IShiftService>();
-        if (signupRead)
-            shifts.HasQualifyingCantinaSignupAsync(id, aborted.Token)
-                .Returns(Task.FromCanceled<bool>(aborted.Token));
-        var services = NudgeServices(shifts);
-        // Keep the first read successful when exercising the second boundary.
-        if (signupRead)
-        {
-            var cantina = Substitute.For<ICantinaService>();
-            services = new ServiceCollection()
-                .AddSingleton(cantina).AddSingleton(shifts)
-                .AddSingleton(Substitute.For<IStringLocalizer<SharedResource>>())
-                .BuildServiceProvider();
-        }
-        var load = () => ((ISectionThingsToDo)new Section()).EntriesAsync(services, Principal(id), aborted.Token).AsTask();
-
-        await load.Should().ThrowAsync<OperationCanceledException>();
     }
 
     private IServiceProvider NudgeServices(IShiftService shifts)

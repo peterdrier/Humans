@@ -39,7 +39,7 @@ public sealed class IssuesControllerTests
     [InlineData("section", true)]
     [InlineData("github", false)]
     [InlineData("github", true)]
-    public async Task MutationPreflight_CancelsAccountAndIssueReads(string action, bool afterAccount)
+    public async Task MutationPreflight_RequestCancelled_StopsReads(string action, bool afterAccount)
     {
         using var request = new CancellationTokenSource();
         var actorId = Guid.NewGuid();
@@ -70,7 +70,7 @@ public sealed class IssuesControllerTests
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
-        var localizer = Substitute.For<IStringLocalizer<IssuesResource>>();
+        var localizer = Substitute.For<IStringLocalizer<IssuesResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var http = new DefaultHttpContext
         {
@@ -158,7 +158,7 @@ public sealed class IssuesControllerTests
 
     [HumansTheory]
     [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public async Task SectionRefusals_LocalizeKeysAndLimit_AndGenericFailures(string culture)
+    public async Task SectionRefusals_EachKind_AreLocalized(string culture)
     {
         using var scope = new CultureScope(culture);
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
@@ -208,7 +208,7 @@ public sealed class IssuesControllerTests
 
     [HumansTheory]
     [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public void SubmissionForm_LocalizesRequiredAndLengthErrors(string culture)
+    public void SubmissionForm_InvalidInput_LocalizesErrors(string culture)
     {
         using var cultureScope = new CultureScope(culture);
         var registrations = new ServiceCollection().AddLogging().AddLocalization();
@@ -280,7 +280,7 @@ public sealed class IssuesControllerTests
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(allowed ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        var localizer = Substitute.For<IStringLocalizer<IssuesResource>>();
+        var localizer = Substitute.For<IStringLocalizer<IssuesResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var http = new DefaultHttpContext
         {
@@ -311,7 +311,7 @@ public sealed class IssuesControllerTests
     [HumansTheory]
     [InlineData(null)]
     [InlineData("0")]
-    public async Task Triage_requires_posted_status_before_mutation(string? postedStatus)
+    public async Task Triage_NoPostedStatus_ChangesNothing(string? postedStatus)
     {
         var actor = Guid.NewGuid();
         var issueId = Guid.NewGuid();
@@ -335,7 +335,7 @@ public sealed class IssuesControllerTests
             RequestServices = services,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
         };
-        var localizer = Substitute.For<IStringLocalizer<IssuesResource>>();
+        var localizer = Substitute.For<IStringLocalizer<IssuesResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var controller = new IssuesController(issues, authorization, users, new IssueSectionRouting([]),
             localizer, NullLogger<IssuesController>.Instance)
@@ -383,7 +383,7 @@ public sealed class IssuesControllerTests
     [InlineData(true, "Feature", true)]
     [InlineData(false, null, false)]
     [InlineData(true, null, false)]
-    public async Task Submission_requires_explicit_category_before_creating_issue(bool ajax, string? category, bool viewerExists)
+    public async Task Submission_NoCategory_CreatesNothing(bool ajax, string? category, bool viewerExists)
     {
         var actor = Guid.NewGuid();
         var issueId = Guid.NewGuid();
@@ -403,7 +403,7 @@ public sealed class IssuesControllerTests
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
         };
         if (ajax) http.Request.Headers.XRequestedWith = "XMLHttpRequest";
-        var localizer = Substitute.For<IStringLocalizer<IssuesResource>>();
+        var localizer = Substitute.For<IStringLocalizer<IssuesResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var controller = new IssuesController(issues, Substitute.For<IAuthorizationService>(), users, new IssueSectionRouting([]),
             localizer, NullLogger<IssuesController>.Instance)
@@ -468,7 +468,7 @@ public sealed class IssuesControllerTests
         users.GetUserInfoAsync(adminId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = adminId }, [], [], null));
         var controller = new IssuesController(issues, Substitute.For<IAuthorizationService>(), users,
-            new IssueSectionRouting([]), Substitute.For<IStringLocalizer<IssuesResource>>(),
+            new IssueSectionRouting([]), Substitute.For<IStringLocalizer<IssuesResource>>().AddFormatting(),
             NullLogger<IssuesController>.Instance)
         {
             ControllerContext = new ControllerContext
@@ -492,7 +492,7 @@ public sealed class IssuesControllerTests
     [HumansTheory]
     [InlineData("Open", new[] { IssueStatus.Triage, IssueStatus.Open, IssueStatus.InProgress })]
     [InlineData("Closed", new[] { IssueStatus.Resolved, IssueStatus.WontFix, IssueStatus.Duplicate })]
-    public async Task Index_OpenAndClosedViews_FilterByTheTerminalStatusRule(string view, IssueStatus[] expected)
+    public async Task Index_OpenOrClosedView_FiltersByTerminalStatus(string view, IssueStatus[] expected)
     {
         var userId = Guid.NewGuid();
         var issues = Substitute.For<IIssuesService>();
@@ -500,7 +500,7 @@ public sealed class IssuesControllerTests
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = userId }, [], [], null));
         var controller = new IssuesController(issues, Substitute.For<IAuthorizationService>(), users,
-            new IssueSectionRouting([]), Substitute.For<IStringLocalizer<IssuesResource>>(),
+            new IssueSectionRouting([]), Substitute.For<IStringLocalizer<IssuesResource>>().AddFormatting(),
             NullLogger<IssuesController>.Instance)
         {
             ControllerContext = new ControllerContext

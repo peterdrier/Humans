@@ -1,13 +1,12 @@
-using Humans.Consent.Contracts;
-using System.Globalization;
 using System.Security.Claims;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Base.Hosting;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
+using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models;
 using Humans.Base.Models.Tables;
 using Humans.Email.Contracts;
@@ -28,6 +27,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
+using Humans.Governance.Controllers;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
@@ -39,7 +39,7 @@ namespace Humans.Governance;
 /// notification-meter / voting-badge caches inline after a write.
 /// </summary>
 public sealed class Section :
-    ISection,
+    SectionBase,
     IIssueQueueOwner,
     ISectionAccessMatrix,
     ISectionAdminNav,
@@ -54,7 +54,7 @@ public sealed class Section :
     IEnumerable<UserPart> IUserPart.Parts() =>
         [new(UserPartSlots.DashboardHeading, typeof(MembershipTierBadgeViewComponent))];
 
-    public void Register(IServiceCollection services, IConfiguration configuration)
+    public override void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IAuditActionContributor, GovernanceAuditActions>();
         services.AddSingleton<INotificationSourceContributor, GovernanceNotificationSources>();
@@ -65,15 +65,23 @@ public sealed class Section :
 
         services.AddSingleton<IMembershipTierRepository>(sp => (IMembershipTierRepository)sp.GetRequiredService<IApplicationRepository>());
         services.AddScoped<MembershipTierService>();
+        services.AddKeyedScoped<IGovernanceService>(CachingGovernanceService.InnerServiceKey,
+            (sp, _) => sp.GetRequiredService<MembershipTierService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<MembershipTierService>());
         // Snapshot legacy tier grants before ApplicationDecisionService moves their applications.
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<MembershipTierService>());
+        services.AddSingleton<CachingGovernanceService>();
+        services.AddSingleton<IGovernanceService>(sp => sp.GetRequiredService<CachingGovernanceService>());
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingGovernanceService>());
 
         services.AddScoped<ApplicationDecisionService>();
-        services.AddScoped<IGovernanceManagement>(sp => sp.GetRequiredService<ApplicationDecisionService>());
-        services.AddScoped<IGovernanceService>(sp => sp.GetRequiredService<MembershipTierService>());
+        services.AddKeyedScoped<IGovernanceManagement>(CachingGovernanceManagement.InnerServiceKey,
+            (sp, _) => sp.GetRequiredService<ApplicationDecisionService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<ApplicationDecisionService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<ApplicationDecisionService>());
+        services.AddSingleton<CachingGovernanceManagement>();
+        services.AddSingleton<IGovernanceManagement>(sp => sp.GetRequiredService<CachingGovernanceManagement>());
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingGovernanceManagement>());
 
         services.AddScoped<IGovernanceIndexService, GovernanceIndexService>();
 
@@ -165,13 +173,13 @@ public sealed class Section :
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
-        new("Governance", [
-            new("Voting", "GovernanceBoardVoting", "BoardVoting", null, null, "fa-solid fa-check-to-slot", PolicyNames.BoardOrAdmin,
-                 PillCount: PillCounts.VotingQueueAsync),
-            new("Applications", "GovernanceApplications", "Admin", null, null, "fa-solid fa-file-signature", PolicyNames.BoardOrAdmin),
-            new("Assembly Votes", "GovernanceVotesAdmin", "Index", null, null, "fa-solid fa-landmark-flag", PolicyNames.BoardOrAdmin),
+        AdminGroup([
+            AdminLink<GovernanceBoardVotingController>("Voting", nameof(GovernanceBoardVotingController.BoardVoting), "fa-solid fa-check-to-slot", PolicyNames.BoardOrAdmin,
+                 pillCount: PillCounts.VotingQueueAsync),
+            AdminLink<GovernanceApplicationsController>("Applications", nameof(GovernanceApplicationsController.Admin), "fa-solid fa-file-signature", PolicyNames.BoardOrAdmin),
+            AdminLink<GovernanceVotesAdminController>("Assembly Votes", nameof(GovernanceVotesAdminController.Index), "fa-solid fa-landmark-flag", PolicyNames.BoardOrAdmin),
             // Temporary: term-expiry repair for rows approved under the pre-September-2026 rule.
-            new("Term expiry (temp)", "GovernanceApplications", "AdminTermExpiry", null, null, "fa-solid fa-calendar-check", PolicyNames.AdminOnly)
+            AdminLink<GovernanceApplicationsController>("Term expiry (temp)", nameof(GovernanceApplicationsController.AdminTermExpiry), "fa-solid fa-calendar-check", PolicyNames.AdminOnly)
         ])
     ];
 
@@ -231,7 +239,6 @@ public sealed class Section :
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
     [
-        new ChromeComponent(ChromeSlots.MemberDashboard, typeof(PendingConsentsAlertViewComponent), Weight: 5),
         new ChromeComponent(ChromeSlots.MemberDashboard, typeof(MemberTermStatusViewComponent), Weight: 10),
         new ChromeComponent(ChromeSlots.MemberDashboard, typeof(AssemblyVotesCardViewComponent), Weight: 15),
         new ChromeComponent(ChromeSlots.MemberDashboard, typeof(GovernanceApplicationsTileViewComponent), Weight: 40),
@@ -245,29 +252,8 @@ public sealed class Section :
             return [];
         }
 
-        var progress = await services.GetRequiredService<IConsentService>()
-            .GetConsentProgressAsync(userId, ct);
         var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
-        var complete = progress.PendingCount == 0;
-
-        List<ThingsToDoEntry> entries = [];
-
-        if (progress.RequiredCount > 0)
-        {
-            entries.Add(new ThingsToDoEntry("consents", localizer["Todo_Consents_Title"].Value,
-                "fa-solid fa-file-signature", Controller: "Consent", Action: "Index", Weight: 20)
-            {
-                Description = complete
-                    ? localizer["Todo_Consents_Done"].Value
-                    : string.Format(CultureInfo.CurrentCulture, localizer["Todo_Consents_Pending"].Value,
-                        progress.PendingCount, progress.RequiredCount),
-                IsDone = complete,
-                ActionText = localizer["Todo_Consents_Action"].Value,
-            });
-        }
-
-        entries.AddRange(await VoteEntriesAsync(services, userId, localizer, ct));
-        return entries;
+        return await VoteEntriesAsync(services, userId, localizer, ct);
     }
 
     /// <summary>
@@ -290,9 +276,7 @@ public sealed class Section :
                 "fa-solid fa-check-to-slot",
                 Controller: "GovernanceVotes", Action: "Index", Weight: 15)
             {
-                Description = string.Format(CultureInfo.CurrentCulture,
-                    localizer[v.HasBallot ? "Todo_AssemblyVote_Done" : "Todo_AssemblyVote_Pending"].Value,
-                    v.Title),
+                Description = localizer[v.HasBallot ? "Todo_AssemblyVote_Done" : "Todo_AssemblyVote_Pending", v.Title],
                 IsDone = v.HasBallot,
                 ActionText = localizer["Todo_AssemblyVote_Action"].Value,
             })

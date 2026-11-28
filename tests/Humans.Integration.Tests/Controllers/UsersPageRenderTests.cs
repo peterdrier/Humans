@@ -2,7 +2,6 @@ using System.Net;
 using AwesomeAssertions;
 using Humans.Camps.Contracts;
 using Humans.Base.Enums;
-using Humans.Events.Contracts;
 using Humans.Events.Domain;
 using Humans.Events.Services;
 using Humans.Integration.Tests.Infrastructure;
@@ -62,7 +61,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     ];
 
     [HumansFact(Timeout = 180000)]
-    public async Task The_profile_page_renders_every_card_it_invokes()
+    public async Task ProfilePage_Renders_EveryCard()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -91,7 +90,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 180000)]
-    public async Task Every_other_users_page_renders_its_own_copy()
+    public async Task UsersPages_Render_OwnCopy()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -112,7 +111,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// an empty-state page, so the persona's own name and the row's meta line prove it bound.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task Admin_directory_renders_its_result_rows()
+    public async Task AdminDirectory_Renders_ResultRows()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -132,7 +131,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task A_volunteer_cannot_reach_another_humans_admin_email_page()
+    public async Task AdminEmailPage_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -157,7 +156,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// match the marker type's namespace falls back to English silently.
     /// </summary>
     [HumansFact(Timeout = 180000)]
-    public async Task Users_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task UsersPages_Spanish_UseSatelliteAssemblies()
     {
         // Razor's HtmlEncoder escapes non-ASCII to entities, so every expected string below is ASCII-only.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -315,7 +314,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
         await roleSeeding.SeedSystemRolesAsync(userId, ct);
         var leadDefinitionId = await roleSeeding.GetDefinitionIdBySlugAsync(CampSeedRoles.CampLeadSlug, ct);
         leadDefinitionId.Should().NotBeNull("the Camp Lead role definition must exist after seeding system roles");
-        await seeding.AddMemberAndAssignRoleInActiveSeasonAsync(
+        await seeding.AddMemberWithRoleAsync(
             camp.Id, leadDefinitionId.Value, userId, userId, ct);
 
         return CampName;

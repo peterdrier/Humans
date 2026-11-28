@@ -15,12 +15,10 @@ public class TicketStubInfoTests
         AttendeeId: Guid.NewGuid(),
         AttendeeName: "Ada Lovelace",
         AttendeeEmail: "ada@example.com",
-        VendorTicketId: "TKT-001",
-        TicketTypeName: "GA",
         Status: TicketAttendeeStatus.Valid);
 
     [HumansFact]
-    public void From_StampsHolderEarlyEntry_AndMapsCoreFields()
+    public void From_Holder_StampsEarlyEntry()
     {
         var ee = new LocalDate(2026, 8, 24);
         var row = Row();

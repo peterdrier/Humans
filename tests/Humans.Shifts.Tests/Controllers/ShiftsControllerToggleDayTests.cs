@@ -1,7 +1,6 @@
 using Humans.Shifts.Domain;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
 using Humans.Shifts.Services;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
@@ -37,9 +36,8 @@ public class ShiftsControllerToggleDayTests
     private readonly IVolunteerTrackingManagement _volunteerTrackingService = Substitute.For<IVolunteerTrackingManagement>();
     private readonly IShiftRowView _shiftView = Substitute.For<IShiftRowView>();
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
-    private readonly IAuditLogService _auditLogService = Substitute.For<IAuditLogService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
-    private readonly IStringLocalizer<ShiftsResource> _localizer = Substitute.For<IStringLocalizer<ShiftsResource>>();
+    private readonly IStringLocalizer<ShiftsResource> _localizer = Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting();
     private readonly IClock _clock = Substitute.For<IClock>();
     private readonly ShiftBrowsePageBuilder _builder;
     private readonly ILogger<ShiftsController> _logger = NullLogger<ShiftsController>.Instance;
@@ -126,7 +124,7 @@ public class ShiftsControllerToggleDayTests
     }
 
     [HumansFact]
-    public async Task SaveAvailability_without_an_active_event_returns_the_localized_error_without_writing()
+    public async Task SaveAvailability_NoActiveEvent_ReturnsLocalizedError()
     {
         var userId = Guid.NewGuid();
         var sut = BuildSut(userId, MakeUserInfo(userId, "Alice", "Alice", "Example"));
@@ -249,7 +247,7 @@ public class ShiftsControllerToggleDayTests
             Arg.Any<CancellationToken>()).Returns(outcome);
 
     [HumansFact]
-    public async Task ToggleDay_WhenNotSignedUp_SignsUp_AndSetsSignedUpHeaderTrue()
+    public async Task ToggleDay_NotSignedUp_SignsUp()
     {
         var userId = Guid.NewGuid();
         var shiftId = Guid.NewGuid();
@@ -268,7 +266,7 @@ public class ShiftsControllerToggleDayTests
     }
 
     [HumansFact]
-    public async Task ToggleDay_WhenSignedUp_Bails_AndSetsSignedUpHeaderFalse()
+    public async Task ToggleDay_SignedUp_Bails()
     {
         var userId = Guid.NewGuid();
         var shiftId = Guid.NewGuid();
@@ -286,7 +284,7 @@ public class ShiftsControllerToggleDayTests
     }
 
     [HumansFact]
-    public async Task ToggleDay_OnOverlapFail_SetsWarningToast_AndDoesNotSignUp()
+    public async Task ToggleDay_Overlap_SetsWarningToast()
     {
         var userId = Guid.NewGuid();
         var shiftId = Guid.NewGuid();
@@ -345,7 +343,7 @@ public class ShiftsControllerToggleDayTests
     }
 
     [HumansFact]
-    public async Task ToggleDay_without_an_active_event_redirects_to_browse_without_mutating_signups()
+    public async Task ToggleDay_NoActiveEvent_RedirectsToBrowse()
     {
         var userId = Guid.NewGuid();
         var ctrl = BuildSut(userId, MakeUserInfo(userId, "Alice", "Alice", "Example"));
@@ -360,7 +358,7 @@ public class ShiftsControllerToggleDayTests
     }
 
     [HumansFact]
-    public async Task ToggleDay_WithoutDietaryInfo_SignsUp_WithoutRedirect()
+    public async Task ToggleDay_NoDietaryInfo_SignsUpWithoutRedirect()
     {
         // Dietary info is opt-in and never blocks a signup; this member has no dietary answer.
         var userId = Guid.NewGuid();
@@ -379,7 +377,7 @@ public class ShiftsControllerToggleDayTests
     }
 
     [HumansFact]
-    public async Task ToggleDay_WhenNameMissing_Returns204_WithRedirectHeader()
+    public async Task ToggleDay_NameMissing_Returns204WithRedirect()
     {
         var userId = Guid.NewGuid();
         var shiftId = Guid.NewGuid();

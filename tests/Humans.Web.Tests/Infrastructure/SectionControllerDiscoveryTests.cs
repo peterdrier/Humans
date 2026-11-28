@@ -16,7 +16,7 @@ namespace Humans.Web.Tests.Infrastructure;
 public sealed class SectionControllerDiscoveryTests
 {
     [HumansFact]
-    public void EverySectionControllerIsDiscoveredByMvc()
+    public void SectionControllers_Each_IsDiscovered()
     {
         var sectionAssemblies = SectionDiscoveryExtensions.SectionAssemblies();
         sectionAssemblies.Should().NotBeEmpty(
@@ -38,7 +38,7 @@ public sealed class SectionControllerDiscoveryTests
     }
 
     [HumansFact]
-    public void InternalControllersOutsideASectionAreStillNotDiscovered()
+    public void InternalControllersOutsideSections_AreNotDiscovered()
     {
         // The provider relaxes IsPublic only for assemblies with an ISection entry point; otherwise every internal
         // "*Controller" class anywhere would become routable.

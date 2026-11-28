@@ -1,7 +1,6 @@
 using Humans.Users.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Base.Interfaces;
 using Humans.Email.Services;
@@ -26,7 +25,7 @@ public sealed class OutboxCardViewComponentTests
     [HumansFact]
     public void Parts_ContributeTheCardToTheAdminDetailSlot()
     {
-        IUserPart contribution = ((IUserPart)new Section());
+        IUserPart contribution = new Section();
 
         contribution.Parts().Should().Contain(
             new UserPart(UserPartSlots.AdminDetail, typeof(OutboxCardViewComponent), 200));
@@ -35,7 +34,7 @@ public sealed class OutboxCardViewComponentTests
     [HumansTheory]
     [Xunit.InlineData(0)]
     [Xunit.InlineData(7)]
-    public async Task ShowsTheMessageCount_ToAnAuthorizedAdminView_EvenAtZero(int count)
+    public async Task Invoke_AuthorizedAdminZeroMessages_ShowsCount(int count)
     {
         _outbox.GetMessageCountForUserAsync(_userId, Arg.Any<CancellationToken>()).Returns(count);
 

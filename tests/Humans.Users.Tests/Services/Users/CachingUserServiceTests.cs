@@ -12,8 +12,6 @@ using Humans.Users.Contracts;
 using Humans.Users.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Humans.Users.Data.Repositories;
-using Humans.Users.Tests.Infrastructure;
 
 namespace Humans.Users.Tests.Services.Users;
 
@@ -22,7 +20,7 @@ public class CachingUserServiceTests
     [HumansFact]
     public async Task DelayedEmailRefresh_DoesNotRestoreAnOlderAccountState()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var before = SampleUserInfo(userId) with { State = UserState.Active };
         var current = before with { State = UserState.DeletePending };
@@ -32,7 +30,7 @@ public class CachingUserServiceTests
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(pending.Task));
         var oldRefresh = sut.RefreshUserEmailsAsync(userId, ct);
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(current));
-        _inner.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyCollection<UserInfo>)[current]);
+        _inner.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns([current]);
         await sut.RefreshAsync(userId, ct);
         pending.SetResult(before);
         await oldRefresh;
@@ -46,7 +44,7 @@ public class CachingUserServiceTests
     [InlineData(true)]
     public async Task OnDemandWarm_DoesNotRestoreAnOlderAccountSnapshot(bool deleted)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var before = SampleUserInfo(userId) with { State = UserState.Active };
         var current = before with { State = UserState.Suspended };
@@ -90,7 +88,7 @@ public class CachingUserServiceTests
     [InlineData("Reassign")]
     public async Task Mutation_UnknownCompletion_DropsAllPotentiallyChangedUsers(string operation)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var otherId = Guid.NewGuid();
         IReadOnlyCollection<Guid> affectedIds = [userId, otherId];
@@ -98,7 +96,7 @@ public class CachingUserServiceTests
         var after = new[] { SampleUserInfo(userId, "After"), SampleUserInfo(otherId, "Other after") };
         var committed = false;
         _inner.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => (IReadOnlyCollection<UserInfo>)(committed ? after : before));
+            .Returns(_ => committed ? after : before);
         var sut = CreateSut();
         (await sut.GetUserInfoAsync(userId, ct))!.BurnerName.Should().Be("Before");
         var failure = new IOException("Write acknowledgement failed");
@@ -140,19 +138,19 @@ public class CachingUserServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RecordLogin_TrackingFailure_DoesNotBlockSignIn_AndEvictsUncertainSnapshot(bool refreshFailure)
+    public async Task RecordLogin_TrackingFails_EvictsSnapshot(bool refreshFailure)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var before = SampleUserInfo(userId, "Before");
         var after = SampleUserInfo(userId, "After");
         var committed = false;
         _inner.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => (IReadOnlyCollection<UserInfo>)[committed ? after : before]);
+            .Returns(_ => [committed ? after : before]);
         var sut = CreateSut();
         (await sut.GetUserInfoAsync(userId, ct))!.BurnerName.Should().Be("Before");
         var failure = new IOException("Login tracking unavailable");
-        _inner.RecordLoginAsync(userId, ct).Returns(_ =>
+        _inner.RecordSignInAsync(userId, ct).Returns(_ =>
         {
             committed = true;
             return refreshFailure ? Task.CompletedTask : Task.FromException(failure);
@@ -160,7 +158,7 @@ public class CachingUserServiceTests
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(_ => ValueTask.FromException<UserInfo?>(failure));
 
-        var record = () => sut.RecordLoginAsync(userId, ct);
+        var record = () => sut.RecordSignInAsync(userId, ct);
 
         await record.Should().NotThrowAsync();
         (await sut.GetUserInfoAsync(userId, ct))!.BurnerName.Should().Be("After");
@@ -172,19 +170,19 @@ public class CachingUserServiceTests
         var userId = Guid.NewGuid();
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
-        _inner.RecordLoginAsync(userId, cancelled.Token)
+        _inner.RecordSignInAsync(userId, cancelled.Token)
             .Returns(Task.FromCanceled(cancelled.Token));
         var sut = CreateSut();
 
-        var record = () => sut.RecordLoginAsync(userId, cancelled.Token);
+        var record = () => sut.RecordSignInAsync(userId, cancelled.Token);
 
         await record.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansFact]
-    public async Task SuspendProfiles_RefreshFailure_DoesNotLeaveOtherChangedUsersStale()
+    public async Task SuspendProfiles_RefreshFails_RefreshesOtherUsers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
         IReadOnlyCollection<UserInfo> stored = [SampleUserInfo(first, "Before"), SampleUserInfo(second, "Other before")];
@@ -195,7 +193,7 @@ public class CachingUserServiceTests
             .Returns(_ =>
             {
                 stored = [SampleUserInfo(first, "After"), SampleUserInfo(second, "Other after")];
-                return (IReadOnlySet<Guid>)new HashSet<Guid> { first, second };
+                return new HashSet<Guid> { first, second };
             });
         var failure = new IOException("Refresh read failed");
         _inner.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -245,11 +243,11 @@ public class CachingUserServiceTests
     };
 
     [HumansTheory]
-    [Xunit.InlineData(true)]
-    [Xunit.InlineData(false)]
-    public async Task CommittedUserStateWrite_RefreshesWarmCacheAndPreservesRelatedSlices(bool suspend)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WriteUserState_WarmCache_KeepsRelatedSlices(bool suspend)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         var user = SampleUser();
         user.BurnerName = "Before";
         user.FirstName = "Legal";
@@ -257,8 +255,7 @@ public class CachingUserServiceTests
         user.State = suspend ? UserState.Active : UserState.Suspended;
         var profile = SampleProfile(user.Id);
         var original = UserInfoFactory.Create(user, [], [], profile, [], [], []);
-        var options = new DbContextOptionsBuilder<UsersDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString(), new InMemoryDatabaseRoot()).Options;
+        var options = TestDbOptions.InMemory<UsersDbContext>();
         await using (var seed = new UsersDbContext(options))
         {
             seed.Users.Add(user);
@@ -295,11 +292,11 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task CommittedUserCreate_AddsTheNewRowToAWarmCache()
+    public async Task CreateUser_WarmCache_AddsNewRow()
     {
         // UserManager.CreateAsync (dev personas, the gate-terminal account) lands through
         // the interceptor; no caller has to signal the new row.
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         _inner.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<UserInfo>>([]));
         var cached = CreateSut();
@@ -325,11 +322,11 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task AdminStubProfileCreation_ForwardsAuditActor_AndRefreshesProfile()
+    public async Task EnsureStubProfile_AsAdmin_ForwardsAuditActor()
     {
         var userId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         var sut = CreateSut();
         await PrimeAsync(sut, SampleUserInfo(userId) with { Profile = null });
         _inner.EnsureStubProfileAsync(userId, null, null, null, ct, actorId).Returns(true);
@@ -343,12 +340,12 @@ public class CachingUserServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("add")]
-    [Xunit.InlineData("update")]
-    [Xunit.InlineData("remove")]
+    [InlineData("add")]
+    [InlineData("update")]
+    [InlineData("remove")]
     public async Task CommittedEmailWrite_FinishesCacheRefreshDespiteRequestCancellation(string operation)
     {
-        var testCt = Xunit.TestContext.Current.CancellationToken;
+        var testCt = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var now = Instant.FromUtc(2026, 1, 1, 0, 0);
         var email = new UserEmailInfo(Guid.NewGuid(), "member@example.com", false, false,
@@ -411,7 +408,7 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserInfoAsync_DictMiss_DelegatesToInnerAndCaches()
+    public async Task GetUserInfoAsync_DictMiss_CachesInnerResult()
     {
         var userId = Guid.NewGuid();
         var info = SampleUserInfo(userId);
@@ -420,18 +417,18 @@ public class CachingUserServiceTests
 
         var sut = CreateSut();
 
-        var first = await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var first = await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
         first.Should().BeSameAs(info);
         await _inner.Received(1).GetUserInfoAsync(userId, Arg.Any<CancellationToken>());
 
-        var second = await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var second = await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
         second.Should().BeSameAs(info);
         // Second call should still be once — dict hit.
         await _inner.Received(1).GetUserInfoAsync(userId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task GetUserInfoAsync_InnerReturnsNull_DoesNotCacheAndKeepsAsking()
+    public async Task GetUserInfoAsync_InnerReturnsNull_DoesNotCache()
     {
         var userId = Guid.NewGuid();
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
@@ -439,8 +436,8 @@ public class CachingUserServiceTests
 
         var sut = CreateSut();
 
-        (await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken)).Should().BeNull();
-        (await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken)).Should().BeNull();
+        (await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken)).Should().BeNull();
+        (await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken)).Should().BeNull();
 
         await _inner.Received(2).GetUserInfoAsync(userId, Arg.Any<CancellationToken>());
     }
@@ -453,16 +450,16 @@ public class CachingUserServiceTests
             .Returns(new ValueTask<UserInfo?>(SampleUserInfo(userId)));
 
         var sut = CreateSut();
-        await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken); // prime
+        await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken); // prime
 
         // User has been deleted in the source; inner now returns null.
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>((UserInfo?)null));
 
-        await sut.RefreshAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await sut.RefreshAsync(userId, TestContext.Current.CancellationToken);
 
         // Entry should be tombstoned by ReplaceAsync's null-load path.
-        (await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken)).Should().BeNull();
+        (await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     [HumansFact]
@@ -477,15 +474,15 @@ public class CachingUserServiceTests
             .Returns(new ValueTask<UserInfo?>(stale));
 
         var sut = CreateSut();
-        await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
 
         // Source row updated: inner now returns the fresh UserInfo.
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(fresh));
 
-        await sut.RefreshAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await sut.RefreshAsync(userId, TestContext.Current.CancellationToken);
 
-        var hit = await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var hit = await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
         hit!.BurnerName.Should().Be("After");
     }
 
@@ -518,10 +515,10 @@ public class CachingUserServiceTests
         var sut = CreateSut();
 
         // Prime once so subsequent reads hit the dict.
-        await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
 
         var tasks = Enumerable.Range(0, 32)
-            .Select(_ => Task.Run(async () => await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken)))
+            .Select(_ => Task.Run(async () => await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken)))
             .ToArray();
         var results = await Task.WhenAll(tasks);
 
@@ -533,7 +530,7 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task WarmAllAsync_PopulatesDictForAllUsers_AndServesFromDict()
+    public async Task WarmAllAsync_AllUsers_ServedFromDict()
     {
         var userA = SampleUser();
         var userB = SampleUser();
@@ -541,12 +538,12 @@ public class CachingUserServiceTests
             .Returns([SampleUserInfo(userA.Id), SampleUserInfo(userB.Id)]);
 
         var sut = CreateSut();
-        await ((IHostedService)sut).StartAsync(Xunit.TestContext.Current.CancellationToken);
+        await ((IHostedService)sut).StartAsync(TestContext.Current.CancellationToken);
 
         await _inner.Received(1).GetAllUserInfosAsync(Arg.Any<CancellationToken>());
 
-        var hitA = await sut.GetUserInfoAsync(userA.Id, Xunit.TestContext.Current.CancellationToken);
-        var hitB = await sut.GetUserInfoAsync(userB.Id, Xunit.TestContext.Current.CancellationToken);
+        var hitA = await sut.GetUserInfoAsync(userA.Id, TestContext.Current.CancellationToken);
+        var hitB = await sut.GetUserInfoAsync(userB.Id, TestContext.Current.CancellationToken);
 
         hitA.Should().NotBeNull();
         hitB.Should().NotBeNull();
@@ -564,18 +561,18 @@ public class CachingUserServiceTests
         var sut = CreateSut();
 
         // No StartAsync — cache is cold. The first load-all read drives warmup.
-        var all = await sut.GetAllUserInfosAsync(Xunit.TestContext.Current.CancellationToken);
+        var all = await sut.GetAllUserInfosAsync(TestContext.Current.CancellationToken);
         all.Should().HaveCount(2);
 
         // Subsequent load-all reads do not re-drive warmup.
         await _inner.Received(1).GetAllUserInfosAsync(Arg.Any<CancellationToken>());
-        var again = await sut.GetAllUserInfosAsync(Xunit.TestContext.Current.CancellationToken);
+        var again = await sut.GetAllUserInfosAsync(TestContext.Current.CancellationToken);
         again.Should().HaveCount(2);
         await _inner.Received(1).GetAllUserInfosAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task GetUserInfosAsync_ColdCache_WarmsBeforeFallback_DoesNotLoadPerKey()
+    public async Task GetUserInfosAsync_ColdCache_WarmsOnce()
     {
         // On cold cache, GetUserInfosAsync(ids) must trigger the bulk
         // WarmAllAsync exactly once instead of issuing a per-id LoadRowAsync
@@ -590,7 +587,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
 
         // Cold cache — no StartAsync. First call must warm in bulk, not per-id.
-        var result = await sut.GetUserInfosAsync([userA.Id, userB.Id, userC.Id], Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetUserInfosAsync([userA.Id, userB.Id, userC.Id], TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(3);
 
@@ -612,7 +609,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
 
         // Cache is cold — GetUserInfoAsync lazy-fills, no warmup gate.
-        var first = await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var first = await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
         first.Should().BeSameAs(info);
     }
 
@@ -696,7 +693,7 @@ public class CachingUserServiceTests
             .Returns(new ValueTask<UserInfo?>(fullInfo));
 
         var sut = CreateSut();
-        var result = await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result.Id.Should().Be(userId);
@@ -735,7 +732,7 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserInfosAsync_WarmCache_ServesFromDict_ZeroInnerCalls()
+    public async Task GetUserInfosAsync_WarmCache_SkipsInner()
     {
         // GetUserInfosAsync is the sole batched lookup; a fully warm cache
         // must never call the inner service.
@@ -746,11 +743,11 @@ public class CachingUserServiceTests
             .Returns([info]);
 
         var sut = CreateSut();
-        await ((IHostedService)sut).StartAsync(Xunit.TestContext.Current.CancellationToken);
+        await ((IHostedService)sut).StartAsync(TestContext.Current.CancellationToken);
         _inner.ClearReceivedCalls();
 
         // Warm-cache call should be served from the dict, never delegate.
-        var result = await sut.GetUserInfosAsync([userId], Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetUserInfosAsync([userId], TestContext.Current.CancellationToken);
 
         result.Should().ContainKey(userId);
         result[userId].BurnerName.Should().Be("Cached");
@@ -760,9 +757,9 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserInfosAsync_DelayedMiss_DoesNotReplaceARefreshedUser()
+    public async Task GetUserInfosAsync_DelayedMiss_KeepsRefreshedUser()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var pending = new TaskCompletionSource<UserInfo?>(TaskCreationOptions.RunContinuationsAsynchronously);
         _inner.GetAllUserInfosAsync(ct).Returns([]);
@@ -795,10 +792,10 @@ public class CachingUserServiceTests
             .Returns(new ValueTask<UserInfo?>(missInfo));
 
         var sut = CreateSut();
-        await ((IHostedService)sut).StartAsync(Xunit.TestContext.Current.CancellationToken); // warm — primes the hit.
+        await ((IHostedService)sut).StartAsync(TestContext.Current.CancellationToken); // warm — primes the hit.
         _inner.ClearReceivedCalls();
 
-        var result = await sut.GetUserInfosAsync([hitId, missId], Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetUserInfosAsync([hitId, missId], TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
         result[hitId].BurnerName.Should().Be("Cached");
@@ -894,7 +891,7 @@ public class CachingUserServiceTests
     {
         _inner.GetUserInfoAsync(info.Id, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(info));
-        await sut.GetUserInfoAsync(info.Id, Xunit.TestContext.Current.CancellationToken);
+        await sut.GetUserInfoAsync(info.Id, TestContext.Current.CancellationToken);
         // SearchUsersAsync / GetAllUserInfos / GetAllParticipationsForYearAsync gate on
         // IsWarmedUp — these search tests seed a single entry directly via
         // GetUserInfoAsync instead of driving a full WarmAllAsync, so flip the flag
@@ -909,7 +906,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(userId, burnerName: "Burner Bob"));
 
-        var results = await sut.SearchUsersAsync("Burner", PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("Burner", PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1);
         results[0].UserId.Should().Be(userId);
@@ -919,7 +916,7 @@ public class CachingUserServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SearchUsersAsync_LimitKeepsTheHighestScore_RegardlessOfWhichUserMatchesExactly(bool swap)
+    public async Task SearchUsersAsync_Limit_KeepsHighestScore(bool swap)
     {
         var ids = new[]
         {
@@ -932,7 +929,7 @@ public class CachingUserServiceTests
             await PrimeAsync(sut, BuildSearchableUserInfo(id, burnerName: id == exactId ? "Ian" : "Brian"));
 
         var results = await sut.SearchUsersAsync("Ian", PersonSearchFields.PublicAll, limit: 1,
-            ct: Xunit.TestContext.Current.CancellationToken);
+            ct: TestContext.Current.CancellationToken);
 
         results.Should().ContainSingle().Which.UserId.Should().Be(exactId);
     }
@@ -946,7 +943,7 @@ public class CachingUserServiceTests
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), burnerName: "Ian"));
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), burnerName: "Brian"));
 
-        var results = await sut.SearchUsersAsync("Ian", PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("Ian", PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(2);
         results.Single(r => string.Equals(r.BurnerName, "Ian", StringComparison.Ordinal)).Score
@@ -960,7 +957,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), city: "Barcelona"));
 
-        var results = await sut.SearchUsersAsync("Barcelona", PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("Barcelona", PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1);
         results[0].MatchField.Should().Be("City");
@@ -972,7 +969,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), bio: "I love fire dancing and community building"));
 
-        var results = await sut.SearchUsersAsync("fire dancing", PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("fire dancing", PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1);
         results[0].MatchField.Should().Be("Bio");
@@ -984,7 +981,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), city: "Madrid", isSuspended: true));
 
-        var results = await sut.SearchUsersAsync("Madrid", PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("Madrid", PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1);
     }
@@ -995,7 +992,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), city: "Madrid", isRejected: true));
 
-        var results = await sut.SearchUsersAsync("Madrid", PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("Madrid", PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().BeEmpty();
     }
@@ -1006,7 +1003,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), burnerName: "Match"));
 
-        var results = await sut.SearchUsersAsync("Match", PersonSearchFields.None, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("Match", PersonSearchFields.None, ct: TestContext.Current.CancellationToken);
 
         results.Should().BeEmpty();
     }
@@ -1017,7 +1014,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), burnerName: "Alice"));
 
-        var results = await sut.SearchUsersAsync("zzzznonexistent", PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("zzzznonexistent", PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().BeEmpty();
     }
@@ -1028,7 +1025,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), city: "Madrid", isSuspended: true));
 
-        var results = await sut.SearchUsersAsync("Madrid", PersonSearchFields.AdminAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("Madrid", PersonSearchFields.AdminAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1);
     }
@@ -1041,7 +1038,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(userId, burnerName: "Alice"));
 
-        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.AdminAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.AdminAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1);
         results[0].UserId.Should().Be(userId);
@@ -1055,7 +1052,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(userId, burnerName: "Alice"));
 
-        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1);
         results[0].UserId.Should().Be(userId);
@@ -1063,7 +1060,7 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task SearchUsersAsync_PublicAll_GuidQuery_ExcludesRejected()
+    public async Task SearchUsersAsync_PublicGuidQuery_ExcludesRejected()
     {
         // The by-id fast path skips the PersonSearchFields mask (which text fields match), not
         // the eligibility gate: global search never hands out a rejected human's id.
@@ -1071,25 +1068,25 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(userId, burnerName: "Alice", isRejected: true));
 
-        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task SearchUsersAsync_PublicAll_GuidQuery_ExcludesUserWithNoProfile()
+    public async Task SearchUsersAsync_PublicGuidQuery_ExcludesProfileLess()
     {
         var userId = Guid.NewGuid();
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(userId, burnerName: "Alice", hasProfile: false));
 
-        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task SearchUsersAsync_ExactName_GuidQuery_DoesNotShortCircuitById()
+    public async Task SearchUsersAsync_ExactNameGuidQuery_SkipsIdLookup()
     {
         // The GUID-by-id fast path serves general search; an ExactName count must
         // match by name only and never resolve the typed text as a user id.
@@ -1097,7 +1094,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(userId, burnerName: "Alice"));
 
-        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.ExactName, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync(userId.ToString(), PersonSearchFields.ExactName, ct: TestContext.Current.CancellationToken);
 
         results.Should().BeEmpty();
     }
@@ -1112,7 +1109,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(userId, burnerName: burner));
 
-        var results = await sut.SearchUsersAsync(burner, PersonSearchFields.ExactName, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync(burner, PersonSearchFields.ExactName, ct: TestContext.Current.CancellationToken);
 
         results.Should().ContainSingle();
         results[0].UserId.Should().Be(userId);
@@ -1120,12 +1117,12 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task SearchUsersAsync_AdminBit_GuidNotFound_ReturnsEmpty()
+    public async Task SearchUsersAsync_AdminGuidNotFound_ReturnsEmpty()
     {
         var sut = CreateSut();
         await PrimeAsync(sut, BuildSearchableUserInfo(Guid.NewGuid(), burnerName: "Alice"));
 
-        var results = await sut.SearchUsersAsync(Guid.NewGuid().ToString(), PersonSearchFields.AdminAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync(Guid.NewGuid().ToString(), PersonSearchFields.AdminAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().BeEmpty();
     }
@@ -1139,7 +1136,7 @@ public class CachingUserServiceTests
             burnerName: "Alice",
             emails: [("alice@example.com", true, true)]));
 
-        var results = await sut.SearchUsersAsync("alice@example.com", PersonSearchFields.AdminAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("alice@example.com", PersonSearchFields.AdminAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1);
         results[0].MatchField.Should().Be("Email");
@@ -1191,7 +1188,7 @@ public class CachingUserServiceTests
             .Returns(new ValueTask<UserInfo?>(UserInfoFor(userId, profile, burnerName, firstName)));
 
     [HumansFact]
-    public async Task SaveProfileAsync_RefreshesProfileAndDisplayNameSlice()
+    public async Task SaveProfileAsync_Saved_RefreshesProfileSlice()
     {
         var userId = Guid.NewGuid();
         var profileId = Guid.NewGuid();
@@ -1204,7 +1201,7 @@ public class CachingUserServiceTests
                 Arg.Any<UserProfileSaveCommand>(),
                 Arg.Any<byte[]?>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new UserProfileSaveResult(null, "uploads/profile-pictures/new.png"));
+            .Returns(Task.CompletedTask);
 
         StubRefreshEntry(userId, new Profile
         {
@@ -1215,7 +1212,7 @@ public class CachingUserServiceTests
             UpdatedAt = Instant.FromUtc(2026, 1, 2, 0, 0),
         }, burnerName: "New Burner");
 
-        var result = await sut.SaveProfileAsync(
+        await sut.SaveProfileAsync(
             userId,
             new UserProfileSaveCommand(
                 BurnerName: "New Burner",
@@ -1237,11 +1234,11 @@ public class CachingUserServiceTests
                 EmergencyContactRelationship: null,
                 NoPriorBurnExperience: false,
                 PictureMutation: UserProfilePictureMutation.Set,
-                ProfilePictureContentType: "image/png"), pictureData, Xunit.TestContext.Current.CancellationToken);
+                ProfilePictureContentType: "image/png"), pictureData, TestContext.Current.CancellationToken);
 
         await _inner.Received(1).SaveProfileAsync(
             userId, Arg.Any<UserProfileSaveCommand>(), pictureData, Arg.Any<CancellationToken>());
-        var refreshed = await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var refreshed = await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
         refreshed.Should().NotBeNull();
         refreshed.BurnerName.Should().Be("New Burner");
         refreshed.Profile.Should().NotBeNull();
@@ -1249,14 +1246,14 @@ public class CachingUserServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(UserState.Rejected)]
-    [Xunit.InlineData(UserState.Suspended)]
+    [InlineData(UserState.Rejected)]
+    [InlineData(UserState.Suspended)]
     public async Task StateTransitions_RefreshEntry(UserState newState)
     {
         var userId = Guid.NewGuid();
         var sut = CreateSut();
         await PrimeAsync(sut, SampleUserInfo(userId));
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
 
         _inner.SetRejectedAsync(userId, Arg.Any<CancellationToken>()).Returns(new OnboardingResult(true));
         _inner.SetSuspensionAsync(userId, true, false, Arg.Any<CancellationToken>()).Returns(new OnboardingResult(true));
@@ -1305,11 +1302,11 @@ public class CachingUserServiceTests
             userId,
             [
                 new ProfileLanguageInfo(Guid.NewGuid(), "es", LanguageProficiency.Native),
-            ], Xunit.TestContext.Current.CancellationToken);
+            ], TestContext.Current.CancellationToken);
 
         result.Saved.Should().BeTrue();
         result.UserId.Should().Be(userId);
-        var refreshed = await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var refreshed = await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
         refreshed!.Profile.Should().NotBeNull();
         refreshed.Profile!.Languages.Should().ContainSingle(l =>
             l.LanguageCode == "es" && l.Proficiency == LanguageProficiency.Native);
@@ -1343,21 +1340,21 @@ public class CachingUserServiceTests
         var command = new UserProfileSaveCommand("Alice", "Alice", "Person", null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, false,
             UserProfilePictureMutation.None, null);
-        var entries = new[] { new CVEntry(Guid.Empty, new LocalDate(2025, 3, 1), "Nowhere 2025", "Sound crew") };
+        var entries = new[] { new CvEntry(Guid.Empty, new LocalDate(2025, 3, 1), "Nowhere 2025", "Sound crew") };
         _inner.SaveProfileAsync(userId, command, null, Arg.Any<CancellationToken>(), entries)
-            .Returns(new UserProfileSaveResult(null, null));
+            .Returns(Task.CompletedTask);
 
-        await sut.SaveProfileAsync(userId, command, ct: Xunit.TestContext.Current.CancellationToken, volunteerHistory: entries);
+        await sut.SaveProfileAsync(userId, command, ct: TestContext.Current.CancellationToken, volunteerHistory: entries);
 
         await _inner.Received(1).SaveProfileAsync(userId, command, null, Arg.Any<CancellationToken>(), entries);
-        var refreshed = await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var refreshed = await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
         refreshed!.Profile.Should().NotBeNull();
         refreshed.Profile!.VolunteerHistory.Should().ContainSingle(v =>
             v.EventName == "Nowhere 2025" && v.Description == "Sound crew");
     }
 
     [HumansFact]
-    public async Task ApplyUserEmailReconcilePlanAsync_RefreshesEveryMutatedUsersEmailSlice()
+    public async Task ApplyUserEmailReconcilePlanAsync_MutatedUsers_RefreshEmailSlices()
     {
         var signingUserId = Guid.NewGuid();
         var displacedUserId = Guid.NewGuid();
@@ -1380,10 +1377,10 @@ public class CachingUserServiceTests
 
         await sut.ApplyUserEmailReconcilePlanAsync(
             signingUserId,
-            new UserEmailReconcilePlanCommand(null, null, null), Xunit.TestContext.Current.CancellationToken);
+            new UserEmailReconcilePlanCommand(null, null, null), TestContext.Current.CancellationToken);
 
-        var signing = await sut.GetUserInfoAsync(signingUserId, Xunit.TestContext.Current.CancellationToken);
-        var displaced = await sut.GetUserInfoAsync(displacedUserId, Xunit.TestContext.Current.CancellationToken);
+        var signing = await sut.GetUserInfoAsync(signingUserId, TestContext.Current.CancellationToken);
+        var displaced = await sut.GetUserInfoAsync(displacedUserId, TestContext.Current.CancellationToken);
 
         signing!.UserEmails.Should().ContainSingle(e => e.Email == "signing@example.com");
         displaced!.UserEmails.Should().ContainSingle(e => e.Email == "survivor@example.com");
@@ -1422,10 +1419,10 @@ public class CachingUserServiceTests
             UpdatedAt = updatedAt,
         }, burnerName: "Target Burner");
 
-        await sut.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), updatedAt, Xunit.TestContext.Current.CancellationToken);
+        await sut.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), updatedAt, TestContext.Current.CancellationToken);
 
-        var source = await sut.GetUserInfoAsync(sourceUserId, Xunit.TestContext.Current.CancellationToken);
-        var target = await sut.GetUserInfoAsync(targetUserId, Xunit.TestContext.Current.CancellationToken);
+        var source = await sut.GetUserInfoAsync(sourceUserId, TestContext.Current.CancellationToken);
+        var target = await sut.GetUserInfoAsync(targetUserId, TestContext.Current.CancellationToken);
         source!.Profile.Should().NotBeNull();
         source.FirstName.Should().Be("Merged");
         target!.Profile.Should().NotBeNull();
@@ -1480,61 +1477,61 @@ public class CachingUserServiceTests
         var (a, b, c, _) = SeedChain();
         var sut = CreateSut();
 
-        var survivor = await sut.GetRawUserInfoAsync(c, Xunit.TestContext.Current.CancellationToken);
+        var survivor = await sut.GetRawUserInfoAsync(c, TestContext.Current.CancellationToken);
 
         survivor!.MergedUserIds.Should().Equal(new[] { a, b }.Order());
     }
 
     [HumansFact]
-    public async Task MergedUserIds_OnAMidChainRow_CarriesOnlyWhatIsBehindIt()
+    public async Task MergedUserIds_MidChainRow_ListsRowsBehind()
     {
         var (a, b, c, _) = SeedChain();
         var sut = CreateSut();
 
-        var midChain = await sut.GetRawUserInfoAsync(b, Xunit.TestContext.Current.CancellationToken);
+        var midChain = await sut.GetRawUserInfoAsync(b, TestContext.Current.CancellationToken);
 
         midChain!.MergedToUserId.Should().Be(c, "the raw read shows the row as stored");
         midChain.MergedUserIds.Should().Equal(a);
     }
 
     [HumansFact]
-    public async Task MergedUserIds_IsEmptyForTheHeadOfAChain()
+    public async Task MergedUserIds_ChainHead_IsEmpty()
     {
         var (a, _, _, _) = SeedChain();
         var sut = CreateSut();
 
-        var head = await sut.GetRawUserInfoAsync(a, Xunit.TestContext.Current.CancellationToken);
+        var head = await sut.GetRawUserInfoAsync(a, TestContext.Current.CancellationToken);
 
         head!.MergedUserIds.Should().BeEmpty("nothing was merged into A");
     }
 
     [HumansFact]
-    public async Task GetUserInfoAsync_ResolvesAMergedAwayIdForwardToTheSurvivor()
+    public async Task GetUserInfoAsync_MergedAwayId_ReturnsSurvivor()
     {
         var (a, _, c, _) = SeedChain();
         var sut = CreateSut();
 
-        var resolved = await sut.GetUserInfoAsync(a, Xunit.TestContext.Current.CancellationToken);
+        var resolved = await sut.GetUserInfoAsync(a, TestContext.Current.CancellationToken);
 
         resolved!.Id.Should().Be(c, "outside Users a merge chain does not exist");
     }
 
     [HumansFact]
-    public async Task GetUserInfosAsync_KeysByTheRequestedIdAndValuesByTheSurvivor()
+    public async Task GetUserInfosAsync_MergedId_KeyedByRequestedId()
     {
         // Asked for all three ids of an A→B→C chain: three entries, every one of them C.
         // Keying by the survivor instead would turn infos[a] into a miss.
         var (a, b, c, _) = SeedChain();
         var sut = CreateSut();
 
-        var infos = await sut.GetUserInfosAsync([a, b, c], Xunit.TestContext.Current.CancellationToken);
+        var infos = await sut.GetUserInfosAsync([a, b, c], TestContext.Current.CancellationToken);
 
         infos.Keys.Should().BeEquivalentTo([a, b, c]);
         infos.Values.Select(i => i.Id).Should().AllBeEquivalentTo(c);
     }
 
     [HumansFact]
-    public async Task GetUserInfoAsync_ResolvesAGdprErasedIdToItsOwnRow()
+    public async Task GetUserInfoAsync_GdprErasedId_ReturnsOwnRow()
     {
         // Erasure reuses MergedAt but leaves MergedToUserId null: there is no survivor to
         // redirect to, and every AuditLog/Consent/Budget row referencing them must still
@@ -1542,7 +1539,7 @@ public class CachingUserServiceTests
         var (_, _, _, d) = SeedChain();
         var sut = CreateSut();
 
-        var erased = await sut.GetUserInfoAsync(d, Xunit.TestContext.Current.CancellationToken);
+        var erased = await sut.GetUserInfoAsync(d, TestContext.Current.CancellationToken);
 
         erased!.Id.Should().Be(d);
         erased.State.Should().Be(UserState.Deleted);
@@ -1550,7 +1547,7 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserInfoAsync_DoesNotTreatALiveMemberNamedDeletedUserAsErased()
+    public async Task GetUserInfoAsync_MemberNamedDeletedUser_IsNotErased()
     {
         // A burner/display name a member typed themselves
         // ("Deleted User") must never read as GDPR-erased — only the minted tombstone email
@@ -1574,7 +1571,7 @@ public class CachingUserServiceTests
             .Returns(new ValueTask<UserInfo?>(info));
         var sut = CreateSut();
 
-        var live = await sut.GetUserInfoAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var live = await sut.GetUserInfoAsync(userId, TestContext.Current.CancellationToken);
 
         live!.IsGdprAnonymized.Should().BeFalse();
         live.IsTombstone.Should().BeFalse();
@@ -1586,7 +1583,7 @@ public class CachingUserServiceTests
         var (a, b, c, d) = SeedChain();
         var sut = CreateSut();
 
-        var all = await sut.GetAllUserInfosAsync(Xunit.TestContext.Current.CancellationToken);
+        var all = await sut.GetAllUserInfosAsync(TestContext.Current.CancellationToken);
 
         all.Select(u => u.Id).Should().BeEquivalentTo([c],
             "one entry per living human — merge tombstones and erased rows both drop out");
@@ -1594,18 +1591,18 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserInfoAsync_ResolvesForwardThroughAMergeThatLandedAfterWarmup()
+    public async Task GetUserInfoAsync_MergeAfterWarmup_ReturnsSurvivor()
     {
         var (_, _, c, _) = SeedChain();
         var sut = CreateSut();
-        await sut.GetUserInfoAsync(c, Xunit.TestContext.Current.CancellationToken);
+        await sut.GetUserInfoAsync(c, TestContext.Current.CancellationToken);
 
         var e = Guid.NewGuid();
         _inner.GetUserInfoAsync(e, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(ChainRow(e, mergedTo: c)));
-        await sut.RefreshAsync(e, Xunit.TestContext.Current.CancellationToken);
+        await sut.RefreshAsync(e, TestContext.Current.CancellationToken);
 
-        (await sut.GetUserInfoAsync(e, Xunit.TestContext.Current.CancellationToken))!
+        (await sut.GetUserInfoAsync(e, TestContext.Current.CancellationToken))!
             .Id.Should().Be(c);
     }
 
@@ -1619,18 +1616,18 @@ public class CachingUserServiceTests
 
         var sut = CreateSut();
 
-        var resolved = await sut.GetUserInfoAsync(a, Xunit.TestContext.Current.CancellationToken);
+        var resolved = await sut.GetUserInfoAsync(a, TestContext.Current.CancellationToken);
 
         resolved!.Id.Should().Be(b, "the walk stops at the first repeat rather than looping");
     }
 
     [HumansFact]
-    public async Task GetAllRawUserInfosAsync_IncludesEveryRowTombstonesAndAll()
+    public async Task GetAllRawUserInfosAsync_Tombstones_AreIncluded()
     {
         var (a, b, c, d) = SeedChain();
         var sut = CreateSut();
 
-        var all = await sut.GetAllRawUserInfosAsync(Xunit.TestContext.Current.CancellationToken);
+        var all = await sut.GetAllRawUserInfosAsync(TestContext.Current.CancellationToken);
 
         all.Select(u => u.Id).Should().BeEquivalentTo([a, b, c, d]);
     }
@@ -1643,15 +1640,15 @@ public class CachingUserServiceTests
         var (a, b, c, _) = SeedChain();
         var sut = CreateSut();
 
-        (await sut.GetRawUserInfoAsync(c, Xunit.TestContext.Current.CancellationToken))!
+        (await sut.GetRawUserInfoAsync(c, TestContext.Current.CancellationToken))!
             .MergedUserIds.Should().Equal(new[] { a, b }.Order());
 
         var e = Guid.NewGuid();
         _inner.GetUserInfoAsync(e, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(ChainRow(e, mergedTo: c)));
-        await sut.RefreshAsync(e, Xunit.TestContext.Current.CancellationToken);
+        await sut.RefreshAsync(e, TestContext.Current.CancellationToken);
 
-        (await sut.GetRawUserInfoAsync(c, Xunit.TestContext.Current.CancellationToken))!
+        (await sut.GetRawUserInfoAsync(c, TestContext.Current.CancellationToken))!
             .MergedUserIds.Should().Equal(new[] { a, b, e }.Order());
     }
 
@@ -1665,32 +1662,32 @@ public class CachingUserServiceTests
 
         var sut = CreateSut();
 
-        var rowA = await sut.GetRawUserInfoAsync(a, Xunit.TestContext.Current.CancellationToken);
+        var rowA = await sut.GetRawUserInfoAsync(a, TestContext.Current.CancellationToken);
 
         rowA!.MergedUserIds.Should().Equal([b], "the cycle guard stops the walk, it does not hang");
     }
 
     [HumansFact]
-    public async Task AllUserIds_OnAResolvedRecord_ListsTheSurvivorFirstThenTheWholeChain()
+    public async Task AllUserIds_ResolvedRecord_ListsSurvivorFirst()
     {
         // A caller holding the archived id A reads through it and gets C's record; the ids to
         // union its own rows over are C's, never A's.
         var (a, b, c, _) = SeedChain();
         var sut = CreateSut();
 
-        var resolved = await sut.GetUserInfoAsync(a, Xunit.TestContext.Current.CancellationToken);
+        var resolved = await sut.GetUserInfoAsync(a, TestContext.Current.CancellationToken);
 
         resolved!.Id.Should().Be(c);
         resolved.AllUserIds.Should().Equal([c, .. new[] { a, b }.Order()]);
     }
 
     [HumansFact]
-    public async Task AllUserIds_OnARowNothingWasMergedInto_IsJustItself()
+    public async Task AllUserIds_NothingMergedIn_IsItself()
     {
         var (a, _, _, _) = SeedChain();
         var sut = CreateSut();
 
-        var raw = await sut.GetRawUserInfoAsync(a, Xunit.TestContext.Current.CancellationToken);
+        var raw = await sut.GetRawUserInfoAsync(a, TestContext.Current.CancellationToken);
 
         raw!.AllUserIds.Should().Equal(a);
     }
@@ -1710,16 +1707,16 @@ public class CachingUserServiceTests
             MergedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         });
 
-        var results = await sut.SearchUsersAsync("Twin", PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync("Twin", PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Select(r => r.UserId).Should().Equal(survivorId);
     }
 
     [HumansTheory]
-    [Xunit.InlineData("erased")]
-    [Xunit.InlineData("legacy")]
-    [Xunit.InlineData("merged-to-erased")]
-    [Xunit.InlineData("dangling")]
+    [InlineData("erased")]
+    [InlineData("legacy")]
+    [InlineData("merged-to-erased")]
+    [InlineData("dangling")]
     public async Task SearchUsersAsync_ByExactId_DoesNotReturnTerminalAccounts(string kind)
     {
         var erasedId = Guid.NewGuid();
@@ -1743,13 +1740,13 @@ public class CachingUserServiceTests
         }
 
         var results = await sut.SearchUsersAsync(queryId.ToString(), PersonSearchFields.PublicAll,
-            ct: Xunit.TestContext.Current.CancellationToken);
+            ct: TestContext.Current.CancellationToken);
 
         results.Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task SearchUsersAsync_ByExactId_ResolvesAnArchivedIdToItsSurvivor()
+    public async Task SearchUsersAsync_ArchivedId_ReturnsSurvivor()
     {
         // An id pasted from an audit trail may be one that was merged away since.
         var survivorId = Guid.NewGuid();
@@ -1762,7 +1759,7 @@ public class CachingUserServiceTests
             MergedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         });
 
-        var results = await sut.SearchUsersAsync(archivedId.ToString(), PersonSearchFields.PublicAll, ct: Xunit.TestContext.Current.CancellationToken);
+        var results = await sut.SearchUsersAsync(archivedId.ToString(), PersonSearchFields.PublicAll, ct: TestContext.Current.CancellationToken);
 
         results.Should().ContainSingle().Which.UserId.Should().Be(survivorId);
     }

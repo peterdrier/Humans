@@ -17,9 +17,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
 
     public GoogleResourceRepositoryTests()
     {
-        _options = new DbContextOptionsBuilder<GoogleIntegrationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        _options = TestDbOptions.InMemory<GoogleIntegrationDbContext>();
         _clock = new FakeClock(Instant.FromUtc(2026, 4, 22, 10, 0));
         _repository = new GoogleResourceRepository(new SingleContextFactory(_options));
         _seedContext = new GoogleIntegrationDbContext(_options);
@@ -53,7 +51,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetActiveByTeamIdsAsync_MissingTeamsMapToEmptyList()
+    public async Task GetActiveByTeamIdsAsync_MissingTeams_MapToEmpty()
     {
         var presentTeam = Guid.NewGuid();
         var absentTeam = Guid.NewGuid();
@@ -85,7 +83,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task GroupEmailLookup_UsesLiteralAddressesWithinTeamTypeAndState(bool inactive)
+    public async Task GroupEmailLookup_Addresses_MatchLiterally(bool inactive)
     {
         var teamId = Guid.NewGuid();
         const string email = "ops_team@nobodies.team";
@@ -111,7 +109,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
 
         var matched = await FindAsync();
         matched.Should().NotBeNull();
-        matched!.Id.Should().Be(exact.Id);
+        matched.Id.Should().Be(exact.Id);
     }
 
     [HumansFact]
@@ -126,11 +124,11 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
             teamId, "12345", "renamed@nobodies.team", ct: TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
-        result!.Id.Should().Be(exact.Id);
+        result.Id.Should().Be(exact.Id);
     }
 
     [HumansFact]
-    public async Task ReactivateAsync_UpdatesNameUrlAndClearsErrorMessage()
+    public async Task ReactivateAsync_Reactivated_ClearsErrorMessage()
     {
         var teamId = Guid.NewGuid();
         var row = Seed(teamId, "stale", GoogleResourceType.DriveFolder, isActive: false);
@@ -154,7 +152,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task FindInactiveGroupByCandidatesAsync_UrlRecoveryIsScopedToTeamTypeAndState()
+    public async Task FindInactiveGroupByCandidatesAsync_UrlRecovery_IsScoped()
     {
         var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
@@ -278,7 +276,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SetErrorMessageManyAsync_PersistsBoundedErrorsForAllSelectedResources(bool longError)
+    public async Task SetErrorMessageManyAsync_Selected_PersistsBoundedErrors(bool longError)
     {
         var first = Seed(Guid.NewGuid(), "first", GoogleResourceType.DriveFolder);
         var second = Seed(Guid.NewGuid(), "second", GoogleResourceType.Group);

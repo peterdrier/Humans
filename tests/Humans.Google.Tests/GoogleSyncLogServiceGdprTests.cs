@@ -5,10 +5,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Humans.Base.Enums;
 using Humans.Google.Domain;
-using Humans.Google.Contracts;
 using Humans.Google.Data;
 using Humans.Google.Services;
-using Humans.Google.Tests.Infrastructure;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
@@ -44,7 +42,7 @@ public sealed class GoogleSyncLogServiceGdprTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task LogAsync_PersistsBoundedDescriptionAndError(bool longError)
+    public async Task LogAsync_LongText_PersistsBounded(bool longError)
     {
         var error = longError ? new string('e', 3999) + "😀" + new string('e', 4000) : "Google unavailable";
         GoogleSyncLogEntry? saved = null;
@@ -93,7 +91,7 @@ public sealed class GoogleSyncLogServiceGdprTests
     }
 
     [HumansFact]
-    public async Task EraseForUserAsync_AsksForTheWorkspaceAddressOfTheIdBeingErased()
+    public async Task EraseForUserAsync_Erased_ReadsWorkspaceAddress()
     {
         // The suspend is the irreversible half: the address is looked up by the subject id, and
         // Users answers that raw, so erasing a tombstone cannot reach a living human's mailbox.
@@ -110,7 +108,7 @@ public sealed class GoogleSyncLogServiceGdprTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task EraseForUserAsync_SuspendsAllVerifiedManagedMailboxesBeforeDroppingReferences(bool secondFails)
+    public async Task EraseForUserAsync_VerifiedMailboxes_SuspendedFirst(bool secondFails)
     {
         var userId = Guid.NewGuid();
         var user = new User { Id = userId };
@@ -146,7 +144,7 @@ public sealed class GoogleSyncLogServiceGdprTests
         if (secondFails)
         {
             error.Should().BeOfType<InvalidOperationException>();
-            await _repo.DidNotReceiveWithAnyArgs().DeleteByUserIdsAsync(default!, default);
+            await _repo.DidNotReceiveWithAnyArgs().DeleteByUserIdsAsync(default!);
         }
         else
         {

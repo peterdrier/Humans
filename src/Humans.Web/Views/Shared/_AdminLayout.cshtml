@@ -1,5 +1,4 @@
 @* Admin shell layout — CSS scoped under body.admin-shell to prevent leakage into member pages. *@
-@using Microsoft.AspNetCore.Html
 <!DOCTYPE html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
 <head>
@@ -33,8 +32,10 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin-shell.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
+    <partial name="_HighContrast" />
 </head>
 <body class="admin-shell">
+    <a class="visually-hidden-focusable skip-link" href="#main-content">@Localizer["Common_SkipToContent"]</a>
     <environment exclude="Production">
         <div class="env-banner">
             @{
@@ -51,6 +52,8 @@
             <a class="brand" asp-controller="Home" asp-action="Index" title="Exit admin">
                 Humans<small>Admin</small>
             </a>
+            <span class="section-name"><vc:admin-section-name /></span>
+            <partial name="_AuthorizationPill" />
             <div class="right">
                 <a class="exit-admin" asp-controller="Home" asp-action="Index">
                     <i class="fa-solid fa-arrow-left-long" aria-hidden="true"></i>
@@ -69,34 +72,14 @@
                 <vc:admin-sidebar />
             </aside>
 
-            <main class="main">
-                @* The group's pages as tabs, then Group / Page / Subpage. A subpage whose last crumb is not
-                   its title, or that sits more than one level down, supplies its crumbs after Page as a
-                   "Crumbs" section (links, then itself last). *@
+            <main id="main-content" tabindex="-1" class="main">
+                @* The admin shell shows no breadcrumb: the top bar names the section and the tabs name the page.
+                   A page shared with the member layout may still define Crumbs for it. *@
                 <vc:admin-tabs />
-                @{
-                    // RenderSectionAsync writes straight to the output, so capture the section to hand it over.
-                    IHtmlContent? crumbs = null;
-                    if (IsSectionDefined("Crumbs"))
-                    {
-                        using var buffer = new StringWriter();
-                        PushWriter(buffer);
-                        try
-                        {
-                            await RenderSectionAsync("Crumbs");
-                        }
-                        finally
-                        {
-                            PopWriter();
-                        }
-                        crumbs = new HtmlString(buffer.ToString());
-                    }
+                @if (IsSectionDefined("Crumbs"))
+                {
+                    IgnoreSection("Crumbs");
                 }
-                <div class="crumb">
-                    <vc:admin-breadcrumb trail="@crumbs" />
-                </div>
-
-                <partial name="_AuthorizationPill" />
                 @if (ViewData["SuppressLayoutTempDataAlerts"] is not bool suppressLayoutTempDataAlerts || !suppressLayoutTempDataAlerts)
                 {
                     <vc:temp-data-alerts />
@@ -106,7 +89,7 @@
         </div>
     </div>
 
-    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;" id="toastContainer" data-close-label="@Localizer["Common_Close"]"></div>
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;" id="toastContainer" data-close-label="@Localizer["Common_Close"]" data-copy-error="Copy failed."></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"

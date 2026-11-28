@@ -1,6 +1,5 @@
 using Humans.EarlyEntry.Contracts;
 using Humans.EarlyEntry.Models;
-using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,6 +32,6 @@ internal sealed class EarlyEntryRosterController(
             vms.Add(new EarlyEntryRosterRowVm(r.UserId, legalName, r.EarliestEntryDate, r.Sources, r.HasMultiple));
         }
 
-        return View(new EarlyEntryRosterViewModel(vms));
+        return View(vms);
     }
 }

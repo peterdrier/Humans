@@ -16,7 +16,7 @@ namespace Humans.Email.Tests.Services;
 public sealed class FacilitatedMessagePreviewsTests
 {
     [HumansFact]
-    public void EveryTemplateHasAPreviewSample()
+    public void Templates_EachHasPreviewSample()
     {
         var factory = CreateFactory();
         var templates = TemplateNames(factory);
@@ -33,7 +33,7 @@ public sealed class FacilitatedMessagePreviewsTests
     }
 
     [HumansFact]
-    public void PreviewSampleIdsAreUnique()
+    public void PreviewSampleIds_AreUnique()
     {
         var samples = new FacilitatedMessagePreviews(CreateFactory())
             .Samples(new EmailPreviewPersona("en", "Sally Smith", "sally@example.com"));
@@ -43,7 +43,7 @@ public sealed class FacilitatedMessagePreviewsTests
 
     /// <summary>
     /// Every template the factory can produce, found by reflection rather than listed, so
-    /// a template added without a gallery sample fails <see cref="EveryTemplateHasAPreviewSample"/>.
+    /// a template added without a gallery sample fails <see cref="Templates_EachHasPreviewSample"/>.
     /// </summary>
     private static IReadOnlyList<string> TemplateNames(EmailMessageFactory factory) =>
     [
@@ -65,7 +65,7 @@ public sealed class FacilitatedMessagePreviewsTests
 
     private static EmailMessageFactory CreateFactory()
     {
-        var localizer = Substitute.For<IStringLocalizer<EmailResource>>();
+        var localizer = Substitute.For<IStringLocalizer<EmailResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call =>
         {
             var key = call.Arg<string>();

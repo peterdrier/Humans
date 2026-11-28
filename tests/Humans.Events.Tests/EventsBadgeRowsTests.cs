@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Humans.Base.Models.Tables;
-using Humans.Events.Contracts;
 using Humans.Events.Domain;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +24,7 @@ public class EventsBadgeRowsTests
     };
 
     [HumansFact]
-    public void SectionRegistersTheExpectedBadgeClassForEveryMember()
+    public void Section_EachMember_HasBadgeClass()
     {
         new Section().Register(new ServiceCollection(), new ConfigurationBuilder().Build());
 

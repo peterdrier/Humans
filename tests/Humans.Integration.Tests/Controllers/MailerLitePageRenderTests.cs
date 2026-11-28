@@ -22,7 +22,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class MailerLitePageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 120000)]
-    public async Task Every_mailer_page_renders_its_own_copy_with_tag_helpers_applied()
+    public async Task MailerPages_Render_ApplyTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -53,7 +53,7 @@ public class MailerLitePageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Import_preview_renders_the_matched_human_through_the_view_component()
+    public async Task ImportPreview_MatchedHuman_UsesComponent()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -74,7 +74,7 @@ public class MailerLitePageRenderTests(HumansTestDatabase database) : Integratio
     /// <c>SectionControllerFeatureProvider</c>.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task Non_admin_cannot_reach_the_mailer_dashboard()
+    public async Task MailerDashboard_NonAdmin_IsDenied()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);

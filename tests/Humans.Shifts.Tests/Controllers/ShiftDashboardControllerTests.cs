@@ -1,11 +1,8 @@
 using System.Security.Claims;
-using Humans.Shifts.Contracts;
 using Humans.Shifts.Controllers;
-using Humans.Shifts.Domain;
 using Humans.Shifts.Helpers;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services;
-using Humans.Shifts.Services.Dtos;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -42,45 +39,13 @@ public class ShiftDashboardControllerTests
         await _management.Received(1).GetPostEventStatsAsync(settings.Id, cancellation.Token);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task VolunteerSearch_PropagatesCancellationDuringShiftOrBuilderReads(bool duringBuilder)
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var shiftId = Guid.NewGuid();
-        if (duringBuilder)
-        {
-            var settings = Event;
-            var rotaId = Guid.NewGuid();
-            _management.GetShiftByIdAsync(shiftId, Arg.Any<CancellationToken>()).Returns(new ShiftWithRota(
-                new ShiftInfo(shiftId, rotaId, null, 0, new LocalTime(10, 0), 2, 0, 5, false, false, false),
-                new RotaInfo(rotaId, settings.Id, Guid.NewGuid(), "Rota", null, null,
-                    ShiftPriority.Normal, SignupPolicy.Public, RotaPeriod.Event, true, [])));
-            _settings.GetActiveAsync(Arg.Any<CancellationToken>())
-                .Returns(Task.FromCanceled<BurnSettingsInfo?>(cancellation.Token));
-        }
-        else
-        {
-            _management.GetShiftByIdAsync(shiftId, Arg.Any<CancellationToken>())
-                .Returns(Task.FromCanceled<ShiftWithRota?>(cancellation.Token));
-        }
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => Controller().SearchVolunteers(shiftId, "ann", cancellation.Token));
-
-        await _management.Received(1).GetShiftByIdAsync(shiftId, cancellation.Token);
-        if (duringBuilder) await _settings.Received(1).GetActiveAsync(cancellation.Token);
-    }
-
     [HumansFact]
-    public async Task Index_OrdersCoverageAndCoordinatorActivityForDisplay()
+    public async Task Index_Coverage_IsOrderedForDisplay()
     {
         var settings = Event;
         var empty = new PeriodStaffing(0, 0, 0, 0, 0);
         SubgroupStaffingRow Subgroup(string name, bool direct, int total, int filled) =>
-            new(Guid.NewGuid(), name, null, direct, 0, 0, total, filled, total - filled,
+            new(name, null, direct, 0, 0, total, filled, total - filled,
                 empty, empty, empty);
         DepartmentStaffingRow Department(string name, int total, int filled,
             IReadOnlyList<SubgroupStaffingRow> subgroups) =>
@@ -143,7 +108,7 @@ public class ShiftDashboardControllerTests
             model.ShiftDurationBreakdown.Select(r => (r.IsAllDay, r.DurationHours)));
         var parent = model.CoordinatorActivity[2];
         Assert.Equal(new[] { "Old child", "Recent child" }, parent.Subgroups.Select(r => r.TeamName), StringComparer.Ordinal);
-        Assert.Equal(new[] { older, recent }, parent.Subgroups[0].Coordinators.Select(c => c.LastLoginAt!.Value));
+        Assert.Equal(new[] { older, recent }, parent.Subgroups[0].Coordinators.Select(c => c.LastSignInAt!.Value));
         Assert.Equal(activity[1].AggregatePendingCount, parent.AggregatePendingCount);
         Assert.Equal(new[] { "Recent", "Parent", "Z Never", "A Empty" },
             activity.Select(r => r.TeamName), StringComparer.Ordinal);

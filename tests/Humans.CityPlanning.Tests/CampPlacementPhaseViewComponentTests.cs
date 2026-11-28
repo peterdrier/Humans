@@ -1,7 +1,7 @@
 using Humans.Containers.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Camps.Contracts;
@@ -37,7 +37,7 @@ public sealed class CampPlacementPhaseViewComponentTests : CityPlanningTestBase
     [InlineData(true, false, true)]
     [InlineData(false, true, true)]
     [InlineData(false, false, false)]
-    public async Task ShowsOnlyToMapAdminsAndTheCampsLeads(bool mapAdmin, bool lead, bool shown)
+    public async Task Invoke_NotAdminOrLead_RendersNothing(bool mapAdmin, bool lead, bool shown)
     {
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), PolicyNames.CityPlanningMapAdmin)
             .Returns(mapAdmin ? AuthorizationResult.Success() : AuthorizationResult.Failed());
@@ -53,7 +53,7 @@ public sealed class CampPlacementPhaseViewComponentTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task RendersNothingWithoutAnActiveEvent()
+    public async Task Invoke_NoActiveEvent_RendersNothing()
     {
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), PolicyNames.CityPlanningMapAdmin)
             .Returns(AuthorizationResult.Success());
@@ -88,7 +88,7 @@ public sealed class CampPlacementPhaseViewComponentTests : CityPlanningTestBase
     private static CampInfo Camp(IReadOnlyList<Guid> leadUserIds) =>
         new(CampId, "camp", string.Empty, string.Empty, false, 0,
         [
-            new CampSeasonInfo(Guid.NewGuid(), CampId, "camp", 2026, null, "Camp", string.Empty, string.Empty,
+            new CampSeasonInfo(Guid.NewGuid(), CampId, 2026, null, "Camp", string.Empty, string.Empty,
                 [], CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                 0, null, null, null, 0, null, null) { LeadUserIds = leadUserIds },
         ]);

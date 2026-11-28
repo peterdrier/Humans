@@ -49,7 +49,7 @@ public class EventsControllerTests
     public EventsControllerTests()
     {
         _guide.SubmitEventAsync(Arg.Any<Event>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(new EventSaveResult());
-        _guide.UpdateAndResubmitAsync(Arg.Any<Guid>(), Arg.Any<EventEdit>(), Arg.Any<CancellationToken>()).Returns(new EventSaveResult());
+        _guide.ResubmitAsync(Arg.Any<Guid>(), Arg.Any<EventEdit>(), Arg.Any<CancellationToken>()).Returns(new EventSaveResult());
     }
 
     [HumansTheory]
@@ -59,7 +59,7 @@ public class EventsControllerTests
     [Xunit.InlineData("MaxPrintSlots", "0")]
     [Xunit.InlineData("", "0")]
     [Xunit.InlineData("", "10000")]
-    public async Task Guide_settings_require_posted_window_dates_and_print_limit(string omitted, string printLimit)
+    public async Task GuideSettings_MissingDatesOrLimit_AreRefused(string omitted, string printLimit)
     {
         var burn = MakeBurnSettings();
         _guide.GetEventSettingsByIdAsync(burn.Id, Arg.Any<CancellationToken>()).Returns(burn);
@@ -123,7 +123,7 @@ public class EventsControllerTests
     [Xunit.InlineData(AdminFormAction.EditCategory, AdminFormRead.Category)]
     [Xunit.InlineData(AdminFormAction.EditCategory, AdminFormRead.Slug)]
     [Xunit.InlineData(AdminFormAction.EditVenue, AdminFormRead.Venue)]
-    public async Task Admin_form_reads_observe_request_cancellation_before_writes(AdminFormAction action, AdminFormRead boundary)
+    public async Task AdminFormReads_RequestCancelled_StopBeforeWrites(AdminFormAction action, AdminFormRead boundary)
     {
         using var request = new CancellationTokenSource();
         var controller = new EventsAdminController(_guide,
@@ -146,7 +146,7 @@ public class EventsControllerTests
         var id = Guid.NewGuid();
         var burn = MakeBurnSettings();
         _guide.GetEventSettingsByIdAsync(burn.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventSettingsInfo?>(action == AdminFormAction.SettingsMissing ? null : burn, AdminFormRead.Edition, call.Arg<CancellationToken>()));
+            ReadAsync(action == AdminFormAction.SettingsMissing ? null : burn, AdminFormRead.Edition, call.Arg<CancellationToken>()));
         _guide.GetEventSettingsOptions().Returns([burn]);
         _guide.GetCategoryAsync(id, Arg.Any<CancellationToken>()).Returns(call =>
             ReadAsync<EventCategoryView?>(new(id, "Category", "category", false, 0, true), AdminFormRead.Category, call.Arg<CancellationToken>()));
@@ -187,7 +187,7 @@ public class EventsControllerTests
     [Xunit.InlineData("EditVenue", "DisplayOrder", false)]
     [Xunit.InlineData("EditVenue", "", false)]
     [Xunit.InlineData("EditVenue", "", true)]
-    public async Task Taxonomy_forms_require_explicit_metadata_before_saving(string action, string omitted, bool choice)
+    public async Task TaxonomyForms_MissingMetadata_SaveNothing(string action, string omitted, bool choice)
     {
         var id = Guid.NewGuid();
         _guide.GetCategoryAsync(id, Arg.Any<CancellationToken>())
@@ -364,7 +364,7 @@ public class EventsControllerTests
     [Xunit.InlineData("Create", "invalidScheduleAllDay")]
     [Xunit.InlineData("Update", "invalidScheduleAllDay")]
     [Xunit.InlineData("AdminIndividual", "invalidScheduleAllDay")]
-    public async Task Authoring_requires_explicit_schedule_fields_before_changing_events(string route, string scenario)
+    public async Task Authoring_MissingScheduleFields_ChangesNothing(string route, string scenario)
     {
         var userId = Guid.NewGuid();
         var campId = Guid.NewGuid();
@@ -374,7 +374,7 @@ public class EventsControllerTests
         var checkedChoices = string.Equals(scenario, "validTrue", StringComparison.Ordinal)
             || string.Equals(scenario, "invalidScheduleAllDay", StringComparison.Ordinal);
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, "camp", 2026, null, "Camp", "", "en", [],
+            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { LeadUserIds = [userId] };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
@@ -473,7 +473,7 @@ public class EventsControllerTests
             _ => await ((EventsModerationController)controller).Update(existing.Id, (AdminEventFormViewModel)model)
         };
         var writes = _guide.ReceivedCalls().Where(call => call.GetMethodInfo().Name is
-            nameof(IEventManagement.SubmitEventAsync) or nameof(IEventManagement.UpdateAndResubmitAsync) or nameof(IEventManagement.AdminUpdateAsync)).ToList();
+            nameof(IEventManagement.SubmitEventAsync) or nameof(IEventManagement.ResubmitAsync) or nameof(IEventManagement.AdminUpdateAsync)).ToList();
         if (!valid)
         {
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
@@ -534,7 +534,7 @@ public class EventsControllerTests
         var userId = Guid.NewGuid();
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, "camp", 2026, null, "Camp", "", "en", [],
+            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { LeadUserIds = [userId] };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
@@ -578,7 +578,7 @@ public class EventsControllerTests
         controller.ModelState[nameof(individual.RecurrenceDays)]!.Errors.Should().ContainSingle();
         _guide.ReceivedCalls().Should().NotContain(call =>
             call.GetMethodInfo().Name == nameof(IEventManagement.SubmitEventAsync)
-            || call.GetMethodInfo().Name == nameof(IEventManagement.UpdateAndResubmitAsync));
+            || call.GetMethodInfo().Name == nameof(IEventManagement.ResubmitAsync));
     }
 
     [HumansTheory]
@@ -679,7 +679,7 @@ public class EventsControllerTests
         var guideEvent = MakeEvent(null, userId, EventStatus.ResubmitRequested);
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, "camp", 2026, null, "Camp", "", "en", [],
+            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { LeadUserIds = [userId] };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
@@ -694,8 +694,7 @@ public class EventsControllerTests
             ReadAsync<byte[]>([], "Template", call.Arg<CancellationToken>()));
         var submitterId = Guid.NewGuid();
         var approved = new ApprovedEventView(Guid.NewGuid(), null, null, submitterId, Guid.NewGuid(), "music", "Music", false,
-            null, "Event", "Description", null, null, Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null,
-            Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2026, 1, 1, 0, 0));
+            null, "Event", "Description", null, null, Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null);
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
             new ValueTask<UserInfo?>(ReadAsync<UserInfo?>(MakeUserInfo(call.Arg<Guid>(), "Human"),
                 call.Arg<Guid>() == userId ? "Viewer" : "Submitter", call.Arg<CancellationToken>())));
@@ -778,7 +777,7 @@ public class EventsControllerTests
         await load.Should().ThrowAsync<OperationCanceledException>();
         _guide.ReceivedCalls().Select(call => call.GetMethodInfo().Name).Should()
             .NotContain(nameof(IEventManagement.SubmitEventAsync))
-            .And.NotContain(nameof(IEventManagement.UpdateAndResubmitAsync))
+            .And.NotContain(nameof(IEventManagement.ResubmitAsync))
             .And.NotContain(nameof(IEventManagement.WithdrawEventAsync))
             .And.NotContain(nameof(IEventManagement.BulkImportAsync));
     }
@@ -926,7 +925,7 @@ public class EventsControllerTests
         _guide.GetEventSettingsByIdAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns(MakeBurnSettings() with { Id = settings.EventSettingsId });
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, "camp", 2026, null, "Guide Camp", "", "en", [],
+            Guid.NewGuid(), campId, 2026, null, "Guide Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { LeadUserIds = [userId], EventSettingsId = settings.EventSettingsId };
         var future = season with { Id = Guid.NewGuid(), Year = 2027, Name = "Future Camp", EventSettingsId = Guid.NewGuid() };
@@ -983,7 +982,7 @@ public class EventsControllerTests
             .Returns(MakeBurnSettings() with { Id = settings.EventSettingsId });
         var campId = Guid.NewGuid();
         var selected = new CampSeasonInfo(
-            Guid.NewGuid(), campId, "selected", 2026, null, "Selected camp", "", "en", [],
+            Guid.NewGuid(), campId, 2026, null, "Selected camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         {
             EventSettingsId = settings.EventSettingsId,
@@ -1016,7 +1015,7 @@ public class EventsControllerTests
         }
         else
         {
-            model.Barrios.Should().ContainSingle().Which.CampId.Should().Be(campId);
+            model.Barrios.Should().ContainSingle().Which.CampSlug.Should().Be(selectedCamp.Slug);
             model.Barrios[0].CampName.Should().Be("Selected camp");
             await _camps.Received(1).GetCampsForEventAsync(settings.EventSettingsId, request.Token);
             await _guide.DidNotReceive().GetCampSubmissionsSummaryAsync(otherCampId, Arg.Any<CancellationToken>());
@@ -1031,7 +1030,7 @@ public class EventsControllerTests
         StubEditableGuideSettings();
         var settings = (await _guide.GetGuideSettingsAsync())!;
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, "camp", 2026, null, "Camp", "", "en", [],
+            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         {
             LeadUserIds = [userId],
@@ -1039,7 +1038,7 @@ public class EventsControllerTests
         };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>()).Returns([camp]);
-        _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings! with
+        _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings with
         {
             SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
             SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0)
@@ -1049,7 +1048,7 @@ public class EventsControllerTests
             Guid.NewGuid(), campId, null, userId, Guid.NewGuid(), "Music", "music", false,
             null, "Older", "", null, null, Instant.FromUtc(2026, 8, 1, 18, 0), 60, false,
             null, null, EventStatus.Pending, Instant.FromUtc(2026, 5, 1, 12, 0),
-            Instant.FromUtc(2026, 5, 1, 12, 0), []);
+            []);
         var newer = older with { Id = Guid.NewGuid(), Title = "Newer", SubmittedAt = older.SubmittedAt + Duration.FromDays(1) };
         _guide.GetUserSubmissionsSummaryAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new EventSubmissionsSummary(7, 3, 2, [older with { CampId = null }, newer with { CampId = null }]));
@@ -1210,7 +1209,7 @@ public class EventsControllerTests
     [Xunit.InlineData(true, true, "Events_CategoryUnavailable", OptionsRead.Categories)]
     [Xunit.InlineData(false, false, "Events_VenueUnavailable", OptionsRead.Venues)]
     [Xunit.InlineData(true, false, "Events_VenueUnavailable", OptionsRead.Venues)]
-    public async Task SelectionRefusal_RedisplaysMemberForm_AndPreservesEnteredContent(
+    public async Task MemberForm_SelectionRefused_KeepsEnteredContent(
         bool edit, bool barrio, string refusalKey = "Events_CategoryUnavailable", OptionsRead? cancelAt = null)
     {
         var field = string.Equals(refusalKey, "Events_VenueUnavailable", StringComparison.Ordinal) ? "VenueId" : "CategoryId";
@@ -1224,7 +1223,7 @@ public class EventsControllerTests
         _guide.GetCampEventAsync(existing.Id, camp.Id, Arg.Any<CancellationToken>()).Returns(existing);
         StubEditableGuideSettings();
         _guide.SubmitEventAsync(Arg.Any<Event>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(new EventSaveResult(refusalKey, field));
-        _guide.UpdateAndResubmitAsync(existing.Id, Arg.Any<EventEdit>(), Arg.Any<CancellationToken>()).Returns(new EventSaveResult(refusalKey, field));
+        _guide.ResubmitAsync(existing.Id, Arg.Any<EventEdit>(), Arg.Any<CancellationToken>()).Returns(new EventSaveResult(refusalKey, field));
         _localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var controller = BuildController(userId);
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
@@ -1276,7 +1275,7 @@ public class EventsControllerTests
                 .Where(error => error.CancellationToken == request.Token);
             var mutation = _guide.ReceivedCalls().Single(call =>
                 string.Equals(call.GetMethodInfo().Name, nameof(IEventManagement.SubmitEventAsync), StringComparison.Ordinal)
-                || string.Equals(call.GetMethodInfo().Name, nameof(IEventManagement.UpdateAndResubmitAsync), StringComparison.Ordinal));
+                || string.Equals(call.GetMethodInfo().Name, nameof(IEventManagement.ResubmitAsync), StringComparison.Ordinal));
             mutation.GetArguments()[^1].Should().Be(CancellationToken.None);
             return;
         }
@@ -1297,7 +1296,7 @@ public class EventsControllerTests
     [Xunit.InlineData(false, true)]
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(true, true)]
-    public async Task ExistingEventEdits_UseTheRecordsCalendarAndTimezone(bool campEvent, bool post)
+    public async Task ExistingEventEdits_Schedule_UsesRecordsTimezone(bool campEvent, bool post)
     {
         var userId = Guid.NewGuid();
         StubEditableGuideSettings();
@@ -1359,7 +1358,7 @@ public class EventsControllerTests
                 ? await controller.BarrioUpdate("camp", entry.Id, (CampEventFormViewModel)model)
                 : await controller.Update(entry.Id, (IndividualEventFormViewModel)model);
             result.Should().BeOfType<RedirectToActionResult>();
-            await _guide.Received(1).UpdateAndResubmitAsync(entry.Id,
+            await _guide.Received(1).ResubmitAsync(entry.Id,
                 Arg.Is<EventEdit>(edit => edit.StartAt == start && string.Equals(edit.RecurrenceDays, "0,6", StringComparison.Ordinal)), Arg.Any<CancellationToken>());
         }
     }
@@ -1376,9 +1375,7 @@ public class EventsControllerTests
                 SubmissionCloseAt: Instant.MaxValue,
                 GuidePublishAt: Instant.MaxValue,
                 MaxPrintSlots: 100,
-                TimeZoneId: "Europe/Madrid",
-                CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-                UpdatedAt: Instant.FromUtc(2026, 1, 1, 0, 0)));
+                TimeZoneId: "Europe/Madrid"));
         _guide.GetEventSettingsByIdAsync(settingsId, Arg.Any<CancellationToken>())
             .Returns(MakeBurnSettings());
         _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>())
@@ -1422,7 +1419,7 @@ public class EventsControllerTests
         Guid.NewGuid(), campId, campId == null ? Guid.NewGuid() : null, submitterId, Guid.NewGuid(),
         "Music", "music", false, null, "Test Event", "Description", null, null,
         Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null, status,
-        Instant.FromUtc(2026, 7, 1, 0, 0), Instant.FromUtc(2026, 7, 1, 0, 0), []);
+        Instant.FromUtc(2026, 7, 1, 0, 0), []);
 
     private static UserInfo MakeUserInfo(Guid userId, string burnerName)
     {

@@ -22,7 +22,7 @@ public partial class LocalizerKeyResolutionTests
     private static partial Regex LiteralKeyUse();
 
     [HumansFact]
-    public void EveryLiteralLocalizerKeyInSourceExistsInAResxSet()
+    public void LiteralLocalizerKeys_Each_ExistsInResx()
     {
         var factory = new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);

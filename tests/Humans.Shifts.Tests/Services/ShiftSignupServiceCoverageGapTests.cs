@@ -4,7 +4,6 @@ using Humans.Shifts.Domain;
 using Humans.Auth.Contracts;
 using Humans.Teams.Domain;
 using AwesomeAssertions;
-using Humans.EarlyEntry.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
@@ -13,7 +12,6 @@ using Humans.Shifts.Tests.Infrastructure;
 using Humans.Base.Enums;
 using Humans.Shifts.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
@@ -36,12 +34,12 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
     {
         _notificationService = Substitute.For<INotificationEmitter>();
         _teamService = Substitute.For<ITeamService>();
-        var roleAssignmentService = Substitute.For<IRoleAssignmentService>();
+        var systemRoleService = Substitute.For<ISystemRoleService>();
 
         var serviceProvider = new ServiceLocatorBuilder()
             .With(_teamService)
             .With(_teamService)
-            .With(roleAssignmentService)
+            .With(systemRoleService)
             .With<IPermissionService>()
             .Build();
 
@@ -66,7 +64,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             Clock,
             NullLogger<ShiftSignupService>.Instance,
             _users,
-            Substitute.For<IStringLocalizer<ShiftsResource>>());
+            Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting());
     }
 
     [HumansTheory]
@@ -100,7 +98,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         var change = notices.Single(args => (NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftSignupChange);
         change[3].Should().Be(Copy("Shifts_Notification_SignupChangeTitle", "Rota"));
         using var recipientCulture = new CultureScope(language);
-        change[5].Should().Be($"{Copy("Shifts_Notification_ChangeRemoved", "Rota", 1)} (Rota, {calendar.GateOpeningDate.PlusDays(1).ToWeekdayDayMonth()})");
+        change[5].Should().Be($"{Copy("Shifts_Notification_ChangeRemoved", "Rota", 1)} (Rota, {Calendars[calendar.Id].GateOpeningDate.PlusDays(1).ToWeekdayDayMonth()})");
         change[7].Should().Be(Copy("Shifts_Notification_View"));
         foreach (var notice in notices)
         {
@@ -110,7 +108,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task CoordinatorNotices_GroupLanguagesAndContinueAfterDispatchFailure()
+    public async Task CoordinatorNotices_DispatchFailure_OthersStillSent()
     {
         var (_, rota, _, userA, _) = await SeedScenarioAsync(2, 5);
         rota.Name = "Rota";
@@ -154,7 +152,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task BailAsync_DropsConfirmedBelowMinVolunteers_SendsShiftCoverageGapNotification()
+    public async Task BailAsync_DropsBelowMinimum_SendsCoverageGapNotice()
     {
         // MinVolunteers=2 with exactly 2 Confirmed: either bail drops it below min.
         var (_, rota, _, userA, _) = await SeedScenarioAsync(
@@ -226,7 +224,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task BailAsync_LeavesConfirmedAtOrAboveMinVolunteers_DoesNotSendShiftCoverageGap()
+    public async Task BailAsync_StaysAtMinimum_SendsNoNotice()
     {
         // MinVolunteers=1 with 2 Confirmed: one bail leaves it at min, so no coverage gap.
         var (_, rota, _, userA, _) = await SeedScenarioAsync(
@@ -257,7 +255,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task RemoveAsync_DropsConfirmedBelowMinVolunteers_SendsShiftCoverageGapNotification(bool longName)
+    public async Task RemoveAsync_DropsBelowMinimum_SendsCoverageGapNotice(bool longName)
     {
         // MinVolunteers=2 with exactly 2 Confirmed: either removal drops it below min.
         var (_, rota, _, userA, _) = await SeedScenarioAsync(
@@ -314,16 +312,20 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         var es = new EventSettings
         {
             Id = Guid.NewGuid(),
+            IsShiftBrowsingOpen = true,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow,
+        };
+        Calendars[es.Id] = new TestEventCalendar
+        {
+            Id = es.Id,
             EventName = "CoverageGap Event",
             TimeZoneId = "Europe/Madrid",
             GateOpeningDate = new LocalDate(2026, 7, 1),
             BuildStartOffset = -14,
             EventEndOffset = 6,
             StrikeEndOffset = 9,
-            IsShiftBrowsingOpen = true,
             IsActive = true,
-            CreatedAt = TestNow,
-            UpdatedAt = TestNow
         };
         ShiftsDb.EventSettings.Add(es);
 
@@ -402,7 +404,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
             Members:
             [
-                new(Guid.NewGuid(), coordinatorUserId, string.Empty, null, null, TeamMemberRole.Coordinator,
+                new(Guid.NewGuid(), coordinatorUserId, string.Empty, null, TeamMemberRole.Coordinator,
                     Instant.MinValue)
 
             ]);

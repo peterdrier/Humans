@@ -1,7 +1,7 @@
+using Humans.AuditLog.Data;
 using Humans.Users.Services;
 using Humans.Auth.Data;
 using Humans.Auth.Domain;
-using Humans.AuditLog.Data;
 using Humans.Teams.Data;
 using AwesomeAssertions;
 using Humans.Base.Constants;
@@ -13,7 +13,6 @@ using NodaTime;
 using Xunit;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
-using Humans.AuditLog.Contracts;
 
 namespace Humans.Integration.Tests.AccountMerge;
 
@@ -40,7 +39,7 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
 
             b.WithSourceLogin("Google", sourceLoginKey);
 
-            b.WithSourceRoleAssignment(sourceOnlyRole);
+            b.WithSourceSystemRole(sourceOnlyRole);
         });
 
         await using (var seedScope = Factory.Services.CreateAsyncScope())
@@ -110,8 +109,8 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
         var auditRow = await auditLogDb.AuditLogEntries.AsNoTracking()
             .FirstOrDefaultAsync(a =>
                 a.Action == "AccountMergeAccepted"
-                && a.EntityType == nameof(User)
-                && a.EntityId == sourceId, TestContext.Current.CancellationToken);
+                && a.SubjectType == nameof(User)
+                && a.SubjectId == sourceId, TestContext.Current.CancellationToken);
         auditRow.Should().NotBeNull("an AccountMergeAccepted audit row must be written for the archived account");
         auditRow.Description.Should().StartWith($"Folded archived {sourceId} into survivor {targetId}",
             "the audit description records the archived→survivor fold");
@@ -121,7 +120,7 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
                     && tm.LeftAt == null, TestContext.Current.CancellationToken))
             .Should().BeTrue("source-only team membership must be re-FK'd to target");
 
-        (await authDb.RoleAssignments.AsNoTracking()
+        (await authDb.SystemRoles.AsNoTracking()
                 .AnyAsync(ra => ra.UserId == targetId && ra.RoleName == sourceOnlyRole, TestContext.Current.CancellationToken))
             .Should().BeTrue("source-only role assignment must be re-FK'd to target");
     }
@@ -150,7 +149,7 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
                 + string.Join("; ", result.Errors.Select(e => e.Description)));
         }
 
-        authDb.RoleAssignments.Add(new RoleAssignment
+        authDb.SystemRoles.Add(new SystemRole
         {
             Id = Guid.NewGuid(),
             UserId = adminId,

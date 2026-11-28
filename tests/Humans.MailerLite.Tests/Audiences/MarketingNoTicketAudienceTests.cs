@@ -11,7 +11,7 @@ namespace Humans.MailerLite.Tests.Audiences;
 public class MarketingNoTicketAudienceTests
 {
     [HumansFact]
-    public async Task ComputeMemberUserIdsAsync_ExcludesTicketHolders_AndNonOptIns()
+    public async Task ComputeMemberUserIdsAsync_TicketHolder_IsExcluded()
     {
         var optInNoTicket = Guid.NewGuid();   // OptedOut=false, no ticket   → IN
         var optInWithTicket = Guid.NewGuid(); // OptedOut=false, has ticket  → OUT
@@ -64,12 +64,8 @@ public class MarketingNoTicketAudienceTests
     private static IReadOnlyList<TicketOrderInfo> OrdersForTicketHolders(IEnumerable<Guid> userIds) =>
         userIds.Select(userId => new TicketOrderInfo(
             Id: Guid.NewGuid(),
-            VendorOrderId: $"ord_{userId:N}",
-            BuyerName: null,
             BuyerEmail: null,
             TotalAmount: 0m,
-            Currency: "EUR",
-            DiscountCode: null,
             PaymentStatus: TicketPaymentStatus.Paid,
             VendorEventId: "ev_test",
             PurchasedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
@@ -77,11 +73,9 @@ public class MarketingNoTicketAudienceTests
             IsCurrentEvent: true,
             Attendees: [new TicketAttendeeInfo(
                 Id: Guid.NewGuid(),
-                VendorTicketId: $"tkt_{userId:N}",
                 AttendeeName: null,
                 AttendeeEmail: null,
                 TicketTypeName: null,
-                Price: 0m,
                 Status: TicketAttendeeStatus.Valid,
                 MatchedUserId: userId)])).ToList();
 

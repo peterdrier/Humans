@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Application.Services.Users;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
 using Humans.Users.Services;
@@ -17,7 +16,6 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
 {
     private const string Provider = "Google";
 
-    private readonly UserStore<User, IdentityRole<Guid>, UsersDbContext, Guid> _userStore;
     private readonly UserManager<User> _userManager;
     private readonly IUserManagement _userService = Substitute.For<IUserManagement>();
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
@@ -25,9 +23,9 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
 
     public ExternalLoginServiceTests()
     {
-        _userStore = new UserStore<User, IdentityRole<Guid>, UsersDbContext, Guid>(Db);
+        var userStore = new UserStore<User, IdentityRole<Guid>, UsersDbContext, Guid>(Db);
         _userManager = new UserManager<User>(
-            _userStore,
+            userStore,
             Options.Create(new IdentityOptions
             {
                 User = { RequireUniqueEmail = false },
@@ -111,7 +109,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task CompleteExternalLogin_AuthenticatedUserLinkingOtherUsersLogin_ReturnsLinkFailed(
+    public async Task CompleteExternalLogin_OtherUsersLogin_ReturnsLinkFailed(
         bool providerSignInSucceeded)
     {
         var userA = await CreateUserAsync();
@@ -136,13 +134,13 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
 
         (await _userManager.FindByLoginAsync(Provider, providerKey))!.Id.Should().Be(userB.Id);
         (await _userManager.GetLoginsAsync(userA)).Should().BeEmpty();
-        await _userService.DidNotReceiveWithAnyArgs().RecordLoginAsync(default, default);
+        await _userService.DidNotReceiveWithAnyArgs().RecordSignInAsync(default);
         await _userEmailService.DidNotReceiveWithAnyArgs()
             .ReconcileOAuthIdentityAsync(default, default!, default!, default!, default);
     }
 
     [HumansFact]
-    public async Task CompleteExternalLogin_AuthenticatedUserLinkingOwnExistingLogin_SucceedsIdempotently()
+    public async Task CompleteExternalLogin_OwnExistingLogin_Succeeds()
     {
         var userA = await CreateUserAsync();
         const string providerKey = "sub-a";
@@ -165,7 +163,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
 
         (await _userManager.GetLoginsAsync(userA))
             .Should().ContainSingle(l => l.LoginProvider == Provider && l.ProviderKey == providerKey);
-        await _userService.Received(1).RecordLoginAsync(userA.Id, Arg.Any<CancellationToken>());
+        await _userService.Received(1).RecordSignInAsync(userA.Id, Arg.Any<CancellationToken>());
         await _userService.Received(1).EnsureStubProfileAsync(
             userA.Id, null, null, null, Arg.Any<CancellationToken>(), userA.Id);
         await _userEmailService.Received(1).ReconcileOAuthIdentityAsync(
@@ -193,7 +191,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
         result.SignInUserId.Should().BeNull();
 
         (await _userManager.FindByLoginAsync(Provider, providerKey))!.Id.Should().Be(userA.Id);
-        await _userService.Received(1).RecordLoginAsync(userA.Id, Arg.Any<CancellationToken>());
+        await _userService.Received(1).RecordSignInAsync(userA.Id, Arg.Any<CancellationToken>());
         await _userService.Received(1).EnsureStubProfileAsync(
             userA.Id, null, null, null, Arg.Any<CancellationToken>(), userA.Id);
         await _userEmailService.Received(1).ReconcileOAuthIdentityAsync(
@@ -201,7 +199,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task CompleteExternalLogin_LinkingALoginWhoseAddressAnotherAccountConfirmed_ChangesNothing()
+    public async Task CompleteExternalLogin_AddressConfirmedElsewhere_ChangesNothing()
     {
         // Two accounts of one person: they merge through the mailed link, never by a login moving the address.
         var userA = await CreateUserAsync();
@@ -227,7 +225,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task CompleteExternalLogin_AuthenticatedUserNotFound_ReturnsLinkFailedWithoutFallthrough()
+    public async Task CompleteExternalLogin_SignedInUserMissing_ReturnsLinkFailed()
     {
         var userB = await CreateUserAsync();
         const string providerKey = "sub-b";
@@ -277,13 +275,13 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
 
-        await _userService.Received(1).RecordLoginAsync(userA.Id, Arg.Any<CancellationToken>());
+        await _userService.Received(1).RecordSignInAsync(userA.Id, Arg.Any<CancellationToken>());
         await _userEmailService.Received(1).ReconcileOAuthIdentityAsync(
             userA.Id, Provider, providerKey, "a@example.com", true, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task CompleteExternalLogin_UnauthenticatedLockedOutRelink_MovesLoginToActiveTarget()
+    public async Task CompleteExternalLogin_LockedOutRelink_MovesLogin()
     {
         var activeTarget = await CreateUserAsync(UserState.Active);
         var lockedSource = await CreateUserAsync(UserState.Merged, mergedToUserId: activeTarget.Id);
@@ -313,7 +311,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task CompleteExternalLogin_UnauthenticatedVerifiedEmailMatch_LinksLoginAndSignsIn()
+    public async Task CompleteExternalLogin_VerifiedEmailMatch_LinksLogin()
     {
         var existingUser = await CreateUserAsync(UserState.Active);
         const string providerKey = "sub-match";
@@ -339,7 +337,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task CompleteExternalLogin_UnauthenticatedNewUser_CreatesUserAndPersistsLogin()
+    public async Task CompleteExternalLogin_NewUser_CreatesUser()
     {
         const string providerKey = "sub-new";
 

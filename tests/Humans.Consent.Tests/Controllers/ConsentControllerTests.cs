@@ -39,7 +39,7 @@ public sealed class ConsentControllerTests
     private readonly IOnboardingIntake _onboardingService = Substitute.For<IOnboardingIntake>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly IStringLocalizer<ConsentResource> _localizer =
-        Substitute.For<IStringLocalizer<ConsentResource>>();
+        Substitute.For<IStringLocalizer<ConsentResource>>().AddFormatting();
     private readonly DefaultHttpContext _http = new();
 
     public ConsentControllerTests()
@@ -94,7 +94,7 @@ public sealed class ConsentControllerTests
             DocumentVersionId = versionId,
             ExplicitConsent = true
         }));
-        Assert.Equal("Consent_SubmitError", controller.TempData[Humans.Base.Constants.TempDataKeys.ErrorMessage]);
+        Assert.Equal("Consent_SubmitError", controller.TempData[Base.Constants.TempDataKeys.ErrorMessage]);
         await _onboardingService.DidNotReceiveWithAnyArgs().ConsentSignedAsync(default);
     }
 
@@ -111,11 +111,11 @@ public sealed class ConsentControllerTests
 
         await controller.Submit(new ConsentSubmitModel { DocumentVersionId = versionId, ExplicitConsent = true });
 
-        Assert.Equal("Consent_SubmitError", controller.TempData[Humans.Base.Constants.TempDataKeys.ErrorMessage]);
+        Assert.Equal("Consent_SubmitError", controller.TempData[Base.Constants.TempDataKeys.ErrorMessage]);
     }
 
     [HumansFact]
-    public async Task Submit_RecordedButOnboardingReportFails_ShowsThankYouNotError()
+    public async Task Submit_OnboardingReportFails_ShowsThankYou()
     {
         var userId = Guid.NewGuid();
         var versionId = Guid.NewGuid();
@@ -129,12 +129,12 @@ public sealed class ConsentControllerTests
 
         await controller.Submit(new ConsentSubmitModel { DocumentVersionId = versionId, ExplicitConsent = true });
 
-        Assert.Equal("Consent_ThankYou", controller.TempData[Humans.Base.Constants.TempDataKeys.SuccessMessage]);
-        Assert.False(controller.TempData.ContainsKey(Humans.Base.Constants.TempDataKeys.ErrorMessage));
+        Assert.Equal("Consent_ThankYou", controller.TempData[Base.Constants.TempDataKeys.SuccessMessage]);
+        Assert.False(controller.TempData.ContainsKey(Base.Constants.TempDataKeys.ErrorMessage));
     }
 
     [HumansFact]
-    public async Task Submit_WithLocalReturnUrl_ReportsSignatureAndReturnsThere()
+    public async Task Submit_LocalReturnUrl_ReturnsThere()
     {
         // The onboarding widget's signing step posts here and must land back on its dispatcher.
         var userId = Guid.NewGuid();
@@ -158,7 +158,7 @@ public sealed class ConsentControllerTests
     }
 
     [HumansFact]
-    public async Task Submit_AlreadyConsented_WithLocalReturnUrl_ReturnsThereWithInfo()
+    public async Task Submit_AlreadyConsentedLocalReturnUrl_ReturnsThere()
     {
         var userId = Guid.NewGuid();
         var versionId = Guid.NewGuid();
@@ -177,11 +177,11 @@ public sealed class ConsentControllerTests
         });
 
         Assert.Equal("/OnboardingWidget", Assert.IsType<LocalRedirectResult>(result).Url);
-        Assert.Equal("Consent_AlreadyConsented", controller.TempData[Humans.Base.Constants.TempDataKeys.InfoMessage]);
+        Assert.Equal("Consent_AlreadyConsented", controller.TempData[Base.Constants.TempDataKeys.InfoMessage]);
     }
 
     [HumansFact]
-    public async Task Submit_WithForeignReturnUrl_IgnoresItAndReturnsToConsentIndex()
+    public async Task Submit_ForeignReturnUrl_ReturnsToConsentIndex()
     {
         var userId = Guid.NewGuid();
         var versionId = Guid.NewGuid();
@@ -223,7 +223,7 @@ public sealed class ConsentControllerTests
         profile: profile);
 
     [HumansFact]
-    public async Task Index_RendersPendingRowsFirstUtcDatesAndTenHistoryItems()
+    public async Task Index_PendingRows_RenderFirst()
     {
         var userId = Guid.NewGuid();
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
@@ -233,9 +233,9 @@ public sealed class ConsentControllerTests
             Guid.NewGuid(), name, "v1", stamp, signed, signed ? stamp : null, "Changes", stamp);
         _consentService.GetConsentDashboardAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ConsentDashboard([
-                new(Guid.NewGuid(), "Z-complete-team", [Document("Completed-document", true)]),
-                new(Guid.NewGuid(), "B-pending-team", [Document("Other-document", false)]),
-                new(Guid.NewGuid(), "A-pending-team", [Document("0-signed-document", true),
+                new("Z-complete-team", [Document("Completed-document", true)]),
+                new("B-pending-team", [Document("Other-document", false)]),
+                new("A-pending-team", [Document("0-signed-document", true),
                     Document("Zulu-pending-document", false), Document("Alpha-pending-document", false)])
             ], Enumerable.Range(0, 11).Select(i => new ConsentDashboardHistoryItem(
                 Guid.NewGuid(), $"History{i:D2}", "v1", stamp)).ToList()));
@@ -274,7 +274,7 @@ public sealed class ConsentControllerTests
         var services = scope.ServiceProvider;
         var engine = services.GetRequiredService<IRazorViewEngine>();
         var result = engine.GetView(null, "/Views/Consent/Index.cshtml", isMainPage: false);
-        Assert.True(result.Success, string.Join(", ", result.SearchedLocations ?? []));
+        Assert.True(result.Success, string.Join(", ", result.SearchedLocations));
         var http = new DefaultHttpContext { RequestServices = services };
         var route = new RouteData();
         route.Values["controller"] = "Consent";
@@ -342,7 +342,7 @@ public sealed class ConsentControllerTests
     }
 
     [HumansFact]
-    public async Task Review_Get_StubProfile_RedirectsToProfileEdit()
+    public async Task ReviewGet_StubProfile_RedirectsToProfileEdit()
     {
         var userId = Guid.NewGuid();
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
@@ -359,7 +359,7 @@ public sealed class ConsentControllerTests
     }
 
     [HumansFact]
-    public async Task Submit_Post_ServiceRefusesStubProfile_RedirectsToProfileEdit()
+    public async Task Submit_ServiceRefusesStubProfile_RedirectsToProfileEdit()
     {
         var userId = Guid.NewGuid();
         var versionId = Guid.NewGuid();
@@ -383,7 +383,7 @@ public sealed class ConsentControllerTests
     }
 
     [HumansFact]
-    public async Task Review_Get_ActiveProfile_DoesNotRedirect()
+    public async Task ReviewGet_ActiveProfile_DoesNotRedirect()
     {
         var userId = Guid.NewGuid();
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())

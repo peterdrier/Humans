@@ -46,7 +46,7 @@ public sealed class EmailMessageFactoryTests
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public void FacilitatedMessage_WithReplyTo_RoutesRepliesThereWhateverTheContactChoice(bool includeContactInfo)
+    public void FacilitatedMessage_WithReplyTo_RoutesRepliesThere(bool includeContactInfo)
     {
         var msg = _factory.FacilitatedMessage(
             Guid.NewGuid(), "rcpt@x.com", "Rcpt", "Sender", "Hi", includeContactInfo, senderEmail: "sender@x.com", "en",
@@ -56,7 +56,7 @@ public sealed class EmailMessageFactoryTests
     }
 
     [HumansFact]
-    public void FacilitatedMessage_renders_markdown_instead_of_html_encoded_plain_text()
+    public void FacilitatedMessage_MarkdownBody_RendersAsHtml()
     {
         var msg = _factory.FacilitatedMessage(
             Guid.NewGuid(), "rcpt@x.com", "Recipient", "Sender",
@@ -74,7 +74,7 @@ public sealed class EmailMessageFactoryTests
     [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
     public void FacilitatedMessage_CapturesCultureBeforeRestoringTheCaller(string culture)
     {
-        using var callerCulture = new Humans.Base.Extensions.CultureScope("en");
+        using var callerCulture = new Base.Extensions.CultureScope("en");
 
         var message = _factory.FacilitatedMessage(Guid.NewGuid(), "a@x.com", "Alice", "Bob", "Hi", false, null, culture);
 
@@ -90,7 +90,7 @@ public sealed class EmailMessageFactoryTests
             ["Email_FacilitatedMessage_Body"] =
                 "<p>Hi {0},</p><p>{1} sent you a message:</p>{2}{3}",
         };
-        var localizer = Substitute.For<IStringLocalizer<EmailResource>>();
+        var localizer = Substitute.For<IStringLocalizer<EmailResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call =>
         {
             var key = call.Arg<string>();

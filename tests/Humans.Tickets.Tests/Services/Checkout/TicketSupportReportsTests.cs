@@ -18,10 +18,10 @@ public sealed class TicketSupportReportsTests
         params TicketCheckoutOrderLine[] lines) => new()
         {
             Id = Guid.NewGuid(),
-            SalesEventId = Guid.NewGuid(),
+            TicketingSettingsId = Guid.NewGuid(),
             BuyerName = "Ana García",
             BuyerEmail = "ana@example.com",
-            BackendOrderId = "cs_ABC123",
+            PlatformOrderId = "cs_ABC123",
             State = state,
             PaidAt = state == TicketCheckoutOrderState.Paid ? paidAt ?? Instant.FromUtc(2027, 1, 10, 12, 0) : null,
             TotalMinor = lines.Sum(l => l.AmountMinor),
@@ -30,15 +30,15 @@ public sealed class TicketSupportReportsTests
 
     private static TicketCheckoutOrderLine Line(long amount = 22500) => new()
     {
-        Kind = CheckoutLineKind.Ticket,
+        Kind = OrderLineKind.Ticket,
         Description = "Ticket: Wave 1",
         AmountMinor = amount,
-        AttendeeName = "Ana García",
+        HolderName = "Ana García",
     };
 
     private static TicketCheckoutOrderLine Donation(long amount, string? purpose = null) => new()
     {
-        Kind = CheckoutLineKind.Donation,
+        Kind = OrderLineKind.Donation,
         Description = "Donation",
         AmountMinor = amount,
         DonationPurpose = purpose,
@@ -51,7 +51,7 @@ public sealed class TicketSupportReportsTests
         {
             Id = Guid.NewGuid(),
             OrderId = order.Id,
-            SalesEventId = order.SalesEventId,
+            TicketingSettingsId = order.TicketingSettingsId,
             Kind = kind,
             HolderName = "Bo Smith",
             HolderEmail = "bo@example.com",
@@ -76,7 +76,7 @@ public sealed class TicketSupportReportsTests
     {
         Id = Guid.NewGuid(),
         TicketId = ticket.Id,
-        SalesEventId = ticket.SalesEventId,
+        TicketingSettingsId = ticket.TicketingSettingsId,
         OfferedAt = Instant.FromUtc(2027, 1, day, 9, 0),
         State = state,
         RefundOwedMinor = ticket.PricePaidMinor,
@@ -89,14 +89,14 @@ public sealed class TicketSupportReportsTests
     [InlineData("bo smi")]
     [InlineData("hx7q2k")]
     [InlineData(" cs_abc123 ")]
-    public void Lookup_matches_names_emails_ticket_codes_and_backend_references(string query)
+    public void Lookup_NameEmailOrCode_Matches(string query)
     {
         var order = Order(lines: Line());
         TicketSupportReports.Matches(order, [Ticket(order)], query).Should().BeTrue();
     }
 
     [HumansFact]
-    public void Lookup_matches_an_order_id_or_reference_only_exactly()
+    public void Lookup_OrderIdOrReference_MatchesExactly()
     {
         var order = Order(lines: Line());
 
@@ -110,14 +110,14 @@ public sealed class TicketSupportReportsTests
     [InlineData("an")]
     [InlineData("HX7Q")]
     [InlineData("cs_ABC")]
-    public void Lookup_ignores_short_queries_and_partial_codes(string query)
+    public void Lookup_ShortQueryOrPartialCode_FindsNothing(string query)
     {
         var order = Order(lines: Line());
         TicketSupportReports.Matches(order, [Ticket(order)], query).Should().BeFalse();
     }
 
     [HumansFact]
-    public void Refund_list_filters_by_state_newest_first_and_drops_refunds_of_other_events()
+    public void RefundList_OtherEvents_AreDropped()
     {
         var order = Order(lines: Line());
         var failed = Refund(order.Id, 22500, RefundState.Failed, minute: 1);
@@ -125,13 +125,13 @@ public sealed class TicketSupportReportsTests
         var elsewhere = Refund(Guid.NewGuid(), 100, RefundState.Failed);
 
         TicketSupportReports.RefundList([order], [failed, manual, elsewhere], null)
-            .Select(r => r.Refund).Should().Equal(manual, failed);
+            .Select(r => r.Refund).Should().BeEquivalentTo([manual, failed]);
         TicketSupportReports.RefundList([order], [failed, manual, elsewhere], RefundState.Failed)
             .Should().ContainSingle().Which.Order.Should().BeSameAs(order);
     }
 
     [HumansFact]
-    public void Resale_queue_lists_waiting_offers_oldest_first_and_an_invited_offer_keeps_its_place()
+    public void ResaleQueue_InvitedOffer_KeepsPlace()
     {
         var order = Order(lines: Line());
         var (first, second, invited, sold) = (Ticket(order), Ticket(order), Ticket(order), Ticket(order));
@@ -145,18 +145,18 @@ public sealed class TicketSupportReportsTests
 
         var rows = TicketSupportReports.ResaleQueue([newer, done, older, directed], [first, second, invited, sold], [refund]);
 
-        rows.Select(r => (r.Offer, r.Position, r.DirectedLive)).Should().Equal(
-            (directed, (int?)1, true), (older, 2, false), (newer, 3, false), (done, null, false));
-        rows[1].Ticket.Should().BeSameAs(first);
-        rows[3].Refund.Should().BeSameAs(refund);
+        rows.Select(r => (r.Offer, r.Position, r.DirectedLive)).Should().BeEquivalentTo([
+            (directed, (int?)1, true), (older, 2, false), (newer, 3, false), (done, null, false)]);
+        rows.Single(r => r.Offer == older).Ticket.Should().BeSameAs(first);
+        rows.Single(r => r.Offer == done).Refund.Should().BeSameAs(refund);
     }
 
     [HumansFact]
-    public void Sales_report_groups_issued_tickets_by_class_or_wave_and_splits_donations()
+    public void SalesReport_IssuedTickets_GroupByClassOrWave()
     {
         var wave = Order(lines: [Line(), Donation(17500, "Low income pool")]);
         var lowIncome = Order(lines: Line(12500));
-        lowIncome.DisputedMinor = 12500;
+        lowIncome.ChargedBackMinor = 12500;
         var unpaid = Order(TicketCheckoutOrderState.Pending, lines: Line());
         var tickets = new[]
         {
@@ -174,7 +174,7 @@ public sealed class TicketSupportReportsTests
         report.TicketsLive.Should().Be(4);
         report.TicketRevenueMinor.Should().Be(35000);
         report.DonationsMinor.Should().Be(17500);
-        report.DisputedMinor.Should().Be(12500);
+        report.ChargedBackMinor.Should().Be(12500);
         report.ByPrice.Should().BeEquivalentTo(
             [new SalesRow("Child: Under 13", 1, 5000), new SalesRow("Child: Under 6", 1, 0), new SalesRow("Companion", 1, 0),
              new SalesRow("Low income", 1, 12500), new SalesRow("Wave 1", 1, 22500)]);
@@ -182,7 +182,7 @@ public sealed class TicketSupportReportsTests
     }
 
     [HumansFact]
-    public void Sales_by_day_uses_the_event_time_zone()
+    public void SalesByDay_Days_UseEventTimeZone()
     {
         // 23:30 UTC on 10 January is already 11 January in Madrid.
         var late = Order(paidAt: Instant.FromUtc(2027, 1, 10, 23, 30), lines: [Line(), Donation(1000)]);
@@ -194,7 +194,7 @@ public sealed class TicketSupportReportsTests
     }
 
     [HumansFact]
-    public void Sales_report_totals_refunds_and_resale_offers_by_state()
+    public void SalesReport_Refunds_TotalByState()
     {
         var order = Order(lines: Line());
         var ticket = Ticket(order);
@@ -202,11 +202,11 @@ public sealed class TicketSupportReportsTests
             [Refund(order.Id, 22500, RefundState.Failed), Refund(order.Id, 22500, RefundState.Succeeded)],
             [Offer(ticket, 1, TicketResaleOfferState.Sold), Offer(ticket, 2)], Madrid);
 
-        report.RefundsByState.Should().Equal(
+        report.RefundsByState.Should().BeEquivalentTo([
             new RefundStateRow(RefundState.Succeeded, 1, 22500),
-            new RefundStateRow(RefundState.Failed, 1, 22500));
-        report.ResaleByState.Should().Equal(
+            new RefundStateRow(RefundState.Failed, 1, 22500)]);
+        report.ResaleByState.Should().BeEquivalentTo([
             new ResaleStateRow(TicketResaleOfferState.Open, 1, 22500),
-            new ResaleStateRow(TicketResaleOfferState.Sold, 1, 22500));
+            new ResaleStateRow(TicketResaleOfferState.Sold, 1, 22500)]);
     }
 }

@@ -105,8 +105,8 @@ visibility flip in one diff is unreviewable.
       leaf too, and therefore concluded that a horizontal service injecting another section's
       `I<Section>ServiceRead` "cannot move into the horizontal's project". Peter's Base-floor
       decision makes a leaf referenceable from anywhere, and the two services that reading had
-      stranded in `Humans.Application` — `AuditViewerService` and `MagicLinkService` — moved
-      into AuditLog and Auth on exactly that basis.
+      stranded in `Humans.Application` — `AuditViewerService` and `SignInLinkService` — moved
+      into Audit and Auth on exactly that basis.
 
       So still grep the section's services for `I*ServiceRead` and `Humans.*.Contracts`, but
       grep for the *section-project* reference the move would force, not for leaf names. A
@@ -115,14 +115,14 @@ visibility flip in one diff is unreviewable.
       - **"Is an orchestrator" is not "can't move".** That a service injects no
         `I*Repository` is a statement about the hard rules' orchestrator/service split, not
         about where the class may live. An orchestrator may live in the section it
-        orchestrates for (proven: Auth, AuditLog — lane 4b-2i moved `MagicLinkService` into
+        orchestrates for (proven: Auth, Audit — lane 4b-2i moved `SignInLinkService` into
         `Humans.Auth`).
       - **A controller does not follow its section's service, and a service coming home does
         not pull its controller in either.** `AccountController` is Auth's by every doc; run
         the "read the controller" test below and every one of its actions writes Users' or
         Profiles' tables through their services and injects nothing the move internalises. It
-        stayed in Shell with its seven views and 35 resource keys when `MagicLinkService` was
-        in Base, and it stayed there when `MagicLinkService` moved into `Humans.Auth`, so step
+        stayed in Shell with its seven views and 35 resource keys when `SignInLinkService` was
+        in Base, and it stayed there when `SignInLinkService` moved into `Humans.Auth`, so step
         3b still stops at its first question and step 12 still falls back to Gdpr's
         DI-registration check. A section that ships no controller, no view and no resource set
         is not an incomplete move (proven: Auth, twice).
@@ -298,7 +298,7 @@ Git Bash.)
    `Localizer[…]` call and no `<Section>_*` key in `SharedResource` ships **no resource set
    and no `<Section>Resource`** — `SectionResourceTypes()` simply returns one fewer
    marker and the boot diagnostic is happy (proven both ways: Finance and Gate ship none; the
-   `GateLogin_*` keys that look like Gate's belong to Shell's `/Account/GateLogin` page and stay).
+   `GateSignIn_*` keys that look like Gate's belong to Shell's `/Account/GateSignIn` page and stay).
    Assert it structurally instead: *no* type in the section may take `IStringLocalizer<T>` for
    any `T` (`GateArchitectureTests.SectionTypesTakeNoStringLocalizer`), so the day someone adds
    copy the build tells them to carve a resource set first. Skip the rest of this step.
@@ -540,7 +540,7 @@ Git Bash.)
      rendered by the status filter in `Views/Expenses/Index.cshtml`; carving them out would have
      degraded it to `Humanize(value.ToString())` — English-looking text in every locale, and a
      resource fallback survives the step 12 HTML diff).
-4. [ ] `Section.cs` at the project root: `public sealed class Section : ISection` with
+4. [ ] `Section.cs` at the project root: `public sealed class Section : SectionBase` with
    `Register(IServiceCollection services, IConfiguration configuration)` — `AddSectionDbContext`,
    repositories, services, section-owned authorization handlers (keyed caching-decorator pairs
    move verbatim). Shell discovers it; nothing is added to `Program.cs`. Remove the section's
@@ -561,7 +561,7 @@ Git Bash.)
      section that owns the *line* (proven: Governance).
    - **A configuration type named after the section can still be Base's, and
      `Section.Register` cannot see `IHostEnvironment`.** `EmailSettings` binds `Email:*`, lives
-     in `Humans.Infrastructure/Configuration`, and is read by Auth's `MagicLinkUrlBuilder`,
+     in `Humans.Infrastructure/Configuration`, and is read by Auth's `SignInLinkUrlBuilder`,
      Profiles' `UnsubscribeTokenProvider`, `SendReConsentReminderJob` and Email's
      own `SmtpHealthCheck` — so its `services.Configure<…>` call stayed in Shell (Governance's
      rule: the section that owns the file is not always the section that owns the line). The
@@ -671,7 +671,7 @@ Git Bash.)
      (proven: Teams, reversed by 4b-2k).
    - **Decide the leaf-vs-`Domain/` question per enum, not per section.** Budget moved both of
      its enums because both appeared in contract signatures. Issues' two split: `IssueCategory`
-     is named by `Humans.Agent`'s `route_to_issue` proposal, so it went to the leaf;
+     is named by `Humans.Agent`'s `handoff` draft, so it went to the leaf;
      `IssueStatus` has no consumer outside the section and turned `internal` in `Domain/`
      beside the entities. Grep each enum's out-of-section references separately (proven:
      Issues).
@@ -684,7 +684,7 @@ Git Bash.)
    - Two renames are **not** inert: a type name written to the database and a type name that
      forms a resource key. `nameof(<AnotherSection'sEntity>)` stops compiling at the move —
      replace it with a literal beside the section's own audit discriminators (Store's
-     `Services/AuditEntityTypes.cs` is the shape), never with a project reference. Declare the
+     `Services/AuditSubjectTypes.cs` is the shape), never with a project reference. Declare the
      section's own discriminators as literals while you are there; that is what makes the rename
      schema-inert. See `memory/code/type-name-as-persisted-string.md`.
      - **"Stops compiling" only holds when the other section has already moved; otherwise the
@@ -694,7 +694,7 @@ Git Bash.)
        `src/Humans.Domain` was deleted at lane 3b. The rule is what matters and is unchanged; read
        the example as history. Grep the moved code for `nameof(` over *every* type
        the section does not own, not just the ones the build complains about, and take them all
-       into `AuditEntityTypes` (proven: Calendar).
+       into `AuditSubjectTypes` (proven: Calendar).
    - **The keystone analyzer (nobodies-collective/Humans#1013) has landed, so this is a build
      gate, not a convention — and it collapses the move commit and the visibility commit into
      one.** HUM0034 fails the build for any public type in a section assembly
@@ -721,26 +721,26 @@ Git Bash.)
      team display names, so it names `IUserService`, `ITeamService` and
      `ITeamResourceService`. That was read as "a horizontal referencing three verticals,
      forbidden at any size", and the type was parked in `Humans.Application` with its
-     `AuditEvent` DTO and verb table, registered from Shell, pinned by an assembly-level
+     `AuditEntry` DTO and verb table, registered from Shell, pinned by an assembly-level
      `GetReferencedAssemblies()` test. **Peter reversed it in the Base-floor decision of
      2026-08-14**: a former Base resident that names another section's read interface moves
      to its section, and Base gets no `Humans.Teams.Contracts` reference to keep it. A
      section taking another section's *contracts leaf* is sanctioned at end state; what is
-     forbidden is a cycle, and there is none — Teams references `Humans.AuditLog`, AuditLog
+     forbidden is a cycle, and there is none — Teams references `Humans.Audit`, Audit
      references `Humans.Teams.Contracts`, and the leaf reaches nothing. G5 lane 4b-2h moved
      the interface, the DTO, the verb table and `AuditLogViewComponent` into
-     `src/Sections/Humans.AuditLog`, and **retired the pinning test**, whose premise the
+     `src/Sections/Humans.Audit`, and **retired the pinning test**, whose premise the
      decision had inverted.
      - The widget is the expensive half, not the cheap one: a `<vc:>` component that leaves
        `Humans.UI` needs `@addTagHelper *, Humans.<Section>` in **every** consuming
        assembly's `_ViewImports.cshtml` plus a `ProjectReference`, and a missing line is
        silent — inert literal markup, green build, no log line. Prove each call site with a
        render test that asserts *seeded content*, never merely `NotContain("<vc:")`
-       (proven: AuditLog, five consumers).
+       (proven: Audit, five consumers).
    - **…and the horizontal rule bites a second time at the *type* level, which is not the same
      search as the reference one.** The bullet above asks what a horizontal's services
      *inject*. This asks what its leaf's signatures *name*:
-     `IRoleAssignmentService.AssignRoleAsync`/`EndRoleAsync` returned
+     `ISystemRoleService.AssignRoleAsync`/`RevokeRoleAsync` returned
      `Humans.Onboarding.Contracts.OnboardingResult` — a `(bool Success, string? ErrorKey)` record
      a *vertical* section owns — so the leaf could not compile without the forbidden reference.
      Moving the record down to `Humans.Interfaces` edits another section's leaf to fix yours and
@@ -925,7 +925,7 @@ Git Bash.)
      whole connector (interface, DTOs, options, client, balance provider, NuGet reference) moves
      in. The test is not "is it an external API" but **whose types are in its signatures** — a
      connector serving one section and shaped by that section's model belongs to it (proven:
-     Agent; contrast Stripe, which Store left behind, and `GitHubCommunityKbContentSource`, whose
+     Agent; contrast Stripe, which Store left behind, and `GitHubCommunityFaqContentSource`, whose
      signatures name only `string`).
      - **…and check what the connector uses *from Base*, not only what it exposes.** The
        instinct after deciding the connector moves in is that the section must therefore
@@ -966,7 +966,7 @@ Git Bash.)
      are not Guide's: the signatures name only `string`, and the consumers are
      elsewhere (the Agent section's `AgentSectionDocReader` / `AgentFeatureSpecReader` /
      `CommunityFaqReader` over `docs/sections`, the section `Docs/features/` spec corpus and `docs/community-kb`,
-     its `AgentDocsHealthCheck`, and Base's `GitHubCommunityKbContentSource`, which
+     its `AgentDocsHealthCheck`, and Base's `GitHubCommunityFaqContentSource`, which
      *implements* the same interface against a different repo). Taking it in would have forced
      a contracts leaf, made Base and another section consume a section's contracts for a plain
      string fetch, and split `GuideSettings` from the type binding it. Left in
@@ -1255,7 +1255,7 @@ Git Bash.)
    lands in `Humans.<Section>.Services`. Agent's `Services/Stores/` is the shape and the sweep's
    predicate does not match it, which is the honest classification rather than a dodge: these
    types *are* the cache, where the rule is about a service that has acquired one. Gate's
-   `GatePinThrottle` and `GateVendorMirrorLedger` moved there (proven: Gate).
+   `GatePinThrottle` moved there (proven: Gate).
    - **When the offender is the section's actual service, the answer is the allowlist, not
      `Stores/`.** `GuideContentService` is `IGuideContentService`, the type the controller
      injects; relocating it to dodge the sweep's namespace predicate would be the dodge step 6a
@@ -1623,7 +1623,7 @@ Git Bash.)
       help when the `typeof(X).Assembly` naming "the Base assembly" is a type your own lane
       is moving — then the sweep does not lose one section, it silently relocates
       wholesale onto the section and stops covering Base at all. Four rules were anchored on
-      AuditLog's two types: `ApplicationServicesTakeNoDbContextRule` and
+      Audit's two types: `ApplicationServicesTakeNoDbContextRule` and
       `ApplicationServicesTakeNoMemoryCacheRule` on `typeof(AuditLogService).Assembly`,
       `IRepositoryImplementationsAreSealedRule` and
       `RepositoryImplementationsLiveInInfrastructureRule` on
@@ -1635,7 +1635,7 @@ Git Bash.)
       repository sweeps widened to `SectionAssemblies()` besides. **Grep
       `typeof(<AnyTypeYouAreMoving>).Assembly` across `tests/` as its own pre-flight search**
       — it is not the same grep as `typeof(<Section>` for the row-in-a-table case, and it
-      fails silently in the opposite direction (proven: AuditLog).
+      fails silently in the opposite direction (proven: Audit).
 
       **Sixth sighting, and it is the fifth one's other half: the interface that moves onto a
       leaf *entirely*.** The `GetInterfaces()` fix below rescues the read-split shape, where
@@ -1845,7 +1845,7 @@ Git Bash.)
         substitutes is any existing test that calls the *real*
         `InfrastructureServiceCollectionExtensions.AddHumansInfrastructure` and asserts the
         section's own registration came out of it — Gdpr's
-        `GdprExportDependencyInjectionTests.GdprServiceIsRegistered` does exactly that,
+        `GdprExportDependencyInjectionTests.GdprService_Container_IsRegistered` does exactly that,
         and it can only pass if `Section.Register` ran, which needs the assembly in Shell's
         dependency graph. Check that such a test exists *before* concluding a page-less
         section is untestable at step 12; if none does, the `grep '<Section>'

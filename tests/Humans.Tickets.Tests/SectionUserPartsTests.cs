@@ -6,9 +6,9 @@ namespace Humans.Tickets.Tests;
 public sealed class SectionUserPartsTests
 {
     [HumansFact]
-    public void Parts_ContributesHoldingsAndIssuedTicketsSidebars_AndTheOnsiteChip()
+    public void Parts_Section_ContributesTicketSidebars()
     {
-        IUserPart contribution = ((IUserPart)new Section());
+        IUserPart contribution = new Section();
 
         var parts = contribution.Parts();
 

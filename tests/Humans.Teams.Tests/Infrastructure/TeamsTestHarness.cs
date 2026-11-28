@@ -1,14 +1,12 @@
 using Humans.Auth.Domain;
 using Humans.Auth.Data;
 using Humans.Auth.Contracts;
-using Humans.AuditLog.Contracts;
-using Humans.EarlyEntry.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Teams.Data;
 using Humans.Teams.Domain;
 using Humans.Base.Enums;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
 using NodaTime;
 using NodaTime.Testing;
@@ -28,22 +26,17 @@ public abstract class TeamsTestHarness : IDisposable
 
     private protected DbContextOptions<UsersDbContext> DbOptions { get; }
     private protected UsersDbContext Db { get; }
-    private protected TestDbContextFactory DbFactory { get; }
+    private readonly SectionTestDbs _dbs = new();
 
-    // Section contexts are separate in-memory stores: a test seeding across two saves each.
-    // Each pair is built on first touch: building one costs an EF service provider.
-
-    private readonly List<Func<DbContext?>> _sectionContextProbes = [];
-
-    private readonly Lazy<SectionDb<AuthDbContext>> _authDb;
+    private readonly Lazy<SectionTestDb<AuthDbContext>> _authDb;
     private protected AuthDbContext AuthDb => _authDb.Value.Context;
     private protected TestDbContextFactory<AuthDbContext> AuthDbFactory => _authDb.Value.Factory;
 
-    private readonly Lazy<SectionDb<GoogleIntegrationDbContext>> _googleIntegrationDb;
+    private readonly Lazy<SectionTestDb<GoogleIntegrationDbContext>> _googleIntegrationDb;
     private protected GoogleIntegrationDbContext GoogleDb => _googleIntegrationDb.Value.Context;
     private protected TestDbContextFactory<GoogleIntegrationDbContext> GoogleDbFactory => _googleIntegrationDb.Value.Factory;
 
-    private readonly Lazy<SectionDb<TeamsDbContext>> _teamsDb;
+    private readonly Lazy<SectionTestDb<TeamsDbContext>> _teamsDb;
     private protected TeamsDbContext TeamsDb => _teamsDb.Value.Context;
     private protected TestDbContextFactory<TeamsDbContext> TeamsDbFactory => _teamsDb.Value.Factory;
 
@@ -58,82 +51,30 @@ public abstract class TeamsTestHarness : IDisposable
 
     protected TeamsTestHarness(Instant? now = null)
     {
-        DbOptions = new DbContextOptionsBuilder<UsersDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+        DbOptions = TestDbOptions.InMemory<UsersDbContext>();
         Db = new UsersDbContext(DbOptions);
-        DbFactory = new TestDbContextFactory(DbOptions);
+        _dbs.Track(Db);
 
-        _authDb = RegisterSection<AuthDbContext>(o => new(o));
-        _googleIntegrationDb = RegisterSection<GoogleIntegrationDbContext>(o => new(o));
-        _teamsDb = RegisterSection<TeamsDbContext>(o => new(o));
+        _authDb = _dbs.Add<AuthDbContext>(o => new(o));
+        _googleIntegrationDb = _dbs.Add<GoogleIntegrationDbContext>(o => new(o));
+        _teamsDb = _dbs.Add<TeamsDbContext>(o => new(o));
 
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 3, 1, 12, 0));
     }
 
-    /// <summary>A peeled section's in-memory context and the factory over the same store.</summary>
-    private sealed record SectionDb<TContext>(TContext Context, TestDbContextFactory<TContext> Factory)
-        where TContext : DbContext;
-
-    private Lazy<SectionDb<TContext>> RegisterSection<TContext>(Func<DbContextOptions<TContext>, TContext> create)
-        where TContext : DbContext
-    {
-        var lazy = new Lazy<SectionDb<TContext>>(() =>
-        {
-            var options = NewSectionDbOptions<TContext>();
-            return new SectionDb<TContext>(create(options), new TestDbContextFactory<TContext>(options));
-        });
-
-        _sectionContextProbes.Add(() => lazy.IsValueCreated ? lazy.Value.Context : null);
-        return lazy;
-    }
-
-    private IEnumerable<DbContext> CreatedSectionContexts() =>
-        _sectionContextProbes.Select(probe => probe()).OfType<DbContext>();
-
-    /// <summary>
-    /// Pair with <c>new TestDbContextFactory&lt;TContext&gt;(options)</c> for the repository under
-    /// test, and construct a context directly from the options for seeding.
-    /// </summary>
-    private protected static DbContextOptions<TContext> NewSectionDbOptions<TContext>()
-        where TContext : DbContext =>
-        new DbContextOptionsBuilder<TContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-
     /// <summary>Flushes <see cref="Db"/> and every section context, so a test need not track where each seed landed.</summary>
-    private protected async Task SaveAllAsync(CancellationToken ct = default)
-    {
-        await Db.SaveChangesAsync(ct);
-        foreach (var sectionDb in CreatedSectionContexts())
-        {
-            await sectionDb.SaveChangesAsync(ct);
-        }
-    }
+    private protected Task SaveAllAsync(CancellationToken ct = default) => _dbs.SaveAllAsync(ct);
 
     /// <summary>
     /// Clears the tracker on <see cref="Db"/> and every section context: clearing only
     /// <see cref="Db"/> silently returns stale state for entities another context owns.
     /// </summary>
-    private protected void ClearAllTrackers()
-    {
-        Db.ChangeTracker.Clear();
-        foreach (var sectionDb in CreatedSectionContexts())
-        {
-            sectionDb.ChangeTracker.Clear();
-        }
-    }
+    private protected void ClearAllTrackers() => _dbs.ClearTrackers();
 
     public virtual void Dispose()
     {
         Cache.Dispose();
-        Db.Dispose();
-        foreach (var sectionDb in CreatedSectionContexts())
-        {
-            sectionDb.Dispose();
-        }
+        _dbs.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -144,7 +85,7 @@ public abstract class TeamsTestHarness : IDisposable
 
         svc.StubGetUserInfoFromContext(Db);
         svc.StubGetUserInfosFromDb(DbOptions);
-        svc.StubGetAllUserInfosFromDb(DbOptions);
+        svc.StubAllUserInfosFromDb(DbOptions);
 
         return svc;
     }
@@ -215,13 +156,13 @@ public abstract class TeamsTestHarness : IDisposable
         return member;
     }
 
-    private protected RoleAssignment SeedRoleAssignment(
+    private protected SystemRole SeedSystemRole(
         Guid userId,
         string roleName,
         Instant validFrom,
         Instant? validTo = null)
     {
-        var ra = new RoleAssignment
+        var ra = new SystemRole
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -233,7 +174,7 @@ public abstract class TeamsTestHarness : IDisposable
         };
         // Unlike the Db seeders above, this one saves: auth_role_assignments sits in its own
         // context, so a caller's Db.SaveChangesAsync() would never reach it.
-        AuthDb.RoleAssignments.Add(ra);
+        AuthDb.SystemRoles.Add(ra);
         AuthDb.SaveChanges();
         return ra;
     }

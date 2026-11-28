@@ -112,7 +112,7 @@ public class EventsApiControllerTests
             [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
         var burn = BurnFixtures.Burn(year: 2026);
         var settings = new EventGuideSettingsView(Guid.NewGuid(), burn.Id, Instant.MinValue,
-            Instant.MaxValue, Instant.MaxValue, 100, "Europe/Madrid", Instant.MinValue, Instant.MinValue);
+            Instant.MaxValue, Instant.MaxValue, 100, "Europe/Madrid");
         var approved = MakeEvent(null, Guid.NewGuid(), null);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(call =>
             ReadAsync<EventGuideSettingsView?>(settings, ReadBoundary.Guide, call.Arg<CancellationToken>()));
@@ -157,7 +157,7 @@ public class EventsApiControllerTests
     }
 
     [HumansFact]
-    public async Task GetEvents_IndividualEventWithoutHost_FallsBackToSubmitterBurnerName()
+    public async Task GetEvents_IndividualEventNoHost_UsesSubmitterBurnerName()
     {
         var submitterId = Guid.NewGuid();
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -359,7 +359,7 @@ public class EventsApiControllerTests
     [InlineData(MemberAction.DownloadCsv, AccountScenario.Merged)]
     [InlineData(MemberAction.DownloadCsv, AccountScenario.Missing)]
     [InlineData(MemberAction.DownloadCsv, AccountScenario.Cancelled)]
-    public async Task Member_boundaries_resolve_surviving_identity(MemberAction action, AccountScenario account)
+    public async Task MemberBoundaries_MergedAccount_ResolveSurvivor(MemberAction action, AccountScenario account)
     {
         var cookieId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
@@ -462,9 +462,7 @@ public class EventsApiControllerTests
         DurationMinutes: 60,
         IsRecurring: false,
         RecurrenceDays: null,
-        PriorityRank: 0,
-        SubmittedAt: Instant.FromUtc(2026, 7, 1, 0, 0),
-        LastUpdatedAt: Instant.FromUtc(2026, 7, 1, 0, 0));
+        PriorityRank: 0);
 
     private static UserInfo MakeUserInfo(Guid userId, string burnerName)
     {

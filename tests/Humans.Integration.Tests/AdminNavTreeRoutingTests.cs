@@ -24,7 +24,7 @@ namespace Humans.Integration.Tests;
 public class AdminNavTreeRoutingTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60000)]
-    public void Every_admin_nav_entry_resolves_to_a_real_action()
+    public void AdminNav_EachEntry_ResolvesToAction()
     {
         var actions = Factory.Services
             .GetRequiredService<IActionDescriptorCollectionProvider>()
@@ -39,7 +39,7 @@ public class AdminNavTreeRoutingTests(HumansTestDatabase database) : Integration
             .ToHashSet();
 
         // Host startup is the slow part this timeout covers; stop here if it used the budget.
-        Xunit.TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+        TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
 
         var groups = AdminNavComposition.Compose(
             Factory.Services.GetRequiredService<IEnumerable<ISectionAdminNav>>());

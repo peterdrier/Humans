@@ -1,6 +1,7 @@
+using Humans.Camps.Contracts;
 using Humans.Camps.Data;
 using Humans.Camps.Domain;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
 using Humans.Store.Domain;
@@ -16,14 +17,14 @@ namespace Humans.Integration.Tests.Controllers;
 public class StoreControllerTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 30000)]
-    public async Task Anonymous_GET_Store_redirects_to_login()
+    public async Task Store_Anonymous_RedirectsToLogin()
     {
         var resp = await Client.GetAsync("/Store", Xunit.TestContext.Current.CancellationToken);
         resp.StatusCode.Should().BeOneOf(HttpStatusCode.Redirect, HttpStatusCode.Found, HttpStatusCode.Unauthorized);
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task LoggedIn_camp_lead_can_GET_Store()
+    public async Task Store_CampLead_Renders()
     {
         // The lead persona's camp and season are only seeded into an active event.
         await Factory.SeedActiveEventAsync();
@@ -39,7 +40,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Volunteer_GET_Store_returns_200_with_catalog_only()
+    public async Task Store_Volunteer_ShowsCatalogOnly()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         await SeedActiveProductAsync("Volunteer-visible product");
@@ -52,7 +53,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30000)]
-    public async Task Volunteer_cannot_create_order_against_someone_elses_camp_season()
+    public async Task CreateOrder_OtherCampSeason_IsDenied()
     {
         // The lead persona seeds barrio-1's camp and season.
         using (var leadClient = Factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
@@ -87,7 +88,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     /// helper: it ships as inert markup with no runtime error.
     /// </summary>
     [HumansFact(Timeout = 60000)]
-    public async Task Order_page_renders_price_changes_through_the_audit_view_component()
+    public async Task OrderPage_PriceChanges_UseAuditComponent()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         // The lead persona's camp and season are only seeded into an active event.
@@ -136,9 +137,9 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         {
             var auditLog = scope.ServiceProvider.GetRequiredService<IAuditLogService>();
             await auditLog.LogAsync(
-                new AuditActionDefinition("StoreProductPriceChanged"),
-                entityType: "StoreProduct",
-                entityId: productId,
+                new AuditActionDefinition("StoreProductPriceChanged", AuditKept.Forever),
+                subjectType: "StoreProduct",
+                subjectId: productId,
                 description: marker,
                 actorUserId: leadId);
         }
@@ -157,7 +158,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
-        var year = (await db.CampSettings.FirstAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
+        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
 
         if (await storeDb.Products.AnyAsync(p => p.Year == year && p.Name == name, Xunit.TestContext.Current.CancellationToken))
             return year;
@@ -184,7 +185,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
-        var year = (await db.CampSettings.FirstAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
+        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
         var season = await db.Set<CampSeason>()
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Year == year && s.Camp.Slug == "barrio-1", Xunit.TestContext.Current.CancellationToken);

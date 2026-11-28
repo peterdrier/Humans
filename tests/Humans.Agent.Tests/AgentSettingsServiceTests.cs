@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Agent.Models;
 using System.ComponentModel.DataAnnotations;
 using NSubstitute;
@@ -55,7 +55,7 @@ public class AgentSettingsServiceTests
     }
 
     [HumansFact]
-    public async Task Updating_persists_to_db_and_refreshes_store()
+    public async Task Update_Saved_RefreshesStore()
     {
         await using var db = CreateDb();
         db.AgentSettings.Add(new AgentSettings
@@ -63,7 +63,6 @@ public class AgentSettingsServiceTests
             Id = 1,
             Enabled = false,
             Model = "claude-sonnet-4-6",
-            PreloadConfig = AgentPreloadConfig.Tier1,
             DailyMessageCap = 30,
             HourlyMessageCap = 10,
             DailyTokenCap = 50000,
@@ -115,7 +114,7 @@ public class AgentSettingsServiceTests
     }
 
     [HumansFact]
-    public async Task Model_options_list_live_models_with_prices_and_keep_the_saved_one()
+    public async Task ModelOptions_LiveModels_KeepSavedOne()
     {
         var anthropic = Substitute.For<IAnthropicClient>();
         anthropic.ListModelsAsync(Arg.Any<CancellationToken>()).Returns(new List<AnthropicModelInfo>
@@ -137,13 +136,13 @@ public class AgentSettingsServiceTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task Model_options_classify_failures_and_fall_back_to_the_saved_model(bool unexpected)
+    public async Task ModelOptions_ListFails_FallBackToSavedModel(bool unexpected)
     {
         Exception failure = unexpected ? new InvalidOperationException("Model lookup failed") : new HttpRequestException("Model lookup failed");
         var anthropic = Substitute.For<IAnthropicClient>();
         anthropic.ListModelsAsync(Arg.Any<CancellationToken>())
             .Returns<IReadOnlyList<AnthropicModelInfo>>(_ => throw failure);
-        var logger = new Humans.Testing.CapturingLogger<AgentSettingsService>();
+        var logger = new CapturingLogger<AgentSettingsService>();
         var service = CreateModelOptionsService(anthropic, savedModel: "claude-sonnet-4-6", logger);
 
         var options = await service.GetModelOptionsAsync(Xunit.TestContext.Current.CancellationToken);
@@ -167,9 +166,7 @@ public class AgentSettingsServiceTests
 
     private static AgentDbContext CreateDb()
     {
-        var options = new DbContextOptionsBuilder<AgentDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<AgentDbContext>();
         return new AgentDbContext(options);
     }
 

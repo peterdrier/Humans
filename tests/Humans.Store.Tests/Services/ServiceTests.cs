@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Contracts;
@@ -30,7 +30,6 @@ using Humans.Base.Enums;
 using Humans.Holded.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
 using NodaTime.Text;
@@ -62,12 +61,12 @@ public class ServiceTests
             .Returns(new List<CampInfo>());
         _catalog = new CatalogService(_repo, _audit, _clock, _holded, NullLogger<CatalogService>.Instance);
         _service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, _clock, _shifts, _stripeService,
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
             _catalog, NullLogger<Service>.Instance);
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_returns_active_year_catalog_and_empty_lead_sections()
+    public async Task GetIndexDataAsync_NoLedCamps_ReturnsCatalogOnly()
     {
         var inactive = MakeProduct(name: "Retired tent");
         inactive.IsActive = false;
@@ -90,7 +89,7 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(IndexAudience.Lead)]
     [InlineData(IndexAudience.Privileged)]
-    public async Task Index_includes_every_eligible_camp_season_in_the_catalog_year(IndexAudience audience)
+    public async Task Index_EligibleSeasons_AllIncluded(IndexAudience audience)
     {
         var userId = Guid.NewGuid();
         var first = MakeCampInfo(Guid.NewGuid(), Guid.NewGuid(), "Spring", userId);
@@ -101,7 +100,7 @@ public class ServiceTests
         first = first with { Seasons = [historical, spring, autumn, unowned] };
         var second = MakeCampInfo(Guid.NewGuid(), Guid.NewGuid(), "Second camp", userId);
         _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([first, second]);
-        _repo.GetOrdersForCampSeasonsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<IReadOnlyCollection<Guid>>().Select(id => new Order
             {
@@ -123,7 +122,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_selects_highest_balance_camp_order_with_live_prices()
+    public async Task GetIndexDataAsync_CampOrders_PicksHighestBalance()
     {
         var userId = Guid.NewGuid();
         var campId = Guid.NewGuid();
@@ -137,7 +136,7 @@ public class ServiceTests
         product.IsActive = false;
         var lowerBalanceId = Guid.NewGuid();
         var higherBalanceId = Guid.NewGuid();
-        _repo.GetOrdersForCampSeasonsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { seasonId })),
                 Arg.Any<CancellationToken>())
             .Returns([
@@ -173,7 +172,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetOrderPageDataAsync_loads_edit_catalog_and_computes_payment_state()
+    public async Task GetOrderPageDataAsync_Order_HasCatalogWithState()
     {
         var campSeasonId = Guid.NewGuid();
         var order = new OrderDto(
@@ -216,7 +215,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetActiveCatalogAsync_returns_empty_for_empty_catalog()
+    public async Task GetActiveCatalogAsync_EmptyCatalog_ReturnsEmpty()
     {
         _repo.GetActiveProductsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns([]);
@@ -227,7 +226,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetActiveCatalogAsync_maps_products_to_dtos()
+    public async Task GetActiveCatalogAsync_Products_MappedToDtos()
     {
         var p = MakeProduct(name: "Tent", price: 50m, vat: 21m, deposit: 100m);
         _repo.GetActiveProductsForYearAsync(2026, Arg.Any<CancellationToken>())
@@ -243,7 +242,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetActiveCatalogAsync_preserves_repository_order()
+    public async Task GetActiveCatalogAsync_Products_KeepRepositoryOrder()
     {
         _repo.GetActiveProductsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns([
@@ -258,7 +257,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetAllProductsForYearAsync_preserves_repository_order()
+    public async Task GetAllProductsForYearAsync_Products_KeepRepositoryOrder()
     {
         var activeTent = MakeProduct(name: "Tent");
         activeTent.IsActive = true;
@@ -276,9 +275,9 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetOrderAsync_returns_null_when_missing()
+    public async Task GetOrderAsync_Missing_ReturnsNull()
     {
-        _repo.GetOrderWithLinesAndPaymentsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _repo.GetOrderWithLinesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((Order?)null);
 
         var result = await _service.GetOrderAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -287,7 +286,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetOrderAsync_maps_order_with_balance()
+    public async Task GetOrderAsync_Order_MappedWithBalance()
     {
         var product = MakeProduct(name: "Tent", price: 50m, vat: 21m);
         var orderId = Guid.NewGuid();
@@ -302,7 +301,7 @@ public class ServiceTests
                         UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
             }
         };
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { product });
 
@@ -317,7 +316,7 @@ public class ServiceTests
     [InlineData(2026)]
     [InlineData(2025)]
     [InlineData(0)]
-    public async Task GetOrderAsync_open_order_line_reflects_its_year_catalog_price(int orderYear)
+    public async Task GetOrderAsync_OpenOrder_UsesCatalogPrice(int orderYear)
     {
         // Line was added at €50/21%; the catalog price has since dropped to €40/10%.
         var catalogYear = orderYear == 0 ? 2026 : orderYear;
@@ -335,7 +334,7 @@ public class ServiceTests
                         UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
             }
         };
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { product });
         var repriced = MakeProduct(name: "Tent", price: 40m, vat: 10m, year: catalogYear);
@@ -351,7 +350,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetOrderAsync_issued_order_line_keeps_snapshot_price()
+    public async Task GetOrderAsync_IssuedOrder_KeepsSnapshotPrice()
     {
         // After invoicing, later catalog price changes must not move the order.
         var product = MakeProduct(name: "Tent", price: 50m, vat: 21m);
@@ -368,7 +367,7 @@ public class ServiceTests
                         UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
             }
         };
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { product });
         var repriced = MakeProduct(name: "Tent", price: 40m, vat: 10m);
@@ -383,7 +382,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetOrderAsync_does_not_repair_legacy_year_before_caller_authorizes_order()
+    public async Task GetOrderAsync_LegacyYear_IsNotRepaired()
     {
         var orderId = Guid.NewGuid();
         var seasonId = Guid.NewGuid();
@@ -394,7 +393,7 @@ public class ServiceTests
             Year = 0,
             State = OrderState.Open,
         };
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(MakeCampSeasonInfo(seasonId, "Camp Alpha", 2025));
 
@@ -408,7 +407,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetOrderYearRepairReportAsync_lists_resolved_and_unresolved_rows()
+    public async Task GetOrderYearRepairReportAsync_Rows_ListsResolvedOrNot()
     {
         var resolvedOrderId = Guid.NewGuid();
         var resolvedSeasonId = Guid.NewGuid();
@@ -439,7 +438,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RepairOrderYearsAsync_updates_and_audits_each_resolvable_row()
+    public async Task RepairOrderYearsAsync_ResolvableRows_UpdatedWithAudit()
     {
         var actorId = Guid.NewGuid();
         var firstOrderId = Guid.NewGuid();
@@ -474,7 +473,7 @@ public class ServiceTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreOrderYearBackfilled,
-            AuditEntityTypes.Order,
+            StoreAuditSubjectTypes.Order,
             firstOrderId,
             Arg.Any<string>(),
             actorId,
@@ -482,7 +481,7 @@ public class ServiceTests
             Arg.Any<string?>());
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreOrderYearBackfilled,
-            AuditEntityTypes.Order,
+            StoreAuditSubjectTypes.Order,
             secondOrderId,
             Arg.Any<string>(),
             actorId,
@@ -491,7 +490,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RepairOrderYearsAsync_is_idempotent_after_candidates_are_gone()
+    public async Task RepairOrderYearsAsync_NoCandidates_IsNoop()
     {
         var orderId = Guid.NewGuid();
         var seasonId = Guid.NewGuid();
@@ -511,14 +510,14 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CreateOrderAsync_persists_open_order_with_now_timestamps_and_audits()
+    public async Task CreateOrderAsync_Order_SavedOpenWithAudit()
     {
         var campSeasonId = Guid.NewGuid();
         var actor = Guid.NewGuid();
         Order? captured = null;
         await _repo.AddOrderAsync(Arg.Do<Order>(o => captured = o), Arg.Any<CancellationToken>());
         _campService.GetCampSeasonByIdAsync(campSeasonId, Arg.Any<CancellationToken>())
-            .Returns(new CampSeasonInfo(campSeasonId, Guid.NewGuid(), "alpha", 2026, null,
+            .Returns(new CampSeasonInfo(campSeasonId, Guid.NewGuid(), 2026, null,
                 "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
                 YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null));
 
@@ -535,13 +534,13 @@ public class ServiceTests
         captured.UpdatedAt.Should().Be(_clock.GetCurrentInstant());
 
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreOrderCreated, AuditEntityTypes.Order, orderId,
+            StoreAuditActions.StoreOrderCreated, StoreAuditSubjectTypes.Order, orderId,
             Arg.Any<string>(), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task CreateOrder_refuses_a_missing_season_without_writing()
+    public async Task CreateOrder_MissingSeason_IsRefused()
     {
         var result = await _service.CreateOrderAsync(Guid.NewGuid(), Guid.NewGuid(), TestContext.Current.CancellationToken);
         result.Succeeded.Should().BeFalse();
@@ -554,7 +553,7 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Order_creation_dependency_faults_propagate_unchanged(bool team)
+    public async Task CreateOrder_DependencyFault_Propagates(bool team)
     {
         var id = Guid.NewGuid();
         var failure = new InvalidOperationException("Private lookup diagnostic");
@@ -570,7 +569,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task AddLineAsync_rejects_non_positive_qty()
+    public async Task AddLineAsync_NonPositiveQty_IsRejected()
     {
         foreach (var qty in new[] { 0, -3 })
         {
@@ -583,7 +582,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task AddLineAsync_rejects_when_order_not_open()
+    public async Task AddLineAsync_OrderNotOpen_IsRejected()
     {
         var orderId = Guid.NewGuid();
         var productId = Guid.NewGuid();
@@ -600,7 +599,7 @@ public class ServiceTests
     [InlineData("order", "Store_OrderMissing")]
     [InlineData("product", "Store_ProductMissing")]
     [InlineData("inactive", "Store_ProductInactive")]
-    public async Task AddLine_refusals_log_without_exception_and_do_not_write(string missing, string expectedKey)
+    public async Task AddLine_Refusal_LogsWithoutException(string missing, string expectedKey)
     {
         var order = new Order { Id = Guid.NewGuid(), Year = 2026, State = OrderState.Open };
         var product = MakeProduct();
@@ -609,7 +608,7 @@ public class ServiceTests
         _repo.GetProductByIdAsync(product.Id, Arg.Any<CancellationToken>()).Returns(string.Equals(missing, "product", StringComparison.Ordinal) ? null : product);
         var logger = Substitute.For<ILogger<Service>>();
         var service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, _clock, _shifts, _stripeService,
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
             _catalog, logger);
 
         var result = await service.AddLineAsync(order.Id, product.Id, 1, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -623,7 +622,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task AddLineAsync_allows_past_deadline_and_notes_it_in_audit()
+    public async Task AddLineAsync_PastDeadline_NotedInAudit()
     {
         // The deadline gate is authorization (OrderAuthorizationHandler) — the
         // service is auth-free and only annotates the audit trail.
@@ -641,13 +640,13 @@ public class ServiceTests
             Arg.Is<OrderLine>(l => l.OrderId == orderId && l.ProductId == product.Id),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreLineAdded, AuditEntityTypes.OrderLine, Arg.Any<Guid>(),
+            StoreAuditActions.StoreLineAdded, StoreAuditSubjectTypes.OrderLine, Arg.Any<Guid>(),
             Arg.Is<string>(d => d.Contains("past order deadline")), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task AddLineAsync_snapshots_product_price_vat_deposit_and_audits()
+    public async Task AddLineAsync_Product_SnapshotsPriceWithAudit()
     {
         var orderId = Guid.NewGuid();
         var actor = Guid.NewGuid();
@@ -673,7 +672,7 @@ public class ServiceTests
         captured.AddedAt.Should().Be(_clock.GetCurrentInstant());
 
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreLineAdded, AuditEntityTypes.OrderLine, captured.Id,
+            StoreAuditActions.StoreLineAdded, StoreAuditSubjectTypes.OrderLine, captured.Id,
             Arg.Any<string>(), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -707,10 +706,9 @@ public class ServiceTests
         _repo.GetProductByIdAsync(product.Id, Arg.Any<CancellationToken>()).Returns(_ =>
             lookupFailure && string.Equals(operation, "Catalog", StringComparison.Ordinal)
                 ? Task.FromException<Product?>(failure) : Task.FromResult<Product?>(product));
-        _repo.GetLineWithOrderAndProductAsync(lineId, Arg.Any<CancellationToken>()).Returns(_ => lookupFailure
+        _repo.GetLineAsync(lineId, Arg.Any<CancellationToken>()).Returns(_ => lookupFailure
             ? Task.FromException<LineContext?>(failure)
-            : Task.FromResult<LineContext?>(new LineContext(lineId, order.Id, product.Id,
-                OrderState.Open, product.OrderableUntil, "Ice", 1, 10m)));
+            : Task.FromResult<LineContext?>(new LineContext(order.Id, OrderState.Open, product.OrderableUntil, "Ice", 1, 10m)));
         _repo.UpdateProductAsync(product, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.AddLineAsync(Arg.Any<OrderLine>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.RemoveLineAsync(lineId, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
@@ -719,7 +717,7 @@ public class ServiceTests
         var catalogLogger = Substitute.For<ILogger<CatalogService>>();
         var catalog = new CatalogService(_repo, _audit, _clock, _holded, catalogLogger);
         var service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, _clock, _shifts, _stripeService,
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
             catalog, serviceLogger);
         var isCatalog = string.Equals(operation, "Catalog", StringComparison.Ordinal);
         ILogger logger = isCatalog ? catalogLogger : serviceLogger;
@@ -759,7 +757,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task AddLineAsync_refuses_a_product_from_another_year_without_writing()
+    public async Task AddLineAsync_ProductFromOtherYear_IsRefused()
     {
         var ct = TestContext.Current.CancellationToken;
         var order = new Order { Id = Guid.NewGuid(), Year = 2025, State = OrderState.Open };
@@ -779,7 +777,7 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AddLineAsync_refuses_an_unresolved_legacy_year_without_writing(bool campOrder)
+    public async Task AddLineAsync_UnresolvedLegacyYear_IsRefused(bool campOrder)
     {
         var ct = TestContext.Current.CancellationToken;
         var order = new Order
@@ -801,7 +799,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task AddLineAsync_returns_failure_for_expected_validation()
+    public async Task AddLineAsync_ValidationError_ReturnsFailure()
     {
         var result = await _service.AddLineAsync(
             Guid.NewGuid(), Guid.NewGuid(), 0, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -811,7 +809,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task AddLineAsync_returns_success_when_line_is_added()
+    public async Task AddLineAsync_LineAdded_ReturnsSuccess()
     {
         var orderId = Guid.NewGuid();
         var actor = Guid.NewGuid();
@@ -830,15 +828,14 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RemoveLineAsync_rejects_when_line_not_in_order()
+    public async Task RemoveLineAsync_LineNotInOrder_IsRejected()
     {
         var lineId = Guid.NewGuid();
         var actualOrderId = Guid.NewGuid();
         var routeOrderId = Guid.NewGuid();
-        _repo.GetLineWithOrderAndProductAsync(lineId, Arg.Any<CancellationToken>())
+        _repo.GetLineAsync(lineId, Arg.Any<CancellationToken>())
             .Returns(new LineContext(
-                lineId, actualOrderId, Guid.NewGuid(),
-                OrderState.Open, new LocalDate(2026, 12, 31), "Ice", 1, 10m));
+                actualOrderId, OrderState.Open, new LocalDate(2026, 12, 31), "Ice", 1, 10m));
 
         var rejection = await _service.RemoveLineAsync(routeOrderId, lineId, Guid.NewGuid(), TestContext.Current.CancellationToken);
         rejection.Succeeded.Should().BeFalse();
@@ -847,14 +844,13 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RemoveLineAsync_rejects_when_order_not_open()
+    public async Task RemoveLineAsync_OrderNotOpen_IsRejected()
     {
         var lineId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
-        _repo.GetLineWithOrderAndProductAsync(lineId, Arg.Any<CancellationToken>())
+        _repo.GetLineAsync(lineId, Arg.Any<CancellationToken>())
             .Returns(new LineContext(
-                lineId, orderId, Guid.NewGuid(),
-                OrderState.InvoiceIssued, new LocalDate(2026, 12, 31), "Ice", 1, 10m));
+                orderId, OrderState.InvoiceIssued, new LocalDate(2026, 12, 31), "Ice", 1, 10m));
 
         var rejection = await _service.RemoveLineAsync(orderId, lineId, Guid.NewGuid(), TestContext.Current.CancellationToken);
         rejection.Succeeded.Should().BeFalse();
@@ -863,53 +859,51 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RemoveLineAsync_allows_past_deadline_and_notes_it_in_audit()
+    public async Task RemoveLineAsync_PastDeadline_NotedInAudit()
     {
         // The deadline gate is authorization (OrderAuthorizationHandler) — the
         // service is auth-free and only annotates the audit trail.
         var lineId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        _repo.GetLineWithOrderAndProductAsync(lineId, Arg.Any<CancellationToken>())
+        _repo.GetLineAsync(lineId, Arg.Any<CancellationToken>())
             .Returns(new LineContext(
-                lineId, orderId, Guid.NewGuid(),
-                OrderState.Open, new LocalDate(2026, 1, 1), "Ice", 3, 10m));
+                orderId, OrderState.Open, new LocalDate(2026, 1, 1), "Ice", 3, 10m));
 
         await _service.RemoveLineAsync(orderId, lineId, actor, TestContext.Current.CancellationToken);
 
         await _repo.Received(1).RemoveLineAsync(lineId, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreLineRemoved, AuditEntityTypes.OrderLine, lineId,
+            StoreAuditActions.StoreLineRemoved, StoreAuditSubjectTypes.OrderLine, lineId,
             Arg.Is<string>(d => d.Contains("past order deadline") && d.StartsWith("Removed 3 × 'Ice'", StringComparison.Ordinal)),
-            actor, orderId, AuditEntityTypes.Order);
+            actor, orderId, StoreAuditSubjectTypes.Order);
     }
 
     [HumansFact]
-    public async Task RemoveLineAsync_removes_and_audits()
+    public async Task RemoveLineAsync_Line_RemovedWithAudit()
     {
         var lineId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        _repo.GetLineWithOrderAndProductAsync(lineId, Arg.Any<CancellationToken>())
+        _repo.GetLineAsync(lineId, Arg.Any<CancellationToken>())
             .Returns(new LineContext(
-                lineId, orderId, Guid.NewGuid(),
-                OrderState.Open, new LocalDate(2026, 12, 31), "Ice", 1, 10m));
+                orderId, OrderState.Open, new LocalDate(2026, 12, 31), "Ice", 1, 10m));
 
         await _service.RemoveLineAsync(orderId, lineId, actor, TestContext.Current.CancellationToken);
 
         await _repo.Received(1).RemoveLineAsync(lineId, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreLineRemoved, AuditEntityTypes.OrderLine, lineId,
+            StoreAuditActions.StoreLineRemoved, StoreAuditSubjectTypes.OrderLine, lineId,
             Arg.Any<string>(), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task RemoveLineAsync_returns_failure_for_expected_rejection()
+    public async Task RemoveLineAsync_Rejection_ReturnsFailure()
     {
         var lineId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
-        _repo.GetLineWithOrderAndProductAsync(lineId, Arg.Any<CancellationToken>())
+        _repo.GetLineAsync(lineId, Arg.Any<CancellationToken>())
             .Returns((LineContext?)null);
 
         var result = await _service.RemoveLineAsync(orderId, lineId, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -919,15 +913,14 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RemoveLineAsync_returns_success_when_line_is_removed()
+    public async Task RemoveLineAsync_LineRemoved_ReturnsSuccess()
     {
         var lineId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        _repo.GetLineWithOrderAndProductAsync(lineId, Arg.Any<CancellationToken>())
+        _repo.GetLineAsync(lineId, Arg.Any<CancellationToken>())
             .Returns(new LineContext(
-                lineId, orderId, Guid.NewGuid(),
-                OrderState.Open, new LocalDate(2026, 12, 31), "Ice", 1, 10m));
+                orderId, OrderState.Open, new LocalDate(2026, 12, 31), "Ice", 1, 10m));
 
         var result = await _service.RemoveLineAsync(orderId, lineId, actor, TestContext.Current.CancellationToken);
 
@@ -937,7 +930,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateCounterpartyAsync_updates_even_when_order_issued()
+    public async Task UpdateCounterpartyAsync_IssuedOrder_StillUpdates()
     {
         // Per Store invariant: counterparty edits while issued are gated by the
         // auth handler (camp-lead denied, FinanceAdmin allowed). The service
@@ -957,7 +950,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateCounterpartyAsync_updates_fields_and_audits()
+    public async Task UpdateCounterpartyAsync_Fields_UpdatedWithAudit()
     {
         var orderId = Guid.NewGuid();
         var actor = Guid.NewGuid();
@@ -978,7 +971,7 @@ public class ServiceTests
 
         await _repo.Received(1).UpdateOrderAsync(order, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreCounterpartyEdited, AuditEntityTypes.Order, orderId,
+            StoreAuditActions.StoreCounterpartyEdited, StoreAuditSubjectTypes.Order, orderId,
             Arg.Any<string>(), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -994,7 +987,7 @@ public class ServiceTests
     [InlineData("CountryCode", 2, true)]
     [InlineData("Email", 320, false)]
     [InlineData("Email", 320, true)]
-    public async Task UpdateCounterpartyAsync_rejects_overlong_fields_without_changing_billing_details(
+    public async Task UpdateCounterpartyAsync_OverlongFields_AreRejected(
         string field, int maximum, bool oversized)
     {
         var before = new OrderCounterpartyInput("Before", "Old VAT", "Old address", "ES", "old@example.org");
@@ -1045,7 +1038,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateCounterpartyAsync_returns_failure_for_expected_rejection()
+    public async Task UpdateCounterpartyAsync_Rejection_ReturnsFailure()
     {
         var orderId = Guid.NewGuid();
         _repo.GetOrderByIdAsync(orderId, Arg.Any<CancellationToken>())
@@ -1061,7 +1054,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateCounterpartyAsync_returns_success_when_updated()
+    public async Task UpdateCounterpartyAsync_Updated_ReturnsSuccess()
     {
         var orderId = Guid.NewGuid();
         var actor = Guid.NewGuid();
@@ -1080,14 +1073,14 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CreateProductAsync_persists_product_with_now_timestamps_and_audits()
+    public async Task CreateProductAsync_Product_SavedWithAudit()
     {
         var actor = Guid.NewGuid();
         Product? captured = null;
         await _repo.AddProductAsync(Arg.Do<Product>(p => captured = p), Arg.Any<CancellationToken>());
 
         _holded.GetChartAsync(Arg.Any<CancellationToken>())
-            .Returns([new HoldedChartAccountInfo(75900002, "Hielo", null, null, Archived: false, 0m)]);
+            .Returns([new HoldedChartAccountInfo(75900002, "Hielo", null, Archived: false, 0m)]);
         var draft = new ProductDto(
             Guid.Empty, 2026, "  Tent  ", "Big tent", 50m, 21m, 100m,
             new LocalDate(2026, 8, 1), IsActive: true, HoldedRevenueAccountNum: 75900002);
@@ -1110,13 +1103,13 @@ public class ServiceTests
         captured.UpdatedAt.Should().Be(_clock.GetCurrentInstant());
 
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreProductCreated, AuditEntityTypes.Product, newId,
+            StoreAuditActions.StoreProductCreated, StoreAuditSubjectTypes.Product, newId,
             Arg.Any<string>(), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task CreateProductAsync_rejects_empty_name()
+    public async Task CreateProductAsync_EmptyName_IsRejected()
     {
         var draft = new ProductDto(
             Guid.Empty, 2026, "   ", "", 10m, 21m, null,
@@ -1129,7 +1122,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CreateProductAsync_rejects_negative_price()
+    public async Task CreateProductAsync_NegativePrice_IsRejected()
     {
         var draft = new ProductDto(
             Guid.Empty, 2026, "Tent", "", -1m, 21m, null,
@@ -1142,7 +1135,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CreateProductAsync_rejects_negative_vat()
+    public async Task CreateProductAsync_NegativeVat_IsRejected()
     {
         var draft = new ProductDto(
             Guid.Empty, 2026, "Tent", "", 10m, -1m, null,
@@ -1167,7 +1160,7 @@ public class ServiceTests
     [InlineData(true, "vat", "1000")]
     [InlineData(false, "deposit", "10000000000")]
     [InlineData(true, "deposit", "10000000000")]
-    public async Task CatalogMoney_rejects_values_that_cannot_be_stored_exactly(bool editing, string field, string text)
+    public async Task CatalogMoney_InexactValues_AreRejected(bool editing, string field, string text)
     {
         var amount = decimal.Parse(text, CultureInfo.InvariantCulture);
         var product = MakeProduct();
@@ -1194,7 +1187,7 @@ public class ServiceTests
     [InlineData("0", "0", null)]
     [InlineData("0.0100", "21.0000", "0.0000")]
     [InlineData("9999999999.99", "999.99", "9999999999.99")]
-    public async Task CatalogMoney_accepts_exact_storage_boundaries(string price, string vat, string? deposit)
+    public async Task CatalogMoney_StorageBoundaries_AreAccepted(string price, string vat, string? deposit)
     {
         var draft = new ProductDto(Guid.Empty, 2026, "Product", "",
             decimal.Parse(price, CultureInfo.InvariantCulture), decimal.Parse(vat, CultureInfo.InvariantCulture),
@@ -1210,7 +1203,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateProductAsync_mutates_fields_and_audits()
+    public async Task UpdateProductAsync_Fields_UpdatedWithAudit()
     {
         var existing = MakeProduct(name: "Old", price: 10m, vat: 5m);
         existing.CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0);
@@ -1222,7 +1215,7 @@ public class ServiceTests
 
         var actor = Guid.NewGuid();
         _holded.GetChartAsync(Arg.Any<CancellationToken>())
-            .Returns([new HoldedChartAccountInfo(75900002, "Hielo", null, null, Archived: false, 0m)]);
+            .Returns([new HoldedChartAccountInfo(75900002, "Hielo", null, Archived: false, 0m)]);
         var draft = new ProductDto(
             existing.Id, 2026, "  New  ", "New desc", 99m, 10m, 25m,
             new LocalDate(2026, 9, 1), IsActive: true, HoldedRevenueAccountNum: 75900002);
@@ -1242,20 +1235,20 @@ public class ServiceTests
         captured.CreatedAt.Should().Be(Instant.FromUtc(2026, 1, 1, 0, 0));
 
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreProductUpdated, AuditEntityTypes.Product, existing.Id,
+            StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, existing.Id,
             Arg.Any<string>(), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task UpdateProductAsync_logs_price_changed_event_with_from_to()
+    public async Task UpdateProductAsync_PriceChanged_LogsFromTo()
     {
         var existing = MakeProduct(name: "Ice", price: 1.23m, vat: 21m, deposit: null);
         _repo.GetProductByIdAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
 
         string? priceDescription = null;
         await _audit.LogAsync(
-            StoreAuditActions.StoreProductPriceChanged, AuditEntityTypes.Product, existing.Id,
+            StoreAuditActions.StoreProductPriceChanged, StoreAuditSubjectTypes.Product, existing.Id,
             Arg.Do<string>(d => priceDescription = d), Arg.Any<Guid>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
 
@@ -1270,7 +1263,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateProductAsync_no_price_event_when_price_unchanged()
+    public async Task UpdateProductAsync_PriceUnchanged_LogsNoEvent()
     {
         var existing = MakeProduct(name: "Ice", price: 1.23m, vat: 21m, deposit: null);
         _repo.GetProductByIdAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
@@ -1289,7 +1282,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateProductAsync_refuses_when_product_missing()
+    public async Task UpdateProductAsync_MissingProduct_IsRefused()
     {
         _repo.GetProductByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((Product?)null);
@@ -1305,7 +1298,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateProductAsync_does_not_mutate_existing_lines_unit_price_snapshot()
+    public async Task UpdateProductAsync_ExistingLines_KeepSnapshotPrice()
     {
         // Snapshot semantics: a line added before a price change keeps the original price.
         var product = MakeProduct(name: "Tent", price: 50m, vat: 21m, deposit: 100m);
@@ -1340,7 +1333,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task SaveProductWithResultAsync_creates_product_from_form_request()
+    public async Task SaveProductWithResultAsync_FormRequest_CreatesProduct()
     {
         var actor = Guid.NewGuid();
         Product? captured = null;
@@ -1367,7 +1360,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task SaveProductWithResultAsync_returns_field_error_for_invalid_date()
+    public async Task SaveProductWithResultAsync_InvalidDate_ReturnsFieldError()
     {
         var result = await _catalog.SaveProductWithResultAsync(
             new ProductSaveRequest(
@@ -1390,7 +1383,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task DeactivateProductAsync_marks_inactive_and_audits()
+    public async Task DeactivateProductAsync_Product_InactiveWithAudit()
     {
         var existing = MakeProduct(name: "Tent");
         existing.IsActive = true;
@@ -1407,13 +1400,13 @@ public class ServiceTests
         captured.UpdatedAt.Should().Be(_clock.GetCurrentInstant());
 
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreProductDeactivated, AuditEntityTypes.Product, existing.Id,
+            StoreAuditActions.StoreProductDeactivated, StoreAuditSubjectTypes.Product, existing.Id,
             Arg.Any<string>(), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task DeactivateProductAsync_refuses_when_product_missing()
+    public async Task DeactivateProductAsync_MissingProduct_IsRefused()
     {
         _repo.GetProductByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((Product?)null);
@@ -1438,7 +1431,7 @@ public class ServiceTests
         if (string.Equals(stage, "save", StringComparison.Ordinal))
             _repo.UpdateProductAsync(product, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         if (string.Equals(stage, "audit", StringComparison.Ordinal))
-            _audit.LogAsync(StoreAuditActions.StoreProductDeactivated, AuditEntityTypes.Product, product.Id,
+            _audit.LogAsync(StoreAuditActions.StoreProductDeactivated, StoreAuditSubjectTypes.Product, product.Id,
                 Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
                 .Returns(Task.FromException(failure));
         var actor = Guid.NewGuid();
@@ -1464,12 +1457,68 @@ public class ServiceTests
     }
 
     [HumansTheory]
+    [InlineData(null)]
+    [InlineData("0")]
+    [InlineData("400.50")]
+    public async Task SaveSettings_OmittedThreshold_RefusesWithoutWriting(string? threshold)
+    {
+        var actor = Guid.NewGuid();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(
+            UserInfo.Create(new User { Id = actor }, [], [], null));
+        using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
+        var http = new DefaultHttpContext
+        {
+            RequestServices = services,
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+        };
+        var controller = new StoreAdminController(_service, _catalog, users)
+        {
+            ControllerContext = new ControllerContext { HttpContext = http },
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+        };
+        var fields = new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["StripeGatewayTreasuryId"] = "gateway"
+        };
+        if (threshold is not null) fields["SimplifiedInvoiceThresholdEur"] = threshold;
+        var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(StoreSettingsViewModel));
+        var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext { Metadata = metadata });
+        var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
+            new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
+            metadata, bindingInfo: null, modelName: "");
+        await binder.BindModelAsync(binding);
+        var model = (StoreSettingsViewModel)binding.Result.Model!;
+        services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", model);
+        var ct = TestContext.Current.CancellationToken;
+
+        (await controller.SaveSettings(model, ct)).Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#store");
+
+        if (threshold is null)
+        {
+            controller.ModelState[nameof(StoreSettingsViewModel.SimplifiedInvoiceThresholdEur)]!.Errors.Should().ContainSingle();
+            await _repo.DidNotReceiveWithAnyArgs().SaveSettingsAsync(default!);
+            _audit.ReceivedCalls().Should().BeEmpty();
+        }
+        else
+        {
+            controller.ModelState.IsValid.Should().BeTrue();
+            var expected = decimal.Parse(threshold, CultureInfo.InvariantCulture);
+            await _repo.Received(1).SaveSettingsAsync(
+                Arg.Is<StoreSettings>(settings => settings.SimplifiedInvoiceThresholdEur == expected
+                    && settings.StripeGatewayTreasuryId == "gateway"), ct);
+            await _audit.Received(1).LogAsync(StoreAuditActions.StoreSettingsUpdated, StoreAuditSubjectTypes.Settings, Guid.Empty,
+                Arg.Any<string>(), actor);
+        }
+    }
+
+    [HumansTheory]
     [InlineData("UnitPriceEur")]
     [InlineData("VatRatePercent")]
     [InlineData("IsActive")]
     [InlineData("zero")]
     [InlineData("valid")]
-    public async Task CatalogSave_requires_explicit_prices_and_active_choice(string scenario)
+    public async Task CatalogSave_MissingPriceOrActive_IsRejected(string scenario)
     {
         var product = MakeProduct(price: 10m, vat: 21m);
         product.IsActive = false;
@@ -1513,7 +1562,7 @@ public class ServiceTests
             CacheToken = typeof(ProductInputModel)
         });
         var context = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
-            new FormValueProvider(BindingSource.Form, new FormCollection(fields), System.Globalization.CultureInfo.InvariantCulture),
+            new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
             metadata, bindingInfo: null, modelName: "");
         await binder.BindModelAsync(context);
         var model = (ProductInputModel)context.Result.Model!;
@@ -1542,7 +1591,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task GetActiveCatalogAsync_does_not_return_deactivated_products()
+    public async Task GetActiveCatalogAsync_DeactivatedProducts_AreExcluded()
     {
         // GetActiveProductsForYearAsync filters by IsActive at the repo layer.
         // Verify the service relays that contract: a deactivated product is not in the
@@ -1556,7 +1605,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CreateStripeCheckoutSessionAsync_builds_checkout_session_from_order()
+    public async Task CreateStripeCheckoutSessionAsync_Order_BuildsSession()
     {
         var order = MakeOrderDto(balanceEur: 50m, counterpartyName: "Camp Alpha", email: "camp@example.test");
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
@@ -1583,7 +1632,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CreateStripeCheckoutSessionAsync_rejects_while_a_payment_is_pending()
+    public async Task CreateStripeCheckoutSessionAsync_PendingPayment_IsRejected()
     {
         // A captured-but-uncleared mandate does not count as paid, so the balance still
         // looks open — the pending row alone must stop a second payment.
@@ -1624,7 +1673,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CreateStripeCheckoutSessionAsync_rejects_amount_above_balance()
+    public async Task CreateStripeCheckoutSessionAsync_AmountAboveBalance_IsRejected()
     {
         var order = MakeOrderDto(balanceEur: 10m);
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
@@ -1647,7 +1696,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CreateStripeCheckoutSessionAsync_rejects_when_stripe_is_unconfigured()
+    public async Task CreateStripeCheckoutSessionAsync_StripeUnconfigured_IsRejected()
     {
         var order = MakeOrderDto(balanceEur: 10m);
         _stripeService.IsStoreCheckoutConfigured.Returns(false);
@@ -1662,7 +1711,7 @@ public class ServiceTests
     [InlineData("0.001")]
     [InlineData("1.005")]
     [InlineData("9.999")]
-    public async Task CheckoutMoney_rejects_fractional_cents_before_calling_Stripe(string text)
+    public async Task CheckoutMoney_FractionalCents_AreRejected(string text)
     {
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
 
@@ -1679,7 +1728,7 @@ public class ServiceTests
     [InlineData("1000000")]
     [InlineData("9999999999.99")]
     [InlineData("79228162514264337593543950335")]
-    public async Task CheckoutMoney_rejects_amounts_above_Stripes_EUR_limit_before_calling_it(string text)
+    public async Task CheckoutMoney_AboveStripeLimit_IsRejected(string text)
     {
         var amount = decimal.Parse(text, CultureInfo.InvariantCulture);
         var order = MakeOrderDto(balanceEur: amount);
@@ -1705,7 +1754,7 @@ public class ServiceTests
     [InlineData("1.2300")]
     [InlineData("10.00")]
     [InlineData("999999.99")]
-    public async Task CheckoutMoney_passes_exact_cent_amounts_to_Stripe(string text)
+    public async Task CheckoutMoney_ExactCents_PassedToStripe(string text)
     {
         var amount = decimal.Parse(text, CultureInfo.InvariantCulture);
         var order = MakeOrderDto(balanceEur: Math.Max(10m, amount));
@@ -1726,7 +1775,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task Checkout_with_an_unchanged_amount_replays_the_open_attempt()
+    public async Task Checkout_UnchangedAmount_ReplaysOpenAttempt()
     {
         var order = MakeOrderDto(balanceEur: 50m);
         var attemptId = Guid.NewGuid();
@@ -1749,11 +1798,11 @@ public class ServiceTests
         await _stripeService.Received(1).CreateCheckoutSessionAsync(Arg.Any<Guid>(), Arg.Any<decimal>(),
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
-        await _repo.DidNotReceiveWithAnyArgs().UpdateOrderAsync(default!, default);
+        await _repo.DidNotReceiveWithAnyArgs().UpdateOrderAsync(default!);
     }
 
     [HumansFact]
-    public async Task Checkout_with_a_changed_amount_expires_the_open_session_and_opens_a_new_attempt()
+    public async Task Checkout_ChangedAmount_OpensNewAttempt()
     {
         var order = MakeOrderDto(balanceEur: 50m);
         var oldAttempt = Guid.NewGuid();
@@ -1785,7 +1834,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task Checkout_replaying_an_attempt_that_completed_opens_no_new_session()
+    public async Task Checkout_CompletedAttemptReplay_OpensNoSession()
     {
         var order = MakeOrderDto(balanceEur: 50m);
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(new Order
@@ -1808,11 +1857,11 @@ public class ServiceTests
         await _stripeService.Received(1).CreateCheckoutSessionAsync(Arg.Any<Guid>(), Arg.Any<decimal>(),
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
-        await _repo.DidNotReceiveWithAnyArgs().UpdateOrderAsync(default!, default);
+        await _repo.DidNotReceiveWithAnyArgs().UpdateOrderAsync(default!);
     }
 
     [HumansFact]
-    public async Task Checkout_attempt_blocks_order_deletion_until_expiry_in_service_and_projection()
+    public async Task Checkout_OpenAttempt_BlocksDeletionUntilExpiry()
     {
         var ct = TestContext.Current.CancellationToken;
         var order = new Order
@@ -1825,7 +1874,7 @@ public class ServiceTests
             CheckoutAmountEur = 20m
         };
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
-        _repo.GetOrderWithLinesAndPaymentsAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
 
@@ -1847,7 +1896,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task Order_deletion_waits_for_checkout_creation_before_checking_attempt_state()
+    public async Task DeleteOrder_CheckoutBeingCreated_WaitsForIt()
     {
         var ct = TestContext.Current.CancellationToken;
         var product = MakeProduct(price: 20m, vat: 0m);
@@ -1863,7 +1912,7 @@ public class ServiceTests
         });
         var deleted = false;
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => deleted ? null : order);
-        _repo.GetOrderWithLinesAndPaymentsAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => deleted ? null : order);
+        _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => deleted ? null : order);
         _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([product]);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([product]);
         _repo.DeleteOrderAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ =>
@@ -1905,7 +1954,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task Completed_checkout_webhook_clears_the_orders_open_attempt()
+    public async Task CompletedCheckout_Webhook_ClearsOpenAttempt()
     {
         var orderId = Guid.NewGuid();
         _repo.GetOrderByIdAsync(orderId, Arg.Any<CancellationToken>()).Returns(new Order
@@ -1928,7 +1977,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task Reconciling_a_paid_session_whose_webhook_never_arrived_lets_the_next_checkout_open_a_new_session()
+    public async Task Reconcile_PaidSessionWithoutWebhook_UnblocksNextCheckout()
     {
         var order = MakeOrderDto(balanceEur: 50m);
         var paidAttempt = Guid.NewGuid();
@@ -1962,7 +2011,7 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(0)]
     [InlineData(-1)]
-    public async Task Checkout_refuses_non_positive_amount_without_calling_Stripe(int amount)
+    public async Task Checkout_NonPositiveAmount_IsRefused(int amount)
     {
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
         var result = await _service.CreateStripeCheckoutSessionAsync(MakeOrderDto(balanceEur: 10m), amount,
@@ -1974,7 +2023,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task Pay_localizes_refusals_and_hides_Stripe_diagnostics_with_detached_write_token()
+    public async Task Pay_Refusal_IsLocalizedWithoutStripeDetails()
     {
         using var scope = new CultureScope(CultureCatalog.DefaultCultureCode);
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
@@ -1989,7 +2038,7 @@ public class ServiceTests
             Qty = 1,
             UnitPriceSnapshot = 10m
         });
-        _repo.GetOrderWithLinesAndPaymentsAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
         var failure = new InvalidOperationException("Private Stripe diagnostic");
@@ -2019,13 +2068,13 @@ public class ServiceTests
             Url = url
         };
 
-        (await controller.Pay(order.Id, 10.01m, TestContext.Current.CancellationToken))
+        (await controller.Pay(order.Id, "10.01", TestContext.Current.CancellationToken))
             .Should().BeOfType<RedirectToActionResult>();
         controller.TempData["ErrorMessage"].Should().Be(localizer["Store_PaymentAboveBalance", 10m].Value);
         await _stripeService.DidNotReceiveWithAnyArgs().CreateCheckoutSessionAsync(default, default,
             default!, default!, default, default!);
 
-        (await controller.Pay(order.Id, 5m, TestContext.Current.CancellationToken))
+        (await controller.Pay(order.Id, "5", TestContext.Current.CancellationToken))
             .Should().BeOfType<RedirectToActionResult>();
         controller.TempData["ErrorMessage"].Should().Be(localizer["Store_CheckoutFailed"].Value);
         controller.TempData["ErrorMessage"]!.ToString().Should().NotContain("Private Stripe diagnostic");
@@ -2036,27 +2085,6 @@ public class ServiceTests
             Arg.Is<CancellationToken>(token => !token.CanBeCanceled), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
-    [HumansFact]
-    public async Task RecordStripePaymentAsync_inserts_payment_when_payment_intent_id_is_new()
-    {
-        var orderId = Guid.NewGuid();
-        var paymentIntentId = "pi_test_abc123";
-        _repo.StripePaymentIntentExistsAsync(paymentIntentId, Arg.Any<CancellationToken>())
-            .Returns(false);
-
-        await _service.RecordStripePaymentAsync(orderId, paymentIntentId, 42.50m, ct: TestContext.Current.CancellationToken);
-
-        await _repo.Received(1).AddPaymentAsync(
-            Arg.Is<Payment>(p =>
-                p.OrderId == orderId &&
-                p.AmountEur == 42.50m &&
-                p.Method == PaymentMethod.Stripe &&
-                p.StripePaymentIntentId == paymentIntentId &&
-                p.MethodName == PaymentMethod.Stripe &&
-                p.RecordedByUserId == null),
-            Arg.Any<CancellationToken>());
-    }
-
     [HumansTheory]
     [InlineData("record", false)]
     [InlineData("record", true)]
@@ -2064,14 +2092,14 @@ public class ServiceTests
     [InlineData("payment-delete", true)]
     [InlineData("order-delete", false)]
     [InlineData("order-delete", true)]
-    public async Task Admin_ledger_mutations_propagate_repository_faults_unchanged(string operation, bool lookup)
+    public async Task AdminLedgerMutations_RepositoryFault_Propagates(string operation, bool lookup)
     {
         var order = new Order { Id = Guid.NewGuid(), State = OrderState.Open, Year = 2026 };
         var paymentId = Guid.NewGuid();
         if (string.Equals(operation, "payment-delete", StringComparison.Ordinal))
             order.Payments.Add(new Payment { Id = paymentId, OrderId = order.Id });
         var failure = new InvalidOperationException("Private persistence diagnostic");
-        _repo.GetOrderWithLinesAndPaymentsAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => lookup
+        _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => lookup
             ? Task.FromException<Order?>(failure) : Task.FromResult<Order?>(order));
         _repo.AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.DeletePaymentAsync(paymentId, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
@@ -2099,12 +2127,12 @@ public class ServiceTests
     [InlineData(nameof(PaymentMethod.Refund), false, true)]
     [InlineData(nameof(PaymentMethod.Refund), true, false)]
     [InlineData(nameof(PaymentMethod.Refund), true, true)]
-    public async Task RecordAdminPaymentAsync_rejects_overlong_metadata_before_recording(
+    public async Task RecordAdminPaymentAsync_OverlongMetadata_IsRejected(
         string methodName, bool notesField, bool oversized)
     {
         var method = Enum.Parse<PaymentMethod>(methodName);
         var orderId = Guid.NewGuid();
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>())
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(MakeDepositOrder(orderId, depositTotal: 50m));
         var maximum = notesField ? 1000 : 200;
         var value = new string('x', maximum + (oversized ? 1 : 0));
@@ -2117,7 +2145,7 @@ public class ServiceTests
         if (oversized)
         {
             result.Succeeded.Should().BeFalse();
-            result.Refusal.Should().Contain(maximum.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            result.Refusal.Should().Contain(maximum.ToString(CultureInfo.InvariantCulture));
             await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
             _audit.ReceivedCalls().Should().BeEmpty();
         }
@@ -2133,13 +2161,13 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(nameof(PaymentMethod.DepositReturn), "150.00", "150.00")]
     [InlineData(nameof(PaymentMethod.Refund), "80.00", "-80.00")]
-    public async Task RecordAdminPaymentAsync_stores_deposit_return_positive_and_refund_negative(
+    public async Task RecordAdminPaymentAsync_Refund_StoredNegative(
         string methodName, decimal entered, decimal stored)
     {
         var method = Enum.Parse<PaymentMethod>(methodName);
         var orderId = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>())
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(MakeDepositOrder(orderId, depositTotal: 150m));
 
         await _service.RecordAdminPaymentAsync(orderId, method, entered, " re_123 ", "2 of 3 fences back", null, actor, TestContext.Current.CancellationToken, DepositProductId);
@@ -2165,12 +2193,12 @@ public class ServiceTests
     [InlineData(nameof(PaymentMethod.Refund), "0.001")]
     [InlineData(nameof(PaymentMethod.DepositReturn), "10000000000")]
     [InlineData(nameof(PaymentMethod.Refund), "10000000000")]
-    public async Task ManualPaymentMoney_rejects_values_that_cannot_be_stored_exactly(string methodName, string text)
+    public async Task ManualPaymentMoney_InexactValues_AreRejected(string methodName, string text)
     {
         var method = Enum.Parse<PaymentMethod>(methodName);
         var order = MakeDepositOrder(Guid.NewGuid(), 9_999_999_999.99m);
         order.Lines.Single().Qty = 2;
-        _repo.GetOrderWithLinesAndPaymentsAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         var result = await _service.RecordAdminPaymentAsync(order.Id, method,
             decimal.Parse(text, CultureInfo.InvariantCulture), "re_test", null, null, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -2188,12 +2216,12 @@ public class ServiceTests
     [InlineData(nameof(PaymentMethod.Refund), "0.0100")]
     [InlineData(nameof(PaymentMethod.DepositReturn), "9999999999.99")]
     [InlineData(nameof(PaymentMethod.Refund), "9999999999.99")]
-    public async Task ManualPaymentMoney_preserves_exact_amounts_and_signs(string methodName, string text)
+    public async Task ManualPaymentMoney_ExactAmounts_KeepSign(string methodName, string text)
     {
         var method = Enum.Parse<PaymentMethod>(methodName);
         var amount = decimal.Parse(text, CultureInfo.InvariantCulture);
         var order = MakeDepositOrder(Guid.NewGuid(), 9_999_999_999.99m);
-        _repo.GetOrderWithLinesAndPaymentsAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         var result = await _service.RecordAdminPaymentAsync(order.Id, method,
             amount, "re_test", null, null, Guid.NewGuid(), TestContext.Current.CancellationToken, DepositProductId);
@@ -2206,11 +2234,11 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(null, "2026-02-24", "reference")]
     [InlineData("6a3b8e7cbd5b6f5ec40cbb87", null, "value date")]
-    public async Task RecordAdminPaymentAsync_refuses_an_incomplete_bank_transfer(
+    public async Task RecordAdminPaymentAsync_IncompleteBankTransfer_IsRefused(
         string? reference, string? valueDate, string refusal)
     {
         var order = MakeDepositOrder(Guid.NewGuid(), depositTotal: 0m);
-        _repo.GetOrderWithLinesAndPaymentsAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         var result = await _service.RecordAdminPaymentAsync(order.Id, PaymentMethod.BankTransfer, 10m, reference, null,
             valueDate is null ? null : LocalDatePattern.Iso.Parse(valueDate).Value, Guid.NewGuid(),
@@ -2224,7 +2252,7 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(nameof(PaymentMethod.Stripe))]
     [InlineData(nameof(PaymentMethod.Manual))]
-    public async Task RecordAdminPaymentAsync_rejects_other_methods(string methodName)
+    public async Task RecordAdminPaymentAsync_OtherMethods_AreRejected(string methodName)
     {
         var method = Enum.Parse<PaymentMethod>(methodName);
         var result = await _service.RecordAdminPaymentAsync(Guid.NewGuid(), method, 10m, null, null, null, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -2237,7 +2265,7 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(0)]
     [InlineData(-5)]
-    public async Task RecordAdminPaymentAsync_rejects_non_positive_amount(decimal amount)
+    public async Task RecordAdminPaymentAsync_NonPositiveAmount_IsRejected(decimal amount)
     {
         var result = await _service.RecordAdminPaymentAsync(Guid.NewGuid(), PaymentMethod.Refund, amount, null, null, null, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
@@ -2249,7 +2277,7 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(null)]
     [InlineData("   ")]
-    public async Task RecordAdminPaymentAsync_rejects_refund_without_reference(string? externalRef)
+    public async Task RecordAdminPaymentAsync_RefundWithoutReference_IsRejected(string? externalRef)
     {
         var result = await _service.RecordAdminPaymentAsync(Guid.NewGuid(), PaymentMethod.Refund, 10m, externalRef, null, null, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
@@ -2259,10 +2287,10 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RecordAdminPaymentAsync_allows_deposit_return_without_reference()
+    public async Task RecordAdminPaymentAsync_DepositReturnWithoutReference_IsAllowed()
     {
         var orderId = Guid.NewGuid();
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>())
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(MakeDepositOrder(orderId, depositTotal: 50m));
 
         await _service.RecordAdminPaymentAsync(orderId, PaymentMethod.DepositReturn, 50m, "  ", null, null, Guid.NewGuid(), TestContext.Current.CancellationToken, DepositProductId);
@@ -2273,7 +2301,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RepairPaymentMethodNamesAsync_copies_int_method_and_audits_each_row()
+    public async Task RepairPaymentMethodNamesAsync_Rows_CopiedWithAudit()
     {
         var actor = Guid.NewGuid();
         var stripe = new Payment { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), Method = PaymentMethod.Stripe };
@@ -2293,7 +2321,7 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Historical_order_mutations_use_its_year_live_prices(bool depositReturn)
+    public async Task HistoricalOrder_Mutations_UseItsYearPrices(bool depositReturn)
     {
         var product = MakeProduct(year: 2025, price: 10m, vat: 0m, deposit: 20m);
         var order = new Order
@@ -2309,7 +2337,7 @@ public class ServiceTests
                 DepositAmountSnapshot = depositReturn ? 100m : 0m,
             } },
         };
-        _repo.GetOrderWithLinesAndPaymentsAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetAllProductsForYearAsync(2025, Arg.Any<CancellationToken>()).Returns([product]);
 
         var result = depositReturn
@@ -2323,10 +2351,10 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RecordAdminPaymentAsync_rejects_team_order()
+    public async Task RecordAdminPaymentAsync_TeamOrder_IsRejected()
     {
         var orderId = Guid.NewGuid();
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>())
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(new Order { Id = orderId, TeamId = Guid.NewGuid() });
 
         var result = await _service.RecordAdminPaymentAsync(orderId, PaymentMethod.DepositReturn, 10m, null, null, null, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -2337,13 +2365,13 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RecordAdminPaymentAsync_rejects_deposit_return_beyond_deposit_still_held()
+    public async Task RecordAdminPaymentAsync_ReturnAboveHeldDeposit_IsRejected()
     {
         // €100 deposited, €30 already returned → at most €70 can still come back.
         var orderId = Guid.NewGuid();
         var order = MakeDepositOrder(orderId, depositTotal: 100m);
         order.Payments.Add(new Payment { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 30m, Method = PaymentMethod.DepositReturn, Status = PaymentStatus.Paid, ProductId = DepositProductId });
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
         var result = await _service.RecordAdminPaymentAsync(orderId, PaymentMethod.DepositReturn, 70.01m, null, null, null, Guid.NewGuid(), TestContext.Current.CancellationToken, DepositProductId);
 
@@ -2357,10 +2385,10 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RecordAdminPaymentAsync_refund_has_no_cap()
+    public async Task RecordAdminPaymentAsync_Refund_HasNoCap()
     {
         var orderId = Guid.NewGuid();
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>())
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(MakeDepositOrder(orderId, depositTotal: 100m));
 
         await _service.RecordAdminPaymentAsync(orderId, PaymentMethod.Refund, 5000m, "re_123", null, null, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -2380,14 +2408,17 @@ public class ServiceTests
     };
 
     [HumansFact]
-    public async Task RecordStripePaymentAsync_no_ops_when_payment_intent_id_already_exists()
+    public async Task CompletedCheckout_KnownPaymentIntent_IsNoop()
     {
         var orderId = Guid.NewGuid();
         var paymentIntentId = "pi_test_dup";
         _repo.StripePaymentIntentExistsAsync(paymentIntentId, Arg.Any<CancellationToken>())
             .Returns(true);
 
-        await _service.RecordStripePaymentAsync(orderId, paymentIntentId, 42.50m, ct: TestContext.Current.CancellationToken);
+        await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
+            "evt_duplicate", StoreCheckoutEventKind.CheckoutSessionCompleted,
+            new StoreCheckoutSessionData("cs_duplicate", orderId, paymentIntentId, 42.50m, PaymentStatus: "paid")),
+            TestContext.Current.CancellationToken);
 
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
         await _audit.DidNotReceive().LogAsync(
@@ -2397,37 +2428,25 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task RecordStripePaymentAsync_emits_audit_log_with_job_actor()
+    public async Task CompletedCheckout_NonPositiveAmount_IsSkipped()
     {
         var orderId = Guid.NewGuid();
         _repo.StripePaymentIntentExistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(false);
 
-        await _service.RecordStripePaymentAsync(orderId, "pi_x", 10m, ct: TestContext.Current.CancellationToken);
+        await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
+            "evt_zero", StoreCheckoutEventKind.CheckoutSessionCompleted,
+            new StoreCheckoutSessionData("cs_zero", orderId, "pi_x", 0m, PaymentStatus: "paid")),
+            TestContext.Current.CancellationToken);
 
-        await _audit.Received(1).LogAsync(
-            StoreAuditActions.StorePaymentRecorded,
-            AuditEntityTypes.Payment,
-            Arg.Any<Guid>(),
-            Arg.Any<string>(),
-            "StripeWebhook",
-            orderId,
-            AuditEntityTypes.Order);
+        await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+        await _audit.DidNotReceive().LogAsync(
+            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task RecordStripePaymentAsync_rejects_non_positive_amounts()
-    {
-        var orderId = Guid.NewGuid();
-        _repo.StripePaymentIntentExistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(false);
-
-        Func<Task> act = () => _service.RecordStripePaymentAsync(orderId, "pi_x", 0m, ct: TestContext.Current.CancellationToken);
-        await act.Should().ThrowAsync<ArgumentOutOfRangeException>();
-    }
-
-    [HumansFact]
-    public async Task HandleStripeCheckoutWebhookEventAsync_records_completed_paid_session_as_paid()
+    public async Task HandleStripeCheckoutWebhookEventAsync_PaidSession_RecordsPaid()
     {
         var orderId = Guid.NewGuid();
         _repo.StripePaymentIntentExistsAsync("pi_checkout", Arg.Any<CancellationToken>())
@@ -2443,12 +2462,18 @@ public class ServiceTests
                 p.OrderId == orderId &&
                 p.StripePaymentIntentId == "pi_checkout" &&
                 p.AmountEur == 42.50m &&
-                p.Status == PaymentStatus.Paid),
+                p.Status == PaymentStatus.Paid &&
+                p.Method == PaymentMethod.Stripe &&
+                p.MethodName == PaymentMethod.Stripe &&
+                p.RecordedByUserId == null),
             Arg.Any<CancellationToken>());
+        await _audit.Received(1).LogAsync(
+            StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment, Arg.Any<Guid>(),
+            Arg.Any<string>(), "StripeWebhook", orderId, StoreAuditSubjectTypes.Order);
     }
 
     [HumansFact]
-    public async Task HandleStripeCheckoutWebhookEventAsync_records_completed_unpaid_session_as_pending()
+    public async Task HandleStripeCheckoutWebhookEventAsync_UnpaidSession_RecordsPending()
     {
         // SEPA / async Bizum: completed fires with payment_status "unpaid" — only the mandate is
         // captured. We record Pending so the order balance does NOT count it as paid.
@@ -2475,7 +2500,7 @@ public class ServiceTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task CompletedCheckout_FailedRecordingPropagates_AndRetryRecordsOnce(bool paid, bool cancelled)
+    public async Task CompletedCheckout_RetryAfterFailure_RecordsOnce(bool paid, bool cancelled)
     {
         var ct = TestContext.Current.CancellationToken;
         var orderId = Guid.NewGuid();
@@ -2505,12 +2530,12 @@ public class ServiceTests
         payment.StripePaymentIntentId.Should().Be("pi_retry");
         payment.AmountEur.Should().Be(42.50m);
         payment.Status.Should().Be(paid ? PaymentStatus.Paid : PaymentStatus.Pending);
-        await _audit.Received(1).LogAsync(StoreAuditActions.StorePaymentRecorded, AuditEntityTypes.Payment,
-            payment.Id, Arg.Any<string>(), "StripeWebhook", orderId, AuditEntityTypes.Order);
+        await _audit.Received(1).LogAsync(StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment,
+            payment.Id, Arg.Any<string>(), "StripeWebhook", orderId, StoreAuditSubjectTypes.Order);
     }
 
     [HumansFact]
-    public async Task HandleStripeCheckoutWebhookEventAsync_skips_completed_checkout_when_session_is_incomplete()
+    public async Task HandleStripeCheckoutWebhookEventAsync_IncompleteSession_IsSkipped()
     {
         await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
             "evt_checkout",
@@ -2521,7 +2546,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task AsyncPaymentSucceeded_transitions_matching_pending_to_paid()
+    public async Task AsyncPaymentSucceeded_MatchingPending_BecomesPaid()
     {
         var orderId = Guid.NewGuid();
         var pending = new Payment
@@ -2533,7 +2558,7 @@ public class ServiceTests
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_sepa"
         };
-        _repo.GetPaymentByStripePaymentIntentIdAsync("pi_sepa", Arg.Any<CancellationToken>())
+        _repo.GetPaymentByIntentIdAsync("pi_sepa", Arg.Any<CancellationToken>())
             .Returns(pending);
 
         await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
@@ -2543,12 +2568,12 @@ public class ServiceTests
 
         await _repo.Received(1).UpdatePaymentStatusAsync(pending.Id, PaymentStatus.Paid, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StorePaymentSettled, AuditEntityTypes.Payment, pending.Id,
-            Arg.Any<string>(), "StripeWebhook", orderId, AuditEntityTypes.Order);
+            StoreAuditActions.StorePaymentSettled, StoreAuditSubjectTypes.Payment, pending.Id,
+            Arg.Any<string>(), "StripeWebhook", orderId, StoreAuditSubjectTypes.Order);
     }
 
     [HumansFact]
-    public async Task AsyncPaymentSucceeded_is_idempotent_when_already_paid()
+    public async Task AsyncPaymentSucceeded_AlreadyPaid_IsNoop()
     {
         var orderId = Guid.NewGuid();
         var paid = new Payment
@@ -2560,7 +2585,7 @@ public class ServiceTests
             Status = PaymentStatus.Paid,
             StripePaymentIntentId = "pi_sepa"
         };
-        _repo.GetPaymentByStripePaymentIntentIdAsync("pi_sepa", Arg.Any<CancellationToken>())
+        _repo.GetPaymentByIntentIdAsync("pi_sepa", Arg.Any<CancellationToken>())
             .Returns(paid);
 
         await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
@@ -2574,13 +2599,13 @@ public class ServiceTests
     [HumansTheory]
     [InlineData(StoreCheckoutEventKind.CheckoutSessionAsyncPaymentSucceeded, true)]
     [InlineData(StoreCheckoutEventKind.CheckoutSessionAsyncPaymentFailed, false)]
-    public async Task AsyncPayment_out_of_order_preserves_terminal_state_after_completed_and_redelivery(
+    public async Task AsyncPayment_OutOfOrder_KeepsTerminalState(
         StoreCheckoutEventKind kind, bool succeeded)
     {
         var status = succeeded ? PaymentStatus.Paid : PaymentStatus.Failed;
         var orderId = Guid.NewGuid();
         Payment? recorded = null;
-        _repo.GetPaymentByStripePaymentIntentIdAsync("pi_ooo", Arg.Any<CancellationToken>())
+        _repo.GetPaymentByIntentIdAsync("pi_ooo", Arg.Any<CancellationToken>())
             .Returns(_ => recorded);
         _repo.StripePaymentIntentExistsAsync("pi_ooo", Arg.Any<CancellationToken>())
             .Returns(_ => recorded is not null);
@@ -2602,9 +2627,9 @@ public class ServiceTests
         recorded.AmountEur.Should().Be(75m);
         await _repo.Received(1).AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
         await _repo.DidNotReceive().UpdatePaymentStatusAsync(Arg.Any<Guid>(), Arg.Any<PaymentStatus>(), Arg.Any<CancellationToken>());
-        await _audit.Received(1).LogAsync(StoreAuditActions.StorePaymentRecorded, AuditEntityTypes.Payment,
+        await _audit.Received(1).LogAsync(StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment,
             recorded.Id, Arg.Is<string>(message => status != PaymentStatus.Failed || message.Contains("Failed")),
-            "StripeWebhook", orderId, AuditEntityTypes.Order);
+            "StripeWebhook", orderId, StoreAuditSubjectTypes.Order);
     }
 
     [HumansTheory]
@@ -2612,21 +2637,20 @@ public class ServiceTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(false, false)]
-    public async Task Concurrent_completed_and_settlement_preserve_one_terminal_payment(bool terminalReadsFirst, bool succeeded)
+    public async Task CompletedCheckout_ConcurrentSettlement_KeepsOnePayment(bool terminalReadsFirst, bool succeeded)
     {
         var ct = TestContext.Current.CancellationToken;
-        var options = new DbContextOptionsBuilder<StoreDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var options = TestDbOptions.InMemory<StoreDbContext>();
         await using var db = new StoreDbContext(options);
         var real = new Repository(new TestDbContextFactory<StoreDbContext>(options));
         var intercepted = Substitute.For<IStoreRepository>();
         var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var paused = 0;
-        intercepted.GetPaymentByStripePaymentIntentIdAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+        intercepted.GetPaymentByIntentIdAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
-                var result = await real.GetPaymentByStripePaymentIntentIdAsync(call.ArgAt<string>(0), ct);
+                var result = await real.GetPaymentByIntentIdAsync(call.ArgAt<string>(0), ct);
                 if (terminalReadsFirst && Interlocked.Exchange(ref paused, 1) == 0)
                 {
                     read.SetResult();
@@ -2651,7 +2675,7 @@ public class ServiceTests
             .Returns(call => real.AddPaymentAsync(call.ArgAt<Payment>(0), ct));
         intercepted.UpdatePaymentStatusAsync(Arg.Any<Guid>(), Arg.Any<PaymentStatus>(), Arg.Any<CancellationToken>())
             .Returns(call => real.UpdatePaymentStatusAsync(call.ArgAt<Guid>(0), call.ArgAt<PaymentStatus>(1), ct));
-        Service NewService() => new(intercepted, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, _clock, _shifts,
+        Service NewService() => new(intercepted, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts,
             _stripeService, new CatalogService(intercepted, _audit, _clock, _holded, NullLogger<CatalogService>.Instance),
             NullLogger<Service>.Instance);
         var orderId = Guid.NewGuid();
@@ -2677,12 +2701,12 @@ public class ServiceTests
         rows.Should().ContainSingle();
         rows[0].Status.Should().Be(succeeded ? PaymentStatus.Paid : PaymentStatus.Failed);
         rows[0].AmountEur.Should().Be(75m);
-        await _audit.Received(1).LogAsync(StoreAuditActions.StorePaymentRecorded, AuditEntityTypes.Payment,
-            Arg.Any<Guid>(), Arg.Any<string>(), "StripeWebhook", orderId, AuditEntityTypes.Order);
+        await _audit.Received(1).LogAsync(StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment,
+            Arg.Any<Guid>(), Arg.Any<string>(), "StripeWebhook", orderId, StoreAuditSubjectTypes.Order);
     }
 
     [HumansFact]
-    public async Task AsyncPaymentFailed_transitions_matching_pending_to_failed()
+    public async Task AsyncPaymentFailed_MatchingPending_BecomesFailed()
     {
         // SEPA bounces after completed: the order returns to unpaid, NOT paid-then-reversed.
         var orderId = Guid.NewGuid();
@@ -2695,7 +2719,7 @@ public class ServiceTests
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_bounce"
         };
-        _repo.GetPaymentByStripePaymentIntentIdAsync("pi_bounce", Arg.Any<CancellationToken>())
+        _repo.GetPaymentByIntentIdAsync("pi_bounce", Arg.Any<CancellationToken>())
             .Returns(pending);
 
         await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
@@ -2705,12 +2729,12 @@ public class ServiceTests
 
         await _repo.Received(1).UpdatePaymentStatusAsync(pending.Id, PaymentStatus.Failed, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StorePaymentFailed, AuditEntityTypes.Payment, pending.Id,
-            Arg.Any<string>(), "StripeWebhook", orderId, AuditEntityTypes.Order);
+            StoreAuditActions.StorePaymentFailed, StoreAuditSubjectTypes.Payment, pending.Id,
+            Arg.Any<string>(), "StripeWebhook", orderId, StoreAuditSubjectTypes.Order);
     }
 
     [HumansFact]
-    public async Task AsyncPaymentFailed_is_idempotent_when_already_failed()
+    public async Task AsyncPaymentFailed_AlreadyFailed_IsNoop()
     {
         var orderId = Guid.NewGuid();
         var failed = new Payment
@@ -2722,7 +2746,7 @@ public class ServiceTests
             Status = PaymentStatus.Failed,
             StripePaymentIntentId = "pi_bounce"
         };
-        _repo.GetPaymentByStripePaymentIntentIdAsync("pi_bounce", Arg.Any<CancellationToken>())
+        _repo.GetPaymentByIntentIdAsync("pi_bounce", Arg.Any<CancellationToken>())
             .Returns(failed);
 
         await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
@@ -2734,10 +2758,10 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task AsyncPaymentFailed_with_no_row_and_missing_order_is_a_noop()
+    public async Task AsyncPaymentFailed_NoRowNoOrder_IsNoop()
     {
         // Without order metadata the terminal failure cannot be attributed to an order.
-        _repo.GetPaymentByStripePaymentIntentIdAsync("pi_nothing", Arg.Any<CancellationToken>())
+        _repo.GetPaymentByIntentIdAsync("pi_nothing", Arg.Any<CancellationToken>())
             .Returns((Payment?)null);
 
         await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
@@ -2750,7 +2774,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CompletedThenFailed_leaves_order_unpaid_not_reversed()
+    public async Task CompletedThenFailed_Order_StaysUnpaid()
     {
         // End-to-end of the SEPA-bounce path through the public handler: completed(unpaid) records
         // Pending, then async_payment_failed flips it to Failed. The order is never marked paid.
@@ -2759,7 +2783,7 @@ public class ServiceTests
         _repo.StripePaymentIntentExistsAsync("pi_seq", Arg.Any<CancellationToken>())
             .Returns(_ => recorded is not null);
         await _repo.AddPaymentAsync(Arg.Do<Payment>(p => recorded = p), Arg.Any<CancellationToken>());
-        _repo.GetPaymentByStripePaymentIntentIdAsync("pi_seq", Arg.Any<CancellationToken>())
+        _repo.GetPaymentByIntentIdAsync("pi_seq", Arg.Any<CancellationToken>())
             .Returns(_ => recorded);
 
         await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
@@ -2779,7 +2803,7 @@ public class ServiceTests
     }
 
     [HumansFact]
-    public async Task CheckoutSessionExpired_removes_orphan_pending_payment()
+    public async Task CheckoutSessionExpired_OrphanPending_IsRemoved()
     {
         var orderId = Guid.NewGuid();
         var pending = new Payment
@@ -2791,7 +2815,7 @@ public class ServiceTests
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_expired"
         };
-        _repo.GetPaymentByStripePaymentIntentIdAsync("pi_expired", Arg.Any<CancellationToken>())
+        _repo.GetPaymentByIntentIdAsync("pi_expired", Arg.Any<CancellationToken>())
             .Returns(pending);
 
         await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
@@ -2801,12 +2825,12 @@ public class ServiceTests
 
         await _repo.Received(1).DeletePaymentAsync(pending.Id, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StorePaymentExpired, AuditEntityTypes.Payment, pending.Id,
-            Arg.Any<string>(), "StripeWebhook", orderId, AuditEntityTypes.Order);
+            StoreAuditActions.StorePaymentExpired, StoreAuditSubjectTypes.Payment, pending.Id,
+            Arg.Any<string>(), "StripeWebhook", orderId, StoreAuditSubjectTypes.Order);
     }
 
     [HumansFact]
-    public async Task CheckoutSessionExpired_does_not_touch_a_settled_payment()
+    public async Task CheckoutSessionExpired_SettledPayment_IsUntouched()
     {
         var paid = new Payment
         {
@@ -2817,7 +2841,7 @@ public class ServiceTests
             Status = PaymentStatus.Paid,
             StripePaymentIntentId = "pi_expired_paid"
         };
-        _repo.GetPaymentByStripePaymentIntentIdAsync("pi_expired_paid", Arg.Any<CancellationToken>())
+        _repo.GetPaymentByIntentIdAsync("pi_expired_paid", Arg.Any<CancellationToken>())
             .Returns(paid);
 
         await _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
@@ -2865,7 +2889,6 @@ public class ServiceTests
                 new CampSeasonInfo(
                     seasonId,
                     campId,
-                    "camp-alpha",
                     2026,
                     null,
                     seasonName,
@@ -2889,7 +2912,7 @@ public class ServiceTests
             ]);
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid seasonId, string name, int year) =>
-        new(seasonId, Guid.NewGuid(), "camp", year, null, name, string.Empty, string.Empty, [],
+        new(seasonId, Guid.NewGuid(), year, null, name, string.Empty, string.Empty, [],
             CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null);
 

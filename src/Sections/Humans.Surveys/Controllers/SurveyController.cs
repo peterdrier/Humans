@@ -40,23 +40,22 @@ internal sealed class SurveyController(
                 new { id = preview.SurveyId, culture = preview.Culture });
         }
 
-        var ctx = await responses.ResolveAnswerContextAsync(t, ct);
-        if (ctx is null)
+        var link = await responses.ResolveAnswerContextAsync(t, ct);
+        if (link.Context is not { } ctx)
         {
-            logger.LogWarning("Survey answer link could not be resolved (invalid or expired token).");
-            return View("Closed", new SurveyClosedViewModel { Reason = "invalid" });
+            return LinkFailed(link.Failure);
         }
 
         var editable = ctx.Definition.Editable;
 
         if (!ctx.IsEligible)
         {
-            return View("Closed", new SurveyClosedViewModel { Reason = "ineligible-asociado" });
+            return View("Closed", model: "ineligible-asociado");
         }
 
         if (!IsAnswerable(ctx.Definition))
         {
-            return View("Closed", new SurveyClosedViewModel { Reason = "closed" });
+            return View("Closed", model: "closed");
         }
 
         var culture = ResolveCulture(editable.DefaultCulture);
@@ -101,23 +100,23 @@ internal sealed class SurveyController(
             return BadRequest();
         }
 
-        var ctx = await responses.ResolveAnswerContextAsync(model.Token, ct);
-        if (ctx is null)
+        var link = await responses.ResolveAnswerContextAsync(model.Token, ct);
+        if (link.Context is not { } ctx)
         {
-            return View("Closed", new SurveyClosedViewModel { Reason = "invalid" });
+            return LinkFailed(link.Failure);
         }
 
         var editable = ctx.Definition.Editable;
 
         if (!ctx.IsEligible)
         {
-            return View("Closed", new SurveyClosedViewModel { Reason = "ineligible-asociado" });
+            return View("Closed", model: "ineligible-asociado");
         }
 
         // Re-gate on the POST: the intro may have been loaded just before the window closed.
         if (!IsAnswerable(ctx.Definition))
         {
-            return View("Closed", new SurveyClosedViewModel { Reason = "closed" });
+            return View("Closed", model: "closed");
         }
 
         // Asociado votes use the participation ledger to enforce eligibility and one vote per
@@ -166,8 +165,7 @@ internal sealed class SurveyController(
     [HttpGet("{slug}")]
     public async Task<IActionResult> Public(string slug, CancellationToken ct)
     {
-        // Reserved words can never be a public slug; let the literal-segment actions own them.
-        if (IsReservedSlug(slug)) return NotFound();
+        if (IsInvalidSlug(slug)) return NotFound();
 
         var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug, ct);
         if (accessFailure is not null) return accessFailure;
@@ -176,7 +174,7 @@ internal sealed class SurveyController(
 
         if (!IsAnswerable(ctx.Definition))
         {
-            return View("Closed", new SurveyClosedViewModel { Reason = "closed" });
+            return View("Closed", model: "closed");
         }
 
         var culture = ResolveCulture(editable.DefaultCulture);
@@ -203,7 +201,7 @@ internal sealed class SurveyController(
         ResponseAnonymity? anonymity,
         CancellationToken ct)
     {
-        if (IsReservedSlug(slug)) return NotFound();
+        if (IsInvalidSlug(slug)) return NotFound();
 
         var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug, ct);
         if (accessFailure is not null) return accessFailure;
@@ -212,7 +210,7 @@ internal sealed class SurveyController(
 
         if (!IsAnswerable(ctx.Definition))
         {
-            return View("Closed", new SurveyClosedViewModel { Reason = "closed" });
+            return View("Closed", model: "closed");
         }
 
         var resolvedCulture = SurveyPageViewModelFactory.ResolveCulture(culture, editable.DefaultCulture);
@@ -266,7 +264,7 @@ internal sealed class SurveyController(
     [HttpGet("{slug}/Page")]
     public async Task<IActionResult> PublicPage(string slug, CancellationToken ct)
     {
-        if (IsReservedSlug(slug)) return NotFound();
+        if (IsInvalidSlug(slug)) return NotFound();
 
         var state = SurveyWizardSession.LoadBySlug(HttpContext.Session, slug);
         if (state is null) return RedirectToAction("Public", new { slug });
@@ -295,7 +293,7 @@ internal sealed class SurveyController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PublicSubmitPage(string slug, SurveyPageInputModel model, CancellationToken ct)
     {
-        if (IsReservedSlug(slug)) return NotFound();
+        if (IsInvalidSlug(slug)) return NotFound();
 
         var state = SurveyWizardSession.LoadBySlug(HttpContext.Session, slug);
         if (state is null) return RedirectToAction("Public", new { slug });
@@ -323,7 +321,7 @@ internal sealed class SurveyController(
     [HttpGet("{slug}/ThankYou")]
     public async Task<IActionResult> PublicThankYou(string slug, CancellationToken ct)
     {
-        if (IsReservedSlug(slug)) return NotFound();
+        if (IsInvalidSlug(slug)) return NotFound();
 
         if (SurveyWizardSession.LoadCompletedBySlug(HttpContext.Session, slug) is { } done)
         {
@@ -335,12 +333,9 @@ internal sealed class SurveyController(
         if (ctx.Access == SurveyPublicAccess.AuthenticationRequired) return Challenge();
         if (ctx.Access == SurveyPublicAccess.Ineligible)
         {
-            return View("Closed", new SurveyClosedViewModel
-            {
-                Reason = ctx.Definition.Editable.IsAsociadoVote
+            return View("Closed", model: ctx.Definition.Editable.IsAsociadoVote
                     ? "ineligible-asociado"
-                    : "ineligible",
-            });
+                    : "ineligible");
         }
         return View("ThankYou", BuildThankYou(ctx.Definition));
     }
@@ -356,8 +351,8 @@ internal sealed class SurveyController(
             return View("ThankYou", BuildThankYou(await surveyService.GetForEditAsync(done.SurveyId, ct), done.Culture));
         }
 
-        var ctx = await responses.ResolveAnswerContextAsync(t, ct);
-        return View("ThankYou", BuildThankYou(ctx?.Definition));
+        var link = await responses.ResolveAnswerContextAsync(t, ct);
+        return View("ThankYou", BuildThankYou(link.Context?.Definition));
     }
 
     /// <summary>
@@ -397,9 +392,11 @@ internal sealed class SurveyController(
         }
     }
 
-    private static bool IsReservedSlug(string slug)
-        => string.Equals(slug, "admin", StringComparison.OrdinalIgnoreCase)
-           || string.Equals(slug, "answer", StringComparison.OrdinalIgnoreCase);
+    private static bool IsInvalidSlug(string slug)
+    {
+        var (normalized, error) = SurveyDefinitionValidation.PreparePublicSlugForWrite(slug);
+        return normalized is null || error is not null;
+    }
 
     private async Task<(SurveyPublicContext? Context, IActionResult? Failure)> ResolvePublicAccessAsync(
         string slug,
@@ -413,15 +410,21 @@ internal sealed class SurveyController(
             SurveyPublicAccess.AuthenticationRequired => (null, Challenge()),
             SurveyPublicAccess.Ineligible => (
                 null,
-                View("Closed", new SurveyClosedViewModel
-                {
-                    Reason = ctx.Definition.Editable.IsAsociadoVote
+                View("Closed", model: ctx.Definition.Editable.IsAsociadoVote
                         ? "ineligible-asociado"
-                        : "ineligible",
-                })),
+                        : "ineligible")),
             _ => (ctx, null),
         };
     }
+
+    private ViewResult LinkFailed(SurveyLinkFailure? failure) => View("Closed", model: failure switch
+    {
+        SurveyLinkFailure.Expired => "expired",
+        SurveyLinkFailure.AlreadyAnswered => "answered",
+        SurveyLinkFailure.InvitationNotFound => "invitation-removed",
+        SurveyLinkFailure.SurveyNotFound => "survey-removed",
+        _ => "invalid",
+    });
 
     /// <summary>The service re-enforces the same rule at submit.</summary>
     private bool IsAnswerable(SurveyDetail definition)
@@ -433,18 +436,18 @@ internal sealed class SurveyController(
     private async Task<IActionResult> RenderPage(SurveyWizardState state, WizardRoute route, CancellationToken ct)
     {
         var definition = await surveyService.GetForEditAsync(state.SurveyId, ct);
-        if (definition is null) return View("Closed", new SurveyClosedViewModel { Reason = "invalid" });
+        if (definition is null) return View("Closed", model: "survey-removed");
 
         var editable = definition.Editable;
         if (!IsAnswerable(definition))
         {
-            return View("Closed", new SurveyClosedViewModel { Reason = "closed" });
+            return View("Closed", model: "closed");
         }
         if (editable.IsAsociadoVote
             && (state.UserId is not { } userId
                 || !await audience.IsEligibleAsociadoAsync(userId, ct)))
         {
-            return View("Closed", new SurveyClosedViewModel { Reason = "ineligible-asociado" });
+            return View("Closed", model: "ineligible-asociado");
         }
 
         var answerStates = SurveyWizardFlow.ToAnswerStates(state.Answers);
@@ -458,7 +461,7 @@ internal sealed class SurveyController(
             {
                 // Not thank-you: the respondent submitted nothing, and a survey whose questions are all hidden (or
                 // has none) should show as such rather than as completed.
-                return View("Closed", new SurveyClosedViewModel { Reason = "empty" });
+                return View("Closed", model: "empty");
             }
 
             state.CurrentPage = next.Value;
@@ -506,14 +509,14 @@ internal sealed class SurveyController(
         switch (result.Outcome)
         {
             case SurveyWizardOutcome.NotFound:
-                return View("Closed", new SurveyClosedViewModel { Reason = "invalid" });
+                return View("Closed", model: "survey-removed");
 
             case SurveyWizardOutcome.Closed:
-                return View("Closed", new SurveyClosedViewModel { Reason = "closed" });
+                return View("Closed", model: "closed");
 
             case SurveyWizardOutcome.Ineligible:
                 route.Clear(HttpContext.Session);
-                return View("Closed", new SurveyClosedViewModel { Reason = "ineligible-asociado" });
+                return View("Closed", model: "ineligible-asociado");
 
             case SurveyWizardOutcome.ValidationFailed:
                 foreach (var id in result.MissingRequired)

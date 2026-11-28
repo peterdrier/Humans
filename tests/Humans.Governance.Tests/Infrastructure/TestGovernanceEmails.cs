@@ -27,7 +27,7 @@ internal static class TestGovernanceEmails
 
     public static GovernanceEmails Create()
     {
-        var localizer = Substitute.For<IStringLocalizer<GovernanceResource>>();
+        var localizer = Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call =>
         {
             var key = call.Arg<string>();

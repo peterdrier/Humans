@@ -4,13 +4,12 @@ using Xunit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Humans.Auth.Contracts;
-using Humans.Base.Interfaces;
 using Humans.Teams.Contracts;
 using Microsoft.Extensions.Localization;
 using Humans.Users.Data;
 using AwesomeAssertions;
 using Humans.Users.Tests.Infrastructure;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime.Testing;
 using NSubstitute;
@@ -59,7 +58,7 @@ public class AccountMergeServiceMergeTests
         IReadOnlyList<UserEmail> stored = [email];
         UserInfo Snapshot() => UserInfo.Create(new User { Id = target }, stored, [], null);
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => (IReadOnlyCollection<UserInfo>)[Snapshot()]);
+            .Returns(_ => [Snapshot()]);
         _userService.GetUserInfoAsync(target, Arg.Any<CancellationToken>())
             .Returns(_ => ValueTask.FromResult<UserInfo?>(Snapshot()));
         var services = new ServiceCollection();
@@ -156,8 +155,7 @@ public class AccountMergeServiceMergeTests
             Value = "contact-number",
             Visibility = ContactFieldVisibility.BoardOnly
         };
-        var options = new DbContextOptionsBuilder<UsersDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var options = TestDbOptions.InMemory<UsersDbContext>();
         await using (var seed = new UsersDbContext(options))
         {
             seed.Users.AddRange(source, target);
@@ -189,8 +187,8 @@ public class AccountMergeServiceMergeTests
         var writeOptions = new DbContextOptionsBuilder<UsersDbContext>(options);
         if (lostAcknowledgement) writeOptions.AddInterceptors(new LostContactMergeAcknowledgement(failure));
         var contacts = new ContactFieldService(new UserRepository(new TestDbContextFactory(writeOptions.Options), _clock),
-            cache, Substitute.For<ITeamService>(), Substitute.For<IRoleAssignmentService>(), cache,
-            _clock, NullLogger<ContactFieldService>.Instance, Substitute.For<IStringLocalizer<UsersResource>>());
+            cache, Substitute.For<ITeamService>(), Substitute.For<ISystemRoleService>(), cache,
+            _clock, NullLogger<ContactFieldService>.Instance, Substitute.For<IStringLocalizer<UsersResource>>().AddFormatting());
         var later = Substitute.For<IUserMerge>();
         later.ReassignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<NodaTime.Instant>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(failure));
@@ -220,7 +218,7 @@ public class AccountMergeServiceMergeTests
     }
 
     [HumansFact]
-    public async Task MergeAsync_RefreshFailure_StillRefreshesTheOtherAccountAndPreservesTheMergeError()
+    public async Task MergeAsync_RefreshFailure_RefreshesOtherAccount()
     {
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
@@ -338,8 +336,7 @@ public class AccountMergeServiceMergeTests
         var outsiderId = Guid.NewGuid();
         var unrelatedSourceId = Guid.NewGuid();
         var unrelatedTargetId = Guid.NewGuid();
-        var options = new DbContextOptionsBuilder<UsersDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var options = TestDbOptions.InMemory<UsersDbContext>();
         await using var db = new UsersDbContext(options);
         db.Users.AddRange(new[] { oldestId, archivedId, survivorId, outsiderId, unrelatedSourceId, unrelatedTargetId }
             .Select(id => new User { Id = id }));
@@ -381,7 +378,7 @@ public class AccountMergeServiceMergeTests
     }
 
     [HumansFact]
-    public async Task MergeAsync_HappyPath_RunsFanOutAndTombstone()
+    public async Task MergeAsync_Valid_RunsFanOutThenTombstone()
     {
         var src = Guid.NewGuid(); var tgt = Guid.NewGuid(); var admin = Guid.NewGuid();
         SetupUsers(src, tgt);
@@ -555,12 +552,12 @@ public class AccountMergeServiceMergeTests
         merger.ReceivedCalls().Should().BeEmpty();
         _userEmailRepo.ReceivedCalls().Should().BeEmpty();
         _audit.ReceivedCalls().Should().BeEmpty();
-        await _userService.DidNotReceiveWithAnyArgs().AnonymizeForMergeAsync(default, default, default, default);
-        await _mergeRepo.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default);
+        await _userService.DidNotReceiveWithAnyArgs().AnonymizeForMergeAsync(default, default, default);
+        await _mergeRepo.DidNotReceiveWithAnyArgs().UpdateAsync(default!);
     }
 
     [HumansFact]
-    public async Task MergeAsync_FanOutThrows_LeavesArchivedAccountUntombstonedAndAuditsTheFailure()
+    public async Task MergeAsync_FanOutThrows_SkipsTombstone()
     {
         var src = Guid.NewGuid(); var tgt = Guid.NewGuid(); var admin = Guid.NewGuid();
         SetupUsers(src, tgt);

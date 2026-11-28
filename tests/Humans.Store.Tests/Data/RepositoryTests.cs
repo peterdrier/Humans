@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
 using Humans.Store.Domain;
-using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
 namespace Humans.Store.Tests.Data;
@@ -13,14 +12,12 @@ public sealed class RepositoryTests
 
     public RepositoryTests()
     {
-        var options = new DbContextOptionsBuilder<StoreDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<StoreDbContext>();
         _repo = new Repository(new TestDbContextFactory<StoreDbContext>(options));
     }
 
     [HumansFact]
-    public async Task AddProductAsync_then_GetActiveProductsForYearAsync_round_trip()
+    public async Task AddProductAsync_Product_ReadsBackForYear()
     {
         var product = new Product
         {
@@ -48,7 +45,7 @@ public sealed class RepositoryTests
     }
 
     [HumansFact]
-    public async Task Payments_missing_method_name_are_listed_until_set()
+    public async Task Payments_MissingMethodName_ListedUntilSet()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var legacyId = Guid.NewGuid();
@@ -63,7 +60,7 @@ public sealed class RepositoryTests
     }
 
     [HumansFact]
-    public async Task GetActiveProductsForYearAsync_filters_by_year_and_active_flag()
+    public async Task GetActiveProductsForYearAsync_Products_FilteredByYearActive()
     {
         await _repo.AddProductAsync(MakeProduct(year: 2026, isActive: true, name: "A"), Xunit.TestContext.Current.CancellationToken);
         await _repo.AddProductAsync(MakeProduct(year: 2026, isActive: false, name: "B"), Xunit.TestContext.Current.CancellationToken);
@@ -76,7 +73,7 @@ public sealed class RepositoryTests
     }
 
     [HumansFact]
-    public async Task AddOrderAsync_then_GetOrderWithLinesAndPaymentsAsync_round_trip()
+    public async Task AddOrderAsync_Order_ReadsBackWithLines()
     {
         var orderId = Guid.NewGuid();
         var order = new Order
@@ -89,7 +86,7 @@ public sealed class RepositoryTests
 
         await _repo.AddOrderAsync(order, Xunit.TestContext.Current.CancellationToken);
 
-        var fetched = await _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Xunit.TestContext.Current.CancellationToken);
+        var fetched = await _repo.GetOrderWithLinesAsync(orderId, Xunit.TestContext.Current.CancellationToken);
         fetched.Should().NotBeNull();
         fetched.Id.Should().Be(orderId);
         fetched.Lines.Should().BeEmpty();
@@ -97,7 +94,7 @@ public sealed class RepositoryTests
     }
 
     [HumansFact]
-    public async Task GetOrdersWithMissingYearAsync_returns_only_year_zero_orders()
+    public async Task GetOrdersWithMissingYearAsync_Orders_OnlyYearZero()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var missing = new Order
@@ -120,7 +117,7 @@ public sealed class RepositoryTests
     }
 
     [HumansFact]
-    public async Task SaveIssuedInvoiceAsync_does_not_write_back_a_payment_settled_mid_issuance()
+    public async Task SaveIssuedInvoiceAsync_PaymentSettledMidIssuance_IsKept()
     {
         // The order is read before several slow Holded calls; a Stripe webhook can settle a payment
         // in between. Writing the stale aggregate back would lose the settlement, and there is no
@@ -162,7 +159,7 @@ public sealed class RepositoryTests
         }, ct);
 
         // Issuance reads the order — with the payment still Pending.
-        var stale = await _repo.GetOrderWithLinesAndPaymentsAsync(orderId, ct);
+        var stale = await _repo.GetOrderWithLinesAsync(orderId, ct);
         stale.Should().NotBeNull();
 
         // …and while Holded is being called, the webhook settles it.
@@ -182,7 +179,7 @@ public sealed class RepositoryTests
         stale.IssuedInvoiceId = invoice.Id;
         await _repo.SaveIssuedInvoiceAsync(invoice, stale, ct);
 
-        var reloaded = await _repo.GetOrderWithLinesAndPaymentsAsync(orderId, ct);
+        var reloaded = await _repo.GetOrderWithLinesAsync(orderId, ct);
         reloaded!.Payments.Single().Status.Should().Be(PaymentStatus.Paid);
         // The columns issuance does own still land.
         reloaded.State.Should().Be(OrderState.InvoiceIssued);

@@ -5,6 +5,7 @@ using Humans.Shifts.Domain;
 using Humans.Shifts.Helpers;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services.Dtos;
+using JetBrains.Annotations;
 using Microsoft.Extensions.Localization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -344,7 +345,6 @@ internal sealed class ShiftAdminController(
         return RedirectToAction(nameof(Index), new { slug });
     }
 
-    // Management scope, so NoInfoAdmin is excluded.
     [HttpGet("Rotas/{rotaId}/Email")]
     public async Task<IActionResult> EmailRota(string slug, Guid rotaId, CancellationToken ct = default)
     {
@@ -411,9 +411,11 @@ internal sealed class ShiftAdminController(
             .ToList();
         if (userIds.Count == 0) return [];
 
-        var infos = await UserService.GetUserInfosAsync(userIds, ct);
-        return userIds
-            .Select(id => infos.TryGetValue(id, out var u) ? u.BurnerName : null)
+        var infos = RotaCoordinatorMessageService.GetAvailableRecipients(
+            userIds, await UserService.GetUserInfosAsync(userIds, ct));
+        return infos.Values
+            .DistinctBy(user => user.Id)
+            .Select(user => user.BurnerName)
             .Where(n => !string.IsNullOrWhiteSpace(n))
             .Select(n => n!)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
@@ -705,11 +707,7 @@ internal sealed class ShiftAdminController(
                 _ => throw new InvalidOperationException($"Unexpected volunteer search status '{result.Status}'.")
             };
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Volunteer search failed for shift {ShiftId}, query '{Query}'", shiftId, query);
             return StatusCode(500, new { error = "Search failed." });
@@ -855,4 +853,5 @@ internal sealed class ShiftAdminController(
         permissions.HasAsync(user.Id, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, team.Id), ct);
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record ShiftTagResult(Guid Id, string Name);

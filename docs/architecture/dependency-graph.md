@@ -17,7 +17,7 @@ The block below is generated. Do not edit it by hand; run
 ```mermaid
 graph LR
     Agent
-    AuditLog
+    Audit
     Auth
     Backdoor
     BoxOffice
@@ -63,13 +63,14 @@ graph LR
     Store
     Stripe
     Surveys
+    Tasks
     Teams
     TicketTailor
     Tickets
     Tour
     Users
     Workgroups
-    Agent --> AuditLog
+    Agent --> Audit
     Agent --> Auth
     Agent --> Consent
     Agent --> Issues
@@ -88,18 +89,23 @@ graph LR
     Backdoor --> Expenses
     Backdoor --> Holded
     Backdoor --> Issues
+    Backdoor --> Permissions
     Backdoor --> Store
     Backdoor --> Surveys
+    Backdoor --> Tasks
     Backdoor -.-> Finance
     Backdoor -.-> Notifications
+    Backdoor -.-> Teams
+    BoxOffice --> Stripe
     BoxOffice -.-> Tickets
-    Budget --> Issues
+    Budget --> Audit
     Budget --> Permissions
+    Budget --> Settings
     Budget -.-> Camps
     Budget -.-> Finance
     Budget -.-> Teams
     Budget -.-> Tickets
-    Calendar --> AuditLog
+    Calendar --> Audit
     Calendar -.-> Teams
     Campaigns -.-> Email
     Campaigns -.-> Notifications
@@ -108,7 +114,6 @@ graph LR
     Campaigns -.-> Users
     Camps --> EarlyEntry
     Camps --> Google
-    Camps --> Issues
     Camps --> Settings
     Camps --> Shifts
     Camps -.-> CityPlanning
@@ -119,12 +124,10 @@ graph LR
     Cantina --> Settings
     Cantina --> Shifts
     CityPlanning --> Containers
-    CityPlanning --> Issues
     CityPlanning --> Settings
     CityPlanning -.-> Camps
     CityPlanning -.-> Teams
     Consent --> Auth
-    Consent --> Issues
     Consent -.-> Email
     Consent -.-> Governance
     Consent -.-> Notifications
@@ -152,9 +155,11 @@ graph LR
     Events --> Camps
     Events --> Settings
     Events -.-> Email
-    Expenses --> AuditLog
+    Expenses --> Audit
+    Expenses --> Auth
     Expenses --> Budget
     Expenses --> Holded
+    Expenses --> Permissions
     Expenses --> Preapprovals
     Expenses -.-> Email
     Expenses -.-> Finance
@@ -167,14 +172,13 @@ graph LR
     Finance --> Stripe
     Finance -.-> Email
     Finance -.-> Tickets
-    Gate --> Auth
     Gate --> EarlyEntry
     Gate --> Settings
-    Gate --> Shifts
     Gate -.-> Tickets
     Gdpr -.-> Users
-    Google --> AuditLog
+    Google --> Audit
     Google --> Auth
+    Google --> Permissions
     Google --> Settings
     Google -.-> Email
     Google -.-> Notifications
@@ -183,7 +187,6 @@ graph LR
     Governance --> Auth
     Governance --> Consent
     Governance --> Google
-    Governance --> Issues
     Governance --> Onboarding
     Governance -.-> Email
     Governance -.-> Notifications
@@ -195,9 +198,10 @@ graph LR
     Guide --> Auth
     Guide -.-> Camps
     Guide -.-> Teams
+    HiEvents --> Stripe
     HiEvents -.-> Tickets
     Holded -.-> Finance
-    Issues --> AuditLog
+    Issues --> Audit
     Issues --> Auth
     Issues -.-> Email
     Issues -.-> Notifications
@@ -211,7 +215,6 @@ graph LR
     Notifications --> Auth
     Notifications -.-> Email
     Onboarding --> Consent
-    Onboarding --> Issues
     Onboarding --> Settings
     Onboarding --> Shifts
     Onboarding -.-> Email
@@ -224,6 +227,7 @@ graph LR
     Preapprovals -.-> Email
     Preapprovals -.-> Finance
     Preapprovals -.-> Notifications
+    Pretix --> Stripe
     Pretix -.-> Tickets
     Rideshare --> Settings
     Rideshare -.-> Notifications
@@ -234,14 +238,13 @@ graph LR
     Scanner --> Consent
     Scanner --> EarlyEntry
     Scanner --> Events
-    Scanner --> Issues
     Scanner --> Settings
     Scanner --> Tickets
     Shifts --> Auth
     Shifts --> Calendar
     Shifts --> Consent
     Shifts --> EarlyEntry
-    Shifts --> Issues
+    Shifts --> Google
     Shifts --> Permissions
     Shifts --> Settings
     Shifts --> Teams
@@ -250,9 +253,10 @@ graph LR
     Shifts -.-> Notifications
     Shifts -.-> Onboarding
     Shifts -.-> Tickets
-    Store --> AuditLog
+    Store --> Audit
     Store --> Budget
     Store --> Holded
+    Store --> Permissions
     Store --> Settings
     Store --> Stripe
     Store -.-> Camps
@@ -265,12 +269,15 @@ graph LR
     Surveys -.-> Governance
     Surveys -.-> Teams
     Surveys -.-> Tickets
-    Teams --> AuditLog
+    Tasks --> Permissions
+    Tasks --> Settings
+    Tasks -.-> Email
+    Tasks -.-> Teams
+    Teams --> Audit
     Teams --> Auth
     Teams --> Consent
     Teams --> EarlyEntry
     Teams --> Google
-    Teams --> Issues
     Teams --> Permissions
     Teams --> Roles
     Teams --> Settings
@@ -280,14 +287,13 @@ graph LR
     Teams -.-> Notifications
     Teams -.-> Tickets
     TicketTailor --> Tickets
-    Tickets --> AuditLog
+    Tickets --> Audit
     Tickets --> Auth
     Tickets --> Budget
     Tickets --> Campaigns
     Tickets --> EarlyEntry
     Tickets --> Gate
     Tickets --> Grants
-    Tickets --> Issues
     Tickets --> Settings
     Tickets --> Stripe
     Tickets -.-> Camps
@@ -297,13 +303,12 @@ graph LR
     Tickets -.-> Notifications
     Tickets -.-> Teams
     Tickets -.-> Users
-    Users --> AuditLog
+    Users --> Audit
     Users --> Auth
     Users --> Cantina
     Users --> Consent
     Users --> Gdpr
     Users --> Google
-    Users --> Issues
     Users --> Shifts
     Users -.-> Camps
     Users -.-> Email

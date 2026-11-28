@@ -95,7 +95,7 @@ public class StubGoogleDrivePermissionsClientTests
     }
 
     [HumansFact]
-    public async Task UpdatePermissionAsync_ExistingPermission_PreservesIdentityAndChangesRole()
+    public async Task UpdatePermissionAsync_ExistingPermission_ChangesRoleOnly()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var folderId = _client.SeedFolder("Team A");

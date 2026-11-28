@@ -2,6 +2,7 @@ using System.Text;
 using AwesomeAssertions;
 using CsvHelper;
 using Humans.Base.Csv;
+using Humans.Base.Extensions;
 using Xunit;
 
 namespace Humans.Base.Tests.Csv;
@@ -14,7 +15,7 @@ namespace Humans.Base.Tests.Csv;
 public sealed class HumansCsvTests
 {
     [HumansFact]
-    public void WriteBytes_EmitsUtf8BomAndCrlfRecords()
+    public void WriteBytes_Records_UseBomCrlf()
     {
         var bytes = HumansCsv.WriteBytes(csv => csv.WriteRow("a", "b"));
 
@@ -23,13 +24,25 @@ public sealed class HumansCsvTests
     }
 
     [HumansFact]
-    public void WriteRow_NullBecomesEmptyCell_AndNumbersFormatInvariant()
+    public void WriteRow_Null_BecomesEmptyCell()
     {
         Text(csv => csv.WriteRow("x", null, 1234.5m, 60)).Should().Be("x,,1234.5,60\r\n");
     }
 
     [HumansFact]
-    public void WriteRow_QuotesOnlyWhenNeeded_AndDoublesEmbeddedQuotes()
+    public void WriteRow_EveryCulture_FormatsValuesInvariant()
+    {
+        foreach (var culture in CultureCatalog.SupportedCultureCodes)
+        {
+            using var scope = new CultureScope(culture);
+
+            Text(csv => csv.WriteRow(1234.5m, 40.4168, new DateTime(2026, 6, 5, 12, 34, 0, DateTimeKind.Unspecified)))
+                .Should().Be("1234.5,40.4168,2026-06-05T12:34:00.0000000\r\n", "culture {0}", culture);
+        }
+    }
+
+    [HumansFact]
+    public void WriteRow_Values_QuoteOnlyWhenNeeded()
     {
         Text(csv => csv.WriteRow("plain", "a,b", "say \"hi\"")).Should().Be("plain,\"a,b\",\"say \"\"hi\"\"\"\r\n");
     }
@@ -65,7 +78,7 @@ public sealed class HumansCsvTests
     }
 
     [HumansFact]
-    public void ReadConfig_MatchesHeadersCaseAndWhitespaceInsensitively_AndDetectsSemicolons()
+    public void ReadConfig_Headers_IgnoreCaseWhitespace()
     {
         using var csv = CsvReader.FromText(" NAME ;Count\nAna;3\n", HumansCsv.ReadConfig());
 

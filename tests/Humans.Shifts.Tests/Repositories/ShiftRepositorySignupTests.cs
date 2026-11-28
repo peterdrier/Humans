@@ -17,9 +17,7 @@ public class ShiftRepositorySignupTests : IDisposable
 
     public ShiftRepositorySignupTests()
     {
-        var shiftsOptions = new DbContextOptionsBuilder<ShiftsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var shiftsOptions = TestDbOptions.InMemory<ShiftsDbContext>();
         _shiftsDbContext = new ShiftsDbContext(shiftsOptions);
         _repo = new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(shiftsOptions), _shiftsDbContext, new FakeClock(TestNow));
     }
@@ -31,7 +29,7 @@ public class ShiftRepositorySignupTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetActiveShiftIdsForUserAsync_FiltersToPendingAndConfirmed()
+    public async Task GetActiveShiftIdsForUserAsync_Signups_PendingOrConfirmed()
     {
         var userId = Guid.NewGuid();
         var active = Guid.NewGuid();
@@ -50,7 +48,7 @@ public class ShiftRepositorySignupTests : IDisposable
     }
 
     [HumansFact(Timeout = 10000)]
-    public async Task GetConfirmedSignupCountsByShiftAsync_ExcludesNonConfirmedAndMissingShifts()
+    public async Task GetConfirmedSignupCountsByShiftAsync_NonConfirmed_AreExcluded()
     {
         var shiftA = Guid.NewGuid();
         var shiftB = Guid.NewGuid();
@@ -75,7 +73,7 @@ public class ShiftRepositorySignupTests : IDisposable
     }
 
     [HumansFact]
-    public async Task AddRange_AndSaveChangesAsync_Persists()
+    public async Task AddRange_ThenSave_Persists()
     {
         var userId = Guid.NewGuid();
         var shiftId = Guid.NewGuid();
@@ -88,7 +86,7 @@ public class ShiftRepositorySignupTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetUserIdsForDayAsync_FiltersEventDayAndStatusScope()
+    public async Task GetUserIdsForDayAsync_Signups_FilteredByDayStatus()
     {
         var esId = Guid.NewGuid();
         var otherEs = Guid.NewGuid();
@@ -150,9 +148,6 @@ public class ShiftRepositorySignupTests : IDisposable
             _shiftsDbContext.EventSettings.Add(new EventSettings
             {
                 Id = esId,
-                EventName = "TestEvent",
-                GateOpeningDate = new LocalDate(2026, 7, 1),
-                TimeZoneId = "UTC"
             });
         }
 

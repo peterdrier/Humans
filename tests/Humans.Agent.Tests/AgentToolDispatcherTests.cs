@@ -13,7 +13,7 @@ namespace Humans.Agent.Tests;
 public class AgentToolDispatcherTests
 {
     [HumansFact]
-    public async Task Unknown_tool_name_returns_error_result()
+    public async Task Dispatch_UnknownToolName_ReturnsError()
     {
         var dispatcher = MakeDispatcher();
         var result = await dispatcher.DispatchAsync(
@@ -26,7 +26,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task GetAuditHistory_renders_lines_with_viewer_substitution_and_filters_unmapped()
+    public async Task GetAuditHistory_UnmappedEntries_AreFiltered()
     {
         var viewer = Guid.NewGuid();
         var actor = Guid.NewGuid();
@@ -55,7 +55,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task GetAuditHistory_empty_history_returns_friendly_message()
+    public async Task GetAuditHistory_EmptyHistory_ReturnsFriendlyMessage()
     {
         var dispatcher = MakeDispatcher(new StubAuditViewer { Events = [] });
 
@@ -69,7 +69,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task GetAuditHistory_caps_limit_at_50_and_defaults_to_20()
+    public async Task GetAuditHistory_Limit_IsCappedWithDefault()
     {
         // The dispatcher passes `limit` straight to GetForUserAsync after
         // clamping. We capture the value used.
@@ -95,44 +95,44 @@ public class AgentToolDispatcherTests
         stub.LastLimit.Should().Be(1);
     }
 
-    private static Humans.AuditLog.Contracts.AuditEvent BuildVoluntoldEvent(Guid actor, Guid subject) =>
+    private static Humans.Audit.Contracts.AuditEntry BuildVoluntoldEvent(Guid actor, Guid subject) =>
         new(
             Id: Guid.NewGuid(),
             OccurredAt: NodaTime.Instant.FromUtc(2026, 4, 30, 17, 0),
-            Action: new AuditLog.Contracts.AuditActionDefinition("ShiftSignupVoluntold", Verb: "voluntold", DescriptionIsTail: true),
+            Action: new Audit.Contracts.AuditActionDefinition("ShiftSignupVoluntold", Audit.Contracts.AuditKept.Forever, Verb: "voluntold", DescriptionIsTail: true),
             ActorUserId: actor,
             ActorDisplayName: "Frank",
-            EntityType: "ShiftSignup",
-            EntityId: Guid.NewGuid(),
-            SubjectUserId: subject,
-            SubjectDisplayName: "Peter",
-            TargetTeamId: null,
-            TargetTeamName: null,
-            TargetTeamSlug: null,
-            RelatedEntityId: subject,
-            RelatedEntityType: "User",
+            SubjectType: "ShiftSignup",
+            SubjectId: Guid.NewGuid(),
+            PersonUserId: subject,
+            PersonDisplayName: "Peter",
+            TeamId: null,
+            TeamName: null,
+            TeamSlug: null,
+            TargetId: subject,
+            TargetType: "User",
             Description: "shift 'Cantina'");
 
-    private static Humans.AuditLog.Contracts.AuditEvent BuildUnmappedEvent() =>
+    private static Humans.Audit.Contracts.AuditEntry BuildUnmappedEvent() =>
         new(
             Id: Guid.NewGuid(),
             OccurredAt: NodaTime.Instant.FromUtc(2026, 4, 30, 17, 0),
-            Action: new AuditLog.Contracts.AuditActionDefinition("AnomalousPermissionDetected"),
+            Action: new Audit.Contracts.AuditActionDefinition("AnomalousPermissionDetected", Audit.Contracts.AuditKept.Forever),
             ActorUserId: null,
             ActorDisplayName: null,
-            EntityType: "GoogleResource",
-            EntityId: Guid.NewGuid(),
-            SubjectUserId: null,
-            SubjectDisplayName: null,
-            TargetTeamId: null,
-            TargetTeamName: null,
-            TargetTeamSlug: null,
-            RelatedEntityId: null,
-            RelatedEntityType: null,
+            SubjectType: "GoogleResource",
+            SubjectId: Guid.NewGuid(),
+            PersonUserId: null,
+            PersonDisplayName: null,
+            TeamId: null,
+            TeamName: null,
+            TeamSlug: null,
+            TargetId: null,
+            TargetType: null,
             Description: "anomaly");
 
     [HumansFact]
-    public async Task GetShiftDetails_with_block_id_returns_rota_name_dates_and_day_count()
+    public async Task GetShiftDetails_BlockId_ReturnsBlockDetails()
     {
         var viewer = Guid.NewGuid();
         var blockId = Guid.NewGuid();
@@ -164,7 +164,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task GetShiftDetails_with_singleton_id_returns_single_date()
+    public async Task GetShiftDetails_SingletonId_ReturnsSingleDate()
     {
         var viewer = Guid.NewGuid();
         var ev = MakeEventSettings();
@@ -193,7 +193,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task GetShiftDetails_with_unknown_id_returns_not_found_error()
+    public async Task GetShiftDetails_UnknownId_ReturnsNotFound()
     {
         var viewer = Guid.NewGuid();
         var ev = MakeEventSettings();
@@ -216,7 +216,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task GetShiftDetails_does_not_leak_other_users_shifts()
+    public async Task GetShiftDetails_OtherUsersShift_IsNotLeaked()
     {
         // Lookup uses the viewer's own GetByUserAsync return — a foreign user's
         // signup id will not appear in that list, so we get a "not found"
@@ -244,7 +244,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task GetShiftDetails_with_invalid_guid_returns_validation_error()
+    public async Task GetShiftDetails_InvalidGuid_ReturnsValidationError()
     {
         var dispatcher = MakeDispatcher();
         var result = await dispatcher.DispatchAsync(
@@ -305,12 +305,12 @@ public class AgentToolDispatcherTests
         shift with { Id = Guid.NewGuid(), SignupBlockId = signupBlockId, Status = status };
 
     [HumansFact]
-    public async Task RouteToIssue_returns_proposal_marker_without_creating_anything()
+    public async Task Dispatch_Handoff_ReturnsProposalMarker()
     {
         var dispatcher = MakeDispatcher();
 
         var result = await dispatcher.DispatchAsync(
-            new AnthropicToolCall("t1", AgentToolNames.RouteToIssue,
+            new AnthropicToolCall("t1", AgentToolNames.Handoff,
                 """{"title":"Calendar feature","category":"Feature","description":"User asked about calendar; not implemented yet."}"""),
             userId: Guid.Parse("22222222-2222-2222-2222-222222222222"),
             TestContext.Current.CancellationToken);
@@ -325,13 +325,13 @@ public class AgentToolDispatcherTests
     [InlineData("{\"title\":42}")]
     [InlineData("{\"description\":[]}")]
     [InlineData("{\"category\":true}")]
-    public async Task RouteToIssue_reports_an_error_for_malformed_arguments(string arguments)
+    public async Task Dispatch_MalformedHandoff_ReturnsError(string arguments)
     {
         var logger = Substitute.For<ILogger<AgentToolDispatcher>>();
         var dispatcher = MakeDispatcher(logger: logger);
 
         var result = await dispatcher.DispatchAsync(
-            new AnthropicToolCall("t1", AgentToolNames.RouteToIssue,
+            new AnthropicToolCall("t1", AgentToolNames.Handoff,
                 arguments),
             userId: Guid.Parse("22222222-2222-2222-2222-222222222222"),
             TestContext.Current.CancellationToken);
@@ -345,7 +345,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task FetchCommunityFaq_returns_wrapped_body_for_known_topic()
+    public async Task FetchCommunityFaq_KnownTopic_ReturnsWrappedBody()
     {
         var dispatcher = MakeDispatcher();
 
@@ -360,7 +360,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task FetchCommunityFaq_returns_error_for_unknown_topic()
+    public async Task FetchCommunityFaq_UnknownTopic_ReturnsError()
     {
         var dispatcher = MakeDispatcher();
 
@@ -379,12 +379,12 @@ public class AgentToolDispatcherTests
     /// ended in an empty reply to the user.
     /// </summary>
     [HumansFact]
-    public async Task FetchSectionGuide_miss_lists_the_valid_section_keys()
+    public async Task Dispatch_UnknownSection_ListsValidKeys()
     {
         var dispatcher = MakeDispatcher();
 
         var result = await dispatcher.DispatchAsync(
-            new AnthropicToolCall("t1", AgentToolNames.FetchSectionGuide, """{"section":"NotASection"}"""),
+            new AnthropicToolCall("t1", AgentToolNames.FetchSectionDoc, """{"section":"NotASection"}"""),
             userId: Guid.NewGuid(),
             TestContext.Current.CancellationToken);
 
@@ -394,7 +394,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task FetchCommunityFaq_miss_lists_the_valid_topics()
+    public async Task FetchCommunityFaq_Miss_ListsValidTopics()
     {
         var dispatcher = MakeDispatcher();
 
@@ -408,7 +408,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task FetchFeatureSpec_miss_lists_the_valid_stems()
+    public async Task FetchFeatureSpec_Miss_ListsValidStems()
     {
         var dispatcher = MakeDispatcher();
 
@@ -432,7 +432,7 @@ public class AgentToolDispatcherTests
     [InlineData("Events-feature")]
     [InlineData("gate-admissions")]
     [InlineData("gdpr-export")]
-    public async Task FetchFeatureSpec_resolves_a_stem_to_its_own_section_folder(string stem)
+    public async Task FetchFeatureSpec_Stem_ResolvesToSectionFolder(string stem)
     {
         var dispatcher = MakeDispatcher();
 
@@ -451,7 +451,7 @@ public class AgentToolDispatcherTests
     /// message rather than telling the model an empty set is what it may ask for.
     /// </summary>
     [HumansFact]
-    public async Task FetchFeatureSpec_miss_omits_the_key_list_when_the_folder_cannot_be_listed()
+    public async Task FetchFeatureSpec_MissFolderUnlistable_OmitsKeyList()
     {
         var dispatcher = MakeDispatcher(source: new UnlistableGuideSource());
 
@@ -465,7 +465,7 @@ public class AgentToolDispatcherTests
     }
 
     /// <summary>A source whose listing is broken (revoked token, GitHub outage).</summary>
-    private sealed class UnlistableGuideSource : Humans.Base.Interfaces.IGuideContentSource
+    private sealed class UnlistableGuideSource : Base.Interfaces.IGuideContentSource
     {
         public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) =>
             throw new Octokit.NotFoundException("missing", System.Net.HttpStatusCode.NotFound);
@@ -482,11 +482,11 @@ public class AgentToolDispatcherTests
 
     [HumansTheory]
     [InlineData(AgentToolNames.FetchFeatureSpec, "{\"name\":42}")]
-    [InlineData(AgentToolNames.FetchSectionGuide, "{\"section\":[]}")]
+    [InlineData(AgentToolNames.FetchSectionDoc, "{\"section\":[]}")]
     [InlineData(AgentToolNames.FetchCommunityFaq, "{\"topic\":{}}")]
     [InlineData(AgentToolNames.GetShiftDetails, "{\"shiftId\":true}")]
     [InlineData(AgentToolNames.GetAuditHistory, "null")]
-    public async Task Malformed_tool_argument_types_return_an_error_without_reading_audit(string tool, string arguments)
+    public async Task Dispatch_MalformedArgumentTypes_ReturnsError(string tool, string arguments)
     {
         var audit = new StubAuditViewer();
         var dispatcher = MakeDispatcher(auditViewer: audit);
@@ -500,11 +500,11 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task GetAuditHistory_dependency_invalid_operation_is_not_a_malformed_argument()
+    public async Task GetAuditHistory_DependencyThrows_IsNotArgumentError()
     {
-        var audit = Substitute.For<Humans.AuditLog.Contracts.IAuditViewerService>();
+        var audit = Substitute.For<Humans.Audit.Contracts.IAuditViewerService>();
         audit.GetForUserAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<IReadOnlyList<Humans.AuditLog.Contracts.AuditEvent>>(
+            .Returns(Task.FromException<IReadOnlyList<Humans.Audit.Contracts.AuditEntry>>(
                 new InvalidOperationException("Dependency unavailable")));
         var dispatcher = MakeDispatcher(auditViewer: audit);
 
@@ -515,7 +515,7 @@ public class AgentToolDispatcherTests
     }
 
     [HumansFact]
-    public async Task GetShiftDetails_dependency_json_failure_is_not_a_malformed_argument()
+    public async Task GetShiftDetails_DependencyJsonFailure_IsNotArgumentError()
     {
         var settings = Substitute.For<ISettingsService>();
         var failure = new System.Text.Json.JsonException("Stored event settings could not be decoded");
@@ -532,10 +532,10 @@ public class AgentToolDispatcherTests
     }
 
     private static AgentToolDispatcher MakeDispatcher(
-        Humans.AuditLog.Contracts.IAuditViewerService? auditViewer = null,
+        Humans.Audit.Contracts.IAuditViewerService? auditViewer = null,
         IShiftView? shiftView = null,
         ISettingsService? burnSettings = null,
-        Humans.Base.Interfaces.IGuideContentSource? source = null,
+        Base.Interfaces.IGuideContentSource? source = null,
         ILogger<AgentToolDispatcher>? logger = null)
     {
         var cache = new Microsoft.Extensions.Caching.Memory.MemoryCache(
@@ -564,7 +564,7 @@ public class AgentToolDispatcherTests
             logger);
     }
 
-    private sealed class StubGuideSource : Humans.Base.Interfaces.IGuideContentSource
+    private sealed class StubGuideSource : Base.Interfaces.IGuideContentSource
     {
         /// <summary>
         /// This stub repo's whole markdown tree. Specs sit in the Docs/features/ folder of two
@@ -616,20 +616,20 @@ public class AgentToolDispatcherTests
         return view;
     }
 
-    private sealed class StubAuditViewer : Humans.AuditLog.Contracts.IAuditViewerService
+    private sealed class StubAuditViewer : Humans.Audit.Contracts.IAuditViewerService
     {
-        public IReadOnlyList<Humans.AuditLog.Contracts.AuditEvent> Events { get; init; } =
+        public IReadOnlyList<Humans.Audit.Contracts.AuditEntry> Events { get; init; } =
             [];
 
         /// <summary>Captures the limit value passed to <see cref="GetForUserAsync"/> for clamp-behaviour assertions.</summary>
         public int? LastLimit { get; private set; }
 
-        public Task<IReadOnlyList<Humans.AuditLog.Contracts.AuditEvent>> GetForUserAsync(Guid userId, int count, CancellationToken ct = default)
+        public Task<IReadOnlyList<Humans.Audit.Contracts.AuditEntry>> GetForUserAsync(Guid userId, int count, CancellationToken ct = default)
         {
             LastLimit = count;
             return Task.FromResult(Events);
         }
-        public Task<IReadOnlyList<Humans.AuditLog.Contracts.AuditEvent>> GetFilteredAsync(string? entityType, Guid? entityId, Guid? userId, IReadOnlyList<string>? actions, int limit, bool includeRelated = false, CancellationToken ct = default) => Task.FromResult(Events);
+        public Task<IReadOnlyList<Humans.Audit.Contracts.AuditEntry>> GetFilteredAsync(string? subjectType, Guid? subjectId, Guid? userId, IReadOnlyList<string>? actions, int limit, bool includeRelated = false, CancellationToken ct = default) => Task.FromResult(Events);
     }
 
 }

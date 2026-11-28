@@ -5,16 +5,16 @@
 The org sells event tickets. For years an outside vendor sold them; this section mirrors that
 vendor's orders, issued tickets and gate scans into Humans and works out which human each ticket
 belongs to by matching the attendee email against members' verified emails. From 2027 the section
-sells tickets itself: the ticketing team sets up a sales event (prices, capacity, child types,
+sells tickets itself: the ticketing team saves an event's ticketing settings (prices, capacity, child types,
 donation purposes, switches for partners, companions and resale), a signed-in member buys for
-themselves, their partners and their children, and a payment backend (Box Office, pretix or
+themselves, their partners and their children, and a ticketing platform (Box Office, pretix or
 Hi.Events) takes the money. Paid orders become issued tickets with a code, mailed to each holder
 and shown on their profile. A holder who cannot come can put their ticket in the resale queue or
 offer it to named people; when it sells, the holder is refunded in the evening batch after a
 holding period. A holder may ask for a companion; the ticketing team approves or declines. The
 team can refund, rename, void and restore tickets, look up an order or a person, and cancel a whole
 event, which voids every ticket and refunds every paid order. Every night the section reconciles
-its own record of money and tickets against each backend and against card payments, and says where
+its own record of money and tickets against each platform and against card payments, and says where
 they disagree.
 
 The rest of the app asks it: does this person hold a ticket and what are they holding; mint discount
@@ -29,32 +29,32 @@ them.
 |---|---|---|
 | Mirror the vendor | `TicketSyncService`, `TicketSyncJob`, `POST /Tickets/Sync`, `POST /Tickets/FullResync`, `TicketSyncState` | One pipeline: fetch → verified-email lookup → upsert orders → fee enrichment → upsert attendees → check-ins → VAT → code redemption → participation reconcile; incremental by cursor |
 | "Does this human hold a ticket" | `ITicketService` (`GetTicketOrdersAsync`, `GetUserTicketHoldingsAsync`) | One projection per question; holdings rows are vendor tickets, and Humans-issued tickets feed only the post-event deletion hold |
-| Sales setup | `/Tickets/Admin/Sales`, `/Tickets/Admin/Sales/Edit/{id}`, `SaveSalesEventAsync`, `SetResaleOpenAsync`, `/Tickets/Admin/Backends/{key}` | One sales event per selling window; switches live on the sales event |
-| Buy | `/Tickets/Buy`, `/Tickets/Buy/Public`, `/Tickets/Buy/Resale/{token}`, `StartCheckoutAsync`, `/Tickets/Buy/Order/{id}` | One checkout path; partners, children, supporter totals and donations are lines on one order |
-| Payment backends | `ITicketCheckoutBackend`, `ITicketCheckoutEvents`, `CheckoutChangedAsync`, `RefreshOrderAsync` | The port the adapter sections implement; webhooks and the reconcile both land in one refresh |
+| Ticketing settings | `/Tickets/Admin/Sales`, `/Tickets/Admin/Sales/Edit/{id}`, `SaveTicketingSettingsAsync`, `SetResaleOpenAsync`, `/Tickets/Admin/Platforms/{key}` | One set of ticketing settings per event; the switches live on them |
+| Buy | `/Tickets/Buy`, `/Tickets/Buy/Public`, `/Tickets/Buy/Resale/{token}`, `StartCheckoutAsync`, `/Tickets/Buy/Order/{id}` | One checkout path; partners, children, VIP tickets and donations are lines on one order |
+| Ticketing platforms | `ITicketingPlatform`, `ITicketingPlatformEvents`, `PlatformOrderChangedAsync`, `RefreshOrderAsync` | The port the adapter sections implement; GETs apply read-only platform status, while webhooks and reconcile also recover cancellations and refunds |
 | Keep orders true | `ReconcileOpenOrdersAsync`, `TicketCheckoutReconcileJob` | One sweep: open orders, unsettled refunds, crash repair, resale queue, cancelled events |
 | My tickets | `/Tickets/Buy/Mine`, `GetHeldTicketsAsync`, `<vc:issued-tickets>`, `/Tickets/Code/{token}` | Offer, withdraw, invite, cancel invite, ask for a companion |
 | Resale | `OfferForResaleAsync`, `InviteBuyersAsync`, `RunResaleRefundBatchAsync`, `TicketResaleRefundJob`, `/Tickets/Admin/Sales/{id}/Resale` | Queue plus directed offers; one evening refund batch |
 | Companions | `RequestCompanionAsync`, `DecideCompanionRequestAsync`, `/Tickets/Admin/Sales/{id}/Companions` | Holder asks, team decides; Admin may override |
-| Team tools | `RefundAsync`, `RenameTicketAsync`, `VoidTicketAsync`, `RestoreTicketAsync`, `CancelSalesEventAsync`, `/Tickets/Admin/Sales/Lookup`, `/Tickets/Admin/Sales/{id}/Report` | Every mutation writes the order timeline; admin actions on members audit |
+| Team tools | `RefundAsync`, `RenameTicketAsync`, `VoidTicketAsync`, `RestoreTicketAsync`, `CancelEventAsync`, `/Tickets/Admin/Sales/Lookup`, `/Tickets/Admin/Sales/{id}/Report` | Every mutation writes the order timeline; admin actions on members audit |
 | Delivery | `ITicketDelivery`, `TicketDeliveryService`, `TicketCodeImages` | Ticket mail with code image, resale and companion notices, keyed by delivery id |
-| Reconciliation | `ReconcileBackendAsync`, `ReconcilePaymentsAsync`, `TicketReconBuilder`, `TicketPaymentReconBuilder`, `TicketReconJob`, `/Tickets/Admin/Sales/Recon` | Ours vs backend and ours vs card payments, per period, with drill-down |
+| Reconciliation | `ReconcilePlatformAsync`, `ReconcilePaymentsAsync`, `TicketReconBuilder`, `TicketPaymentReconBuilder`, `TicketReconJob`, `/Tickets/Admin/Sales/Recon` | Ours vs platform and ours vs card payments, per period, with drill-down |
 | Gate | `ITicketGateLookup` (`FindIssuedTicketAsync`, `GetIssuedTicketsForEventAsync`), `ITicketWrite` | Looks a code up; the Gate section owns the scan |
 | Member holdings | `<vc:my-ticket-stubs>`, `<vc:ticket-holdings>`, `<vc:ticket-stub>`, `<vc:member-ticket-status>`, `<vc:guest-ticket-orders>` | One stub renderer reused by homepage and profile |
 | Vendor reporting | `/Tickets`, `/Tickets/Orders`, `/Tickets/Attendees`, `/Tickets/Codes`, `/Tickets/SalesAggregates`, `/Tickets/WhoHasntBought`, `/Tickets/Export/*` | Paged lists, aggregates and CSVs over the mirror |
 | Onsite and gate tooling | `/Tickets/Admin/Onsite`, `/Tickets/Admin/Gate` | One roster join, one credential rotation |
 | Contact import | `/Tickets/Admin/Contacts` | Plan/apply over unmatched attendees |
 | Event participation | `EventParticipationService`, `/Tickets/DeclareNotAttending`, `/Tickets/UndoNotAttending`, `<vc:onsite-chip>`, `/Tickets/Participation/Backfill` | One record per user and year |
-| Vendor access | `ITicketDiscountCodes`, `ITicketVendorMirror`, `ITicketVendorService` | Discount mapping stays at the boundary |
+| Vendor access | `ITicketDiscountCodes`, `ITicketVendorService` | Discount mapping stays at the boundary |
 | GDPR | `IUserDataContributor` on `TicketQueryService`, `EventParticipationService` and `TicketCheckoutService` | Export plus tombstone erasure; open offers and companion requests are withdrawn |
 | Caches | `CachingTicketQueryService`, `CachingTicketVendorService` | Two decorators, each evicting on its own writes |
 | Health | `TicketVendorHealthCheck` | Vendor reachability probe |
 
 ## Structure
 
-- Two vendor ports, each implemented outside the section: `ITicketVendorService` (the mirror, by
-  `Humans.TicketTailor`) and `ITicketCheckoutBackend` (selling, by the BoxOffice, Pretix and
-  HiEvents sections, one keyed implementation each). The section never names a backend's own
+- Two ports, each implemented outside the section: `ITicketVendorService` (the mirror, by
+  `Humans.TicketTailor`) and `ITicketingPlatform` (selling, by the BoxOffice, Pretix and
+  HiEvents sections, one keyed implementation each). The section never names a platform's own
   vocabulary.
 - One checkout service, split by lane into partial files (buy and refresh, tickets and resale,
   companions, team tools, admin, gate, recon), over one checkout repository and the new checkout
@@ -64,7 +64,7 @@ them.
 - One query service behind `ITicketManagement` and `ITicketService`, wrapped once by a caching
   decorator that owns invalidation.
 - Controllers per audience: buyer, code page, vendor dashboard and exports, sales admin, support
-  admin, backends, contacts, gate credential, onsite. Each translates and formats only.
+  admin, platforms, contacts, gate credential, onsite. Each translates and formats only.
 - Member-facing views localized through `TicketsResource`; admin views unlocalized.
 
 ## Invariants
@@ -84,8 +84,8 @@ them.
 - Vendor erasure tombstones name and email in place and a later sync never writes them back
   (`Data/TicketRepository.cs:197`).
 - Board reads the reporting and sales pages (`Controllers/TicketController.cs:19`,
-  `Controllers/TicketsSalesAdminController.cs:20`) but changes nothing: sync, exports, sales
-  setup, refunds and every support mutation need Manage (`Controllers/TicketController.cs:174`,
+  `Controllers/TicketsSalesAdminController.cs:20`) but changes nothing: sync, exports, ticketing
+  settings, refunds and every support mutation need Manage (`Controllers/TicketController.cs:174`,
   `Controllers/TicketsSalesAdminController.cs:55`, `Controllers/TicketsSalesAdminController.cs:94`,
   `Controllers/TicketsSupportAdminController.cs:212`).
 - Overrides, restoring a voided ticket and cancelling an event are Admin only
@@ -94,42 +94,42 @@ them.
   so are full re-sync and the donor list (`Controllers/TicketController.cs:184`,
   `Controllers/TicketController.cs:349`), and every donor-list download audits
   (`Services/TicketQueryService.cs:179`).
-- A member buying for themselves holds at most one adult ticket per sales event
-  (`Services/Checkout/TicketCheckoutService.cs:295`, `Services/Checkout/TicketCheckoutService.cs:1164`).
-- A paid order issues its tickets exactly once (`Services/Checkout/TicketCheckoutService.Tickets.cs:285`).
+- A member buying for themselves holds at most one adult ticket per event
+  (`Services/Checkout/TicketCheckoutService.cs:286`, `Services/Checkout/TicketCheckoutService.cs:1155`).
+- A paid order issues its tickets exactly once (`Services/Checkout/TicketCheckoutService.cs:1664`).
 - A refund needs a paid order and never exceeds what its tickets can still be refunded, chargebacks
-  included (`Services/Checkout/TicketCheckoutService.cs:785`,
-  `Services/Checkout/TicketCheckoutService.cs:787`); the refund row is saved before the backend is
+  included (`Services/Checkout/TicketCheckoutService.cs:776`,
+  `Services/Checkout/TicketCheckoutService.cs:778`); the refund row is saved before the platform is
   called.
 - A resale refund is paid only by the evening batch, only after the holding period, only while the
   buyer's order is paid with nothing refunded or charged back, and never for a cancelled event
-  (`Services/Checkout/TicketCheckoutService.Tickets.cs:519`,
-  `Services/Checkout/TicketCheckoutService.Tickets.cs:522`,
-  `Services/Checkout/TicketCheckoutService.Tickets.cs:551`).
+  (`Services/Checkout/TicketCheckoutService.cs:1898`,
+  `Services/Checkout/TicketCheckoutService.cs:1901`,
+  `Services/Checkout/TicketCheckoutService.cs:1930`).
 - An unsold-resale notice ("no refund, your ticket still admits you") goes only for an event that
-  closed, never for a cancelled one (`Services/Checkout/TicketCheckoutService.Tickets.cs:672`).
+  closed, never for a cancelled one (`Services/Checkout/TicketCheckoutService.cs:2051`).
 - A cancelled event voids every live ticket, withdraws its offers and refunds each paid order once,
-  waiting while a buyer's checkout holds a returned ticket
-  (`Services/Checkout/TicketCheckoutService.TeamTools.cs:118`).
+  waiting while a buyer's unpaid order holds a ticket in resale
+  (`Services/Checkout/TicketCheckoutService.cs:2648`).
 - An adult ticket carries at most one valid companion and one pending request
-  (`Services/Checkout/TicketCheckoutService.Companions.cs:140`).
+  (`Services/Checkout/TicketCheckoutService.cs:2540`).
 - Erasure withdraws the member's open and reserved offers and pending companion requests
-  (`Services/Checkout/TicketCheckoutService.cs:1039`).
+  (`Services/Checkout/TicketCheckoutService.cs:1030`).
 - A reconciliation is balanced only when counts and totals match on both sides and no row that
   moved money has an issue (`Services/Checkout/TicketRecon.cs:110`).
 
 ## Seams
 
 - **`VendorStepsJson`** is dormant until prod soak; the drop is a scheduled follow-up.
-- **Manual bank transfer** as a payment backend is specified but not built.
+- **Manual bank transfer** as a ticketing platform is specified but not built.
 - **Low income** is a separate section; ticketing holds only a placeholder for it.
 
 ## Deliberately not done
 
 - No guest checkout: a signed-out buyer gets a sign-in link first.
 - No signing or consent step anywhere in buying, holding or admitting a ticket.
-- No backend keys, secrets or instance URLs editable in Humans; they stay in server config.
-- No concurrency tokens on checkout rows; repeats are made safe by ids (delivery ids, the
+- No platform keys, secrets or instance URLs editable in Humans; they stay in server config.
+- No concurrency tokens on order rows; repeats are made safe by ids (delivery ids, the
   cancellation refund id) instead.
 - No read-through cache on the vendor dashboard stats.
 - Paging stays on the orders, attendees and who-hasn't-bought lists, the one place the dataset is
@@ -146,13 +146,15 @@ them.
   such fallback, so `HasCurrentEventTicket` waits for the next sync.
 - **The caching decorators are Singletons wrapping Scoped or keyed inners**, because `TrackedCache`
   slices must outlive a request.
-- **`TicketCheckoutService` is one class in many partial files**: the lanes share the order
-  refresh, the timeline and the refund core, and splitting them into services would put those
-  behind new interfaces.
+- **`TicketCheckoutService` stays one large class.** Ticket issuance, resale, refunds, companions, the
+  team's exceptions and event cancellation all write checkout tickets, which feed the holdings cache
+  (one writer per cached graph), and share the order refresh, the timeline and the refund core; only
+  the read-only gate lookup (`TicketGateLookup`) and platform reconciliation (`TicketReconService`)
+  split out cleanly.
 - **The reconcile sweep does everything in one pass with a time budget on cancellation**, because
   one job on one server is the whole concurrency story; each step is safe to repeat.
 - **Resale refunds wait for the evening batch** so a buyer's chargeback or refund within the holding
-  period holds the seller's refund back instead of paying twice.
+  period holds the holder's resale refund back instead of paying twice.
 - **`TicketRepository` and `TicketTransferRepository` are Singletons** over a context factory while the
   services are Scoped.
 - **The Scanner gate card builds `TicketStubInfo` itself** to show the scanned attendee's Early Entry,

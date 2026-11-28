@@ -20,7 +20,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
+using Humans.Agent.Controllers;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
@@ -31,7 +32,7 @@ namespace Humans.Agent;
 /// <c>AgentTurnToken</c>.
 /// </summary>
 public sealed class Section :
-    ISection,
+    SectionBase,
     ISectionAdminNav,
     ISectionAnnotations,
     ISectionChrome,
@@ -40,13 +41,13 @@ public sealed class Section :
     ISectionJobs,
     ISectionSettings
 {
-    public void Register(IServiceCollection services, IConfiguration configuration)
+    public override void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IAuditActionContributor, AgentAuditActions>();
         services.AddSectionDbContext<AgentDbContext>(sentinelTable: "agent_conversations");
 
         services.Configure<AnthropicOptions>(configuration.GetSection(AnthropicOptions.SectionName));
-        services.Configure<CommunityKbSettings>(configuration.GetSection(CommunityKbSettings.SectionName));
+        services.Configure<CommunityFaqSettings>(configuration.GetSection(CommunityFaqSettings.SectionName));
 
         services.AddSingleton<IAgentSettingsStore, AgentSettingsStore>();
         services.AddSingleton<IAgentRateLimitStore, AgentRateLimitStore>();
@@ -55,23 +56,22 @@ public sealed class Section :
         services.AddScoped<IAgentRepository, AgentRepository>();
         services.AddScoped<AgentSettingsService>();
         services.AddScoped<IAgentSettingsService>(sp => sp.GetRequiredService<AgentSettingsService>());
-        services.AddScoped<IAgentUserSnapshotProvider, AgentUserSnapshotProvider>();
+        services.AddScoped<IAgentUserContextProvider, AgentUserContextProvider>();
         services.AddScoped<IAgentAdminStatusService, AgentAdminStatusService>();
 
-        services.AddScoped<IAgentAnthropicBalanceProvider, AnthropicBalanceProvider>();
 
         // Stateless readers over the shared IMemoryCache; IGuideContentSource is a singleton, so capturing it is safe.
         services.AddSingleton<AgentSectionDocReader>();
         services.AddSingleton<AgentFeatureSpecReader>();
-        services.AddSingleton<GitHubCommunityKbContentSource>();
+        services.AddSingleton<GitHubCommunityFaqContentSource>();
         services.AddSingleton<CommunityFaqReader>(sp => new CommunityFaqReader(
-            sp.GetRequiredService<GitHubCommunityKbContentSource>(),
+            sp.GetRequiredService<GitHubCommunityFaqContentSource>(),
             sp.GetRequiredService<IMemoryCache>(),
             sp.GetRequiredService<ILogger<CommunityFaqReader>>()));
         services.AddSingleton<IAgentPreloadAugmentor, AgentPreloadAugmentor>();
         services.AddSingleton<IAgentPreloadCorpusBuilder, AgentPreloadCorpusBuilder>();
         services.AddSingleton<IAgentPromptAssembler, AgentPromptAssembler>();
-        services.AddSingleton<IAgentAbuseDetector, AgentAbuseDetector>();
+        services.AddSingleton<IAgentDistressCheck, AgentDistressCheck>();
         services.AddSingleton<IAnthropicClient, AnthropicClient>();
 
         services.AddScoped<IAgentToolDispatcher, AgentToolDispatcher>();
@@ -90,9 +90,9 @@ public sealed class Section :
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
-        new("Agent", [
-            new("Status",  "AdminAgent", "Status",        null, null, "fa-solid fa-gauge-high", PolicyNames.BoardOrAdmin),
-            new("History", "Agent",      "Conversations", null, null, "fa-solid fa-comments",   PolicyNames.BoardOrAdmin)
+        AdminGroup([
+            AdminLink<AdminAgentController>("Status", nameof(AdminAgentController.Status), "fa-solid fa-gauge-high", PolicyNames.BoardOrAdmin),
+            AdminLink<AgentController>("History", nameof(AgentController.Conversations), "fa-solid fa-comments", PolicyNames.BoardOrAdmin)
         ])
     ];
 
@@ -112,12 +112,11 @@ public sealed class Section :
     {
         configuration.GetOptionalSetting(registry, "Anthropic:ApiKey", "Anthropic", isSensitive: true,
             importance: ConfigurationImportance.Recommended);
-        configuration.GetOptionalSetting(registry, "Anthropic:DefaultModel", "Anthropic");
 
-        configuration.GetOptionalSetting(registry, "CommunityKb:Owner", "Community KB");
-        configuration.GetOptionalSetting(registry, "CommunityKb:Repository", "Community KB");
-        configuration.GetOptionalSetting(registry, "CommunityKb:Branch", "Community KB");
-        configuration.GetOptionalSetting(registry, "CommunityKb:AccessToken", "Community KB", isSensitive: true);
+        configuration.GetOptionalSetting(registry, "CommunityFaq:Owner", "Community FAQ");
+        configuration.GetOptionalSetting(registry, "CommunityFaq:Repository", "Community FAQ");
+        configuration.GetOptionalSetting(registry, "CommunityFaq:Branch", "Community FAQ");
+        configuration.GetOptionalSetting(registry, "CommunityFaq:AccessToken", "Community FAQ", isSensitive: true);
     }
 
     void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration)

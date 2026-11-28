@@ -12,7 +12,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class TourPageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60000)]
-    public async Task Tour_page_renders_anonymously()
+    public async Task TourPage_Anonymous_Renders()
     {
         var response = await Client.GetAsync("/Tour", TestContext.Current.CancellationToken);
 
@@ -29,7 +29,7 @@ public class TourPageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Anonymous_visitors_can_reach_Tour_from_the_nav_and_the_Welcome_page()
+    public async Task Tour_Anonymous_LinkedFromNavWelcome()
     {
         var ct = TestContext.Current.CancellationToken;
 
@@ -45,7 +45,7 @@ public class TourPageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Signed_in_members_reach_Tour_from_a_dashboard_tile_not_the_nav()
+    public async Task Tour_SignedIn_LinkedFromDashboardTile()
     {
         // The signed-in top nav is too busy for a Tour slot; members get a dashboard action
         // card instead.

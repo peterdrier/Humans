@@ -14,7 +14,7 @@ internal sealed record AgentStatusMessageRow(
     string Model,
     int DurationMs,
     string[] FetchedDocs,
-    string? RefusalReason);
+    string? Outcome);
 
 internal sealed record AgentUsageStats(
     int ConversationCount,
@@ -34,7 +34,7 @@ internal sealed record AgentSpendStats(
     decimal TotalUsd);
 
 /// <summary>Last 7 days.</summary>
-internal sealed record AgentRefusalBucket(string Reason, int Count);
+internal sealed record AgentOutcomeBucket(string Outcome, int Count);
 
 /// <summary>Last 7 days.</summary>
 internal sealed record AgentTopDoc(string Slug, int Count);
@@ -48,5 +48,3 @@ internal sealed record AgentTopUser(
 
 /// <summary><see cref="LastRunAt"/> is null until the job has run since process start.</summary>
 internal sealed record AgentRetentionRunSnapshot(Instant? LastRunAt, int LastDeletedCount);
-
-internal sealed record AgentBalanceStatus(decimal? BalanceUsd, string? UnavailableReason);

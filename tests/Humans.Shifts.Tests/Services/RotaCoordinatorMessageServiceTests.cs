@@ -2,8 +2,7 @@ using Humans.Shifts.Data;
 using Humans.Shifts.Domain;
 using Humans.Teams.Domain;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
-using Humans.Auth.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
@@ -24,6 +23,8 @@ namespace Humans.Shifts.Tests.Services;
 public sealed class RotaCoordinatorMessageServiceTests
 {
     public enum EnqueueFailure { Fault, Cancellation }
+    public enum MessageScope { Rota, Team }
+    public enum RecipientAccount { Deleted, Merged, Legacy }
 
     private readonly IShiftManagementRepository _repo = Substitute.For<IShiftManagementRepository>();
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
@@ -34,7 +35,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 6, 15, 12, 0));
 
     // Stands in for the Settings section: calendars for the EventSettings rows the helpers create.
-    private readonly Dictionary<Guid, EventSettings> _calendars = [];
+    private readonly Dictionary<Guid, TestEventCalendar> _calendars = [];
     private readonly ISettingsService _settingsService = Substitute.For<ISettingsService>();
 
     private RotaCoordinatorMessageService CreateSut(ILogger<RotaCoordinatorMessageService>? logger = null)
@@ -42,8 +43,8 @@ public sealed class RotaCoordinatorMessageServiceTests
         _settingsService.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci =>
             {
-                var found = _calendars.TryGetValue(ci.Arg<Guid>(), out var es);
-                return Task.FromResult(found ? ToEventSettingsInfo(es!) : null);
+                var found = _calendars.TryGetValue(ci.Arg<Guid>(), out var cal);
+                return Task.FromResult(found ? cal!.ToInfo() : null);
             });
         var resolver = new EventCalendarResolver(_settingsService, Substitute.For<IShiftManagementRepository>());
         // The rows come from the inner management service over the rotas each test stubs on _repo.
@@ -58,38 +59,122 @@ public sealed class RotaCoordinatorMessageServiceTests
 
     private async Task<IReadOnlyList<Rota>> StubbedRotasAsync(IReadOnlyCollection<Guid>? rotaIds)
     {
-        var rotas = new List<Rota>();
         if (rotaIds is null)
-        {
-            foreach (var eventId in _calendars.Keys)
-                rotas.AddRange(await _repo.GetRotasAsync(eventId, [], RotaReadShape.View));
-        }
-        else
-        {
-            foreach (var id in rotaIds)
-                if (await _repo.GetRotaAsync(id, RotaReadShape.View) is { } rota) rotas.Add(rota);
-        }
+            return await _repo.GetRotaRowsAsync(null);
+
+        var rotas = new List<Rota>();
+        foreach (var id in rotaIds)
+            if (await _repo.GetRotaAsync(id, RotaReadShape.View) is { } rota) rotas.Add(rota);
         return rotas;
     }
 
-    private static EventSettingsInfo ToEventSettingsInfo(EventSettings src) => new(
-        Id: src.Id,
-        EventName: src.EventName,
-        Year: src.Year,
-        TimeZoneId: src.TimeZoneId,
-        GateOpeningDate: src.GateOpeningDate,
-        BuildStartOffset: src.BuildStartOffset,
-        EventEndOffset: src.EventEndOffset,
-        StrikeEndOffset: src.StrikeEndOffset,
-        EarlyEntryCapacity: new Dictionary<int, int>(src.EarlyEntryCapacity),
-        BarriosEarlyEntryAllocation: src.BarriosEarlyEntryAllocation is null
-            ? null : new Dictionary<int, int>(src.BarriosEarlyEntryAllocation),
-        EarlyEntryClose: src.EarlyEntryClose);
+    [HumansTheory]
+    [Xunit.InlineData(MessageScope.Rota, RecipientAccount.Deleted)]
+    [Xunit.InlineData(MessageScope.Rota, RecipientAccount.Merged)]
+    [Xunit.InlineData(MessageScope.Rota, RecipientAccount.Legacy)]
+    [Xunit.InlineData(MessageScope.Team, RecipientAccount.Deleted)]
+    [Xunit.InlineData(MessageScope.Team, RecipientAccount.Merged)]
+    [Xunit.InlineData(MessageScope.Team, RecipientAccount.Legacy)]
+    public async Task Dispatch_TombstoneRecipient_SkipsEmail(MessageScope scope, RecipientAccount account)
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var teamId = StubTeam();
+        var es = StubEvent();
+        var recipientId = Guid.NewGuid();
+        var senderId = Guid.NewGuid();
+        var shift = MakeShift(Guid.Empty, 30, 10);
+        var rota = MakeTeamRota(teamId, es, "Rota", [(shift, [recipientId])]);
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
+            .Returns([rota]);
+        _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
+        StubUsers(senderId, recipientId);
+        var recipient = MakeUserInfoWithEmail(recipientId, "human@example.org", "Human");
+        recipient = account switch
+        {
+            RecipientAccount.Deleted => recipient with { State = UserState.Deleted },
+            RecipientAccount.Merged => recipient with { State = UserState.Merged },
+            _ => recipient with { IdentityEmailColumn = "archived@deleted.local" }
+        };
+        _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(recipientId)), ct)
+            .Returns(new Dictionary<Guid, UserInfo> { [recipientId] = recipient });
+        var service = CreateSut();
+
+        var count = scope == MessageScope.Team
+            ? (await service.SendTeamRotasMessageAsync(teamId, senderId, "Hello", true, TeamRotasAudienceFilter.Default, ct)).RecipientCount
+            : (await service.SendRotaMessageAsync(rota.Id, senderId, "Hello", true, ct)).RecipientCount;
+
+        count.Should().Be(0);
+        _emailService.ReceivedCalls().Should().BeEmpty();
+        _auditLog.ReceivedCalls().Should().ContainSingle();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(MessageScope.Rota)]
+    [Xunit.InlineData(MessageScope.Team)]
+    public async Task Dispatch_MergedAliases_CombinesShiftLists(MessageScope scope)
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var teamId = StubTeam();
+        var es = StubEvent();
+        var archivedId = Guid.NewGuid();
+        var survivorId = Guid.NewGuid();
+        var senderId = Guid.NewGuid();
+        var early = MakeShift(Guid.Empty, 30, 10);
+        var late = MakeShift(Guid.Empty, 31, 14);
+        var rota = MakeTeamRota(teamId, es, "First rota", [(early, [archivedId, survivorId]), (late, [survivorId])]);
+        var other = MakeTeamRota(teamId, es, "Second rota", [(MakeShift(Guid.Empty, 32, 18), [archivedId])]);
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
+            .Returns([rota, other]);
+        _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
+        StubUsers(senderId, archivedId, survivorId);
+        var survivor = MakeUserInfoWithEmail(survivorId, "human@example.org", "Human") with { MergedUserIds = [archivedId] };
+        _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(archivedId)), ct)
+            .Returns(new Dictionary<Guid, UserInfo> { [archivedId] = survivor, [survivorId] = survivor });
+        var service = CreateSut();
+
+        var count = scope == MessageScope.Team
+            ? (await service.SendTeamRotasMessageAsync(teamId, senderId, "Hello", true, TeamRotasAudienceFilter.Default, ct)).RecipientCount
+            : (await service.SendRotaMessageAsync(rota.Id, senderId, "Hello", true, ct)).RecipientCount;
+
+        count.Should().Be(1);
+        var message = (EmailMessage)_emailService.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[0]!;
+        message.UserId.Should().Be(survivorId);
+        message.RecipientEmail.Should().Be("human@example.org");
+        ShiftLines(message).Should().HaveCount(scope == MessageScope.Team ? 3 : 2);
+        ShiftLines(message).Should().Contain(line => line.Contains("10:00", StringComparison.Ordinal));
+        ShiftLines(message).Should().Contain(line => line.Contains("14:00", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public async Task GetTeamRotasRecipientPreviewAsync_ArchivedAccounts_ShowsSurvivor()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var teamId = StubTeam();
+        var es = StubEvent();
+        var archivedId = Guid.NewGuid();
+        var survivorId = Guid.NewGuid();
+        var deletedId = Guid.NewGuid();
+        var rota = MakeTeamRota(teamId, es, "Rota", [(MakeShift(Guid.Empty, 30, 10), [archivedId, survivorId, deletedId])]);
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
+            .Returns([rota]);
+        var survivor = MakeUserInfoWithEmail(survivorId, "human@example.org", "Human");
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), ct).Returns(new Dictionary<Guid, UserInfo>
+        {
+            [archivedId] = survivor,
+            [survivorId] = survivor,
+            [deletedId] = MakeUserInfoWithEmail(deletedId, "deleted@example.org", "Deleted") with { State = UserState.Deleted }
+        });
+
+        var preview = await CreateSut().GetTeamRotasRecipientPreviewAsync(teamId, TeamRotasAudienceFilter.Default, ct);
+
+        preview.RecipientNames.Should().Equal("Human");
+        preview.RotaCount.Should().Be(1);
+    }
 
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task Dispatch_AuditFailureAfterRequestingEmails_KeepsSuccessAndLogsCritical(bool teamWide)
+    public async Task Dispatch_AuditFailsAfterEmails_KeepsSuccess(bool teamWide)
     {
         var teamId = StubTeam();
         var es = StubEvent();
@@ -97,7 +182,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var sender = Guid.NewGuid();
         var shift = MakeShift(Guid.Empty, dayOffset: 30, startHour: 10);
         var rota = MakeTeamRota(teamId, es, "Rota1", [(shift, [recipient])]);
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota]);
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
         StubUsers(sender, recipient);
@@ -144,7 +229,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var sender = Guid.NewGuid();
         var shift = MakeShift(Guid.Empty, dayOffset: 30, startHour: 10);
         var rota = MakeTeamRota(teamId, es, "Rota1", [(shift, [recipient])]);
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota]);
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
         StubUsers(sender, recipient);
@@ -217,7 +302,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     [HumansFact]
     public async Task SendRotaMessageAsync_ReturnsFailure_WhenNoActiveSignups()
     {
-        var rota = MakeRota(out _);
+        var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
         var result = await CreateSut().SendRotaMessageAsync(rota.Id, Guid.NewGuid(), "hello", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
@@ -235,7 +320,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     public async Task SendRotaMessageAsync_FansOut_OneEmailPerDistinctUser(string language, string expectedCulture)
     {
         using var actorCulture = new CultureScope("fr");
-        var rota = MakeRota(out _);
+        var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
         var userA = Guid.NewGuid();
@@ -274,7 +359,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     [HumansFact]
     public async Task SendRotaMessageAsync_PersonalisesShiftListPerRecipient()
     {
-        var rota = MakeRota(out _);
+        var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
         var userA = Guid.NewGuid();
@@ -295,26 +380,26 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         // The shift list is <li> rows inside the built body; assert on that rather than
         // on a captured request, because the builder is real and has no interface to mock.
-        EmailMessage? captured_A = null;
-        EmailMessage? captured_B = null;
+        EmailMessage? capturedA = null;
+        EmailMessage? capturedB = null;
         _ = _emailService.SendAsync(
             Arg.Do<EmailMessage>(m =>
             {
-                if (string.Equals(m.RecipientEmail, "a@example.com", StringComparison.Ordinal)) captured_A = m;
-                else if (string.Equals(m.RecipientEmail, "b@example.com", StringComparison.Ordinal)) captured_B = m;
+                if (string.Equals(m.RecipientEmail, "a@example.com", StringComparison.Ordinal)) capturedA = m;
+                else if (string.Equals(m.RecipientEmail, "b@example.com", StringComparison.Ordinal)) capturedB = m;
             }),
             Arg.Any<CancellationToken>());
 
         await CreateSut().SendRotaMessageAsync(rota.Id, sender, "hello", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
 
-        captured_A.Should().NotBeNull();
-        ShiftLines(captured_A!).Should().HaveCount(2, "userA has 2 distinct shifts on this rota");
-        ShiftLines(captured_A!)[0].Should().Contain("09:00", "earlier shift must come first");
-        ShiftLines(captured_A!)[1].Should().Contain("18:00");
+        capturedA.Should().NotBeNull();
+        ShiftLines(capturedA!).Should().HaveCount(2, "userA has 2 distinct shifts on this rota");
+        ShiftLines(capturedA!)[0].Should().Contain("09:00", "earlier shift must come first");
+        ShiftLines(capturedA!)[1].Should().Contain("18:00");
 
-        captured_B.Should().NotBeNull();
-        ShiftLines(captured_B!).Should().ContainSingle("userB has only one shift on this rota");
-        ShiftLines(captured_B!)[0].Should().Contain("12:00");
+        capturedB.Should().NotBeNull();
+        ShiftLines(capturedB!).Should().ContainSingle("userB has only one shift on this rota");
+        ShiftLines(capturedB!)[0].Should().Contain("12:00");
     }
 
     [HumansFact]
@@ -322,7 +407,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     {
         // Reply-To is the sending coordinator while From stays shared (Shifts.md). This
         // section's part is passing the sender's address through as SenderEmail.
-        var rota = MakeRota(out _);
+        var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
         var userA = Guid.NewGuid();
@@ -347,7 +432,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var prefix = new string('x', prefixLength);
         var message = prefix + tail;
         var expectedSnippet = prefix + expectedTail;
-        var rota = MakeRota(out _);
+        var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
         var userA = Guid.NewGuid();
@@ -375,9 +460,9 @@ public sealed class RotaCoordinatorMessageServiceTests
     }
 
     [HumansFact]
-    public async Task SendRotaMessageAsync_SkipsRecipientWithNoEmail_DoesNotFail()
+    public async Task SendRotaMessageAsync_RecipientWithoutEmail_IsSkipped()
     {
-        var rota = MakeRota(out _);
+        var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
         var withEmail = Guid.NewGuid();
@@ -396,7 +481,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [sender] = MakeUserInfoWithEmail(sender, "sender@example.com", "Sender") }));
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => c.Contains(withEmail) || c.Contains(noEmail)),
+            Arg.Is<IEnumerable<Guid>>(c => c.Intersect(new[] { withEmail, noEmail }).Any()),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>
@@ -416,9 +501,9 @@ public sealed class RotaCoordinatorMessageServiceTests
     [HumansTheory]
     [Xunit.InlineData(EnqueueFailure.Fault)]
     [Xunit.InlineData(EnqueueFailure.Cancellation)]
-    public async Task SendRotaMessageAsync_IsolatesPerRecipientFailures_AndStillAudits(EnqueueFailure failure)
+    public async Task SendRotaMessageAsync_OneRecipientFails_StillAudits(EnqueueFailure failure)
     {
-        var rota = MakeRota(out _);
+        var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
         var userA = Guid.NewGuid();
@@ -465,7 +550,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     [Xunit.InlineData(EnqueueFailure.Cancellation)]
     public async Task SendRotaMessageAsync_ReturnsFailure_WhenAllRecipientEnqueuesThrow(EnqueueFailure failure)
     {
-        var rota = MakeRota(out _);
+        var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
         var userA = Guid.NewGuid();
@@ -553,7 +638,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var pastOnlyRota = MakeTeamRota(teamId, es, "PastOnly", [(pastShift, [userA])]);
         var futureRota = MakeTeamRota(teamId, es, "Future", [(futureShift, [userB])]);
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([pastOnlyRota, futureRota]);
 
         var sender = Guid.NewGuid();
@@ -587,7 +672,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         rota.Shifts.First().ShiftSignups.First(s => s.UserId == pending).Status = SignupStatus.Pending;
         rota.Shifts.First().ShiftSignups.First(s => s.UserId == bailed).Status = SignupStatus.Bailed;
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota]);
 
         // Bailed user is filtered before user lookup, so only the two active
@@ -624,7 +709,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var rotaA = MakeTeamRota(teamId, es, "Aardvark", [(shiftR1, [userA])]);
         var rotaB = MakeTeamRota(teamId, es, "Beaver", [(shiftR2, [userA])]);
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rotaA, rotaB]);
 
         StubUsers(sender, userA);
@@ -651,7 +736,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     }
 
     [HumansFact]
-    public async Task SendTeamRotasMessageAsync_GroupsShiftsByRota_InAlphabeticalRotaOrder()
+    public async Task SendTeamRotasMessageAsync_Shifts_GroupedByRotaAlphabetically()
     {
         var teamId = StubTeam();
         var es = StubEvent();
@@ -664,7 +749,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var zRota = MakeTeamRota(teamId, es, "Zebra", [(shiftZ, [userA])]);
         var aRota = MakeTeamRota(teamId, es, "Antelope", [(shiftA, [userA])]);
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([zRota, aRota]);
 
         StubUsers(sender, userA);
@@ -694,7 +779,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var shift = MakeShift(Guid.Empty, dayOffset: 30, startHour: 10);
         var rota = MakeTeamRota(teamId, es, "Rota1", [(shift, [userA])]);
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota]);
         StubUsers(sender, userA);
 
@@ -709,7 +794,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     [Xunit.InlineData(119, "xyz", "x…")]
     [Xunit.InlineData(119, "😀tail", "…")]
     [Xunit.InlineData(118, "😀tail", "😀…")]
-    public async Task SendTeamRotasMessageAsync_WritesOneAuditEntry_OnTeamEntity(int prefixLength, string tail, string expectedTail)
+    public async Task SendTeamRotasMessageAsync_Send_WritesOneTeamAudit(int prefixLength, string tail, string expectedTail)
     {
         var prefix = new string('x', prefixLength);
         var message = prefix + tail;
@@ -722,7 +807,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var shift = MakeShift(Guid.Empty, dayOffset: 30, startHour: 10);
         var rota = MakeTeamRota(teamId, es, "Rota1", [(shift, [userA])]);
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota]);
         StubUsers(sender, userA);
 
@@ -752,7 +837,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var shift = MakeShift(Guid.Empty, dayOffset: 30, startHour: 10);
         var rota = MakeTeamRota(teamId, es, "Rota1", [(shift, [userA, userB])]);
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota]);
         StubUsers(sender, userA, userB);
 
@@ -777,7 +862,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     }
 
     [HumansFact]
-    public async Task GetTeamRotasRecipientPreviewAsync_ReturnsDedupedNamesAndRotaCount()
+    public async Task GetTeamRotasRecipientPreviewAsync_Recipients_AreDeduped()
     {
         var teamId = StubTeam();
         var es = StubEvent();
@@ -789,11 +874,11 @@ public sealed class RotaCoordinatorMessageServiceTests
         var rota1 = MakeTeamRota(teamId, es, "R1", [(shift1, [userA, userB])]);
         var rota2 = MakeTeamRota(teamId, es, "R2", [(shift2, [userA])]);
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota1, rota2]);
 
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => c.Contains(userA) && c.Contains(userB)),
+            Arg.Is<IEnumerable<Guid>>(c => c.ToHashSet().IsSupersetOf(new[] { userA, userB })),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>
@@ -811,7 +896,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     [HumansFact]
     public async Task SendRotaMessageAsync_DropsShiftSection_WhenIncludeShiftsCleared()
     {
-        var rota = MakeRota(out _);
+        var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
         var userA = Guid.NewGuid();
@@ -830,7 +915,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     }
 
     [HumansFact]
-    public async Task SendTeamRotasMessageAsync_ReachesPastRotas_WhenUpcomingOnlyCleared()
+    public async Task SendTeamRotasMessageAsync_UpcomingOnlyCleared_ReachesPastRotas()
     {
         var teamId = StubTeam();
         var es = StubEvent();
@@ -841,7 +926,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             teamId, es, "PastOnly", [(MakeShift(Guid.Empty, dayOffset: -30, startHour: 10), [userA])]);
         pastRota.Period = RotaPeriod.Build;
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([pastRota]);
         StubUsers(sender, userA);
 
@@ -871,7 +956,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             teamId, es, "Strike", [(MakeShift(Guid.Empty, dayOffset: 70, startHour: 10), [strikeUser])]);
         strikeRota.Period = RotaPeriod.Strike;
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([buildRota, strikeRota]);
         // Only the Build rota survives the filter, so only its user is ever looked up.
         _ = strikeUser;
@@ -889,7 +974,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     }
 
     [HumansFact]
-    public async Task GetTeamRotasRecipientPreviewAsync_IgnoresPeriodFlags_WhenUpcomingOnly()
+    public async Task GetTeamRotasRecipientPreviewAsync_UpcomingOnly_IgnoresPeriodFlags()
     {
         var teamId = StubTeam();
         var es = StubEvent();
@@ -899,7 +984,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             teamId, es, "Future", [(MakeShift(Guid.Empty, dayOffset: 30, startHour: 10), [userA])]);
         rota.Period = RotaPeriod.Event;
 
-        _repo.GetRotasAsync(es.Id, Arg.Any<IReadOnlyCollection<Guid>>(), RotaReadShape.View, Arg.Any<CancellationToken>())
+        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota]);
         _userService.GetUserInfosAsync(
             Arg.Is<IEnumerable<Guid>>(c => c.Contains(userA)), Arg.Any<CancellationToken>())
@@ -935,20 +1020,24 @@ public sealed class RotaCoordinatorMessageServiceTests
         var es = new EventSettings
         {
             Id = Guid.NewGuid(),
+            IsShiftBrowsingOpen = true,
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+        };
+        var calendar = new TestEventCalendar
+        {
+            Id = es.Id,
             EventName = "Test Event",
             TimeZoneId = "UTC",
             GateOpeningDate = new LocalDate(2026, 6, 1),
             BuildStartOffset = -30,
             EventEndOffset = 60,
             StrikeEndOffset = 90,
-            IsShiftBrowsingOpen = true,
             IsActive = true,
-            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         };
-        _calendars[es.Id] = es;
+        _calendars[es.Id] = calendar;
         _settingsService.GetActiveEventSettings()
-            .Returns(ToEventSettingsInfo(es));
+            .Returns(calendar.ToInfo());
         return es;
     }
 
@@ -972,7 +1061,6 @@ public sealed class RotaCoordinatorMessageServiceTests
         string name,
         IReadOnlyList<(Shift Shift, Guid[] UserIds)> shiftsWithSignups)
     {
-        _calendars[es.Id] = es;
         var rota = new Rota
         {
             Id = Guid.NewGuid(),
@@ -998,19 +1086,12 @@ public sealed class RotaCoordinatorMessageServiceTests
         return rota;
     }
 
-    private Rota MakeRota(out EventSettings es)
+    private Rota MakeRota()
     {
-        es = new EventSettings
+        var es = new EventSettings
         {
             Id = Guid.NewGuid(),
-            EventName = "Test Event",
-            TimeZoneId = "UTC",
-            GateOpeningDate = new LocalDate(2026, 7, 1),
-            BuildStartOffset = -7,
-            EventEndOffset = 7,
-            StrikeEndOffset = 9,
             IsShiftBrowsingOpen = true,
-            IsActive = true,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         };
@@ -1027,7 +1108,17 @@ public sealed class RotaCoordinatorMessageServiceTests
             UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             EventSettings = es,
         };
-        _calendars[es.Id] = es;
+        _calendars[es.Id] = new TestEventCalendar
+        {
+            Id = es.Id,
+            EventName = "Test Event",
+            TimeZoneId = "UTC",
+            GateOpeningDate = new LocalDate(2026, 7, 1),
+            BuildStartOffset = -7,
+            EventEndOffset = 7,
+            StrikeEndOffset = 9,
+            IsActive = true,
+        };
         return rota;
     }
 
@@ -1094,7 +1185,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         }
 
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => c.Distinct().Count() == 1 && c.Contains(sender)),
+            Arg.Is<IEnumerable<Guid>>(c => c.ToHashSet().SetEquals(new[] { sender })),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [sender] = senderInfo }));

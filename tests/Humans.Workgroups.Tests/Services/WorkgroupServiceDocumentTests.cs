@@ -1,4 +1,3 @@
-using Humans.AuditLog.Contracts;
 using NSubstitute;
 using Xunit;
 using AwesomeAssertions;
@@ -68,7 +67,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         saved.DispositionByUserId.Should().Be(document.DispositionByUserId);
         (await db.LogEntries.CountAsync(Ct)).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
-        Notifications.ReceivedCalls().Should().BeEmpty();
+        NotificationCalls().Should().BeEmpty();
     }
 
     private sealed class FailDocumentLogSave : SaveChangesInterceptor
@@ -154,7 +153,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
         if (!string.Equals(action, "close", StringComparison.Ordinal))
         {
-            Notifications.ReceivedCalls().Should().ContainSingle().Which.GetArguments()
+            NotificationCalls().Should().ContainSingle().Which.GetArguments()
                 .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
         }
         if (string.Equals(action, "deliver", StringComparison.Ordinal))
@@ -182,7 +181,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
 
         await NewService().PublishDocumentAsync(document.Id, coordinator, Ct);
 
-        var call = Notifications.ReceivedCalls().Single(c => string.Equals(c.GetMethodInfo().Name, "SendAsync", StringComparison.Ordinal));
+        var call = NotificationCalls().Single(c => string.Equals(c.GetMethodInfo().Name, "SendAsync", StringComparison.Ordinal));
         call.GetArguments()[3].Should().Be($"{title}: {group.Name}");
         call.GetArguments()[5].Should().Be(document.Title);
     }
@@ -275,7 +274,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task OpenComments_WithACategoryLongerThanItsColumn_ReturnsARefusal()
+    public async Task OpenComments_TooLongCategory_IsRefused()
     {
         // The window would open, then every comment filed under that category would fail to
         // persist against the 100-character Category column.
@@ -355,7 +354,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task Deliver_WhileTheCommentWindowIsStillOpen_ReturnsARefusal()
+    public async Task Deliver_CommentWindowOpen_IsRefused()
     {
         // "A comment window ... must end before Delivered" (design §7): delivering mid-window
         // would freeze the body and cut a promised public comment period short.
@@ -390,7 +389,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task RecordDisposition_OnAPublishedButNotDeliveredDocument_ReturnsARefusal()
+    public async Task RecordDisposition_NotDelivered_IsRefused()
     {
         var workgroup = await SeedWorkgroupAsync();
         var document = await AddDocumentAsync(workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body");
@@ -468,7 +467,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task AddComment_OnASensitiveGroup_ByANonMember_ReturnsARefusal()
+    public async Task AddComment_NonMemberSensitiveGroup_IsRefused()
     {
         var workgroup = await SeedWorkgroupAsync(isSensitive: true);
         var now = Clock.GetCurrentInstant();
@@ -552,13 +551,13 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         await NewService().HideCommentAsync(comment.Id, member, "Off-topic", Ct);
 
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupCommentHidden, AuditEntityTypes.WorkgroupComment, comment.Id,
+            WorkgroupsAuditActions.WorkgroupCommentHidden, WorkgroupsAuditSubjectTypes.WorkgroupComment, comment.Id,
             Arg.Is<string>(text => text.Contains("Off-topic", StringComparison.Ordinal)),
             member, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task CloseComments_BeforeTheWindowEnds_EndsItNowAndKeepsTheComments()
+    public async Task CloseComments_WindowOpen_EndsItNow()
     {
         var workgroup = await SeedWorkgroupAsync();
         var member = workgroup.Members.Single().UserId;

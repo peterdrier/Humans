@@ -11,7 +11,6 @@ using Microsoft.Extensions.Options;
 using AwesomeAssertions;
 using Humans.Base.Enums;
 using Humans.Consent.Data;
-using Humans.Consent.Contracts;
 using Humans.Consent.Domain;
 using Humans.Consent.Services;
 using Humans.Consent.Tests.Infrastructure;
@@ -37,7 +36,7 @@ public sealed class LegalDocumentSyncRunnerTests
         var failure = kind is SyncJobFailureKind.Fault ? (Exception)new IOException("Sync failed")
             : new OperationCanceledException(kind is SyncJobFailureKind.Shutdown ? shutdown.Token : new CancellationToken(true));
         var runner = Substitute.For<ILegalDocumentSyncRunner>();
-        runner.SyncAndNotifyAsync(shutdown.Token).Returns(async _ =>
+        runner.SyncAsync(shutdown.Token).Returns(async _ =>
         { if (kind is SyncJobFailureKind.Shutdown) await shutdown.CancelAsync(); throw failure; });
         var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<SyncLegalDocumentsJob>();
@@ -69,14 +68,14 @@ public sealed class LegalDocumentSyncRunnerTests
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
         });
 
-        var error = await Record.ExceptionAsync(() => run.Runner.SyncAndNotifyAsync(shutdown.Token));
+        var error = await Record.ExceptionAsync(() => run.Runner.SyncAsync(shutdown.Token));
 
         error.Should().BeAssignableTo<OperationCanceledException>();
         deliveries.Should().ContainSingle();
         await run.Email.Received(1).SendAsync(Arg.Any<EmailMessage>(), CancellationToken.None);
         await run.Documents.DidNotReceiveWithAnyArgs().CompleteReConsentBatchAsync(default);
         var firstId = deliveries[0].DeliveryId;
-        await run.Runner.SyncAndNotifyAsync(CancellationToken.None);
+        await run.Runner.SyncAsync(CancellationToken.None);
         deliveries.Should().HaveCount(3);
         deliveries[1].DeliveryId.Should().Be(firstId);
         deliveries.Select(m => m.DeliveryId).Distinct().Should().HaveCount(2);
@@ -96,7 +95,7 @@ public sealed class LegalDocumentSyncRunnerTests
         run.Documents.CompleteReConsentBatchAsync(run.BatchId, Arg.Any<CancellationToken>()).Returns(call =>
         { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
 
-        await run.Runner.SyncAndNotifyAsync(shutdown.Token);
+        await run.Runner.SyncAsync(shutdown.Token);
 
         await run.Documents.Received(1).CompleteReConsentBatchAsync(run.BatchId, CancellationToken.None);
     }
@@ -139,7 +138,7 @@ public sealed class LegalDocumentSyncRunnerTests
                 run.Documents.CompleteReConsentBatchAsync(run.BatchId, CancellationToken.None).Returns(Task.FromException(failure));
         }
 
-        var error = await Record.ExceptionAsync(() => run.Runner.SyncAndNotifyAsync(shutdown.Token));
+        var error = await Record.ExceptionAsync(() => run.Runner.SyncAsync(shutdown.Token));
 
         error.Should().BeOfType<AggregateException>().Which.InnerExceptions.Should().ContainSingle().Which.Should().BeSameAs(failure);
         if (boundary is SyncFailureBoundary.Completion) await run.Documents.Received(1).CompleteReConsentBatchAsync(run.BatchId, CancellationToken.None);
@@ -168,7 +167,7 @@ public sealed class LegalDocumentSyncRunnerTests
             }).ToList();
             Teams.GetTeamAsync(Document.TeamId, Arg.Any<CancellationToken>()).Returns(new TeamInfo(
                 Document.TeamId, "Own", null, "own", true, false, SystemTeamType.None, false, false, false, false, default,
-                recipients.Select(user => new TeamMemberInfo(Guid.NewGuid(), user.Id, "Member", user.Email, null, TeamMemberRole.Member, default)).ToList()));
+                recipients.Select(user => new TeamMemberInfo(Guid.NewGuid(), user.Id, "Member", user.Email, TeamMemberRole.Member, default)).ToList()));
             users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
                 .Returns(recipients.ToDictionary(user => user.Id));
             var consents = Substitute.For<IConsentManagement>();
@@ -201,7 +200,7 @@ public sealed class LegalDocumentSyncRunnerTests
         using var culture = new CultureScope("fr");
         var member = new User { Id = Guid.NewGuid(), BurnerName = "Member", PreferredLanguage = language!, State = state };
         var user = UserInfo.Create(member,
-            [new UserEmail { Id = Guid.NewGuid(), UserId = member.Id, Email = recipientEmail, IsVerified = true, IsPrimary = true }], [], hasProfile ? Humans.Testing.UserFixtures.Profile() : null);
+            [new UserEmail { Id = Guid.NewGuid(), UserId = member.Id, Email = recipientEmail, IsVerified = true, IsPrimary = true }], [], hasProfile ? UserFixtures.Profile() : null);
         var own = MakeDocument("Own required", true);
         var other = MakeDocument("Other required", true);
         var optional = MakeDocument("Own optional", false);
@@ -212,7 +211,7 @@ public sealed class LegalDocumentSyncRunnerTests
         teams.GetTeamAsync(own.TeamId, Arg.Any<CancellationToken>()).Returns(new TeamInfo(
             own.TeamId, "Own", null, "own", true, false, SystemTeamType.None, false,
             false, false, false, default,
-            [new TeamMemberInfo(Guid.NewGuid(), user.Id, "Member", user.Email, null, TeamMemberRole.Member, default)]));
+            [new TeamMemberInfo(Guid.NewGuid(), user.Id, "Member", user.Email, TeamMemberRole.Member, default)]));
         var users = Substitute.For<IUserService>();
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [user.Id] = user });
@@ -230,7 +229,7 @@ public sealed class LegalDocumentSyncRunnerTests
         var runner = new LegalDocumentSyncRunner(sync, email, emailMessages, teams, users,
             consents, repository, NullLogger<LegalDocumentSyncRunner>.Instance);
 
-        await runner.SyncAndNotifyAsync(TestContext.Current.CancellationToken);
+        await runner.SyncAsync(TestContext.Current.CancellationToken);
 
         var messages = email.ReceivedCalls().Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IEmailService.SendAsync), StringComparison.Ordinal))
             .Select(c => (EmailMessage)c.GetArguments()[0]!).ToList();
@@ -250,7 +249,7 @@ public sealed class LegalDocumentSyncRunnerTests
     }
 
     [HumansFact]
-    public async Task Sync_OptionalUpdate_DoesNotResolveRecipientsOrSendConsentEmail()
+    public async Task Sync_OptionalUpdate_SendsNoConsentEmail()
     {
         var sync = Substitute.For<ILegalDocumentSyncManagement>();
         sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(new[] { MakeDocument("Optional", false) });
@@ -260,7 +259,7 @@ public sealed class LegalDocumentSyncRunnerTests
             Substitute.For<IUserService>(), Substitute.For<IConsentManagement>(), Substitute.For<ILegalDocumentRepository>(),
             NullLogger<LegalDocumentSyncRunner>.Instance);
 
-        await runner.SyncAndNotifyAsync(TestContext.Current.CancellationToken);
+        await runner.SyncAsync(TestContext.Current.CancellationToken);
 
         await teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await email.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
@@ -294,7 +293,7 @@ public sealed class LegalDocumentSyncRunnerTests
             Substitute.For<IUserService>(), Substitute.For<IConsentManagement>(), documents,
             NullLogger<LegalDocumentSyncRunner>.Instance);
 
-        await runner.SyncAndNotifyAsync(TestContext.Current.CancellationToken);
+        await runner.SyncAsync(TestContext.Current.CancellationToken);
 
         await teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         email.ReceivedCalls().Should().BeEmpty();

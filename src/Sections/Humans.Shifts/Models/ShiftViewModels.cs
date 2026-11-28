@@ -1,5 +1,6 @@
 using Humans.Base.Enums;
 using Humans.Base;
+using JetBrains.Annotations;
 using Microsoft.Extensions.Localization;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -7,7 +8,6 @@ using Humans.Shifts.Services;
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Shifts.Domain;
 using NodaTime;
 using Humans.Users.Contracts;
 
@@ -51,6 +51,7 @@ internal sealed class EventSettingsViewModel : IValidatableObject
     }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal class CreateRotaModel
 {
     [Required, MaxLength(256)]
@@ -82,6 +83,7 @@ internal sealed class MoveRotaModel
     public Guid TargetTeamId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal class CreateShiftModel
 {
     public Guid RotaId { get; set; }
@@ -210,7 +212,6 @@ internal sealed class DepartmentShiftGroup
     public Guid TeamId { get; set; }
     public string TeamName { get; set; } = string.Empty;
     public string? TeamDescription { get; set; }
-    public string TeamSlug { get; set; } = string.Empty;
     public List<RotaShiftGroup> Rotas { get; set; } = [];
 }
 
@@ -224,7 +225,6 @@ internal sealed class RotaShiftGroup
     /// <summary>Set only in the urgency view, where rotas are shown flat.</summary>
     public string? DepartmentName { get; set; }
 
-    public string? DepartmentSlug { get; set; }
 
     public double MaxUrgencyScore { get; set; }
 
@@ -297,6 +297,10 @@ internal sealed class ShiftAdminViewModel
 {
     public TeamInfo Department { get; set; } = null!;
     public BurnSettingsInfo EventSettings { get; set; } = null!;
+
+    /// <summary>The department's shift mailing list for this event; null when it has no rotas, so no list exists.</summary>
+    public string? ShiftListEmail { get; set; }
+
     public List<ShiftAdminRota> Rotas { get; set; } = [];
     public List<ShiftAdminPendingSignup> PendingSignups { get; set; } = [];
     public int TotalSlots { get; set; }

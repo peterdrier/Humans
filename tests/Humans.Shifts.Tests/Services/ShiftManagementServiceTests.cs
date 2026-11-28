@@ -11,15 +11,11 @@ using Humans.Base.Enums;
 using Humans.Base.Extensions;
 using Humans.Shifts.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Caching.Memory;
 using NodaTime;
 using NSubstitute;
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
 using Humans.Users.Contracts;
-using Humans.AuditLog.Contracts;
 
 using Humans.Shifts.Models;
 
@@ -28,8 +24,6 @@ namespace Humans.Shifts.Tests.Services;
 public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 {
     private readonly ITeamService _teamService;
-    private readonly IUserService _userService;
-    private readonly IRoleAssignmentService _roleAssignmentService;
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly Humans.Settings.Contracts.ISettingsService _settingsService = Substitute.For<Humans.Settings.Contracts.ISettingsService>();
     private readonly ShiftManagementService _service;
@@ -40,13 +34,13 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         : base(TestNow)
     {
         _teamService = Substitute.For<ITeamService>();
-        _userService = Substitute.For<IUserService>();
-        _roleAssignmentService = Substitute.For<IRoleAssignmentService>();
+        var userService = Substitute.For<IUserService>();
+        var systemRoleService = Substitute.For<ISystemRoleService>();
 
         // Default: users looked up by id resolve to the entities seeded in Db
         // so the cross-section signup stitching in GetBrowseShiftsAsync returns the
         // correct DisplayName.
-        _userService.StubGetUserInfosFromContext(Db);
+        userService.StubGetUserInfosFromContext(Db);
 
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<IReadOnlyDictionary<Guid, TeamInfo>>(
@@ -63,9 +57,9 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         var serviceProvider = new ServiceLocatorBuilder()
             .With(_teamService)
-            .With(_userService)
-            .With(_userService)
-            .With(_roleAssignmentService)
+            .With(userService)
+            .With(userService)
+            .With(systemRoleService)
             .With(_permissions)
             .With(_settingsService)
             .Build();
@@ -92,7 +86,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId: team.ParentTeamId);
 
     [HumansFact]
-    public async Task CreateBuildStrikeShifts_CreatesOneAllDayShiftPerDay()
+    public async Task CreateBuildStrikeShifts_Days_OneAllDayShiftEach()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
         await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
@@ -125,7 +119,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task CreateShiftAsync_CreatesShift_WhenInputMatchesRotaPeriodAndTeam()
+    public async Task CreateShiftAsync_InputMatchesRota_CreatesShift()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
         await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
@@ -184,7 +178,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task UpdateShiftAsync_UpdatesShift_WhenInputMatchesRotaPeriodAndTeam()
+    public async Task UpdateShiftAsync_InputMatchesRota_UpdatesShift()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
         var shift = SeedShift(rota, -4);
@@ -391,7 +385,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task GetShiftByIdAsync_AnswersForAShiftWhoseEventHasNoCalendar()
+    public async Task GetShiftByIdAsync_EventWithoutCalendar_StillAnswers()
     {
         // Settings knows no event at all: the ownership read must still find the shift,
         // or deleting/voluntelling an existing shift would 404.
@@ -401,21 +395,21 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var locator = Substitute.For<IServiceProvider>();
         var service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock), AuditLog,
-            locator, new EventCalendarResolver(Substitute.For<Humans.Settings.Contracts.ISettingsService>(), Substitute.For<Humans.Shifts.Data.IShiftManagementRepository>()), Clock,
+            locator, new EventCalendarResolver(Substitute.For<Humans.Settings.Contracts.ISettingsService>(), Substitute.For<IShiftManagementRepository>()), Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
         locator.GetService(typeof(IShiftRotaRows)).Returns(service);
 
         var found = await service.GetShiftByIdAsync(shift.Id, Xunit.TestContext.Current.CancellationToken);
 
         found.Should().NotBeNull();
-        found!.Shift.Id.Should().Be(shift.Id);
+        found.Shift.Id.Should().Be(shift.Id);
         found.Shift.DayOffset.Should().Be(2);
         found.Rota.Id.Should().Be(rota.Id);
         found.Rota.TeamId.Should().Be(rota.TeamId);
     }
 
     [HumansFact]
-    public async Task GetRotasByDepartmentAsync_CarriesEveryShiftAndSignup()
+    public async Task GetRotasByDepartmentAsync_Rotas_CarryShiftsWithSignups()
     {
         var (es, rota) = SeedRotaScenario(RotaPeriod.Event);
         var shift = SeedShift(rota, dayOffset: 1);
@@ -457,10 +451,10 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     [Xunit.InlineData(true, "coordinator")]
     [Xunit.InlineData(true, "admin")]
     [Xunit.InlineData(true, "unscoped")]
-    public async Task GetBrowseShifts_EarlyEntryLockUsesViewerPrivilegeForEachTeam(bool closed, string viewerKind)
+    public async Task GetBrowseShifts_EarlyEntryLock_UsesViewerPrivilege(bool closed, string viewerKind)
     {
         var (es, rota) = SeedRotaScenario(RotaPeriod.Build);
-        es.EarlyEntryClose = TestNow + Duration.FromSeconds(closed ? 0 : 1);
+        Calendars[es.Id].EarlyEntryClose = TestNow + Duration.FromSeconds(closed ? 0 : 1);
         var (_, otherRota) = SeedRotaScenario(RotaPeriod.Build);
         otherRota.EventSettingsId = es.Id;
         otherRota.EventSettings = es;
@@ -486,7 +480,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task GetBrowseShifts_IncludeSignups_ReturnsConfirmedAndPendingOnly()
+    public async Task GetBrowseShifts_IncludeSignups_OnlyConfirmedOrPending()
     {
         var (es, rota) = SeedRotaScenario(RotaPeriod.Event);
         var shift = SeedShift(rota, dayOffset: 1);
@@ -628,7 +622,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task GetBrowseShifts_DepartmentFilter_PromotedSubTeam_ReturnsOnlyOwnRotas()
+    public async Task GetBrowseShifts_PromotedSubteamFilter_ReturnsOwnRotas()
     {
         // Filtering by a promoted sub-team must return only its own rotas — not the
         // parent's, not the sibling unpromoted sub-team's. The promoted sub-team has
@@ -822,7 +816,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task SearchAsync_GuidQuery_ReturnsNothing_WhenNoRotaHasThatId()
+    public async Task SearchAsync_UnknownGuid_ReturnsNothing()
     {
         SeedRotaScenario(RotaPeriod.Event);
         await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
@@ -847,7 +841,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task SearchAsync_TextQuery_ReturnsNothing_WhenNoEventIsActive()
+    public async Task SearchAsync_NoActiveEvent_ReturnsNothing()
     {
         var results = await _service.SearchAsync(
             "rota", int.MaxValue, Xunit.TestContext.Current.CancellationToken);
@@ -856,7 +850,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task GetBrowseShifts_HiddenRota_IsAbsentForAVolunteer_AndPresentForAPrivilegedViewer()
+    public async Task GetBrowseShifts_HiddenRota_OnlyPrivilegedSeeIt()
     {
         // Destination-page half of the GUID search: /Shifts?departmentId={teamId} builds a default
         // ShiftBrowseQuery, which excludes hidden rotas; only privileged viewers add IncludeHidden.
@@ -879,16 +873,20 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var es = new EventSettings
         {
             Id = Guid.NewGuid(),
+            IsShiftBrowsingOpen = true,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow,
+        };
+        Calendars[es.Id] = new TestEventCalendar
+        {
+            Id = es.Id,
             EventName = "Test Event 2026",
             TimeZoneId = "Europe/Madrid",
             GateOpeningDate = new LocalDate(2026, 7, 1),
             BuildStartOffset = -14,
             EventEndOffset = 6,
             StrikeEndOffset = 9,
-            IsShiftBrowsingOpen = true,
             IsActive = true,
-            CreatedAt = TestNow,
-            UpdatedAt = TestNow
         };
         ShiftsDb.EventSettings.Add(es);
 
@@ -1027,7 +1025,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Id = Guid.NewGuid(),
             IsShiftBrowsingOpen = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.EventSettings.Add(existing);
         await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
@@ -1071,7 +1069,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task DeleteRotaAsync_WithOnlyPendingSignups_DeletesThemWithTheRota()
+    public async Task DeleteRotaAsync_OnlyPendingSignups_DeletesThemToo()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Event);
         var shift = SeedShift(rota, dayOffset: 1);
@@ -1120,7 +1118,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task MoveRotaToTeamAsync_WritesRotaMovedToTeamAuditEntry()
+    public async Task MoveRotaToTeamAsync_Move_WritesAuditEntry()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
         SeedSignup(SeedShift(rota, -4), SeedUser("Builder"), SignupStatus.Confirmed);

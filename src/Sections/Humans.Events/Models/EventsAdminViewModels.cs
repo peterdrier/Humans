@@ -46,11 +46,6 @@ internal sealed class EventSettingsOptionViewModel
         options.Select(e => new EventSettingsOptionViewModel { Id = e.Id, EventName = e.EventName }).ToList();
 }
 
-internal sealed class EventCategoryListViewModel
-{
-    public List<EventCategoryRowViewModel> Categories { get; set; } = [];
-}
-
 internal sealed class EventCategoryRowViewModel
 {
     public Guid Id { get; set; }
@@ -58,7 +53,6 @@ internal sealed class EventCategoryRowViewModel
     public string Slug { get; set; } = string.Empty;
     public bool IsSensitive { get; set; }
     public bool IsActive { get; set; }
-    public int DisplayOrder { get; set; }
     public int EventCount { get; set; }
 }
 
@@ -88,18 +82,12 @@ internal sealed class EventCategoryFormViewModel
     public int DisplayOrder { get; set; }
 }
 
-internal sealed class GuideVenueListViewModel
-{
-    public List<GuideVenueRowViewModel> Venues { get; set; } = [];
-}
-
 internal sealed class GuideVenueRowViewModel
 {
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? LocationDescription { get; set; }
     public bool IsActive { get; set; }
-    public int DisplayOrder { get; set; }
     public int EventCount { get; set; }
 }
 

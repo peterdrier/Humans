@@ -19,7 +19,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60_000)]
-    public async Task MailedLink_OtherAccountNeverFilledIn_MergesItIntoTheSignedInAccount()
+    public async Task MailedLink_OtherAccountEmpty_MergesIntoSignedIn()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var me = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -27,7 +27,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         Guid shell;
         await using (var scope = Factory.Services.CreateAsyncScope())
             shell = await SeedUserWithVerifiedEmailAsync(scope, sharedEmail);
-        var link = await AddEmailAndGetLinkAsync(me, sharedEmail);
+        var link = await RequestEmailLinkAsync(me, sharedEmail);
 
         // Opening the link changes nothing: mail scanners open links.
         var (formToken, cookie) = await GetAntiforgeryAsync(link.Url);
@@ -53,7 +53,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
     }
 
     [HumansFact(Timeout = 60_000)]
-    public async Task MailedLink_BothAccountsFilledIn_KeepsThePickedOneAndSignsInAsIt()
+    public async Task MailedLink_BothFilledIn_KeepsPickedAccount()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var me = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -61,7 +61,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         Guid other;
         await using (var scope = Factory.Services.CreateAsyncScope())
             other = await SeedUserWithVerifiedEmailAsync(scope, sharedEmail, filledIn: true);
-        var link = await AddEmailAndGetLinkAsync(me, sharedEmail);
+        var link = await RequestEmailLinkAsync(me, sharedEmail);
 
         // First, because the antiforgery cookie is emitted on the first GET only.
         var (formToken, cookie) = await GetAntiforgeryAsync(link.Url);
@@ -94,7 +94,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
     }
 
     [HumansFact(Timeout = 60_000)]
-    public async Task MailedLink_OnlyWorksForTheSignedInAccountThatAsked()
+    public async Task MailedLink_OtherAccount_IsRejected()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var sharedEmail = $"shared-{Guid.NewGuid():N}@x.test";
@@ -105,7 +105,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
             holder = await SeedUserWithVerifiedEmailAsync(scope, sharedEmail);
             asking = await SeedBareUserAsync(scope, $"a-{Guid.NewGuid():N}@x.test");
         }
-        var link = await AddEmailAndGetLinkAsync(asking, sharedEmail);
+        var link = await RequestEmailLinkAsync(asking, sharedEmail);
 
         // Not signed in: nothing but the sign-in page.
         using (var anonymous = Factory.CreateClient(new() { AllowAutoRedirect = false }))
@@ -184,6 +184,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         await using var verifyScope = Factory.Services.CreateAsyncScope();
         var verifyDb = verifyScope.ServiceProvider.GetRequiredService<UsersDbContext>();
         var row = await verifyDb.Set<UserEmail>().AsNoTracking().SingleAsync(e => e.Id == targetEmailId, Xunit.TestContext.Current.CancellationToken);
+        row.Should().Match<UserEmail>(e => e.UserId == targetUserId && e.IsVerified);
     }
 
     [HumansFact(Timeout = 30_000)]
@@ -199,7 +200,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
             await SeedUserWithVerifiedEmailAsync(scope, sharedEmail);
             targetUserId = await SeedBareUserAsync(scope, $"target-{Guid.NewGuid():N}@x.test");
         }
-        var link = await AddEmailAndGetLinkAsync(targetUserId, sharedEmail);
+        var link = await RequestEmailLinkAsync(targetUserId, sharedEmail);
         var (token, cookie) = await GetAntiforgeryAsync($"/Profile/{targetUserId}/Admin/Emails");
 
         var resp = await PostFormWithAntiforgeryAsync(
@@ -289,7 +290,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         resp.StatusCode.Should().BeOneOf(HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed);
     }
 
-    private async Task<(string Url, string Token, Guid EmailId)> AddEmailAndGetLinkAsync(Guid userId, string email)
+    private async Task<(string Url, string Token, Guid EmailId)> RequestEmailLinkAsync(Guid userId, string email)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var added = await scope.ServiceProvider.GetRequiredService<IUserEmailService>()
@@ -409,7 +410,8 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
             ["__RequestVerificationToken"] = formToken,
         };
         using var content = new FormUrlEncodedContent(withToken);
-        using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
+        using var req = new HttpRequestMessage(HttpMethod.Post, url);
+        req.Content = content;
         // The CookieContainer would re-send it anyway; explicit is harmless.
         req.Headers.TryAddWithoutValidation("Cookie", antiforgeryCookie);
         return await Client.SendAsync(req, Xunit.TestContext.Current.CancellationToken);

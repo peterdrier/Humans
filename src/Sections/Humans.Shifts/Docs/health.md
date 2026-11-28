@@ -64,7 +64,7 @@ The shapes imply:
   Bailed/NoShow/Cancelled. Any other transition throws.
 - `MaxVolunteers` is a hard ceiling on every confirming path; approving a full shift refuses it. `MinVolunteers ≤ MaxVolunteers` on every create/update/generate path.
 - A block (`SignupBlockId`) is bailed / approved / refused as one.
-- Exactly one active `EventSettings`; rotas are created only against it and only on non-system
+- Rotas are created only against an event Settings knows about, and only on non-system
   teams; a rota moves only to a top-level non-system department.
 - Regular volunteers see only visible rotas and non-`AdminOnly` shifts; after
   `EarlyEntryClose` they cannot touch Build-period signups; when browsing is closed they see
@@ -86,8 +86,6 @@ The shapes imply:
 - **Per-user reads still on `IShiftSignupService`** (`GetByUserAsync`):
   the constraint is that `IShiftView` stays the only cached per-user projection, so do not add
   a second cache in front of these; move callers onto `IShiftView` when they are touched.
-- **Unused VEP dietary/medical columns** await a post-prod-soak drop
-  (`destructive-drops-need-approval`).
 
 ## 6. Deliberately not done
 

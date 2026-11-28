@@ -1,3 +1,5 @@
+using Humans.Base.Authorization;
+using Humans.Permissions.Contracts;
 using Humans.Finance.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -6,7 +8,6 @@ using Humans.Budget.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Humans.Base.Constants;
-using Humans.Base.Enums;
 using Humans.Expenses.Authorization;
 using Humans.Preapprovals.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +20,7 @@ namespace Humans.Expenses.Tests.Authorization;
 public sealed class ExpenseReportAuthorizationHandlerTests
 {
     private readonly IBudgetService _budgetService = Substitute.For<IBudgetService>();
-    private readonly ITeamService _teamService = Substitute.For<ITeamService>();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IPreapprovalService _preapprovals = Substitute.For<IPreapprovalService>();
     private readonly ExpenseReportAuthorizationHandler _handler;
@@ -37,16 +38,15 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     {
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new ExpenseReportAuthorizationHandler(_budgetService, _teamService, _users, _preapprovals, _httpContext);
+        _handler = new ExpenseReportAuthorizationHandler(_budgetService, _permissions, _users, _preapprovals, _httpContext);
 
         // Category is linked to TeamId
         _budgetService.GetCategoryByIdAsync(CategoryId, Arg.Any<CancellationToken>())
             .Returns(CreateCategorySnapshot(CategoryId, TeamId));
 
-        var teams = CreateTeamMap();
-        _teamService.IsUserCoordinatorOfTeamAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => TeamCoordinatorAccess.IsCoordinatorOfActiveTeam(
-                teams, call.ArgAt<Guid>(0), call.ArgAt<Guid>(1)));
+        _permissions.HasAsync(Arg.Any<Guid>(), ExpensesPermissions.Endorse, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            .Returns(call => (call.ArgAt<Guid>(0), call.ArgAt<Owner>(2).Id) == (CoordinatorId, TeamId)
+                             || (call.ArgAt<Guid>(0), call.ArgAt<Owner>(2).Id) == (OtherCoordinatorId, OtherTeamId));
     }
 
     [HumansFact]
@@ -81,7 +81,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     [Xunit.InlineData(true, true)]
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(false, false)]
-    public async Task ReviewerIdentityResolution_UsesSurvivorAndDeniesMissingAccounts(
+    public async Task ReviewAccess_MissingAccount_IsDenied(
         bool accountExists, bool survivorCoordinates)
     {
         var cookieId = survivorCoordinates ? Guid.NewGuid() : CoordinatorId;
@@ -97,7 +97,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     }
 
     [HumansFact]
-    public async Task MissingSubmitterIdentityResolution_DoesNotTrustTheMatchingCookieId()
+    public async Task OwnerAccess_SubmitterUnresolved_IsDenied()
     {
         _users.GetUserInfoAsync(SubmitterId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
@@ -135,14 +135,14 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns(call =>
         {
             Read("Grant", call.Arg<CancellationToken>());
-            return (IReadOnlyList<GrantOption>)[ManagedGrant(grantId, CoordinatorId)];
+            return [ManagedGrant(grantId, CoordinatorId)];
         });
         _budgetService.GetCategoryByIdAsync(CategoryId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             Read("Category", call.Arg<CancellationToken>());
             return CreateCategorySnapshot(CategoryId, TeamId);
         });
-        _teamService.IsUserCoordinatorOfTeamAsync(TeamId, CoordinatorId, Arg.Any<CancellationToken>()).Returns(call =>
+        _permissions.HasAsync(CoordinatorId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, TeamId), Arg.Any<CancellationToken>()).Returns(call =>
         {
             Read("Team", call.Arg<CancellationToken>());
             return true;
@@ -166,7 +166,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     [Xunit.InlineData("Submit", ExpenseReportStatus.Draft)]
     [Xunit.InlineData("Withdraw", ExpenseReportStatus.Submitted)]
     [Xunit.InlineData("Withdraw", ExpenseReportStatus.CoordinatorEndorsed)]
-    public async Task Merged_submitter_keeps_owner_access_without_granting_it_to_another_human(
+    public async Task OwnerAccess_MergedSubmitter_IsKept(
         string operationName, ExpenseReportStatus status)
     {
         var operation = Enum.Parse<ExpenseReportOperation>(operationName);
@@ -474,7 +474,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         // Admin carries the finance-admin capabilities, so it files and fixes on behalf too.
         var report = MakeReport(SubmitterId, ExpenseReportStatus.Draft);
         var adminId = Guid.NewGuid();
-        var result = await EvaluateAsync(CreateUserWithRoleAndId(RoleNames.Admin, adminId), report, ExpenseReportOperation.Edit);
+        var result = await EvaluateAsync(CreateUserInRole(RoleNames.Admin, adminId), report, ExpenseReportOperation.Edit);
         result.Should().BeTrue();
     }
 
@@ -540,7 +540,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     [HumansTheory]
     [Xunit.InlineData(ExpenseReportStatus.Submitted)]
     [Xunit.InlineData(ExpenseReportStatus.CoordinatorEndorsed)]
-    public async Task FinanceAdmin_CanDeclineLine_WhileTheReportAwaitsADecision(ExpenseReportStatus status)
+    public async Task DeclineLine_FinanceAdminAwaitingDecision_IsAllowed(ExpenseReportStatus status)
     {
         var report = MakeReport(SubmitterId, status);
         (await EvaluateAsync(CreateUserWithRole(FinanceRoles.FinanceAdmin), report, ExpenseReportOperation.DeclineLine)).Should().BeTrue();
@@ -582,7 +582,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     [Xunit.InlineData("DeclineLine", ExpenseReportStatus.CoordinatorEndorsed, false)]
     [Xunit.InlineData("Approve", ExpenseReportStatus.Submitted, false)]
     [Xunit.InlineData("Edit", ExpenseReportStatus.Submitted, false)]
-    public async Task PreapprovalManager_IsTheFirstReviewer_OfReportsAgainstTheirProgramsGrants(
+    public async Task Review_OwnProgramManager_IsFirstReviewer(
         string operationName, ExpenseReportStatus status, bool expected)
     {
         var operation = Enum.Parse<ExpenseReportOperation>(operationName);
@@ -595,7 +595,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     }
 
     [HumansFact]
-    public async Task PreapprovalManager_OfAnotherProgram_And_TheCategoryCoordinator_CannotReviewAPreapprovedReport()
+    public async Task Review_OtherProgramManager_IsDenied()
     {
         var otherManager = Guid.NewGuid();
         StubManagedGrant(Guid.NewGuid(), otherManager);
@@ -648,36 +648,6 @@ public sealed class ExpenseReportAuthorizationHandlerTests
             null,
             []);
 
-    private static IReadOnlyDictionary<Guid, TeamInfo> CreateTeamMap()
-    {
-        var teams = new[]
-        {
-            CreateTeamInfo(TeamId, CoordinatorId),
-            CreateTeamInfo(OtherTeamId, OtherCoordinatorId),
-        };
-
-        return teams.ToDictionary(team => team.Id);
-    }
-
-    private static TeamInfo CreateTeamInfo(Guid teamId, Guid coordinatorId) =>
-        new(
-            Id: teamId,
-            Name: "Team",
-            Description: null,
-            Slug: "team",
-            IsActive: true,
-            IsSystemTeam: false,
-            SystemTeamType: SystemTeamType.None,
-            RequiresApproval: false,
-            IsPublicPage: false,
-            IsHidden: false,
-            IsPromotedToDirectory: false,
-            CreatedAt: Instant.MinValue,
-            Members:
-            [
-                new TeamMemberInfo(Guid.NewGuid(), coordinatorId, "Coordinator", null, null, TeamMemberRole.Coordinator, Instant.MinValue)
-            ]);
-
     private static ClaimsPrincipal CreateUser(Guid userId)
     {
         var claims = new List<Claim>
@@ -699,7 +669,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }
 
-    private static ClaimsPrincipal CreateUserWithRoleAndId(string role, Guid userId)
+    private static ClaimsPrincipal CreateUserInRole(string role, Guid userId)
     {
         var claims = new List<Claim>
         {
@@ -716,5 +686,5 @@ public sealed class ExpenseReportAuthorizationHandlerTests
 
     private void StubManagedGrant(Guid grantId, Guid manager) =>
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<GrantOption>)[ManagedGrant(grantId, manager)]);
+            .Returns([ManagedGrant(grantId, manager)]);
 }

@@ -1,10 +1,9 @@
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Consent.Contracts;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Email.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Onboarding.Services;
@@ -35,7 +34,7 @@ public sealed class OnboardingServiceTests
     public OnboardingServiceTests()
     {
         _consentService.GetConsentReviewAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => _reviews.GetValueOrDefault(call.Arg<Guid>()) ?? ConsentReviewInfo.None(call.Arg<Guid>()));
+            .Returns(call => _reviews.GetValueOrDefault(call.Arg<Guid>()) ?? ConsentReviewInfo.None());
         _consentService.GetConsentReviewsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => _reviews);
         _userServiceWrite.SetRejectedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -43,7 +42,7 @@ public sealed class OnboardingServiceTests
     }
 
     private void Review(Guid userId, ConsentCheckStatus? status = null, bool isApproved = false, Instant? rejectedAt = null) =>
-        _reviews[userId] = ConsentReviewInfo.None(userId) with
+        _reviews[userId] = ConsentReviewInfo.None() with
         {
             Status = status,
             IsApproved = isApproved,
@@ -66,7 +65,7 @@ public sealed class OnboardingServiceTests
             NullLogger<OnboardingService>.Instance);
 
     [HumansFact]
-    public async Task RejectSignupAsync_WhenAlreadyRejectedInBothSections_SkipsAuditDeprovisionAndNotifications()
+    public async Task RejectSignupAsync_AlreadyRejected_DoesNothing()
     {
         var userId = Guid.NewGuid();
         var reviewerId = Guid.NewGuid();
@@ -84,7 +83,7 @@ public sealed class OnboardingServiceTests
         await _userServiceWrite.DidNotReceiveWithAnyArgs().SetRejectedAsync(default, Arg.Any<CancellationToken>());
         await _auditLogService.Received(0).LogAsync(
             OnboardingAuditActions.SignupRejected,
-            AuditEntityTypes.Profile,
+            OnboardingAuditSubjectTypes.Profile,
             userId,
             Arg.Any<string>(),
             reviewerId);
@@ -101,7 +100,7 @@ public sealed class OnboardingServiceTests
     }
 
     [HumansFact]
-    public async Task RejectSignupAsync_RetryAfterConsentOnlyWrite_ReconcilesStateAuditAndDeprovisionWithRecordedReason()
+    public async Task RejectSignupAsync_RetryAfterPartialWrite_FinishesReject()
     {
         // The first attempt recorded Consent's rejection, then died before Users stored the state.
         // The retry gets AlreadyRejected from Consent and must still finish the job, once.
@@ -111,7 +110,7 @@ public sealed class OnboardingServiceTests
 
         _consentWrite.RecordRejectionAsync(userId, retryReviewer, Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(false, "AlreadyRejected"));
-        _reviews[userId] = ConsentReviewInfo.None(userId) with
+        _reviews[userId] = ConsentReviewInfo.None() with
         {
             RejectionReason = "duplicate account",
             RejectedAt = Instant.FromUtc(2026, 10, 1, 12, 0),
@@ -128,7 +127,7 @@ public sealed class OnboardingServiceTests
         await _userServiceWrite.Received(1).SetRejectedAsync(userId, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(
             OnboardingAuditActions.SignupRejected,
-            AuditEntityTypes.Profile,
+            OnboardingAuditSubjectTypes.Profile,
             userId,
             "Signup rejected: duplicate account",
             originalReviewer);
@@ -197,7 +196,7 @@ public sealed class OnboardingServiceTests
     [HumansTheory]
     [Xunit.InlineData("a")]
     [Xunit.InlineData("😀")]
-    public async Task RejectSignupAsync_LongReason_LeavesBoundingToNotificationsAndPreservesStoredReason(string character)
+    public async Task RejectSignupAsync_LongReason_StoresWholeReason(string character)
     {
         var userId = Guid.NewGuid();
         var reviewerId = Guid.NewGuid();
@@ -218,7 +217,7 @@ public sealed class OnboardingServiceTests
         body.Should().Be("Tu inscripción no se ha podido aprobar: " + reason);
         await _consentWrite.Received(1).RecordRejectionAsync(userId, reviewerId, reason, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(
-            OnboardingAuditActions.SignupRejected, AuditEntityTypes.Profile, userId,
+            OnboardingAuditActions.SignupRejected, OnboardingAuditSubjectTypes.Profile, userId,
             "Signup rejected: " + reason, reviewerId);
         _syncJob.ReceivedCalls().Should().HaveCount(1);
     }
@@ -244,7 +243,7 @@ public sealed class OnboardingServiceTests
     }
 
     [HumansFact]
-    public async Task RejectSignupAsync_OnSuccess_AuditsDeprovisionsAllThreeTeamsAndNotifies()
+    public async Task RejectSignupAsync_Success_DeprovisionsTeams()
     {
         // Reject is the section's only coordinator action with consequences: dropping one of the
         // three approval-gated team syncs, or the ProfileRejected notification, must fail.
@@ -266,7 +265,7 @@ public sealed class OnboardingServiceTests
 
         await _auditLogService.Received(1).LogAsync(
             OnboardingAuditActions.SignupRejected,
-            AuditEntityTypes.Profile,
+            OnboardingAuditSubjectTypes.Profile,
             userId,
             $"Signup rejected: {reason}",
             reviewerId);
@@ -342,7 +341,7 @@ public sealed class OnboardingServiceTests
         if (expectCancel)
             await _accountDeletion.Received(1).CancelDeletionAsync(userId, Arg.Any<CancellationToken>());
         else
-            await _accountDeletion.DidNotReceiveWithAnyArgs().CancelDeletionAsync(default, default);
+            await _accountDeletion.DidNotReceiveWithAnyArgs().CancelDeletionAsync(default);
     }
 
     [HumansFact]
@@ -364,7 +363,7 @@ public sealed class OnboardingServiceTests
     }
 
     [HumansFact]
-    public async Task GetNextUnsignedConsent_AllSigned_SelfHealsSuspensionAndReturnsNullNext()
+    public async Task GetNextUnsignedConsent_AllSigned_LiftsSuspension()
     {
         var userId = Guid.NewGuid();
         _consentService.GetRequiredConsentRowsForUserAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
@@ -381,7 +380,7 @@ public sealed class OnboardingServiceTests
     }
 
     [HumansFact]
-    public async Task GetNextUnsignedConsent_UnsignedRemaining_ReturnsDetailWithOrdinals_WithoutHealing()
+    public async Task GetNextUnsignedConsent_UnsignedRemaining_ReturnsDetail()
     {
         var userId = Guid.NewGuid();
         var unsignedVersionId = Guid.NewGuid();
@@ -408,7 +407,7 @@ public sealed class OnboardingServiceTests
     }
 
     [HumansFact]
-    public async Task GetNextUnsignedConsent_DetailMissing_ReturnsNullNext_WithoutHealing()
+    public async Task GetNextUnsignedConsent_DetailMissing_ReturnsNull()
     {
         var userId = Guid.NewGuid();
         var unsignedVersionId = Guid.NewGuid();

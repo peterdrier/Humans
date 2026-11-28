@@ -5,6 +5,7 @@ The one scheduled task for Humans maintenance. It runs in the Humans Development
 ## Rules
 
 - **Read, decide, exit.** No builds, no checkouts, no code reading.
+- **Every job it starts runs unattended** and must never stall on a permission prompt: [`unattended-runs-never-prompt`](../../memory/process/unattended-runs-never-prompt.md).
 - **Start a job** by asking the coordinator (`message_coordinator`) for a thread with exactly this text: `Start a thread titled "<Job> YYYY-MM-DD" with this instruction: follow docs/maintenance/<doc> as an unattended run.` The thread does the work on the project's default model.
 - **Started today** means `list_threads` (since 00:00 Madrid today) shows a thread titled `<Job> YYYY-MM-DD` for today's date. Never start a job twice in one day; two ticks in a row must make the same decision.
 - **Clean up after yourself.** Post nothing in the project unless something needs Peter. End with at most 5 summary lines, then archive this run's own session (`get_session` with no id, then `archive_session`).
@@ -29,17 +30,17 @@ At the first tick at or after 03:00, start **Issue drain** (`issue-drain.md`) un
 
 ## 4. Rotation
 
-At most one maintenance PR a day. At the first tick at or after 07:00, look up today's entry and start it, unless it was started today or a PR it opened earlier is still open. With an open PR, skip the day (backpressure); nothing is queued.
+At most one maintenance PR a day. At the first tick at or after 07:00, look up today's entry and start it, unless it was started today or its prior work is still open (an open PR matching its branch prefix, or — for issue-only jobs — an open issue carrying its label). With prior work still open, skip the day (backpressure); nothing is queued.
 
-| Day | Job | Doc | Its open PR's branch starts |
-|-----|-----|-----|-----------------------------|
-| Sunday | Dependency upgrades | `dependency-upgrades.md` | `deps/weekly-` |
-| Monday | Section doctor | `section-doctor/README.md` | `section-doctor/` |
-| Tuesday | Section doctor | `section-doctor/README.md` | `section-doctor/` |
-| Wednesday | Freshness sweep | `freshness-sweep/README.md` | `freshness-sweep/` |
-| Thursday | Section doctor | `section-doctor/README.md` | `section-doctor/` |
-| Friday | Section doctor | `section-doctor/README.md` | `section-doctor/` |
-| Saturday | none | | |
+| Day | Job | Doc | Backpressure check |
+|-----|-----|-----|--------------------|
+| Sunday | Dependency upgrades | `dependency-upgrades.md` | open PR branch starts `deps/weekly-` |
+| Monday | Section doctor | `section-doctor/README.md` | open PR branch starts `section-doctor/` |
+| Tuesday | Section doctor | `section-doctor/README.md` | open PR branch starts `section-doctor/` |
+| Wednesday | Freshness sweep | `freshness-sweep/README.md` | open PR branch starts `freshness-sweep/` |
+| Thursday | Section doctor | `section-doctor/README.md` | open PR branch starts `section-doctor/` |
+| Friday | Section doctor | `section-doctor/README.md` | open PR branch starts `section-doctor/` |
+| Saturday | Drift radar | `drift-radar.md` | open issue labeled `drift-radar` |
 
 ## Not dispatched
 

@@ -97,8 +97,14 @@ public interface IStripeService : IApplicationService
     Task<long?> FindAccountPaymentFeeAsync(
         string accountName, IReadOnlyDictionary<string, string> metadata, Instant createdSince, CancellationToken ct = default);
 
-    /// <summary>One finding per read scope <see cref="GetAccountLedgerAsync"/> needs on the named account. Never throws.</summary>
-    Task<IReadOnlyList<StripeAccountCheck>> CheckAccountAsync(string accountName, CancellationToken ct = default);
+    /// <summary>
+    /// One finding per read scope the account reads need on the named account, plus one that is not ok for a full live
+    /// secret key.
+    /// <paramref name="includeCheckout"/> also probes Checkout Sessions with the Tickets checkout key.
+    /// Caller cancellation propagates; vendor failures are findings.
+    /// </summary>
+    Task<IReadOnlyList<StripeAccountCheck>> CheckAccountAsync(
+        string accountName, CancellationToken ct = default, bool includeCheckout = false);
 }
 
 /// <summary>A Stripe account's movements and payouts for a period, all amounts in minor units.</summary>
@@ -113,7 +119,10 @@ public sealed record StripeLedgerLine(
     string Id, Instant CreatedAt, string ReportingCategory, long AmountMinor, long FeeMinor, string? Description,
     StripeLedgerPayment? Payment);
 
-/// <summary>A PaymentIntent's id, description and metadata: how a vendor names its own order on it.</summary>
+/// <summary>
+/// A PaymentIntent's id, description and metadata: how a vendor names its own order on it.
+/// Movement metadata overrides intent metadata where both name the same key.
+/// </summary>
 public sealed record StripeLedgerPayment(string PaymentIntentId, string? Description, IReadOnlyDictionary<string, string> Metadata);
 
 /// <summary>
@@ -123,7 +132,7 @@ public sealed record StripeLedgerPayment(string PaymentIntentId, string? Descrip
 public sealed record StripeLedgerPayout(
     string Id, Instant CreatedAt, Instant ArrivalAt, long AmountMinor, string Status, long? ContentsNetMinor, int ContentsCount);
 
-/// <summary>One line of a key check, for a backends page.</summary>
+/// <summary>One line of a key check, for a ticketing platform page.</summary>
 public sealed record StripeAccountCheck(bool Ok, string Text);
 
 /// <summary>
@@ -133,7 +142,7 @@ public sealed record StripeAccountCheck(bool Ok, string Text);
 public sealed record StoreRefundData(string RefundId, string PaymentIntentId, decimal AmountEur, string Status, Instant CreatedAt);
 
 /// <summary><paramref name="AmountEur"/> is the gross charge, positive, converted from minor units.</summary>
-public sealed record StoreChargeData(string ChargeId, string PaymentIntentId, decimal AmountEur, Instant CreatedAt);
+public sealed record StoreChargeData(decimal AmountEur, Instant CreatedAt);
 
 /// <summary>One amount per Stripe balance-transaction fee bucket, in EUR.</summary>
 /// <remarks>

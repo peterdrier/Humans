@@ -19,7 +19,7 @@ public class ShiftViewServiceTests
 
     public ShiftViewServiceTests()
     {
-        _calendarResolver = new(_settingsService, Substitute.For<Humans.Shifts.Data.IShiftManagementRepository>());
+        _calendarResolver = new(_settingsService, Substitute.For<IShiftManagementRepository>());
         _rotaRows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>()).Returns([]);
     }
 
@@ -37,11 +37,11 @@ public class ShiftViewServiceTests
         EarlyEntryClose: null);
 
     [HumansFact]
-    public async Task GetUserAsync_NoActiveEvent_ReturnsEmptyAvailabilityAndBuildStatus()
+    public async Task GetUserAsync_NoActiveEvent_ReturnsEmptyAvailability()
     {
         var userId = Guid.NewGuid();
         StubActiveCalendar(null);
-        _management.GetVolunteerEventProfilesByUserIdsAsync(
+        _management.GetVolunteerProfilesAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)),
                 Arg.Any<CancellationToken>())
             .Returns([]);
@@ -63,7 +63,7 @@ public class ShiftViewServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserAsync_WithActiveEvent_LoadsEventScopedAvailabilityAndBuildStatus()
+    public async Task GetUserAsync_ActiveEvent_LoadsItsAvailability()
     {
         var userId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
@@ -72,7 +72,7 @@ public class ShiftViewServiceTests
         var buildStatus = new VolunteerBuildStatus { UserId = userId, EventSettingsId = eventId };
 
         StubActiveCalendar(Calendar(eventId));
-        _management.GetVolunteerEventProfilesByUserIdsAsync(
+        _management.GetVolunteerProfilesAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)),
                 Arg.Any<CancellationToken>())
             .Returns([profile]);
@@ -105,7 +105,7 @@ public class ShiftViewServiceTests
     {
         var userId = Guid.NewGuid();
         StubActiveCalendar(null);
-        _management.GetVolunteerEventProfilesByUserIdsAsync(
+        _management.GetVolunteerProfilesAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)),
                 Arg.Any<CancellationToken>())
             .Returns([]);
@@ -123,7 +123,7 @@ public class ShiftViewServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserAsync_WithActiveEvent_TakesOnlyThatEventsSignupsFromTheRotaRows()
+    public async Task GetUserAsync_ActiveEvent_TakesOnlyItsSignups()
     {
         var userId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
@@ -137,7 +137,7 @@ public class ShiftViewServiceTests
         ]);
 
         StubActiveCalendar(Calendar(eventId));
-        _management.GetVolunteerEventProfilesByUserIdsAsync(
+        _management.GetVolunteerProfilesAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)),
                 Arg.Any<CancellationToken>())
             .Returns([]);
@@ -161,7 +161,7 @@ public class ShiftViewServiceTests
     }
 
     [HumansFact]
-    public async Task GetUsersAsync_DeduplicatesAndKeysByUserId()
+    public async Task GetUsersAsync_DuplicateIds_KeyedOncePerUser()
     {
         var userA = Guid.NewGuid();
         var userB = Guid.NewGuid();

@@ -120,7 +120,7 @@ internal sealed class StripeMirrorService(
         {
             state.SyncStatus = status;
             state.StatusChangedAt = clock.GetCurrentInstant();
-            state.LastError = message is null ? null : StripeMirrorClient.Clip(message, 2000);
+            state.LastError = message?.Truncate(2000);
             await repo.SaveSyncStateAsync(state, CancellationToken.None);
         }
         catch (Exception ex)
@@ -280,7 +280,7 @@ internal sealed class StripeMirrorService(
         var rows = payouts
             .Where(p => string.IsNullOrEmpty(account) || string.Equals(p.AccountId, account, StringComparison.Ordinal))
             .Select(p => new StripePayoutRow(p.Id, NameOf(p.AccountId), p.Created, p.ArrivalDate.InUtc().Date,
-                Eur(p.Amount), p.Currency, p.Status, p.Automatic, p.Method, p.FailureMessage,
+                Eur(p.Amount), p.Currency, p.Status, p.Automatic, p.FailureMessage,
                 linked[p.Id].Count(), Eur(linked[p.Id].Sum(t => t.Net))))
             .ToList();
 

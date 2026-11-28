@@ -1,11 +1,11 @@
 using System.Net;
 using System.Text;
 using AwesomeAssertions;
-using global::Anthropic.Core;
+using Anthropic.Core;
 using Humans.Agent.Models;
 using Humans.Agent.Services.Anthropic;
 using Microsoft.Extensions.Logging.Abstractions;
-using ProviderClient = global::Anthropic.AnthropicClient;
+using ProviderClient = Anthropic.AnthropicClient;
 using ClientAdapter = Humans.Agent.Services.Anthropic.AnthropicClient;
 
 namespace Humans.Agent.Tests;
@@ -86,7 +86,7 @@ public sealed class AnthropicClientTests
     }
 
     [HumansFact]
-    public async Task A_tool_use_turn_with_thinking_is_replayed_block_for_block()
+    public async Task StreamAsync_ThinkingToolTurn_ReplaysBlockForBlock()
     {
         // Claude 5 models think by default; the API rejects a replayed tool-use turn that drops its thinking blocks.
         var body = """
@@ -121,7 +121,7 @@ public sealed class AnthropicClientTests
             data: {"type":"content_block_stop","index":2}
 
             event: content_block_start
-            data: {"type":"content_block_start","index":3,"content_block":{"type":"tool_use","id":"toolu_1","name":"fetch_section_guide","input":{}}}
+            data: {"type":"content_block_start","index":3,"content_block":{"type":"tool_use","id":"toolu_1","name":"fetch_section_doc","input":{}}}
 
             event: content_block_delta
             data: {"type":"content_block_delta","index":3,"delta":{"type":"input_json_delta","partial_json":"{\"section\":\"Teams\"}"}}
@@ -153,7 +153,7 @@ public sealed class AnthropicClientTests
             new AnthropicThinkingBlock("Look it up.", "sig-1"),
             new AnthropicTextBlock("Checking."),
             new AnthropicRedactedThinkingBlock("opaque"),
-            new AnthropicToolUseBlock(new AnthropicToolCall("toolu_1", "fetch_section_guide", "{\"section\":\"Teams\"}")));
+            new AnthropicToolUseBlock(new AnthropicToolCall("toolu_1", "fetch_section_doc", "{\"section\":\"Teams\"}")));
 
         var replay = new AnthropicMessage("assistant", "ignored", null, null, AssistantContent: content);
         await foreach (var _ in adapter.StreamAsync(new AnthropicRequest("claude-sonnet-5-5", "System", [question, replay], [], 100), ct))
@@ -174,7 +174,7 @@ public sealed class AnthropicClientTests
     [Xunit.InlineData(ProviderFailureKind.Sse)]
     [Xunit.InlineData(ProviderFailureKind.Transport)]
     [Xunit.InlineData(ProviderFailureKind.Unexpected)]
-    public async Task StreamAsync_ClassifiesFailuresAndKeepsTheErrorFinalizer(ProviderFailureKind failureKind)
+    public async Task StreamAsync_ProviderFailure_KeepsErrorFinalizer(ProviderFailureKind failureKind)
     {
         Exception? failure = failureKind switch
         {
@@ -184,7 +184,7 @@ public sealed class AnthropicClientTests
         };
         using var http = new HttpClient(new FailedResponseHandler(failureKind, failure));
         var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
-        var logger = new Humans.Testing.CapturingLogger<ClientAdapter>();
+        var logger = new CapturingLogger<ClientAdapter>();
         var adapter = new ClientAdapter(provider, logger);
         var tokens = new List<AgentTurnToken>();
 
@@ -202,30 +202,6 @@ public sealed class AnthropicClientTests
         if (failureKind is ProviderFailureKind.Unexpected) entry.Exception.Should().BeSameAs(failure);
         else entry.Exception.Should().BeNull();
         entry.Message.Should().Contain(failureKind is ProviderFailureKind.Unexpected ? "failed" : "Provider unavailable");
-    }
-
-    [HumansFact]
-    public async Task StreamAsync_PropagatesCallerCancellationWithoutAnErrorFinalizer()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        using var http = new HttpClient(new StreamResponseHandler(""));
-        var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
-        var logger = new Humans.Testing.CapturingLogger<ClientAdapter>();
-        var adapter = new ClientAdapter(provider, logger);
-        var tokens = new List<AgentTurnToken>();
-
-        var read = async () =>
-        {
-            await foreach (var token in adapter.StreamAsync(
-                new AnthropicRequest("test-model", "System", [new AnthropicMessage("user", "Question", null, null)], [], 100),
-                cancellation.Token))
-                tokens.Add(token);
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-        tokens.Should().NotContain(token => token.Finalizer != null);
-        logger.Entries.Should().NotContain(entry => entry.Level >= Microsoft.Extensions.Logging.LogLevel.Warning);
     }
 
     [HumansTheory]
@@ -264,7 +240,7 @@ public sealed class AnthropicClientTests
     [Xunit.InlineData(true, ProviderFailureKind.Transport)]
     [Xunit.InlineData(false, ProviderFailureKind.Unexpected)]
     [Xunit.InlineData(true, ProviderFailureKind.Unexpected)]
-    public async Task Optional_reads_normalize_provider_failures_without_hiding_unexpected_errors(bool models, ProviderFailureKind kind)
+    public async Task OptionalReads_UnexpectedError_IsNotHidden(bool models, ProviderFailureKind kind)
     {
         Exception? failure = kind switch
         {

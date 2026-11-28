@@ -93,7 +93,7 @@ public sealed class TeamResourceAuthorizationHandlerTests
     [InlineData(AccountScenario.Merged)]
     [InlineData(AccountScenario.Missing)]
     [InlineData(AccountScenario.Cancelled)]
-    public async Task Coordinator_check_resolves_surviving_account(AccountScenario account)
+    public async Task CoordinatorCheck_MergedAccount_ResolvesSurvivor(AccountScenario account)
     {
         using var request = new CancellationTokenSource();
         var survivor = Guid.NewGuid();

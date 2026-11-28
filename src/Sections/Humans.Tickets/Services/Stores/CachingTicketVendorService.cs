@@ -10,7 +10,7 @@ namespace Humans.Tickets.Services.Stores;
 /// Caches only <see cref="GetEventSummaryAsync"/>. An order pull for an event evicts that event's summary, so it is
 /// never older than the orders the sync last pulled.
 /// </summary>
-internal sealed class CachingTicketVendorService : ITicketVendorService, ITicketVendorMirror
+internal sealed class CachingTicketVendorService : ITicketVendorService
 {
     private static readonly Duration EventSummaryCacheTtl = Duration.FromMinutes(15);
 
@@ -66,22 +66,11 @@ internal sealed class CachingTicketVendorService : ITicketVendorService, ITicket
         IssueTicketRequest request, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.IssueTicketAsync(request, ct));
 
-    public Task CreateCheckInAsync(
-        string vendorTicketId, Instant occurredAt, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.CreateCheckInAsync(vendorTicketId, occurredAt, ct));
-
     private async Task<TResult> WithInnerAsync<TResult>(Func<ITicketVendorService, Task<TResult>> action)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var inner = scope.ServiceProvider.GetRequiredKeyedService<ITicketVendorService>(TicketVendorServiceKeys.InnerServiceKey);
         return await action(inner);
-    }
-
-    private async Task WithInnerAsync(Func<ITicketVendorService, Task> action)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var inner = scope.ServiceProvider.GetRequiredKeyedService<ITicketVendorService>(TicketVendorServiceKeys.InnerServiceKey);
-        await action(inner);
     }
 
     private sealed class EventSummaryCache(

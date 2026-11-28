@@ -1,6 +1,5 @@
 using System.Net;
 using AwesomeAssertions;
-using Humans.Consent.Contracts;
 using Humans.Consent.Data;
 using Humans.Consent.Domain;
 using Humans.Consent.Services;
@@ -84,7 +83,7 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_consent_dashboard_renders_its_copy_and_the_seeded_document()
+    public async Task ConsentDashboard_Renders_SeededDocument()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -104,7 +103,7 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_review_page_renders_the_sections_shared_partial()
+    public async Task ReviewPage_Renders_SharedPartial()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -125,7 +124,7 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_onboarding_widget_renders_the_sections_partial_from_shell()
+    public async Task OnboardingWidget_Shell_RendersSectionPartial()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -145,7 +144,7 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_statutes_page_and_the_admin_document_list_render()
+    public async Task StatutesPages_Render_ReturnOk()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -165,7 +164,7 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Consent_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task ConsentPages_Spanish_UseSatelliteAssemblies()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.

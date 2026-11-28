@@ -2,7 +2,6 @@ using Humans.Base.Caching;
 using Humans.Base.Interfaces.Caching;
 using Humans.Gdpr.Contracts;
 using Humans.Tickets.Contracts;
-using Humans.Tickets.Domain;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -140,8 +139,8 @@ internal sealed class CachingTicketQueryService
         MutateAsync<ITicketManagement>(inner => inner.EraseForUserAsync(userId, ct), ClearAll);
 
     // A later sync stage can fail after orders/attendees have committed.
-    public Task<TicketSyncResult> SyncOrdersAndAttendeesAsync(CancellationToken ct = default) =>
-        MutateAsync<ITicketSyncService, TicketSyncResult>(inner => inner.SyncOrdersAndAttendeesAsync(ct), ClearAll);
+    public Task<TicketSyncResult> SyncAsync(CancellationToken ct = default) =>
+        MutateAsync<ITicketSyncService, TicketSyncResult>(inner => inner.SyncAsync(ct), ClearAll);
 
     public Task<bool> IsInErrorStateAsync(CancellationToken ct = default) =>
         WithInnerAsync<ITicketSyncService, bool>(inner => inner.IsInErrorStateAsync(ct));
@@ -154,6 +153,13 @@ internal sealed class CachingTicketQueryService
 
     public Task SetScheduledSyncEnabledAsync(bool enabled, Guid actorUserId, CancellationToken ct = default) =>
         WithInnerAsync<ITicketSyncService>(inner => inner.SetScheduledSyncEnabledAsync(enabled, actorUserId, ct));
+
+    public Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default) =>
+        WithInnerAsync<ITicketSyncService, int>(inner => inner.GetPostEventHoldDaysAsync(ct));
+
+    // Account deletion reads the hold date from cached holdings as its last guard, so a new length must evict them.
+    public Task SetPostEventHoldDaysAsync(int days, Guid actorUserId, CancellationToken ct = default) =>
+        MutateAsync<ITicketSyncService>(inner => inner.SetPostEventHoldDaysAsync(days, actorUserId, ct), _userHoldings.Clear);
 
     // Both users' holdings move with the fold; without the per-user eviction a merged
     // user's tickets card lags up to the holdings TTL behind it.
@@ -204,7 +210,7 @@ internal sealed class CachingTicketQueryService
     {
         try
         {
-            return await WithInnerAsync<TInner, TResult>(work);
+            return await WithInnerAsync(work);
         }
         finally
         {

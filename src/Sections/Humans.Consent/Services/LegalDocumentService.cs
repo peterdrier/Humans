@@ -43,14 +43,11 @@ internal sealed class LegalDocumentService(
 
             var contentDict = await gitHub.GetFolderContentByPrefixAsync(
                 definition.RepoFolder, definition.FilePrefix, ct);
+            ct.ThrowIfCancellationRequested();
 
             var content = new Dictionary<string, string>(contentDict, StringComparer.Ordinal);
             cache.Set(cacheKey, content, CacheTtl);
             return content;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
         }
         catch (GitHubApiException ex) when (!ct.IsCancellationRequested)
         {

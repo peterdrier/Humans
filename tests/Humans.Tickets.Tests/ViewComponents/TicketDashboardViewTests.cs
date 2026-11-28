@@ -1,4 +1,3 @@
-using AwesomeAssertions;
 using Humans.Base.Enums;
 using System.Globalization;
 using Humans.Base.ViewComponents;
@@ -32,7 +31,7 @@ public class TicketDashboardViewTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TicketStubLists_OrderNamesIgnoringCase_AndPutVoidsLast(bool holdingsCard)
+    public async Task TicketStubLists_Voids_ComeLast(bool holdingsCard)
     {
         var stubs = new List<TicketStubInfo>
         {
@@ -129,7 +128,7 @@ public class TicketDashboardViewTests
 
     [HumansTheory]
     [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public async Task GuestOrders_RenderAmountInUiCultureAndKeepCurrencyCode(string culture)
+    public async Task GuestOrders_Amount_UsesUiCulture(string culture)
     {
         var expected = $"{1234.5m.ToString("N2", CultureInfo.GetCultureInfo(culture))} USD";
         var orders = new List<UserTicketOrderSummary>
@@ -145,7 +144,7 @@ public class TicketDashboardViewTests
 
     [HumansTheory]
     [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public async Task DashboardNumbers_UseUiCultureAcrossCardsRowsAndTotals(string language)
+    public async Task DashboardNumbers_Rendered_UseUiCulture(string language)
     {
         var ui = CultureInfo.GetCultureInfo(language);
         var count = 1234.ToString("N0", ui);
@@ -228,7 +227,7 @@ public class TicketDashboardViewTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task MemberTicketCard_SellingInHumans_OffersTheBuyPage_WhateverTheVendorSync(bool vendorConfigured)
+    public async Task MemberTicketCard_SellingInHumans_OffersBuyPage(bool vendorConfigured)
     {
         var html = await RenderAsync("MemberTicketStatus",
             new MemberTicketStatusViewModel(Guid.NewGuid(), vendorConfigured, 0, 2027, null) { SellsInHumans = true },
@@ -240,7 +239,7 @@ public class TicketDashboardViewTests
     }
 
     [HumansFact]
-    public async Task MemberTicketCard_NothingSellingAndNoVendor_SaysNotConfigured()
+    public async Task MemberTicketCard_NothingSellingNoVendor_SaysNotConfigured()
     {
         var html = await RenderAsync("MemberTicketStatus",
             new MemberTicketStatusViewModel(Guid.NewGuid(), false, 0, 2027, null),
@@ -251,15 +250,15 @@ public class TicketDashboardViewTests
     }
 
     [HumansFact]
-    public async Task BackendStatusPage_ListsStuckOrdersAndUnsettledRefunds()
+    public async Task PlatformStatusPage_StuckOrders_AreListed()
     {
         var at = Instant.FromUtc(2027, 3, 1, 12, 0);
         var stuck = new TicketCheckoutOrder
         {
             Id = Guid.NewGuid(),
-            BackendKey = "pretix",
+            PlatformKey = "pretix",
             State = TicketCheckoutOrderState.Pending,
-            BackendOrderId = "E:1",
+            PlatformOrderId = "E:1",
             CreatedAt = at,
             ExpiresAt = at,
             TotalMinor = 22500,
@@ -280,14 +279,14 @@ public class TicketDashboardViewTests
             State = RefundState.Failed,
             FailureReason = "card expired",
         };
-        var info = new Humans.Tickets.Services.Checkout.CheckoutBackendInfo("pretix", true,
-            new CheckoutBackendSetup("pretix", "Self-hosted", null, [], "/Pretix/Webhook", []));
-        var model = new Humans.Tickets.Controllers.BackendStatusViewModel(
-            new Humans.Tickets.Controllers.BackendsViewModel([info], [], [], null),
-            new Humans.Tickets.Services.Checkout.BackendLedger(info, [stuck], [], [stuck], [refund], [failed]),
+        var info = new Humans.Tickets.Services.Checkout.PlatformInfo("pretix", true,
+            new PlatformSetup("pretix", "Self-hosted", null, [], "/Pretix/Webhook", []));
+        var model = new Humans.Tickets.Controllers.PlatformStatusViewModel(
+            new Humans.Tickets.Controllers.PlatformsViewModel([info], [], [], null),
+            new Humans.Tickets.Services.Checkout.PlatformLedger(info, [stuck], [], [stuck], [refund], [failed]),
             "2027-03-01");
 
-        var html = await RenderAsync("Backend", model, viewPath: "/Views/Tickets/Admin/Backends/Index.cshtml");
+        var html = await RenderAsync("Platform", model, viewPath: "/Views/Tickets/Admin/Platforms/Index.cshtml");
 
         Assert.Contains("Stuck orders", html);
         Assert.Contains(stuck.Reference, html);
@@ -327,7 +326,7 @@ public class TicketDashboardViewTests
         var services = scope.ServiceProvider;
         var engine = services.GetRequiredService<IRazorViewEngine>();
         var result = engine.GetView(null, viewPath ?? $"/Views/Ticket/{page}.cshtml", isMainPage: false);
-        Assert.True(result.Success, string.Join(", ", result.SearchedLocations ?? []));
+        Assert.True(result.Success, string.Join(", ", result.SearchedLocations));
         var http = new DefaultHttpContext { RequestServices = services };
         http.Request.Path = $"/Tickets/{page}";
         var route = new RouteData();

@@ -1,5 +1,4 @@
 using Humans.Users.Data;
-using Humans.Application.Services.Users.AccountLifecycle;
 using Humans.Auth.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Teams.Contracts;
@@ -15,7 +14,7 @@ using NodaTime.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Humans.Users.Tests.Infrastructure;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Web.Services;
 using Humans.Users.Contracts;
@@ -50,7 +49,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
 
         _accountDeletionService = new AccountDeletionService(
             _userService, Substitute.For<IUserEmailService>(), Substitute.For<ITeamWrite>(),
-            Substitute.For<IRoleAssignmentWrite>(), _gdprService, _tickets,
+            Substitute.For<ISystemRoleWrite>(), _gdprService, _tickets,
             Substitute.For<IUserInfoSliceRefresher>(), _auditLogService, _emailService,
             _emailMessages, _clock, Substitute.For<IHostEnvironment>(), NullLogger<AccountDeletionService>.Instance);
 
@@ -164,7 +163,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
 
         var failure = await run.Should().ThrowAsync<OperationCanceledException>();
         failure.Which.CancellationToken.Should().Be(cancellation.Token);
-        await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
+        await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
     }
 
     [HumansFact]
@@ -211,7 +210,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
     [Xunit.InlineData(" ", "en")]
     [Xunit.InlineData("not a culture!", "en")]
     [Xunit.InlineData("fr-FR", "en")]
-    public async Task ExecuteAsync_AnonymizesAndLogsAndEmailsEachDueAccount(string language, string expectedCulture)
+    public async Task ExecuteAsync_DueAccounts_AnonymizesEach(string language, string expectedCulture)
     {
         using var actorCulture = new CultureScope("fr");
         var userId = Guid.NewGuid();
@@ -243,7 +242,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ExecuteAsync_NullSummary_SkipsAndContinues()
+    public async Task ExecuteAsync_NullSummary_SkipsAccount()
     {
         var vanishedId = Guid.NewGuid();
         var goodId = Guid.NewGuid();
@@ -296,7 +295,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ExecuteAsync_ContinuesProcessingAndReportsIndividualFailure()
+    public async Task ExecuteAsync_OneAccountFails_ContinuesWithRest()
     {
         var user1 = Guid.NewGuid();
         var user2 = Guid.NewGuid();

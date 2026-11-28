@@ -13,9 +13,8 @@ similarly-named tables — see `EventGuideDbContext`'s doc comment.
 `VolunteerTagPreferences`. Event participation lives on `TicketsDbContext`
 under the Tickets section (read through `ITicketService`), not here.
 
-`IShiftManagementRepository` (declared across `IShiftManagementRepository.cs` and
-`IShiftManagementRepository.Signups.cs`) is backed by one concrete partial class
-`ShiftRepository` (`.Management.cs` + `.Signups.cs` partials). `GetEligibleBuildSignupsAsync` and
+`IShiftManagementRepository` is backed by one concrete class
+`ShiftRepository`. `GetEligibleBuildSignupsAsync` and
 `GetConfirmedShiftsInRangeAsync` (reading `ShiftSignups` + `EventSettings`)
 live on `ShiftRepository`'s `.Signups.cs` partial, surfaced on
 `IShiftManagementRepository`. `VolunteerTrackingRepository` owns only
@@ -58,12 +57,12 @@ Repository: `IShiftManagementRepository`.
 Cross-section calls via `IAuditLogService`, `IAdminAuthorizationService`,
 plus `IServiceProvider` for cycle-breaking, which
 lazy-resolves the read surfaces `ITeamService`, `IUserService`,
-`ICampService`, `IRoleAssignmentService`, and
+`ICampService`, `ISystemRoleService`, and
 `ITicketService`. No cache; dashboard figures are computed from the cached rota rows on
 each request. `GetCoordinatorTeamIdsAsync` has no
 cache of its own: Teams' singleton decorator answers it from RAM. Implements
 `IUserMerge`. Also exposes the Cantina-gating predicates
-(`HasQualifyingCantinaSignupAsync`, `GetOnSiteUserIdsForDayAsync`).
+(`HasQualifyingCantinaSignupAsync`, `GetOnSiteUserIdsAsync`).
 
 **Shift Summary by Camp.** `BuildSummaryAsync` assembles the
 read-only by-camp shift summary: confirmed signup totals come from

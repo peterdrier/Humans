@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 using Humans.Rideshare.Services.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -36,8 +38,46 @@ public sealed class OpenRouteServiceClientTests
             _logger);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData("not a URI", false)]
+    [Xunit.InlineData("", false)]
+    [Xunit.InlineData("/relative", false)]
+    [Xunit.InlineData("ftp://ors.example", false)]
+    [Xunit.InlineData("https://ors.example/api", true)]
+    [Xunit.InlineData("http://ors.example/", true)]
+    public async Task Register_ProviderUrl_ResolvesWithoutBlockingRoutingFallback(string baseUrl, bool available)
+    {
+        var services = new ServiceCollection();
+        new Section().Register(services, new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?>(StringComparer.Ordinal) { ["Rideshare:RouteProvider:BaseUrl"] = baseUrl }).Build());
+        services.Configure<RouteProviderOptions>(o => o.ApiKey = Key);
+        services.AddSingleton<ILogger<OpenRouteServiceClient>>(_logger);
+        services.AddHttpClient<IRouteProvider, OpenRouteServiceClient>().ConfigurePrimaryHttpMessageHandler(() =>
+            new StubHandler(request =>
+            {
+                _calls.Add((request, null));
+                return Task.FromResult(Json(HttpStatusCode.OK, request.Method == HttpMethod.Get
+                    ? """{"features":[{"geometry":{"type":"Point","coordinates":[2.35,48.85]}}]}"""
+                    : """{"features":[{"geometry":{"type":"LineString","coordinates":[[2.35,48.85],[-2.4,43.2]]}}]}"""));
+            }));
+        using var provider = services.BuildServiceProvider();
+
+        var routing = provider.GetRequiredService<IRouteProvider>();
+        var point = await routing.GeocodeAsync("Paris", Ct);
+        var route = await routing.GetRouteGeoJsonAsync(TwoPoints, Ct);
+
+        point.HasValue.Should().Be(available);
+        (route is not null).Should().Be(available);
+        _calls.Should().HaveCount(available ? 2 : 0);
+        if (available)
+            _calls.First().Request.RequestUri!.AbsolutePath.Should().Be(
+                baseUrl.EndsWith("/api", StringComparison.Ordinal) ? "/api/geocode/search" : "/geocode/search");
+        else
+            _logger.Entries.Should().HaveCount(2).And.OnlyContain(e => e.Level == LogLevel.Warning);
+    }
+
     [HumansFact]
-    public async Task BlankApiKey_ReturnsNullFromBoth_WithoutAnyHttpCall_AndWarnsOnce()
+    public async Task Client_BlankApiKey_ReturnsNullWithoutCall()
     {
         var client = Make("", _ => throw new InvalidOperationException("must not be called"));
 
@@ -74,7 +114,7 @@ public sealed class OpenRouteServiceClientTests
     [HumansTheory]
     [Xunit.InlineData("""{"type":"LineString","coordinates":[[2.35,48.85],[-2.4,43.2]]}""")]
     [Xunit.InlineData("""{"type":"LineString","coordinates":[[2.35,48.85,100],[-2.4,43.2,200]]}""")]
-    public async Task Directions_PostsLngLatPairsWithTheKey_AndReturnsTheGeometry(string geometry)
+    public async Task Directions_ValidPoints_ReturnsGeometry(string geometry)
     {
         var client = Make(Key, _ => Json(HttpStatusCode.OK,
             $$"""{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{{geometry}}}]}"""));
@@ -90,7 +130,7 @@ public sealed class OpenRouteServiceClientTests
     }
 
     [HumansFact]
-    public async Task Directions_WithFewerThanTwoPoints_ReturnsNull_WithoutCalling()
+    public async Task Directions_FewerThanTwoPoints_ReturnsNull()
     {
         var client = Make(Key, _ => throw new InvalidOperationException("must not be called"));
 
@@ -100,7 +140,7 @@ public sealed class OpenRouteServiceClientTests
     }
 
     [HumansFact]
-    public async Task NonSuccessResponse_ReturnsNull_AndLogsAWarningWithTheStatus()
+    public async Task Client_NonSuccessResponse_ReturnsNull()
     {
         var client = Make(Key, _ => Json(HttpStatusCode.Forbidden, """{"error":"quota exceeded"}"""));
 
@@ -116,7 +156,7 @@ public sealed class OpenRouteServiceClientTests
     [Xunit.InlineData(false, true)]
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(true, true)]
-    public async Task Failure_ReturnsNull_AndDistinguishesExpectedFromUnexpected(bool directions, bool unexpected)
+    public async Task Client_RequestFailure_ReturnsNull(bool directions, bool unexpected)
     {
         Exception failure = unexpected ? new NotSupportedException("Unexpected provider fault")
             : new HttpRequestException("connection refused");
@@ -176,7 +216,7 @@ public sealed class OpenRouteServiceClientTests
     [Xunit.InlineData("""{"type":"LineString","coordinates":[[2.35,91],[2.4,43.2]]}""")]
     [Xunit.InlineData("""{"type":"LineString","coordinates":[[181,48],[2,43]]}""")]
     [Xunit.InlineData("""{"type":"LineString","coordinates":[["2.35",48.85],[2.4,43.2]]}""")]
-    public async Task Directions_InvalidGeometry_ReturnsNullAndWarns(string geometry)
+    public async Task Directions_InvalidGeometry_ReturnsNull(string geometry)
     {
         var client = Make(Key, _ => Json(HttpStatusCode.OK,
             $$"""{"features":[{"geometry":{{geometry}}}]}"""));
@@ -190,7 +230,7 @@ public sealed class OpenRouteServiceClientTests
     [Xunit.InlineData("""{"type":"Point","coordinates":[1e400,48.85]}""")]
     [Xunit.InlineData("""{"type":"Point","coordinates":[2.35,91]}""")]
     [Xunit.InlineData("""{"type":"Point","coordinates":[181,48.85]}""")]
-    public async Task Geocode_InvalidGeometry_ReturnsNullAndWarns(string geometry)
+    public async Task Geocode_InvalidGeometry_ReturnsNull(string geometry)
     {
         var client = Make(Key, _ => Json(HttpStatusCode.OK,
             $$"""{"features":[{"geometry":{{geometry}}}]}"""));

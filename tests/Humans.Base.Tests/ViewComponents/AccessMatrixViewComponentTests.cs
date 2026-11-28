@@ -28,7 +28,7 @@ public class AccessMatrixViewComponentTests
     };
 
     [HumansFact]
-    public void Resolves_the_matrix_from_any_contribution_not_a_list_Base_keeps()
+    public void Invoke_AnyContribution_ResolvesMatrix()
     {
         var component = new AccessMatrixViewComponent(
             [new Stub(Data("First", "First Page")), new Stub(Data("Second", "Second Page"))], []);
@@ -44,7 +44,7 @@ public class AccessMatrixViewComponentTests
 
     /// <summary>A key nobody contributed and that has no guide or glossary renders nothing at all.</summary>
     [HumansFact]
-    public void Renders_nothing_for_a_key_no_section_contributed()
+    public void Invoke_UncontributedKey_RendersNothing()
     {
         new AccessMatrixViewComponent([new Stub(Data("First", "First Page"))], [])
             .Invoke("NotASection")
@@ -56,7 +56,7 @@ public class AccessMatrixViewComponentTests
     /// the key the contributing section declared.
     /// </summary>
     [HumansFact]
-    public void Matches_the_key_ordinally()
+    public void Invoke_Key_MatchesOrdinally()
     {
         new AccessMatrixViewComponent([new Stub(Data("First", "First Page"))], [])
             .Invoke("first")

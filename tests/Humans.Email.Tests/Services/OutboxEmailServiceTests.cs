@@ -10,7 +10,6 @@ using Humans.Email.Services;
 using Humans.Base.Enums;
 using Humans.Email.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
@@ -39,14 +38,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     // A clock and a DbContext-options factory, owned here rather than shared: a harness
     // built around an in-memory UsersDbContext would grant this project
     // InternalsVisibleTo on it.
-    private readonly FakeClock Clock = new(Instant.FromUtc(2026, 3, 1, 12, 0));
-
-    private static DbContextOptions<TContext> NewSectionDbOptions<TContext>()
-        where TContext : DbContext =>
-        new DbContextOptionsBuilder<TContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+    private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 1, 12, 0));
 
     public void Dispose() => _emailDb.Dispose();
 
@@ -65,7 +57,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
         _bodyComposer.Compose(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>())
             .Returns(ci => ((string)ci[0], "plain-text-stub"));
 
-        var emailDbOptions = NewSectionDbOptions<EmailDbContext>();
+        var emailDbOptions = TestDbOptions.InMemory<EmailDbContext>();
         _emailDb = new EmailDbContext(emailDbOptions);
         var repo = new EmailOutboxRepository(new TestDbContextFactory<EmailDbContext>(emailDbOptions));
 
@@ -75,7 +67,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
             _immediate,
             _transport,
             _metrics,
-            Clock,
+            _clock,
             _commPrefService,
             NullLogger<OutboxEmailService>.Instance);
     }
@@ -98,18 +90,18 @@ public sealed class OutboxEmailServiceTests : IDisposable
     [InlineData("a")]
     [InlineData("😀")]
     [InlineData("<")]
-    public async Task ComposerSelfSend_ValidMaximumSubject_QueuesWithoutLosingTheFullSubject(string character)
+    public async Task ComposerSelfSend_MaximumSubject_KeepsFullSubject(string character)
     {
         var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
-        var localizer = Substitute.For<IStringLocalizer<EmailResource>>();
+        var localizer = Substitute.For<IStringLocalizer<EmailResource>>().AddFormatting();
         localizer["Email_ComposerSelfTest_Subject"].Returns(new LocalizedString("subject", "[Test] {0}"));
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = userId, Email = "self@example.com" }, [], [], null));
         var selfSend = new ComposerSelfSendService(
             users, _service,
-            Substitute.For<Humans.AuditLog.Contracts.IAuditLogService>(), localizer,
+            Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), localizer,
             NullLogger<ComposerSelfSendService>.Instance);
         var subject = string.Concat(Enumerable.Repeat(character, 1000));
         _bodyComposer.Compose(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>())
@@ -128,7 +120,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SendAsync_SubjectAtUnicodeCharacterLimit_PreservesHeaderAndBody()
+    public async Task SendAsync_SubjectAtUnicodeLimit_IsPreserved()
     {
         var subject = string.Concat(Enumerable.Repeat("😀", 1000));
         await _service.SendAsync(Message(subject: subject), TestContext.Current.CancellationToken);
@@ -163,7 +155,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task Transport_RedactedLogsRetainOnlyTemplateAndFailureType(bool smtp, bool redact)
+    public async Task Transport_RedactedLogs_KeepOnlyTemplateFailureType(bool smtp, bool redact)
     {
         const string recipient = "erased[invalid";
         const string subject = "Goodbye Erased Name";
@@ -198,7 +190,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SmtpDisconnectFailure_PreservesAcceptanceAndRedactedLogging(bool redact)
+    public async Task Smtp_DisconnectFails_KeepsAcceptance(bool redact)
     {
         const string recipient = "erased@example.com";
         const string subject = "Goodbye Erased Name";
@@ -274,7 +266,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     {
         var expected = new System.Resources.ResourceManager(typeof(EmailResource))
             .GetString("Email_UnsubscribeFooter", System.Globalization.CultureInfo.GetCultureInfo(expectedCulture))!;
-        using var ambientCulture = new Humans.Base.Extensions.CultureScope("de");
+        using var ambientCulture = new CultureScope("de");
         var environment = Substitute.For<IHostEnvironment>();
         environment.EnvironmentName.Returns(Environments.Production);
         var composer = new BrandedEmailBodyComposer(
@@ -313,11 +305,11 @@ public sealed class OutboxEmailServiceTests : IDisposable
         msg.PlainTextBody.Should().Be("plain-text-stub");
         msg.TemplateName.Should().Be("access_suspended");
         msg.Status.Should().Be(EmailOutboxStatus.Queued);
-        msg.CreatedAt.Should().Be(Clock.GetCurrentInstant());
+        msg.CreatedAt.Should().Be(_clock.GetCurrentInstant());
     }
 
     [HumansFact]
-    public async Task SendAsync_DoNotPersist_SendsThroughTransportAndWritesNoRow()
+    public async Task SendAsync_DoNotPersist_WritesNoRow()
     {
         await _service.SendAsync(
             Message(template: "account_deleted", html: "<p>Goodbye</p>", doNotPersist: true),
@@ -366,7 +358,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SendAsync_Urgent_RunsImmediateProcessorAndPersistsTheFlag()
+    public async Task SendAsync_Urgent_RunsImmediateProcessor()
     {
         await _service.SendAsync(Message() with { Urgent = true }, TestContext.Current.CancellationToken);
 
@@ -414,7 +406,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SendAsync_NullCategory_NeverSuppressesAndStampsNoUnsubscribe()
+    public async Task SendAsync_NullCategory_IsNeverSuppressed()
     {
         await _service.SendAsync(Message(category: null, userId: Guid.NewGuid()), TestContext.Current.CancellationToken);
 
@@ -427,7 +419,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SendAsync_SystemCategory_NeverSuppressesAndStampsNoUnsubscribe()
+    public async Task SendAsync_SystemCategory_IsNeverSuppressed()
     {
         await _service.SendAsync(Message(template: "signup_rejected", category: MessageCategory.System, userId: Guid.NewGuid()),
             TestContext.Current.CancellationToken);
@@ -440,7 +432,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SendAsync_StampsFeedbackIdWithTemplateCategoryAndCampaign()
+    public async Task SendAsync_Campaign_StampsFeedbackId()
     {
         var campaignId = Guid.NewGuid();
         await _service.SendAsync(Message(
@@ -479,7 +471,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SendAsync_WhenUserOptedOutOfCategory_DoesNotCreateOutboxRow()
+    public async Task SendAsync_OptedOutOfCategory_CreatesNoRow()
     {
         var userId = Guid.NewGuid();
         _commPrefService.IsOptedOutAsync(userId, MessageCategory.TeamUpdates, Arg.Any<CancellationToken>())
@@ -494,7 +486,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SendAsync_WhenOptedIn_StampsUnsubscribeHeadersAndUrl()
+    public async Task SendAsync_OptedIn_StampsUnsubscribeHeaders()
     {
         var userId = Guid.NewGuid();
         _commPrefService.IsOptedOutAsync(userId, MessageCategory.Governance, Arg.Any<CancellationToken>())
@@ -533,15 +525,13 @@ public sealed class OutboxEmailServiceTests : IDisposable
 
         var msg = await _emailDb.EmailOutboxMessages.SingleAsync(TestContext.Current.CancellationToken);
         msg.UserId.Should().Be(userId);
-#pragma warning disable CS0618 // a retired column must stay unwritten until its drop is approved
-        msg.CampaignGrantId.Should().BeNull();
-#pragma warning restore CS0618
+        _emailDb.Entry(msg).Property<Guid?>("CampaignGrantId").CurrentValue.Should().BeNull();
         msg.ReplyTo.Should().Be("reply@example.com");
         msg.ExtraHeaders.Should().NotBeNull();
     }
 
     [HumansFact]
-    public async Task SendAsync_NoUser_IsNeverResolvedFromTheAddress_AndCarriesNoOptOut()
+    public async Task SendAsync_NoUser_IsNotResolvedFromAddress()
     {
         await _service.SendAsync(Message(
             recipient: "camp@example.com", template: "facilitated_message",
@@ -556,7 +546,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SendAsync_CampaignCodesCategory_NeverSuppressesAndStampsNoUnsubscribe()
+    public async Task SendAsync_CampaignCodesCategory_IsNeverSuppressed()
     {
         // CampaignCodes is always-on by design:
         // the opt-out it would advertise can never take effect, so the transport must not

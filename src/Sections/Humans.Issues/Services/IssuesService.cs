@@ -1,7 +1,7 @@
 using Humans.Auth.Contracts;
 using System.Globalization;
 using NodaTime;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
@@ -19,7 +19,7 @@ namespace Humans.Issues.Services;
 internal sealed class IssuesService(
     IIssuesRepository repo,
     IUserService users,
-    IRoleAssignmentService roles,
+    ISystemRoleService roles,
     IEmailService email,
     IssuesEmails emailMessages,
     INotificationEmitter notifications,
@@ -154,15 +154,19 @@ internal sealed class IssuesService(
         }
         catch when (issue.ScreenshotStoragePath is not null)
         {
+            var step = "check whether the save committed";
             try
             {
                 // A failed acknowledgement may follow a committed save; only remove an unreferenced upload.
                 if (await repo.GetByIdAsync(issueId, CancellationToken.None) is null)
+                {
+                    step = "delete the screenshot";
                     await fileStorage.DeleteAsync(issue.ScreenshotStoragePath, CancellationToken.None);
+                }
             }
             catch (Exception cleanupError)
             {
-                logger.LogWarning(cleanupError, "Failed to verify or clean up screenshot after issue {IssueId} submission failed", issueId);
+                logger.LogWarning(cleanupError, "Failed to {Step} after issue {IssueId} submission failed", step, issueId);
             }
             throw;
         }
@@ -187,10 +191,7 @@ internal sealed class IssuesService(
         if (parts.Count == 0)
             return null;
 
-        var result = string.Join(" | ", parts);
-        if (result.Length <= 2000) return result;
-        var length = char.IsHighSurrogate(result[1999]) && char.IsLowSurrogate(result[2000]) ? 1999 : 2000;
-        return result[..length];
+        return string.Join(" | ", parts).Truncate(2000);
     }
 
     public async Task<IssueCommentResult> PostCommentAsync(
@@ -238,7 +239,7 @@ internal sealed class IssuesService(
             SetStatusFields(issue, IssueStatus.Resolved, senderUserId, now);
 
         issue.UpdatedAt = now;
-        await repo.AddCommentAndSaveIssueAsync(comment, issue, ct);
+        await repo.AddCommentAsync(comment, issue, ct);
         // The reply and any status change are committed; finish their follow-up work.
         ct = CancellationToken.None;
 
@@ -497,11 +498,11 @@ internal sealed class IssuesService(
     {
         if (actorUserId.HasValue)
         {
-            await audit.LogAsync(action, AuditEntityTypes.Issue, issueId, description, actorUserId.Value);
+            await audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description, actorUserId.Value);
         }
         else
         {
-            await audit.LogAsync(action, AuditEntityTypes.Issue, issueId, description, "API");
+            await audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description, "API");
         }
     }
 
@@ -609,14 +610,16 @@ internal sealed class IssuesService(
         foreach (var issue in issues)
         {
             if (issue.ScreenshotStoragePath is not { } key) continue;
+            var step = "check the issue row of";
             try
             {
                 if (await repo.GetByIdAsync(issue.Id, CancellationToken.None) is not null) continue;
+                step = "delete";
                 await fileStorage.DeleteAsync(key, CancellationToken.None);
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Failed to verify or delete issue screenshot {Key}", key);
+                logger.LogWarning(ex, "Failed to {Step} issue screenshot {Key}", step, key);
             }
         }
     }
@@ -671,7 +674,7 @@ internal sealed class IssuesService(
             var reporter = await users.GetUserInfoAsync(issue.ReporterUserId, ct);
             var to = reporter?.Email;
 
-            if (reporter is not null &&
+            if (reporter is not null && !reporter.IsTombstone &&
                 !string.IsNullOrWhiteSpace(to))
             {
                 var language = reporter.PreferredLanguage;
@@ -688,7 +691,7 @@ internal sealed class IssuesService(
             else
             {
                 logger.LogWarning(
-                    "Skipping issue comment email for issue {IssueId} — reporter {UserId} has no effective email",
+                    "Skipping issue comment email for issue {IssueId} — reporter {UserId} is unavailable or has no effective email",
                     issue.Id, issue.ReporterUserId);
             }
         }
@@ -998,8 +1001,8 @@ internal sealed class IssuesService(
         // IssueCreated is written only by the machine path, where filer and reporter can differ, so it is the one
         // place the thread can say who actually filed it.
         var auditEntries = await auditViewer.GetFilteredAsync(
-            entityType: AuditEntityTypes.Issue,
-            entityId: issueId,
+            subjectType: IssuesAuditSubjectTypes.Issue,
+            subjectId: issueId,
             userId: null,
             actions:
             [

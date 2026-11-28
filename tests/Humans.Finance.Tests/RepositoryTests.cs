@@ -20,9 +20,7 @@ public class RepositoryTests
 
     private static (Repository Repo, IDbContextFactory<FinanceDbContext> Factory) Make()
     {
-        var options = new DbContextOptionsBuilder<FinanceDbContext>()
-            .UseInMemoryDatabase($"finance-{Guid.NewGuid():N}")
-            .Options;
+        var options = TestDbOptions.InMemory<FinanceDbContext>();
         var factory = new Factory(options);
         return (new Repository(factory), factory);
     }
@@ -36,7 +34,7 @@ public class RepositoryTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [HumansFact]
-    public async Task UpsertCreditorContact_ANullAccountNumberDoesNotEraseAResolvedOne()
+    public async Task UpsertCreditorContact_NullAccountNumber_KeepsResolvedOne()
     {
         // A push that has not resolved the 400000xx yet still writes the contact id. It must not
         // clear a number an earlier push or an admin already recorded.
@@ -49,14 +47,14 @@ public class RepositoryTests
             Binding(userId, "contact-2", null), Now, Ct);
 
         await using var ctx = await factory.CreateDbContextAsync(Ct);
-        var stored = await ctx.HoldedCreditorContacts.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var stored = await ctx.HoldedCreditorContacts.SingleAsync(TestContext.Current.CancellationToken);
         stored.HoldedContactId.Should().Be("contact-2");
         stored.SupplierAccountNum.Should().Be(40000004);
         stored.UpdatedAt.Should().Be(Now);
     }
 
     [HumansFact]
-    public async Task UpsertCreditorContact_ReturnsTrue_OnInsert_AndOnUpdate()
+    public async Task UpsertCreditorContact_InsertOrUpdate_ReturnsTrue()
     {
         // The false branch (Postgres 23505 on IX_holded_creditor_contacts_UserId) cannot be raised here:
         // EF InMemory enforces no unique indexes. It is covered in the service tests via the substitute.
@@ -70,7 +68,7 @@ public class RepositoryTests
     }
 
     [HumansFact]
-    public async Task TryInsertCreditorContact_ReturnsTrue_AndStoresTheRowOnAFreshMember()
+    public async Task TryInsertCreditorContact_FreshMember_StoresRow()
     {
         // The false branch (Postgres 23505 on IX_holded_creditor_contacts_UserId) cannot be raised here:
         // EF InMemory enforces no unique indexes. It is covered in the service tests via the substitute.
@@ -81,11 +79,11 @@ public class RepositoryTests
             .Should().BeTrue();
 
         await using var ctx = await factory.CreateDbContextAsync(Ct);
-        (await ctx.HoldedCreditorContacts.SingleAsync(Xunit.TestContext.Current.CancellationToken)).HoldedContactId.Should().Be("contact-1");
+        (await ctx.HoldedCreditorContacts.SingleAsync(TestContext.Current.CancellationToken)).HoldedContactId.Should().Be("contact-1");
     }
 
     [HumansFact]
-    public async Task UpsertCreditorContact_IsKeyedByMember_SoAMemberNeverHoldsTwoBindings()
+    public async Task UpsertCreditorContact_SameMember_KeepsOneBinding()
     {
         var (repo, factory) = Make();
         var userId = Guid.NewGuid();
@@ -95,7 +93,7 @@ public class RepositoryTests
             Binding(userId, "contact-2", 40000009), Now, Ct);
 
         await using var ctx = await factory.CreateDbContextAsync(Ct);
-        var stored = await ctx.HoldedCreditorContacts.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var stored = await ctx.HoldedCreditorContacts.SingleAsync(TestContext.Current.CancellationToken);
         stored.SupplierAccountNum.Should().Be(40000009);
         stored.CreatedAt.Should().Be(Created); // mutated in place, not replaced
     }
@@ -113,11 +111,11 @@ public class RepositoryTests
         (await repo.DeleteCreditorContactAsync(ana, Ct)).Should().BeNull();
 
         await using var ctx = await factory.CreateDbContextAsync(Ct);
-        (await ctx.HoldedCreditorContacts.SingleAsync(Xunit.TestContext.Current.CancellationToken)).UserId.Should().Be(bo);
+        (await ctx.HoldedCreditorContacts.SingleAsync(TestContext.Current.CancellationToken)).UserId.Should().Be(bo);
     }
 
     [HumansFact]
-    public async Task SaveSepaTransferBooking_StampsBookedAtBookedByAndMovementId()
+    public async Task SaveSepaTransferBooking_Row_StampsBookingFields()
     {
         var (repo, _) = Make();
         var fileId = Guid.NewGuid();
@@ -205,7 +203,7 @@ public class RepositoryTests
     }
 
     [HumansFact]
-    public async Task GetSepaPayoutTransferRows_ProjectsMovementIdAndReconciledAt()
+    public async Task GetSepaPayoutTransferRows_Rows_CarryMovementId()
     {
         var (repo, _) = Make();
         var fileId = Guid.NewGuid();
@@ -243,7 +241,7 @@ public class RepositoryTests
     }
 
     [HumansFact]
-    public async Task SaveSepaTransferWithdrawn_StampsWithdrawnAtAndBy_AndTheRowsCarryThem()
+    public async Task SaveSepaTransferWithdrawn_Row_StampsWithdrawnFields()
     {
         var (repo, _) = Make();
         var fileId = Guid.NewGuid();
@@ -287,7 +285,7 @@ public class RepositoryTests
     }
 
     [HumansFact]
-    public async Task ManagedAccounts_UpsertByNumber_KeepsIdAndCreatedAt_ReplacesTheRest()
+    public async Task ManagedAccounts_UpsertByNumber_KeepsIdReplacesRest()
     {
         var (repo, _) = Make();
         var t0 = Instant.FromUtc(2026, 9, 1, 0, 0);

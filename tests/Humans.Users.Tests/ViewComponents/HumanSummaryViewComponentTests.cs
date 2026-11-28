@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Humans.Users.Tests.Infrastructure;
 using Humans.Governance.Contracts;
 using AwesomeAssertions;
 using Humans.Teams.Contracts;
@@ -33,7 +32,7 @@ namespace Humans.Users.Tests.ViewComponents;
 public sealed class HumanSummaryViewComponentTests
 {
     [HumansFact]
-    public async Task InvokeAsync_ProfiledHuman_UsesResolvedIdentityAndSummaryProjection()
+    public async Task InvokeAsync_ProfiledHuman_UsesResolvedIdentity()
     {
         var userId = Guid.NewGuid();
         var requestedId = Guid.NewGuid();
@@ -61,12 +60,11 @@ public sealed class HumanSummaryViewComponentTests
         TeamInfo Team(string name, bool hidden = false, bool active = true, SystemTeamType system = SystemTeamType.None) =>
             new(Guid.NewGuid(), name, null, name, active, system != SystemTeamType.None, system,
                 false, false, hidden, false, at,
-                [new TeamMemberInfo(Guid.NewGuid(), userId, "Sparkle", null, null, TeamMemberRole.Member, at)]);
+                [new TeamMemberInfo(Guid.NewGuid(), userId, "Sparkle", null, TeamMemberRole.Member, at)]);
         teams.GetUserTeamMembershipsAsync(userId, Arg.Any<CancellationToken>()).Returns(
             new[] { Team("Zulu"), Team("Hidden", hidden: true), Team("Alpha"),
                 Team("Inactive", active: false), Team("Volunteers", system: SystemTeamType.Volunteers) }
-                .Select(t => new UserTeamMembershipInfo(t.Members[0].TeamMemberId, t.Id, t.Name, t.Slug,
-                    t.IsSystemTeam, t.Members[0].Role, at)
+                .Select(t => new UserTeamMembershipInfo(t.Id, t.Name, t.Members[0].Role)
                 {
                     IsActive = t.IsActive,
                     IsHidden = t.IsHidden,
@@ -74,7 +72,7 @@ public sealed class HumanSummaryViewComponentTests
                 }).ToList());
         var governance = Substitute.For<IGovernanceService>();
         governance.GetMembershipTierAsync(userId, Arg.Any<CancellationToken>()).Returns(MembershipTier.Asociado);
-        var component = new HumanSummaryViewComponent(users, teams, governance, Substitute.For<Humans.Auth.Contracts.IRoleAssignmentService>())
+        var component = new HumanSummaryViewComponent(users, teams, governance, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>())
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -106,7 +104,7 @@ public sealed class HumanSummaryViewComponentTests
         var info = UserInfoFixtures.FromUser(new User { Id = userId }) with { IdentityEmailColumn = "canonical@example.com" };
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(info);
-        var component = new HumanSummaryViewComponent(users, Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(), Substitute.For<Humans.Auth.Contracts.IRoleAssignmentService>())
+        var component = new HumanSummaryViewComponent(users, Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>())
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -132,7 +130,7 @@ public sealed class HumanSummaryViewComponentTests
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(Arg.Any<Guid>(), aborted.Token)
             .Returns(_ => ValueTask.FromException<UserInfo?>(new OperationCanceledException(aborted.Token)));
-        var component = new HumanSummaryViewComponent(users, Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(), Substitute.For<Humans.Auth.Contracts.IRoleAssignmentService>())
+        var component = new HumanSummaryViewComponent(users, Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>())
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -148,7 +146,7 @@ public sealed class HumanSummaryViewComponentTests
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
     [HumansFact]
-    public async Task Popovers_resolve_names_and_localize_missing_identity_without_exposing_admin_fields()
+    public async Task Popovers_MissingIdentity_IsLocalized()
     {
         using var culture = new CultureScope("en");
         var id = Guid.NewGuid();
@@ -170,7 +168,7 @@ public sealed class HumanSummaryViewComponentTests
     }
 
     [HumansFact]
-    public async Task Merge_history_and_choices_render_exact_account_names_without_following_redirects()
+    public async Task MergeViews_Accounts_RenderExactNames()
     {
         var id = Guid.NewGuid();
         var users = Substitute.For<IUserService>();

@@ -29,7 +29,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     ];
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_city_planning_page_renders_its_own_copy_with_tag_helpers_applied()
+    public async Task CityPlanningPages_Render_ApplyTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
@@ -49,7 +49,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_admin_page_renders_the_access_matrix_widget()
+    public async Task AdminPage_Renders_AccessMatrixWidget()
     {
         // An unbound <vc:> ships as inert markup, so the emitted modal id is the proof.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -64,7 +64,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task City_planning_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task CityPlanningPages_Spanish_UseSatelliteAssemblies()
     {
         // Only Spanish proves the satellites shipped. HtmlEncoder escapes non-ASCII ("colocación" becomes
         // "colocaci&#xF3;n"), so the checks stay on ASCII runs.
@@ -94,7 +94,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Map_pages_link_the_sections_static_assets_with_cache_busting_hashes()
+    public async Task MapPages_StaticAssets_HaveCacheHash()
     {
         // An RCL asset comes from the static-web-assets manifest; a file provider that can't see it emits the bare src
         // with no ?v= rather than failing.
@@ -118,7 +118,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_sections_static_assets_are_served_from_its_own_RCL()
+    public async Task StaticAssets_Served_FromOwnRCL()
     {
         // A src resolving doesn't mean the file is served.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -131,7 +131,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_camps_page_renders_city_planning_copy_and_the_sections_help_partial()
+    public async Task CampsPage_Renders_HelpPartial()
     {
         // Shell's Camp Details is the one outside reader of CityPlanning_* keys and the section's _PlacementHelpModal,
         // found by name across parts. A raw key wouldn't throw.

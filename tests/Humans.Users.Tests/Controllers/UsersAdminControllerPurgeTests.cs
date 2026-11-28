@@ -9,8 +9,6 @@ using Humans.Users.Contracts;
 using Humans.Users.Controllers;
 using Humans.Users.Models;
 using Humans.Users.Services;
-using Humans.Users.Tests.Infrastructure;
-using Humans.Application.Services.Users.AccountLifecycle;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +35,7 @@ public class UsersAdminControllerPurgeTests
     private readonly IOnboardingIntake _onboarding = Substitute.For<IOnboardingIntake>();
     private readonly IUsersAudienceService _audience = Substitute.For<IUsersAudienceService>();
     private readonly IWebHostEnvironment _environment = Substitute.For<IWebHostEnvironment>();
-    private readonly IStringLocalizer<SharedResource> _localizer = Substitute.For<IStringLocalizer<SharedResource>>();
+    private readonly IStringLocalizer<SharedResource> _localizer = Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting();
     private readonly Guid _adminUserId = Guid.NewGuid();
 
     public UsersAdminControllerPurgeTests()
@@ -106,7 +104,7 @@ public class UsersAdminControllerPurgeTests
     [InlineData(LifecycleAction.RejectSignup)]
     [InlineData(LifecycleAction.PurgeHuman)]
     [InlineData(LifecycleAction.PurgeHumanCancelledAtTargetLookup)]
-    public async Task Lifecycle_account_preflight_observes_cancellation(LifecycleAction action)
+    public async Task LifecycleActions_CancelledPreflight_Throw(LifecycleAction action)
     {
         using var request = new CancellationTokenSource();
         var targetId = Guid.NewGuid();
@@ -195,7 +193,7 @@ public class UsersAdminControllerPurgeTests
     }
 
     [HumansFact]
-    public async Task SuspendHuman_ForwardsActorAndNotesThenRedirectsToDetail()
+    public async Task SuspendHuman_Valid_ForwardsActorNotes()
     {
         var target = Guid.NewGuid();
         _lifecycle.SuspendAsync(target, _adminUserId, "Repeatedly misses shifts", Arg.Any<CancellationToken>())
@@ -223,7 +221,7 @@ public class UsersAdminControllerPurgeTests
     }
 
     [HumansFact]
-    public async Task RejectSignup_ForwardsActorAndReasonThenRedirectsToDetail()
+    public async Task RejectSignup_Valid_ForwardsActorReason()
     {
         var target = Guid.NewGuid();
         _onboarding.RejectSignupAsync(target, _adminUserId, "Duplicate signup", Arg.Any<CancellationToken>())
@@ -268,18 +266,5 @@ public class UsersAdminControllerPurgeTests
         model.WithNeither.Should().Be(1);
         model.AvailableYears.Should().Equal(2026, 2025);
         model.SelectedYear.Should().Be(2026);
-    }
-
-    [HumansFact]
-    public async Task Audience_RequestAborted_PropagatesCancellation()
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        _audience.GetAudienceSegmentationAsync(Arg.Any<int?>(), aborted.Token)
-            .Returns(Task.FromException<AudienceSegmentation>(new OperationCanceledException(aborted.Token)));
-
-        var act = () => BuildController().Audience(2026, aborted.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 }

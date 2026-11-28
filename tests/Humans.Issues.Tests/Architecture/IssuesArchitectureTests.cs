@@ -21,16 +21,16 @@ public class IssuesArchitectureTests
 
         paramTypes.Should().Contain(typeof(IUserService),
             because: "Issues reads names, cultures and canonical reporter emails through the read-only user interface");
-        paramTypes.Should().Contain(typeof(IRoleAssignmentService),
+        paramTypes.Should().Contain(typeof(ISystemRoleService),
             because: "Issues reads section role-holders through the read-only role interface");
     }
 
     [HumansFact]
-    public void AuditEntityTypesAreLiterals()
+    public void AuditSubjectTypes_AreLiterals()
     {
         // These are literal string values we store in the DB. Pinned so a rename can't
         // quietly change them and orphan existing audit_log rows
         // (memory/code/type-name-as-persisted-string.md).
-        AuditEntityTypes.Issue.Should().Be("Issue");
+        IssuesAuditSubjectTypes.Issue.Should().Be("Issue");
     }
 }

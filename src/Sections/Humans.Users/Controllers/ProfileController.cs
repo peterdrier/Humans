@@ -132,7 +132,7 @@ internal sealed class ProfileController(
     {
         var cvEntries = model.EditableVolunteerHistory
             .Where(vh => !string.IsNullOrWhiteSpace(vh.EventName) && vh.ParsedDate.HasValue)
-            .Select(vh => new CVEntry(
+            .Select(vh => new CvEntry(
                 vh.Id ?? Guid.Empty,
                 vh.ParsedDate!.Value,
                 vh.EventName,
@@ -264,5 +264,25 @@ internal sealed class ProfileController(
             SetError(localizer["Users_Medical_SaveFailed"].Value);
             return View(model);
         }
+    }
+
+    /// <summary>The header's display switch: "on", "off", or anything else to follow the device.</summary>
+    [HttpPost("Me/HighContrast")]
+    [ValidateAntiForgeryToken]
+    [AllowBeforeActiveMembership]
+    public async Task<IActionResult> SetHighContrast(string? value, string? returnUrl, CancellationToken ct)
+    {
+        if (GetCurrentUserId() is not { } userId)
+            return NotFound();
+
+        bool? highContrast = value switch
+        {
+            "on" => true,
+            "off" => false,
+            _ => null,
+        };
+        await _userService.SetHighContrastAsync(userId, highContrast, ct);
+
+        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Me));
     }
 }

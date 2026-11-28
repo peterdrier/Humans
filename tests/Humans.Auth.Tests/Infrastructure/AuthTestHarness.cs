@@ -1,9 +1,7 @@
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Auth.Data;
 using Humans.Auth.Domain;
 using Humans.Notifications.Contracts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -12,7 +10,7 @@ using Humans.Users.Contracts;
 namespace Humans.Auth.Tests.Infrastructure;
 
 /// <summary>
-/// Base class for the section's service tests. Auth reads only display names from
+/// Base class for the section's service tests. Auth reads account availability and display names through
 /// <c>IUserService</c>, so the stub is a dictionary rather than a seeded user database.
 /// </summary>
 public abstract class AuthTestHarness : IDisposable
@@ -28,10 +26,7 @@ public abstract class AuthTestHarness : IDisposable
 
     protected AuthTestHarness(Instant? now = null)
     {
-        var options = new DbContextOptionsBuilder<AuthDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+        var options = TestDbOptions.InMemory<AuthDbContext>();
         AuthDb = new AuthDbContext(options);
         AuthDbFactory = new TestDbContextFactory<AuthDbContext>(options);
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 1, 1, 0, 0));
@@ -57,14 +52,14 @@ public abstract class AuthTestHarness : IDisposable
         return user;
     }
 
-    private protected RoleAssignment SeedRoleAssignment(
+    private protected SystemRole SeedSystemRole(
         Guid userId,
         string roleName,
         Instant validFrom,
         Instant? validTo = null,
         Guid? createdByUserId = null)
     {
-        var assignment = new RoleAssignment
+        var assignment = new SystemRole
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -74,7 +69,7 @@ public abstract class AuthTestHarness : IDisposable
             CreatedAt = Clock.GetCurrentInstant(),
             CreatedByUserId = createdByUserId ?? Guid.NewGuid()
         };
-        AuthDb.RoleAssignments.Add(assignment);
+        AuthDb.SystemRoles.Add(assignment);
         AuthDb.SaveChanges();
         return assignment;
     }
@@ -84,6 +79,10 @@ public abstract class AuthTestHarness : IDisposable
         var svc = Substitute.For<IUserService>();
 
         svc.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => new ValueTask<UserInfo?>(
+                _users.TryGetValue(call.Arg<Guid>(), out var info) ? info : null));
+
+        svc.GetRawUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<UserInfo?>(
                 _users.TryGetValue(call.Arg<Guid>(), out var info) ? info : null));
 

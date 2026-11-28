@@ -70,25 +70,25 @@ public sealed class ProfileServiceTests : ServiceTestHarness
                 Arg.Any<UserProfileSaveCommand>(),
                 Arg.Any<byte[]?>(),
                 Arg.Any<CancellationToken>(),
-                Arg.Any<IReadOnlyList<CVEntry>?>())
+                Arg.Any<IReadOnlyList<CvEntry>?>())
             .Returns(call => _storageUserService.SaveProfileAsync(
                 call.ArgAt<Guid>(0),
                 call.ArgAt<UserProfileSaveCommand>(1),
                 call.ArgAt<byte[]?>(2),
                 call.ArgAt<CancellationToken>(3),
-                call.ArgAt<IReadOnlyList<CVEntry>?>(4)));
+                call.ArgAt<IReadOnlyList<CvEntry>?>(4)));
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_WithContactsAndLanguages_PersistsCompleteEditBeforeReturning()
+    public async Task SaveProfileAsync_ContactsWithLanguages_PersistsWholeEdit()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId);
         var contacts = new ContactFieldService(_userRepository, _userService,
-            Substitute.For<ITeamService>(), Substitute.For<IRoleAssignmentService>(),
+            Substitute.For<ITeamService>(), Substitute.For<ISystemRoleService>(),
             Substitute.For<IUserInfoSliceRefresher>(), Clock, NullLogger<ContactFieldService>.Instance,
-            Substitute.For<IStringLocalizer<UsersResource>>());
+            Substitute.For<IStringLocalizer<UsersResource>>().AddFormatting());
         var editor = new ProfileEditorService(_userService, contacts, NullLogger<ProfileEditorService>.Instance);
         _userService.SaveProfileLanguagesAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<ProfileLanguageInfo>>(), Arg.Any<CancellationToken>())
             .Returns(call => _storageUserService.SaveProfileLanguagesAsync(call.Arg<Guid>(),
@@ -147,7 +147,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_UploadWithHeifExtensionFallback_IsProcessedToJpeg()
+    public async Task SaveProfileAsync_HeifExtensionUpload_BecomesJpeg()
     {
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId);
@@ -162,6 +162,64 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         profile.ProfilePictureContentType.Should().Be("image/jpeg");
         using var stored = new MagickImage(_fileStorage.Files[profile.ProfilePictureStorageKey!]);
         stored.Format.Should().Be(MagickFormat.Jpeg);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("missing")]
+    [Xunit.InlineData("deleted")]
+    [Xunit.InlineData("local")]
+    public async Task SaveProfile_UnavailableAccount_RefusesCompleteEdit(string kind)
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        _contactFields.SaveContactFieldsAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>>(), ct, null)
+            .Returns(new ProfileEditResult(true));
+        var userId = Guid.NewGuid();
+        if (!string.Equals(kind, "missing", StringComparison.Ordinal))
+        {
+            await SeedUserAsync(userId);
+            var person = (await _userService.GetUserInfoAsync(userId, ct))!;
+            person = string.Equals(kind, "deleted", StringComparison.Ordinal)
+                ? person with { State = UserState.Deleted }
+                : person with { IdentityEmailColumn = "erased@gdpr.local" };
+            _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(person);
+        }
+
+        var result = await _editor.SaveProfileAsync(userId, MakeRequest(), ct,
+            [new(null, ContactFieldType.Signal, null, "@human", ContactFieldVisibility.MyTeams, 0)],
+            [new(Guid.NewGuid(), "es", LanguageProficiency.Native)]);
+
+        result.Succeeded.Should().BeFalse();
+        (await Db.Profiles.AsNoTracking().AnyAsync(ct)).Should().BeFalse();
+        await _userService.DidNotReceiveWithAnyArgs().SaveProfileAsync(default, default!);
+        await _contactFields.DidNotReceiveWithAnyArgs().SaveContactFieldsAsync(default, default!);
+        await _userService.DidNotReceiveWithAnyArgs().SaveProfileLanguagesAsync(default, default!);
+    }
+
+    [HumansFact]
+    public async Task SaveProfile_ArchivedId_UsesSurvivorForEveryWrite()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        _contactFields.SaveContactFieldsAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>>(), ct, null)
+            .Returns(new ProfileEditResult(true));
+        var archivedId = Guid.NewGuid();
+        var survivorId = Guid.NewGuid();
+        await SeedUserAsync(archivedId);
+        await SeedUserAsync(survivorId);
+        var survivor = (await _userService.GetUserInfoAsync(survivorId, ct))!;
+        _userService.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>())
+            .Returns(survivor);
+        var contacts = new List<ContactFieldEditDto>
+        {
+            new(null, ContactFieldType.Signal, null, "@human", ContactFieldVisibility.MyTeams, 0),
+        };
+        var languages = new List<ProfileLanguageInfo> { new(Guid.NewGuid(), "es", LanguageProficiency.Native) };
+
+        var result = await _editor.SaveProfileAsync(archivedId, MakeRequest(), ct, contacts, languages);
+
+        result.Succeeded.Should().BeTrue();
+        (await Db.Profiles.AsNoTracking().SingleAsync(ct)).UserId.Should().Be(survivorId);
+        await _contactFields.Received(1).SaveContactFieldsAsync(survivorId, contacts, ct, null);
+        await _userService.Received(1).SaveProfileLanguagesAsync(survivorId, languages, ct);
     }
 
     [HumansFact(Timeout = 10000)]
@@ -184,7 +242,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     /// BurnerName / FirstName / LastName promotes the user's stored state.
     /// </summary>
     [HumansFact(Timeout = 10000)]
-    public async Task ProfileEditorService_SaveProfileAsync_TransitionsBareToActive_WhenAllRequiredFieldsPopulated()
+    public async Task SaveProfileAsync_RequiredFieldsFilled_BecomesActive()
     {
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId);
@@ -197,7 +255,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact(Timeout = 10000)]
-    public async Task ProfileEditorService_SaveProfileAsync_StaysBare_WhenRequiredFieldsBlank()
+    public async Task SaveProfileAsync_RequiredFieldsBlank_StaysBare()
     {
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId);
@@ -251,7 +309,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_ParsesBirthday_InvalidDay_SetsNull()
+    public async Task SaveProfileAsync_InvalidBirthdayDay_SetsNull()
     {
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId);
@@ -308,7 +366,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_FailedFirstPictureUploadDoesNotPublishMissingFileMetadata()
+    public async Task SaveProfileAsync_FirstUploadFails_WritesNoPictureMetadata()
     {
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId);
@@ -415,7 +473,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_UnverifiableFailedSave_PreservesUploadedBytesAndOriginalFailure()
+    public async Task SaveProfileAsync_UnverifiableFailedSave_KeepsUploadedBytes()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
@@ -424,7 +482,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         var repo = Substitute.For<IUserRepository>();
         repo.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(existing);
         repo.UpdateAsync(
-                Arg.Any<Profile>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<CVEntry>?>(), Arg.Any<UserNames?>())
+                Arg.Any<Profile>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<CvEntry>?>(), Arg.Any<UserNames?>())
             .ThrowsAsync(new InvalidOperationException("Database unavailable"));
         repo.GetProfilePictureLocationAsync(profileId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("Could not verify the committed picture"));
@@ -445,16 +503,16 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_SameContentTypeReplace_FailedMetadataSaveKeepsThePreviousBytes()
+    public async Task SaveProfileAsync_ReplaceMetadataFails_KeepsPreviousBytes()
     {
         var userId = Guid.NewGuid();
         var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
         var existing = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId, Xunit.TestContext.Current.CancellationToken);
         var failingRepo = Substitute.For<IUserRepository>();
         failingRepo.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(existing);
-        failingRepo.GetProfilePictureLocationAsync(profileId, Arg.Any<CancellationToken>()).Returns(("image/png", (string?)null));
+        failingRepo.GetProfilePictureLocationAsync(profileId, Arg.Any<CancellationToken>()).Returns(("image/png", null));
         failingRepo.UpdateAsync(
-                Arg.Any<Profile>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<CVEntry>?>(), Arg.Any<UserNames?>())
+                Arg.Any<Profile>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<CvEntry>?>(), Arg.Any<UserNames?>())
             .ThrowsAsync(new InvalidOperationException("Database unavailable"));
         var sut = new UserService(
             failingRepo,
@@ -476,7 +534,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_UserNameSaveFailure_PreservesProfileAndPreviousPicture()
+    public async Task SaveProfileAsync_NameSaveFails_KeepsPreviousPicture()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
@@ -514,7 +572,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_SuccessfulReplace_WritesAVersionedKeyAndDeletesThePreviousFile()
+    public async Task SaveProfileAsync_ReplaceSucceeds_DeletesPreviousFile()
     {
         var userId = Guid.NewGuid();
         var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
@@ -538,7 +596,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task GetProfilePictureAsync_NullStorageKey_ResolvesTheLegacyDeterministicKey()
+    public async Task GetProfilePictureAsync_NullStorageKey_UsesLegacyKey()
     {
         var userId = Guid.NewGuid();
         var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
@@ -604,7 +662,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_RemoveProfilePicture_ClearsContentTypeAndDeletesFile()
+    public async Task SaveProfileAsync_RemovePicture_DeletesFile()
     {
         var userId = Guid.NewGuid();
         var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
@@ -623,7 +681,6 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     {
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId, withPicture: true);
-        var profile = await Db.Profiles.FirstAsync(p => p.UserId == userId, Xunit.TestContext.Current.CancellationToken);
 
         var result = await _service.GetProfilePictureAsync(userId, Xunit.TestContext.Current.CancellationToken);
 
@@ -637,7 +694,6 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     {
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId, withPicture: false);
-        var profile = await Db.Profiles.FirstAsync(p => p.UserId == userId, Xunit.TestContext.Current.CancellationToken);
 
         var result = await _service.GetProfilePictureAsync(userId, Xunit.TestContext.Current.CancellationToken);
 
@@ -653,7 +709,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task GetProfilePictureAsync_FilesystemHit_ServesFromStoreWithoutDbBytes()
+    public async Task GetProfilePictureAsync_FilesystemHit_ServesFromStore()
     {
         // FS-first: when the picture is on disk, serve those bytes even if they differ from
         // the DB copy. The store is authoritative once the content-type column says a picture exists.
@@ -687,7 +743,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task GetProfilePictureAsync_AnonymizedProfile_ReturnsNullEvenWithStaleFile()
+    public async Task GetProfilePictureAsync_AnonymizedProfile_ReturnsNull()
     {
         // GDPR: after anonymization the content-type column is null. If the
         // on-disk file wasn't successfully removed (best-effort delete failed)
@@ -737,7 +793,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_EmptyCvWithoutNoPriorExperienceFlag_ReturnsRefusalWithoutWrites()
+    public async Task SaveProfileAsync_EmptyCvNoFlag_ReturnsRefusal()
     {
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId);
@@ -754,12 +810,12 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_NullCv_SkipsCompletenessCheck_AndLeavesHistoryUntouched()
+    public async Task SaveProfileAsync_NullCv_LeavesHistoryUntouched()
     {
         // Name-only saves (onboarding widget) pass no CV payload — they must not
         // be blocked by the completeness rule nor overwrite stored history.
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId);
+        await SeedUserWithProfileAsync(userId);
         Db.VolunteerHistoryEntries.Add(new VolunteerHistoryEntry
         {
             Id = Guid.NewGuid(),
@@ -783,7 +839,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task SaveProfileAsync_CvSaveFailure_PreservesOriginalDeclarationAndHistory(bool hadHistory)
+    public async Task SaveProfileAsync_CvSaveFails_KeepsOriginalHistory(bool hadHistory)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
@@ -804,13 +860,13 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         var options = new DbContextOptionsBuilder<UsersDbContext>(DbOptions)
             .AddInterceptors(new RejectCvSave()).Options;
         var failingService = BuildUserServiceWith(new UserRepository(new TestDbContextFactory(options), Clock));
-        _userService.SaveProfileAsync(userId, Arg.Any<UserProfileSaveCommand>(), Arg.Any<byte[]?>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<CVEntry>?>())
+        _userService.SaveProfileAsync(userId, Arg.Any<UserProfileSaveCommand>(), Arg.Any<byte[]?>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<CvEntry>?>())
             .Returns(call => failingService.SaveProfileAsync(userId,
-                call.Arg<UserProfileSaveCommand>(), call.Arg<byte[]?>(), call.Arg<CancellationToken>(), call.Arg<IReadOnlyList<CVEntry>?>()));
+                call.Arg<UserProfileSaveCommand>(), call.Arg<byte[]?>(), call.Arg<CancellationToken>(), call.Arg<IReadOnlyList<CvEntry>?>()));
         var request = MakeRequest() with
         {
             NoPriorBurnExperience = hadHistory,
-            VolunteerHistory = hadHistory ? [] : [new CVEntry(Guid.Empty, new LocalDate(2025, 7, 1), "New history", null)],
+            VolunteerHistory = hadHistory ? [] : [new CvEntry(Guid.Empty, new LocalDate(2025, 7, 1), "New history", null)],
         };
 
         var act = () => _editor.SaveProfileAsync(userId, request, ct);
@@ -845,16 +901,16 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         var profileId = await SeedUserWithProfileAsync(userId);
         var historyReached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var resumeHistory = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _userService.SaveProfileAsync(userId, Arg.Any<UserProfileSaveCommand>(), Arg.Any<byte[]?>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<CVEntry>?>())
+        _userService.SaveProfileAsync(userId, Arg.Any<UserProfileSaveCommand>(), Arg.Any<byte[]?>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<CvEntry>?>())
             .Returns(async call =>
             {
-                var entries = call.Arg<IReadOnlyList<CVEntry>?>();
+                var entries = call.Arg<IReadOnlyList<CvEntry>?>();
                 if (entries is { Count: 0 })
                 {
                     historyReached.TrySetResult();
                     await resumeHistory.Task.WaitAsync(ct);
                 }
-                return await _storageUserService.SaveProfileAsync(userId, call.Arg<UserProfileSaveCommand>(),
+                await _storageUserService.SaveProfileAsync(userId, call.Arg<UserProfileSaveCommand>(),
                     call.Arg<byte[]?>(), call.Arg<CancellationToken>(), entries);
             });
         var first = _editor.SaveProfileAsync(userId, MakeRequest() with
@@ -869,7 +925,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             var second = secondEditor.SaveProfileAsync(userId, MakeRequest() with
             {
                 NoPriorBurnExperience = false,
-                VolunteerHistory = [new CVEntry(Guid.Empty, new LocalDate(2025, 7, 1), "Nowhere", null)],
+                VolunteerHistory = [new CvEntry(Guid.Empty, new LocalDate(2025, 7, 1), "Nowhere", null)],
             }, ct);
             await Task.WhenAny(second, Task.Delay(100, ct));
             resumeHistory.TrySetResult();
@@ -892,14 +948,14 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     {
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId);
-        var entry = new CVEntry(Guid.Empty, new LocalDate(2024, 7, 1), "Nowhere", null);
+        var entry = new CvEntry(Guid.Empty, new LocalDate(2024, 7, 1), "Nowhere", null);
         var request = MakeRequest() with { VolunteerHistory = [entry] };
 
         await _editor.SaveProfileAsync(userId, request, ct: Xunit.TestContext.Current.CancellationToken);
 
         await _userService.Received(1).SaveProfileAsync(userId, Arg.Any<UserProfileSaveCommand>(),
             Arg.Any<byte[]?>(), Arg.Any<CancellationToken>(),
-            Arg.Is<IReadOnlyList<CVEntry>>(l => l.Count == 1 && l[0].EventName == "Nowhere"));
+            Arg.Is<IReadOnlyList<CvEntry>>(l => l.Count == 1 && l[0].EventName == "Nowhere"));
         (await Db.VolunteerHistoryEntries.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken))
             .EventName.Should().Be("Nowhere");
     }

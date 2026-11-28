@@ -45,13 +45,8 @@ internal sealed record TeamJoinRequestSnapshot(
     Guid TeamId,
     string? TeamName,
     Guid UserId,
-    string? UserDisplayName,
-    string? UserProfilePictureUrl,
-    TeamJoinRequestStatus Status,
     string? Message,
     Instant RequestedAt,
-    Instant? ResolvedAt,
-    string? ReviewNotes,
     string? TeamSlug = null);
 
 /// <summary>The caller resolves the display name from <see cref="UserId"/>.</summary>
@@ -151,10 +146,22 @@ internal interface ITeamManagementService : ITeamManagement
     Task<TeamDeactivationResult> DeleteTeamAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Deletes a retired team's membership history: membership rows, role slots, join requests and early-entry grants.
+    /// The team row stays. Refuses an active team.
+    /// </summary>
+    Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Deactivates whichever of the Asociados, Colaboradores and Board teams are still active, ending their memberships.
     /// Returns how many it deactivated.
     /// </summary>
     Task<int> RetireGovernanceBodyTeamsAsync(Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes the role slots left on the Asociados, Colaboradores and Board teams, so their rows can be deleted.
+    /// Returns how many role definitions it deleted.
+    /// </summary>
+    Task<int> RemoveGovernanceBodyRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Approval-required teams get a pending request, open teams an immediate membership.</summary>
     Task<TeamJoinResult> JoinTeamAsync(

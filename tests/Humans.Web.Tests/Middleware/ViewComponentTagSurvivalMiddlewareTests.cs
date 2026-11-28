@@ -38,7 +38,7 @@ public class ViewComponentTagSurvivalMiddlewareTests
     }
 
     [HumansFact]
-    public async Task SurvivingVcElement_LogsAWarningNamingPathAndElement()
+    public async Task SurvivingVcElement_Rendered_LogsPathElement()
     {
         var context = HtmlNavigationRequest();
 
@@ -79,7 +79,7 @@ public class ViewComponentTagSurvivalMiddlewareTests
     }
 
     [HumansFact]
-    public async Task Download_StreamsStraightThrough_EvenThoughTheBrowserAsksForItWithANavigationAcceptHeader()
+    public async Task Download_NavigationAccept_StreamsThrough()
     {
         // A download link sends the same Accept: text/html as a navigation; only the response Content-Type tells them
         // apart, so a large export must never be buffered here.

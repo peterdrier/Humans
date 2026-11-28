@@ -1,4 +1,4 @@
-using Humans.Teams.Domain;
+using JetBrains.Annotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
 using Humans.Teams.Contracts;
@@ -18,11 +18,6 @@ internal sealed class TeamIndexViewModel
     public List<TeamSummaryViewModel> HiddenTeams { get; set; } = [];
     public bool CanCreateTeam { get; set; }
     public bool IsAuthenticated { get; set; }
-}
-
-internal sealed class TeamTreeViewModel
-{
-    public IReadOnlyList<TeamTreeNode> Departments { get; init; } = [];
 }
 
 internal sealed class TeamSummaryViewModel
@@ -92,26 +87,15 @@ internal sealed class TeamDetailViewModel
     public Guid? ViewerUserId { get; init; }
 
     /// <summary>Departments only.</summary>
-    public List<ChildTeamMemberViewModel> SubteamLeads { get; set; } = [];
+    public IReadOnlyList<TeamPageChildTeamMemberSummary> SubteamLeads { get; set; } = [];
 
     /// <summary>Departments only.</summary>
-    public List<ChildTeamMemberViewModel> ChildTeamMembers { get; set; } = [];
-}
-
-internal sealed class ChildTeamMemberViewModel
-{
-    public Guid UserId { get; set; }
-    public string ChildTeamName { get; set; } = string.Empty;
-    public string ChildTeamSlug { get; set; } = string.Empty;
-    public bool IsCoordinator { get; set; }
-    public string? RoleTitle { get; set; }
+    public IReadOnlyList<TeamPageChildTeamMemberSummary> ChildTeamMembers { get; set; } = [];
 }
 
 internal sealed class TeamMemberViewModel
 {
     public Guid UserId { get; set; }
-    public string Email { get; set; } = string.Empty;
-    public TeamMemberRole Role { get; set; }
     public DateTime JoinedAt { get; set; }
     public bool IsCoordinator { get; set; }
 
@@ -129,11 +113,9 @@ internal sealed class MyTeamsViewModel
 
 internal sealed class MyTeamMembershipViewModel
 {
-    public Guid TeamId { get; set; }
     public string TeamName { get; set; } = string.Empty;
     public string TeamSlug { get; set; } = string.Empty;
     public bool IsSystemTeam { get; set; }
-    public TeamMemberRole Role { get; set; }
     public bool IsCoordinator { get; set; }
     public DateTime JoinedAt { get; set; }
     public bool CanLeave { get; set; }
@@ -143,10 +125,8 @@ internal sealed class MyTeamMembershipViewModel
 internal sealed class TeamJoinRequestSummaryViewModel
 {
     public Guid Id { get; set; }
-    public Guid TeamId { get; set; }
     public string TeamName { get; set; } = string.Empty;
     public string TeamSlug { get; set; } = string.Empty;
-    public TeamJoinRequestStatus Status { get; set; }
     public string StatusBadgeClass { get; set; } = "bg-secondary";
     public DateTime RequestedAt { get; set; }
 }
@@ -186,6 +166,7 @@ internal sealed class EditTeamViewModel : TeamFormViewModelBase
     [RegularExpression(@"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", ErrorMessage = "Only lowercase letters, numbers, and hyphens allowed")]
     public string? CustomSlug { get; set; }
 
+    [BindRequired]
     public bool IsActive { get; set; }
     public bool IsSystemTeam { get; set; }
     public bool HasBudget { get; set; }
@@ -193,6 +174,7 @@ internal sealed class EditTeamViewModel : TeamFormViewModelBase
     public bool IsPromotedToDirectory { get; set; }
 
     [Display(Name = "Enable Early Entry")]
+    [BindRequired]
     public bool EarlyEntryEnabled { get; set; }
 }
 
@@ -201,7 +183,9 @@ internal sealed class EditTeamPageViewModel
     public Guid TeamId { get; set; }
     public string Slug { get; set; } = string.Empty;
     public string TeamName { get; set; } = string.Empty;
+    [BindRequired]
     public bool IsPublicPage { get; set; }
+    [BindRequired]
     public bool ShowCoordinatorsOnPublicPage { get; set; } = true;
     public bool CanBePublic { get; set; }
 
@@ -306,7 +290,7 @@ internal sealed class TeamRoleDefinitionViewModel
         {
             var assignment = d.Assignments.FirstOrDefault(a => a.SlotIndex == i);
             var priority = i < d.Priorities.Count ? d.Priorities[i] : SlotPriority.None;
-            if (assignment?.AssignedUserId is Guid assignedUserId)
+            if (assignment?.AssignedUserId is { } assignedUserId)
             {
                 assignedUserIds.Add(assignedUserId);
             }
@@ -372,6 +356,7 @@ internal sealed class TeamMemberDropdownItem
     public string BurnerName { get; set; } = string.Empty;
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class CreateRoleDefinitionModel
 {
     public string Name { get; set; } = string.Empty;
@@ -384,10 +369,13 @@ internal sealed class CreateRoleDefinitionModel
     public List<string> Priorities { get; set; } = ["None"];
     [BindRequired]
     public int SortOrder { get; set; }
+    [BindRequired]
     public bool IsPublic { get; set; } = true;
+    [BindRequired]
     public RolePeriod Period { get; set; } = RolePeriod.YearRound;
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class EditRoleDefinitionModel
 {
     public string Name { get; set; } = string.Empty;
@@ -400,8 +388,10 @@ internal sealed class EditRoleDefinitionModel
     public List<string> Priorities { get; set; } = [];
     [BindRequired]
     public int SortOrder { get; set; }
+    [BindRequired]
     public bool IsPublic { get; set; } = true;
     public bool IsManagement { get; set; }
+    [BindRequired]
     public RolePeriod Period { get; set; } = RolePeriod.YearRound;
 }
 

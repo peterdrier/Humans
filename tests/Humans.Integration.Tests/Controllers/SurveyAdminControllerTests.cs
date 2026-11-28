@@ -23,7 +23,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     private static readonly DateTimeZone Madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_binds_OpensAt_and_ClosesAt_from_datetime_local_wire_formats()
+    public async Task Save_LocalDateTimes_BindsOpenClose()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
@@ -61,7 +61,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_rejects_team_audience_without_a_team()
+    public async Task Save_TeamAudienceWithoutTeam_IsRejected()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var token = await GetCreateTokenAsync();
@@ -86,7 +86,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_and_review_recipients_redirects_to_send_with_persisted_audience()
+    public async Task SaveReview_Recipients_RedirectsToSend()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var token = await GetCreateTokenAsync();
@@ -129,7 +129,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_updates_invitation_email_copy_on_an_existing_survey()
+    public async Task Save_ExistingSurvey_UpdatesInvitationCopy()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -163,7 +163,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_binds_and_persists_grid_rows_columns_and_selection_mode()
+    public async Task Save_Grid_PersistsRowsColumnsMode()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -178,6 +178,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].Id", questionId.ToString()),
             ("Questions[grid].PageNumber", "1"),
             ("Questions[grid].Type", nameof(SurveyQuestionType.Grid)),
+            ("Questions[grid].RankedAllowEqualRanks", "true"),
+            ("Questions[grid].RankedAllowReject", "false"),
+            ("Questions[grid].ShowIfCombine", "All"),
             ("Questions[grid].Prompt[en]", "When can you attend?"),
             ("Questions[grid].IsRequired", "true"),
             ("Questions[grid].GridSelectionMode", nameof(GridSelectionMode.Multiple)),
@@ -231,7 +234,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_persists_the_posted_question_order()
+    public async Task Save_QuestionOrder_IsPersisted()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -246,11 +249,17 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[first].Id", firstId.ToString()),
             ("Questions[first].PageNumber", "1"),
             ("Questions[first].Type", nameof(SurveyQuestionType.ShortText)),
+            ("Questions[first].RankedAllowEqualRanks", "true"),
+            ("Questions[first].RankedAllowReject", "false"),
+            ("Questions[first].ShowIfCombine", "All"),
             ("Questions[first].Prompt[en]", "First"),
             ("Questions.Index", "second"),
             ("Questions[second].Id", secondId.ToString()),
             ("Questions[second].PageNumber", "1"),
             ("Questions[second].Type", nameof(SurveyQuestionType.ShortText)),
+            ("Questions[second].RankedAllowEqualRanks", "true"),
+            ("Questions[second].RankedAllowReject", "false"),
+            ("Questions[second].ShowIfCombine", "All"),
             ("Questions[second].Prompt[en]", "Second")), ct);
         var surveyId = ExtractSurveyId(createResp);
 
@@ -264,11 +273,17 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[second].Id", secondId.ToString()),
             ("Questions[second].PageNumber", "1"),
             ("Questions[second].Type", nameof(SurveyQuestionType.ShortText)),
+            ("Questions[second].RankedAllowEqualRanks", "true"),
+            ("Questions[second].RankedAllowReject", "false"),
+            ("Questions[second].ShowIfCombine", "All"),
             ("Questions[second].Prompt[en]", "Second"),
             ("Questions.Index", "first"),
             ("Questions[first].Id", firstId.ToString()),
             ("Questions[first].PageNumber", "1"),
             ("Questions[first].Type", nameof(SurveyQuestionType.ShortText)),
+            ("Questions[first].RankedAllowEqualRanks", "true"),
+            ("Questions[first].RankedAllowReject", "false"),
+            ("Questions[first].ShowIfCombine", "All"),
             ("Questions[first].Prompt[en]", "First")), ct);
 
         ((int)reorderResp.StatusCode).Should().BeOneOf(
@@ -286,7 +301,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_uploads_and_preview_renders_an_information_block()
+    public async Task Save_InformationBlock_PreviewRenders()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -302,6 +317,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         AddField("Questions[information].Id", questionId.ToString());
         AddField("Questions[information].PageNumber", "1");
         AddField("Questions[information].Type", nameof(SurveyQuestionType.Information));
+        AddField("Questions[information].RankedAllowEqualRanks", "true");
+        AddField("Questions[information].RankedAllowReject", "false");
+        AddField("Questions[information].ShowIfCombine", "All");
         AddField("Questions[information].Prompt[en]", "Conditions");
         AddField("Questions[information].HelpText[en]", "**Read this before choosing.**");
         AddField("Questions[information].InformationImages.Index", "fire");
@@ -320,6 +338,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         AddField("Questions[answer].Id", answerQuestionId.ToString());
         AddField("Questions[answer].PageNumber", "1");
         AddField("Questions[answer].Type", nameof(SurveyQuestionType.ShortText));
+        AddField("Questions[answer].RankedAllowEqualRanks", "true");
+        AddField("Questions[answer].RankedAllowReject", "false");
+        AddField("Questions[answer].ShowIfCombine", "All");
         AddField("Questions[answer].Prompt[en]", "Which date works?");
         AddField("Questions[answer].IsRequired", "true");
 
@@ -374,7 +395,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_rejects_grid_when_selection_mode_is_omitted()
+    public async Task Save_GridWithoutSelectionMode_IsRejected()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -388,6 +409,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].Id", Guid.NewGuid().ToString()),
             ("Questions[grid].PageNumber", "1"),
             ("Questions[grid].Type", nameof(SurveyQuestionType.Grid)),
+            ("Questions[grid].RankedAllowEqualRanks", "true"),
+            ("Questions[grid].RankedAllowReject", "false"),
+            ("Questions[grid].ShowIfCombine", "All"),
             ("Questions[grid].Prompt[en]", "When can you attend?"),
             ("Questions[grid].Options.Index", "column"),
             ("Questions[grid].Options[column].Value", "column-1"),
@@ -402,7 +426,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Save_adds_grid_with_client_generated_ids_to_existing_survey()
+    public async Task Save_ClientGridIds_AddsGrid()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -427,6 +451,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].Id", questionId.ToString()),
             ("Questions[grid].PageNumber", "1"),
             ("Questions[grid].Type", nameof(SurveyQuestionType.Grid)),
+            ("Questions[grid].RankedAllowEqualRanks", "true"),
+            ("Questions[grid].RankedAllowReject", "false"),
+            ("Questions[grid].ShowIfCombine", "All"),
             ("Questions[grid].Prompt[en]", "When can you attend?"),
             ("Questions[grid].GridSelectionMode", nameof(GridSelectionMode.Single)),
             ("Questions[grid].Options.Index", "column"),
@@ -463,6 +490,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].Id", questionId.ToString()),
             ("Questions[grid].PageNumber", "1"),
             ("Questions[grid].Type", nameof(SurveyQuestionType.Grid)),
+            ("Questions[grid].RankedAllowEqualRanks", "true"),
+            ("Questions[grid].RankedAllowReject", "false"),
+            ("Questions[grid].ShowIfCombine", "All"),
             ("Questions[grid].Prompt[en]", "When can you attend?"),
             ("Questions[grid].GridSelectionMode", nameof(GridSelectionMode.Single)),
             ("Questions[grid].Options.Index", "first-column"),
@@ -491,7 +521,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Preview_routes_render_the_shared_notice_from_SurveyAdminController()
+    public async Task Preview_Routes_RenderSharedNotice()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -507,6 +537,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[question].Id", Guid.NewGuid().ToString()),
             ("Questions[question].PageNumber", "1"),
             ("Questions[question].Type", nameof(SurveyQuestionType.ShortText)),
+            ("Questions[question].RankedAllowEqualRanks", "true"),
+            ("Questions[question].RankedAllowReject", "false"),
+            ("Questions[question].ShowIfCombine", "All"),
             ("Questions[question].Prompt[en]", "Preview question")), ct);
         var surveyId = ExtractSurveyId(saveResp);
 
@@ -548,7 +581,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Preview_question_controls_clear_the_legend_before_hidden_binding_fields()
+    public async Task Preview_QuestionControls_ClearLegendFirst()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -561,6 +594,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[choices].Id", Guid.NewGuid().ToString()),
             ("Questions[choices].PageNumber", "1"),
             ("Questions[choices].Type", nameof(SurveyQuestionType.MultiChoice)),
+            ("Questions[choices].RankedAllowEqualRanks", "true"),
+            ("Questions[choices].RankedAllowReject", "false"),
+            ("Questions[choices].ShowIfCombine", "All"),
             ("Questions[choices].Prompt[en]", "Choose days"),
             ("Questions[choices].Options.Index", "friday"),
             ("Questions[choices].Options[friday].Value", "friday"),
@@ -569,6 +605,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].Id", Guid.NewGuid().ToString()),
             ("Questions[grid].PageNumber", "1"),
             ("Questions[grid].Type", nameof(SurveyQuestionType.Grid)),
+            ("Questions[grid].RankedAllowEqualRanks", "true"),
+            ("Questions[grid].RankedAllowReject", "false"),
+            ("Questions[grid].ShowIfCombine", "All"),
             ("Questions[grid].Prompt[en]", "Choose times"),
             ("Questions[grid].GridSelectionMode", nameof(GridSelectionMode.Multiple)),
             ("Questions[grid].Options.Index", "morning"),

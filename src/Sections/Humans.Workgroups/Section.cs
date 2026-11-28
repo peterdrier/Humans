@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Security.Claims;
 using Humans.Base.Authorization;
 using Humans.Base.Hosting;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models.Tables;
@@ -25,13 +25,14 @@ using Humans.Notifications.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NodaTime;
+using Humans.Workgroups.Controllers;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Workgroups;
 
 public sealed class Section :
-    ISection,
+    SectionBase,
     ISectionAdminNav,
     ISectionAdminTiles,
     ISectionChrome,
@@ -41,13 +42,12 @@ public sealed class Section :
 {
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
-        new("Workgroups", [
-            new("Workgroups", "WorkgroupsAdmin", "Index", null, null,
-                "fa-solid fa-people-group", PolicyNames.BoardOrAdmin)
+        AdminGroup([
+            AdminLink<WorkgroupsAdminController>("Workgroups", nameof(WorkgroupsAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin)
         ])
     ];
 
-    public void Register(IServiceCollection services, IConfiguration configuration)
+    public override void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IAuditActionContributor, WorkgroupsAuditActions>();
         services.AddSingleton<INotificationSourceContributor, WorkgroupsNotificationSources>();
@@ -163,9 +163,7 @@ public sealed class Section :
                 "fa-solid fa-user-plus",
                 RawHref: $"/Workgroups/{workgroup.Slug}", Weight: 40)
             {
-                Description = string.Format(CultureInfo.CurrentCulture,
-                    localizer["Workgroups_Todo_MembershipRequests_Description"].Value,
-                    workgroup.Name, workgroup.PendingMembers().Count()),
+                Description = localizer["Workgroups_Todo_MembershipRequests_Description", workgroup.Name, workgroup.PendingMembers().Count()],
                 ActionText = localizer["Workgroups_Todo_MembershipRequests_Action"].Value,
             });
         }
@@ -177,8 +175,7 @@ public sealed class Section :
                 "fa-solid fa-people-group",
                 RawHref: $"/Workgroups/{workgroup.Slug}", Weight: 45)
             {
-                Description = string.Format(CultureInfo.CurrentCulture,
-                    localizer["Workgroups_Todo_UpdateDue_Description"].Value, workgroup.Name),
+                Description = localizer["Workgroups_Todo_UpdateDue_Description", workgroup.Name],
                 ActionText = localizer["Workgroups_Todo_UpdateDue_Action"].Value,
             });
         }

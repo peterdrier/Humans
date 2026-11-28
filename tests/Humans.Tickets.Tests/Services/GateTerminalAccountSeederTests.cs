@@ -3,9 +3,8 @@ using Humans.Tickets.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Constants;
-using Humans.Onboarding.Contracts;
 using Humans.Tickets.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Identity;
@@ -194,7 +193,7 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task RejectedRotation_LeavesTheExistingPasswordAndDoesNotAuditSuccess()
+    public async Task Rotate_Rejected_KeepsExistingPassword()
     {
         SeedAccount(password: "existing");
         _signIn.SetPasswordAsync(SystemUserIds.GateTerminal, Arg.Any<string>())

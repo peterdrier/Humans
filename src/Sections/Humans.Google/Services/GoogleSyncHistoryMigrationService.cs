@@ -1,6 +1,5 @@
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Google.Contracts;
-using Humans.Google.Data;
 using Humans.Google.Domain;
 
 namespace Humans.Google.Services;
@@ -39,7 +38,7 @@ internal sealed class GoogleSyncHistoryMigrationService(
             if (Map(row) is { } entry)
                 movable.Add(entry);
             else
-                skipped.Add(new GoogleSyncHistorySkippedRow(row.Id, row.OccurredAt, row.Action, SkipReason(row)));
+                skipped.Add(new GoogleSyncHistorySkippedRow(row.OccurredAt, row.Action, SkipReason(row)));
         }
 
         var moved = 0;
@@ -83,8 +82,8 @@ internal sealed class GoogleSyncHistoryMigrationService(
             Id = row.Id,
             Action = action.Value,
             ResourceId = row.ResourceId,
-            UserId = string.Equals(row.RelatedEntityType, AuditSubjectTypes.User, StringComparison.Ordinal)
-                ? row.RelatedEntityId
+            UserId = string.Equals(row.TargetType, AuditSubjectTypes.User, StringComparison.Ordinal)
+                ? row.TargetId
                 : null,
             UserEmail = row.UserEmail ?? string.Empty,
             Role = row.Role ?? string.Empty,
@@ -109,7 +108,12 @@ internal sealed class GoogleSyncHistoryMigrationService(
         !string.Equals(row.Action, GoogleAuditActions.GoogleResourceAccessGranted.Name, StringComparison.Ordinal)
         && !string.Equals(row.Action, GoogleAuditActions.GoogleResourceAccessRevoked.Name, StringComparison.Ordinal)
             ? $"{row.Action} has no google_sync_log action"
-            : "no sync payload — SyncSource or Success is null";
+            : (row.SyncSource, row.Success) switch
+            {
+                (null, null) => "no sync payload: SyncSource and Success are both null",
+                (null, _) => "no sync payload: SyncSource is null",
+                _ => "no sync payload: Success is null"
+            };
 
     private async Task<IReadOnlyList<GoogleSyncHistoryMovableRow>> ToDisplayRowsAsync(
         IReadOnlyList<GoogleSyncLogEntry> entries, CancellationToken ct)
@@ -123,7 +127,6 @@ internal sealed class GoogleSyncHistoryMigrationService(
 
         return shown
             .Select(e => new GoogleSyncHistoryMovableRow(
-                e.Id,
                 e.OccurredAt,
                 e.Action,
                 names.TryGetValue(e.ResourceId, out var name) ? name : null,

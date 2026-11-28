@@ -1,9 +1,9 @@
+using Humans.AuditLog.Data;
 using Humans.Users.Services;
 using Humans.Email.Contracts;
 using Humans.Governance.Contracts;
 using Humans.Auth.Data;
 using Humans.Auth.Domain;
-using Humans.AuditLog.Data;
 using Humans.Teams.Data;
 using Humans.Notifications.Data;
 using Humans.Consent.Data;
@@ -22,7 +22,6 @@ using NodaTime;
 using Xunit;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
-using Humans.AuditLog.Contracts;
 
 namespace Humans.Integration.Tests.AccountMerge;
 
@@ -35,7 +34,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
     : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60_000)]
-    public async Task MergeAsync_FullFixture_FoldsAllSectionsAndTombstonesSource()
+    public async Task MergeAsync_FullFixture_FoldsAllSections()
     {
         var runTag = Guid.NewGuid().ToString("N");
         var sourceOnlyEmail = $"src-only-{runTag}@example.com";
@@ -85,9 +84,9 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             b.WithSourceAuditLogEntry("AccountAnonymized", auditDescription);
 
             // Shared (source drops) plus source-only (re-FKs).
-            b.WithSourceRoleAssignment(sharedRole);
-            b.WithTargetRoleAssignment(sharedRole);
-            b.WithSourceRoleAssignment(sourceOnlyRole);
+            b.WithSourceSystemRole(sharedRole);
+            b.WithTargetSystemRole(sharedRole);
+            b.WithSourceSystemRole(sourceOnlyRole);
         });
 
         // Rows that need ad-hoc parents, seeded as in AcceptAsyncFoldTests.
@@ -120,7 +119,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
 
             // Append-only, as is the consent record below; chain-follow at read time.
             budgetYearId = builder.SeedBudgetYearNow($"BY-{runTag}".Substring(0, 6));
-            builder.WithSourceBudgetAuditLog(budgetYearId, budgetDescription);
+            builder.WithSourceBudgetChange(budgetYearId, budgetDescription);
 
             documentVersionId = builder.SeedDocumentVersionNow($"Doc-{runTag}".Substring(0, 16));
             builder.WithSourceConsentRecord(documentVersionId);
@@ -152,7 +151,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         var budgetDb = assertScope.ServiceProvider.GetRequiredService<BudgetDbContext>();
         var legalDb = assertScope.ServiceProvider.GetRequiredService<LegalDbContext>();
         var auditLogDb = assertScope.ServiceProvider.GetRequiredService<AuditLogDbContext>();
-        var emailDb = assertScope.ServiceProvider.GetRequiredService<Humans.Email.Data.EmailDbContext>();
+        var emailDb = assertScope.ServiceProvider.GetRequiredService<Email.Data.EmailDbContext>();
 
         var sourceUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == sourceId, TestContext.Current.CancellationToken);
         sourceUser.Should().NotBeNull();
@@ -176,7 +175,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             .Should().Be(0, "Tickets clears the source's participations");
         (await governanceDb.Applications.AsNoTracking().CountAsync(a => a.UserId == sourceId, TestContext.Current.CancellationToken))
             .Should().Be(0);
-        (await authDb.RoleAssignments.AsNoTracking().CountAsync(ra =>
+        (await authDb.SystemRoles.AsNoTracking().CountAsync(ra =>
                 ra.UserId == sourceId && (ra.RoleName == sharedRole || ra.RoleName == sourceOnlyRole), TestContext.Current.CancellationToken))
             .Should().Be(0);
         (await teamsDb.TeamMembers.AsNoTracking().CountAsync(tm =>
@@ -209,7 +208,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             .Should().Be(1, "audit log is append-only — source row stays for chain-follow");
         (await legalDb.ConsentRecords.AsNoTracking().CountAsync(c => c.UserId == sourceId, TestContext.Current.CancellationToken))
             .Should().BeGreaterThan(0, "consent records are append-only — source rows stay for chain-follow");
-        (await budgetDb.BudgetAuditLogs.AsNoTracking()
+        (await budgetDb.BudgetChanges.AsNoTracking()
                 .CountAsync(b => b.Description == budgetDescription && b.ActorUserId == sourceId, TestContext.Current.CancellationToken))
             .Should().Be(1, "budget audit log is append-only — source row stays for chain-follow");
 
@@ -259,10 +258,10 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
                     && a.MembershipTier == MembershipTier.Colaborador, TestContext.Current.CancellationToken))
             .Should().BeGreaterThan(0, "source application moved to target");
 
-        (await authDb.RoleAssignments.AsNoTracking()
+        (await authDb.SystemRoles.AsNoTracking()
                 .AnyAsync(ra => ra.UserId == targetId && ra.RoleName == sourceOnlyRole, TestContext.Current.CancellationToken))
             .Should().BeTrue("source-only role re-FK'd to target");
-        (await authDb.RoleAssignments.AsNoTracking()
+        (await authDb.SystemRoles.AsNoTracking()
                 .CountAsync(ra => ra.UserId == targetId && ra.RoleName == sharedRole, TestContext.Current.CancellationToken))
             .Should().Be(1, "shared role stays as target's single active assignment");
 
@@ -325,7 +324,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
                 + string.Join("; ", result.Errors.Select(e => e.Description)));
         }
 
-        authDb.RoleAssignments.Add(new RoleAssignment
+        authDb.SystemRoles.Add(new SystemRole
         {
             Id = Guid.NewGuid(),
             UserId = adminId,

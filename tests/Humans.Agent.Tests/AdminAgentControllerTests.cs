@@ -23,7 +23,7 @@ public sealed class AdminAgentControllerTests
     [HumansTheory]
     [Xunit.InlineData(true)]
     [Xunit.InlineData(false)]
-    public async Task Settings_requires_and_forwards_the_resolved_actor(bool actorExists)
+    public async Task Settings_ResolvedActor_IsForwarded(bool actorExists)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
@@ -61,14 +61,13 @@ public sealed class AdminAgentControllerTests
     [HumansTheory]
     [Xunit.InlineData("Enabled", false)]
     [Xunit.InlineData("Model", false)]
-    [Xunit.InlineData("PreloadConfig", false)]
     [Xunit.InlineData("DailyMessageCap", false)]
     [Xunit.InlineData("HourlyMessageCap", false)]
     [Xunit.InlineData("DailyTokenCap", false)]
     [Xunit.InlineData("RetentionDays", false)]
     [Xunit.InlineData("", false)]
     [Xunit.InlineData("", true)]
-    public async Task Settings_require_all_posted_values_before_overwriting_retention_and_limits(string omitted, bool zeroChoices)
+    public async Task Settings_MissingPostedValue_OverwritesNothing(string omitted, bool zeroChoices)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var actor = Guid.NewGuid();
@@ -95,7 +94,6 @@ public sealed class AdminAgentControllerTests
         {
             ["Enabled"] = zeroChoices ? "false" : "true",
             ["Model"] = "selected-model",
-            ["PreloadConfig"] = zeroChoices ? "0" : "1",
             ["DailyMessageCap"] = zeroChoices ? "0" : "40",
             ["HourlyMessageCap"] = zeroChoices ? "0" : "20",
             ["DailyTokenCap"] = zeroChoices ? "0" : "60000",
@@ -130,7 +128,6 @@ public sealed class AdminAgentControllerTests
             await settings.Received(1).UpdateAsync(Arg.Any<Action<AgentSettings>>(), actor, ct);
             saved.Enabled.Should().Be(!zeroChoices);
             saved.Model.Should().Be("selected-model");
-            saved.PreloadConfig.Should().Be(zeroChoices ? AgentPreloadConfig.Tier1 : AgentPreloadConfig.Tier2);
             saved.DailyMessageCap.Should().Be(zeroChoices ? 0 : 40);
             saved.HourlyMessageCap.Should().Be(zeroChoices ? 0 : 20);
             saved.DailyTokenCap.Should().Be(zeroChoices ? 0 : 60000);
@@ -141,7 +138,7 @@ public sealed class AdminAgentControllerTests
     [HumansTheory]
     [Xunit.InlineData(true)]
     [Xunit.InlineData(false)]
-    public async Task Reload_reports_the_actual_refresh_outcome(bool succeeded)
+    public async Task Reload_Done_ReportsRefreshOutcome(bool succeeded)
     {
         var cancellationToken = Xunit.TestContext.Current.CancellationToken;
         var preload = Substitute.For<IAgentPreloadCorpusBuilder>();
@@ -155,7 +152,7 @@ public sealed class AdminAgentControllerTests
             TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
         };
 
-        var result = await controller.ReloadKnowledgeBase(cancellationToken);
+        var result = await controller.ReloadCommunityFaq(cancellationToken);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(AdminAgentController.Status));
         controller.TempData.Should().ContainKey(succeeded ? TempDataKeys.SuccessMessage : TempDataKeys.ErrorMessage);

@@ -35,7 +35,7 @@ public class ShiftUrgencyTests
             ShiftManagementService.ToShiftInfo(shift), shift.Rota?.Priority ?? ShiftPriority.Normal, confirmedCount, eventSettings, clock);
 
     [HumansFact]
-    public void CalculateScore_NormalPriority_5Remaining_4h_ReturnsExpected()
+    public void CalculateScore_NormalPriority_ReturnsExpected()
     {
         // Base: remaining=5, priority=Normal(1), duration=4h, understaffed=false(1) → 20
         // Proximity boost ≈ 1.08 (shift is ~122 days out) → ~21.6
@@ -48,7 +48,7 @@ public class ShiftUrgencyTests
     }
 
     [HumansFact]
-    public void CalculateScore_EssentialPriority_2Remaining_8h_Understaffed_ReturnsExpected()
+    public void CalculateScore_EssentialUnderstaffed_ReturnsExpected()
     {
         // Base: remaining=2, priority=Essential(6), duration=8h, understaffed=true(2) → 192
         // Proximity boost ≈ 1.08 → ~207
@@ -63,7 +63,7 @@ public class ShiftUrgencyTests
     [HumansTheory]
     [Xunit.InlineData(0)]
     [Xunit.InlineData(24)]
-    public void CalculateScore_AllDay_UsesWorkWindowInsteadOfStoredDuration(double storedHours)
+    public void CalculateScore_AllDay_UsesWorkWindow(double storedHours)
     {
         var allDay = MakeShift(ShiftPriority.Normal, minVol: 2, maxVol: 7, durationHours: storedHours);
         allDay.IsAllDay = true;
@@ -88,7 +88,7 @@ public class ShiftUrgencyTests
     }
 
     [HumansFact]
-    public void CalculateScore_ImminentShift_RanksHigherThanDistantWithMoreSlots()
+    public void CalculateScore_ImminentShift_OutranksDistantOne()
     {
         // A shift tomorrow with 5 empty slots should outrank a shift 30 days out with 20 slots
         var tomorrowEvent = MakeCalendar(new LocalDate(2026, 3, 2), "UTC");
@@ -106,12 +106,10 @@ public class ShiftUrgencyTests
     }
 
     [HumansFact]
-    public void ApplyPeriodDiverseLimit_EnsuresEventAndStrikeRepresented()
+    public void ApplyPeriodDiverseLimit_OverLimit_KeepsEachPeriod()
     {
         // 3 build shifts with highest scores, 1 event, 1 strike
-        var es = new EventSettingsInfo(
-            Guid.NewGuid(), "Test", 2026, "UTC", new LocalDate(2026, 7, 1), BuildStartOffset: -14,
-            EventEndOffset: 3, StrikeEndOffset: 5, new Dictionary<int, int>(), null, null);
+        var es = UrgencyBurn();
 
         var buildShifts = Enumerable.Range(0, 3).Select(i =>
             MakeUrgentShift(dayOffset: -5 + i, score: 100 - i, remaining: 10, es)).ToList();
@@ -137,14 +135,6 @@ public class ShiftUrgencyTests
     [HumansFact]
     public void ApplyPeriodDiverseLimit_OnlyBuildShifts_TakesTopN()
     {
-        var es = new EventSettings
-        {
-            GateOpeningDate = new LocalDate(2026, 7, 1),
-            EventEndOffset = 3,
-            StrikeEndOffset = 5,
-            TimeZoneId = "UTC"
-        };
-
         var ranked = Enumerable.Range(0, 5).Select(i =>
             MakeUrgentShift(dayOffset: -5 + i, score: 50 - i * 5, remaining: 10))
             .OrderByDescending(u => u.UrgencyScore)
@@ -159,7 +149,7 @@ public class ShiftUrgencyTests
     }
 
     [HumansFact]
-    public void ApplyPeriodDiverseLimit_ReturnsTheListUntouched_WhenCountEqualsLimit()
+    public void ApplyPeriodDiverseLimit_CountEqualsLimit_ReturnsListUntouched()
     {
         var ranked = new List<UrgentShiftInfo>
         {
@@ -175,14 +165,6 @@ public class ShiftUrgencyTests
     [HumansFact]
     public void ApplyPeriodDiverseLimit_FewShifts_ReturnsAll()
     {
-        var es = new EventSettings
-        {
-            GateOpeningDate = new LocalDate(2026, 7, 1),
-            EventEndOffset = 3,
-            StrikeEndOffset = 5,
-            TimeZoneId = "UTC"
-        };
-
         var ranked = new List<UrgentShiftInfo>
         {
             MakeUrgentShift(dayOffset: -1, score: 50, remaining: 5),
@@ -197,14 +179,6 @@ public class ShiftUrgencyTests
     [HumansFact]
     public void ApplyPeriodDiverseLimit_ResultIsSortedByScoreDescending()
     {
-        var es = new EventSettings
-        {
-            GateOpeningDate = new LocalDate(2026, 7, 1),
-            EventEndOffset = 3,
-            StrikeEndOffset = 5,
-            TimeZoneId = "UTC"
-        };
-
         var ranked = new List<UrgentShiftInfo>
         {
             MakeUrgentShift(dayOffset: -3, score: 100, remaining: 10),
@@ -236,6 +210,10 @@ public class ShiftUrgencyTests
             Rota = rota
         };
     }
+
+    private static EventSettingsInfo UrgencyBurn() => new(
+        Guid.NewGuid(), "Test", 2026, "UTC", new LocalDate(2026, 7, 1), BuildStartOffset: -14,
+        EventEndOffset: 3, StrikeEndOffset: 5, new Dictionary<int, int>(), null, null);
 
     private static UrgentShiftInfo MakeUrgentShift(
         int dayOffset, double score, int remaining, EventSettingsInfo? es = null) =>

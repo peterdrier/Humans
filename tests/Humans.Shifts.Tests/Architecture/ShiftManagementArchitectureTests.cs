@@ -2,9 +2,8 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Hosting;
 using Humans.Base.Data;
 using Npgsql;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
-using Humans.EarlyEntry.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
@@ -14,7 +13,6 @@ using Microsoft.Extensions.Configuration;
 using NSubstitute;
 using NodaTime;
 using Humans.Shifts.Contracts;
-using ShiftManagementService = Humans.Shifts.Services.ShiftManagementService;
 
 namespace Humans.Shifts.Tests.Architecture;
 
@@ -22,7 +20,7 @@ public class ShiftManagementArchitectureTests
 {
     /// <summary>Resolved from the production <c>Section.Register</c>, not a test-built mirror of it.</summary>
     [HumansFact]
-    public void IShiftManagement_And_IShiftManagementService_ResolveToSameInstance()
+    public void ShiftManagement_BothInterfaces_ResolveToSameInstance()
     {
         using var provider = BuildProvider();
         using var scope = provider.CreateScope();
@@ -36,7 +34,7 @@ public class ShiftManagementArchitectureTests
 
     /// <summary>Resolved from the production <c>Section.Register</c>, not a test-built mirror of it.</summary>
     [HumansFact]
-    public void IVolunteerTrackingManagement_And_IVolunteerTrackingService_ResolveToSameInstance()
+    public void VolunteerTracking_BothInterfaces_ResolveToSameInstance()
     {
         using var provider = BuildProvider();
         using var scope = provider.CreateScope();

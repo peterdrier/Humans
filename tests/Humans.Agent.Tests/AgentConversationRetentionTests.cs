@@ -15,7 +15,7 @@ namespace Humans.Agent.Tests;
 public class AgentConversationRetentionTests
 {
     [HumansFact]
-    public async Task Deletes_conversations_older_than_retention_days_only()
+    public async Task Run_OlderThanRetention_AreDeleted()
     {
         await using var db = InMemoryDb();
         var user = Guid.NewGuid();
@@ -39,7 +39,7 @@ public class AgentConversationRetentionTests
     }
 
     [HumansFact]
-    public async Task Records_the_run_even_when_nothing_was_deleted()
+    public async Task Run_NothingDeleted_IsStillRecorded()
     {
         // The admin status panel needs the timestamp to show the job is alive; a purge that
         // deletes nothing is the normal case on most nights.
@@ -63,7 +63,6 @@ public class AgentConversationRetentionTests
         settings.Current.Returns(new AgentSettingsDto(
             Enabled: true,
             Model: "test-model",
-            PreloadConfig: default,
             DailyMessageCap: 30,
             HourlyMessageCap: 10,
             DailyTokenCap: 50_000,
@@ -75,10 +74,10 @@ public class AgentConversationRetentionTests
         return new AgentService(
             settings,
             Substitute.For<IAgentRateLimitStore>(),
-            Substitute.For<IAgentAbuseDetector>(),
+            Substitute.For<IAgentDistressCheck>(),
             repo,
             runStore,
-            Substitute.For<IAgentUserSnapshotProvider>(),
+            Substitute.For<IAgentUserContextProvider>(),
             Substitute.For<IAgentPreloadCorpusBuilder>(),
             Substitute.For<IAgentPromptAssembler>(),
             Substitute.For<IAgentToolDispatcher>(),
@@ -90,7 +89,7 @@ public class AgentConversationRetentionTests
     }
 
     private static AgentDbContext InMemoryDb() =>
-        new(new DbContextOptionsBuilder<AgentDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        new(TestDbOptions.InMemory<AgentDbContext>());
 
     private sealed class FakeClock(Instant now) : IClock { public Instant GetCurrentInstant() => now; }
 }

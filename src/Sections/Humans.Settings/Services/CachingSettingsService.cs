@@ -41,6 +41,9 @@ internal sealed class CachingSettingsService(
     public async Task<string> GetTimeZoneIdAsync(CancellationToken cancellationToken = default) =>
         (await GetSnapshotAsync(cancellationToken)).TimeZoneId;
 
+    public async Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default) =>
+        RetentionPeriod.Parse(await GetValueAsync(RetentionPeriod.Key, cancellationToken));
+
     public EventSettingsInfo? GetActiveEventSettings() =>
         CurrentSnapshot().Events.FirstOrDefault(e => e.Status == EventSettingsStatus.Active);
 
@@ -62,6 +65,10 @@ internal sealed class CachingSettingsService(
     public Task<EventSettingsSaveResult> SaveTimeZoneAsync(
         string timeZoneId, Guid actorUserId, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.SaveTimeZoneAsync(timeZoneId, actorUserId, cancellationToken));
+
+    public Task<EventSettingsSaveResult> SaveRetentionDaysAsync(
+        int days, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SaveRetentionDaysAsync(days, actorUserId, cancellationToken));
 
     public Task<EventSettingsSaveResult> ActivateEventSettingsAsync(
         Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default) =>

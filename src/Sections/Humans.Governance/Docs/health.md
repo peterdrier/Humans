@@ -49,7 +49,7 @@ The external surface, grouped by the question each group answers.
 
 | # | Question shape | Where it is answered | Surface |
 |---|---|---|---|
-| S1 | *What tier applications does this person have, and what happened to them?* | internal management + own pages | `GetUserApplicationsAsync`, `GetUserApplicationDetailAsync`, `GetSubmittedApplicationForUserAsync`; `GET /Governance`, `GET /Governance/Applications`, `GET /Governance/Applications/Details/{id}` |
+| S1 | *What tier applications does this person have, and what happened to them?* | internal management + own pages | `GetUserApplicationsAsync`, `GetUserApplicationDetailAsync`; `GET /Governance`, `GET /Governance/Applications`, `GET /Governance/Applications/Details/{id}` |
 | S2 | *What tier does this person hold today?* | contracts read surface | `HasActiveApprovedTierAsync`, `GetActiveApprovedTierUserIdsAsync`, `GetMembershipTierAsync`, `GetMembershipTiersAsync` |
 | S3 | *What is still on the Board's plate?* | internal management + admin pages + Notifications' meter contributor | `GetUnvotedApplicationCountAsync`, `GetPendingApplicationCountAsync`, `GetAdminStatsAsync`; `GET /Governance/Applications/Admin`, `GET /Governance/BoardVoting` |
 | S4 | *Move one application along its state machine* | the decision service, own pages only | `ValidateSubmission`, `SubmitAsync`, `WithdrawAsync`, `CastBoardVoteAsync`, `ApproveAsync`, `RejectAsync`; `POST /Governance/Applications/Create`, `POST /Governance/BoardVoting/Vote`, `POST /Governance/BoardVoting/Finalize` |
@@ -59,7 +59,7 @@ The external surface, grouped by the question each group answers.
 | S8 | *Record what I choose, and let me change it* | own pages only | `CastBallotAsync`; `POST /Governance/Votes/{id}/Ballot` |
 | S9 | *Author a motion and run its lifecycle* | own admin pages only | `GetAllForAdminAsync`, `GetDraftAsync`, `CreateDraftAsync`, `UpdateDraftAsync`, `PreFillTranslationsAsync`, `DeleteDraftAsync`, `OpenAsync`, `StopAsync`, `ExtendAsync`, `CancelAsync`; `GET /Governance/Votes/Admin`, `GET/POST /Governance/Votes/Admin/Create`, `GET/POST /Governance/Votes/Admin/{id}/Edit`, `POST /Governance/Votes/Admin/{id}/Delete`, `POST /Governance/Votes/Admin/{id}/Open`, `POST /Governance/Votes/Admin/{id}/Stop`, `POST /Governance/Votes/Admin/{id}/Extend`, `POST /Governance/Votes/Admin/{id}/Cancel` |
 | S10 | *What did the vote decide, and who looked early?* | own pages only | `GetResultsAsync`, `PeekAsync`, `GetBallotsForBoardAsync`; `GET /Governance/Votes/{id}/Results`, `GET /Governance/Votes/{id}/Results.csv`, `GET /Governance/Votes/Admin/{id}/Peek`, `GET /Governance/Votes/Admin/{id}/Ballots` |
-| S11 | *Keep the automation honest while nobody is looking* | job-only | `RunLapseAndReminderSweepAsync`; `AssemblyVoteLapseJob` |
+| S11 | *Keep the automation honest while nobody is looking* | job-only | `RunSweepAsync`; `AssemblyVoteLapseJob` |
 | S12 | *GDPR and identity plumbing* | crosscut contracts | three `IUserDataContributor` export and erasure declarations (applications, membership tier, assembly votes), three `IUserMerge` re-FK paths |
 
 Load-bearing consequences of the grouping:
@@ -122,8 +122,8 @@ Each cites the line that enforces it.
 - A tier lapses only when no Approved application for it is still in term; the member drops to
   their other in-term tier, or to Volunteer, and each drop is audited
   (`Services/MembershipTierService.cs:47`).
-- `application_state_history` is append-only in normal operation: the repository offers no
-  update or delete for it. GDPR erasure is the one exception, nulling `Notes` on the rows of the
+- `application_state_history` is retired: nothing writes it, and the history line renders from
+  the application row. GDPR erasure still nulls `Notes` on the rows of the
   person's own applications and on the rows they authored as a Board member
   (`Data/ApplicationRepository.cs:317`, `:337`).
 - Casting a Board vote is Board-only and finalizing is Admin-only
@@ -208,8 +208,9 @@ Specified but not built. Reserved, not ranked, not to be built by a doctor run.
 ## 6. Deliberately not done
 
 - **No caching decorator on either aggregate.** A handful of Board-driven writes a week does
-  not pay for one, and on votes a cached tally is a leaked tally. The per-Board-member voting
-  badge is the one cached read, inline in the service, two minutes.
+  not pay for one, and on votes a cached tally is a leaked tally. The two cached reads are
+  decorators over the read interfaces: every non-Volunteer tier (the tier pill) and each Board
+  member's unvoted count (the voting pill).
 - **No concurrency token.** Repo-wide rule. The vote lane does not need one either: it takes
   the row's lock and compares the state it read, which is a narrower guarantee than a version
   column and does not put one on every table.
@@ -234,7 +235,7 @@ Specified but not built. Reserved, not ranked, not to be built by a doctor run.
 Settled decisions. Do not re-litigate.
 
 - `IMembershipQuery` looks like a pointless pass-through over `ITeamService` and
-  `IRoleAssignmentService`. It is not: injecting them directly closes a DI cycle through
+  `ISystemRoleService`. It is not: injecting them directly closes a DI cycle through
   `ISystemTeamSync` and trips `ValidateOnBuild`. Same for the lazy `IConsentService`
   resolve through `IServiceProvider` inside `MembershipCalculator`.
 - `Humans.Governance` references whole sections, `Humans.Consent` and `Humans.Onboarding`,

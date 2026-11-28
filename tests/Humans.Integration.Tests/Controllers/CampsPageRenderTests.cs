@@ -34,7 +34,7 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     ];
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_camps_page_renders_without_raw_resource_keys_or_unbound_tag_helpers()
+    public async Task CampsPages_Render_NoRawKeys()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var eventId = await Factory.SeedActiveEventAsync();
@@ -66,7 +66,7 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_camps_index_renders_the_sections_own_copy()
+    public async Task CampsIndex_Renders_OwnCopy()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
@@ -76,8 +76,8 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
 
         html.Should().Contain("Barrio Guide",
             because: "Camps_Index_BarrioGuide resolves through IStringLocalizer<CampsResource>");
-        html.Should().Contain("Filter",
-            because: "Camps_Index_FilterButton is on the section's own filter bar");
+        html.Should().Contain("Kids Welcome",
+            because: "Camps_Index_KidsWelcomeFilter is on the section's own filter bar");
         // An unbound <vc:> ships as inert markup, so assert the emitted modal id, not only the absence of "<vc:".
         html.Should().Contain("sectionHelp-Camps",
             because: "<vc:access-matrix section=\"Camps\" /> must bind and emit its modal");
@@ -88,7 +88,7 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// every camp page.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_shared_camp_plural_key_still_resolves_on_both_sides()
+    public async Task CampPluralKey_Renders_ResolvesBothSides()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
@@ -103,7 +103,7 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Camps_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task CampsPages_Spanish_UseSatelliteAssemblies()
     {
         // HtmlEncoder escapes non-ASCII ("Guía" reaches the body as "Gu&#xED;a"), so the checks stay on ASCII runs.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -127,7 +127,7 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var html = await response.Content.ReadAsStringAsync(ct);
 
         html.Should().Contain("del Barrio");   // Camps_Index_BarrioGuide
-        html.Should().Contain("Filtrar");      // Camps_Index_FilterButton
+        html.Should().Contain("Buscar");       // Camps_Index_SearchLabel
         html.Should().NotContain("Barrio Guide 2026");
         html.Should().NotContain("Camp_");
         html.Should().NotContain("Camps_");

@@ -14,7 +14,7 @@ public class InMemoryLogSinkTests
         properties: []);
 
     [HumansFact]
-    public void WarningsCannotEvictErrors()
+    public void Emit_Warnings_KeepErrors()
     {
         var sink = new InMemoryLogSink(warningCapacity: 3, errorCapacity: 10);
 
@@ -29,7 +29,7 @@ public class InMemoryLogSinkTests
     }
 
     [HumansFact]
-    public void ErrorBufferCapsAtErrorCapacity()
+    public void ErrorBuffer_Full_CapsAtCapacity()
     {
         var sink = new InMemoryLogSink(warningCapacity: 100, errorCapacity: 3);
 
@@ -41,7 +41,7 @@ public class InMemoryLogSinkTests
     }
 
     [HumansFact]
-    public void FatalEventsUseErrorBuffer()
+    public void Emit_Fatal_UsesErrorBuffer()
     {
         var sink = new InMemoryLogSink(warningCapacity: 100, errorCapacity: 2);
 

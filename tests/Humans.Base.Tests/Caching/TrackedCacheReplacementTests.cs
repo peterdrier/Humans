@@ -49,7 +49,7 @@ public class TrackedCacheReplacementTests
     }
 
     [HumansFact]
-    public async Task DelayedNullReplacement_DoesNotHideANewerRowFromWarmedReads()
+    public async Task DelayedNullReplacement_NewerRow_StaysVisible()
     {
         var ct = TestContext.Current.CancellationToken;
         var sut = new ReplacementCache(warmOnStartup: true) { SourceValue = "current" };
@@ -70,7 +70,7 @@ public class TrackedCacheReplacementTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(false, false)]
-    public async Task FailedReplacement_DiscardsStaleValueAndRetriesSource(bool warmOnStartup, bool previouslyCached)
+    public async Task FailedReplacement_StaleValue_IsDiscarded(bool warmOnStartup, bool previouslyCached)
     {
         var sut = new ReplacementCache(warmOnStartup);
         await sut.WarmAsync(TestContext.Current.CancellationToken);
@@ -96,7 +96,7 @@ public class TrackedCacheReplacementTests
     }
 
     [HumansFact]
-    public async Task CancelledReplacement_InvalidatesStaleValueAndPreservesCancellation()
+    public async Task CancelledReplacement_StaleValue_IsInvalidated()
     {
         var sut = new ReplacementCache(warmOnStartup: true);
         await sut.WarmAsync(TestContext.Current.CancellationToken);
@@ -110,6 +110,31 @@ public class TrackedCacheReplacementTests
         failure.Which.CancellationToken.Should().Be(cancellation.Token);
         sut.ContainsKey(1).Should().BeFalse();
         sut.IsWarmedUp.Should().BeFalse();
+    }
+
+    [HumansTheory]
+    [InlineData(true, "stale")]
+    [InlineData(true, null)]
+    [InlineData(false, "stale")]
+    [InlineData(false, null)]
+    public async Task CancelledReplacementAfterLoad_Loaded_EvictsEntry(bool warmOnStartup, string? value)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var sut = new ReplacementCache(warmOnStartup) { SourceValue = "old" };
+        await sut.WarmAsync(TestContext.Current.CancellationToken);
+        sut.Set(1, "old");
+        sut.SourceValue = value;
+        sut.CancelDuringLoad = cancellation;
+
+        var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sut.ReplaceAsync(1, cancellation.Token));
+
+        failure.CancellationToken.Should().Be(cancellation.Token);
+        sut.ContainsKey(1).Should().BeFalse();
+        if (warmOnStartup) sut.IsWarmedUp.Should().BeFalse();
+        sut.CancelDuringLoad = null;
+        sut.SourceValue = "fresh";
+        if (warmOnStartup) await sut.WarmAsync(TestContext.Current.CancellationToken);
+        (await sut.GetAsync(1, TestContext.Current.CancellationToken)).Should().Be("fresh");
     }
 
     [HumansTheory]
@@ -141,8 +166,32 @@ public class TrackedCacheReplacementTests
         (await sut.GetAsync(1, ct)).Should().Be("fresh");
     }
 
+    [HumansTheory]
+    [InlineData("stale")]
+    [InlineData(null)]
+    public async Task CancelledMiss_ReturnedData_IsNotPublished(string? value)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var sut = new ReplacementCache(warmOnStartup: false)
+        {
+            SourceValue = value,
+            CancelDuringLoad = cancellation
+        };
+        sut.Set(2, "unaffected");
+
+        var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            sut.GetAsync(1, cancellation.Token).AsTask());
+
+        failure.CancellationToken.Should().Be(cancellation.Token);
+        sut.ContainsKey(1).Should().BeFalse();
+        sut.AsReadOnlyDictionary[2].Should().Be("unaffected");
+        sut.CancelDuringLoad = null;
+        sut.SourceValue = "fresh";
+        (await sut.GetAsync(1, TestContext.Current.CancellationToken)).Should().Be("fresh");
+    }
+
     [HumansFact]
-    public void BulkPublication_KeepsItsOwnRows_ButStopsAfterAnInterveningMutation()
+    public void BulkPublication_InterveningMutation_StopsPublishing()
     {
         var sut = new ReplacementCache(warmOnStartup: false);
         var publish = sut.BeginLoad();
@@ -164,6 +213,7 @@ public class TrackedCacheReplacementTests
         public string? SourceValue { get; set; }
         public Exception? LoadFailure { get; set; }
         public Task<string?>? PendingLoad { get; set; }
+        public CancellationTokenSource? CancelDuringLoad { get; set; }
 
         public Task WarmAsync(CancellationToken ct) => EnsureWarmedAsync(ct);
 
@@ -179,6 +229,7 @@ public class TrackedCacheReplacementTests
         {
             ct.ThrowIfCancellationRequested();
             if (LoadFailure is not null) throw LoadFailure;
+            CancelDuringLoad?.Cancel();
             return PendingLoad is { } pending
                 ? new ValueTask<string?>(pending)
                 : ValueTask.FromResult(SourceValue);

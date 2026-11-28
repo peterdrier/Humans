@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Base.Interfaces;
@@ -36,9 +36,7 @@ public class PaymentDetailsTests
 
     public PaymentDetailsTests()
     {
-        var options = new DbContextOptionsBuilder<FinanceDbContext>()
-            .UseInMemoryDatabase($"finance-pd-{Guid.NewGuid():N}")
-            .Options;
+        var options = TestDbOptions.InMemory<FinanceDbContext>();
         _repo = new PaymentDetailsRepository(new Factory(options));
         _sut = new PaymentDetailsService(_repo, _users, _audit, new FakeClock(Now));
     }
@@ -51,14 +49,13 @@ public class PaymentDetailsTests
 
     private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
 
-    private UserInfo SeedUser(Guid id, Guid? resolvesTo = null)
+    private void SeedUser(Guid id, Guid? resolvesTo = null)
     {
         var info = UserInfo.Create(
             new User { Id = resolvesTo ?? id, BurnerName = "Ana", CreatedAt = Now },
             [], [], UserFixtures.Profile());
         _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(info);
         _users.GetRawUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(info);
-        return info;
     }
 
     [HumansTheory]
@@ -80,8 +77,29 @@ public class PaymentDetailsTests
         (await _sut.GetIbanAsync(survivor, Ct)).Should().Be(value);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(false, false)]
+    [Xunit.InlineData(false, true)]
+    [Xunit.InlineData(true, false)]
+    [Xunit.InlineData(true, true)]
+    public async Task SetIban_Tombstone_DoesNotRecreateErasedDetails(bool legacy, bool clear)
+    {
+        var id = Guid.NewGuid();
+        SeedUser(id);
+        await _sut.SetIbanAsync(id, Iban, Ct);
+        await _sut.EraseForUserAsync(id, Ct);
+        var person = (await _users.GetUserInfoAsync(id, Ct))!;
+        person = legacy ? person with { IdentityEmailColumn = "erased@gdpr.local" } : person with { State = UserState.Deleted };
+        _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(person);
+
+        var saved = await _sut.SetIbanAsync(id, clear ? null : OtherIban, Ct);
+
+        saved.Should().BeFalse();
+        (await _repo.GetAsync(id, Ct)).Should().BeNull();
+    }
+
     [HumansFact]
-    public async Task RevealIban_ThroughMergedId_AuditsTheOwnerOfTheRevealedDetails()
+    public async Task RevealIban_MergedId_AuditsDetailsOwner()
     {
         var source = Guid.NewGuid();
         var survivor = Guid.NewGuid();
@@ -126,7 +144,7 @@ public class PaymentDetailsTests
     }
 
     [HumansFact]
-    public async Task SetIban_Normalizes_AndRefusesAnUnknownUser()
+    public async Task SetIban_UnknownUser_IsRefused()
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -138,7 +156,7 @@ public class PaymentDetailsTests
     }
 
     [HumansFact]
-    public async Task GetIban_WithAMergedAwayId_ReadsTheSurvivorsRow()
+    public async Task GetIban_MergedAwayId_ReadsSurvivorRow()
     {
         var survivor = Guid.NewGuid();
         var archived = Guid.NewGuid();
@@ -150,7 +168,7 @@ public class PaymentDetailsTests
     }
 
     [HumansFact]
-    public async Task RevealIban_ReturnsTheIban_AndAuditsTheAdmin()
+    public async Task RevealIban_Iban_ReturnedWithAudit()
     {
         var target = Guid.NewGuid();
         var admin = Guid.NewGuid();
@@ -166,7 +184,7 @@ public class PaymentDetailsTests
     }
 
     [HumansFact]
-    public async Task RevealIban_WithNoIban_ReturnsNull_AndAuditsNothing()
+    public async Task RevealIban_NoIban_ReturnsNull()
     {
         var target = Guid.NewGuid();
         SeedUser(target);
@@ -233,7 +251,7 @@ public class PaymentDetailsTests
     }
 
     [HumansFact]
-    public async Task Export_MasksTheIban_AndErasureDeletesTheRow()
+    public async Task Export_Iban_IsMasked()
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -252,7 +270,7 @@ public class PaymentDetailsTests
     }
 
     [HumansFact]
-    public void RevealIban_IsAdminOnly_PostAndAntiforgery()
+    public void RevealIban_Action_IsAdminOnlyPost()
     {
         typeof(PaymentDetailsAdminController)
             .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
@@ -263,7 +281,7 @@ public class PaymentDetailsTests
     }
 
     [HumansFact]
-    public async Task RevealIban_PutsTheIbanInTempData_AndReturnsToTheAdminDetailPage()
+    public async Task RevealIban_Post_ReturnsToAdminDetailPage()
     {
         var target = Guid.NewGuid();
         var admin = Guid.NewGuid();
@@ -294,7 +312,7 @@ public class PaymentDetailsTests
     [HumansTheory]
     [Xunit.InlineData(true, ProfileCardViewMode.Public)]
     [Xunit.InlineData(false, ProfileCardViewMode.Admin)]
-    public async Task Card_RendersNothing_OutsideTheAdminHost_OrForANonAdmin(bool isAdmin, ProfileCardViewMode mode)
+    public async Task Card_NonAdminOrOtherHost_RendersNothing(bool isAdmin, ProfileCardViewMode mode)
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -323,7 +341,7 @@ public class PaymentDetailsTests
     [HumansFact]
     public void Parts_ContributeTheCardToTheAdminDetailSidebarOnly()
     {
-        IUserPart contribution = ((IUserPart)new Section());
+        IUserPart contribution = new Section();
 
         contribution.Parts().Should().ContainSingle()
             .Which.Should().Be(new UserPart(UserPartSlots.AdminDetailSidebar, typeof(PaymentDetailsViewComponent), 100));

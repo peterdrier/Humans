@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime.Text;
 
-using Humans.Base.Authorization;
 using Humans.Users.Contracts;
 
 namespace Humans.Store.Controllers;
@@ -39,7 +38,7 @@ internal sealed class StoreAdminController(
         var selectedYear = year ?? defaultYear;
 
         var summary = await storeService.GetStoreSummaryAsync(selectedYear, ct);
-        return View(new SummaryViewModel { Summary = summary });
+        return View(summary);
     }
 
     [HttpGet("Payments")]

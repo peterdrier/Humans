@@ -104,7 +104,7 @@ public class SepaPaymentFileBuilderTests
     }
 
     [HumansFact]
-    public void Build_MultipleRecipients_OnePmtInfPerTransfer_SumsAgreeAtBothLevels()
+    public void Build_MultipleRecipients_OnePmtInfEach()
     {
         // Sabadell ignores BtchBookg=false inside one PmtInf and books the batch as one bank line,
         // which breaks Holded's per-payment matching. Banks that ignore the flag still book one
@@ -133,7 +133,7 @@ public class SepaPaymentFileBuilderTests
     }
 
     [HumansFact]
-    public void Build_EveryIdCarriesTheAccountOrgTagAndName_WithinThirtyFive()
+    public void Build_Ids_StayWithinThirtyFiveChars()
     {
         // The same "<account>-NCA-<NAME>" in PmtInfId, InstrId and EndToEndId, so whichever one
         // Sabadell echoes on the debtor statement names the creditor account.
@@ -183,7 +183,7 @@ public class SepaPaymentFileBuilderTests
     }
 
     [HumansFact]
-    public void Build_RemittanceCarriesEachTransfersOwnAccountAndCreditorName()
+    public void Build_Remittance_CarriesOwnAccountWithName()
     {
         // "<account> - NCA - <name>": the account ties a bank line to a creditor account and the name
         // says who was paid — both per transfer, so no two lines in a batch read identically.
@@ -196,15 +196,18 @@ public class SepaPaymentFileBuilderTests
             "40000007 - NCA - Bo Jansen");
     }
 
-    [HumansFact]
-    public void Build_NamesAreFoldedIntoTheSepaSubset()
+    [HumansTheory]
+    [Xunit.InlineData("Iñaki Peña-Çelik & Søren <Bø>", "Inaki Pena-Celik Soren Bo")]
+    [Xunit.InlineData("Straße", "Strasse")]
+    [Xunit.InlineData("STRAẞE", "STRASSE")]
+    public void Build_NamesAreFoldedIntoTheSepaSubset(string raw, string expected)
     {
-        var request = Request(Ana(name: "Iñaki Peña-Çelik & Søren <Bø>"));
+        var request = Request(Ana(name: raw)) with { Debtor = Org() with { Name = raw } };
 
-        var name = Parse(SepaPaymentFileBuilder.Build(request))
-            .Descendants(Ns + "Cdtr").Single().Element(Ns + "Nm")!.Value;
-
-        name.Should().Be("Inaki Pena-Celik Soren Bo");
+        var doc = Parse(SepaPaymentFileBuilder.Build(request));
+        doc.Descendants(Ns + "Cdtr").Single().Element(Ns + "Nm")!.Value.Should().Be(expected);
+        doc.Descendants(Ns + "Dbtr").Single().Element(Ns + "Nm")!.Value.Should().Be(expected);
+        doc.Descendants(Ns + "Ustrd").Single().Value.Should().Be("40000004 - NCA - " + expected);
     }
 
     [HumansFact]
@@ -261,7 +264,7 @@ public class SepaPaymentFileBuilderTests
     }
 
     [HumansFact]
-    public void Build_InvalidIban_IsRefusedAndTheMessageMasksIt()
+    public void Build_InvalidIban_IsRefused()
     {
         var bad = new SepaTransfer("Ana Ruiz", "ES9121000418450200051333", 10m, 40000004);
 

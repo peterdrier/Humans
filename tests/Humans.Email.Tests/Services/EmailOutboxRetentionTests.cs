@@ -1,4 +1,4 @@
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -25,9 +25,7 @@ public class EmailOutboxRetentionTests : IDisposable
 
     public EmailOutboxRetentionTests()
     {
-        var options = new DbContextOptionsBuilder<EmailDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<EmailDbContext>();
 
         _dbContext = new EmailDbContext(options);
         var settings = Options.Create(new EmailSettings { OutboxRetentionDays = 150 });
@@ -113,7 +111,7 @@ public class EmailOutboxRetentionTests : IDisposable
         remainingCounts.Should().Be(1);
     }
 
-    private async Task<EmailOutboxMessage> SeedMessageAsync(EmailOutboxStatus status, Instant? sentAt)
+    private async Task SeedMessageAsync(EmailOutboxStatus status, Instant? sentAt)
     {
         var message = new EmailOutboxMessage
         {
@@ -129,6 +127,5 @@ public class EmailOutboxRetentionTests : IDisposable
 
         _dbContext.EmailOutboxMessages.Add(message);
         await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
-        return message;
     }
 }

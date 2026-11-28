@@ -111,7 +111,7 @@ internal sealed class CachingTeamService(
         foreach (var id in ids)
         {
             if (teams.TryGetValue(id, out var team))
-                result[id] = new EntityName("Team", team.Name, team.Slug);
+                result[id] = new EntityName(team.Name, team.Slug);
         }
         return result;
     }
@@ -133,7 +133,7 @@ internal sealed class CachingTeamService(
         (await GetTeamsByIdAsync(ct)).Values
             .Where(t => t.Members.Any(m => m.UserId == userId && m.Role == TeamMemberRole.Coordinator)
                         || t.ManagementRoleHolderUserIds?.Contains(userId) == true)
-            .Select(t => new Holding(new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, [], $"{t.Name} coordinator (old team roles)"))
+            .Select(t => new Holding(new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, []))
             .ToList();
 
     /// <summary>System teams take no roles: their membership is computed, so a role could outlive it.</summary>
@@ -211,8 +211,7 @@ internal sealed class CachingTeamService(
                 continue;
 
             result.Add(new UserTeamMembershipInfo(
-                membership.TeamMemberId, team.Team.Id, team.Team.Name, team.Team.Slug, team.Team.IsSystemTeam,
-                membership.Role, membership.JoinedAt)
+                team.Team.Id, team.Team.Name, membership.Role)
             {
                 IsActive = team.Team.IsActive,
                 IsHidden = team.Team.IsHidden,
@@ -260,8 +259,14 @@ internal sealed class CachingTeamService(
     public Task<TeamDeactivationResult> DeleteTeamAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.DeleteTeamAsync(teamId, actorUserId, cancellationToken), static result => result.Succeeded);
 
+    public Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        MutateAsync(inner => inner.EraseMembersAsync(teamId, actorUserId, cancellationToken), static result => result.Succeeded);
+
     public Task<int> RetireGovernanceBodyTeamsAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.RetireGovernanceBodyTeamsAsync(actorUserId, cancellationToken), static retired => retired > 0);
+
+    public Task<int> RemoveGovernanceBodyRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
+        MutateAsync(inner => inner.RemoveGovernanceBodyRolesAsync(actorUserId, cancellationToken), static removed => removed > 0);
 
     public Task<TeamJoinResult> JoinTeamAsync(
         Guid teamId,

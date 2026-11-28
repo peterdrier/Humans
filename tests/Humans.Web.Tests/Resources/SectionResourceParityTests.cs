@@ -23,7 +23,7 @@ public class SectionResourceParityTests
     }
 
     [HumansFact]
-    public void DiscoversSectionResourceSets()
+    public void SectionResourceSets_Scan_AreDiscovered()
     {
         SectionDiscoveryExtensions.SectionResourceTypes().Should().NotBeEmpty(
             "SectionResourceTypes() must find every active section's <Section>Resource marker");
@@ -31,7 +31,7 @@ public class SectionResourceParityTests
 
     [HumansTheory]
     [MemberData(nameof(ResourceTypes))]
-    public void EverySectionResourceSetHasEveryBaseKeyInEveryNonBaseCulture(Type resourceType)
+    public void SectionResourceSets_EachCulture_HasEveryKey(Type resourceType)
     {
         var factory = new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);

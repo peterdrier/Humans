@@ -1,4 +1,3 @@
-using Humans.Teams;
 using Microsoft.Extensions.Localization;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -10,23 +9,18 @@ using Humans.Base.Extensions;
 // User.DisplayName is Obsolete; the seeders still set it.
 #pragma warning disable CS0618
 using AwesomeAssertions;
-using Humans.Base.Caching;
-using Humans.Base.Interfaces.Caching;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Auth.Data;
 using Humans.Auth.Services;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Email.Contracts;
-using Humans.EarlyEntry.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Google.Contracts;
 using Humans.Google.Data;
 using Humans.Google.Services;
-using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Teams.Models;
 using Humans.Teams.Data;
 using Humans.Teams.Domain;
 using Humans.Teams.Services;
@@ -34,19 +28,17 @@ using Humans.Teams.Tests.Infrastructure;
 using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using RoleAssignmentService = Humans.Auth.Services.RoleAssignmentService;
+using SystemRoleService = Humans.Auth.Services.SystemRoleService;
 using TeamService = Humans.Teams.Services.TeamService;
 
 namespace Humans.Teams.Tests.Services;
 
 public sealed class TeamServiceTests : TeamsTestHarness
 {
-
     public enum CanonicalNotice { JoinRequest, MemberJoined, Approved, Rejected, Added, Removed }
 
     [HumansTheory]
@@ -92,12 +84,36 @@ public sealed class TeamServiceTests : TeamsTestHarness
             ? new[] { live, other } : [live]);
     }
 
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SendAddedToTeamEmail_Tombstone_SkipsWelcome(bool legacy)
+    {
+        var id = Guid.NewGuid();
+        var user = UserInfo.Create(new User { Id = id, Email = legacy ? "erased@deleted.local" : "member@example.org" },
+            [new UserEmail { UserId = id, Email = "member@example.org", IsVerified = true, IsPrimary = true }], [], null);
+        if (!legacy) user = user with { State = UserState.Deleted };
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo> { [id] = user });
+        var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
+            .With(_emailService).With(TestTeamsEmails.Create()).Build();
+        var service = new TeamService(Substitute.For<ITeamRepository>(), AuditLog, Notifier,
+            AdminAuthorization, provider, Clock, NullLogger<TeamService>.Instance);
+        var team = new Team { Id = Guid.NewGuid(), Name = "Team", Slug = "team" };
+
+        await service.SendAddedToTeamEmailAsync(id, team, TestContext.Current.CancellationToken);
+
+        _emailService.ReceivedCalls().Should().BeEmpty();
+        Notifier.ReceivedCalls().Should().BeEmpty();
+        await _teamResourceService.DidNotReceiveWithAnyArgs().GetTeamResourcesAsync(default);
+    }
+
     private readonly TeamService _service;
     private readonly ITeamManagementService _teamCache = Substitute.For<ITeamManagementService>();
     private readonly TeamPageService _pages;
     private readonly IUserService _userService;
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
-    private readonly RoleAssignmentService _roleAssignmentService;
     private readonly ITeamResourceManagement _teamResourceService;
     private readonly IGoogleSyncWrite _googleSyncService = Substitute.For<IGoogleSyncWrite>();
     private readonly IGoogleService _googleIdentities = Substitute.For<IGoogleService>();
@@ -106,14 +122,14 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
     public TeamServiceTests()
     {
-        _roleAssignmentService = new RoleAssignmentService(
-            new RoleAssignmentRepository(AuthDbFactory),
+        var systemRoleService = new SystemRoleService(
+            new SystemRoleRepository(AuthDbFactory),
             Substitute.For<IUserService>(),
             AuditLog,
             Notifier,
-            new CachingRoleAssignmentService(
+            new CachingSystemRoleService(
                 Substitute.For<IServiceScopeFactory>(), Clock,
-                NullLogger<CachingRoleAssignmentService>.Instance),
+                NullLogger<CachingSystemRoleService>.Instance),
             new RoleCatalog(new RoleDefinition[]
             {
                 new(RoleNames.Admin, "Admin", "", ""),
@@ -121,7 +137,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
                 new(TeamsRoles.TeamsAdmin, "Teams Admin", "", ""),
             }),
             Clock,
-            NullLogger<RoleAssignmentService>.Instance);
+            NullLogger<SystemRoleService>.Instance);
         _teamResourceService = Substitute.For<ITeamResourceManagement>();
         _teamResourceService
             .GetTeamResourceSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -132,10 +148,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var userService = _userService = NewDbBackedUserService();
         var googleOutboxService = new GoogleSyncOutboxService(
             new GoogleSyncOutboxRepository(GoogleDbFactory));
+        var permissions = TestTeamPermissions.Create(systemRoleService, () => _service!);
         var serviceProvider = new ServiceLocatorBuilder()
+            .With(permissions)
             .With<ITeamManagement>()
             .With(_teamCache)
-            .With<IRoleAssignmentService>(_roleAssignmentService)
+            .With<ISystemRoleService>(systemRoleService)
             .With(_emailService)
             .With(TestTeamsEmails.Create())
             .With(_systemTeamSync)
@@ -157,7 +175,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             Clock,
             NullLogger<TeamService>.Instance);
         _pages = new TeamPageService(
-            _service, _teamResourceService, _roleAssignmentService);
+            _service, _teamResourceService, systemRoleService, permissions);
     }
 
     [HumansTheory]
@@ -1284,7 +1302,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             .AddKeyedScoped<ITeamManagementService>(CachingTeamService.InnerServiceKey, (_, _) => _service)
             .BuildServiceProvider();
         var cached = new CachingTeamService(provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>());
+            NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting());
         await cached.GetTeamsAsync(TestContext.Current.CancellationToken);
         _teamCache.When(t => t.InvalidateActiveTeamsCache()).Do(_ => cached.InvalidateActiveTeamsCache());
         TeamInfo? observedTeam = null;
@@ -1595,7 +1613,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             await AuditLog.Received(1).LogAsync(
                 TeamsAuditActions.TeamJoinedDirectly, nameof(Team), team.Id,
                 $"Joined {team.Name} directly", user.Id,
-                relatedEntityId: user.Id, relatedEntityType: nameof(User));
+                targetId: user.Id, targetType: nameof(User));
         }
     }
 
@@ -1777,7 +1795,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task RemoveMemberAsync_Coordinator_SyncsCoordinatorsSystemTeam()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var target = SeedUser(displayName: "Target");
         var team = SeedTeam("Alpha");
@@ -1953,7 +1971,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             _teamResourceService.GetTeamResourcesAsync(team.Id, Arg.Any<CancellationToken>())
                 .Returns(Task.FromException<IReadOnlyList<GoogleResourceSnapshot>>(new IOException("Email resource lookup unavailable")));
         if (string.Equals(mode, "profile-lookup-failure", StringComparison.Ordinal))
-            _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Distinct().Count() == 1 && ids.Contains(requester.Id)), Arg.Any<CancellationToken>())
+            _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.ToHashSet().SetEquals(new[] { requester.Id })), Arg.Any<CancellationToken>())
                 .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(new IOException("Profile lookup unavailable")));
 
         await _service.ApproveJoinRequestAsync(request.Id, coordinator.Id, null, ct);
@@ -1970,7 +1988,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
                     && m.Subject.EndsWith($"#{expectedCulture}", StringComparison.Ordinal)),
                 Arg.Any<CancellationToken>());
         await _userService.Received(1).GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Distinct().Count() == 1 && ids.Contains(requester.Id)), Arg.Any<CancellationToken>());
+            Arg.Is<IEnumerable<Guid>>(ids => ids.ToHashSet().SetEquals(new[] { requester.Id })), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -2214,7 +2232,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task CreateRoleDefinitionAsync_DuplicateName_ReturnsRefusal()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         SeedTeamRoleDefinition(team.Id, isManagement: false);
@@ -2252,7 +2270,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task RoleDefinitionWrites_UndefinedPriority_RejectWithoutChangingDefinition(bool update, int priority)
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         var definition = SeedTeamRoleDefinition(team.Id, isManagement: false);
@@ -2283,7 +2301,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task CreateRoleDefinitionAsync_HappyPath_PersistsDefinition()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         await SaveAllAsync(TestContext.Current.CancellationToken);
@@ -2336,7 +2354,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task UpdateRoleDefinitionAsync_RenamingToExistingName_ReturnsRefusal()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         var first = SeedTeamRoleDefinition(team.Id, isManagement: false);
@@ -2357,7 +2375,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task UpdateRoleDefinitionAsync_OmittedManagementChange_PreservesExistingValue()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         var def = SeedTeamRoleDefinition(team.Id, isManagement: true);
@@ -2377,7 +2395,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task UpdateRoleDefinitionAsync_HappyPath_UpdatesAllEditableFields()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
@@ -2433,7 +2451,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task DeleteRoleDefinitionAsync_HappyPath_RemovesDefinition()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
@@ -2478,7 +2496,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task ToggleRoleIsManagementAsync_PromotingWithAssignments_ReturnsRefusal()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
@@ -2498,7 +2516,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task ToggleRoleIsManagementAsync_PromotingWhenAnotherManagementExists_ReturnsRefusal()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         SeedTeamRoleDefinition(team.Id, isManagement: true);
@@ -2516,7 +2534,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task ToggleRoleIsManagementAsync_HappyPathPromote_FlipsIsManagement()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
@@ -2534,7 +2552,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task ToggleRoleIsManagementAsync_HappyPathDemote_FlipsIsManagement()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin,
+        SeedSystemRole(actor.Id, RoleNames.Admin,
             Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         var def = SeedTeamRoleDefinition(team.Id, isManagement: true);
@@ -2672,7 +2690,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task GetMyTeamMembershipsAsync_BoardMember_GetsPendingCountsForRegularMemberships()
     {
         var user = SeedUser(displayName: "Board Human");
-        SeedRoleAssignment(
+        SeedSystemRole(
             user.Id,
             RoleNames.Board,
             Clock.GetCurrentInstant() - Duration.FromDays(10));
@@ -2853,7 +2871,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _service.WithdrawJoinRequestAsync(request.Id, other.Id, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
-        result.ErrorKey.Should().Be("Teams_RequestUnavailable");
+        result.ErrorKey.Should().Be("Teams_RequestNotFound");
         TeamsDb.ChangeTracker.Clear();
         (await TeamsDb.TeamJoinRequests.SingleAsync(r => r.Id == request.Id, TestContext.Current.CancellationToken))
             .Status.Should().Be(TeamJoinRequestStatus.Pending);
@@ -3019,7 +3037,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             .AddKeyedScoped<ITeamManagementService>(CachingTeamService.InnerServiceKey, (_, _) => _service)
             .BuildServiceProvider();
         var cache = new CachingTeamService(provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>());
+            NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting());
         var before = await cache.GetTeamAsync(team.Id, ct);
         before!.Members.Should().ContainSingle().Which.DisplayName.Should().Be("Alice");
         var invalidations = cache.BulkInvalidations;
@@ -3030,7 +3048,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
             Id = merged ? Guid.NewGuid() : user.Id,
             BurnerName = "Updated Human",
             Email = "updated@example.test",
-            ProfilePictureUrl = "/updated-photo.png",
         });
         // Users keys its merge-resolved read by the requested id, even when the value is a survivor.
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -3048,7 +3065,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var member = after.Members.Should().ContainSingle().Subject;
         member.DisplayName.Should().Be(replacement.BurnerName);
         member.Email.Should().Be(replacement.Email);
-        member.ProfilePictureUrl.Should().Be(replacement.ProfilePictureUrl);
         member.UserId.Should().Be(user.Id);
         member.TeamMemberId.Should().Be(membership.Id);
         before.Members.Single().DisplayName.Should().Be("Alice");
@@ -3142,7 +3158,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task MembershipGrant_InvalidPerson_DoesNotCreateFootprint(bool assignRole, string kind)
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
+        SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
         var definition = SeedTeamRoleDefinition(team.Id, isManagement: true);
         var targetId = Guid.NewGuid();
@@ -3155,13 +3171,19 @@ public sealed class TeamServiceTests : TeamsTestHarness
             target.MergedToUserId = string.Equals(kind, "merged", StringComparison.Ordinal) ? Guid.NewGuid() : null;
         }
         await SaveAllAsync(TestContext.Current.CancellationToken);
+        var expected = kind switch
+        {
+            "missing" => "does not exist",
+            "merged" => "merged into another",
+            _ => "deleted account"
+        };
 
         if (assignRole)
             (await _service.AssignToRoleAsync(definition.Id, targetId, actor.Id, TestContext.Current.CancellationToken))
-                .Refusal.Should().Contain("missing, deleted or merged");
+                .Refusal.Should().Contain(expected);
         else
             (await _service.AddMemberToTeamAsync(team.Id, targetId, actor.Id, TestContext.Current.CancellationToken))
-                .Refusal.Should().Contain("missing, deleted or merged");
+                .Refusal.Should().Contain(expected);
         (await TeamsDb.TeamMembers.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
         (await GoogleDb.GoogleSyncOutboxEvents.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
         (await TeamsDb.TeamRoleAssignments.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
@@ -3208,7 +3230,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task AssignToRoleAsync_MergeAlias_UsesExistingSurvivorMembership()
     {
         var actor = SeedUser(displayName: "Actor");
-        SeedRoleAssignment(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
+        SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
         var target = SeedUser(displayName: "Survivor");
         var team = SeedTeam("Alpha");
         var member = SeedTeamMember(team.Id, target.Id);
@@ -3258,7 +3280,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Alpha");
         await SaveAllAsync(TestContext.Current.CancellationToken);
         _googleIdentities.GetWorkspaceIdentityAsync(target.Id, Arg.Any<CancellationToken>())
-            .Returns(new WorkspaceIdentity(target.Id, "target@example.org", status));
+            .Returns(new WorkspaceIdentity("target@example.org", status));
 
         await _service.AddMemberToTeamAsync(team.Id, target.Id, actor.Id, TestContext.Current.CancellationToken);
 
@@ -3365,7 +3387,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
         result.Succeeded.Should().BeTrue();
         result.WasCoordinator.Should().BeTrue();
-        (await _service.GetUserCoordinatedTeamIdsAsync(user.Id, Xunit.TestContext.Current.CancellationToken))
+        (await _service.GetUserCoordinatedTeamIdsAsync(user.Id, TestContext.Current.CancellationToken))
             .Should().NotContain(team.Id);
     }
 
@@ -3562,7 +3584,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             await AuditLog.Received(1).LogAsync(
                 TeamsAuditActions.TeamMemberRemoved, nameof(Team), team.Id,
                 $"Membership ended when {team.Name} was deactivated", actor,
-                relatedEntityId: userId, relatedEntityType: nameof(User));
+                targetId: userId, targetType: nameof(User));
         }
         AuditLog.ReceivedCalls().Count(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal))
             .Should().Be(2, "already-left memberships must not receive another removal audit");
@@ -3670,6 +3692,93 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamsAuditActions.TeamMemberRemoved, nameof(Team), SystemTeamIds.Board,
             "Membership ended when Board was deactivated", actor, member.Id, AuditSubjectTypes.User);
         (await _service.RetireGovernanceBodyTeamsAsync(actor, ct)).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task GetExpectedAsync_RetiredTeam_ClaimsGroupEmpty()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var team = SeedTeam("Retired");
+        team.GoogleGroupPrefix = "retired";
+        team.IsActive = false;
+        SeedTeamMember(team.Id, SeedUser().Id);
+        await SaveAllAsync(ct);
+
+        var result = await _service.GetExpectedAsync(ct: ct);
+
+        result[$"retired@{DomainConstants.GoogleGroupDomain}"].Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task EraseMembersAsync_RetiredTeam_DeletesMembershipHistory()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var team = SeedTeam("Low income");
+        var other = SeedTeam("Other");
+        var alice = SeedUser(displayName: "Alice");
+        var member = SeedTeamMember(team.Id, alice.Id);
+        var otherMember = SeedTeamMember(other.Id, alice.Id);
+        SeedTeamRoleAssignment(SeedTeamRoleDefinition(team.Id, isManagement: false).Id, member.Id);
+        TeamsDb.TeamJoinRequests.Add(new TeamJoinRequest
+        {
+            Id = Guid.NewGuid(),
+            TeamId = team.Id,
+            UserId = SeedUser().Id,
+            RequestedAt = Clock.GetCurrentInstant(),
+        });
+        await SaveAllAsync(ct);
+        var actor = Guid.NewGuid();
+        await _service.DeleteTeamAsync(team.Id, actor, ct);
+
+        (await _service.EraseMembersAsync(team.Id, actor, ct)).Succeeded.Should().BeTrue();
+
+        await using var stored = await TeamsDbFactory.CreateDbContextAsync(ct);
+        (await stored.TeamMembers.Where(m => m.TeamId == team.Id).ToListAsync(ct)).Should().BeEmpty();
+        (await stored.TeamJoinRequests.Where(r => r.TeamId == team.Id).ToListAsync(ct)).Should().BeEmpty();
+        (await stored.TeamRoleAssignments.ToListAsync(ct)).Should().BeEmpty();
+        (await stored.TeamMembers.SingleAsync(m => m.TeamId == other.Id, ct)).Id.Should().Be(otherMember.Id);
+        (await stored.Teams.FindAsync([team.Id], ct)).Should().NotBeNull();
+        await AuditLog.Received(1).LogAsync(
+            TeamsAuditActions.TeamMembersErased, nameof(Team), team.Id,
+            "Erased the membership history of Low income (2 people)", actor);
+    }
+
+    [HumansFact]
+    public async Task EraseMembersAsync_ActiveTeam_Refuses()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var team = SeedTeam("Active");
+        SeedTeamMember(team.Id, SeedUser().Id);
+        await SaveAllAsync(ct);
+
+        (await _service.EraseMembersAsync(team.Id, Guid.NewGuid(), ct)).Succeeded.Should().BeFalse();
+
+        await using var stored = await TeamsDbFactory.CreateDbContextAsync(ct);
+        (await stored.TeamMembers.CountAsync(m => m.TeamId == team.Id, ct)).Should().Be(1);
+    }
+
+    [HumansFact]
+    public async Task RemoveGovernanceBodyRolesAsync_FilledSlot_DeletesRoleWithAudit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var holder = SeedUser(displayName: "President");
+        var board = await TeamsDb.Teams.FindAsync([SystemTeamIds.Board], ct)
+            ?? SeedTeam("Board", SystemTeamType.Board, SystemTeamIds.Board);
+        var membership = SeedTeamMember(board.Id, holder.Id);
+        var role = SeedTeamRoleDefinition(board.Id, isManagement: false);
+        SeedTeamRoleAssignment(role.Id, membership.Id);
+        await SaveAllAsync(ct);
+        var actor = Guid.NewGuid();
+
+        (await _service.RemoveGovernanceBodyRolesAsync(actor, ct)).Should().Be(1);
+
+        await using var stored = await TeamsDbFactory.CreateDbContextAsync(ct);
+        (await stored.TeamRoleDefinitions.AnyAsync(d => d.TeamId == board.Id, ct)).Should().BeFalse();
+        (await stored.TeamRoleAssignments.AnyAsync(ct)).Should().BeFalse();
+        await AuditLog.Received(1).LogAsync(
+            TeamsAuditActions.TeamRoleUnassigned, nameof(TeamRoleDefinition), role.Id,
+            "Unassigned from role 'Member Role' in Board before the team was deleted", actor, holder.Id, AuditSubjectTypes.User);
+        (await _service.RemoveGovernanceBodyRolesAsync(actor, ct)).Should().Be(0);
     }
 
     private TeamRoleDefinition SeedTeamRoleDefinition(Guid teamId, bool isManagement)

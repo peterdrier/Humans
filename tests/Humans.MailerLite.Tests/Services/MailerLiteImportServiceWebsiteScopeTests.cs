@@ -1,6 +1,6 @@
 using Humans.Email.Contracts;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.MailerLite.Services.Dtos;
 using Humans.Users.Contracts;
 using Humans.MailerLite.Services;
@@ -40,7 +40,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
     }
 
     [HumansFact]
-    public async Task BuildPlan_AddsResetDecision_ForSyncOptInOutsideWebsite()
+    public async Task BuildPlan_OptInOutsideWebsite_AddsResetDecision()
     {
         var harness = new WebsiteScopeHarness();
         harness.SetSubscribers(WebsiteScopeHarness.Active("member@x.com", inWebsite: true));

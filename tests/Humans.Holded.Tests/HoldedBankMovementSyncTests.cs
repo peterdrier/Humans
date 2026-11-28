@@ -3,7 +3,6 @@ using Humans.Holded.Contracts;
 using Humans.Holded.Data;
 using Humans.Holded.Models;
 using Humans.Holded.Services;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -23,9 +22,7 @@ public sealed class HoldedBankMovementSyncTests
 
     public HoldedBankMovementSyncTests()
     {
-        var options = new DbContextOptionsBuilder<HoldedDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<HoldedDbContext>();
         var callLog = Substitute.For<IHoldedCallLog>();
         callLog.DrainAll().Returns([]);
         _service = new Service(new Repository(new TestDbContextFactory<HoldedDbContext>(options)), _client, callLog,
@@ -47,7 +44,7 @@ public sealed class HoldedBankMovementSyncTests
     [InlineData(BankSyncFailure.Fault)]
     [InlineData(BankSyncFailure.Shutdown)]
     [InlineData(BankSyncFailure.OtherCancellation)]
-    public async Task Sync_ClassifiesFailures_AndPreservesTheOriginalException(BankSyncFailure kind)
+    public async Task Sync_Fails_KeepsOriginalException(BankSyncFailure kind)
     {
         using var request = new CancellationTokenSource();
         Exception failure = kind switch
@@ -77,7 +74,7 @@ public sealed class HoldedBankMovementSyncTests
     }
 
     [HumansFact]
-    public async Task Sync_ReplacesOnlyItsWindow_AndStampsTheLastSync()
+    public async Task Sync_Window_ReplacesOnlyThatWindow()
     {
         var ct = TestContext.Current.CancellationToken;
         Feed(Line("a", 1), Line("b", 5));
@@ -96,7 +93,7 @@ public sealed class HoldedBankMovementSyncTests
     }
 
     [HumansFact]
-    public async Task Sync_StampsOnlyItsOwnTreasury_EvenWhenTheFeedIsEmpty()
+    public async Task Sync_EmptyFeed_StampsOnlyOwnTreasury()
     {
         var ct = TestContext.Current.CancellationToken;
         LocalDate from = new(2026, 8, 1), to = new(2026, 8, 9);
@@ -108,7 +105,7 @@ public sealed class HoldedBankMovementSyncTests
     }
 
     [HumansFact]
-    public async Task Sync_TracksEachTreasurysCountAndError_Separately()
+    public async Task Sync_SeveralTreasuries_TracksEachSeparately()
     {
         var ct = TestContext.Current.CancellationToken;
         LocalDate from = new(2026, 8, 1), to = new(2026, 8, 9);
@@ -117,7 +114,8 @@ public sealed class HoldedBankMovementSyncTests
             .Returns<IReadOnlyList<HoldedBankMovementDto>>(_ => throw new HoldedTransientException("t2 down"));
 
         await _service.SyncBankMovementsAsync("t1", from, to, ct: ct);
-        await Record.ExceptionAsync(() => _service.SyncBankMovementsAsync("t2", from, to, ct: ct));
+        (await Record.ExceptionAsync(() => _service.SyncBankMovementsAsync("t2", from, to, ct: ct)))
+            .Should().BeOfType<HoldedTransientException>();
 
         var rows = (await _service.GetSummaryAsync(ct)).SyncStates;
         rows.Should().ContainSingle(r => r.Kind == "BankMovements · t1")

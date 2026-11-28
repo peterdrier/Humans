@@ -1,6 +1,5 @@
 using Xunit;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
 using Humans.Workgroups.Domain;
 using Humans.Workgroups.Services;
 using Humans.Workgroups.Tests.Infrastructure;
@@ -65,7 +64,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         (await db.LogEntries.SingleAsync(e => e.WorkgroupId == group.Id, Ct)).Kind
             .Should().Be(statusRequest ? WorkgroupLogKind.StatusRequested : WorkgroupLogKind.ScopeChanged);
         if (statusRequest)
-            Notifications.ReceivedCalls().Should().ContainSingle().Which.GetArguments()
+            NotificationCalls().Should().ContainSingle().Which.GetArguments()
                 .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
         else (await db.Workgroups.FindAsync([group.Id], Ct))!.Deliverable.Should().Be("Changed deliverable");
     }
@@ -109,7 +108,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         after.Should().BeEquivalentTo(before);
         (await afterDb.LogEntries.CountAsync(Ct)).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
-        Notifications.ReceivedCalls().Should().BeEmpty();
+        NotificationCalls().Should().BeEmpty();
     }
 
     private sealed class FailMembershipLogSave : SaveChangesInterceptor
@@ -177,14 +176,14 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         if (string.Equals(action, "join", StringComparison.Ordinal))
         {
             // A request is not membership yet: the coordinators are told, nothing else moves.
-            Notifications.ReceivedCalls().Should().ContainSingle().Which.GetArguments()
+            NotificationCalls().Should().ContainSingle().Which.GetArguments()
                 .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
             await GoogleSync.DidNotReceive().RequestSyncAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
         }
         else if (action is "coordinators" or "appoint")
         {
             AuditLog.ReceivedCalls().Should().ContainSingle();
-            Notifications.ReceivedCalls().Should().ContainSingle().Which.GetArguments()
+            NotificationCalls().Should().ContainSingle().Which.GetArguments()
                 .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
             Email.ReceivedCalls().Should().HaveCount(2);
             Email.ReceivedCalls().SelectMany(c => c.GetArguments().OfType<CancellationToken>())
@@ -201,7 +200,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     [InlineData("handover")]
     [InlineData("coordinators")]
     [InlineData("appoint")]
-    public async Task Membership_NamePreparationFailure_LeavesMembersAndLogUnchanged(string action)
+    public async Task Membership_NamePreparationFailure_ChangesNothing(string action)
     {
         var group = await SeedWorkgroupAsync();
         var coordinator = group.Members.Single().UserId;
@@ -276,7 +275,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     [InlineData(false, false)]
     [InlineData(true, true)]
     [InlineData(true, false)]
-    public async Task CoordinatorChanges_PreserveStateRulesAndLogAttribution(bool appointment, bool active)
+    public async Task CoordinatorChanges_StateRules_ArePreserved(bool appointment, bool active)
     {
         var status = active ? WorkgroupStatus.Active : WorkgroupStatus.Dormant;
         var workgroup = await SeedWorkgroupAsync(status: status);
@@ -311,7 +310,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task Leave_AsTheLastCoordinator_WithoutReplacement_ReturnsARefusal()
+    public async Task Leave_LastCoordinatorNoReplacement_IsRefused()
     {
         var workgroup = await SeedWorkgroupAsync();
         var coordinator = workgroup.Members.Single().UserId;
@@ -323,7 +322,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task Leave_AsTheLastCoordinator_NamingAReplacement_PromotesThem()
+    public async Task Leave_LastCoordinatorWithReplacement_PromotesThem()
     {
         var workgroup = await SeedWorkgroupAsync();
         var coordinator = workgroup.Members.Single().UserId;
@@ -377,7 +376,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task Join_CreatesAPendingRow_ThatIsNotAMemberYet()
+    public async Task Join_NewRequest_IsPendingNotMember()
     {
         var workgroup = await SeedWorkgroupAsync();
         var requester = SeedUser("Requester");
@@ -390,9 +389,9 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         info.CurrentMemberUserIds().Should().NotContain(requester);
         (await OpenContext().LogEntries.AnyAsync(e => e.WorkgroupId == workgroup.Id, Ct)).Should().BeFalse();
         await Notifications.Received(1).SendAsync(
-            Humans.Workgroups.WorkgroupsNotificationSources.WorkgroupMembershipRequested,
-            Arg.Any<Humans.Notifications.Contracts.NotificationClass>(),
-            Arg.Any<Humans.Notifications.Contracts.NotificationPriority>(),
+            WorkgroupsNotificationSources.WorkgroupMembershipRequested,
+            Arg.Any<Notifications.Contracts.NotificationClass>(),
+            Arg.Any<Notifications.Contracts.NotificationPriority>(),
             Arg.Any<string>(),
             Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == workgroup.Members.Single().UserId),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
@@ -401,7 +400,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ApproveMember_ByACoordinatorOrAdmin_AdmitsWithLogAuditNoticeAndDriveSync(bool asAdmin)
+    public async Task ApproveMember_CoordinatorOrAdmin_Admits(bool asAdmin)
     {
         var workgroup = await SeedWorkgroupAsync();
         var coordinator = workgroup.Members.Single().UserId;
@@ -420,16 +419,16 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMembershipApproved, Arg.Any<string>(), workgroup.Id,
             Arg.Any<string>(), actor, requester, "User");
         await Notifications.Received(1).SendAsync(
-            Humans.Workgroups.WorkgroupsNotificationSources.WorkgroupMembershipDecided,
-            Arg.Any<Humans.Notifications.Contracts.NotificationClass>(),
-            Arg.Any<Humans.Notifications.Contracts.NotificationPriority>(),
+            WorkgroupsNotificationSources.WorkgroupMembershipDecided,
+            Arg.Any<Notifications.Contracts.NotificationClass>(),
+            Arg.Any<Notifications.Contracts.NotificationPriority>(),
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == requester),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await GoogleSync.Received(1).RequestSyncAsync(workgroup.DriveFolderId!, CancellationToken.None);
     }
 
     [HumansFact]
-    public async Task DeclineMember_ClosesTheRequest_AuditedAndTold()
+    public async Task DeclineMember_Pending_ClosesRequest()
     {
         var workgroup = await SeedWorkgroupAsync();
         var coordinator = workgroup.Members.Single().UserId;
@@ -446,9 +445,9 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMembershipDeclined, Arg.Any<string>(), workgroup.Id,
             Arg.Any<string>(), coordinator, requester, "User");
         await Notifications.Received(1).SendAsync(
-            Humans.Workgroups.WorkgroupsNotificationSources.WorkgroupMembershipDecided,
-            Arg.Any<Humans.Notifications.Contracts.NotificationClass>(),
-            Arg.Any<Humans.Notifications.Contracts.NotificationPriority>(),
+            WorkgroupsNotificationSources.WorkgroupMembershipDecided,
+            Arg.Any<Notifications.Contracts.NotificationClass>(),
+            Arg.Any<Notifications.Contracts.NotificationPriority>(),
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == requester),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await GoogleSync.DidNotReceive().RequestSyncAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -542,7 +541,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task AddMember_AnExistingMemberOrUnknownUser_ReturnsARefusal()
+    public async Task AddMember_ExistingOrUnknownUser_IsRefused()
     {
         var workgroup = await SeedWorkgroupAsync();
         var coordinator = workgroup.Members.Single().UserId;
@@ -680,7 +679,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task LinkSurvey_ASurveyIdThatDoesNotExist_ReturnsARefusal()
+    public async Task LinkSurvey_UnknownSurveyId_IsRefused()
     {
         var workgroup = await SeedWorkgroupAsync();
         var member = SeedUser("Member");
@@ -707,7 +706,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         // The row is overwritten in place, so the audit entry is the only trace that the
         // members read something else before.
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupLogEntryUpdated, AuditEntityTypes.WorkgroupLogEntry, entryId,
+            WorkgroupsAuditActions.WorkgroupLogEntryUpdated, WorkgroupsAuditSubjectTypes.WorkgroupLogEntry, entryId,
             Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -727,7 +726,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
                 now.Plus(Duration.FromDays(1)).Plus(Duration.FromHours(1)), null, null, false), Ct);
 
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupMeetingUpdated, AuditEntityTypes.WorkgroupMeeting, meetingId,
+            WorkgroupsAuditActions.WorkgroupMeetingUpdated, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
             Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -744,12 +743,12 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         await NewService().DeleteMeetingAsync(meetingId, member, Ct);
 
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupMeetingDeleted, AuditEntityTypes.WorkgroupMeeting, meetingId,
+            WorkgroupsAuditActions.WorkgroupMeetingDeleted, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
             Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task ReplayingADelete_IsRefused_AndAuditedOnce()
+    public async Task Delete_Replayed_IsRefused()
     {
         var workgroup = await SeedWorkgroupAsync();
         var member = workgroup.Members.Single().UserId;
@@ -766,7 +765,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         (await replay()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NotFound);
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupMeetingDeleted, AuditEntityTypes.WorkgroupMeeting, meetingId,
+            WorkgroupsAuditActions.WorkgroupMeetingDeleted, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
             Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -790,7 +789,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         (await edit()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NotFound);
         await AuditLog.DidNotReceive().LogAsync(
-            WorkgroupsAuditActions.WorkgroupMeetingUpdated, AuditEntityTypes.WorkgroupMeeting, meetingId,
+            WorkgroupsAuditActions.WorkgroupMeetingUpdated, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
             Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -900,7 +899,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     [InlineData("FREQ=WEEKLY", "Mars/Olympus")]
     [InlineData("FREQ=FORTNIGHTLY", "Europe/Madrid")]
     [InlineData("FREQ=HOURLY", "Europe/Madrid")]
-    public async Task ARepeatingMeeting_NeedsAValidRuleAndZone(string rule, string? zone)
+    public async Task RepeatingMeeting_InvalidRuleOrZone_IsRefused(string rule, string? zone)
     {
         var workgroup = await SeedWorkgroupAsync();
         var member = workgroup.Members.Single().UserId;

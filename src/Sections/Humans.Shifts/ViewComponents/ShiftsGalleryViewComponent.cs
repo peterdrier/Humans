@@ -1,7 +1,5 @@
 using Humans.Base.Extensions;
-using System.Security.Claims;
 using Humans.Shifts.Contracts;
-using Humans.Shifts.Domain;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -31,14 +29,12 @@ internal sealed class ShiftsGalleryViewComponent(
 
             RotaInfo? rota = null;
             Guid? sampleDeptId = null;
-            var depts = (await shiftMgmt.GetDepartmentsWithRotasAsync(es.Id, HttpContext.RequestAborted))
-                .OrderBy(d => d.TeamName, StringComparer.Ordinal)
-                .ToList();
+            var depts = await shiftMgmt.GetDepartmentsWithRotasAsync(es.Id, HttpContext.RequestAborted);
             if (depts.Count > 0)
             {
-                sampleDeptId = depts[0].TeamId;
+                sampleDeptId = depts.MinBy(d => d.TeamName, StringComparer.Ordinal).TeamId;
                 var rotas = await shiftMgmt.GetRotasByDepartmentAsync(sampleDeptId.Value, es.Id, HttpContext.RequestAborted);
-                rota = rotas.Select(r => r.Rota).OrderBy(r => r.Name, StringComparer.Ordinal).FirstOrDefault();
+                rota = rotas.Select(r => r.Rota).MinBy(r => r.Name, StringComparer.Ordinal);
             }
 
             var sampleRotaShifts = new List<ShiftDisplayItem>();
@@ -72,11 +68,7 @@ internal sealed class ShiftsGalleryViewComponent(
                 UserSignupShiftIds = userSignupShiftIds,
             });
         }
-        catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
         {
             logger.LogWarning("Failed to resolve shifts samples for widget gallery: {Reason}", ex.Message);
             return View(ShiftsGalleryViewModel.Empty with { CurrentUserId = currentUserId });

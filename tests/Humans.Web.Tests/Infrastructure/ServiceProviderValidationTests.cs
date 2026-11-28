@@ -33,7 +33,7 @@ public sealed class ServiceProviderValidationTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("\t")]
-    public void Email_registration_allows_missing_or_blank_smtp_configuration(string? host)
+    public void EmailRegistration_BlankSmtp_IsAllowed(string? host)
     {
         var configuration = BuildMinimalConfiguration();
         configuration["Email:SmtpHost"] = host;
@@ -45,10 +45,10 @@ public sealed class ServiceProviderValidationTests
     }
 
     [HumansTheory]
-    [InlineData("https://example.com/", "/Account/MagicLinkConfirm")]
-    [InlineData("https://example.com", "/Account/MagicLinkConfirm")]
-    [InlineData("https://example.com/humans/", "/humans/Account/MagicLinkConfirm")]
-    public void Email_link_base_does_not_duplicate_route_separators(string baseUrl, string expectedPath)
+    [InlineData("https://example.com/", "/Account/SignInLinkConfirm")]
+    [InlineData("https://example.com", "/Account/SignInLinkConfirm")]
+    [InlineData("https://example.com/humans/", "/humans/Account/SignInLinkConfirm")]
+    public void EmailLinkBase_Built_HasSingleSeparators(string baseUrl, string expectedPath)
     {
         var configuration = BuildMinimalConfiguration();
         configuration["Email:BaseUrl"] = baseUrl;
@@ -58,7 +58,7 @@ public sealed class ServiceProviderValidationTests
         using var services = registrations.BuildServiceProvider();
         var settings = services.GetRequiredService<IOptions<EmailSettings>>().Value;
 
-        new Uri($"{settings.BaseUrl}/Account/MagicLinkConfirm").AbsolutePath.Should().Be(expectedPath);
+        new Uri($"{settings.BaseUrl}/Account/SignInLinkConfirm").AbsolutePath.Should().Be(expectedPath);
     }
 
     [HumansFact]

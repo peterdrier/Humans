@@ -1,6 +1,6 @@
 @model Humans.Teams.Models.TeamMembersViewModel
 @{
-    ViewData["Title"] = string.Format(Localizer["Teams_TeamAdminMembers_Title"].Value, Model.TeamName);
+    ViewData["Title"] = Localizer["Teams_TeamAdminMembers_Title", Model.TeamName].Value;
 }
 
 @section Crumbs {
@@ -261,7 +261,7 @@ else
 <partial name="_Pager" model="pagerModel" />
 
 <div class="mt-4">
-    <vc:audit-log entity-type="Team" entity-id="@Model.TeamId"
+    <vc:audit-log subject-type="Team" subject-id="@Model.TeamId"
                   actions="TeamMemberAdded,TeamMemberRemoved,TeamMemberRoleChanged"
                   title="Membership History" limit="20" />
 </div>

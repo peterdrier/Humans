@@ -15,9 +15,7 @@ public sealed class SurveyRepositoryTests : IDisposable
 
     public SurveyRepositoryTests()
     {
-        var options = new DbContextOptionsBuilder<SurveysDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<SurveysDbContext>();
         _db = new SurveysDbContext(options);
         _repository = new SurveyRepository(new TestDbContextFactory<SurveysDbContext>(options));
     }
@@ -25,7 +23,7 @@ public sealed class SurveyRepositoryTests : IDisposable
     public void Dispose() => _db.Dispose();
 
     [HumansFact]
-    public async Task GetInvitationsDueForReminderAsync_returns_only_sent_open_uncompleted_unreminded_invitees()
+    public async Task GetInvitationsDueForReminderAsync_MixedInvitees_ReturnsDueOnly()
     {
         var openSurvey = Survey(SurveyStatus.Open);
         var draftSurvey = Survey(SurveyStatus.Draft);
@@ -47,11 +45,11 @@ public sealed class SurveyRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SetReminderSentAsync_stamps_the_invitation_without_changing_delivery_state()
+    public async Task SetReminderSentAsync_Stamped_KeepsDeliveryState()
     {
         var survey = Survey(SurveyStatus.Open);
         var invitation = Invitation(survey.Id, sentAt: Now - Duration.FromDays(7));
-        invitation.LatestEmailStatus = Humans.Base.Enums.EmailOutboxStatus.Queued;
+        invitation.LatestEmailStatus = Base.Enums.EmailOutboxStatus.Queued;
         await _db.Surveys.AddAsync(survey, Xunit.TestContext.Current.CancellationToken);
         await _db.SurveyInvitations.AddAsync(invitation, Xunit.TestContext.Current.CancellationToken);
         await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
@@ -63,7 +61,7 @@ public sealed class SurveyRepositoryTests : IDisposable
             Xunit.TestContext.Current.CancellationToken);
         persisted.ReminderSentAt.Should().Be(Now);
         persisted.SentAt.Should().Be(Now - Duration.FromDays(7));
-        persisted.LatestEmailStatus.Should().Be(Humans.Base.Enums.EmailOutboxStatus.Queued);
+        persisted.LatestEmailStatus.Should().Be(Base.Enums.EmailOutboxStatus.Queued);
     }
 
     private static Survey Survey(SurveyStatus status) => new()

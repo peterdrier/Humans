@@ -4,7 +4,7 @@ using Humans.Base.Extensions;
 using Humans.Email.Contracts;
 using Microsoft.Extensions.Options;
 using Humans.Users.Data;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Base.Helpers;
 using Microsoft.AspNetCore.DataProtection;
@@ -27,7 +27,7 @@ public class UserEmailServiceTests
     [Xunit.InlineData(RemovalOverlap.UnlinkThenDelete)]
     [Xunit.InlineData(RemovalOverlap.UnlinkThenUnlink)]
     [Xunit.InlineData(RemovalOverlap.DeleteThenUnlink)]
-    public async Task OverlappingRemovals_AcrossServiceScopes_PreserveAVerifiedSignInMethod(RemovalOverlap overlap)
+    public async Task DeleteEmailAsync_OverlappingRemovals_KeepOneSignIn(RemovalOverlap overlap)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
@@ -52,9 +52,9 @@ public class UserEmailServiceTests
             ProviderKey = overlap == RemovalOverlap.UnlinkThenUnlink ? "other-key" : null
         };
         var rows = new List<UserEmail> { linked, other };
-        _repository.GetUserEmailByIdAndUserIdAsync(Arg.Any<Guid>(), userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(Arg.Any<Guid>(), userId, Arg.Any<CancellationToken>())
             .Returns(call => rows.SingleOrDefault(row => row.Id == call.ArgAt<Guid>(0)));
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<IReadOnlyList<UserEmail>>(rows.ToList()));
         _repository.RemoveUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
@@ -79,7 +79,7 @@ public class UserEmailServiceTests
             {
                 firstReachedRemoval.SetResult();
                 await releaseFirst.Task.WaitAsync(ct);
-                return (IReadOnlyCollection<string>)[];
+                return [];
             });
 
         var secondScope = NewService();
@@ -181,7 +181,7 @@ public class UserEmailServiceTests
     {
         var userId = Guid.NewGuid();
         var emailId = Guid.NewGuid();
-        _repository.GetUserEmailByIdReadOnlyAsync(emailId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailByIdAsync(emailId, Arg.Any<CancellationToken>())
             .Returns(new UserEmail
             {
                 Id = emailId,
@@ -203,7 +203,7 @@ public class UserEmailServiceTests
     {
         var userId = Guid.NewGuid();
         var emailId = Guid.NewGuid();
-        _repository.GetUserEmailByIdReadOnlyAsync(emailId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailByIdAsync(emailId, Arg.Any<CancellationToken>())
             .Returns(new UserEmail
             {
                 Id = emailId,
@@ -225,7 +225,7 @@ public class UserEmailServiceTests
     {
         var userId = Guid.NewGuid();
         var emailId = Guid.NewGuid();
-        _repository.GetUserEmailByIdReadOnlyAsync(emailId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailByIdAsync(emailId, Arg.Any<CancellationToken>())
             .Returns(new UserEmail
             {
                 Id = emailId,
@@ -287,7 +287,7 @@ public class UserEmailServiceTests
 
         if (command.MarkVerified)
         {
-            var row = await _repository.GetUserEmailByIdAndUserIdAsync(emailId, userId, ct);
+            var row = await _repository.GetUserEmailForUserAsync(emailId, userId, ct);
             if (row is null) return new UpdateEmailResult(false, "Users_EmailUpdate_NotFound");
             if (row.IsVerified || row.Provider is not null)
                 return new UpdateEmailResult(false, "Users_Profile_InvalidVerificationLink");
@@ -301,7 +301,7 @@ public class UserEmailServiceTests
 
         if (command.Primary == UserEmailPrimaryChange.MakePrimary)
         {
-            var rows = (await _repository.GetUserEmailsByUserIdForMutationAsync(userId, ct)).ToList();
+            var rows = (await _repository.GetUserEmailsByUserIdAsync(userId, ct)).ToList();
             var target = rows.FirstOrDefault(e => e.Id == emailId);
             if (target is null) return new UpdateEmailResult(false, "Users_EmailUpdate_NotFound");
             if (!target.IsVerified)
@@ -320,9 +320,9 @@ public class UserEmailServiceTests
         }
         else if (command.Primary == UserEmailPrimaryChange.ClearDuplicatePrimary)
         {
-            var row = await _repository.GetUserEmailByIdAndUserIdAsync(emailId, userId, ct);
+            var row = await _repository.GetUserEmailForUserAsync(emailId, userId, ct);
             if (row is null || !row.IsPrimary) return new UpdateEmailResult(false);
-            var rows = await _repository.GetUserEmailsByUserIdReadOnlyAsync(userId, ct);
+            var rows = await _repository.GetUserEmailsByUserIdAsync(userId, ct);
             if (rows.Count(e => e.IsPrimary && e.IsVerified) <= 1) return new UpdateEmailResult(false);
             row.IsPrimary = false;
             row.UpdatedAt = _clock.GetCurrentInstant();
@@ -332,7 +332,7 @@ public class UserEmailServiceTests
 
         if (command.ChangeVisibility)
         {
-            var row = await _repository.GetUserEmailByIdAndUserIdAsync(emailId, userId, ct);
+            var row = await _repository.GetUserEmailForUserAsync(emailId, userId, ct);
             if (row is null) return new UpdateEmailResult(false, "Users_EmailUpdate_NotFound");
             row.Visibility = command.Visibility;
             row.UpdatedAt = _clock.GetCurrentInstant();
@@ -351,7 +351,7 @@ public class UserEmailServiceTests
         UserEmailRemoveCommand command,
         CancellationToken ct)
     {
-        var row = await _repository.GetUserEmailByIdAndUserIdAsync(emailId, userId, ct)
+        var row = await _repository.GetUserEmailForUserAsync(emailId, userId, ct)
             ?? throw new InvalidOperationException("Email not found.");
         var hasProvider = !string.IsNullOrEmpty(row.Provider);
         if (command.Mode == UserEmailRemovalMode.PlainEmail && hasProvider) return false;
@@ -359,7 +359,7 @@ public class UserEmailServiceTests
 
         if (command.PreserveLastVerifiedEmail && row.IsVerified)
         {
-            var rows = await _repository.GetUserEmailsByUserIdForMutationAsync(userId, ct);
+            var rows = await _repository.GetUserEmailsByUserIdAsync(userId, ct);
             if (rows.Count(e => e.IsVerified && e.Id != emailId) == 0)
                 throw new System.ComponentModel.DataAnnotations.ValidationException(
                     "Cannot remove your last verified email. Add another verified email first so you can still receive system notifications.");
@@ -376,7 +376,7 @@ public class UserEmailServiceTests
 
     private async Task EnsurePrimaryInvariantForTestAsync(Guid userId, CancellationToken ct)
     {
-        var rows = (await _repository.GetUserEmailsByUserIdForMutationAsync(userId, ct)).ToList();
+        var rows = (await _repository.GetUserEmailsByUserIdAsync(userId, ct)).ToList();
         var verified = rows.Where(e => e.IsVerified).ToList();
         if (verified.Count == 0) return;
         var current = verified.Where(e => e.IsPrimary).ToList();
@@ -449,7 +449,7 @@ public class UserEmailServiceTests
                 IsVerified = true, IsPrimary = true
             }
         };
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(emails);
 
         await _service.SetPrimaryAsync(userId, targetId, Xunit.TestContext.Current.CancellationToken);
@@ -472,7 +472,7 @@ public class UserEmailServiceTests
                 IsVerified = false, IsPrimary = false
             }
         };
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(emails);
 
         var result = await _service.SetPrimaryAsync(userId, targetId, Xunit.TestContext.Current.CancellationToken);
@@ -482,7 +482,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task DeleteEmailAsync_VerifiedSecondaryWithOtherAuthMethods_InvalidatesFullProfile()
+    public async Task DeleteEmailAsync_VerifiedSecondary_InvalidatesFullProfile()
     {
         // Verified non-OAuth secondary email + a remaining verified primary +
         // an OAuth login on AspNetUserLogins → preserve-auth-method invariant
@@ -506,9 +506,9 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = true,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(deletingId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(deletingId, userId, Arg.Any<CancellationToken>())
             .Returns(deleting);
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { deleting, keeping });
         _userManager.GetLoginsAsync(Arg.Any<User>())
             .Returns(new List<UserLoginInfo> { new("Google", "sub-123", "Google") });
@@ -551,7 +551,7 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = false,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(providerRowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(providerRowId, userId, Arg.Any<CancellationToken>())
             .Returns(providerRow);
 
         var result = await _service.DeleteEmailAsync(userId, providerRowId, Xunit.TestContext.Current.CancellationToken);
@@ -563,7 +563,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task DeleteEmailAsync_LastVerifiedEmailNoOAuthLogin_ReturnsRefusal()
+    public async Task DeleteEmailAsync_LastVerifiedNoOAuthLogin_ReturnsRefusal()
     {
         // The user has one verified UserEmail and zero AspNetUserLogins. Deleting
         // the email would leave no auth method — block.
@@ -577,9 +577,9 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = false,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(emailId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(emailId, userId, Arg.Any<CancellationToken>())
             .Returns(only);
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { only });
         _userManager.GetLoginsAsync(Arg.Any<User>())
             .Returns(new List<UserLoginInfo>());
@@ -593,7 +593,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task DeleteEmailAsync_LastVerifiedEmailEvenWithOAuthLogin_ReturnsRefusal()
+    public async Task DeleteEmailAsync_LastVerifiedWithOAuthLogin_ReturnsRefusal()
     {
         // Even with an OAuth login, deleting the last verified email is blocked: the user would be
         // un-notifiable, and system mail (re-consent reminders, suspension notices) needs an address.
@@ -607,9 +607,9 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = false,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(emailId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(emailId, userId, Arg.Any<CancellationToken>())
             .Returns(only);
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { only });
 
         var result = await _service.DeleteEmailAsync(userId, emailId, Xunit.TestContext.Current.CancellationToken);
@@ -628,7 +628,7 @@ public class UserEmailServiceTests
         // entirely.
         var userId = Guid.NewGuid();
         var emailId = Guid.NewGuid();
-        _repository.GetUserEmailByIdAndUserIdAsync(emailId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(emailId, userId, Arg.Any<CancellationToken>())
             .Returns(new UserEmail
             {
                 Id = emailId,
@@ -668,9 +668,9 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = false,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(primaryId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(primaryId, userId, Arg.Any<CancellationToken>())
             .Returns(primary);
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { primary, secondary });
 
         var result = await _service.DeleteEmailAsync(userId, primaryId, Xunit.TestContext.Current.CancellationToken);
@@ -736,9 +736,9 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = true,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(ticketEmailId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(ticketEmailId, userId, Arg.Any<CancellationToken>())
             .Returns(ticketEmail);
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { ticketEmail, primary });
         // The googlemail alternate must still match the gmail row.
         _emailLock.GetLockedAddressesAsync(userId, Arg.Any<CancellationToken>())
@@ -752,7 +752,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task ClearPrimaryAsync_FlaggedRow_ClearsAndAudits()
+    public async Task ClearPrimaryAsync_FlaggedRow_ClearsFlag()
     {
         // Two rows carry IsPrimary (the duplicate-flag recovery case), so the sole-row guard is satisfied.
         var userId = Guid.NewGuid();
@@ -774,14 +774,14 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = true,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
-        _repository.GetUserEmailsByUserIdReadOnlyAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { row, sibling });
 
         var result = await _service.ClearPrimaryAsync(userId, rowId, actorId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Should().BeTrue();
+        result.Succeeded.Should().BeTrue();
         row.IsPrimary.Should().BeFalse();
         await _repository.Received(1).UpdateUserEmailAsync(row, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(
@@ -807,14 +807,14 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = true,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
-        _repository.GetUserEmailsByUserIdReadOnlyAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { row });
 
         var result = await _service.ClearPrimaryAsync(userId, rowId, userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Should().BeFalse();
+        result.ErrorKey.Should().Be("Users_EmailGrid_ClearPrimaryOnlyOne");
         row.IsPrimary.Should().BeTrue();
         await _repository.DidNotReceive().UpdateUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>());
         await _userInfoRefresher.DidNotReceive().RefreshAsync(
@@ -845,14 +845,14 @@ public class UserEmailServiceTests
             IsVerified = false,
             IsPrimary = true,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
-        _repository.GetUserEmailsByUserIdReadOnlyAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { row, unverifiedSibling });
 
         var result = await _service.ClearPrimaryAsync(userId, rowId, userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Should().BeFalse();
+        result.ErrorKey.Should().Be("Users_EmailGrid_ClearPrimaryOnlyOne");
         row.IsPrimary.Should().BeTrue();
         await _repository.DidNotReceive().UpdateUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>());
     }
@@ -860,9 +860,8 @@ public class UserEmailServiceTests
     [HumansFact]
     public async Task ClearPrimaryAsync_DoesNotAutoPromoteSuccessor()
     {
-        // Clear must leave the remaining IsPrimary rows untouched and not call
-        // EnsurePrimaryInvariantAsync, which would demote the sibling and re-pick a winner.
-        // Only that helper calls GetByUserIdForMutationAsync, so it is the witness.
+        // Clear must not run EnsurePrimaryInvariantAsync, which would demote the sibling and
+        // re-pick a winner.
         var userId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
         var row = new UserEmail
@@ -881,15 +880,16 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = true,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
-        _repository.GetUserEmailsByUserIdReadOnlyAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { row, sibling });
 
         await _service.ClearPrimaryAsync(userId, rowId, userId, Xunit.TestContext.Current.CancellationToken);
 
-        await _repository.DidNotReceive().GetUserEmailsByUserIdForMutationAsync(
-            userId, Arg.Any<CancellationToken>());
+        sibling.IsPrimary.Should().BeTrue();
+        await _repository.DidNotReceive().UpdateUserEmailsAsync(
+            Arg.Any<IReadOnlyList<UserEmail>>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -952,7 +952,7 @@ public class UserEmailServiceTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task UnlinkAsync_RemovesAspNetUserLoginsAndEmailRow(bool disconnectedAfterIdentityRemoval)
+    public async Task UnlinkAsync_Valid_RemovesLoginWithRow(bool disconnectedAfterIdentityRemoval)
     {
         // Provider-attached row is removed from both the AspNetUserLogins table
         // (via UserManager.RemoveLoginAsync) and user_emails (via _repo.RemoveUserEmailAsync).
@@ -976,13 +976,13 @@ public class UserEmailServiceTests
             row,
             new() { Id = Guid.NewGuid(), UserId = userId, Email = "other@example.com", IsVerified = true }
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(call =>
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return rows.FirstOrDefault(r => r.Id == rowId);
         });
         // Another verified row remains, so the last-sign-in-method guard passes.
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return Task.FromResult<IReadOnlyList<UserEmail>>(rows);
@@ -1016,7 +1016,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task UnlinkAsync_LastVerifiedEmail_ReturnsRefusalAndMutatesNothing()
+    public async Task UnlinkAsync_LastVerifiedEmail_ReturnsRefusal()
     {
         // Auth-method invariant: unlinking the user's only verified email would
         // lock them out completely — magic link also requires a verified address.
@@ -1032,9 +1032,9 @@ public class UserEmailServiceTests
             ProviderKey = "sub-Z",
             IsVerified = true,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<UserEmail>>([
                 row,
                 new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "unverified@example.com", IsVerified = false },
@@ -1049,7 +1049,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task UnlinkAsync_UnverifiedRow_NoOtherVerifiedEmail_ReturnsRefusalAndMutatesNothing()
+    public async Task UnlinkAsync_UnverifiedRowNoOtherVerified_ReturnsRefusal()
     {
         // An unverified row can still carry the only OAuth login, and OAuth sign-in resolves off
         // AspNetUserLogins, not IsVerified: removing it with no other verified email locks the
@@ -1065,9 +1065,9 @@ public class UserEmailServiceTests
             ProviderKey = "sub-P",
             IsVerified = false,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<UserEmail>>([row]));
 
         var result = await _service.UnlinkAsync(userId, rowId, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
@@ -1079,7 +1079,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task UnlinkAsync_UnverifiedRow_OtherVerifiedEmailRemains_Succeeds()
+    public async Task UnlinkAsync_UnverifiedRowOtherVerified_Succeeds()
     {
         // The floor check is about what REMAINS, not what's removed: unlinking an
         // unverified linked row is fine as long as another verified email keeps the
@@ -1096,9 +1096,9 @@ public class UserEmailServiceTests
             IsVerified = false,
         };
         var user = new User { Id = userId };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<UserEmail>>([
                 row,
                 new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "verified@example.com", IsVerified = true },
@@ -1130,7 +1130,7 @@ public class UserEmailServiceTests
             ProviderKey = null,
             IsVerified = true,
         };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
 
         var result = await _service.UnlinkAsync(userId, rowId, actorId, Xunit.TestContext.Current.CancellationToken);
@@ -1192,7 +1192,7 @@ public class UserEmailServiceTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task AddEmailAsync_CommittedAddition_AuditsBeforeQueueAndFinishesAfterDisconnect(bool queueFails)
+    public async Task AddEmailAsync_ClientDisconnects_StillFinishes(bool queueFails)
     {
         var userId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
@@ -1237,14 +1237,14 @@ public class UserEmailServiceTests
     [Xunit.InlineData("verified", false)]
     [Xunit.InlineData("orphan", true)]
     [Xunit.InlineData("orphan", false)]
-    public async Task EmailMutation_AuditsSuccessfulChangesWithActorAndRow(string operation, bool succeeds)
+    public async Task EmailMutations_Success_AuditActorWithRow(string operation, bool succeeds)
     {
         var userId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
         var row = new UserEmail { Id = rowId, UserId = userId, Email = "added@example.com" };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(succeeds ? row : null);
-        _repository.GetUserEmailByIdReadOnlyAsync(rowId, Arg.Any<CancellationToken>()).Returns(succeeds ? row : null);
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(succeeds ? row : null);
+        _repository.GetUserEmailByIdAsync(rowId, Arg.Any<CancellationToken>()).Returns(succeeds ? row : null);
         _userService.UpdateUserEmailAsync(userId, rowId, Arg.Any<UserEmailUpdateCommand>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(succeeds));
         _userService.RemoveUserEmailAsync(userId, rowId, Arg.Any<UserEmailRemoveCommand>(), Arg.Any<CancellationToken>())
@@ -1286,7 +1286,7 @@ public class UserEmailServiceTests
         var userId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
         var row = new UserEmail { Id = rowId, UserId = userId, Email = "pending@example.com" };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(row);
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(row);
         _userService.RemoveUserEmailAsync(userId, rowId, Arg.Any<UserEmailRemoveCommand>(), Arg.Any<CancellationToken>())
             .Returns(true);
 
@@ -1297,7 +1297,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task AddEmailAsync_OwnerRefusal_MakesNoLinkAndSendsNoMail()
+    public async Task AddEmailAsync_OwnerRefusal_SendsNoMail()
     {
         var userId = Guid.NewGuid();
         _userManager.FindByIdAsync(userId.ToString()).Returns(new User { Id = userId });
@@ -1314,7 +1314,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task AddVerifiedEmailAsync_FirstRow_SetsIsPrimaryTrueEvenForGmail()
+    public async Task AddVerifiedEmailAsync_FirstGmailRow_IsPrimary()
     {
         // Magic-link signup with a non-Workspace email goes through AddVerifiedEmailAsync;
         // the first verified row is promoted to primary regardless of domain.
@@ -1327,7 +1327,7 @@ public class UserEmailServiceTests
             Arg.Do<UserEmail>(e => added = e),
             Arg.Any<CancellationToken>());
 
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(_ => added is null ? new List<UserEmail>() : new List<UserEmail> { added });
 
         await _service.AddVerifiedEmailAsync(userId, "alice@gmail.com", Xunit.TestContext.Current.CancellationToken);
@@ -1358,7 +1358,7 @@ public class UserEmailServiceTests
             Arg.Do<UserEmail>(e => added = e),
             Arg.Any<CancellationToken>());
 
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(_ => added is null
                 ? new List<UserEmail> { existingPrimary }
                 : new List<UserEmail> { existingPrimary, added });
@@ -1371,7 +1371,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task AddEmailAsync_ReAddPreviouslyRemovedAddress_LingeringInLegacyColumn_Succeeds()
+    public async Task AddEmailAsync_ReAddRemovedAddress_Succeeds()
     {
         // The UserEmail row for the address was deleted but the legacy AspNetUsers.Email column
         // still holds it. With no live row, the re-add must succeed, not claim it is already the
@@ -1408,7 +1408,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task AddEmailAsync_AddressAlreadyHeldAsUserEmailRow_ReturnsRefusal()
+    public async Task AddEmailAsync_AddressAlreadyHeld_ReturnsRefusal()
     {
         var userId = Guid.NewGuid();
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
@@ -1455,13 +1455,13 @@ public class UserEmailServiceTests
             IsPrimary = false,
         };
         var user = new User { Id = userId };
-        _repository.GetUserEmailByIdAndUserIdAsync(googleRowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(googleRowId, userId, Arg.Any<CancellationToken>())
             .Returns(googleRow);
         _userManager.FindByIdAsync(userId.ToString()).Returns(user);
         _userManager.RemoveLoginAsync(user, "Google", "sub-Z")
             .Returns(IdentityResult.Success);
 
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { googleRow, secondary }, new List<UserEmail> { secondary });
 
         var result = await _service.UnlinkAsync(userId, googleRowId, actorId, Xunit.TestContext.Current.CancellationToken);
@@ -1498,13 +1498,13 @@ public class UserEmailServiceTests
             IsPrimary = true,
         };
         var user = new User { Id = userId };
-        _repository.GetUserEmailByIdAndUserIdAsync(googleRowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(googleRowId, userId, Arg.Any<CancellationToken>())
             .Returns(googleRow);
         _userManager.FindByIdAsync(userId.ToString()).Returns(user);
         _userManager.RemoveLoginAsync(user, "Google", "sub-Z")
             .Returns(IdentityResult.Success);
 
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { googleRow, primary }, new List<UserEmail> { primary });
 
         var result = await _service.UnlinkAsync(userId, googleRowId, actorId, Xunit.TestContext.Current.CancellationToken);
@@ -1514,7 +1514,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task UnlinkAsync_RemoveLoginAsyncFails_DoesNotDeleteUserEmailRow_ReturnsFailure()
+    public async Task UnlinkAsync_RemoveLoginFails_KeepsEmailRow()
     {
         // Hard-fail: when RemoveLoginAsync fails, the UserEmail row MUST NOT be
         // removed. Otherwise AspNetUserLogins persists with a stale Google login
@@ -1532,10 +1532,10 @@ public class UserEmailServiceTests
             IsVerified = true,
         };
         var user = new User { Id = userId };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
         // Another verified row remains, so the last-sign-in-method guard passes.
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<UserEmail>>([
                 row,
                 new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "other@example.com", IsVerified = true },
@@ -1558,7 +1558,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task UnlinkAsync_ProviderIdentity_ResolvesAndRemovesMatchingEmailRow()
+    public async Task UnlinkAsync_ProviderIdentity_RemovesMatchingRow()
     {
         var userId = Guid.NewGuid();
         var user = new User { Id = userId };
@@ -1571,7 +1571,7 @@ public class UserEmailServiceTests
             Provider = "Google",
             ProviderKey = "key"
         };
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns([linked, new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "other@example.com", IsVerified = true }]);
         _userManager.FindByIdAsync(userId.ToString()).Returns(user);
         _userManager.GetLoginsAsync(user).Returns(new List<UserLoginInfo> { new("Google", "key", "Google") });
@@ -1593,13 +1593,13 @@ public class UserEmailServiceTests
     [Xunit.InlineData(true, true, true)]
     [Xunit.InlineData(true, true, false)]
     [Xunit.InlineData(true, false, false)]
-    public async Task UnlinkAsync_OrphanLogin_RequiresVerifiedEmailAndExistingLogin(
+    public async Task UnlinkAsync_OrphanLogin_NeedsVerifiedEmail(
         bool verified, bool hasLogin, bool removalFails)
     {
         var userId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var user = new User { Id = userId };
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns([new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "other@example.com", IsVerified = verified }]);
         _userManager.FindByIdAsync(userId.ToString()).Returns(user);
         _userManager.GetLoginsAsync(user).Returns(hasLogin
@@ -1618,7 +1618,7 @@ public class UserEmailServiceTests
         if (result.Succeeded)
             await _auditLogService.Received(1).LogAsync(UsersAuditActions.UserEmailUnlinked,
                 nameof(User), userId, Arg.Is<string>(message => message.Contains("orphan Google")), actorId,
-                relatedEntityId: null, relatedEntityType: null);
+                targetId: null, targetType: null);
         else
             await _auditLogService.DidNotReceive().LogAsync(
                 Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
@@ -1626,12 +1626,12 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task AdminMarkVerifiedAsync_InnerUpdateRefusal_DoesNotReportSuccessOrAudit()
+    public async Task AdminMarkVerifiedAsync_UpdateRefused_SkipsAudit()
     {
         var userId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
         var row = new UserEmail { Id = rowId, UserId = userId, Email = "pending@example.com" };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(row);
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(row);
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<UserEmail>());
         _userService.UpdateUserEmailAsync(userId, rowId, Arg.Any<UserEmailUpdateCommand>(), Arg.Any<CancellationToken>())
@@ -1647,7 +1647,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task AdminMarkVerifiedAsync_PendingPlainRow_VerifiesAndAudits()
+    public async Task AdminMarkVerifiedAsync_PendingRow_Verifies()
     {
         var userId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
@@ -1662,7 +1662,7 @@ public class UserEmailServiceTests
             VerificationSentAt = _clock.GetCurrentInstant(),
         };
 
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(pending);
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns([]);
@@ -1683,13 +1683,13 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task AdminMarkVerifiedAsync_AddressConfirmedOnAnotherAccount_RefusesWithoutVerifying()
+    public async Task AdminMarkVerifiedAsync_ConfirmedElsewhere_ReturnsRefusal()
     {
         // Two accounts with one confirmed address are one person: they are merged, never verified twice.
         var userId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
         var pending = new UserEmail { Id = rowId, UserId = userId, Email = "shared@example.com" };
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(pending);
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(pending);
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns([new UserEmail { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), Email = "shared@example.com", IsVerified = true }]);
 
@@ -1707,7 +1707,7 @@ public class UserEmailServiceTests
     {
         var userId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns((UserEmail?)null);
 
         var result = await _service.AdminMarkVerifiedAsync(userId, rowId, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
@@ -1723,7 +1723,7 @@ public class UserEmailServiceTests
     {
         var userId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(new UserEmail
             {
                 Id = rowId,
@@ -1748,7 +1748,7 @@ public class UserEmailServiceTests
         // not via this admin path — even an admin shouldn't bypass that.
         var userId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
-        _repository.GetUserEmailByIdAndUserIdAsync(rowId, userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(new UserEmail
             {
                 Id = rowId,
@@ -1768,7 +1768,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task AddProvisionedEmailAsync_NewUser_StampsIsPrimaryOnFirstRow()
+    public async Task AddProvisionedEmailAsync_NewUser_FirstRowIsPrimary()
     {
         // The first UserEmail row added for a brand-new user becomes IsPrimary (it is the
         // only verified row).
@@ -1783,7 +1783,7 @@ public class UserEmailServiceTests
                 added = call.Arg<UserEmail>();
                 return Task.CompletedTask;
             });
-        _repository.GetUserEmailsByUserIdForMutationAsync(userId, Arg.Any<CancellationToken>())
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(_ => added is null ? new List<UserEmail>() : new List<UserEmail> { added });
 
         await _service.AddProvisionedEmailAsync(userId, "alice@example.com", Xunit.TestContext.Current.CancellationToken);
@@ -1808,7 +1808,7 @@ public class UserEmailServiceTests
     // Verified-email lookups match in memory against the UserInfo cache.
 
     [HumansFact]
-    public async Task FindByAddressAsync_Aliased_MatchesGmailAndGooglemailForms()
+    public async Task FindByAddressAsync_Aliased_MatchesGooglemailForm()
     {
         // Stored row is @googlemail.com; caller looks up the @gmail.com form (and vice versa
         // would match too) — EmailsMatch normalizes both sides before comparing.
@@ -1861,7 +1861,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task FindByAddressAsync_Exact_GmailAlternateForm_DoesNotMatch()
+    public async Task FindByAddressAsync_ExactGmailAlternateForm_DoesNotMatch()
     {
         // Exact-match semantics (no gmail/googlemail aliasing) — the non-aliased form
         // must NOT alias-match.
@@ -1879,7 +1879,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task FindByAddressAsync_Exact_ReturnsEveryOwnerSoCallersSeeAmbiguity()
+    public async Task FindByAddressAsync_ExactSeveralOwners_ReturnsAll()
     {
         var userA = Guid.NewGuid();
         var userB = Guid.NewGuid();
@@ -1924,7 +1924,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task GetNotificationEmailsByUserIdsAsync_OnlyReturnsRequestedRawVerifiedPrimaries()
+    public async Task GetNotificationEmailsByUserIdsAsync_Requested_ReturnsVerifiedPrimaries()
     {
         var primaryId = Guid.NewGuid();
         var secondaryId = Guid.NewGuid();
@@ -1950,7 +1950,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task GetNotificationTargetEmailsAsync_ForAMergedAwayId_ReturnsTheSurvivorsAddress()
+    public async Task GetNotificationTargetEmailsAsync_MergedAwayId_ReturnsSurvivorsAddress()
     {
         // Keyed by the requested id, addressed to the resolved human. The merge scrubs
         // the tombstone's own address to a merged-<id>@merged.local sentinel for Identity
@@ -1989,7 +1989,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task GetEntitiesByUserIdAsync_MergeTombstone_ReturnsThatRowsOwnEmails()
+    public async Task GetEntitiesByUserIdAsync_MergeTombstone_ReturnsOwnEmails()
     {
         // The snapshots carry the owner id and the callers edit and delete rows by it,
         // so this read stays raw. Resolving forward would hand the tombstone's caller the

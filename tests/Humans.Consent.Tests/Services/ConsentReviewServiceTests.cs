@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Enums;
 using Humans.Base.Interfaces;
 using Humans.Consent.Contracts;
@@ -7,7 +7,6 @@ using Humans.Consent.Data;
 using Humans.Consent.Domain;
 using Humans.Consent.Services;
 using Humans.Consent.ViewComponents;
-using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +36,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
     public ConsentReviewServiceTests()
     {
         var factory = new TestDbContextFactory<LegalDbContext>(
-            new DbContextOptionsBuilder<LegalDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+            TestDbOptions.InMemory<LegalDbContext>());
         _db = factory.CreateDbContext();
         _sut = new ConsentReviewService(new ConsentReviewRepository(factory), _users, _audit, _clock);
     }
@@ -98,11 +97,11 @@ public sealed class ConsentReviewServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Read_NoReviewAnywhere_IsNone_AndNotListed()
+    public async Task Read_NoReview_IsNone()
     {
         var user = SeedUser();
 
-        (await _sut.GetReviewAsync(user.Id, Ct)).Should().Be(ConsentReviewInfo.None(user.Id));
+        (await _sut.GetReviewAsync(user.Id, Ct)).Should().Be(ConsentReviewInfo.None());
         (await _sut.GetReviewsAsync(Ct)).Should().NotContainKey(user.Id);
     }
 
@@ -114,12 +113,11 @@ public sealed class ConsentReviewServiceTests : IDisposable
         _users.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(survivor);
         await SeedRowAsync(new ConsentReview { UserId = survivor.Id, IsApproved = true, UpdatedAt = Now });
 
-        (await _sut.GetReviewAsync(archivedId, Ct)).Should().BeEquivalentTo(
-            new { UserId = survivor.Id, IsApproved = true }, o => o.ExcludingMissingMembers());
+        (await _sut.GetReviewAsync(archivedId, Ct)).IsApproved.Should().BeTrue();
     }
 
     [HumansFact]
-    public async Task RejectedAccountAndReview_ReadRejectedAndRefuseRepeatedRejection()
+    public async Task Reject_AlreadyRejected_IsRefused()
     {
         var user = SeedUser(state: UserState.Rejected);
         await SeedRowAsync(new ConsentReview
@@ -144,7 +142,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RecordConsentCheck_Cleared_ApprovesAndStamps()
+    public async Task RecordConsentCheck_Cleared_Approves()
     {
         var user = SeedUser();
         var reviewer = Guid.NewGuid();
@@ -196,7 +194,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
 
         var row = await RowAsync(user.Id);
         row.Should().NotBeNull();
-        (string.Equals(action, "reject", StringComparison.Ordinal) ? row!.RejectionReason : row!.Notes)
+        (string.Equals(action, "reject", StringComparison.Ordinal) ? row.RejectionReason : row.Notes)
             .Should().Be(text);
     }
 
@@ -349,11 +347,11 @@ public sealed class ConsentReviewServiceTests : IDisposable
     }
 
     [HumansFact]
-    public void Predicates_GateOnTheReview_TheStateAndTombstones()
+    public void Predicates_ReviewStateOrTombstone_GateResult()
     {
         var active = SeedUser();
         var tombstone = SeedUser(state: UserState.Merged, mergedAt: Earlier);
-        var none = ConsentReviewInfo.None(active.Id);
+        var none = ConsentReviewInfo.None();
         var flagged = none with { Status = ConsentCheckStatus.Flagged };
 
         none.NeedsConsentReview(active).Should().BeTrue();
@@ -371,7 +369,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
     }
 
     [HumansFact]
-    public void UserParts_ContributeTheReviewCardAndTheRejectionReason()
+    public void UserParts_Contributed_HaveCardWithReason()
     {
         ((IUserPart)new Section()).Parts().Should().BeEquivalentTo(
         [
@@ -381,15 +379,15 @@ public sealed class ConsentReviewServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RejectionReason_RendersForSelfOnly_AndOnlyWithAReason()
+    public async Task RejectionReason_OtherViewer_IsNotRendered()
     {
         var consent = Substitute.For<IConsentService>();
         var withReason = Guid.NewGuid();
         var withoutReason = Guid.NewGuid();
         consent.GetConsentReviewAsync(withReason, Arg.Any<CancellationToken>())
-            .Returns(ConsentReviewInfo.None(withReason) with { RejectionReason = "dup", RejectedAt = Earlier });
+            .Returns(ConsentReviewInfo.None() with { RejectionReason = "dup", RejectedAt = Earlier });
         consent.GetConsentReviewAsync(withoutReason, Arg.Any<CancellationToken>())
-            .Returns(ConsentReviewInfo.None(withoutReason) with { RejectedAt = Earlier });
+            .Returns(ConsentReviewInfo.None() with { RejectedAt = Earlier });
         var component = WithContext(new RejectionReasonViewComponent(consent));
 
         (await component.InvokeAsync(withReason, ProfileCardViewMode.Self))
@@ -401,12 +399,12 @@ public sealed class ConsentReviewServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ReviewCard_RendersForAdminOnly_WithTheRejectionAndReviewer()
+    public async Task ReviewCard_NonAdmin_IsNotRendered()
     {
         var reviewer = SeedUser(UserFixtures.Profile(), burnerName: "Rita", firstName: "R", lastName: "C");
         var user = SeedUser(state: UserState.Rejected);
         var consent = Substitute.For<IConsentService>();
-        consent.GetConsentReviewAsync(user.Id, Arg.Any<CancellationToken>()).Returns(ConsentReviewInfo.None(user.Id) with
+        consent.GetConsentReviewAsync(user.Id, Arg.Any<CancellationToken>()).Returns(ConsentReviewInfo.None() with
         {
             Status = ConsentCheckStatus.Flagged,
             RejectionReason = "dup",

@@ -78,7 +78,7 @@
     <div id="map-container" class="flex-fill position-relative">
         <div id="map" class="city-map-canvas"
              data-year="@Model.Year"
-             data-is-map-admin="@Model.IsMapAdmin.ToString().ToLower()"
+             data-is-map-admin="@Model.IsMapAdmin.ToString().ToLowerInvariant()"
              data-user-camp-id="@Model.UserCampId"
              data-i18n-save-failed="@ContainersLocalizer["Containers_MapSaveFailed"]"
              data-i18n-clear-failed="@ContainersLocalizer["Containers_MapClearFailed"]"
@@ -127,8 +127,8 @@
                     <div class="alert alert-danger d-none" data-role="error"></div>
                     <fieldset data-role="fields">
                         <div class="mb-3">
-                            <label class="form-label">@ContainersLocalizer["Containers_FieldPlacementNotes"]</label>
-                            <textarea name="PlacementNotes" class="form-control" rows="5" maxlength="5000"
+                            <label for="placementNotes" class="form-label">@ContainersLocalizer["Containers_FieldPlacementNotes"]</label>
+                            <textarea id="placementNotes" name="PlacementNotes" class="form-control" rows="5" maxlength="5000"
                                       placeholder="@ContainersLocalizer["Containers_PlacementNotesPlaceholder"]"></textarea>
                         </div>
                         <div class="mb-3">

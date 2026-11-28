@@ -2,7 +2,6 @@ using Humans.Events.Services;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Events.Domain;
-using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Events.Filters;
 using Humans.Events.Models;
@@ -363,7 +362,6 @@ internal sealed class EventsModerationController(
             Status = e.Status,
             DuplicateCandidates = e.DuplicateCandidates.Select(other => new DuplicateCandidateViewModel
             {
-                Id = other.Id,
                 Title = other.Title,
                 StartAt = ToLocalDateTime(other.StartAt, tz),
                 DurationMinutes = other.DurationMinutes,

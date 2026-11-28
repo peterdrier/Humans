@@ -1,8 +1,6 @@
 using Humans.Base.Extensions;
 using System.Globalization;
 using System.Security.Claims;
-using Humans.Application.Services.Users;
-using Humans.Application.Services.Users.AccountLifecycle;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
@@ -33,14 +31,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
+using Humans.Users.Controllers;
 
 [assembly: Humans.Base.Demo.NoDemoStory("The demo cast is created through Users by Development's cast story.")]
 
 namespace Humans.Users;
 
 public sealed class Section :
-    ISection,
+    SectionBase,
     IIssueQueueOwner,
     ISectionRoles,
     ISectionAccessMatrix,
@@ -65,7 +64,7 @@ public sealed class Section :
             FormerNames: ["HumanAdmin"]),
     ];
 
-    public void Register(IServiceCollection services, IConfiguration configuration)
+    public override void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IAuditActionContributor, UsersAuditActions>();
         services.AddSingleton<INotificationSourceContributor, UsersNotificationSources>();
@@ -144,8 +143,6 @@ public sealed class Section :
         services.AddScoped<IHumanLifecycleService, HumanLifecycleService>();
         services.AddScoped<INonCompliantMemberSuspension, NonCompliantMemberSuspension>();
 
-        // ExternalLoginService keeps its Humans.Application.Services.Users namespace: HUM0005
-        // names it by full name as the sole caller of ReconcileOAuthIdentityAsync.
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<IAccountDeletionService>(sp => sp.GetRequiredService<AccountDeletionService>());
         services.AddScoped<IExternalLoginService, ExternalLoginService>();
@@ -198,11 +195,11 @@ public sealed class Section :
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
-        new("Users", [
-            new("Humans", "UsersAdmin", "AdminList", null, null, "fa-solid fa-users",    UsersPolicies.Read, Weight: 0),
-            new("Account merges", "UsersAdminAccountMerges", "Index", null, null, "fa-solid fa-code-merge", PolicyNames.AdminOnly, Weight: 30),
-            new("Email problems", "ProfileAdmin", "EmailProblems", null, null, "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, Weight: 40),
-            new("Audience segmentation", "UsersAdmin", "Audience", null, null, "fa-solid fa-chart-pie", PolicyNames.AdminOnly, Weight: 50)
+        AdminGroup([
+            AdminLink<UsersAdminController>("Humans", nameof(UsersAdminController.AdminList), "fa-solid fa-users", UsersPolicies.Read, weight: 0),
+            AdminLink<UsersAdminAccountMergesController>("Account merges", nameof(UsersAdminAccountMergesController.Index), "fa-solid fa-code-merge", PolicyNames.AdminOnly, weight: 30),
+            AdminLink<ProfileAdminController>("Email problems", nameof(ProfileAdminController.EmailProblems), "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, weight: 40),
+            AdminLink<UsersAdminController>("Audience segmentation", nameof(UsersAdminController.Audience), "fa-solid fa-chart-pie", PolicyNames.AdminOnly, weight: 50)
         ])
     ];
 
@@ -230,6 +227,7 @@ public sealed class Section :
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [
             new(ChromeSlots.AdminDashboard, typeof(PreferredLanguageCardViewComponent), Weight: 40),
+            new(ChromeSlots.AdminDashboard, typeof(HighContrastCardViewComponent), Weight: 41),
             new(ChromeSlots.WidgetGallery, typeof(UsersGalleryViewComponent)),
         ];
 
@@ -320,7 +318,7 @@ public sealed class Section :
             policy.RequireRole(UsersRoles.UsersAdmin, RoleNames.Admin));
 
         options.AddPolicy(UsersPolicies.MedicalDataViewer, policy =>
-            policy.RequireRole(RoleNames.Admin, RoleNames.Board, ShiftsRoles.ShiftsNoInfo));
+            policy.RequireRole(RoleNames.Admin, RoleNames.Board));
     }
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
@@ -364,8 +362,7 @@ public sealed class Section :
         {
             Description = complete
                 ? localizer["Todo_Profile_Done"].Value
-                : string.Format(CultureInfo.CurrentCulture,
-                    localizer["Dashboard_ProfileCompletionPercent"].Value, percent),
+                : localizer["Dashboard_ProfileCompletionPercent", percent],
             IsDone = complete,
             ActionText = localizer["Todo_Profile_Action"].Value,
             PercentComplete = complete ? null : percent,

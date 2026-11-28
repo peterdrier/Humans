@@ -23,7 +23,7 @@ public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTes
         "/Budget/Admin",
         "/Budget/Admin/Years",
         "/Finance/CashFlow",
-        "/Budget/Admin/AuditLog",
+        "/Budget/Admin/Changes",
     ];
 
     /// <summary>
@@ -83,7 +83,7 @@ public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_budget_page_renders_without_raw_resource_keys_or_unbound_tag_helpers()
+    public async Task BudgetPages_Render_NoRawKeys()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBudgetYearAsync(ct);
@@ -101,7 +101,7 @@ public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_budget_summary_page_renders_the_sections_own_copy()
+    public async Task BudgetSummary_Renders_OwnCopy()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBudgetYearAsync(ct);
@@ -114,7 +114,7 @@ public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Budget_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task BudgetPages_Spanish_UseSatelliteAssemblies()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
@@ -145,7 +145,7 @@ public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_expenses_grid_resolves_budgets_carved_category_key()
+    public async Task ExpensesGrid_Renders_ResolvesCategoryKey()
     {
         // Expenses' report grid is the one call site outside Budget binding BudgetResource; a miss renders the raw key.
         var ct = Xunit.TestContext.Current.CancellationToken;

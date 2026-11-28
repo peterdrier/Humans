@@ -70,7 +70,7 @@ public class GoogleControllerSyncCancellationTests
     [Xunit.InlineData(false, true)]
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(true, true)]
-    public async Task DiagnosticChecks_SeparateCallerAndDependencyCancellation(bool groupSettings, bool callerAborted)
+    public async Task DiagnosticChecks_Cancellation_SeparatesCallerDependency(bool groupSettings, bool callerAborted)
     {
         var controller = BuildSut(alreadyAbortedRequest: callerAborted);
         var failure = new OperationCanceledException(controller.HttpContext.RequestAborted);
@@ -84,7 +84,7 @@ public class GoogleControllerSyncCancellationTests
         else
             (await act()).Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(GoogleController.Index));
 
-        var resultKey = groupSettings ? Humans.Base.Constants.TempDataKeys.GroupSettingsResult : Humans.Base.Constants.TempDataKeys.EmailRenameResult;
+        var resultKey = groupSettings ? Base.Constants.TempDataKeys.GroupSettingsResult : Base.Constants.TempDataKeys.EmailRenameResult;
         controller.TempData.ContainsKey(resultKey).Should().BeFalse();
         var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         args[0].Should().Be(callerAborted ? LogLevel.Warning : LogLevel.Error);
@@ -92,7 +92,7 @@ public class GoogleControllerSyncCancellationTests
     }
 
     [HumansFact]
-    public async Task AllGroups_ForwardsBrowserTokenToGroupAndTeamReads()
+    public async Task AllGroups_Reads_ForwardBrowserToken()
     {
         var controller = BuildSut(alreadyAbortedRequest: true);
         var ct = controller.HttpContext.RequestAborted;
@@ -108,7 +108,7 @@ public class GoogleControllerSyncCancellationTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task AllGroups_SeparatesCallerAndDependencyCancellation(bool callerAborted)
+    public async Task AllGroups_Cancellation_SeparatesCallerDependency(bool callerAborted)
     {
         var controller = BuildSut(alreadyAbortedRequest: callerAborted);
         var failure = new OperationCanceledException("Group listing cancelled", controller.HttpContext.RequestAborted);
@@ -147,7 +147,7 @@ public class GoogleControllerSyncCancellationTests
 
             await _syncService.Received(1).GetRecentOutboxEventsAsync(200, ct);
             await _users.Received(1).GetUserInfosAsync(
-                Arg.Is<IEnumerable<Guid>>(ids => ids.Distinct().Count() == 1 && ids.Contains(userId)), ct);
+                Arg.Is<IEnumerable<Guid>>(ids => ids.ToHashSet().SetEquals(new[] { userId })), ct);
             await teams.Received(1).GetTeamsAsync(ct);
             await _resources.Received(1).GetResourcesByTeamIdsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(teamId)), ct);
         }
@@ -168,7 +168,7 @@ public class GoogleControllerSyncCancellationTests
     }
 
     [HumansFact]
-    public async Task SyncExecute_does_not_forward_the_aborted_request_token()
+    public async Task SyncExecute_Aborted_IgnoresRequestToken()
     {
         var received = CaptureSingleResourceToken();
         var controller = BuildSut(alreadyAbortedRequest: true);
@@ -180,7 +180,7 @@ public class GoogleControllerSyncCancellationTests
     }
 
     [HumansFact]
-    public async Task SyncExecuteAll_does_not_forward_the_aborted_request_token_for_drive()
+    public async Task SyncExecuteAll_Drive_IgnoresAbortedToken()
     {
         var received = CaptureByTypeToken();
         var controller = BuildSut(alreadyAbortedRequest: true);
@@ -193,7 +193,7 @@ public class GoogleControllerSyncCancellationTests
     }
 
     [HumansFact]
-    public async Task SyncExecuteAll_does_not_forward_the_aborted_request_token_for_groups()
+    public async Task SyncExecuteAll_Groups_IgnoresAbortedToken()
     {
         var received = new Box();
         _groupSync
@@ -212,7 +212,7 @@ public class GoogleControllerSyncCancellationTests
     }
 
     [HumansFact]
-    public async Task SyncPreview_does_not_forward_the_request_token_because_it_can_write()
+    public async Task SyncPreview_CanWrite_IgnoresRequestToken()
     {
         var received = new Box();
         _driveSync
@@ -271,7 +271,7 @@ public class GoogleControllerSyncCancellationTests
     [Xunit.InlineData(AdminMutation.RequeueOutboxEvent)]
     [Xunit.InlineData(AdminMutation.RequeueAllFailedOutboxEvents)]
     [Xunit.InlineData(AdminMutation.RerunGoogleSync)]
-    public async Task Account_preflight_cancellation_prevents_admin_mutations(AdminMutation action)
+    public async Task AccountPreflight_Cancelled_PreventsMutations(AdminMutation action)
     {
         var actorId = Guid.NewGuid();
         var controller = BuildSut(alreadyAbortedRequest: true);

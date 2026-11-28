@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
-using Humans.Camps.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
@@ -12,7 +11,7 @@ namespace Humans.Camps.Tests.Contributions;
 public sealed class SearchContributorTests
 {
     [HumansFact]
-    public async Task Category_SearchesWithAnUnboundedCap_AndPassesKeySortKeyAndScoreThrough()
+    public async Task Category_Search_IsUnboundedWithKeysPassed()
     {
         var id = Guid.NewGuid();
         var service = Substitute.For<ICampService>();

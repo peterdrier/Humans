@@ -2,7 +2,7 @@ using Humans.Containers.Contracts;
 using Xunit;
 using AwesomeAssertions;
 using Humans.CityPlanning.Contracts;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Teams.Contracts;
 using Humans.CityPlanning.Services;
@@ -84,7 +84,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     [HumansTheory]
     [InlineData(0.0)]
     [InlineData(500.0)]
-    public async Task SaveCampPolygonAsync_FirstSave_CreatesBothPolygonAndHistory(double areaSqm)
+    public async Task SaveCampPolygonAsync_FirstSave_CreatesPolygonWithHistory(double areaSqm)
     {
         var campSeasonId = Guid.NewGuid();
         var userId = NewUserId();
@@ -206,7 +206,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     [InlineData("""{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1]]]}""")]
     [InlineData("""{"type":"MultiPolygon","coordinates":[null]}""")]
     [InlineData("""{"type":"GeometryCollection","geometries":[{"type":"Feature","geometry":null}]}""")]
-    public async Task OverlayUploads_RejectMalformedGeoJsonWithoutReplacingSettingsOrAuditing(string json)
+    public async Task OverlayUploads_MalformedGeoJson_IsRejected(string json)
     {
         var existing = await SeedMapSettingsAsync();
         const string original = """{"type":"FeatureCollection","features":[]}""";
@@ -241,7 +241,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     [InlineData("""{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[0,0]},{"type":"LineString","coordinates":[[0,0],[1,1]]}]}""")]
     [InlineData("""{"type":"GeometryCollection","geometries":[]}""")]
     [InlineData("""{"type":"Point","coordinates":[]}""")]
-    public async Task OverlayUploads_KeepSupportedGeometryAndMetadataUnchanged(string json)
+    public async Task OverlayUploads_SupportedGeometry_IsKeptUnchanged(string json)
     {
         await SeedMapSettingsAsync();
         var boundary = await _sut.UpdateLimitZoneFromUploadAsync(CreateUpload(json), NewUserId(), TestContext.Current.CancellationToken);
@@ -274,7 +274,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task UpdateLimitZoneFromUploadAsync_OverTenMegabytes_ReturnsFileTooLarge()
+    public async Task UpdateLimitZoneFromUploadAsync_TooLargeFile_IsRefused()
     {
         var result = await _sut.UpdateLimitZoneFromUploadAsync(
             CreateOversizedUpload(), NewUserId(), TestContext.Current.CancellationToken);
@@ -284,7 +284,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task UpdateOfficialZonesFromUploadAsync_OverTenMegabytes_ReturnsFileTooLarge()
+    public async Task UpdateOfficialZonesFromUploadAsync_TooLargeFile_IsRefused()
     {
         var result = await _sut.UpdateOfficialZonesFromUploadAsync(
             CreateOversizedUpload(), NewUserId(), TestContext.Current.CancellationToken);
@@ -354,7 +354,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task CanUserEditAsync_CityPlanningTeamMember_AlwaysTrue_EvenWhenPlacementClosed()
+    public async Task CanUserEditAsync_TeamMemberPlacementClosed_IsTrue()
     {
         var userId = NewUserId();
         var campSeasonId = Guid.NewGuid();
@@ -442,7 +442,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
     // A rejected upload never reaches the settings row, so it must not leave an audit entry.
     [HumansFact]
-    public async Task UpdateLimitZoneFromUploadAsync_RejectedFile_WritesNoAuditEntry()
+    public async Task UpdateLimitZoneFromUploadAsync_RejectedFile_IsNotAudited()
     {
         await SeedMapSettingsAsync();
 
@@ -458,7 +458,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
     // IAuditLogService takes no cancellation token, so the settings row's id is resolved before the write.
     [HumansFact]
-    public async Task OpenPlacementAsync_RequestCancelledDuringTheSave_StillWritesAuditEntry()
+    public async Task OpenPlacementAsync_RequestCancelledDuringSave_StillAudits()
     {
         SetupCampSettings();
         var settingsId = Guid.NewGuid();
@@ -499,7 +499,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     // therefore runs on CancellationToken.None: here the token is already cancelled by the time
     // the mutation is issued, and a repository that honours its token still commits and audits.
     [HumansFact]
-    public async Task OpenPlacementAsync_RequestAlreadyAbortedWhenTheWriteIsIssued_StillWritesAuditEntry()
+    public async Task OpenPlacementAsync_RequestAlreadyAborted_StillAudits()
     {
         SetupCampSettings();
         var settingsId = Guid.NewGuid();
@@ -508,7 +508,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
         var repo = Substitute.For<ICityPlanningRepository>();
         repo.GetOrCreateSettingsAsync(Arg.Any<int>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns(async ci =>
+            .Returns(async _ =>
             {
                 // The abort arrives after the read and before the write — the window the
                 // production repository would carry into SaveChangesAsync.
@@ -546,7 +546,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     // The slug is normalized on both sides: a stored slug carrying uppercase must still match,
     // or every city-planning team member silently loses their map-admin exemption.
     [HumansFact]
-    public async Task IsCityPlanningTeamMemberAsync_StoredSlugHasUppercase_StillMatches()
+    public async Task IsCityPlanningTeamMemberAsync_UppercaseStoredSlug_Matches()
     {
         var userId = NewUserId();
         SetupCityPlanningTeam(Guid.NewGuid(), memberUserId: userId, slug: "City-Planning");
@@ -556,7 +556,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task IsCityPlanningTeamMemberAsync_ConfiguredSlugHasUppercase_StillMatches()
+    public async Task IsCityPlanningTeamMemberAsync_UppercaseConfiguredSlug_Matches()
     {
         var userId = NewUserId();
         _options.CityPlanningTeamSlug = "City-Planning";
@@ -584,7 +584,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         var members = memberUserId.HasValue
             ? new List<TeamMemberInfo>
             {
-                new(Guid.NewGuid(), memberUserId.Value, string.Empty, null, null,
+                new(Guid.NewGuid(), memberUserId.Value, string.Empty, null,
                     TeamMemberRole.Member, Instant.MinValue),
             }
             : new List<TeamMemberInfo>();
@@ -671,7 +671,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     [HumansTheory]
     [InlineData(2025)]
     [InlineData(2027)]
-    public async Task CanUserEditAsync_LeadOnlyInAnotherSeasonOfTheSameCamp_IsDenied(int otherYear)
+    public async Task CanUserEditAsync_LeadInOtherSeason_IsDenied(int otherYear)
     {
         var userId = NewUserId();
         var campId = Guid.NewGuid();
@@ -711,14 +711,14 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task GetSettingsAsync_NoRow_ReturnsUnpersistedDefaultsAndWritesNothing()
+    public async Task GetSettingsAsync_NoRow_ReturnsUnpersistedDefaults()
     {
         SetupCampSettings(publicYear: 2026);
 
         var settings = await _sut.GetSettingsAsync(TestContext.Current.CancellationToken);
 
         settings.Should().NotBeNull();
-        settings!.Id.Should().Be(Guid.Empty);
+        settings.Id.Should().Be(Guid.Empty);
         settings.Year.Should().Be(2026);
         settings.PlacementState.Should().Be(BarrioPlacementState.Closed);
         settings.PlacementOverride.Should().BeNull();
@@ -729,7 +729,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task GetSettingsAsync_YearFollowsTheActiveEvent_NotCampsPublicYear()
+    public async Task GetSettingsAsync_NoYearGiven_UsesActiveEventYear()
     {
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new CampSettingsInfo(2026, []));
@@ -749,7 +749,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task GetSettingsAsync_NoActiveEvent_ReturnsNullAndWritesNothing()
+    public async Task GetSettingsAsync_NoActiveEvent_ReturnsNull()
     {
         SetActiveEventYear(null);
 
@@ -759,7 +759,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task OpenPlacementAsync_NoRow_FirstWriteCreatesTheActiveEventYearsRow()
+    public async Task OpenPlacementAsync_NoRow_CreatesActiveYearRow()
     {
         SetupCampSettings(publicYear: 2026);
         SetActiveEventYear(2027);
@@ -773,7 +773,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task OpenPlacementAsync_NoActiveEvent_ThrowsAndWritesNothing()
+    public async Task OpenPlacementAsync_NoActiveEvent_Throws()
     {
         SetActiveEventYear(null);
 
@@ -796,7 +796,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task GetSettingsAsync_ExplicitYear_ReturnsThatYearsPhaseInsteadOfTheActiveEventYear()
+    public async Task GetSettingsAsync_ExplicitYear_ReturnsThatYearsPhase()
     {
         SetupCampSettings(publicYear: 2026);
         await SeedMapSettingsAsync(year: 2026, placementOpen: true);
@@ -916,7 +916,29 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task GetCampPolygonHistoryAsync_ReturnsEntries_WithDisplayNamesFromUserService()
+    public async Task ExportAsGeoJsonAsync_EveryCulture_KeepsDotDecimals()
+    {
+        var campId = Guid.NewGuid();
+        var campSeasonId = Guid.NewGuid();
+        SetupExistingCampSeason(campSeasonId, 2026);
+        await _sut.SaveCampPolygonAsync(campSeasonId,
+            """{"type":"Polygon","coordinates":[[[-2.5,40.25],[-2.4,40.25],[-2.4,40.35],[-2.5,40.25]]]}""",
+            1234.5, NewUserId(), cancellationToken: TestContext.Current.CancellationToken);
+        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+            .Returns([MakeCampInfo(campId, "test-camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Test Camp")])]);
+
+        foreach (var culture in Base.Extensions.CultureCatalog.SupportedCultureCodes)
+        {
+            using var scope = new Base.Extensions.CultureScope(culture);
+
+            var result = await _sut.ExportAsGeoJsonAsync(2026, TestContext.Current.CancellationToken);
+
+            result.Should().Contain("-2.5").And.Contain("40.25").And.Contain("1234.5", "culture {0}", culture);
+        }
+    }
+
+    [HumansFact]
+    public async Task GetCampPolygonHistoryAsync_KnownUser_ShowsDisplayName()
     {
         var campSeasonId = Guid.NewGuid();
         var userId = NewUserId();
@@ -949,7 +971,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     [HumansFact(Timeout = 10000)]
-    public async Task GetCampPolygonHistoryAsync_FallsBackToUserIdString_WhenUserNotFound()
+    public async Task GetCampPolygonHistoryAsync_UserNotFound_ShowsUserId()
     {
         var campSeasonId = Guid.NewGuid();
         var userId = NewUserId();
@@ -1045,7 +1067,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             .Returns(MakeCampSeasonInfo(seasonId, Guid.NewGuid(), year, "Camp"));
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid id, Guid campId, int year, string name, SoundZone? soundZone = null) =>
-        new(id, campId, string.Empty, year, null, name, string.Empty, string.Empty,
+        new(id, campId, year, null, name, string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, soundZone, null, null, 0, null, null);
 

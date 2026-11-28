@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Governance.Domain;
 using Humans.Base.Attributes;
 using Humans.Base.Models.Tables;
@@ -35,9 +36,6 @@ internal sealed class GovernanceApplicationsController(
 
         var applications = await applicationDecisionService.GetUserApplicationsAsync(user.Id, HttpContext.RequestAborted);
 
-        var pendingApplication = await applicationDecisionService.GetSubmittedApplicationForUserAsync(
-            user.Id, HttpContext.RequestAborted);
-
         var isApprovedColaborador = await membershipTiers.HasActiveApprovedTierAsync(
             user.Id, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date, HttpContext.RequestAborted);
 
@@ -55,7 +53,7 @@ internal sealed class GovernanceApplicationsController(
                     TermExpiresAt = a.TermExpiresAt,
                     StatusBadgeClass = EnumBadgeMap.For(a.Status)
                 }).ToList(),
-            CanSubmitNew = pendingApplication is null,
+            CanSubmitNew = !applications.Any(a => a.Status == ApplicationStatus.Submitted),
             IsApprovedColaborador = isApprovedColaborador
         };
 
@@ -181,7 +179,7 @@ internal sealed class GovernanceApplicationsController(
             SubmittedAt = application.SubmittedAt.ToDateTimeUtc(),
             ResolvedAt = application.ResolvedAt?.ToDateTimeUtc(),
             ReviewedByUserId = application.ReviewedByUserId,
-            ReviewNotes = application.ReviewNotes,
+            DecisionNote = application.DecisionNote,
             CanWithdraw = application.CanWithdraw,
             History = application.History
                 .OrderByDescending(h => h.ChangedAt)
@@ -243,9 +241,7 @@ internal sealed class GovernanceApplicationsController(
             Status = a.Status,
             StatusBadgeClass = EnumBadgeMap.For(a.Status),
             SubmittedAt = a.SubmittedAt.ToDateTimeUtc(),
-            MotivationPreview = a.Motivation.Length > 100
-                ? a.Motivation[..(char.IsHighSurrogate(a.Motivation[99]) && char.IsLowSurrogate(a.Motivation[100]) ? 99 : 100)] + "..."
-                : a.Motivation,
+            MotivationPreview = a.Motivation.Truncate(103, "..."),
             MembershipTier = a.MembershipTier
         }).ToList();
 
@@ -311,7 +307,7 @@ internal sealed class GovernanceApplicationsController(
             Language = application.Language,
             SubmittedAt = application.SubmittedAt.ToDateTimeUtc(),
             ReviewedByUserId = application.ReviewedByUserId,
-            ReviewNotes = application.ReviewNotes,
+            DecisionNote = application.DecisionNote,
             CanApproveReject = application.CanApproveReject,
             History = application.History
                 .OrderByDescending(h => h.ChangedAt)

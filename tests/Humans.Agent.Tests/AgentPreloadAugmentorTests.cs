@@ -45,7 +45,7 @@ public class AgentPreloadAugmentorTests
     private const string HumanRow = "| **Human** | A member of Nobodies Collective. |";
 
     [HumansFact]
-    public void Faq_points_to_directed_resale_for_passing_a_ticket_on()
+    public void Faq_PassingTicketOn_PointsToResale()
     {
         var faq = Faq();
         faq.Should().Contain("/Tickets/Buy/Mine");
@@ -53,7 +53,7 @@ public class AgentPreloadAugmentorTests
     }
 
     [HumansFact]
-    public void Faq_explains_self_service_shift_withdrawal()
+    public void Faq_ShiftWithdrawal_IsExplained()
     {
         var faq = Faq();
         faq.Should().Contain("/Shifts/Mine");
@@ -61,7 +61,7 @@ public class AgentPreloadAugmentorTests
     }
 
     [HumansFact]
-    public void Faq_covers_the_recurring_ticket_and_profile_questions()
+    public void Faq_TicketOrProfileQuestions_AreCovered()
     {
         var faq = Faq();
         faq.Should().Contain("early-entry");                 // early-entry-for-shifts policy
@@ -75,7 +75,7 @@ public class AgentPreloadAugmentorTests
     /// from the per-page tables — the agent must not meet the same definition twice.
     /// </summary>
     [HumansFact]
-    public void Glossaries_define_a_term_shared_across_pages_exactly_once()
+    public void Glossaries_SharedTerm_IsDefinedOnce()
     {
         var glossaries = Augmentor(helpContributions:
         [
@@ -88,7 +88,7 @@ public class AgentPreloadAugmentorTests
     }
 
     [HumansFact]
-    public void Glossaries_keep_every_term_and_definition()
+    public void Glossaries_Rendered_KeepEveryTerm()
     {
         SectionHelpEntry[] contributed =
         [
@@ -111,7 +111,7 @@ public class AgentPreloadAugmentorTests
     /// sections' pages interleave, so registration order would reshuffle the corpus.
     /// </summary>
     [HumansFact]
-    public void Glossaries_render_every_contribution_in_declared_entry_order()
+    public void Glossaries_Contributions_KeepEntryOrder()
     {
         var glossaries = Augmentor(helpContributions:
         [
@@ -129,11 +129,11 @@ public class AgentPreloadAugmentorTests
 
     /// <summary>
     /// The glossary block is the only place the corpus prints something that looks like a
-    /// <c>fetch_section_guide</c> argument, and the model takes it literally.
+    /// <c>fetch_section_doc</c> argument, and the model takes it literally.
     /// Every heading emitted here must be a key the reader can actually serve.
     /// </summary>
     [HumansFact]
-    public void Every_glossary_heading_is_a_fetchable_section_key()
+    public void GlossaryHeadings_Each_IsFetchableSectionKey()
     {
         var glossaries = Augmentor(helpContributions:
         [
@@ -150,7 +150,7 @@ public class AgentPreloadAugmentorTests
             .ToList();
 
         headings.Should().NotBeEmpty();
-        glossaries.Should().Contain("fetch_section_guide", "the block must say what the headings are for");
+        glossaries.Should().Contain("fetch_section_doc", "the block must say what the headings are for");
         foreach (var heading in headings)
         {
             // Asserted against the key table itself rather than through AgentSectionDocReader,
@@ -158,7 +158,7 @@ public class AgentPreloadAugmentorTests
             // the key through exactly this table before it fetches anything, so the check is the
             // same one, minus a stub GitHub source.
             AgentSectionKeys.TryResolve(heading, out _).Should().BeTrue(
-                $"glossary heading '{heading}' must be a fetch_section_guide key");
+                $"glossary heading '{heading}' must be a fetch_section_doc key");
         }
     }
 
@@ -169,7 +169,7 @@ public class AgentPreloadAugmentorTests
     /// definitions of the same term with no way to tell them apart — each page keeps its own table.
     /// </summary>
     [HumansFact]
-    public void No_glossary_table_defines_the_same_term_twice()
+    public void GlossaryTable_SameTerm_IsNotRepeated()
     {
         // Two pages under one section key that define the same term differently — the case the
         // per-page tables exist for.
@@ -198,22 +198,6 @@ public class AgentPreloadAugmentorTests
         terms.Should().NotBeEmpty();
     }
 
-    /// <summary>Serves any key the reader is willing to resolve, so the assertion is about key resolution only.</summary>
-    private sealed class AnySectionSource : IGuideContentSource
-    {
-        public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) =>
-            Task.FromResult($"# {fileStem}");
-
-        public Task<string> GetMarkdownAsync(string folderPath, string fileStem, CancellationToken cancellationToken = default) =>
-            Task.FromResult($"# {fileStem}");
-
-        public Task<IReadOnlyList<string>> ListMarkdownStemsAsync(string folderPath, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<string>>([]);
-
-        public Task<(IReadOnlyList<string> Paths, bool IsComplete)> ListMarkdownPathsAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<(IReadOnlyList<string>, bool)>(([], true));
-    }
-
     /// <summary>A matrix with one Limited row and one all-Denied row, so both branches are exercised.</summary>
     private static AccessMatrixData SampleMatrix(string key, string name, int order) => new()
     {
@@ -231,7 +215,7 @@ public class AgentPreloadAugmentorTests
     };
 
     [HumansFact]
-    public void AccessMatrix_keeps_every_allowed_and_limited_role_fact_grouped_by_section()
+    public void AccessMatrix_RoleFacts_AreGroupedBySection()
     {
         var contributed = SampleMatrix("Things", "Things", 10);
         var matrix = Augmentor(accessMatrices: [new StubAccessMatrix(contributed)]).BuildAccessMatrixMarkdown();
@@ -257,7 +241,7 @@ public class AgentPreloadAugmentorTests
     }
 
     [HumansFact]
-    public void AccessMatrix_collapses_features_sharing_a_role_set_onto_one_line()
+    public void AccessMatrix_SharedRoleSet_CollapsesToOneLine()
     {
         var matrix = Augmentor(accessMatrices: [new StubAccessMatrix(SampleMatrix("Things", "Things", 10))]).BuildAccessMatrixMarkdown();
         matrix.Split('\n').Should().Contain(l =>
@@ -269,7 +253,7 @@ public class AgentPreloadAugmentorTests
     /// Rows render in their declared Order, not registration order.
     /// </summary>
     [HumansFact]
-    public void AccessMatrix_renders_every_contribution_in_declared_row_order()
+    public void AccessMatrix_Contributions_KeepRowOrder()
     {
         var matrix = Augmentor(accessMatrices:
         [

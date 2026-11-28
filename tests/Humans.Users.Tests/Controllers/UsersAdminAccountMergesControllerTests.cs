@@ -1,8 +1,7 @@
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Users.Models;
-using Humans.Users.Tests.Infrastructure;
 using Humans.Users.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -83,7 +82,7 @@ public class UsersAdminAccountMergesControllerTests
     }
 
     [HumansFact]
-    public async Task Index_PutsThePickedPairFirstAndReadsRecentMergesFromTheAuditLog()
+    public async Task Index_PickedPair_ListsItFirst()
     {
         var pickedA = Guid.NewGuid();
         var pickedB = Guid.NewGuid();
@@ -93,7 +92,7 @@ public class UsersAdminAccountMergesControllerTests
             new[] { pickedA, pickedB }.Select(id => UserInfoFixtures.FromUser(new User { Id = id })).ToList());
         _duplicateService.DetectDuplicatesAsync(Arg.Any<CancellationToken>()).Returns([]);
         var at = NodaTime.Instant.FromUtc(2026, 11, 20, 12, 0);
-        AuditEvent Entry(AuditActionDefinition action, Guid actor, NodaTime.Instant when) => new(
+        AuditEntry Entry(AuditActionDefinition action, Guid actor, NodaTime.Instant when) => new(
             Guid.NewGuid(), when, action, actor, null, nameof(User), mergedAway,
             null, null, null, null, null, kept, nameof(User), "details");
         _auditViewer.GetFilteredAsync(
@@ -111,12 +110,12 @@ public class UsersAdminAccountMergesControllerTests
         (row.AccountA.UserId, row.AccountB.UserId).Should().Be((pickedA, pickedB));
         // Newest first; a merge done by one of the two accounts is self-service (no "by").
         model.Recent.Select(r => (r.KeptUserId, r.MergedAwayUserId, r.By, r.Failed)).Should().Equal(
-            (kept, mergedAway, (Guid?)_adminUserId, true),
-            (kept, mergedAway, (Guid?)null, false));
+            (kept, mergedAway, _adminUserId, true),
+            (kept, mergedAway, null, false));
     }
 
     [HumansFact]
-    public async Task Merge_CallsMergeAsyncWithSurvivorArchivedAndAdmin_RedirectsToIndex()
+    public async Task Merge_Valid_PassesSurvivorArchivedAdmin()
     {
         var survivor = Guid.NewGuid();
         var archived = Guid.NewGuid();
@@ -130,7 +129,7 @@ public class UsersAdminAccountMergesControllerTests
     }
 
     [HumansFact]
-    public async Task Merge_WhenRefused_SetsErrorAndRedirectsToIndex()
+    public async Task Merge_Refused_SetsError()
     {
         var survivor = Guid.NewGuid();
         var archived = Guid.NewGuid();

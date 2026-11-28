@@ -5,14 +5,12 @@ using Humans.Auth.Contracts;
 using Humans.Users.Services;
 using Humans.Users.Tests.Infrastructure;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Users.Contracts;
-using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
-using Humans.Application.Services.Users.AccountLifecycle;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
@@ -26,7 +24,7 @@ public class AccountDeletionServiceTests
     private readonly IUserManagement _userService = Substitute.For<IUserManagement>();
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
     private readonly ITeamWrite _teamService = Substitute.For<ITeamWrite>();
-    private readonly IRoleAssignmentWrite _roleAssignmentService = Substitute.For<IRoleAssignmentWrite>();
+    private readonly ISystemRoleWrite _systemRoleService = Substitute.For<ISystemRoleWrite>();
     private readonly IGdprService _gdprService = Substitute.For<IGdprService>();
     private readonly ITicketService _ticketQueryService = Substitute.For<ITicketService>();
     private readonly IUserInfoSliceRefresher _userInfoRefresher = Substitute.For<IUserInfoSliceRefresher>();
@@ -47,7 +45,7 @@ public class AccountDeletionServiceTests
             _userService,
             _userEmailService,
             _teamService,
-            _roleAssignmentService,
+            _systemRoleService,
             _gdprService,
             _ticketQueryService,
             _userInfoRefresher,
@@ -111,14 +109,14 @@ public class AccountDeletionServiceTests
     [Xunit.InlineData(" ", "en")]
     [Xunit.InlineData("not a culture!", "en")]
     [Xunit.InlineData("fr-FR", "en")]
-    public async Task RequestDeletionAsync_Valid_SetsDeletionPendingAndCascades(string language, string expectedCulture)
+    public async Task RequestDeletionAsync_Valid_SetsDeletionPending(string language, string expectedCulture)
     {
         using var actorCulture = new CultureScope("fr");
         var userId = Guid.NewGuid();
         var user = MakeUser(userId, preferredLanguage: language);
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(user);
         _teamService.RevokeAllMembershipsAsync(userId, Arg.Any<CancellationToken>()).Returns(3);
-        _roleAssignmentService.RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>()).Returns(1);
+        _systemRoleService.RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>()).Returns(1);
         _userEmailService.GetNotificationTargetEmailsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)),
                 Arg.Any<CancellationToken>())
@@ -134,7 +132,7 @@ public class AccountDeletionServiceTests
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
 
         await _teamService.Received(1).RevokeAllMembershipsAsync(userId, Arg.Any<CancellationToken>());
-        await _roleAssignmentService.Received(1).RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>());
+        await _systemRoleService.Received(1).RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>());
 
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.MembershipsRevokedOnDeletionRequest, nameof(User), userId,
@@ -164,7 +162,7 @@ public class AccountDeletionServiceTests
                 transaction = Transaction.Current?.Clone();
                 return rolesFail ? Task.FromResult(1) : Task.FromException<int>(new IOException("Membership write failed"));
             });
-        _roleAssignmentService.RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>())
+        _systemRoleService.RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromException<int>(new IOException("Role write failed")));
         var refreshedAfterRollback = false;
         _userInfoRefresher.RefreshAsync(userId, Arg.Any<CancellationToken>(), Arg.Any<string>(), Arg.Any<string>())
@@ -189,7 +187,7 @@ public class AccountDeletionServiceTests
     }
 
     [HumansFact]
-    public async Task RequestDeletionAsync_CommitsMarkerAndRevocationsTogether()
+    public async Task RequestDeletionAsync_Valid_CommitsMarkerWithRevocations()
     {
         var userId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(MakeUser(userId));
@@ -209,7 +207,7 @@ public class AccountDeletionServiceTests
                 transactionIds.Add(Transaction.Current?.TransactionInformation.LocalIdentifier);
                 return Task.FromResult(1);
             });
-        _roleAssignmentService.RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>())
+        _systemRoleService.RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
                 transactionIds.Add(Transaction.Current?.TransactionInformation.LocalIdentifier);
@@ -250,7 +248,7 @@ public class AccountDeletionServiceTests
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
         _teamService.ReceivedCalls().Should().BeEmpty();
-        _roleAssignmentService.ReceivedCalls().Should().BeEmpty();
+        _systemRoleService.ReceivedCalls().Should().BeEmpty();
         _auditLogService.ReceivedCalls().Should().BeEmpty();
         _emailService.ReceivedCalls().Should().BeEmpty();
     }
@@ -271,7 +269,7 @@ public class AccountDeletionServiceTests
         await _userService.Received(1).SetDeletionPendingAsync(userId, Arg.Any<Instant>(), Arg.Any<Instant>(),
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
         await _teamService.Received(1).RevokeAllMembershipsAsync(userId, Arg.Any<CancellationToken>());
-        await _roleAssignmentService.Received(1).RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>());
+        await _systemRoleService.Received(1).RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(UsersAuditActions.MembershipsRevokedOnDeletionRequest,
             nameof(User), userId, Arg.Any<string>(), userId, Arg.Any<Guid?>(), Arg.Any<string?>());
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
@@ -311,7 +309,7 @@ public class AccountDeletionServiceTests
             transaction!.TransactionInformation.Status.Should().Be(TransactionStatus.Committed);
         }
         await _teamService.Received(1).RevokeAllMembershipsAsync(userId, Arg.Any<CancellationToken>());
-        await _roleAssignmentService.Received(1).RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>());
+        await _systemRoleService.Received(1).RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.MembershipsRevokedOnDeletionRequest, nameof(User), userId,
             Arg.Any<string>(), userId, Arg.Any<Guid?>(), Arg.Any<string?>());
@@ -344,7 +342,7 @@ public class AccountDeletionServiceTests
     [Xunit.InlineData(10)]
     [Xunit.InlineData(30)]
     [Xunit.InlineData(60)]
-    public async Task RequestDeletionAsync_TicketHolder_ReportsTheLaterOfGracePeriodAndEventHold(int holdDays)
+    public async Task RequestDeletionAsync_TicketHolder_ReportsLaterDate(int holdDays)
     {
         var userId = Guid.NewGuid();
         var user = MakeUser(userId);
@@ -512,7 +510,7 @@ public class AccountDeletionServiceTests
     }
 
     [HumansFact]
-    public async Task PurgeAsync_OnATombstoneId_ErasesThatRowAloneNotTheSurvivor()
+    public async Task PurgeAsync_TombstoneId_SparesSurvivor()
     {
         // The raw read is the whole point: purging an archived id directly must erase that
         // one row. Through the redirecting read it would resolve to the living survivor and
@@ -529,7 +527,7 @@ public class AccountDeletionServiceTests
     }
 
     [HumansFact]
-    public async Task PurgeAsync_Success_ErasesEverySectionAndInvalidatesCaches()
+    public async Task PurgeAsync_Success_ErasesEverySection()
     {
         var userId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(MakeUser(userId));
@@ -547,7 +545,7 @@ public class AccountDeletionServiceTests
     }
 
     [HumansFact]
-    public async Task PurgeAsync_Success_WritesAuditLogWithActorAndWithoutThePurgedName()
+    public async Task PurgeAsync_Success_AuditsWithoutPurgedName()
     {
         var userId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
@@ -578,7 +576,7 @@ public class AccountDeletionServiceTests
     }
 
     [HumansFact]
-    public async Task AnonymizeExpiredAccountAsync_ErasesEverySectionAndInvalidatesCaches()
+    public async Task AnonymizeExpiredAccountAsync_Valid_ErasesEverySection()
     {
         var userId = Guid.NewGuid();
         var user = MakeUser(userId, email: "expired@example.com", displayName: "Expired Human",

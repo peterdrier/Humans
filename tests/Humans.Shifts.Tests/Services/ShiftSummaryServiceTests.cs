@@ -50,28 +50,32 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         _event = new EventSettings
         {
             Id = Guid.NewGuid(),
+        };
+        Calendars[_event.Id] = new TestEventCalendar
+        {
+            Id = _event.Id,
             EventName = "Test Event",
             GateOpeningDate = new LocalDate(2026, 7, 1),
             TimeZoneId = "UTC",
-            IsActive = true
+            IsActive = true,
         };
 
         _burn = new BurnSettingsInfo(
             Id: _event.Id,
-            EventName: _event.EventName,
+            EventName: Calendars[_event.Id].EventName,
             Year: 2026,
-            TimeZoneId: _event.TimeZoneId,
-            GateOpeningDate: _event.GateOpeningDate,
-            BuildStartOffset: _event.BuildStartOffset,
-            EventEndOffset: _event.EventEndOffset,
-            StrikeEndOffset: _event.StrikeEndOffset,
-            FirstCrewStartOffset: _event.FirstCrewStartOffset,
-            SetupWeekStartOffset: _event.SetupWeekStartOffset,
-            PreEventWeekStartOffset: _event.PreEventWeekStartOffset,
-            FinishingWeekendStartOffset: _event.FinishingWeekendStartOffset,
+            TimeZoneId: Calendars[_event.Id].TimeZoneId,
+            GateOpeningDate: Calendars[_event.Id].GateOpeningDate,
+            BuildStartOffset: Calendars[_event.Id].BuildStartOffset,
+            EventEndOffset: Calendars[_event.Id].EventEndOffset,
+            StrikeEndOffset: Calendars[_event.Id].StrikeEndOffset,
+            FirstCrewStartOffset: -25,
+            SetupWeekStartOffset: -16,
+            PreEventWeekStartOffset: -9,
+            FinishingWeekendStartOffset: -4,
             EarlyEntryCapacity: new Dictionary<int, int>(),
             BarriosEarlyEntryAllocation: null,
-            EarlyEntryClose: _event.EarlyEntryClose,
+            EarlyEntryClose: Calendars[_event.Id].EarlyEntryClose,
             IsShiftBrowsingOpen: _event.IsShiftBrowsingOpen);
 
         SeedScenario();
@@ -129,7 +133,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     public async Task BuildSummaryAsync_RotaScope_PreservesCancellationInScopeReads()
     {
         using var cancellation = new CancellationTokenSource();
-        var seeded = await ((IShiftRotaRows)_service).GetRotaRowsAsync(ct: Xunit.TestContext.Current.CancellationToken);
+        var seeded = await _service.GetRotaRowsAsync(ct: Xunit.TestContext.Current.CancellationToken);
         var rows = Substitute.For<IShiftRotaRows>();
         rows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>()).Returns(seeded);
         var services = new ServiceLocatorBuilder()
@@ -146,7 +150,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task BuildSummaryAsync_Global_FlatTableHasEveryConfirmedHumanWithCamp()
+    public async Task BuildSummaryAsync_Global_ListsEveryConfirmedHuman()
     {
         var summary = await _service.BuildSummaryAsync(_burn, ct: Xunit.TestContext.Current.CancellationToken);
 
@@ -173,13 +177,14 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task BuildSummaryAsync_AllDayShiftCountsWindowHours_OtherEventIgnored()
+    public async Task BuildSummaryAsync_AllDayShift_CountsWindowHours()
     {
         var allDay = SeedShift(_rWater, Duration.FromHours(24));
         ShiftsDb.Shifts.Local.Single(s => s.Id == allDay).IsAllDay = true;
-        var otherEvent = new EventSettings
+        var otherEvent = new EventSettings { Id = Guid.NewGuid() };
+        Calendars[otherEvent.Id] = new TestEventCalendar
         {
-            Id = Guid.NewGuid(),
+            Id = otherEvent.Id,
             EventName = "Other",
             GateOpeningDate = new LocalDate(2025, 7, 1),
             TimeZoneId = "UTC"
@@ -203,14 +208,14 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task BuildSummaryAsync_UsesOneEventRosterForHumansAndCampRows()
+    public async Task BuildSummaryAsync_Rows_ShareOneEventRoster()
     {
         var otherEventId = Guid.NewGuid();
         var current = MakeSeason(_fuego, "fuego", "Current event camp") with
         {
             EventSettingsId = _event.Id,
             Members = new[] { _userA, _userB }.Select(id => new CampSeasonMemberInfo(
-                Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, TestNow, false)).ToList()
+                Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false)).ToList()
         };
         var prior = MakeSeason(_fuego, "fuego", "Other event camp") with { EventSettingsId = otherEventId };
         var camp = MakeCamp(_fuego, "fuego", "Unused") with { Seasons = [prior, current] };
@@ -267,7 +272,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task BuildSummaryAsync_TeamScope_RestrictsFlatTableToTeamSetButKeepsFullRoster()
+    public async Task BuildSummaryAsync_TeamScope_LimitsTableToTeams()
     {
         var summary = await _service.BuildSummaryAsync(_burn, teamSlug: "power", ct: Xunit.TestContext.Current.CancellationToken);
 
@@ -400,7 +405,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
             ParentTeamId: team.ParentTeamId);
 
     private CampSeasonInfo MakeSeason(Guid campId, string slug, string name) =>
-        new(Guid.NewGuid(), campId, slug, PublicYear, null,
+        new(Guid.NewGuid(), campId, PublicYear, null,
             name, string.Empty, string.Empty, [], CampSeasonStatus.Active,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
@@ -411,6 +416,6 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
             [MakeSeason(campId, slug, name) with
             {
                 Members = memberIds.Select(id => new CampSeasonMemberInfo(
-                    Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, TestNow, false)).ToList()
+                    Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false)).ToList()
             }]);
 }

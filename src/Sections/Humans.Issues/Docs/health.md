@@ -66,8 +66,8 @@ whole reporter list, gated by its one caller: `Index` asks for it only inside
   `IssueSectionRouting.CanHandle` the same question the service asks, to shape the page and to
   answer 403 where the service would answer 404.
 - **Contracts** — `IIssueTriage` (machine door), `IssueViewer` (who is asking),
-  `IIssueQueueOwner` (a section declaring a queue), `IssueStatus`,
-  `IssueCategory`, the read models the machine door serialises.
+  `IssueStatus`, `IssueCategory`, the read models the machine door serialises.
+  `IIssueQueueOwner` (a section declaring a queue) lives in Base, so sections need no Issues reference.
 
 ## 4. Invariants
 
@@ -120,7 +120,7 @@ whole reporter list, gated by its one caller: `Index` asks for it only inside
   no delete behaviour, nothing for EF to join across. Display names are stitched in memory via
   `IUserService`. Account deletion anonymises the `User` row in place, but that's moot here:
   the section's own GDPR contributor erases or nulls these ids first.
-- **No `nameof`-derived audit discriminators.** `AuditEntityTypes.Issue` is a literal because
+- **No `nameof`-derived audit discriminators.** `IssuesAuditSubjectTypes.Issue` is a literal because
   it is persisted data.
 - **No per-comment reporter/handler flag.** Sender role is derived by comparing
   `SenderUserId` to `Issue.ReporterUserId`.

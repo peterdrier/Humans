@@ -35,6 +35,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Agent', items: ['Status', 'History'] },
       { label: 'Audit', items: ['Audit log'] },
       { label: 'Backdoor', items: ['API keys'] },
+      { label: 'Box Office', items: ['Box Office'] },
       { label: 'Budget', items: ['Overview'] },
       { label: 'Cantina', items: ['Roster'] },
       { label: 'Consent', items: ['Review queue', 'Legal documents'] },
@@ -55,19 +56,23 @@ const sidebarMatrix: SidebarExpectation[] = [
           'Unmatched docs',
         ],
       },
-      { label: 'Gate', items: ['Terminal'] },
+      { label: 'Gate', items: ['Terminal', 'Arrivals'] },
       { label: 'Google', items: ['Resource sync'] },
       { label: 'Governance', items: ['Voting', 'Applications', 'Assembly Votes'] },
+      { label: 'Hi.Events', items: ['Hi.Events'] },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },
-      { label: 'Pleo', items: ['Pleo'] },
+      { label: 'Pleo', items: ['Summary', 'Entries', 'Categories'] },
+      { label: 'pretix', items: ['pretix'] },
       { label: 'Rideshare', items: ['Settings & stats', 'Day roster'] },
+      { label: 'Roles', items: ['Roles'] },
       { label: 'Scanner', items: ['Scanner'] },
       { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years', 'Payment methods'] },
-      { label: 'Stripe', items: ['Stripe'] },
+      { label: 'Stripe', items: ['Accounts', 'Transactions', 'Payouts', 'Reserves'] },
       // Board also sees Approvals, but the Surveys index is app-access and renders outside the admin
       // shell, so its page has no tab strip to assert against.
       { label: 'Surveys', items: ['Surveys'] },
+      { label: 'Tasks', items: ['Tasks'] },
       { label: 'Tickets', items: ['Tickets', 'Attendee contacts', 'Onsite roster', 'Sales', 'Find an order'] },
       { label: 'Users', items: ['Humans', 'Roles'] },
       { label: 'Workgroups', items: ['Workgroups'] },
@@ -86,16 +91,19 @@ const sidebarMatrix: SidebarExpectation[] = [
     name: 'ticketsAdmin',
     persona: 'tickets-admin',
     groups: [
-      { label: 'Gate', items: ['Terminal'] },
+      { label: 'Box Office', items: ['Box Office'] },
+      { label: 'Gate', items: ['Terminal', 'Arrivals'] },
+      { label: 'Hi.Events', items: ['Hi.Events'] },
       { label: 'Issues', items: ['Issues'] },
+      { label: 'pretix', items: ['pretix'] },
       { label: 'Scanner', items: ['Scanner'] },
       { label: 'Surveys', items: ['Surveys'] },
       { label: 'Tickets', items: ['Tickets', 'Attendee contacts', 'Onsite roster', 'Sales', 'Find an order'] },
     ],
   },
   {
-    name: 'consentCoordinator',
-    persona: 'consent-coordinator',
+    name: 'consentAdmin',
+    persona: 'consent-admin',
     groups: [
       { label: 'Consent', items: ['Review queue'] },
       { label: 'Issues', items: ['Issues'] },
@@ -106,7 +114,6 @@ const sidebarMatrix: SidebarExpectation[] = [
     name: 'shiftsAdmin',
     persona: 'shifts-admin',
     groups: [
-      { label: 'Consent', items: ['Review queue'] },
       { label: 'Issues', items: ['Issues'] },
       {
         label: 'Shifts',
@@ -130,9 +137,9 @@ const sidebarMatrix: SidebarExpectation[] = [
       },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },
-      { label: 'Pleo', items: ['Pleo'] },
+      { label: 'Pleo', items: ['Summary', 'Entries', 'Categories'] },
       { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years', 'Payment methods'] },
-      { label: 'Stripe', items: ['Stripe'] },
+      { label: 'Stripe', items: ['Accounts', 'Transactions', 'Payouts', 'Reserves'] },
       { label: 'Surveys', items: ['Surveys'] },
     ],
   },
@@ -188,7 +195,7 @@ test.describe('Admin shell — rows and tabs', () => {
 
     await expect(sidebar.locator('nav.sidebar-rows a.active')).toHaveAttribute('data-group', 'Users');
     await expect(page.locator('nav.admin-tabs a[aria-current="page"]')).toHaveText(/Humans/);
-    await expect(page.locator('.crumb')).toContainText('Users');
+    await expect(page.locator('.m-nav .section-name')).toHaveText('Users');
   });
 });
 

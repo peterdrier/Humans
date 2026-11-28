@@ -1,17 +1,13 @@
-using Humans.EarlyEntry.Contracts;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base.Enums;
 using Humans.Notifications.Contracts;
 using Humans.Settings.Contracts;
-using Humans.Shifts.Contracts;
 using Humans.Shifts.Data;
-using Humans.Shifts.Domain;
 using Humans.Shifts.Services;
 using Humans.Teams.Data;
 using Humans.Teams.Domain;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
 using NodaTime;
 using NodaTime.Testing;
@@ -34,17 +30,13 @@ public abstract class ShiftsTestHarness : IDisposable
 
     private protected DbContextOptions<UsersDbContext> DbOptions { get; }
     private protected UsersDbContext Db { get; }
-    private protected TestDbContextFactory<UsersDbContext> DbFactory { get; }
+    private readonly SectionTestDbs _dbs = new();
 
-    // Every pair is built on first touch: eager construction gives each test its own EF
-    // internal service provider, which alone pushed a 5s-budget test past its CI timeout.
-    private readonly List<Func<DbContext?>> _sectionContextProbes = [];
-
-    private readonly Lazy<SectionDb<ShiftsDbContext>> _shiftsDb;
+    private readonly Lazy<SectionTestDb<ShiftsDbContext>> _shiftsDb;
     private protected ShiftsDbContext ShiftsDb => _shiftsDb.Value.Context;
     private protected TestDbContextFactory<ShiftsDbContext> ShiftsDbFactory => _shiftsDb.Value.Factory;
 
-    private readonly Lazy<SectionDb<TeamsDbContext>> _teamsDb;
+    private readonly Lazy<SectionTestDb<TeamsDbContext>> _teamsDb;
     private protected TeamsDbContext TeamsDb => _teamsDb.Value.Context;
     private protected TestDbContextFactory<TeamsDbContext> TeamsDbFactory => _teamsDb.Value.Factory;
 
@@ -57,130 +49,54 @@ public abstract class ShiftsTestHarness : IDisposable
 
     protected ShiftsTestHarness(Instant? now = null)
     {
-        DbOptions = new DbContextOptionsBuilder<UsersDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+        DbOptions = TestDbOptions.InMemory<UsersDbContext>();
         Db = new UsersDbContext(DbOptions);
-        DbFactory = new TestDbContextFactory<UsersDbContext>(DbOptions);
+        _dbs.Track(Db);
 
-        _shiftsDb = RegisterSection<ShiftsDbContext>(o => new(o));
-        _teamsDb = RegisterSection<TeamsDbContext>(o => new(o));
+        _shiftsDb = _dbs.Add<ShiftsDbContext>(o => new(o));
+        _teamsDb = _dbs.Add<TeamsDbContext>(o => new(o));
 
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 3, 1, 12, 0));
     }
 
-    private sealed record SectionDb<TContext>(TContext Context, TestDbContextFactory<TContext> Factory)
-        where TContext : DbContext;
-
-    private Lazy<SectionDb<TContext>> RegisterSection<TContext>(Func<DbContextOptions<TContext>, TContext> create)
-        where TContext : DbContext
-    {
-        var lazy = new Lazy<SectionDb<TContext>>(() =>
-        {
-            var options = NewSectionDbOptions<TContext>();
-            return new SectionDb<TContext>(create(options), new TestDbContextFactory<TContext>(options));
-        });
-
-        _sectionContextProbes.Add(() => lazy.IsValueCreated ? lazy.Value.Context : null);
-        return lazy;
-    }
-
-    private IEnumerable<DbContext> CreatedSectionContexts() =>
-        _sectionContextProbes.Select(probe => probe()).OfType<DbContext>();
-
-    private protected static DbContextOptions<TContext> NewSectionDbOptions<TContext>()
-        where TContext : DbContext =>
-        new DbContextOptionsBuilder<TContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-
     /// <summary>Flushes <see cref="Db"/> and every section context the test touched.</summary>
-    private protected async Task SaveAllAsync(CancellationToken ct = default)
-    {
-        await Db.SaveChangesAsync(ct);
-        foreach (var sectionDb in CreatedSectionContexts())
-        {
-            await sectionDb.SaveChangesAsync(ct);
-        }
-    }
+    private protected Task SaveAllAsync(CancellationToken ct = default) => _dbs.SaveAllAsync(ct);
 
-    private protected void SaveAll()
-    {
-        Db.SaveChanges();
-        foreach (var sectionDb in CreatedSectionContexts())
-        {
-            sectionDb.SaveChanges();
-        }
-    }
+    private protected void SaveAll() => _dbs.SaveAll();
 
     /// <summary>
     /// Clears the change tracker on <see cref="Db"/> and every touched section context, so
     /// a read-back sees what the repository wrote rather than the tracked seed instance.
     /// </summary>
-    private protected void ClearAllTrackers()
-    {
-        Db.ChangeTracker.Clear();
-        foreach (var sectionDb in CreatedSectionContexts())
-        {
-            sectionDb.ChangeTracker.Clear();
-        }
-    }
+    private protected void ClearAllTrackers() => _dbs.ClearTrackers();
 
     public virtual void Dispose()
     {
         Cache.Dispose();
-        Db.Dispose();
-        foreach (var sectionDb in CreatedSectionContexts())
-        {
-            sectionDb.Dispose();
-        }
+        _dbs.Dispose();
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Settings' calendars, by event id, that <see cref="NewCalendarResolver"/> serves.</summary>
+    private protected Dictionary<Guid, TestEventCalendar> Calendars { get; } = [];
+
     /// <summary>
-    /// A resolver whose fake <see cref="ISettingsService"/> serves the <see cref="EventSettings"/>
-    /// rows seeded in <see cref="ShiftsDb"/> at call time (their legacy offset columns play Settings' values), and
-    /// whose Shifts overlay reads the same database.
+    /// A resolver whose fake <see cref="ISettingsService"/> serves <see cref="Calendars"/> at call time, and whose
+    /// Shifts overlay reads <see cref="ShiftsDb"/>.
     /// </summary>
     private protected EventCalendarResolver NewCalendarResolver()
     {
         var settingsService = Substitute.For<ISettingsService>();
 
         settingsService.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(async ci =>
-            {
-                var id = ci.Arg<Guid>();
-                var local = ShiftsDb.EventSettings.Local.FirstOrDefault(e => e.Id == id)
-                    ?? await ShiftsDb.EventSettings.FirstOrDefaultAsync(e => e.Id == id, ci.Arg<CancellationToken>());
-                return local is null ? null : ToEventSettingsInfo(local);
-            });
+            .Returns(ci => Task.FromResult(
+                Calendars.TryGetValue(ci.Arg<Guid>(), out var cal) ? cal.ToInfo() : null));
 
         settingsService.GetActiveEventSettings()
-            .Returns(_ =>
-            {
-                var local = ShiftsDb.EventSettings.Local.FirstOrDefault(e => e.IsActive)
-                    ?? ShiftsDb.EventSettings.FirstOrDefault(e => e.IsActive);
-                return local is null ? null : ToEventSettingsInfo(local);
-            });
+            .Returns(_ => Calendars.Values.FirstOrDefault(c => c.IsActive)?.ToInfo());
 
-        return new EventCalendarResolver(settingsService, new Humans.Shifts.Data.ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock));
+        return new EventCalendarResolver(settingsService, new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock));
     }
-
-    private static EventSettingsInfo ToEventSettingsInfo(EventSettings src) => new(
-        Id: src.Id,
-        EventName: src.EventName,
-        Year: src.Year,
-        TimeZoneId: src.TimeZoneId,
-        GateOpeningDate: src.GateOpeningDate,
-        BuildStartOffset: src.BuildStartOffset,
-        EventEndOffset: src.EventEndOffset,
-        StrikeEndOffset: src.StrikeEndOffset,
-        EarlyEntryCapacity: new Dictionary<int, int>(src.EarlyEntryCapacity),
-        BarriosEarlyEntryAllocation: src.BarriosEarlyEntryAllocation is null
-            ? null : new Dictionary<int, int>(src.BarriosEarlyEntryAllocation),
-        EarlyEntryClose: src.EarlyEntryClose);
 
     /// <summary>An <see cref="IUserService"/> whose batch read projects this harness's in-memory users.</summary>
     private protected IUserService NewDbBackedUserService()

@@ -82,7 +82,7 @@ Every table-owning section has a narrow, entity-shaped **repository interface** 
 Canonical shape:
 
 ```csharp
-internal partial interface IUserRepository
+internal interface IUserRepository
 {
     Task<Profile?> GetByIdAsync(Guid profileId, CancellationToken ct = default);
     Task<Profile?> GetByUserIdAsync(Guid userId, CancellationToken ct = default);
@@ -164,7 +164,7 @@ Not every crosscut belongs in a decorator. The decorator pattern works only for 
 | **Authorization** | **In-controller** (resource-based handlers) | Needs HTTP identity + resource context |
 | **Transactions / unit of work** | **In-repository method** | One repository method = one `SaveChangesAsync` |
 
-**Audit is in-service and called after the business save.** A decorator wrapping `SuspendAsync(userId)` knows neither the actor nor the old state nor whether this was a name edit or a suspension, so the service calls `IAuditLogService.LogAsync(...)` itself. Audit commits separately from the business change and is best-effort: an audit failure never fails the business operation. Therefore call audit *after* the save (a business rollback never leaves a ghost audit row), never expect audit to roll back with a later business step, and never call `SaveChangesAsync` to flush it. How the audit crosscut persists its rows is AuditLog's business ([`AuditLog.md`](../../src/Sections/Humans.AuditLog/Docs/AuditLog.md)); which actions a section writes is declared by that section ([`section-owned-audit-actions`](../../memory/architecture/section-owned-audit-actions.md)).
+**Audit is in-service and called after the business save.** A decorator wrapping `SuspendAsync(userId)` knows neither the actor nor the old state nor whether this was a name edit or a suspension, so the service calls `IAuditLogService.LogAsync(...)` itself. Audit commits separately from the business change and is best-effort: an audit failure never fails the business operation. Therefore call audit *after* the save (a business rollback never leaves a ghost audit row), never expect audit to roll back with a later business step, and never call `SaveChangesAsync` to flush it. How the audit crosscut persists its rows is Audit's business ([`Audit.md`](../../src/Sections/Humans.Audit/Docs/Audit.md)); which actions a section writes is declared by that section ([`section-owned-audit-actions`](../../memory/architecture/section-owned-audit-actions.md)).
 
 ```csharp
 public async Task SuspendAsync(Guid userId, Guid actorId, string reason, CancellationToken ct)
@@ -200,6 +200,10 @@ public async Task SuspendAsync(Guid userId, Guid actorId, string reason, Cancell
 - **Forward the instance that actually serves the read.** Forward the caching decorator only when the fan-out read is projected from its cached snapshot; otherwise forward the inner scoped service. The orchestrator is Scoped so it resolves either lifetime; forwarding a decorator that does not serve the read buys no caching and adds a hop.
 
 Which fan-outs exist is each hub's business: the hub's `Docs/<Section>.md` names its contributor interface and what it merges.
+
+## Vendor API clients
+
+A section that calls its vendor's HTTP API directly derives its typed client from `ApiClientBase` (`Humans.Base.Http`): it supplies the vendor name, its own transient/permanent exceptions and credentials, and inherits the base-URL check, transport-failure mapping and cursor paging with its safety cap. Credentials go on only for requests aimed under the base address, so a signed download URL never carries the key. Retry a write only where the vendor documents it as safe; the base never retries.
 
 ## Section contributions to the Shell
 
@@ -240,7 +244,7 @@ await _budgetService.DeleteLineItemAsync(id);
 - **Exception: full-Admin destructive deletes.** A service may inject `IAdminAuthorizationService` and call `RequireCurrentUserIsAdminAsync` only for a method that permanently deletes data or performs a destructive reset, and whose rule is exactly "must hold the full `Admin` role". The action must still carry `[Authorize(Policy = PolicyNames.AdminOnly)]` or stricter. Never for resource-scoped auth, reads, ordinary edits or privilege flags.
 - **Roles are section-owned.** A grantable role is declared by its section through `ISectionRoles`; the base holds only the cross-section names ([`roles-are-section-owned`](../../memory/architecture/roles-are-section-owned.md)).
 
-**Do not push authorization into services.** Two attempts shipped service-layer authorization and both crashed DI validation on startup: `Service → RoleAssignmentService → IAuthorizationService → Handler → Service` is a cycle, and the hot-fix that hid it (lazy `IServiceProvider` resolution) hid the cycle from the validator rather than removing it. The unwind moved `AuthorizeAsync` back to controllers. Service-layer auth gives no real defence in depth here: one UI, no public API, background jobs are trusted server code, controllers are the only human-facing mutation path. Do not reopen this without changing this section first.
+**Do not push authorization into services.** Two attempts shipped service-layer authorization and both crashed DI validation on startup: `Service → SystemRoleService → IAuthorizationService → Handler → Service` is a cycle, and the hot-fix that hid it (lazy `IServiceProvider` resolution) hid the cycle from the validator rather than removing it. The unwind moved `AuthorizeAsync` back to controllers. Service-layer auth gives no real defence in depth here: one UI, no public API, background jobs are trusted server code, controllers are the only human-facing mutation path. Do not reopen this without changing this section first.
 
 ## Append-only entities
 
@@ -257,6 +261,29 @@ Some entities are append-only: new state = new row. **Never add UPDATE or DELETE
 - **View models** live in a section's `Models/` folder or inline in controllers. Controllers map DTOs or entities to view models for Razor. The section-agnostic ones (the generic table models, `PagerViewModel`) live in the base.
 - **Domain entities should not leak into Razor views** when a DTO gives better separation. Simple 1:1 cases are acceptable; anything that would have required `.Include` for navigation is not.
 - **View components** are Web-role code: a section's `ViewComponents/`, or the base's for the section-agnostic ones. They call services, not repositories, and are one of the two framework carve-outs HUM0034 allows a section to declare `public`.
+
+## Naming
+
+A name is short and says one thing. A name that needs "And" is describing two things, and a name that reads as a sentence is doing a comment's job.
+
+**All names**
+
+- A method is a verb. A type is a noun. A bool reads as a yes/no question (`IsActive`, `HasPin`).
+- Pairs use matching words: `Add`/`Remove`, `Start`/`Stop`, `Open`/`Close`.
+- Say what it does in the fewest plain words. Don't repeat what the class, the parameters or the return type already say: on a slot repository it is `RemoveAsync`, not `UnassignFromAllRolesAsync`.
+- No "And" in a method name. A method that needs one does two things: split it, or name the one outcome the caller wants (`RedeemSignupToken`, not `VerifyAndConsumeSignupToken`). "Or" is fine (`GetOrCreate`).
+- The name does not carry who is calling (`ForFinanceCorrection`), what comes back (`WithResult`) or that it saves (`AndSave`).
+- No coined words. Use the word from [`CONTEXT.md`](../../CONTEXT.md) or the everyday one.
+- A method name has at most 6 words, not counting `Async`.
+
+**Test names**
+
+- One shape: `Method_Result` or `Method_Condition_Result`, PascalCase, three parts at most. The first part is the method under test, without `Async`.
+- The name states the one rule the test proves. The asserts are the list of details; adding an assert does not change the name.
+- No "And" after the first part. No lowercase sentences. At most 10 words.
+- A "why" goes in a one-line comment above the test.
+
+**Enforced by** `NameLengthAnalyzer`, on production and test projects: method names over 6 words or with "And", test names outside the shape, over 10 words or with "And". Overrides, interface implementations and controller actions (their names are URLs) are exempt, since the name was chosen elsewhere. Names that broke the rule when it arrived are listed in each project's `NameBaseline.txt`; a line whose method is gone or now passes is a build error, so the lists only shrink. Verbs, nouns, matching pairs and "first part is the method" are review only.
 
 ## Section caching pattern
 
@@ -281,15 +308,18 @@ The decorator is optional in the sense that removing it leaves the system fully 
 
 Repositories are **Singleton** because they inject `IDbContextFactory<TContext>` rather than a context; every method creates and disposes its own short-lived context. `DbContext` is not thread-safe, holds a connection and accumulates tracked entities, so it must be short-lived, and the factory creates isolated contexts without scope-factory indirection.
 
+A repository derives from `SectionRepository<TContext>` (`Humans.Base.Data`): `RunAsync` runs one query on a fresh context, `InsertAsync` adds and saves, and `CreateDbContextAsync` hands out a context for anything longer.
+
 ```csharp
-public async Task<Profile?> GetByUserIdReadOnlyAsync(Guid userId, CancellationToken ct = default)
+internal sealed class ProfileRepository(IDbContextFactory<UsersDbContext> factory)
+    : SectionRepository<UsersDbContext>(factory), IProfileRepository
 {
-    await using var ctx = await _factory.CreateDbContextAsync(ct);
-    return await ctx.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct);
+    public async Task<Profile?> GetByUserIdReadOnlyAsync(Guid userId, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct), ct);
 }
 ```
 
-Read method naming: `*ReadOnlyAsync` is `AsNoTracking()` and returns detached entities; `*ForMutationAsync` tracks, for a caller that will mutate and call `UpdateAsync` on the same repository in the same method.
+Read method naming: `*ReadOnlyAsync` is `AsNoTracking()` and returns detached entities; `*ForMutationAsync` tracks, for a caller that will mutate and call `UpdateAsync` on the same repository in the same method. A repository with only one read for a thing names it without either suffix.
 
 ### Inner service rules
 

@@ -24,7 +24,7 @@ per campaign. Grants are personal data: exported for GDPR, hard-deleted on erasu
 | Getting codes in | ImportCodes (CSV), GenerateCodes (vendor, Draft-only) |
 | Sending | SendWave (preview + confirm), Resend (one grant) |
 | Copy it owns | the campaign-code email (`CampaignsEmails`, gallery sample via `CampaignsEmailPreviews`), the localized `CampaignReceived` notice (`CampaignsResource`) |
-| Reads other assemblies render | `GetActiveOrCompletedGrantsForUserAsync` (profile), `GetAllGrantsForUserAsync` (admin user detail), `GetCodeTrackingAsync` (Tickets dashboard) |
+| Reads other assemblies render | `GetGrantsForUserAsync` (profile), `GetAllGrantsForUserAsync` (admin user detail), `GetCodeTrackingAsync` (Tickets dashboard) |
 | Writes other assemblies drive | `MarkGrantsRedeemedAsync` (ticket sync) |
 | Platform obligations | GDPR export/erasure (`IUserDataContributor`), account-merge fold (`IUserMerge`) |
 
@@ -107,7 +107,7 @@ none
   rather than trusting the preview.
 - A single-grant resend that cannot resolve its recipient rethrows to the admin, so a send that
   queued nothing never reports success.
-- `LatestEmailStatus` and `LatestEmailAt` stay mapped on `campaign_grants` although nothing
+- `LatestEmailStatus` and `LatestEmailAt` stay mapped as EF shadow properties on `campaign_grants` although nothing
   writes them: dropping the columns needs its own approved migration
   (`memory/architecture/destructive-drops-need-approval.md`). The GDPR export still hands over the
   status old grants hold.

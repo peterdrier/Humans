@@ -1,6 +1,6 @@
 using Humans.Base.Interfaces;
 using Humans.Users.Services;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Users.Data.Repositories;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -22,7 +22,7 @@ public class ThingsToDoMedicalPromptTests
     private readonly IUserRepository _repo = Substitute.For<IUserRepository>();
     private readonly ICantinaService _cantina = Substitute.For<ICantinaService>();
     private readonly IShiftView _shiftView = Substitute.For<IShiftView>();
-    private readonly IStringLocalizer<SharedResource> _localizer = Substitute.For<IStringLocalizer<SharedResource>>();
+    private readonly IStringLocalizer<SharedResource> _localizer = Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting();
     private readonly IServiceProvider _services;
     private readonly ISectionThingsToDo _sut = new Section();
 
@@ -42,7 +42,7 @@ public class ThingsToDoMedicalPromptTests
     }
 
     [HumansFact]
-    public async Task MedicalPromptShowsWhileTheDietaryNudgeIsOpen()
+    public async Task MedicalPrompt_DietaryNudgeOpen_IsShown()
     {
         var userId = StubUser(dietary: null, medical: null);
 
@@ -56,7 +56,7 @@ public class ThingsToDoMedicalPromptTests
     }
 
     [HumansFact]
-    public async Task MedicalPromptGoesAwayOnceTheFoodQuestionIsAnswered()
+    public async Task MedicalPrompt_FoodQuestionAnswered_IsHidden()
     {
         var userId = StubUser(dietary: "Vegan", medical: null);
 
@@ -66,7 +66,7 @@ public class ThingsToDoMedicalPromptTests
     }
 
     [HumansFact]
-    public async Task MedicalPromptGoesAwayAfterIDontWantToAnswer()
+    public async Task MedicalPrompt_DeclinedToAnswer_IsHidden()
     {
         var userId = StubUser(dietary: null, medical: null, declined: true);
 
@@ -76,7 +76,7 @@ public class ThingsToDoMedicalPromptTests
     }
 
     [HumansFact]
-    public async Task MedicalPromptNotShownWhenConditionsAreOnFile()
+    public async Task MedicalPrompt_ConditionsOnFile_IsHidden()
     {
         var userId = StubUser(dietary: null, medical: "Epilepsy");
 
@@ -86,7 +86,7 @@ public class ThingsToDoMedicalPromptTests
     }
 
     [HumansFact]
-    public async Task NoConsentReviewEntry_TheReviewGatesNothingForTheMember()
+    public async Task ThingsToDo_PendingReview_HasNoReviewEntry()
     {
         var userId = StubUser(dietary: null, medical: null);
 
@@ -96,7 +96,7 @@ public class ThingsToDoMedicalPromptTests
     }
 
     [HumansFact]
-    public async Task UsersNoLongerContributesTheDietaryNudge()
+    public async Task ThingsToDo_Users_OmitsDietaryNudge()
     {
         var userId = StubUser(dietary: null, medical: null);
 
@@ -136,7 +136,7 @@ public class ThingsToDoMedicalPromptTests
                 ? null
                 : new DietaryProfileInfo(userId, dietary, [], null, [], null, declined));
         _shiftView.GetUserAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<ShiftUserSummary>(new ShiftUserSummary(userId, [], [])));
+            .Returns(new ValueTask<ShiftUserSummary>(new ShiftUserSummary([], [])));
         return userId;
     }
 

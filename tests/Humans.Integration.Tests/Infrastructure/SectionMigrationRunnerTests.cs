@@ -1,7 +1,7 @@
+using Humans.AuditLog.Data;
 using Humans.Shifts.Data;
 using Humans.Camps.Data;
 using Humans.Auth.Data;
-using Humans.AuditLog.Data;
 using Humans.Teams.Data;
 using Humans.Email.Data;
 using Humans.Tickets.Data;
@@ -80,9 +80,9 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             null),
         new(
             "Finance",
-            "holded_expense_docs",
+            "holded_category_map",
             CreateSectionContext<FinanceDbContext>,
-            // No seed probe: Holded's sync state and Finance's doc-sync state are lazy-created.
+            // No seed probe: Holded's sync state is lazy-created.
             null),
         new(
             // After Finance, as in production's name order: Finance drops holded_ledger_lines before this baseline
@@ -206,7 +206,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
     ];
 
     [HumansFact]
-    public async Task FreshDatabase_BaselineExecutes_TablesSeedAndHistoryAppear()
+    public async Task FreshDatabase_Baseline_CreatesTablesWithHistory()
     {
         foreach (var section in Sections)
         {
@@ -242,7 +242,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
     }
 
     [HumansFact]
-    public async Task ExistingDatabase_UsersBaselineMarkedApplied_WithoutExecuting_AndIdempotent()
+    public async Task ExistingDatabase_UsersBaseline_MarkedAppliedOnly()
     {
         // Tables present, history empty. Baseline-only, so post-baseline migrations still execute for real.
         var connectionString = await CreateDatabaseAsync("existing_users");

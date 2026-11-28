@@ -6,7 +6,6 @@ using Humans.Base.Extensions;
 using Microsoft.Extensions.Options;
 using Humans.Teams.Domain;
 using AwesomeAssertions;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
@@ -14,7 +13,6 @@ using Xunit;
 using Humans.Shifts.Services;
 using Humans.Shifts.Tests.Infrastructure;
 using Humans.Base.Enums;
-using Humans.EarlyEntry.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
@@ -68,16 +66,20 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         var es = new EventSettings
         {
             Id = Guid.NewGuid(),
+            IsShiftBrowsingOpen = true,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow,
+        };
+        Calendars[es.Id] = new TestEventCalendar
+        {
+            Id = es.Id,
             EventName = "Test Event 2026",
             TimeZoneId = "Europe/Madrid",
             GateOpeningDate = new LocalDate(2026, 7, 1),
             BuildStartOffset = -14,
             EventEndOffset = 6,
             StrikeEndOffset = 9,
-            IsShiftBrowsingOpen = true,
             IsActive = true,
-            CreatedAt = TestNow,
-            UpdatedAt = TestNow
         };
         ShiftsDb.EventSettings.Add(es);
 
@@ -143,9 +145,9 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task GetCalendarItems_ConfirmedSignup_ResolvesAbsoluteTimesAndTeamName()
+    public async Task GetCalendarItems_ConfirmedSignup_ResolvesTimesWithTeam()
     {
-        var (es, rota, shift) = SeedShiftScenario();
+        var (_, rota, shift) = SeedShiftScenario();
         var userId = Guid.NewGuid();
         var signup = SeedSignup(shift, userId, SignupStatus.Confirmed);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
@@ -227,7 +229,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task GetCalendarItems_NoDescriptionOrPracticalInfo_DescriptionIsNull()
+    public async Task GetCalendarItems_NoDescriptionOrInfo_DescriptionIsNull()
     {
         var (_, rota, shift) = SeedShiftScenario();
         rota.PracticalInfo = null;

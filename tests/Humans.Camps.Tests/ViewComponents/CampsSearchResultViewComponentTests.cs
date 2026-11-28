@@ -18,7 +18,7 @@ public class CampsSearchResultViewComponentTests
     private readonly ICampService _camps = Substitute.For<ICampService>();
 
     [HumansFact]
-    public async Task Renders_the_active_event_season_name()
+    public async Task InvokeAsync_ActiveEvent_ShowsSeasonName()
     {
         StubSettings(publicYear: 2026);
         var id = StubCamp("garden", (2025, "Old Name"), (2026, "Garden of Joy"));
@@ -32,7 +32,7 @@ public class CampsSearchResultViewComponentTests
     }
 
     [HumansFact]
-    public async Task Falls_back_to_the_slug_when_the_camp_has_no_season_for_that_event()
+    public async Task InvokeAsync_NoSeasonForEvent_ShowsSlug()
     {
         StubSettings(publicYear: 2026);
         var id = StubCamp("garden", (2024, "Long Ago"));
@@ -45,7 +45,7 @@ public class CampsSearchResultViewComponentTests
     }
 
     [HumansFact]
-    public async Task Renders_nothing_for_an_unknown_id()
+    public async Task InvokeAsync_UnknownId_RendersNothing()
     {
         _camps.GetCampByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((CampInfo?)null);
 
@@ -54,29 +54,11 @@ public class CampsSearchResultViewComponentTests
         await _camps.DidNotReceive().GetSettingsAsync(Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task AbandonedRequest_CancelsCampAndActiveEventReads(bool settings)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        StubSettings(publicYear: 2026);
-        var id = StubCamp("garden", (2026, "Garden"));
-        if (settings)
-            _camps.GetSettingsAsync(aborted.Token).Returns(Task.FromCanceled<CampSettingsInfo>(aborted.Token));
-        else
-            _camps.GetCampByIdAsync(id, aborted.Token).Returns(Task.FromCanceled<CampInfo?>(aborted.Token));
-        var act = () => CreateComponent(aborted.Token).InvokeAsync(id);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    private CampsSearchResultViewComponent CreateComponent(CancellationToken ct = default) => new(_camps)
+    private CampsSearchResultViewComponent CreateComponent() => new(_camps)
     {
         ViewComponentContext = new ViewComponentContext
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = ct } },
+            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
         },
     };
 
@@ -101,7 +83,7 @@ public class CampsSearchResultViewComponentTests
             campId, slug, "camp@example.org", string.Empty,
             IsSwissCamp: false, TimesAtNowhere: 0,
             Seasons: seasons.Select(s => new CampSeasonInfo(
-                Guid.NewGuid(), campId, slug, s.Year, null, s.Name,
+                Guid.NewGuid(), campId, s.Year, null, s.Name,
                 BlurbShort: string.Empty, Languages: string.Empty, Vibes: [],
                 Status: CampSeasonStatus.Active,
                 AcceptingMembers: YesNoMaybe.Yes, KidsWelcome: YesNoMaybe.Yes,

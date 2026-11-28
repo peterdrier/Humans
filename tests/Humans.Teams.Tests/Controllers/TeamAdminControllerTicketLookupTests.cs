@@ -13,11 +13,9 @@ public class TeamAdminControllerTicketLookupTests
     private static TicketAttendeeInfo Attendee(string barcode, Guid? matchedUserId = null) =>
         new(
             Id: Guid.NewGuid(),
-            VendorTicketId: "vt-" + barcode,
             AttendeeName: "Ada Lovelace",
             AttendeeEmail: "ada@example.com",
             TicketTypeName: "General Admission",
-            Price: 10m,
             Status: TicketAttendeeStatus.Valid,
             MatchedUserId: matchedUserId,
             Barcode: barcode);

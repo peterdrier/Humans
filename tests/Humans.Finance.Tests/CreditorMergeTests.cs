@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Caching;
 using Humans.Budget.Contracts;
 using Humans.Email.Contracts;
@@ -27,8 +27,8 @@ public class CreditorMergeTests
     private static readonly Guid Admin = Guid.NewGuid();
     private readonly Guid _archived = Guid.NewGuid();
     private readonly Guid _survivor = Guid.NewGuid();
-    private readonly IDbContextFactory<FinanceDbContext> _factory = new Factory(
-        new DbContextOptionsBuilder<FinanceDbContext>().UseInMemoryDatabase($"finance-{Guid.NewGuid():N}").Options);
+    private readonly IDbContextFactory<FinanceDbContext> _factory = new TestDbContextFactory<FinanceDbContext>(
+        TestDbOptions.InMemory<FinanceDbContext>());
     private readonly IHoldedWrite _write = Substitute.For<IHoldedWrite>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
@@ -42,10 +42,6 @@ public class CreditorMergeTests
         _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c-minted");
     }
 
-    private sealed class Factory(DbContextOptions<FinanceDbContext> options) : IDbContextFactory<FinanceDbContext>
-    {
-        public FinanceDbContext CreateDbContext() => new(options);
-    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -84,7 +80,7 @@ public class CreditorMergeTests
             _survivor, "Ana Ruiz", null, null, seedContactId, seedAccountNum, "TestJob", Ct);
 
     [HumansFact]
-    public async Task Merge_MovesTheArchivedBinding_AndTheNextPushReusesIt()
+    public async Task Merge_ArchivedBinding_MovedThenReused()
     {
         await BindAsync(_archived, "c-x", 40000012);
 
@@ -103,7 +99,7 @@ public class CreditorMergeTests
     }
 
     [HumansFact]
-    public async Task MergeBeforeBindingsMoved_SurvivorsPush_TakesOverTheArchivedBinding_InsteadOfMinting()
+    public async Task Merge_PushBeforeBindingsMoved_TakesArchivedBinding()
     {
         // The merge ran before Finance moved bindings: the archived id still holds the human's contact.
         await BindAsync(_archived, "c-x", 40000012);

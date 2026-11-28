@@ -1,3 +1,4 @@
+using Humans.AuditLog.Data;
 using Humans.Email.Contracts;
 using Humans.Email.Data;
 using Humans.Tickets.Contracts;
@@ -7,8 +8,7 @@ using Humans.Shifts.Data;
 using Humans.Shifts.Domain;
 using Humans.Auth.Data;
 using Humans.Auth.Domain;
-using Humans.AuditLog.Data;
-using Humans.AuditLog.Domain;
+using Humans.Audit.Domain;
 using Humans.Teams.Data;
 using Humans.Teams.Domain;
 using Humans.Consent.Domain;
@@ -29,9 +29,7 @@ using MemberApplication = Humans.Governance.Domain.Application;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
 using Humans.Users.Domain;
-using Humans.Teams.Contracts;
 using Humans.Shifts.Contracts;
-using Humans.AuditLog.Contracts;
 
 namespace Humans.Integration.Tests.AccountMerge;
 
@@ -203,7 +201,7 @@ public sealed class MergeFixtureBuilder
 
     private MergeFixtureBuilder AddCommPref(Guid userId, MessageCategory category, bool optedOut, Instant? updatedAt)
     {
-        _pendingEmail.Add(db => db.CommunicationPreferences.Add(new Humans.Email.Domain.CommunicationPreference
+        _pendingEmail.Add(db => db.CommunicationPreferences.Add(new Email.Domain.CommunicationPreference
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -242,7 +240,7 @@ public sealed class MergeFixtureBuilder
 
     private MergeFixtureBuilder AddEventParticipation(Guid userId, int year, ParticipationStatus status)
     {
-        _pendingTickets.Add(db => db.EventParticipations.Add(new Humans.Tickets.Domain.EventParticipation
+        _pendingTickets.Add(db => db.EventParticipations.Add(new Tickets.Domain.EventParticipation
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -319,8 +317,8 @@ public sealed class MergeFixtureBuilder
         {
             Id = Guid.NewGuid(),
             Action = action,
-            EntityType = "User",
-            EntityId = SourceUserId,
+            SubjectType = "User",
+            SubjectId = SourceUserId,
             Description = description,
             OccurredAt = _now,
             ActorUserId = SourceUserId,
@@ -328,18 +326,18 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    public MergeFixtureBuilder WithSourceRoleAssignment(
+    public MergeFixtureBuilder WithSourceSystemRole(
         string roleName, Instant? validFrom = null, Instant? validTo = null)
-        => AddRoleAssignment(SourceUserId, roleName, validFrom, validTo);
+        => AddSystemRole(SourceUserId, roleName, validFrom, validTo);
 
-    public MergeFixtureBuilder WithTargetRoleAssignment(
+    public MergeFixtureBuilder WithTargetSystemRole(
         string roleName, Instant? validFrom = null, Instant? validTo = null)
-        => AddRoleAssignment(TargetUserId, roleName, validFrom, validTo);
+        => AddSystemRole(TargetUserId, roleName, validFrom, validTo);
 
-    private MergeFixtureBuilder AddRoleAssignment(
+    private MergeFixtureBuilder AddSystemRole(
         Guid userId, string roleName, Instant? validFrom, Instant? validTo)
     {
-        _pendingAuth.Add(db => db.RoleAssignments.Add(new RoleAssignment
+        _pendingAuth.Add(db => db.SystemRoles.Add(new SystemRole
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -506,10 +504,10 @@ public sealed class MergeFixtureBuilder
         return budgetYearId;
     }
 
-    public MergeFixtureBuilder WithSourceBudgetAuditLog(
+    public MergeFixtureBuilder WithSourceBudgetChange(
         Guid budgetYearId, string description)
     {
-        _pendingBudget.Add(db => db.BudgetAuditLogs.Add(new BudgetAuditLog
+        _pendingBudget.Add(db => db.BudgetChanges.Add(new BudgetChange
         {
             Id = Guid.NewGuid(),
             BudgetYearId = budgetYearId,

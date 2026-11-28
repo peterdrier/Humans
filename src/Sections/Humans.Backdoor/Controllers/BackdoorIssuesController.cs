@@ -1,7 +1,9 @@
+using JetBrains.Annotations;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Humans.Backdoor.Filters;
+using Humans.Backdoor.Services;
 using Humans.Base.Controllers;
 using Humans.Base.Extensions;
 using Humans.Issues.Contracts;
@@ -15,6 +17,7 @@ namespace Humans.Backdoor.Controllers;
 [ApiController]
 [Route("api/backdoor/issues")]
 [ServiceFilter(typeof(BackdoorApiKeyAuthFilter))]
+[BackdoorScope(BackdoorScope.AdminAndBoard)]
 [AllowAnonymous]
 internal sealed class BackdoorIssuesController(
     IIssueTriage issues,
@@ -29,7 +32,7 @@ internal sealed class BackdoorIssuesController(
     private Guid ActorUserId => GetCurrentUserId() ?? Guid.Empty;
 
     /// <summary>
-    /// Passed on every call, so the key reaches exactly the issues its holder reaches in the browser: an id outside
+    /// Passed on every call, so the key reaches exactly the issues its owner reaches in the browser: an id outside
     /// the queue is a 404 to read, comment on and patch.
     /// </summary>
     private IssueViewer Viewer =>
@@ -342,16 +345,19 @@ internal sealed class UpdateIssueStatusModel
     public IssueStatus Status { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class UpdateIssueAssigneeModel
 {
     public Guid? AssigneeUserId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class UpdateIssueSectionModel
 {
     public string? Section { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SetIssueGitHubIssueModel
 {
     public int? GitHubIssueNumber { get; set; }

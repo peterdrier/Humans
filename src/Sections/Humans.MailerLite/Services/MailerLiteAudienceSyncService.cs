@@ -1,4 +1,4 @@
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.MailerLite.Data;
 using Humans.MailerLite.Domain;
 using Humans.MailerLite.Services.Dtos;
@@ -228,11 +228,11 @@ internal sealed class MailerLiteAudienceSyncService(
         var description = $"Audience '{audience.DisplayName}' synced to " +
                           $"'{result.GroupName}': {result.FormatSummary()}";
 
-        if (actorUserId is Guid actor)
+        if (actorUserId is { } actor)
         {
             await audit.LogAsync(
                 MailerLiteAuditActions.MailerLiteAudienceSyncCompleted,
-                entityType: "MailerLiteAudience", entityId: state.Id,
+                subjectType: "MailerLiteAudience", subjectId: state.Id,
                 description: description,
                 actorUserId: actor);
         }
@@ -240,7 +240,7 @@ internal sealed class MailerLiteAudienceSyncService(
         {
             await audit.LogAsync(
                 MailerLiteAuditActions.MailerLiteAudienceSyncCompleted,
-                entityType: "MailerLiteAudience", entityId: state.Id,
+                subjectType: "MailerLiteAudience", subjectId: state.Id,
                 description: description,
                 jobName: JobName);
         }
@@ -276,7 +276,6 @@ internal sealed class MailerLiteAudienceSyncService(
 
         return new AudienceStats(
             audience.Key,
-            audience.DisplayName,
             audience.MailerLiteGroupName,
             Candidates: userEmailMap.Count,
             ExcludedUnsubscribed: excluded,

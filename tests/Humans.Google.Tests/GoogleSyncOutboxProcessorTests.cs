@@ -32,9 +32,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
 
     public GoogleSyncOutboxProcessorTests()
     {
-        var options = new DbContextOptionsBuilder<GoogleIntegrationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<GoogleIntegrationDbContext>();
 
         _dbContext = new GoogleIntegrationDbContext(options);
         var factory = new SingleContextFactory(options);
@@ -267,7 +265,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_PermanentGrantFailure_RecordsFailureWithoutRejectingAGuessedAddress()
+    public async Task ProcessQueuedAsync_PermanentGrantFailure_KeepsAddressUnrejected()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
@@ -287,7 +285,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_AddUserEvent_ProcessesAndMarksAsCompleted()
+    public async Task ProcessQueuedAsync_AddUserEvent_MarksCompleted()
     {
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
@@ -378,7 +376,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     public async Task ProcessQueuedAsync_WithoutCredentials_LeavesEventsPending()
     {
         _googleClient.IsConfigured.Returns(false);
-        var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
+        await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
 
         var pending = await _dbContext.GoogleSyncOutboxEvents
@@ -408,7 +406,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_GrantThrows_IncrementsRetryAndStoresError()
+    public async Task ProcessQueuedAsync_GrantThrows_IncrementsRetry()
     {
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
@@ -425,7 +423,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_FinalFailure_RecordsLastErrorAndExhaustsRetries()
+    public async Task ProcessQueuedAsync_FinalFailure_ExhaustsRetries()
     {
         var outboxEvent = await SeedOutboxEventAsync(
             GoogleSyncOutboxEventTypes.AddUserToTeamResources,
@@ -493,7 +491,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_AddUserEventForAMergedAwayId_MarksTheSurvivorsEmailValid()
+    public async Task ProcessQueuedAsync_MergedAwayAddUser_MarksSurvivorValid()
     {
         // The sync carried the event out for the survivor, so the status lands there.
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);

@@ -1,6 +1,8 @@
+using Humans.Base.Data;
 using Humans.Base.Interfaces.Admin;
 using Humans.Web.Data;
 using Humans.Base.Hosting;
+using JetBrains.Annotations;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
@@ -10,11 +12,11 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
     IDbContextFactory<SystemDbContext> factory,
     IServiceScopeFactory scopeFactory,
     IEnumerable<SectionDbContextRegistration> sectionContexts)
-    : IAdminDatabaseDiagnosticsRepository
+    : SectionRepository<SystemDbContext>(factory), IAdminDatabaseDiagnosticsRepository
 {
     public async Task<DatabaseMigrationStatus> GetMigrationStatusAsync(CancellationToken ct = default)
     {
-        await using var db = await factory.CreateDbContextAsync(ct);
+        await using var db = await CreateDbContextAsync(ct);
         var applied = (await db.Database.GetAppliedMigrationsAsync(ct)).ToList();
         var pending = await db.Database.GetPendingMigrationsAsync(ct);
 
@@ -42,15 +44,12 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
             Sections: sections);
     }
 
-    public async Task<int> ClearHangfireLocksAsync(CancellationToken ct = default)
-    {
-        await using var db = await factory.CreateDbContextAsync(ct);
-        return await db.Database.ExecuteSqlRawAsync("DELETE FROM hangfire.lock", ct);
-    }
+    public async Task<int> ClearHangfireLocksAsync(CancellationToken ct = default) =>
+        await RunAsync(db => db.Database.ExecuteSqlRawAsync("DELETE FROM hangfire.lock", ct), ct);
 
     public async Task<DatabaseInfo> GetDatabaseInfoAsync(CancellationToken ct = default)
     {
-        await using var db = await factory.CreateDbContextAsync(ct);
+        await using var db = await CreateDbContextAsync(ct);
 
         var summary = (await db.Database.SqlQueryRaw<SummaryRow>(SummarySql).ToListAsync(ct)).Single();
         var tables = await db.Database.SqlQueryRaw<TableRow>(TablesSql).ToListAsync(ct);
@@ -61,8 +60,7 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
 
         return new DatabaseInfo(
             new DatabaseServerSummary(
-                summary.ServerVersion, summary.FullVersion, summary.DatabaseName, summary.DatabaseBytes,
-                summary.DatabaseSize, summary.ServerStartedAt, summary.StatsResetAt, summary.Connections,
+                summary.ServerVersion, summary.FullVersion, summary.DatabaseName, summary.DatabaseSize, summary.ServerStartedAt, summary.StatsResetAt, summary.Connections,
                 summary.MaxConnections, summary.CacheHitPercent, summary.Commits, summary.Rollbacks,
                 summary.Deadlocks, summary.TempFiles, summary.TempBytes),
             [.. tables.Select(t => new DatabaseTableInfo(
@@ -173,6 +171,7 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
         ORDER BY e.extname
         """;
 
+    [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
     private sealed class SummaryRow
     {
         public string ServerVersion { get; init; } = "";
@@ -192,6 +191,7 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
         public long TempBytes { get; init; }
     }
 
+    [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
     private sealed class TableRow
     {
         public string Schema { get; init; } = "";
@@ -210,6 +210,7 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
         public Instant? LastAnalyze { get; init; }
     }
 
+    [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
     private sealed class IndexRow
     {
         public string Schema { get; init; } = "";
@@ -221,6 +222,7 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
         public bool IsPrimary { get; init; }
     }
 
+    [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConnectionRow
     {
         public int Pid { get; init; }

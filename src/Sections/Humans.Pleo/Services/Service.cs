@@ -1,4 +1,5 @@
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
+using Humans.Base.Extensions;
 using Humans.Pleo.Contracts;
 using Humans.Pleo.Data;
 using Humans.Pleo.Domain;
@@ -135,8 +136,7 @@ internal sealed class Service(
         var m = await LoadAsync(ct);
         return m.Entries
             .Where(e => e.SettledAt is { } s && s >= start && s < end)
-            .Select(e => new PleoEntryInfo(e.Id, e.Family, e.SubFamily, e.Status, e.SettledAt!.Value, e.Currency,
-                e.Minors, e.AmountEur, e.MerchantName, e.EmployeeId, e.CategoryId, m.HoldedCodeOf(e), e.ReceiptCount > 0,
+            .Select(e => new PleoEntryInfo(e.Id, e.Family, e.Status, e.SettledAt!.Value, e.AmountEur, e.MerchantName, e.CategoryId, m.HoldedCodeOf(e), e.ReceiptCount > 0,
                 e.Note, e.EmployeeId is null ? null : m.CardholderOf(e), ReceiptIdsOf(e)))
             .ToList();
     }
@@ -165,9 +165,10 @@ internal sealed class Service(
 
         var byAccount = spend.Where(e => m.HoldedCodeOf(e) is not null)
             .GroupBy(e => m.HoldedCodeOf(e)!, StringComparer.Ordinal)
-            .Select(g => new PleoSpendTotal(g.Key,
-                m.AccountsByCode.TryGetValue(g.Key, out var a) ? $"{g.Key} · {a.Name}" : g.Key,
-                g.Count(), SpendOf(g), m.CodeProblem(g.Key)))
+            .Select(g => m.AccountsByCode.TryGetValue(g.Key, out var a)
+                ? new PleoSpendTotal(g.Key, $"{g.Key} · {a.Name}", g.Count(), SpendOf(g),
+                    a.Archived ? "archived in Pleo's chart" : null)
+                : new PleoSpendTotal(g.Key, g.Key, g.Count(), SpendOf(g), "missing from Pleo's chart"))
             .ToList();
         var unmappedRows = spend.Where(e => m.HoldedCodeOf(e) is null).ToList();
         var noReceiptRows = spend.Where(e => e.ReceiptCount == 0).ToList();
@@ -366,7 +367,14 @@ internal sealed class Service(
 
     public async Task<PleoSyncOutcome> SyncAsync(CancellationToken ct = default)
     {
-        if (!client.IsConfigured) return PleoSyncOutcome.NotConfigured;
+        if (!client.IsConfigured)
+        {
+            if (client.MissingSettings is { } missing)
+                logger.LogInformation("{Missing} not set; skipping Pleo sync", missing);
+            else
+                logger.LogInformation("Pleo:BaseUrl is not an absolute HTTP(S) URL; skipping Pleo sync");
+            return PleoSyncOutcome.NotConfigured;
+        }
         if (!await SyncGate.WaitAsync(0, ct)) return PleoSyncOutcome.Busy;
         try
         {
@@ -426,7 +434,7 @@ internal sealed class Service(
                     var interrupted = ex is OperationCanceledException && ct.IsCancellationRequested && !mirrorReplaced;
                     state.SyncStatus = interrupted ? PleoSyncStatus.Idle : PleoSyncStatus.Error;
                     state.StatusChangedAt = clock.GetCurrentInstant();
-                    state.LastError = interrupted ? previousError : PleoTextBounds.Bound(ex.Message, 2000);
+                    state.LastError = interrupted ? previousError : ex.Message.Truncate(2000);
                     await repo.SaveSyncStateAsync(state, CancellationToken.None);
                 }
                 catch (Exception saveEx)
@@ -460,7 +468,7 @@ internal sealed class Service(
                 logger.LogWarning("Pleo category fetch failed; sweeping without refreshing categories: {Reason}", ex.Message);
             else
                 logger.LogError(ex, "Pleo category fetch failed; sweeping without refreshing categories");
-            return ([], PleoTextBounds.Bound($"Categories not refreshed: {ex.Message}", 2000));
+            return ([], $"Categories not refreshed: {ex.Message}".Truncate(2000));
         }
     }
 
@@ -485,7 +493,7 @@ internal sealed class Service(
         // Live categories first: where an archived one shares a name, the live one takes the existing row.
         foreach (var w in fetched.DistinctBy(w => w.Id, StringComparer.Ordinal).OrderBy(w => w.Archived))
         {
-            var name = PleoTextBounds.Bound(w.Name?.Trim(), 128);
+            var name = w.Name?.Trim().Truncate(128);
             if (string.IsNullOrEmpty(name) || w.Id.Length is 0 or > 64
                 || w.AccountId is null || !codeByAccount.TryGetValue(w.AccountId, out var code))
                 continue;
@@ -573,7 +581,7 @@ internal sealed class Service(
             MerchantName = w.Merchant?.Name,
             MerchantCategoryCode = w.Merchant?.MerchantCategoryCode,
             MerchantCountry = w.Merchant?.Address?.Country,
-            Note = PleoTextBounds.Bound(w.Note, 2000),
+            Note = w.Note?.Truncate(2000),
             ReceiptCount = w.ReceiptIds?.Count ?? 0,
             Raw = raw,
         };

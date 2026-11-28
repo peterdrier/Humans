@@ -6,8 +6,9 @@ using Humans.Store.Models;
 using Humans.Store.Contracts;
 using Humans.Store.Domain;
 using Humans.Store.Services.Dtos;
-using Humans.AuditLog.Contracts;
-using Humans.AuditLog.ViewComponents;
+using Humans.Store.Services;
+using Humans.Audit.Contracts;
+using Humans.Audit.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using System.Globalization;
@@ -28,6 +29,30 @@ namespace Humans.Store.Tests.Services;
 
 public class StorePricesViewTests
 {
+    [HumansTheory]
+    [Xunit.InlineData("en")]
+    [Xunit.InlineData("es")]
+    [Xunit.InlineData("de")]
+    [Xunit.InlineData("it")]
+    [Xunit.InlineData("fr")]
+    [Xunit.InlineData("ca")]
+    [Xunit.InlineData("nl")]
+    public async Task PaymentMethodRepair_Amounts_KeepInvariantSortValues(string cultureCode)
+    {
+        using var culture = new CultureScope(cultureCode);
+        IReadOnlyList<PaymentMethodRepairRow> rows =
+        [
+            new(Guid.NewGuid(), PaymentMethod.BankTransfer, 1234.56m, Instant.FromUtc(2026, 7, 1, 0, 0)),
+            new(Guid.NewGuid(), PaymentMethod.BankTransfer, 500m, Instant.FromUtc(2026, 7, 2, 0, 0)),
+        ];
+
+        var html = await RenderAsync("PaymentMethods", rows, viewPath: "/Views/StoreAdmin/PaymentMethods.cshtml");
+
+        html.Should().Contain("data-sort-value=\"1234.56\"")
+            .And.Contain("data-sort-value=\"500\"")
+            .And.Contain(HtmlEncoder.Default.Encode(1234.56m.ToEuro()));
+    }
+
     [HumansFact]
     public async Task VatBreakdowns_UseUiDecimalSeparator()
     {
@@ -44,7 +69,7 @@ public class StorePricesViewTests
     }
 
     [HumansFact]
-    public async Task OrderPayments_ShowMoneyBackAsReturnedOrRefunded_AndAddUpToTheOrder()
+    public async Task OrderPayments_MoneyBack_ShownAsReturnedOrRefunded()
     {
         using var culture = new CultureScope(CultureCatalog.DefaultCultureCode);
         var now = Instant.FromUtc(2026, 7, 1, 0, 0);
@@ -76,7 +101,7 @@ public class StorePricesViewTests
         var html = await RenderAsync("Index", new IndexViewModel
         {
             Year = 2026,
-            Counterparties = [new CounterpartyOrders(OrderCounterpartyType.Camp, campId, "Camp", 2026, [order])],
+            Counterparties = [new CounterpartyOrders(OrderCounterpartyType.Camp, campId, "Camp", [order])],
             CanManageByCounterparty = new Dictionary<Guid, bool> { [campId] = false },
         });
 
@@ -90,11 +115,11 @@ public class StorePricesViewTests
         var now = Instant.FromUtc(2026, 7, 1, 0, 0);
         var orderId = Guid.NewGuid();
         var productId = Guid.NewGuid();
-        var line = new OrderLineDto(Guid.NewGuid(), orderId, productId, "Ice", 1,
-            100, 0, null, now, 100, 0, 0, 100);
+        var line = new OrderLineDto(Guid.NewGuid(), productId, "Ice", 1,
+            100, 0, null, 0, 100);
         var order = new OrderDto(orderId, Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", 2026,
             OrderState.Open, null, null, null, null, null, null, [line], [], 100, 0, 0, 0, 100, now);
-        var history = new AuditEvent(Guid.NewGuid(), now, new AuditActionDefinition(StoreAuditActions.StoreProductPriceChanged.Name),
+        var history = new AuditEntry(Guid.NewGuid(), now, new AuditActionDefinition(StoreAuditActions.StoreProductPriceChanged.Name, AuditKept.Forever),
             null, null, "Product", productId, null, null, null, null, null, null, null, "Price history fixture");
 
         var html = await RenderAsync("Order", new OrderViewModel { Order = order }, [history]);
@@ -118,23 +143,20 @@ public class StorePricesViewTests
         const string paidAndBalance = "1.234,50";
         using var inputCulture = new CultureScope(CultureCatalog.DefaultCultureCode);
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(CultureCatalog.CanonicalLegalCultureCode);
-        var model = new SummaryViewModel
-        {
-            Summary = new SummaryDto(2026,
-                [new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Camp, Guid.NewGuid(), "Camp",
+        var model = new SummaryDto(2026,
+                [new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Camp, "Camp",
                     OrderState.Open, 2469m, 1234.5m, 1234.5m),
-                 new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Team, Guid.NewGuid(), "Team",
-                    OrderState.Open, 9000m, 0m, 0m)], [], new CrossTabDto([], [])),
-        };
+                 new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Team, "Team",
+                    OrderState.Open, 9000m, 0m, 0m)], [], new CrossTabDto([], []));
 
         var html = await RenderAsync("Summary", model, viewPath: "/Views/StoreAdmin/Summary.cshtml");
 
         var footer = html[html.IndexOf("<tfoot", StringComparison.Ordinal)..];
         footer = footer[..footer.IndexOf("</tfoot>", StringComparison.Ordinal)];
-        model.Summary.CampOrders.Should().ContainSingle();
-        model.Summary.CampTotalDueEur.Should().Be(2469m);
-        model.Summary.CampPaymentsTotalEur.Should().Be(1234.5m);
-        model.Summary.CampBalanceEur.Should().Be(1234.5m);
+        model.CampOrders.Should().ContainSingle();
+        model.CampTotalDueEur.Should().Be(2469m);
+        model.CampPaymentsTotalEur.Should().Be(1234.5m);
+        model.CampBalanceEur.Should().Be(1234.5m);
         footer.Should().Contain("1 camps");
         footer.Should().Contain(HtmlEncoder.Default.Encode(due));
         footer.Split(HtmlEncoder.Default.Encode(paidAndBalance)).Should().HaveCount(3);
@@ -151,7 +173,7 @@ public class StorePricesViewTests
         int status, bool orphan, bool expectedSuccess)
     {
         var now = Instant.FromUtc(2026, 6, 4, 12, 0);
-        var row = new StripeReconciliationRow("cs", "pi", 100m, "paid", now, Guid.NewGuid(), "Camp", (StripeReconciliationStatus)status);
+        var row = new StripeReconciliationRow("cs", "pi", 100m, now, Guid.NewGuid(), "Camp", (StripeReconciliationStatus)status);
         var report = new StripeReconciliationReport(true, true, true, [row],
             orphan ? [new StripeOrphanPayment("pi_orphan", Guid.NewGuid(), "Camp", 100m, now)] : []);
         report.IsReconciled.Should().Be(expectedSuccess);
@@ -167,7 +189,7 @@ public class StorePricesViewTests
     [Xunit.InlineData(null)]
     [Xunit.InlineData(75900001)]
     [Xunit.InlineData(75999999)]
-    public async Task AccountPicker_OrdersChoicesByNumber_AndPreservesSelection(int? selected)
+    public async Task AccountPicker_Choices_OrderedByNumber(int? selected)
     {
         var model = new AccountPickerModel("Income", "Income", "Income account", selected,
         [
@@ -194,7 +216,7 @@ public class StorePricesViewTests
 
     private static IAuditViewerService? _lastAudit;
 
-    private static async Task<string> RenderAsync(string page, object model, IReadOnlyList<AuditEvent>? history = null, string? viewPath = null)
+    private static async Task<string> RenderAsync(string page, object model, IReadOnlyList<AuditEntry>? history = null, string? viewPath = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {

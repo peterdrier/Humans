@@ -9,7 +9,7 @@ namespace Humans.Email.Tests.Services;
 public sealed class EmailPreviewServiceTests
 {
     [HumansFact]
-    public void RenderSystemMessage_uses_the_canonical_body_composer()
+    public void RenderSystemMessage_Body_UsesCanonicalComposer()
     {
         var composer = Substitute.For<IEmailBodyComposer>();
         composer.Compose("<p>Invitation</p>").Returns(("<html>Branded invitation</html>", "Invitation"));
@@ -26,7 +26,7 @@ public sealed class EmailPreviewServiceTests
     }
 
     [HumansFact]
-    public void RenderSystemMessage_rejects_opt_outable_messages()
+    public void RenderSystemMessage_OptOutableMessage_IsRejected()
     {
         var composer = Substitute.For<IEmailBodyComposer>();
         var sut = new EmailPreviewService(composer);
@@ -42,7 +42,7 @@ public sealed class EmailPreviewServiceTests
     }
 
     [HumansFact]
-    public void RenderMarkdown_always_on_category_has_no_unsubscribe_placeholder()
+    public void RenderMarkdown_AlwaysOnCategory_HasNoUnsubscribe()
     {
         var composer = Substitute.For<IEmailBodyComposer>();
         composer.Compose(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>()).Returns(("<html>Branded</html>", "Plain"));
@@ -55,7 +55,7 @@ public sealed class EmailPreviewServiceTests
     }
 
     [HumansFact]
-    public void RenderMarkdown_opt_outable_category_gets_placeholder_unsubscribe_footer()
+    public void RenderMarkdown_OptOutableCategory_GetsUnsubscribeFooter()
     {
         var composer = Substitute.For<IEmailBodyComposer>();
         composer.Compose(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>()).Returns(("<html>Branded</html>", "Plain"));
@@ -67,7 +67,7 @@ public sealed class EmailPreviewServiceTests
     }
 
     [HumansFact]
-    public void RenderMarkdown_no_category_has_no_unsubscribe_placeholder()
+    public void RenderMarkdown_NoCategory_HasNoUnsubscribe()
     {
         var composer = Substitute.For<IEmailBodyComposer>();
         composer.Compose(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>()).Returns(("<html>Branded</html>", "Plain"));
@@ -78,13 +78,13 @@ public sealed class EmailPreviewServiceTests
         composer.Received(1).Compose(Arg.Any<string>(), null, CultureInfo.CurrentUICulture.Name);
     }
     [HumansFact]
-    public void Compose_MarkdownTableRetainsRowsAndCellsInPlainText()
+    public void Compose_MarkdownTable_KeepsCellsInPlainText()
     {
         var environment = Substitute.For<Microsoft.Extensions.Hosting.IHostEnvironment>();
         environment.EnvironmentName.Returns("Production");
         var composer = new BrandedEmailBodyComposer(
-            Microsoft.Extensions.Options.Options.Create(new Humans.Base.Configuration.EmailSettings()), environment);
-        var html = Humans.Base.Extensions.SanitizedMarkdownRenderer.Render(
+            Microsoft.Extensions.Options.Options.Create(new Base.Configuration.EmailSettings()), environment);
+        var html = Base.Extensions.SanitizedMarkdownRenderer.Render(
             "| Name | Shift |\n| --- | --- |\n| Alice | [Gate](https://humans.example/shift) |");
 
         var body = composer.Compose(html);
@@ -96,12 +96,12 @@ public sealed class EmailPreviewServiceTests
     [HumansFact]
     public void RenderMarkdown_UsesTheCallersCultureForThePlaceholderFooter()
     {
-        var callerCulture = Humans.Base.Extensions.CultureCatalog.CanonicalLegalCultureCode;
-        using var culture = new Humans.Base.Extensions.CultureScope(callerCulture);
+        var callerCulture = Base.Extensions.CultureCatalog.CanonicalLegalCultureCode;
+        using var culture = new Base.Extensions.CultureScope(callerCulture);
         var environment = Substitute.For<Microsoft.Extensions.Hosting.IHostEnvironment>();
         environment.EnvironmentName.Returns("Production");
         var composer = new BrandedEmailBodyComposer(
-            Microsoft.Extensions.Options.Options.Create(new Humans.Base.Configuration.EmailSettings()), environment);
+            Microsoft.Extensions.Options.Options.Create(new Base.Configuration.EmailSettings()), environment);
 
         var preview = new EmailPreviewService(composer).RenderMarkdown("Subject", "Hi", MessageCategory.Governance);
 

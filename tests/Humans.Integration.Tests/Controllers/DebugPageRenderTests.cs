@@ -31,7 +31,7 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
     ];
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_debug_page_renders_its_own_copy_with_tag_helpers_applied()
+    public async Task DebugPages_Render_ApplyTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -58,7 +58,7 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// lost its form. AdminOnly, and E2E has no Admin persona, so it lives here.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_maintenance_page_renders_its_clear_hangfire_locks_form()
+    public async Task MaintenancePage_Renders_ClearLocksForm()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -74,7 +74,7 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_two_reflection_galleries_render_their_rows_from_both_sides_of_the_move()
+    public async Task ReflectionGalleries_Render_RowsFromBothSides()
     {
         // Both galleries are reflection-built, so a broken binding renders an empty table; a 200 passes either way.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -97,7 +97,7 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task DbVersion_stays_anonymous_and_returns_migration_json()
+    public async Task DbVersion_Anonymous_ReturnsMigrationJson()
     {
         // Deployment tooling polls this unauthenticated: [AllowAnonymous] inside an [Authorize] controller.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -111,7 +111,7 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task A_volunteer_cannot_reach_any_admin_gated_debug_page()
+    public async Task DebugPages_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         var ct = Xunit.TestContext.Current.CancellationToken;

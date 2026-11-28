@@ -1,6 +1,6 @@
 using Humans.Base.Extensions;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
@@ -25,6 +25,10 @@ public class EmailProvisioningServiceTests
     [InlineData("schön", "schoen")]
     [InlineData("Ärzte", "aerzte")]
     [InlineData("straße", "strasse")]
+    [InlineData("mu\u0308ller", "mueller")]
+    [InlineData("Scho\u0308n", "schoen")]
+    [InlineData("A\u0308rzte", "aerzte")]
+    [InlineData("STRAẞE", "strasse")]
     public void SanitizeEmailPrefix_TransliteratesGermanCharacters(string input, string expected)
     {
         EmailProvisioningService.SanitizeEmailPrefix(input).Should().Be(expected);
@@ -70,7 +74,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public void SanitizeEmailPrefix_TrimsLeadingAndTrailingWhitespace()
+    public void SanitizeEmailPrefix_Whitespace_IsTrimmed()
     {
         EmailProvisioningService.SanitizeEmailPrefix("  alice  ").Should().Be("alice");
     }
@@ -112,7 +116,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_RejectsInvalidUsernameBeforeWorkspaceReadsOrWrites()
+    public async Task ProvisionNobodiesEmailAsync_InvalidUsername_RejectsFirst()
     {
         var f = BuildFixture();
         var userId = Guid.NewGuid();
@@ -197,7 +201,7 @@ public class EmailProvisioningServiceTests
         if (!missingTeam)
             teams.Add(teamId, new TeamInfo(teamId, "Team", null, "team", true, false, SystemTeamType.None,
                 false, false, false, false, Instant.MinValue,
-                [new TeamMemberInfo(Guid.NewGuid(), Guid.NewGuid(), "Other", null, null, TeamMemberRole.Member, Instant.MinValue)]));
+                [new TeamMemberInfo(Guid.NewGuid(), Guid.NewGuid(), "Other", null, TeamMemberRole.Member, Instant.MinValue)]));
         f.TeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
 
         var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "person", Guid.NewGuid(), teamId);
@@ -213,7 +217,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_EmailAdditionRefused_DoesNotReportProvisioningSuccess()
+    public async Task ProvisionNobodiesEmailAsync_AdditionRefused_ReportsFailure()
     {
         var f = BuildFixture();
         var userId = Guid.NewGuid();
@@ -274,7 +278,7 @@ public class EmailProvisioningServiceTests
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ProvisionNobodiesEmailAsync_ReportsCommittedAccountWhenCredentialsCannotBeQueued(bool hasRecoveryEmail)
+    public async Task ProvisionNobodiesEmailAsync_CredentialsNotQueued_ReportsAccount(bool hasRecoveryEmail)
     {
         var f = BuildFixture();
         var userId = Guid.NewGuid();
@@ -336,7 +340,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_RejectsWhenEmailBelongsToAnotherUserEmail()
+    public async Task ProvisionNobodiesEmailAsync_OtherUsersEmail_IsRejected()
     {
         var f = BuildFixture();
 
@@ -364,7 +368,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_RejectsWhenPrefixCollidesWithTeamGoogleGroup()
+    public async Task ProvisionNobodiesEmailAsync_TeamGroupPrefix_IsRejected()
     {
         var f = BuildFixture();
 
@@ -463,7 +467,7 @@ public class EmailProvisioningServiceTests
     }
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_HalfCompletedPriorProvisioning_VerifiesAndSetsWorkspaceIdentity()
+    public async Task ProvisionNobodiesEmailAsync_HalfCompleted_SetsWorkspaceIdentity()
     {
         // A prior failed attempt (or a manual add) left an UNVERIFIED @nobodies.team row, and
         // AddVerifiedEmailAsync short-circuits without promoting it: the service must close the
@@ -476,7 +480,7 @@ public class EmailProvisioningServiceTests
         var teamId = Guid.NewGuid();
         var team = new TeamInfo(teamId, "Team", null, "team", true, false, SystemTeamType.None,
             false, false, false, false, Instant.MinValue,
-            [new TeamMemberInfo(Guid.NewGuid(), userId, "Person", null, null, TeamMemberRole.Member, Instant.MinValue)]);
+            [new TeamMemberInfo(Guid.NewGuid(), userId, "Person", null, TeamMemberRole.Member, Instant.MinValue)]);
         f.TeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo> { [teamId] = team });
 
         f.UserService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
@@ -533,7 +537,7 @@ public class EmailProvisioningServiceTests
     // provisioned under an archived id.
 
     [HumansFact]
-    public async Task ProvisionNobodiesEmailAsync_RejectsMergedAwayId_WhenLookupResolvesToSurvivor()
+    public async Task ProvisionNobodiesEmailAsync_MergedAwayId_IsRejected()
     {
         var f = BuildFixture();
 

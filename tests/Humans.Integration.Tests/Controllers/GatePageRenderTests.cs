@@ -15,10 +15,9 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     private const string GateCssPath = "/_content/Humans.Gate/css/gate/gate.css";
     private const string GateJsPath = "/_content/Humans.Gate/js/gate/gate.js";
     private const string GateKeypadJsPath = "/_content/Humans.Gate/js/gate/gate-keypad.js";
-    private const string GatePinJsPath = "/_content/Humans.Gate/js/gate/gate-pin.js";
 
     [HumansFact(Timeout = 60000)]
-    public async Task Scan_terminal_renders_through_the_sections_own_kiosk_layout()
+    public async Task ScanTerminal_Renders_UsesKioskLayout()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -38,7 +37,7 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Kiosk_pages_link_the_sections_static_assets_with_cache_busting_hashes()
+    public async Task KioskPages_StaticAssets_HaveCacheHash()
     {
         // An RCL asset comes from the static-web-assets manifest; a file provider that can't see it emits the bare href
         // with no ?v= rather than failing.
@@ -54,12 +53,12 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task The_sections_static_assets_are_served_from_its_own_RCL()
+    public async Task StaticAssets_Served_FromOwnRCL()
     {
         // An href resolving doesn't mean the file is served.
         var ct = Xunit.TestContext.Current.CancellationToken;
 
-        foreach (var asset in new[] { GateCssPath, GateJsPath, GateKeypadJsPath, GatePinJsPath })
+        foreach (var asset in new[] { GateCssPath, GateJsPath, GateKeypadJsPath })
         {
             var response = await Client.GetAsync(asset, ct);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {asset} must be served");
@@ -67,7 +66,7 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Every_gate_page_renders_with_its_tag_helpers_applied()
+    public async Task GatePages_Render_ApplyTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -75,10 +74,7 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
         var pages = new (string Url, string Copy)[]
         {
             ("/Gate", "Scan a ticket"),
-            ("/Gate/Claim", "Start scanning"),
-            ("/Gate/Leaderboard", "Gate leaderboard"),
-            ("/Gate/Admin", "Gate settings"),
-            ("/Gate/Admin/VendorCheckInBackfill", "Vendor check-in backfill"),
+            ("/Gate/Report", "Arrivals"),
         };
 
         foreach (var (url, copy) in pages)
@@ -92,17 +88,14 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Admin_gate_pages_keep_the_shared_admin_layout()
+    public async Task Report_RendersInAdminLayout()
     {
         // The mirror case: section views resolving Shell's _AdminLayout.
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        foreach (var url in new[] { "/Gate/Admin", "/Gate/Admin/VendorCheckInBackfill" })
-        {
-            var html = await (await Client.GetAsync(url, ct)).Content.ReadAsStringAsync(ct);
-            html.Should().NotContain("gate-kiosk", $"GET {url} is a desktop admin page");
-            html.Should().Contain("admin", $"GET {url} must render through the admin chrome");
-        }
+        var html = await (await Client.GetAsync("/Gate/Report", ct)).Content.ReadAsStringAsync(ct);
+        html.Should().NotContain("gate-kiosk", "the arrivals report is a desktop admin page");
+        html.Should().Contain("admin", "the arrivals report must render through the admin chrome");
     }
 }

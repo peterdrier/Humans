@@ -16,7 +16,6 @@ namespace Humans.Shifts.Tests.Services;
 
 public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
 {
-    private readonly ITeamService _teamService;
     private readonly ShiftManagementService _service;
 
     private static readonly Instant TestNow = Instant.FromUtc(2026, 6, 15, 12, 0);
@@ -24,11 +23,11 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     public ShiftManagementServiceCoveragePiesTests()
         : base(TestNow)
     {
-        _teamService = Substitute.For<ITeamService>();
+        var teamService = Substitute.For<ITeamService>();
 
         // Resolve teams from the same in-memory DB as the repo; production reads
         // the cached TeamInfo projection and walks parents in memory.
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
+        teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<IReadOnlyDictionary<Guid, TeamInfo>>(
                 TeamsDb.Teams.AsEnumerable().ToDictionary(
                     t => t.Id,
@@ -40,8 +39,8 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
                         ParentTeamId: t.ParentTeamId))));
 
         var serviceProvider = new ServiceLocatorBuilder()
-            .With(_teamService)
-            .With<IRoleAssignmentService>()
+            .With(teamService)
+            .With<ISystemRoleService>()
             .With<IUserService>()
             .Build();
 
@@ -69,7 +68,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task SingleDept_SingleRota_NoSignups_RequestedSummedFilledZero()
+    public async Task Pies_NoSignups_FilledIsZero()
     {
         var (es, art, _) = SeedDeptScenario();
         var rota = AddRota(es, art);
@@ -109,7 +108,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task NonPromotedSubteam_RotasRollUpToParent_NoSubteamPie()
+    public async Task Pies_NonPromotedSubteam_RollsUpToParent()
     {
         var (es, art, lighting) = SeedDeptScenario(withSubteam: true, subteamPromoted: false);
         AddShift(AddRota(es, art, name: "ArtRota"),
@@ -126,7 +125,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task NonPromotedSubteam_WhenParentOwnsNoRota_StillRollsUpToParent()
+    public async Task Pies_ParentWithoutRota_StillGetsSubteamRotas()
     {
         // Parent (Art) owns NO rota of its own; only the non-promoted subteam
         // (Art / Lighting) has a rota. The TeamInfo parent walk must include
@@ -145,7 +144,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task FillPercent_ClampedZeroToHundred_AndRoundedAwayFromZero()
+    public async Task Pies_FillPercent_ClampedZeroToHundred()
     {
         // Service caps confirmed at MaxVolunteers, so 0..100 is already the
         // service contract — this guards the DTO clamp.
@@ -164,8 +163,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     public async Task FillPercent_NoRequestedHours_ReturnsZero()
     {
         var pie = new DepartmentCoveragePie(
-            TeamId: Guid.NewGuid(), TeamName: "X", TeamSlug: "x",
-            IsSubTeam: false, ParentTeamId: null, ParentTeamName: null,
+            TeamId: Guid.NewGuid(), TeamName: "X", IsSubTeam: false, ParentTeamId: null, ParentTeamName: null,
             RequestedHours: 0m, FilledHours: 0m);
 
         await Task.CompletedTask;
@@ -173,7 +171,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task ResultIncludesEligibleTeams_AndParentNamesForSubteams()
+    public async Task Pies_Result_IncludesEligibleTeams()
     {
         var (es, _, _) = SeedDeptScenario();
         var mango = new Team
@@ -228,7 +226,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task HiddenRota_Excluded_AdminOnlyShift_Excluded()
+    public async Task Pies_HiddenOrAdminOnly_AreExcluded()
     {
         var (es, art, _) = SeedDeptScenario();
         var visibleRota = AddRota(es, art, isVisibleToVolunteers: true, name: "Visible");
@@ -313,7 +311,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task DateRangeFilter_AppliedAtShiftLevel_RotaPeriodAllCorrect()
+    public async Task Pies_DateRangeFilter_AppliesPerShift()
     {
         var (es, art, _) = SeedDeptScenario();
         var rota = AddRota(es, art, RotaPeriod.All);
@@ -337,16 +335,20 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
         var es = new EventSettings
         {
             Id = Guid.NewGuid(),
+            IsShiftBrowsingOpen = true,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow,
+        };
+        Calendars[es.Id] = new TestEventCalendar
+        {
+            Id = es.Id,
             EventName = "Test Event 2026",
             TimeZoneId = "Europe/Madrid",
             GateOpeningDate = new LocalDate(2026, 7, 1),
             BuildStartOffset = -14,
             EventEndOffset = 6,
             StrikeEndOffset = 9,
-            IsShiftBrowsingOpen = true,
             IsActive = true,
-            CreatedAt = TestNow,
-            UpdatedAt = TestNow
         };
         ShiftsDb.EventSettings.Add(es);
 

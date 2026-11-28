@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Humans.Base.Extensions;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Camps.Contracts;
@@ -56,7 +56,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _userId }, [], [], profile: null));
         _campService.GetCampSeasonByIdAsync(_campSeasonId, Arg.Any<CancellationToken>())
-            .Returns(new CampSeasonInfo(_campSeasonId, Guid.NewGuid(), "camp", 2026, null, "Camp", "", "",
+            .Returns(new CampSeasonInfo(_campSeasonId, Guid.NewGuid(), 2026, null, "Camp", "", "",
                 [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                 0, null, null, null, 0, null, null));
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
@@ -165,7 +165,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
             .Returns(UserInfo.Create(new User { Id = survivorId }, [], [], profile: null));
         var id = Guid.NewGuid();
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
-            new ContainerDto(id, Guid.NewGuid(), "Container", null, [], Instant.MinValue, Instant.MinValue));
+            new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
         _authorization = Substitute.For<IAuthorizationService>();
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
@@ -201,7 +201,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = survivorId }, [], [], profile: null));
         var campId = Guid.NewGuid();
-        var season = new CampSeasonInfo(_campSeasonId, campId, "camp", 2026, null, "Camp", "", "",
+        var season = new CampSeasonInfo(_campSeasonId, campId, 2026, null, "Camp", "", "",
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
         { LeadUserIds = [survivorId] };
@@ -219,12 +219,12 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [InlineData(false, true)]
     [InlineData(false, false)]
     [InlineData(true, false)]
-    public async Task ContainerExport_IncludesAllAndOnlyTheCallersCamps(bool isAdmin, bool isLead)
+    public async Task ContainerExport_Caller_GetsOnlyOwnCamps(bool isAdmin, bool isLead)
     {
         var camps = Enumerable.Range(0, 4).Select(index =>
         {
             var campId = Guid.NewGuid();
-            var season = new CampSeasonInfo(Guid.NewGuid(), campId, $"camp-{index}", index == 3 ? 2025 : 2026,
+            var season = new CampSeasonInfo(Guid.NewGuid(), campId, index == 3 ? 2025 : 2026,
                 null, "Camp", "", "", [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No,
                 AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
             { LeadUserIds = isLead && index != 2 ? [_userId] : [] };
@@ -232,12 +232,12 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         }).ToArray();
         _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(camps);
         var containers = camps.Select(camp => new ContainerDto(Guid.NewGuid(), camp.Id, camp.Slug,
-            null, [], Instant.MinValue, Instant.MinValue)).ToArray();
+            null, [])).ToArray();
         _containers.GetAllAsync(Arg.Any<CancellationToken>()).Returns(containers);
         _containers.GetPlacementsByYearAsync(2026, Arg.Any<CancellationToken>()).Returns(
             containers.Select(container => new ContainerPlacementDto(container.Id, 2026,
                 "{\"type\":\"Feature\",\"geometry\":null,\"properties\":{}}", null, null, null,
-                Instant.MinValue, Instant.MinValue)).ToArray());
+                Instant.MinValue)).ToArray());
 
         var result = await CreateController(isAdmin ? [CampsRoles.CampsAdmin] : [])
             .ExportContainersGeoJson(2026, TestContext.Current.CancellationToken);
@@ -245,8 +245,8 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         if (!isAdmin && !isLead)
         {
             result.Should().BeOfType<ForbidResult>();
-            await _containers.DidNotReceiveWithAnyArgs().GetAllAsync(default);
-            await _containers.DidNotReceiveWithAnyArgs().GetPlacementsByYearAsync(default, default);
+            await _containers.DidNotReceiveWithAnyArgs().GetAllAsync();
+            await _containers.DidNotReceiveWithAnyArgs().GetPlacementsByYearAsync(default);
             return;
         }
 
@@ -268,7 +268,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
             .Returns(AuthorizationResult.Success());
         var id = Guid.NewGuid();
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
-            new ContainerDto(id, Guid.NewGuid(), "Container", null, [], Instant.MinValue, Instant.MinValue));
+            new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
         _containers.SavePlacementAsync(id, 2026, "{}", _userId, Arg.Any<CancellationToken>())
             .Returns(new ContainerMutationResult<ContainerPlacementDto>(null, "Containers_Error_InvalidPlacementGeoJson"));
 
@@ -281,14 +281,14 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [HumansTheory]
     [InlineData("Database unavailable")]
     [InlineData("Invalid container placement GeoJSON.")]
-    public async Task SaveContainerPlacement_DoesNotConvertUnexpectedFailuresIntoValidationErrors(string diagnostic)
+    public async Task SaveContainerPlacement_UnexpectedFailure_Propagates(string diagnostic)
     {
         _authorization = Substitute.For<IAuthorizationService>();
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
         var id = Guid.NewGuid();
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
-            new ContainerDto(id, Guid.NewGuid(), "Container", null, [], Instant.MinValue, Instant.MinValue));
+            new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
         _containers.SavePlacementAsync(id, 2026, "{}", _userId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException(diagnostic));
 
@@ -311,7 +311,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
             .Returns(AuthorizationResult.Success());
         var id = Guid.NewGuid();
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
-            new ContainerDto(id, Guid.NewGuid(), "Container", null, [], Instant.MinValue, Instant.MinValue));
+            new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
         var notes = overlongNotes ? new string('x', 5001) : null;
         var key = overlongNotes ? "Containers_Error_PlacementNotesLength" : "Containers_Error_PlacementNotFound";
         object[] args = overlongNotes ? [5000] : [];
@@ -335,12 +335,12 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task ContainerPlacementMutations_AuthorizeRouteYearAndDoNotWriteWhenDenied(int operation)
+    public async Task ContainerPlacementMutations_Denied_WriteNothing(int operation)
     {
         var id = Guid.NewGuid();
         const int year = 2025;
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
-            new ContainerDto(id, Guid.NewGuid(), "Container", null, [], Instant.MinValue, Instant.MinValue));
+            new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
         _authorization = Substitute.For<IAuthorizationService>();
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(call => call.ArgAt<object>(1) is ContainerAuthorizationTarget { Year: year }
@@ -360,12 +360,12 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task GetContainers_CanEditIsThePlaceRequirementPerContainerForTheRouteYear()
+    public async Task GetContainers_CanEdit_FollowsPlaceRequirement()
     {
         const int year = 2025;
         var editableCampId = Guid.NewGuid();
-        var editable = new ContainerDto(Guid.NewGuid(), editableCampId, "Mine", null, [], Instant.MinValue, Instant.MinValue);
-        var other = new ContainerDto(Guid.NewGuid(), Guid.NewGuid(), "Theirs", null, [], Instant.MinValue, Instant.MinValue);
+        var editable = new ContainerDto(Guid.NewGuid(), editableCampId, "Mine", null, []);
+        var other = new ContainerDto(Guid.NewGuid(), Guid.NewGuid(), "Theirs", null, []);
         _containers.GetAllAsync(Arg.Any<CancellationToken>()).Returns([editable, other]);
         _containers.GetPlacementsByYearAsync(year, Arg.Any<CancellationToken>()).Returns([]);
         _campService.GetCampsForYearAsync(year, Arg.Any<CancellationToken>()).Returns([]);
@@ -387,7 +387,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     private const string Square = """{"type":"Polygon","coordinates":[[[0,0],[0,1],[1,1],[0,0]]]}""";
 
     [HumansFact]
-    public async Task RestoreCampPolygon_UserWhoIsNotMapAdmin_IsForbiddenAndWritesNothing()
+    public async Task RestoreCampPolygon_NotMapAdmin_IsForbidden()
     {
         var ct = TestContext.Current.CancellationToken;
         await _service.SaveCampPolygonAsync(_campSeasonId, Square, 10, Guid.NewGuid(), cancellationToken: ct);
@@ -400,7 +400,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task RestoreCampPolygon_CityPlanningTeamMemberWithNoRole_Restores()
+    public async Task RestoreCampPolygon_TeamMemberNoRole_Restores()
     {
         var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
@@ -411,7 +411,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
                 IsActive: true, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
                 RequiresApproval: false, IsPublicPage: false, IsHidden: false,
                 IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
-                Members: [new(Guid.NewGuid(), _userId, string.Empty, null, null, TeamMemberRole.Member, Instant.MinValue)]),
+                Members: [new(Guid.NewGuid(), _userId, string.Empty, null, TeamMemberRole.Member, Instant.MinValue)]),
         });
         await _service.SaveCampPolygonAsync(_campSeasonId, Square, 10, Guid.NewGuid(), cancellationToken: ct);
         var historyId = (await CityPlanningDb.CampPolygonHistories.SingleAsync(ct)).Id;
@@ -423,7 +423,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task RestoreCampPolygon_HistoryIdFromAnotherSeason_IsNotFoundAndWritesNothing()
+    public async Task RestoreCampPolygon_OtherSeasonHistory_IsNotFound()
     {
         var ct = TestContext.Current.CancellationToken;
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
@@ -433,7 +433,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
                 IsActive: true, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
                 RequiresApproval: false, IsPublicPage: false, IsHidden: false,
                 IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
-                Members: [new(Guid.NewGuid(), _userId, string.Empty, null, null, TeamMemberRole.Member, Instant.MinValue)]),
+                Members: [new(Guid.NewGuid(), _userId, string.Empty, null, TeamMemberRole.Member, Instant.MinValue)]),
         });
         var otherSeason = (await _campService.GetCampSeasonByIdAsync(_campSeasonId, ct))! with { Id = Guid.NewGuid() };
         _campService.GetCampSeasonByIdAsync(otherSeason.Id, Arg.Any<CancellationToken>()).Returns(otherSeason);
@@ -447,7 +447,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task GetState_NoSettingsRow_ReturnsOkAndWritesNothing()
+    public async Task GetState_NoSettingsRow_ReturnsOk()
     {
         _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
 
@@ -468,7 +468,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task ExportGeoJson_UserWhoIsNotMapAdmin_IsForbidden()
+    public async Task ExportGeoJson_NotMapAdmin_IsForbidden()
     {
         var result = await CreateController().ExportGeoJson(null, TestContext.Current.CancellationToken);
 
@@ -476,7 +476,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task SaveCampPolygon_UserWhoMayNotEdit_IsForbiddenAndWritesNothing()
+    public async Task SaveCampPolygon_MayNotEdit_IsForbidden()
     {
         var ct = TestContext.Current.CancellationToken;
 
@@ -489,7 +489,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task SaveCampPolygon_BroadcastsTheSavedShapeToEveryConnectedMap()
+    public async Task SaveCampPolygon_Saved_BroadcastsShape()
     {
         var ct = TestContext.Current.CancellationToken;
 
@@ -507,7 +507,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [InlineData("not json")]
     [InlineData("""{"type":"Point","coordinates":[0,0]}""")]
     [InlineData("""{"type":"Polygon","coordinates":[[]]}""")]
-    public async Task SaveCampPolygon_InvalidGeoJson_ReturnsBadRequestWithoutSaving(string geoJson)
+    public async Task SaveCampPolygon_InvalidGeoJson_IsBadRequest(string geoJson)
     {
         var result = await CreateController(CampsRoles.CampsAdmin).SaveCampPolygon(
             _campSeasonId, new SaveCampPolygonRequest(geoJson, 10),
@@ -524,7 +524,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task SaveCampPolygon_NegativeArea_ReturnsBadRequestWithoutSavingOrBroadcasting()
+    public async Task SaveCampPolygon_NegativeArea_IsBadRequest()
     {
         var result = await CreateController(CampsRoles.CampsAdmin).SaveCampPolygon(
             _campSeasonId, new SaveCampPolygonRequest(Square, -1),
@@ -537,10 +537,10 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task RestoreCampPolygon_NegativeHistoricArea_ReturnsBadRequestWithoutWritingOrBroadcasting()
+    public async Task RestoreCampPolygon_NegativeHistoricArea_IsBadRequest()
     {
         var ct = TestContext.Current.CancellationToken;
-        var history = new Humans.CityPlanning.Domain.CampPolygonHistory
+        var history = new Domain.CampPolygonHistory
         {
             CampSeasonId = _campSeasonId,
             GeoJson = Square,
@@ -560,7 +560,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task SaveCampPolygon_BroadcastFails_TheSaveStandsAndTheCallerGetsOk()
+    public async Task SaveCampPolygon_BroadcastFails_SaveStands()
     {
         var ct = TestContext.Current.CancellationToken;
         _allClients.SendCoreAsync(default!, default!)
@@ -596,7 +596,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         result.Should().BeOfType<BadRequestResult>();
         (await CityPlanningDb.CampPolygons.CountAsync(ct)).Should().Be(restore ? 1 : 0);
         (await CityPlanningDb.CampPolygonHistories.CountAsync(ct)).Should().Be(restore ? 1 : 0);
-        await _allClients.DidNotReceiveWithAnyArgs().SendCoreAsync(default!, default!, default);
+        await _allClients.DidNotReceiveWithAnyArgs().SendCoreAsync(default!, default!);
     }
 
     [HumansTheory]
@@ -635,9 +635,9 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var ct = TestContext.Current.CancellationToken;
         var repo = Substitute.For<ICityPlanningRepository>();
         var failure = new ArgumentException("Private persistence failure", nameof(restore));
-        repo.SavePolygonAndAppendHistoryAsync(default, default!, default, default, default!, default, default)
+        repo.SavePolygonAsync(default, default!, default, default, default!, default)
             .ThrowsAsyncForAnyArgs(failure);
-        repo.GetHistoryEntryAsync(default, default, default).ThrowsAsyncForAnyArgs(failure);
+        repo.GetHistoryEntryAsync(default, default).ThrowsAsyncForAnyArgs(failure);
         _service = new CityPlanningService(repo, Clock,
             Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }),
             _campService, _teamService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), _settings, _containers);
@@ -652,7 +652,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
 
         (await act.Should().ThrowAsync<ArgumentException>()).Which.Should().BeSameAs(failure);
         _logger.ReceivedCalls().Should().BeEmpty();
-        await _allClients.DidNotReceiveWithAnyArgs().SendCoreAsync(default!, default!, default);
+        await _allClients.DidNotReceiveWithAnyArgs().SendCoreAsync(default!, default!);
     }
 
     [HumansFact]

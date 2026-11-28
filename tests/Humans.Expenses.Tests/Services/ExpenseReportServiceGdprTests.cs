@@ -3,39 +3,30 @@ using AwesomeAssertions.Execution;
 using System.Text.Json;
 using Humans.Expenses.Contracts;
 using Humans.Base.Interfaces;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Expenses.Data;
-using Humans.Teams.Contracts;
 using Humans.Expenses.Services;
 using Humans.Expenses.Services.Dtos;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
 using Humans.Users.Contracts;
-using Humans.Email.Contracts;
-using Humans.Expenses.Tests.Infrastructure;
 
 namespace Humans.Expenses.Tests.Services;
 
 public class ExpenseReportServiceGdprTests
 {
-    private readonly IStringLocalizer<ExpensesResource> _localizer =
-        new StringLocalizer<ExpensesResource>(new ResourceManagerStringLocalizerFactory(
-            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
-
     private static readonly Instant FakeNow = Instant.FromUtc(2026, 5, 10, 12, 0);
     private static readonly Guid UserId = Guid.NewGuid();
 
     private readonly IExpenseRepository _repo;
     private readonly IUserService _userService;
-    private readonly IAuditLogService _auditLogService;
     private readonly IAuditViewerService _auditViewer = Substitute.For<IAuditViewerService>();
     private readonly IFinanceService _finance = Substitute.For<IFinanceService>();
     private readonly IUserDataContributor _sut;
@@ -44,21 +35,21 @@ public class ExpenseReportServiceGdprTests
     {
         _repo = Substitute.For<IExpenseRepository>();
         _userService = Substitute.For<IUserService>();
-        _auditLogService = Substitute.For<IAuditLogService>();
+        var auditLogService = Substitute.For<IAuditLogService>();
 
         // Nothing merged into anybody by default: GetUserInfoAsync returns null and the
         // export reads the single id.
 
         _auditViewer.GetFilteredAsync(
-                entityType: Arg.Any<string?>(),
-                entityId: Arg.Any<Guid?>(),
+                subjectType: Arg.Any<string?>(),
+                subjectId: Arg.Any<Guid?>(),
                 userId: Arg.Any<Guid?>(),
                 actions: Arg.Any<IReadOnlyList<string>?>(),
                 limit: Arg.Any<int>(),
                 ct: Arg.Any<CancellationToken>())
             .Returns([]);
 
-        _sut = new ExpenseReportService(_repo, Substitute.For<IFileStorage>(), Substitute.For<IBudgetService>(), _userService, _auditLogService, _auditViewer, Substitute.For<IHoldedService>(), _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), new FakeClock(FakeNow), NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        _sut = new ExpenseReportService(_repo, Substitute.For<IFileStorage>(), Substitute.For<IBudgetService>(), _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), auditLogService, _auditViewer, Substitute.For<IHoldedService>(), _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), new FakeClock(FakeNow), NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
     }
 
     private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile) => UserInfo.Create(
@@ -90,7 +81,6 @@ public class ExpenseReportServiceGdprTests
             new()
             {
                 Id = Guid.NewGuid(),
-                ExpenseReportId = Guid.NewGuid(),
                 Description = "Flight ticket",
                 Amount = 100m,
                 LineType = ExpenseLineType.Receipt,
@@ -104,7 +94,7 @@ public class ExpenseReportServiceGdprTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task HappyPath_ExportsReportDatesAndMaskedIban(bool approved)
+    public async Task Export_OwnReport_HasDatesWithMaskedIban(bool approved)
     {
         var report = MakeReport(UserId) with
         {
@@ -178,12 +168,12 @@ public class ExpenseReportServiceGdprTests
             Guid.NewGuid(),
             "Submitted",
             actorUserId: UserId,
-            relatedEntityId: UserId,
-            relatedEntityType: AuditSubjectTypes.User);
+            targetId: UserId,
+            targetType: AuditSubjectTypes.User);
 
         _auditViewer.GetFilteredAsync(
-                entityType: Arg.Any<string?>(),
-                entityId: Arg.Any<Guid?>(),
+                subjectType: Arg.Any<string?>(),
+                subjectId: Arg.Any<Guid?>(),
                 userId: Arg.Any<Guid?>(),
                 actions: Arg.Any<IReadOnlyList<string>?>(),
                 limit: Arg.Any<int>(),
@@ -221,7 +211,7 @@ public class ExpenseReportServiceGdprTests
     }
 
     [HumansFact]
-    public async Task DecisionsOnOwnReports_AndRejectionReasonAndCap_AreExported()
+    public async Task Export_DecisionsOnOwnReports_AreIncluded()
     {
         var report = MakeReport(UserId) with
         {
@@ -234,8 +224,8 @@ public class ExpenseReportServiceGdprTests
         var approval = Event(ExpensesAuditActions.ExpenseApprove, report.Id, "Finance approved expense report.",
             actorUserId: Guid.NewGuid());
         _auditViewer.GetFilteredAsync(
-                entityType: "ExpenseReport",
-                entityId: report.Id,
+                subjectType: "ExpenseReport",
+                subjectId: report.Id,
                 userId: Arg.Any<Guid?>(),
                 actions: Arg.Any<IReadOnlyList<string>?>(),
                 limit: Arg.Any<int>(),
@@ -251,7 +241,7 @@ public class ExpenseReportServiceGdprTests
     }
 
     [HumansFact]
-    public async Task AdminActingOnOtherMembers_ReceivesNoCrossUserAuditEntriesOrRawIbans()
+    public async Task Export_AdminActedOnOthers_OmitsTheirEntries()
     {
         var adminId = UserId;
         var otherMemberId = Guid.NewGuid();
@@ -266,38 +256,38 @@ public class ExpenseReportServiceGdprTests
             ownReport.Id,
             "Submitted expense report.",
             actorUserId: adminId,
-            relatedEntityId: adminId,
-            relatedEntityType: AuditSubjectTypes.User);
+            targetId: adminId,
+            targetType: AuditSubjectTypes.User);
 
         var crossUserIbanSet = Event(
             ExpensesAuditActions.IbanSet,
             otherMemberId,
             "IBAN set for Dani Member to ES9121000418450200051332",
             actorUserId: adminId,
-            entityType: AuditEntityTypes.Profile,
-            relatedEntityId: otherMemberId,
-            relatedEntityType: AuditSubjectTypes.User);
+            subjectType: ExpensesAuditSubjectTypes.Profile,
+            targetId: otherMemberId,
+            targetType: AuditSubjectTypes.User);
         var crossUserPayeeUpdated = Event(
             ExpensesAuditActions.ExpensePayeeIbanUpdated,
             otherReportId,
             "Payee IBAN updated for Dani Member to ES9121000418450200051332.",
             actorUserId: adminId,
-            relatedEntityId: otherMemberId,
-            relatedEntityType: AuditSubjectTypes.User);
+            targetId: otherMemberId,
+            targetType: AuditSubjectTypes.User);
         var crossUserCreated = Event(
             ExpensesAuditActions.ExpenseCreatedOnBehalf,
             otherReportId,
             "Created expense report on behalf of Dani Member.",
             actorUserId: adminId,
-            relatedEntityId: otherMemberId,
-            relatedEntityType: AuditSubjectTypes.User);
+            targetId: otherMemberId,
+            targetType: AuditSubjectTypes.User);
         var crossUserEdited = Event(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
             otherReportId,
             "Added line \"Secret Hotel\" €250 on behalf of Dani Member.",
             actorUserId: adminId,
-            relatedEntityId: otherMemberId,
-            relatedEntityType: AuditSubjectTypes.User);
+            targetId: otherMemberId,
+            targetType: AuditSubjectTypes.User);
         var crossUserLineDeclined = Event(
             ExpensesAuditActions.ExpenseLineDeclined,
             otherReportId,
@@ -318,11 +308,11 @@ public class ExpenseReportServiceGdprTests
             otherMemberId,
             $"Admin revealed IBAN for user {otherMemberId}",
             actorUserId: adminId,
-            entityType: AuditSubjectTypes.User);
+            subjectType: AuditSubjectTypes.User);
 
         _auditViewer.GetFilteredAsync(
-                entityType: null,
-                entityId: null,
+                subjectType: null,
+                subjectId: null,
                 userId: adminId,
                 actions: Arg.Any<IReadOnlyList<string>?>(),
                 limit: Arg.Any<int>(),
@@ -339,8 +329,8 @@ public class ExpenseReportServiceGdprTests
                 crossUserIbanReveal,
             ]);
         _auditViewer.GetFilteredAsync(
-                entityType: AuditEntityTypes.Report,
-                entityId: ownReport.Id,
+                subjectType: ExpensesAuditSubjectTypes.Report,
+                subjectId: ownReport.Id,
                 userId: null,
                 actions: Arg.Any<IReadOnlyList<string>?>(),
                 limit: Arg.Any<int>(),
@@ -364,7 +354,7 @@ public class ExpenseReportServiceGdprTests
     }
 
     [HumansFact]
-    public async Task AdminWithNoOwnExpenseActivity_ActingOnlyOnOthers_GetsNullAuditSlice()
+    public async Task Export_AdminWithoutOwnActivity_AuditIsNull()
     {
         var adminId = UserId;
         var otherMemberId = Guid.NewGuid();
@@ -374,8 +364,8 @@ public class ExpenseReportServiceGdprTests
             .Returns(WrapInUserInfo(adminId, UserFixtures.Profile()));
 
         _auditViewer.GetFilteredAsync(
-                entityType: null,
-                entityId: null,
+                subjectType: null,
+                subjectId: null,
                 userId: adminId,
                 actions: Arg.Any<IReadOnlyList<string>?>(),
                 limit: Arg.Any<int>(),
@@ -386,9 +376,9 @@ public class ExpenseReportServiceGdprTests
                     otherMemberId,
                     "IBAN set for Dani Member to ES9121000418450200051332",
                     actorUserId: adminId,
-                    entityType: AuditEntityTypes.Profile,
-                    relatedEntityId: otherMemberId,
-                    relatedEntityType: AuditSubjectTypes.User),
+                    subjectType: ExpensesAuditSubjectTypes.Profile,
+                    targetId: otherMemberId,
+                    targetType: AuditSubjectTypes.User),
                 Event(
                     ExpensesAuditActions.ExpenseApprove,
                     otherReportId,
@@ -403,7 +393,7 @@ public class ExpenseReportServiceGdprTests
     }
 
     [HumansFact]
-    public async Task SubjectExport_IncludesOwnAndMergedAuditTrail_WithRawIbansMasked()
+    public async Task Export_MergedAuditTrail_IncludedIbansMasked()
     {
         var survivorId = UserId;
         var sourceId = Guid.NewGuid();
@@ -422,28 +412,28 @@ public class ExpenseReportServiceGdprTests
             survivorId,
             "IBAN set for Dani Member to ES9121000418450200051332",
             actorUserId: adminId,
-            entityType: AuditEntityTypes.Profile,
-            relatedEntityId: survivorId,
-            relatedEntityType: AuditSubjectTypes.User);
+            subjectType: ExpensesAuditSubjectTypes.Profile,
+            targetId: survivorId,
+            targetType: AuditSubjectTypes.User);
         var subjectPayeeIbanUpdated = Event(
             ExpensesAuditActions.ExpensePayeeIbanUpdated,
             sourceReport.Id,
             "Payee IBAN updated for Dani Member to DE89370400440532013000.",
             actorUserId: adminId,
-            relatedEntityId: sourceId,
-            relatedEntityType: AuditSubjectTypes.User);
+            targetId: sourceId,
+            targetType: AuditSubjectTypes.User);
         var legacySelfIbanSet = Event(
             ExpensesAuditActions.IbanSet,
             sourceId,
             "IBAN set",
             actorUserId: sourceId,
-            entityType: AuditEntityTypes.Profile);
+            subjectType: ExpensesAuditSubjectTypes.Profile);
         var subjectIbanReveal = Event(
             FinanceAuditActions.IbanReveal,
             survivorId,
             $"Admin revealed IBAN for user {survivorId}",
             actorUserId: adminId,
-            entityType: AuditSubjectTypes.User);
+            subjectType: AuditSubjectTypes.User);
         var reportApproved = Event(
             ExpensesAuditActions.ExpenseApprove,
             sourceReport.Id,
@@ -454,13 +444,13 @@ public class ExpenseReportServiceGdprTests
             otherMemberId,
             "IBAN set for Other Member to FR7630006000011234567890189",
             actorUserId: survivorId,
-            entityType: AuditEntityTypes.Profile,
-            relatedEntityId: otherMemberId,
-            relatedEntityType: AuditSubjectTypes.User);
+            subjectType: ExpensesAuditSubjectTypes.Profile,
+            targetId: otherMemberId,
+            targetType: AuditSubjectTypes.User);
 
         _auditViewer.GetFilteredAsync(
-                entityType: null,
-                entityId: null,
+                subjectType: null,
+                subjectId: null,
                 userId: survivorId,
                 actions: Arg.Any<IReadOnlyList<string>?>(),
                 limit: Arg.Any<int>(),
@@ -473,8 +463,8 @@ public class ExpenseReportServiceGdprTests
                 crossUserIbanSet,
             ]);
         _auditViewer.GetFilteredAsync(
-                entityType: AuditEntityTypes.Report,
-                entityId: sourceReport.Id,
+                subjectType: ExpensesAuditSubjectTypes.Report,
+                subjectId: sourceReport.Id,
                 userId: null,
                 actions: Arg.Any<IReadOnlyList<string>?>(),
                 limit: Arg.Any<int>(),
@@ -508,14 +498,14 @@ public class ExpenseReportServiceGdprTests
         return info with { MergedUserIds = mergedUserIds };
     }
 
-    private static AuditEvent Event(
+    private static AuditEntry Event(
         AuditActionDefinition action,
-        Guid entityId,
+        Guid subjectId,
         string description,
         Guid? actorUserId,
-        string entityType = AuditEntityTypes.Report,
-        Guid? relatedEntityId = null,
-        string? relatedEntityType = null) =>
-        new(Guid.NewGuid(), FakeNow, action, actorUserId, null, entityType, entityId,
-            null, null, null, null, null, relatedEntityId, relatedEntityType, description);
+        string subjectType = ExpensesAuditSubjectTypes.Report,
+        Guid? targetId = null,
+        string? targetType = null) =>
+        new(Guid.NewGuid(), FakeNow, action, actorUserId, null, subjectType, subjectId,
+            null, null, null, null, null, targetId, targetType, description);
 }

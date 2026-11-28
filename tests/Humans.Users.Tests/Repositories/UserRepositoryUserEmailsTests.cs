@@ -47,10 +47,7 @@ public sealed class UserRepositoryUserEmailTests : IDisposable
 
     public UserRepositoryUserEmailTests()
     {
-        var options = new DbContextOptionsBuilder<UsersDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+        var options = TestDbOptions.InMemory<UsersDbContext>();
         _dbContext = new UsersDbContext(options);
         _repo = new UserRepository(new TestDbContextFactory(options));
     }
@@ -68,7 +65,7 @@ public sealed class UserRepositoryUserEmailTests : IDisposable
     [Xunit.InlineData("first.last@example.test", "firstlast@example.test", false)]
     [Xunit.InlineData("alex_smith@example.test", "alexXsmith@example.test", false)]
     [Xunit.InlineData("percent%name@example.test", "percentXname@example.test", false)]
-    public async Task BatchLookup_UsesLiteralCaseInsensitiveAndGmailIdentityRules(
+    public async Task BatchLookup_Addresses_MatchByGmailIdentity(
         string stored, string target, bool matches)
     {
         using var culture = new CultureScope("tr");

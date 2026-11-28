@@ -20,7 +20,7 @@ public class SharedResourceParityTests
     /// passes over an empty set.
     /// </summary>
     [HumansFact]
-    public void TheBaseResxIsEmbeddedUnderTheManifestNameLocalizationResolves()
+    public void BaseResx_Embedded_UsesResolvedManifestName()
     {
         var assembly = typeof(SharedResource).Assembly;
 
@@ -31,7 +31,7 @@ public class SharedResourceParityTests
     }
 
     [HumansFact]
-    public void EveryNonBaseCultureHasEveryBaseKey()
+    public void SharedResource_EachCulture_HasEveryKey()
     {
         var factory = new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);

@@ -1,6 +1,5 @@
 using Xunit;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Email.Contracts;
 using Humans.Base.Constants;
@@ -139,7 +138,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task Register_WhenTheRootFolderIsUnset_RefusesAndLeavesTheGroupApplied()
+    public async Task Register_RootFolderUnset_IsRefused()
     {
         RootFolderId = null;
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied, driveFolderId: null);
@@ -167,7 +166,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task SetRootDriveFolderId_Unreachable_RefusesAndKeepsTheOldValue()
+    public async Task SetRootDriveFolderId_Unreachable_IsRefused()
     {
         GoogleSyncRead.IsFolderReachableAsync("gone-root", Arg.Any<CancellationToken>()).Returns(false);
         var service = NewService();
@@ -180,7 +179,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task RootDriveFolder_PreservesLegacyValueUntilAdminSavesSectionOwnedSetting()
+    public async Task RootDriveFolder_NoSavedSetting_UsesLegacyValue()
     {
         var actor = SeedUser();
         var service = NewService();
@@ -196,7 +195,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         (await Db.Settings.AsNoTracking().SingleAsync(Ct)).RootDriveFolderId.Should().Be("another-root");
         Settings.ReceivedCalls().Should().BeEmpty("saved section state must not read or write the legacy key");
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupsRootFolderUpdated,
-            AuditEntityTypes.WorkgroupsSettings, Guid.Empty, "Root Drive folder set to new-root", actor);
+            WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty, "Root Drive folder set to new-root", actor);
     }
 
     [HumansTheory]
@@ -305,7 +304,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
     [InlineData("apply", "研究组")]
     [InlineData("existing", "é")]
     [InlineData("rename", "🛠️")]
-    public async Task NamesWithoutAsciiSlugCharacters_KeepTheirNameAndReserveAFallback(string path, string name)
+    public async Task Names_NoAsciiSlugCharacters_ReserveFallback(string path, string name)
     {
         await SeedWorkgroupAsync(name: "Workgroup"); // Occupies the fallback seed.
         var actor = SeedUser("Coordinator");
@@ -339,7 +338,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task Apply_WithAVeryLongName_TrimsTheSlugToItsColumn()
+    public async Task Apply_VeryLongName_TrimsSlug()
     {
         var name = new string('a', 200);
 

@@ -41,12 +41,12 @@ public sealed class TicketsNotificationMetersTests : IDisposable
     }
 
     [HumansFact]
-    public async Task NonAdmin_GetsNoMeterAndNoRead()
+    public async Task Meters_NonAdmin_GetsNoMeter()
     {
         var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board), Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         meters.Should().BeEmpty();
-        await _sync.DidNotReceiveWithAnyArgs().IsInErrorStateAsync(default);
+        await _sync.DidNotReceiveWithAnyArgs().IsInErrorStateAsync();
     }
 
     private static ClaimsPrincipal Viewer(string role) =>

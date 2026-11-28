@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Humans.Holded.Contracts;
 using Humans.Holded.Data;
 using Humans.Holded.Services;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -25,9 +24,7 @@ public sealed class HoldedPurchaseDocSyncTests
 
     public HoldedPurchaseDocSyncTests()
     {
-        var options = new DbContextOptionsBuilder<HoldedDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<HoldedDbContext>();
         var callLog = Substitute.For<IHoldedCallLog>();
         callLog.DrainAll().Returns([]);
         _service = new Service(new Repository(new TestDbContextFactory<HoldedDbContext>(options)), _client, callLog,
@@ -36,7 +33,7 @@ public sealed class HoldedPurchaseDocSyncTests
             .Returns(ci => Full($"notes {ci.Arg<string>()}"));
     }
 
-    private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static HoldedPurchaseDocListItemDto Listed(string id, int day = 1, bool? draft = false) => new()
     {
@@ -60,7 +57,7 @@ public sealed class HoldedPurchaseDocSyncTests
         _client.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(docs);
 
     [HumansFact]
-    public async Task Sync_StoresTheDocsRaw_AndAnAbsentDraftFlagIsNotApproved()
+    public async Task Sync_AbsentDraftFlag_IsNotApproved()
     {
         StubList(
             Listed("a") with
@@ -81,6 +78,7 @@ public sealed class HoldedPurchaseDocSyncTests
         a.Description.Should().Be("ER: Train");
         a.Tags.Should().Equal("comms", "ops");
         a.BookedAccountId.Should().Be("acc-1");
+        a.Total.Should().Be(121m);
         a.PaymentsPending.Should().Be(121m);
         a.Date.Should().Be(new LocalDate(2026, 4, 1));
         a.HoldedUrl.Should().Be("https://app.holded.com/expenses/list#open:purchase-a");
@@ -91,7 +89,7 @@ public sealed class HoldedPurchaseDocSyncTests
     }
 
     [HumansFact]
-    public async Task Sync_FetchesNotesOnce_AndAResyncKeepsThem_WhileADroppedDocLeaves()
+    public async Task Sync_Resync_KeepsFetchedNotes()
     {
         StubList(Listed("a"), Listed("gone"));
         await _service.SyncPurchaseDocumentsAsync(Ct);
@@ -120,9 +118,9 @@ public sealed class HoldedPurchaseDocSyncTests
     }
 
     [HumansFact]
-    public async Task Sync_TransientNotesFailure_StopsFetching_AndTheSyncSucceeds()
+    public async Task Sync_TransientNotesFailure_StillSucceeds()
     {
-        StubList(Listed("a", 2), Listed("b", 1));
+        StubList(Listed("a", 2), Listed("b"));
         _client.GetPurchaseDocumentAsync("a", Arg.Any<CancellationToken>())
             .ThrowsAsync(new HoldedTransientException("timeout"));
 
@@ -133,7 +131,7 @@ public sealed class HoldedPurchaseDocSyncTests
     }
 
     [HumansFact]
-    public async Task Sync_FailedList_RecordsTheError_AndKeepsTheLastGoodMirror()
+    public async Task Sync_ListFails_KeepsLastGoodMirror()
     {
         StubList(Listed("a"));
         await _service.SyncPurchaseDocumentsAsync(Ct);
@@ -151,7 +149,7 @@ public sealed class HoldedPurchaseDocSyncTests
     }
 
     [HumansFact]
-    public async Task ContactSync_ReadFailureKeepsThePreviousMirrorAndRecordsAnError()
+    public async Task ContactSync_ReadFails_KeepsPreviousMirror()
     {
         _client.ListContactsAsync(Arg.Any<CancellationToken>()).Returns(
             [new HoldedContactDto { Id = "retained", Name = "Ana", SupplierAccountNum = 40000004 }]);
@@ -173,7 +171,7 @@ public sealed class HoldedPurchaseDocSyncTests
     }
 
     [HumansFact]
-    public async Task ContactSync_ReplacesTheMirror_WhichIsNullUntilTheFirstSync()
+    public async Task ContactSync_FirstSync_ReplacesNullMirror()
     {
         (await _service.GetContactsAsync(Ct)).LastSyncAt.Should().BeNull();
         _client.ListContactsAsync(Arg.Any<CancellationToken>()).Returns(

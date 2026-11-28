@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Humans.Notifications.Contracts;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
 
 namespace Humans.Web.Tests.Infrastructure;
 
@@ -28,7 +27,7 @@ public sealed class NotificationSourceNameStabilityTests
     ];
 
     [HumansFact]
-    public async Task Every_stored_source_name_is_still_declared()
+    public async Task StoredSourceNames_Each_IsStillDeclared()
     {
         await using var factory = new NoDatabaseFactory();
 

@@ -16,7 +16,7 @@ namespace Humans.Web.Tests.Architecture;
 public class DemoStoryCoverageTests
 {
     [HumansFact]
-    public void Every_section_with_a_DbContext_has_a_demo_story_or_says_why_not()
+    public void DbContextSections_Each_HasDemoStoryOrReason()
     {
         var services = Services();
         var storyAssemblies = StoryTypes(services).Select(t => t.Assembly).ToHashSet();
@@ -38,7 +38,7 @@ public class DemoStoryCoverageTests
     }
 
     [HumansFact]
-    public void Demo_stories_wait_only_for_registered_stories_and_never_for_each_other()
+    public void DemoStories_Dependencies_AreRegisteredAcyclic()
     {
         // Key and After are declarations, not state: an uninitialised instance answers them without its services.
         var stories = StoryTypes(Services())
@@ -53,7 +53,7 @@ public class DemoStoryCoverageTests
             var ready = remaining.FirstOrDefault(s => s.After.All(done.Contains));
             ready.Should().NotBeNull(
                 $"these stories wait for one that is missing or for each other: {string.Join(", ", remaining.Select(s => s.Key))}");
-            done.Add(ready!.Key);
+            done.Add(ready.Key);
             remaining.Remove(ready);
         }
     }

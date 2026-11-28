@@ -31,14 +31,14 @@ internal static class HoldedDocumentPayment
         };
 
         using var req = new HttpRequestMessage(
-            HttpMethod.Post, $"/api/v2/{segment}/{documentId}/payments")
-        { Content = JsonContent.Create(payload, options: OmitNulls) };
+            HttpMethod.Post, $"/api/v2/{segment}/{documentId}/payments");
+        req.Content = JsonContent.Create(payload, options: OmitNulls);
 
         // A 5xx can arrive after Holded saved the payment (production, 2026-11-05): only the document says which.
         HoldedTransientException? refused = null;
         try
         {
-            using var resp = await transport.SendAsync(req, ct);
+            using var resp = await transport.SendWithRetryAsync(req, ct);
         }
         catch (HoldedTransientException ex)
         {

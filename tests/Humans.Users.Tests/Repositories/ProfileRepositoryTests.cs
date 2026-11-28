@@ -6,7 +6,6 @@ using Humans.Users.Tests.Infrastructure;
 using Humans.Users.Data.Repositories;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
-using Humans.Users.Domain;
 
 namespace Humans.Users.Tests.Repositories;
 
@@ -18,9 +17,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
 
     public UserRepositoryProfileTests()
     {
-        var options = new DbContextOptionsBuilder<UsersDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<UsersDbContext>();
         _dbContext = new UsersDbContext(options);
         _clock = new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0));
         _repo = new UserRepository(new TestDbContextFactory(options), _clock);
@@ -32,7 +29,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact]
-    public async Task AddAsync_WritesTheNamesToTheUserAndClassifiesIt()
+    public async Task AddAsync_Names_WritesToUser()
     {
         var user = await SeedUserAsync();
 
@@ -44,7 +41,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpdateAsync_WritesGivenNamesAndLeavesThemAloneOtherwise()
+    public async Task UpdateAsync_NamesGiven_WritesOnlyThose()
     {
         var user = await SeedUserAsync();
         var profile = NewProfile(user.Id);
@@ -63,7 +60,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact(Timeout = 10000)]
-    public async Task UpdateAsync_Cv_AddsUpdatesAndRemovesEntries()
+    public async Task UpdateAsync_CvChanges_SyncsEntries()
     {
         var user = await SeedUserAsync(UserState.Active);
         var profile = NewProfile(user.Id);
@@ -100,7 +97,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var afterAdvance = _clock.GetCurrentInstant();
 
         // Keep one (new description), add one, remove "Remove me".
-        var newEntries = new List<CVEntry>
+        var newEntries = new List<CvEntry>
         {
             new(keepId, new LocalDate(2024, 3, 1), "Keep me", "New desc"),
             new(Guid.Empty, new LocalDate(2024, 5, 1), "Add me", null),
@@ -133,7 +130,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpdateAsync_Cv_DoesNotBumpUpdatedAt_WhenFieldsUnchanged()
+    public async Task UpdateAsync_CvUnchanged_KeepsUpdatedAt()
     {
         var user = await SeedUserAsync(UserState.Active);
         var profile = NewProfile(user.Id);
@@ -156,7 +153,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
         // Advance the clock — if UpdatedAt were bumped unconditionally, we'd see the new time.
         _clock.AdvanceSeconds(60);
 
-        var entries = new List<CVEntry>
+        var entries = new List<CvEntry>
         {
             new(entryId, new LocalDate(2024, 3, 1), "Keep me", "unchanged"),
         };
@@ -170,7 +167,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpdateAsync_Cv_PreservesIdAndCreatedAt_WhenDateOrEventNameChanges()
+    public async Task UpdateAsync_CvEntryEdited_KeepsIdCreatedAt()
     {
         // The whole point of Id-keyed reconcile: editing Date or EventName
         // must update the existing row in place, not delete-and-insert (which
@@ -197,7 +194,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var afterAdvance = _clock.GetCurrentInstant();
 
         // Mutate both Date and EventName but keep Id
-        var entries = new List<CVEntry>
+        var entries = new List<CvEntry>
         {
             new(entryId, new LocalDate(2024, 6, 15), "Renamed Event", "desc"),
         };
@@ -241,7 +238,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SetSuspensionAsync_WritesOnlyUserStateAndLeavesAdminNotesAlone()
+    public async Task SetSuspensionAsync_Suspend_KeepsAdminNotes()
     {
         // AdminNotes is a general-purpose field admins own. The suspension reason lives in the
         // audit log and the notification, so suspending must not overwrite what is there.
@@ -269,7 +266,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact]
-    public async Task AnonymizeForDeletionByUserIdAsync_ClearsTheUserSideBurnerName()
+    public async Task AnonymizeForDeletionByUserIdAsync_BurnerName_IsCleared()
     {
         var user = await SeedUserAsync(UserState.Active);
         await _repo.AddAsync(
@@ -319,7 +316,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
         await _repo.ReplaceLanguagesAsync(user.Id,
             [new ProfileLanguage { Id = Guid.NewGuid(), UserId = user.Id, LanguageCode = "es" }], ct);
         var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id, ct);
-        await _repo.UpdateAsync(detached, ct, [new CVEntry(Guid.Empty, new LocalDate(2025, 7, 1), "Nowhere", null)]);
+        await _repo.UpdateAsync(detached, ct, [new CvEntry(Guid.Empty, new LocalDate(2025, 7, 1), "Nowhere", null)]);
 
         (await _dbContext.ProfileLanguages.AsNoTracking().SingleAsync(ct)).UserId.Should().Be(user.Id);
         (await _dbContext.VolunteerHistoryEntries.AsNoTracking().SingleAsync(ct)).UserId.Should().Be(user.Id);

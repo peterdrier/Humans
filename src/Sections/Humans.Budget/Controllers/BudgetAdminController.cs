@@ -1,4 +1,3 @@
-using Humans.Base.Extensions;
 using Humans.Budget.Contracts;
 using Humans.Budget.Services;
 using Humans.Finance.Contracts;
@@ -10,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NodaTime;
 
-using Humans.Base.Authorization;
 using Humans.Users.Contracts;
 
 namespace Humans.Budget.Controllers;
@@ -96,8 +94,8 @@ internal sealed class BudgetAdminController(
         }
     }
 
-    [HttpGet("AuditLog/{yearId:guid?}")]
-    public async Task<IActionResult> AuditLog(Guid? yearId)
+    [HttpGet("Changes/{yearId:guid?}")]
+    public async Task<IActionResult> Changes(Guid? yearId)
     {
         var ct = HttpContext.RequestAborted;
         try
@@ -108,10 +106,13 @@ internal sealed class BudgetAdminController(
                 yearId = active?.Id;
             }
 
-            var entries = await budgetService.GetAuditLogAsync(yearId, ct);
+            var years = await budgetService.GetAllYearsAsync(includeArchived: true, ct);
+            if (yearId is { } id && years.All(y => y.Id != id))
+                return NotFound();
+
             ViewBag.YearId = yearId;
-            ViewBag.Years = await budgetService.GetAllYearsAsync(includeArchived: true, ct);
-            return View(entries);
+            ViewBag.Years = years;
+            return View();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -171,15 +172,15 @@ internal sealed class BudgetAdminController(
         var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
         if (errorResult is not null) return errorResult;
 
-        if (string.IsNullOrWhiteSpace(year) || string.IsNullOrWhiteSpace(name))
-        {
-            SetError("Year identifier and name are required.");
-            return RedirectToAction(nameof(Admin));
-        }
-
         try
         {
-            await budgetService.CreateYearAsync(year, name, user.Id);
+            var result = await budgetService.CreateYearAsync(year, name, user.Id);
+            if (result.Refusal is { } refusal)
+            {
+                logger.LogWarning("Budget CreateYear refused for {EntityId}, actor {ActorId}: {Reason}", year, user.Id, refusal);
+                SetError(refusal);
+                return RedirectToAction(nameof(Admin));
+            }
             SetSuccess($"Budget year '{name}' created.");
             return RedirectToAction(nameof(Admin));
         }
@@ -219,12 +220,12 @@ internal sealed class BudgetAdminController(
     [HttpPost("Years/{id:guid}/Update")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateYear(Guid id, string year, string name, string? vendorEventId)
+    public async Task<IActionResult> UpdateYear(Guid id, string year, string name, string? platformEventId)
     {
         var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
         if (errorResult is not null) return errorResult;
 
-        var result = await budgetService.UpdateYearAsync(id, year, name, vendorEventId, user.Id);
+        var result = await budgetService.UpdateYearAsync(id, year, name, platformEventId, user.Id);
         if (result.Succeeded)
             SetSuccess("Budget year updated.");
         else
@@ -235,21 +236,21 @@ internal sealed class BudgetAdminController(
         return RedirectToAction(nameof(Admin));
     }
 
-    [HttpPost("Years/{id:guid}/Delete")]
+    [HttpPost("Years/{id:guid}/Archive")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteYear(Guid id)
+    public async Task<IActionResult> ArchiveYear(Guid id)
     {
         var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
         if (errorResult is not null) return errorResult;
 
-        var result = await budgetService.DeleteYearAsync(id, user.Id);
+        var result = await budgetService.ArchiveYearAsync(id, user.Id);
         if (result.Succeeded)
-            SetSuccess("Budget year deleted.");
+            SetSuccess("Budget year archived.");
         else
         {
             logger.LogWarning("Budget year archive refused for {YearId}, actor {UserId}: {Reason}", id, user.Id, result.Refusal);
-            SetError($"Failed to delete budget year: {result.Refusal}");
+            SetError($"Failed to archive budget year: {result.Refusal}");
         }
         return RedirectToAction(nameof(Admin));
     }
@@ -270,7 +271,13 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            await budgetService.CreateGroupAsync(budgetYearId, name, isRestricted, user.Id);
+            var result = await budgetService.CreateGroupAsync(budgetYearId, name, isRestricted, user.Id);
+            if (result.Refusal is { } refusal)
+            {
+                logger.LogWarning("Budget CreateGroup refused for {EntityId}, actor {ActorId}: {Reason}", budgetYearId, user.Id, refusal);
+                SetError(refusal);
+                return RedirectToAction(nameof(Admin));
+            }
             SetSuccess($"Group '{name}' created.");
             return RedirectToAction(nameof(Admin));
         }
@@ -584,7 +591,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await ticketingBudgetService.UpdateProjectionAndRefreshAsync(
+            var result = await ticketingBudgetService.UpdateProjectionAsync(
                 new TicketingProjectionUpdateCommand(
                     groupId,
                     form.BudgetYearId,
@@ -596,7 +603,7 @@ internal sealed class BudgetAdminController(
                     form.VatRate,
                     form.StripeFeePercent,
                     form.StripeFeeFixed,
-                    form.TicketTailorFeePercent),
+                    form.PlatformFeePercent),
                 user.Id);
             if (result is null) return NotFound();
             if (result.Value.Refusal is { } refusal)
@@ -642,7 +649,7 @@ internal sealed class BudgetAdminController(
 
     private async Task<FinanceOverviewViewModel> BuildFinanceOverviewAsync(BudgetYearDetail year, IReadOnlyList<BudgetYearSummarySnapshot> allYears, CancellationToken ct)
     {
-        var summary = budgetService.ComputeBudgetSummaryWithBuffers(year.Groups.OrderBy(group => group.SortOrder).ToList());
+        var summary = budgetService.ComputeBudgetSummaryWithAvailable(year.Groups.OrderBy(group => group.SortOrder).ToList());
 
         var ticketingGroup = year.Groups.FirstOrDefault(g => g.IsTicketingGroup);
         if (ticketingGroup is not null)

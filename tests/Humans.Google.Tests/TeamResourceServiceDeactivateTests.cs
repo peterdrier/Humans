@@ -1,7 +1,6 @@
 using Humans.Google.Contracts;
 using AwesomeAssertions;
 using Xunit;
-using Humans.Teams.Contracts;
 using Humans.Google.Services;
 using Humans.Google.Data;
 using Microsoft.EntityFrameworkCore;
@@ -9,13 +8,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
 using Humans.Google.Services.Workspace;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 
 namespace Humans.Google.Tests;
 
 public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTestHarness
 {
-    private const string TeamAuditEntityType = "Team";
+    private const string TeamAuditSubjectType = "Team";
     private readonly IGoogleDrivePermissionsClient _drivePermissions;
     private readonly TeamResourceService _service;
     private readonly ITeamResourceGoogleClient _googleClient = Substitute.For<ITeamResourceGoogleClient>();
@@ -31,7 +30,6 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             repository,
             googleClient: _googleClient,
             drivePermissions: _drivePermissions,
-            teamService: Substitute.For<ITeamService>(),
             serviceProvider: new ServiceLocatorBuilder().Build(),
             auditLogService: AuditLog,
             resourceOptions: new TeamResourceManagementOptions(),
@@ -55,8 +53,8 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             await _service.UpdatePermissionLevelAsync(resourceId, DrivePermissionLevel.Viewer, actorUserId: actorId);
 
         await AuditLog.Received(1).LogAsync(
-            unlink ? GoogleAuditActions.GoogleResourceUnlinked : GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditEntityType, resourceId,
-            Arg.Any<string>(), actorId, teamId, TeamAuditEntityType);
+            unlink ? GoogleAuditActions.GoogleResourceUnlinked : GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
+            Arg.Any<string>(), actorId, teamId, TeamAuditSubjectType);
     }
 
     [HumansTheory]
@@ -83,14 +81,14 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
 
         Assert.True(result.Success);
         var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
-        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceLinked, TeamGoogleResource.AuditEntityType, row.Id,
-            Arg.Any<string>(), actorId, teamId, TeamAuditEntityType);
+        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceLinked, TeamGoogleResource.AuditSubjectType, row.Id,
+            Arg.Any<string>(), actorId, teamId, TeamAuditSubjectType);
     }
 
     [HumansTheory]
     [InlineData("12345")]
     [InlineData("CREW@nobodies.team")]
-    public async Task LinkGroup_ResolvedIdentityAlreadyActive_RefusesWithoutMutationOrAudit(string storedGoogleId)
+    public async Task LinkGroup_IdentityAlreadyActive_Refuses(string storedGoogleId)
     {
         var teamId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
@@ -146,8 +144,8 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         Assert.False(result.Succeeded);
         var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
         Assert.True(row.RestrictInheritedAccess);
-        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditEntityType, resourceId,
-            Arg.Is<string>(text => text.Contains("desired", StringComparison.Ordinal)), actorId, teamId, TeamAuditEntityType);
+        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
+            Arg.Is<string>(text => text.Contains("desired", StringComparison.Ordinal)), actorId, teamId, TeamAuditSubjectType);
     }
 
     [HumansFact]
@@ -167,7 +165,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task DeactivateResourcesForTeamAsync_FlipsIsActiveAndLogsAudit()
+    public async Task DeactivateResourcesForTeamAsync_Deactivated_Audits()
     {
         var teamId = Guid.NewGuid();
         var otherTeamId = Guid.NewGuid();
@@ -195,7 +193,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         // Exactly two audit entries (for the two previously-active doomed resources).
         await AuditLog.Received(2).LogAsync(
             GoogleAuditActions.GoogleResourceDeactivated,
-            TeamGoogleResource.AuditEntityType,
+            TeamGoogleResource.AuditSubjectType,
             Arg.Any<Guid>(),
             Arg.Any<string>(),
             Arg.Any<string>(),
@@ -204,7 +202,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task DeactivateResourcesForTeamAsync_WithResourceType_OnlyFlipsMatchingType()
+    public async Task DeactivateResourcesForTeamAsync_ResourceType_FlipsMatchingOnly()
     {
         // Guards the reconciliation-ordering bug: the nightly job runs DriveFolder then
         // Group, so when the Drive pass calls this, it must NOT touch the team's Group
@@ -228,7 +226,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task SetRestrictInheritedAccessWithResultAsync_ReturnsSuccessAndUpdatesFolder()
+    public async Task SetRestrictInheritedAccessWithResultAsync_Valid_UpdatesFolder()
     {
         var teamId = Guid.NewGuid();
         var resourceId = SeedResource(teamId, "Folder", GoogleResourceType.DriveFolder);
@@ -245,8 +243,8 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
 
         var stored = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId, TestContext.Current.CancellationToken);
         stored.RestrictInheritedAccess.Should().BeTrue();
-        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditEntityType, resourceId,
-            Arg.Any<string>(), nameof(TeamResourceService), teamId, TeamAuditEntityType);
+        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
+            Arg.Any<string>(), nameof(TeamResourceService), teamId, TeamAuditSubjectType);
     }
 
     [HumansFact]
@@ -257,7 +255,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task GetResourceNamesByIdsAsync_MixedKnownAndUnknownIds_ReturnsOnlyKnown()
+    public async Task GetResourceNamesByIdsAsync_UnknownIds_AreSkipped()
     {
         var teamId = Guid.NewGuid();
 
@@ -331,7 +329,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
-    public async Task LookUpDriveLink_ResolvesAFolderAndExplainsARefusalWithoutStoringAnything()
+    public async Task LookUpDriveLink_Folder_StoresNothing()
     {
         _googleClient.GetDriveItemAsync("abc", true, Arg.Any<CancellationToken>())
             .Returns(new DriveLookupResult(new DriveItem("abc", "Board", "https://drive/abc", true, "Shared/Board"), null));

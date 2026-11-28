@@ -7,11 +7,9 @@ using NSubstitute;
 using Humans.Web.Services;
 using Humans.Base.Interfaces;
 using Humans.Users.Jobs;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Notifications.Contracts;
-using Humans.Governance.Contracts;
-using Humans.Shifts.Contracts;
 using Humans.Users.Contracts;
 using Humans.Users.Services;
 using Humans.Users.Tests.Infrastructure;
@@ -111,7 +109,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Shutdown_StartedBulkSuspensionFinishesEveryAuditAndNotice()
+    public async Task Shutdown_BulkSuspensionStarted_FinishesEveryNotice()
     {
         using var shutdown = new CancellationTokenSource();
         var users = new[] { SetupUser(), SetupUser() };
@@ -334,7 +332,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ExecuteAsync_LocalizesSuspensionNoticeAndEmailReasonForMember()
+    public async Task ExecuteAsync_Suspension_LocalizesNoticeForMember()
     {
         var user = SetupUser();
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())

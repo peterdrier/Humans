@@ -1,4 +1,3 @@
-using Humans.Users.Domain;
 using System.Globalization;
 using System.Resources;
 using System.Runtime.CompilerServices;
@@ -19,7 +18,7 @@ namespace Humans.Users.Data;
 /// </summary>
 /// <remarks>
 /// Writes through this surface refresh the affected entry; Identity-machinery writes
-/// (<c>UserManager.UpdateAsync</c>, sign-in <c>LastLoginAt</c>) are caught by
+/// (<c>UserManager.UpdateAsync</c>, sign-in <c>LastSignInAt</c>) are caught by
 /// <c>UserInfoSaveChangesInterceptor</c>. Warm and miss paths go through the keyed inner
 /// service, so the decorator never bypasses the repository-owning service.
 /// </remarks>
@@ -215,7 +214,7 @@ internal sealed class CachingUserService(
                 && info.Profile is not null && !info.IsGdprAnonymized
                 && !string.IsNullOrWhiteSpace(info.BurnerName))
             {
-                result[id] = new EntityName("User", info.BurnerName);
+                result[id] = new EntityName(info.BurnerName);
             }
         }
         return result;
@@ -423,8 +422,8 @@ internal sealed class CachingUserService(
         Instant now, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetAccountsDueForAnonymizationAsync(now, ct));
 
-    public Task<IReadOnlyList<Guid>> GetUsersWithLoginsButNoEmailsAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetUsersWithLoginsButNoEmailsAsync(ct));
+    public Task<IReadOnlyList<Guid>> GetLoginUsersWithoutEmailsAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetLoginUsersWithoutEmailsAsync(ct));
 
     public Task<IReadOnlyDictionary<Guid, IReadOnlyList<(string Provider, string ProviderKey)>>>
         GetExternalLoginsByUserIdsAsync(
@@ -438,13 +437,20 @@ internal sealed class CachingUserService(
             await RefreshEntryAsync(userId);
         });
 
-    public async Task RecordLoginAsync(Guid userId, CancellationToken ct = default)
+    public Task SetHighContrastAsync(Guid userId, bool? highContrast, CancellationToken ct = default) =>
+        MutateAsync(async () =>
+        {
+            await WithInnerAsync(inner => inner.SetHighContrastAsync(userId, highContrast, ct));
+            await RefreshEntryAsync(userId);
+        });
+
+    public async Task RecordSignInAsync(Guid userId, CancellationToken ct = default)
     {
         try
         {
             await MutateAsync(async () =>
             {
-                await WithInnerAsync(inner => inner.RecordLoginAsync(userId, ct));
+                await WithInnerAsync(inner => inner.RecordSignInAsync(userId, ct));
                 await RefreshEntryAsync(userId);
             });
         }
@@ -517,18 +523,17 @@ internal sealed class CachingUserService(
             return result;
         });
 
-    public Task<UserProfileSaveResult> SaveProfileAsync(
+    public Task SaveProfileAsync(
         Guid userId,
         UserProfileSaveCommand command,
         byte[]? profilePictureData = null,
         CancellationToken ct = default,
-        IReadOnlyList<CVEntry>? volunteerHistory = null) =>
+        IReadOnlyList<CvEntry>? volunteerHistory = null) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner =>
+            await WithInnerAsync(inner =>
                 inner.SaveProfileAsync(userId, command, profilePictureData, ct, volunteerHistory));
             await RefreshEntryAsync(userId);
-            return result;
         });
 
     public Task SaveMedicalConditionsAsync(

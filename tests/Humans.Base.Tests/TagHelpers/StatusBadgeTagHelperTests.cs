@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Base.Tests.TagHelpers;
 
@@ -33,7 +32,7 @@ public class StatusBadgeTagHelperTests : IDisposable
     }
 
     [HumansFact]
-    public void RendersBadgeSpan_WithMapClassAndEnumDisplay()
+    public void Process_Status_RendersBadgeSpan()
     {
         var output = Run(EmailOutboxStatus.Failed);
 
@@ -53,7 +52,7 @@ public class StatusBadgeTagHelperTests : IDisposable
     }
 
     [HumansFact]
-    public void TextOverride_ReplacesEnumDisplay_AndIsEncoded()
+    public void TextOverride_Set_ReplacesEnumDisplay()
     {
         var output = Run(EmailOutboxStatus.Queued, text: "<b>Set up</b>");
 

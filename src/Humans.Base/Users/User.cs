@@ -29,12 +29,19 @@ public class User : IdentityUser<Guid>
     [PersonalData]
     public string PreferredLanguage { get; set; } = "en";
 
+    /// <summary>
+    /// Black-and-white display. Null follows the device's "increase contrast" setting. A display preference,
+    /// never a statement about the member's eyesight.
+    /// </summary>
+    [PersonalData]
+    public bool? HighContrast { get; set; }
+
     [PersonalData]
     public string? ProfilePictureUrl { get; set; }
 
     public Instant CreatedAt { get; init; }
 
-    public Instant? LastLoginAt { get; set; }
+    public Instant? LastSignInAt { get; set; }
 
     /// <summary>Owned by Users; the Email override needs this navigation.</summary>
     internal ICollection<UserEmail> UserEmails { get; } = new List<UserEmail>();
@@ -52,9 +59,7 @@ public class User : IdentityUser<Guid>
 
             return UserEmails
                 .Where(e => e.IsVerified)
-                .OrderByDescending(e => e.IsPrimary)
-                .Select(e => e.Email)
-                .FirstOrDefault() ?? base.Email;
+                .MaxBy(e => e.IsPrimary)?.Email ?? base.Email;
         }
         set => base.Email = value;
     }

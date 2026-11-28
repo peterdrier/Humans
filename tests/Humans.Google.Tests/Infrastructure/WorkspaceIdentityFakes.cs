@@ -1,4 +1,4 @@
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Google.Contracts;
 using Humans.Google.Data;
 using Humans.Google.Domain;
@@ -22,7 +22,7 @@ internal static class WorkspaceIdentityFakes
         fake.GetWorkspaceIdentitiesAsync(default!)
             .ReturnsForAnyArgs(ci => real.GetWorkspaceIdentitiesAsync(
                 ci.Arg<IReadOnlyCollection<Guid>>(), ci.Arg<CancellationToken>()));
-        fake.GetDriveEmailsAsync(default)
+        fake.GetDriveEmailsAsync()
             .ReturnsForAnyArgs(ci => real.GetDriveEmailsAsync(ci.Arg<CancellationToken>()));
         return fake;
     }

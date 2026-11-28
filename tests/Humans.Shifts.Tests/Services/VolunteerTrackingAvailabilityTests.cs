@@ -1,7 +1,6 @@
 using Humans.Shifts.Domain;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using AwesomeAssertions;
-using Humans.Shifts.Contracts;
 using Humans.Shifts.Services;
 using Humans.Shifts.Tests.Infrastructure;
 using Humans.Shifts.Data;
@@ -53,7 +52,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilitySet,
             "GeneralAvailability", userId,
             $"EventSettingsId={esId}; AvailableDays=3; self-service update", userId,
-            relatedEntityId: esId, relatedEntityType: "EventSettings");
+            targetId: esId, targetType: "EventSettings");
     }
 
     [HumansFact]
@@ -76,7 +75,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task SetAvailability_ClearsTheDays_AndAuditsTheVolunteer()
+    public async Task SetAvailability_ClearedDays_AreAudited()
     {
         var userId = Guid.NewGuid();
         var esId = SeedEventSettings();
@@ -92,7 +91,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilityCleared,
             "GeneralAvailability", userId,
             $"EventSettingsId={esId}; AvailableDays=0; self-service update", userId,
-            relatedEntityId: esId, relatedEntityType: "EventSettings");
+            targetId: esId, targetType: "EventSettings");
     }
 
     [HumansFact]
@@ -273,7 +272,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task Reassign_MovesSourceOnlyBuildStatus_AndKeepsSurvivorRowOnCollision()
+    public async Task Reassign_Collision_KeepsSurvivorRow()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var source = Guid.NewGuid();
@@ -298,6 +297,12 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         var es = new EventSettings
         {
             Id = Guid.NewGuid(),
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow,
+        };
+        Calendars[es.Id] = new TestEventCalendar
+        {
+            Id = es.Id,
             EventName = "Test Event",
             TimeZoneId = "Europe/Madrid",
             GateOpeningDate = new LocalDate(2026, 7, 1),
@@ -305,8 +310,6 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
             EventEndOffset = 6,
             StrikeEndOffset = 9,
             IsActive = true,
-            CreatedAt = TestNow,
-            UpdatedAt = TestNow
         };
         ShiftsDb.EventSettings.Add(es);
         return es.Id;

@@ -1,4 +1,3 @@
-using Humans.Teams;
 using Microsoft.Extensions.Localization;
 using Humans.Base.Extensions;
 using Humans.Base.Constants;
@@ -23,8 +22,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
 {
     private readonly ServiceProvider _serviceProvider;
     private readonly ITeamManagementService _innerTeamService;
-    private readonly IRoleAssignmentService _roleAssignmentService;
-    private readonly CachingTeamService _service;
+    private readonly ISystemRoleService _systemRoleService;
     private readonly TeamPageService _pages;
 
     public CachingTeamServiceGetTeamDetailTests()
@@ -43,7 +41,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             .Returns(call => Task.FromResult<IReadOnlyDictionary<Guid, TeamInfo>>(
                 call.Arg<IReadOnlyDictionary<Guid, TeamReadSnapshot>>()
                     .ToDictionary(pair => pair.Key, pair => pair.Value.Team)));
-        _roleAssignmentService = Substitute.For<IRoleAssignmentService>();
+        _systemRoleService = Substitute.For<ISystemRoleService>();
         var userService = Substitute.For<IUserService>();
 
         userService
@@ -53,19 +51,20 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton(userService);
         services.AddSingleton(userService);
-        services.AddSingleton(_roleAssignmentService);
+        services.AddSingleton(_systemRoleService);
         services.AddKeyedScoped<ITeamManagementService>(
             CachingTeamService.InnerServiceKey,
             (_, _) => _innerTeamService);
         _serviceProvider = services.BuildServiceProvider();
 
-        _service = new CachingTeamService(
+        var service = new CachingTeamService(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>());
+            NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting());
         _pages = new TeamPageService(
-            _service,
+            service,
             Substitute.For<Humans.Google.Contracts.ITeamResourceService>(),
-            _roleAssignmentService);
+            _systemRoleService,
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>());
     }
 
     [HumansTheory]
@@ -145,9 +144,9 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         _innerTeamService
             .GetUserPendingRequestAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((TeamJoinRequestSnapshot?)null);
-        _roleAssignmentService.IsUserBoardMemberAsync(memberId, Arg.Any<CancellationToken>()).Returns(false);
-        _roleAssignmentService.IsUserAdminAsync(memberId, Arg.Any<CancellationToken>()).Returns(false);
-        _roleAssignmentService.IsUserTeamsAdminAsync(memberId, Arg.Any<CancellationToken>()).Returns(false);
+        _systemRoleService.IsUserBoardMemberAsync(memberId, Arg.Any<CancellationToken>()).Returns(false);
+        _systemRoleService.IsUserAdminAsync(memberId, Arg.Any<CancellationToken>()).Returns(false);
+        _systemRoleService.IsUserTeamsAdminAsync(memberId, Arg.Any<CancellationToken>()).Returns(false);
 
         var result = await _pages.GetTeamDetailAsync("alpha", memberId, Xunit.TestContext.Current.CancellationToken);
 
@@ -183,9 +182,9 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         _innerTeamService
             .GetUserPendingRequestAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((TeamJoinRequestSnapshot?)null);
-        _roleAssignmentService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>()).Returns(false);
-        _roleAssignmentService.IsUserAdminAsync(viewerId, Arg.Any<CancellationToken>()).Returns(false);
-        _roleAssignmentService.IsUserTeamsAdminAsync(viewerId, Arg.Any<CancellationToken>()).Returns(false);
+        _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>()).Returns(false);
+        _systemRoleService.IsUserAdminAsync(viewerId, Arg.Any<CancellationToken>()).Returns(false);
+        _systemRoleService.IsUserTeamsAdminAsync(viewerId, Arg.Any<CancellationToken>()).Returns(false);
 
         var result = await _pages.GetTeamDetailAsync("department", viewerId, Xunit.TestContext.Current.CancellationToken);
 
@@ -210,9 +209,9 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         child.IsPromotedToDirectory = true;
         SeedTeams(root, hiddenChild, hiddenParent, child);
         var viewer = Guid.NewGuid();
-        _roleAssignmentService.IsUserAdminAsync(viewer, Arg.Any<CancellationToken>()).Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
-        _roleAssignmentService.IsUserBoardMemberAsync(viewer, Arg.Any<CancellationToken>()).Returns(string.Equals(role, RoleNames.Board, StringComparison.Ordinal));
-        _roleAssignmentService.IsUserTeamsAdminAsync(viewer, Arg.Any<CancellationToken>()).Returns(string.Equals(role, TeamsRoles.TeamsAdmin, StringComparison.Ordinal));
+        _systemRoleService.IsUserAdminAsync(viewer, Arg.Any<CancellationToken>()).Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        _systemRoleService.IsUserBoardMemberAsync(viewer, Arg.Any<CancellationToken>()).Returns(string.Equals(role, RoleNames.Board, StringComparison.Ordinal));
+        _systemRoleService.IsUserTeamsAdminAsync(viewer, Arg.Any<CancellationToken>()).Returns(string.Equals(role, TeamsRoles.TeamsAdmin, StringComparison.Ordinal));
         Guid? userId = string.Equals(role, "anonymous", StringComparison.Ordinal) ? null : viewer;
 
         var rootPage = await _pages.GetTeamDetailAsync(root.Slug, userId, Xunit.TestContext.Current.CancellationToken);
@@ -271,7 +270,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         var member = page!.SubteamMembers.Should().ContainSingle().Subject;
         member.UserId.Should().Be(memberId);
         member.ChildTeamName.Should().Be("Alpha");
-        member.IsCoordinator.Should().BeFalse();
+        member.RoleTitle.Should().BeNull();
         page.SubteamLeads.Should().ContainSingle().Which.ChildTeamName.Should().Be("Zeta");
     }
 
@@ -320,8 +319,8 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         var page = await _pages.GetTeamPageDetailAsync(parent.Slug, Guid.NewGuid(), ct);
 
         page.Should().NotBeNull();
-        page.SubteamLeads.Single(lead => string.Equals(lead.ChildTeamSlug, child.Slug, StringComparison.Ordinal)).RoleTitle.Should().Be("Ärea");
-        page.SubteamLeads.Single(lead => string.Equals(lead.ChildTeamSlug, privateRoleChild.Slug, StringComparison.Ordinal)).RoleTitle.Should().BeNull();
+        page.SubteamLeads.Single(lead => string.Equals(lead.ChildTeamName, child.Name, StringComparison.Ordinal)).RoleTitle.Should().Be("Ärea");
+        page.SubteamLeads.Single(lead => string.Equals(lead.ChildTeamName, privateRoleChild.Name, StringComparison.Ordinal)).RoleTitle.Should().BeNull();
         page.SubteamMembers.Single(person => person.UserId == coordinator).RoleTitle.Should().Be("Ärea");
         page.SubteamMembers.Single(person => person.UserId == member).RoleTitle.Should().BeNull();
     }
@@ -354,7 +353,6 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                         m.UserId,
                         string.Empty,
                         null,
-                        null,
                         m.Role,
                         m.JoinedAt))
                     .ToList(),
@@ -362,7 +360,6 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                 GoogleGroupPrefix: t.GoogleGroupPrefix,
                 HasBudget: t.HasBudget,
                 IsSensitive: t.IsSensitive,
-                UpdatedAt: t.UpdatedAt,
                 CustomSlug: t.CustomSlug,
                 ChildTeamIds: childIdsByParent.TryGetValue(t.Id, out var childIds) ? childIds : null,
                 ShowCoordinatorsOnPublicPage: t.ShowCoordinatorsOnPublicPage,

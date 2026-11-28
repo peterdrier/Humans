@@ -1,20 +1,16 @@
 using Humans.Camps.Contracts;
 using Humans.Tickets.Contracts;
-using Humans.Shifts.Helpers;
-using Humans.Auth.Contracts;
 using Humans.Shifts.Services.Dtos;
 using Humans.Base.Extensions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Base.Constants;
 using Humans.Shifts.Domain;
 using Humans.Settings.Contracts;
 using Humans.Base.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Shifts.Data;
-using Humans.Base.Caching;
 using Humans.Users.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
@@ -36,7 +32,6 @@ internal sealed class ShiftManagementService(
 {
 
     private IShiftRotaRows RotaRows => serviceProvider.GetRequiredService<IShiftRotaRows>();
-    private ISettingsService SettingsService => serviceProvider.GetRequiredService<ISettingsService>();
     private IPermissionService Permissions => serviceProvider.GetRequiredService<IPermissionService>();
 
     private async Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamLookupWithParentsAsync(
@@ -169,7 +164,7 @@ internal sealed class ShiftManagementService(
             $"Moved rota '{rota.Name}' from '{oldTeamName}' to '{targetTeam.Name}'",
             input.ActorUserId,
             // A persisted audit discriminator matched by exact equality, so a literal: Base cannot name the entity.
-            relatedEntityId: input.TargetTeamId, relatedEntityType: "Team");
+            targetId: input.TargetTeamId, targetType: "Team");
 
         return RotaMoveResult.Success($"Rota '{rota.Name}' moved to {targetTeam.Name}.", targetTeam.Slug);
     }
@@ -553,7 +548,6 @@ internal sealed class ShiftManagementService(
         if (confirmedCount > 0)
             return RefuseDeletion(shiftId, "Shifts_Delete_ConfirmedSignups", confirmedCount);
 
-        var rotaId = shift.RotaId;
         var removedSignups = shift.ShiftSignups.ToList();
 
         await repo.DeleteShiftCascadeAsync(shiftId);
@@ -873,7 +867,6 @@ internal sealed class ShiftManagementService(
             .Select(t => new DepartmentCoveragePie(
                 TeamId: t.Id,
                 TeamName: t.Name,
-                TeamSlug: t.Slug,
                 IsSubTeam: t.ParentTeamId is not null,
                 ParentTeamId: t.ParentTeamId,
                 ParentTeamName: t.ParentTeamId is { } pid && teamLookup.TryGetValue(pid, out var parent)
@@ -991,7 +984,7 @@ internal sealed class ShiftManagementService(
         foreach (var id in relevantTeamIds.ToList())
         {
             var current = teamMeta.GetValueOrDefault(id);
-            while (current?.ParentTeamId is Guid parentId && teamMeta.ContainsKey(parentId))
+            while (current?.ParentTeamId is { } parentId && teamMeta.ContainsKey(parentId))
             {
                 if (!relevantTeamIds.Add(parentId))
                     break;
@@ -1019,7 +1012,7 @@ internal sealed class ShiftManagementService(
                         userLookup.TryGetValue(c.UserId, out var user);
                         return new CoordinatorLogin(
                             c.UserId,
-                            user?.LastLoginAt);
+                            user?.LastSignInAt);
                     })
                     .ToList());
 
@@ -1097,8 +1090,8 @@ internal sealed class ShiftManagementService(
             .Select(o => o.PurchasedAt)
             .ToList();
         var loginsInWindow = (await UserService.GetAllUserInfosAsync(ct).ConfigureAwait(false))
-            .Where(u => u.LastLoginAt >= startInstant && u.LastLoginAt < endInstant)
-            .Select(u => u.LastLoginAt!.Value)
+            .Where(u => u.LastSignInAt >= startInstant && u.LastSignInAt < endInstant)
+            .Select(u => u.LastSignInAt!.Value)
             .ToList();
 
         LocalDate ToLocalDate(Instant i) => i.InZone(tz).Date;
@@ -1223,7 +1216,7 @@ internal sealed class ShiftManagementService(
             if (!teamLookup.TryGetValue(s.Rota.TeamId, out var team)) return null;
             if (team.ParentTeamId is null) return team;
             if (team.IsPromotedToDirectory) return team;
-            return team.ParentTeamId is Guid pid && teamLookup.TryGetValue(pid, out var parent) ? parent : null;
+            return team.ParentTeamId is { } pid && teamLookup.TryGetValue(pid, out var parent) ? parent : null;
         }
 
         var shiftsByDisplayTeam = allShifts
@@ -1259,12 +1252,11 @@ internal sealed class ShiftManagementService(
 
             if (!teamHasAnyShift) continue;
 
-            var departmentName = team.ParentTeamId is Guid pid && teamLookup.TryGetValue(pid, out var parentTeam)
+            var departmentName = team.ParentTeamId is { } pid && teamLookup.TryGetValue(pid, out var parentTeam)
                 ? parentTeam.Name
                 : team.Name;
 
             rows.Add(new CoverageHeatmapRotaRow(
-                team.Id,
                 team.Name,
                 departmentName,
                 cells));
@@ -1395,13 +1387,12 @@ internal sealed class ShiftManagementService(
         var signups = await repo.GetForUsersAsync([userId], eventSettings.Id, ct);
 
         return signups.Any(s =>
-            s.Shift is not null
-            && (s.Status == SignupStatus.Pending || s.Status == SignupStatus.Confirmed)
+            (s.Status == SignupStatus.Pending || s.Status == SignupStatus.Confirmed)
             && s.Shift.QualifiesForCantinaMeal()
             && s.Shift.GetAbsoluteEnd(eventSettings) > now);
     }
 
-    public Task<IReadOnlyList<Guid>> GetOnSiteUserIdsForDayAsync(
+    public Task<IReadOnlyList<Guid>> GetOnSiteUserIdsAsync(
         Guid eventSettingsId, int dayOffset, CancellationToken ct = default) =>
         repo.GetUserIdsForDayAsync(
             eventSettingsId,
@@ -1412,7 +1403,7 @@ internal sealed class ShiftManagementService(
     public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct)
     {
-        await repo.ReassignProfilesAndTagPrefsToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
+        await repo.ReassignProfilesToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
     }
 
     public async Task<PostEventStats?> GetPostEventStatsAsync(
@@ -1478,7 +1469,6 @@ internal sealed class ShiftManagementService(
 
         var departments = deptBuckets
             .Select(kvp => new PostEventDepartmentRow(
-                DepartmentId: kvp.Key,
                 DepartmentName: DeptNameOf(kvp.Key),
                 DepartmentSlug: DeptSlugOf(kvp.Key),
                 TotalConfirmed: kvp.Value.Values.Sum(v => v.Confirmed),
@@ -1595,7 +1585,7 @@ internal sealed class ShiftManagementService(
         {
             await auditLogService.LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signup.Id,
                 $"shift {signup.ShiftId}: {reason}", actorUserId,
-                relatedEntityId: signup.UserId, relatedEntityType: AuditSubjectTypes.User);
+                targetId: signup.UserId, targetType: AuditSubjectTypes.User);
         }
     }
 
@@ -1716,11 +1706,9 @@ internal sealed class ShiftManagementService(
 
         return departmentIds
             .Select(id => teams[id])
-            .Select(t => new ShiftSummaryTeamLink(t.Id, t.Name, t.Slug))
+            .Select(t => new ShiftSummaryTeamLink(t.Name, t.Slug))
             .ToList();
     }
-
-    private IRoleAssignmentService RoleAssignmentService => serviceProvider.GetRequiredService<IRoleAssignmentService>();
 
     // Mirrors the pie bucketing in GetDepartmentCoveragePiesAsync: non-promoted sub-teams roll into the parent,
     // promoted ones have their own pie and filter.

@@ -112,7 +112,7 @@ public class UnsubscribeServiceTests
     }
 
     [HumansFact]
-    public async Task ValidateTokenAsync_ReturnsInvalid_ForLegacyTokenWithMalformedUserId()
+    public async Task ValidateTokenAsync_LegacyTokenMalformedUserId_IsInvalid()
     {
         _preferenceService.ValidateUnsubscribeToken(Arg.Any<string>())
             .Returns((TokenValidationStatus.Invalid, Guid.Empty, MessageCategory.Marketing));
@@ -129,7 +129,7 @@ public class UnsubscribeServiceTests
     }
 
     [HumansFact]
-    public async Task ValidateTokenAsync_ReturnsInvalid_WhenUserMissingForValidNewToken()
+    public async Task ValidateTokenAsync_UserMissing_IsInvalid()
     {
         var userId = Guid.NewGuid();
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
@@ -175,7 +175,7 @@ public class UnsubscribeServiceTests
     }
 
     [HumansFact]
-    public async Task ConfirmUnsubscribeAsync_WritesPreference_ForSurvivor_WhenTokenIsForMergedUser()
+    public async Task ConfirmUnsubscribeAsync_MergedUserToken_WritesForSurvivor()
     {
         var mergedId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
@@ -193,9 +193,13 @@ public class UnsubscribeServiceTests
     }
 
     [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ConfirmUnsubscribeAsync_ErasedAccount_DoesNotRecreatePreferences(bool legacy)
+    [InlineData(false, "anonymized")]
+    [InlineData(true, "anonymized")]
+    [InlineData(false, "deleted")]
+    [InlineData(true, "deleted")]
+    [InlineData(false, "local")]
+    [InlineData(true, "local")]
+    public async Task ConfirmUnsubscribeAsync_ErasedAccount_DoesNotRecreatePreferences(bool legacy, string kind)
     {
         var userId = Guid.NewGuid();
         var erasedUser = CreateUserInfo(new User
@@ -204,7 +208,13 @@ public class UnsubscribeServiceTests
             DisplayName = "Deleted User",
             Email = $"deleted-{userId:N}@deleted.local"
         });
-        erasedUser.IsGdprAnonymized.Should().BeTrue();
+        erasedUser = kind switch
+        {
+            "deleted" => erasedUser with { IsGdprAnonymized = false, IdentityEmailColumn = null, State = UserState.Deleted },
+            "local" => erasedUser with { IsGdprAnonymized = false, IdentityEmailColumn = "erased@gdpr.local" },
+            _ => erasedUser,
+        };
+        erasedUser.IsTombstone.Should().BeTrue();
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(erasedUser);
         var token = "pre-erasure-token";
         if (legacy)

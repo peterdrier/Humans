@@ -8,7 +8,7 @@ public class StoreSummaryControllerTests(HumansTestDatabase database)
     : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60000)]
-    public async Task Volunteer_GET_admin_summary_returns_403_or_redirect()
+    public async Task Summary_Volunteer_IsDenied()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
@@ -21,7 +21,7 @@ public class StoreSummaryControllerTests(HumansTestDatabase database)
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task StoreAdmin_GET_admin_summary_returns_200_with_three_sections()
+    public async Task Summary_StoreAdmin_ShowsThreeSections()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("store-admin"));
 

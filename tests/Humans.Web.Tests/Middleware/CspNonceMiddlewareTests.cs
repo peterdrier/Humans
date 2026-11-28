@@ -1,14 +1,13 @@
 using AwesomeAssertions;
 using Humans.Web.Middleware;
 using Microsoft.AspNetCore.Http;
-using Xunit;
 
 namespace Humans.Web.Tests.Middleware;
 
 public sealed class CspNonceMiddlewareTests
 {
     [HumansFact]
-    public async Task ReExecutedRequest_CarriesOneCsp_WithTheNonceThePageRenders()
+    public async Task ReExecutedRequest_Csp_UsesRenderedNonce()
     {
         // UseStatusCodePagesWithReExecute runs the pipeline again on the same response for a 404/403 page.
         var context = new DefaultHttpContext();

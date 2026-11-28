@@ -2,7 +2,7 @@ using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging;
 using AwesomeAssertions;
 using NSubstitute.ExceptionExtensions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Workgroups.Domain;
 using Humans.Workgroups.Services;
@@ -23,7 +23,7 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task UpdateNudge_UsesTheResolvedRecipientsLanguage_AndDeduplicatesAliases(bool includeSurvivor)
+    public async Task UpdateNudge_ResolvedRecipient_UsesTheirLanguage(bool includeSurvivor)
     {
         var formerId = SeedUser("Former account");
         var survivorId = SeedUser("Survivor", language: "es");
@@ -48,9 +48,52 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
     }
 
     [HumansTheory]
+    [Xunit.InlineData(null, false)]
+    [Xunit.InlineData(UserState.Deleted, false)]
+    [Xunit.InlineData(UserState.Merged, false)]
+    [Xunit.InlineData(null, true)]
+    [Xunit.InlineData(UserState.Deleted, true)]
+    [Xunit.InlineData(UserState.Merged, true)]
+    public async Task UpdateNudge_UnavailableCoordinator_CountsOnlyLiveRecipients(UserState? state, bool hasLiveCoordinator)
+    {
+        var unavailable = SeedUser("Unavailable");
+        var live = SeedUser("Live coordinator");
+        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable, Ct));
+        var liveInfo = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(live, Ct));
+        var people = new Dictionary<Guid, UserInfo> { [live] = liveInfo };
+        if (state is { } value) people[unavailable] = snapshot with { State = value };
+        Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<IEnumerable<Guid>>().Where(people.ContainsKey).ToDictionary(id => id, id => people[id]));
+        var group = await SeedWorkgroupAsync(coordinatorUserId: unavailable,
+            registeredAt: Clock.GetCurrentInstant().Minus(Duration.FromDays(30)));
+        if (hasLiveCoordinator) await AddMemberAsync(group.Id, live, WorkgroupMemberRole.Coordinator);
+
+        await NewService().RunDailyRhythmAsync(Ct);
+
+        if (hasLiveCoordinator)
+        {
+            await Notifications.Received(1).SendAsync(WorkgroupsNotificationSources.WorkgroupReportingDue,
+                Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(), Arg.Any<string>(),
+                Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids[0] == live),
+                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+                Arg.Any<CancellationToken>());
+            await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupUpdateDueNotified,
+                WorkgroupsAuditSubjectTypes.Workgroup, group.Id,
+                Arg.Is<string>(description => description.Contains("1 coordinator", StringComparison.Ordinal)),
+                WorkgroupService.WorkgroupRhythmJobName);
+        }
+        else
+        {
+            Notifications.ReceivedCalls().Should().BeEmpty();
+            await AuditLog.DidNotReceive().LogAsync(WorkgroupsAuditActions.WorkgroupUpdateDueNotified,
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>());
+        }
+    }
+
+    [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task UpdateNudge_FailedLanguage_DoesNotSuppressOthersOrOverstateDelivery(bool hasAnotherLanguage)
+    public async Task UpdateNudge_OneLanguageFails_OthersStillSend(bool hasAnotherLanguage)
     {
         var group = await SeedWorkgroupAsync(registeredAt: Clock.GetCurrentInstant().Minus(Duration.FromDays(30)));
         var first = group.Members.Single().UserId;
@@ -74,7 +117,7 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
         if (hasAnotherLanguage)
         {
             await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupUpdateDueNotified,
-                AuditEntityTypes.Workgroup, group.Id,
+                WorkgroupsAuditSubjectTypes.Workgroup, group.Id,
                 Arg.Is<string>(description => description.Contains("1 coordinator", StringComparison.Ordinal)),
                 WorkgroupService.WorkgroupRhythmJobName);
         }
@@ -89,7 +132,7 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
     [Xunit.InlineData("Recipients")]
     [Xunit.InlineData("CoordinatorNotice")]
     [Xunit.InlineData("BoardNotice")]
-    public async Task JobCancellation_DuringTheLastGroup_PropagatesWithoutAnErrorLog(string boundary)
+    public async Task Job_CancelledDuringLastGroup_Propagates(string boundary)
     {
         using var shutdown = new CancellationTokenSource();
         var boardNotice = string.Equals(boundary, "BoardNotice", StringComparison.Ordinal);
@@ -142,14 +185,14 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task ThirtyDaysSilent_NudgesCoordinators_AndAudits()
+    public async Task Job_ThirtyDaysSilent_NudgesCoordinators()
     {
         var workgroup = await SeedWorkgroupAsync(registeredAt: Clock.GetCurrentInstant().Minus(Duration.FromDays(30)));
 
         await NewService().RunDailyRhythmAsync(Ct);
 
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupUpdateDueNotified, AuditEntityTypes.Workgroup, workgroup.Id,
+            WorkgroupsAuditActions.WorkgroupUpdateDueNotified, WorkgroupsAuditSubjectTypes.Workgroup, workgroup.Id,
             Arg.Any<string>(), WorkgroupService.WorkgroupRhythmJobName);
         await Notifications.Received(1).SendAsync(
             WorkgroupsNotificationSources.WorkgroupReportingDue, Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
@@ -170,7 +213,7 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
         // Only a meeting that has actually started counts as a sign of life: a group cannot
         // put the nudge off by scheduling something three months out.
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupUpdateDueNotified, AuditEntityTypes.Workgroup, workgroup.Id,
+            WorkgroupsAuditActions.WorkgroupUpdateDueNotified, WorkgroupsAuditSubjectTypes.Workgroup, workgroup.Id,
             Arg.Any<string>(), WorkgroupService.WorkgroupRhythmJobName);
     }
 
@@ -187,7 +230,7 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task SixtyDaysSilent_NudgesAndNothingElse()
+    public async Task Job_SixtyDaysSilent_OnlyNudges()
     {
         var workgroup = await SeedWorkgroupAsync(registeredAt: Clock.GetCurrentInstant().Minus(Duration.FromDays(60)));
 
@@ -197,7 +240,7 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
         // whole of it. Going quiet is not the section's to notice; ending a group is the
         // Board's decision, taken on the Board's own reading of the register.
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupUpdateDueNotified, AuditEntityTypes.Workgroup, workgroup.Id,
+            WorkgroupsAuditActions.WorkgroupUpdateDueNotified, WorkgroupsAuditSubjectTypes.Workgroup, workgroup.Id,
             Arg.Any<string>(), WorkgroupService.WorkgroupRhythmJobName);
 
         await using var ctx = OpenContext();
@@ -216,7 +259,7 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
         await NewService().RunDailyRhythmAsync(Ct);
 
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupApplicationOverdue, AuditEntityTypes.Workgroup, workgroup.Id,
+            WorkgroupsAuditActions.WorkgroupApplicationOverdue, WorkgroupsAuditSubjectTypes.Workgroup, workgroup.Id,
             Arg.Any<string>(), WorkgroupService.WorkgroupRhythmJobName);
 
         await using var ctx = OpenContext();
@@ -237,7 +280,7 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task OneGroupsFailure_DoesNotStopThePassForTheRest()
+    public async Task Job_OneGroupFails_ContinuesWithRest()
     {
         var failing = await SeedWorkgroupAsync(
             name: "Silent", driveFolderId: "folder-silent",
@@ -255,12 +298,12 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
 
         await act.Should().NotThrowAsync();
         await AuditLog.Received(1).LogAsync(
-            WorkgroupsAuditActions.WorkgroupUpdateDueNotified, AuditEntityTypes.Workgroup, alsoQuiet.Id,
+            WorkgroupsAuditActions.WorkgroupUpdateDueNotified, WorkgroupsAuditSubjectTypes.Workgroup, alsoQuiet.Id,
             Arg.Any<string>(), WorkgroupService.WorkgroupRhythmJobName);
     }
 
     [HumansFact]
-    public async Task AWeeklySeries_OffersItsNextOccurrence_ButScheduledWeeksAreNotActivity()
+    public async Task WeeklySeries_ScheduledWeeks_AreNotActivity()
     {
         var now = Clock.GetCurrentInstant();
         var started = now.Minus(Duration.FromDays(60));

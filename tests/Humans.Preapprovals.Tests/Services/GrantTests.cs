@@ -1,12 +1,11 @@
 using System.Net;
-using Humans.Base.Enums;
 using AwesomeAssertions.Execution;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
 using Humans.Users.Contracts;
 using AwesomeAssertions;
 using Xunit;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Preapprovals.Contracts;
 using Humans.Preapprovals.Domain;
@@ -131,7 +130,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Apply_ManagerDeliveryFailure_ContinuesOtherLanguageGroupsAndEmails(bool notificationFails)
+    public async Task Apply_ManagerDeliveryFails_ContinuesOthers(bool notificationFails)
     {
         var managers = new[]
         {
@@ -174,7 +173,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         emails.Should().HaveCount(3);
         emails.Select(message => message.UserId).Should().BeEquivalentTo(managers.Select(id => (Guid?)id));
         Logger.Entries.Should().ContainSingle(entry => ReferenceEquals(entry.Exception, failure));
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, AuditEntityTypes.Grant,
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, PreapprovalsAuditSubjectTypes.Grant,
             grant.Id, Arg.Any<string>(), applicant, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -225,7 +224,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     }
 
     [HumansFact]
-    public async Task Issue_Fixed_CopiesPerPersonAmount_NotifiesAndEmails_Audits()
+    public async Task Issue_FixedProgram_CopiesPerPersonAmount()
     {
         var program = await SeedProgramAsync(perPerson: 300m);
         var person = SeedUser("Person", language: "de");
@@ -240,7 +239,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         grant.DecidedByUserId.Should().Be(actor);
         grant.DecidedAt.Should().Be(Clock.GetCurrentInstant());
         grant.Label.Should().Be("Fire Lotus");
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantIssued, AuditEntityTypes.Grant, grant.Id, Arg.Any<string>(), actor, program.Id, AuditEntityTypes.Program);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantIssued, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Any<string?>(), $"/Preapprovals/{program.Id}",
             Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
@@ -267,7 +266,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     }
 
     [HumansFact]
-    public async Task Issue_CeilingExceeded_RefusedWithHeadroom_RevokedDoesNotCount()
+    public async Task Issue_CeilingExceeded_IsRefused()
     {
         var program = await SeedProgramAsync(kind: ProgramKind.PerGrantAmount, perPerson: null, ceiling: 1000m);
         await SeedGrantAsync(program, amount: 600m);
@@ -305,7 +304,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     [InlineData("issue")]
     [InlineData("batch")]
     [InlineData("apply")]
-    public async Task NewGrants_ResolveMergedBeneficiariesBeforePersistenceAndBatchCeiling(string operation)
+    public async Task NewGrants_MergedBeneficiaries_AreResolved(string operation)
     {
         var archived = Guid.NewGuid();
         var survivor = SeedUser("Survivor", mergedIds: [archived]);
@@ -410,7 +409,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     }
 
     [HumansFact]
-    public async Task Apply_CreatesAppliedRow_NotifiesManagers_AndSecondSubmitEdits()
+    public async Task Apply_SecondSubmit_EditsRow()
     {
         var manager = SeedUser("Manager");
         var program = await SeedProgramAsync(kind: ProgramKind.PerGrantAmount, perPerson: null, managers: manager);
@@ -432,7 +431,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == manager), Arg.Is<string?>(b => b!.Contains("Applicant")),
             $"/Preapprovals/Admin/{program.Id}", Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.RequestSourceKey(grant.Id), Arg.Any<CancellationToken>());
         await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, PreapprovalNotices.RequestSourceKey(grant.Id), applicant, CancellationToken.None);
-        await AuditLog.Received(2).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, AuditEntityTypes.Grant, grant.Id, Arg.Any<string>(), applicant, Arg.Any<Guid?>(), Arg.Any<string?>());
+        await AuditLog.Received(2).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), applicant, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -440,7 +439,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task Apply_ApplicantNameLookupFailure_DoesNotFailTheSavedApplication(
+    public async Task Apply_NameLookupFails_StillSaves(
         bool isUpdate, bool failEmailLookup)
     {
         var manager = SeedUser("Manager");
@@ -460,7 +459,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
             // Membership lookup succeeds; one later, post-save channel fails during enrichment.
             if (++lookups == (failEmailLookup ? 3 : 2))
                 throw new IOException("Applicant name lookup failed");
-            return new ValueTask<Humans.Users.Contracts.UserInfo?>(person);
+            return new ValueTask<UserInfo?>(person);
         });
 
         var result = await service.ApplyAsync(program.Id, applicant, "Saved note", null, Ct);
@@ -473,7 +472,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         grant.Status.Should().Be(GrantStatus.Applied);
         Notifications.ReceivedCalls().Should().HaveCount(failEmailLookup ? 1 : 0);
         Email.ReceivedCalls().Should().HaveCount(failEmailLookup ? 0 : 1);
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, AuditEntityTypes.Grant,
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, PreapprovalsAuditSubjectTypes.Grant,
             grant.Id, Arg.Any<string>(), applicant, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -491,7 +490,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     }
 
     [HumansFact]
-    public async Task Apply_Fixed_IgnoresRequestedAmount_PerGrantRequiresPositive()
+    public async Task Apply_FixedProgram_IgnoresRequestedAmount()
     {
         var fixedProgram = await SeedProgramAsync(perPerson: 300m);
         var perGrant = await SeedProgramAsync(kind: ProgramKind.PerGrantAmount, perPerson: null);
@@ -555,7 +554,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     }
 
     [HumansFact]
-    public async Task Approve_PerGrant_LowersToAmount_ChecksCeiling_ResolvesRequest_NotifiesBeneficiary()
+    public async Task Approve_PerGrant_LowersToAmount()
     {
         var program = await SeedProgramAsync(kind: ProgramKind.PerGrantAmount, perPerson: null, ceiling: 1000m);
         await SeedGrantAsync(program, amount: 700m);
@@ -577,11 +576,11 @@ public sealed class GrantTests : PreapprovalsTestHarness
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApproved, AuditEntityTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("requested 500.00 €")), actor, program.Id, AuditEntityTypes.Program);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApproved, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("requested 500.00 €")), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
     }
 
     [HumansFact]
-    public async Task Approve_Fixed_RefusesAmount_UsesPerPerson()
+    public async Task Approve_FixedProgram_UsesPerPersonAmount()
     {
         var program = await SeedProgramAsync(perPerson: 300m);
         var application = await SeedGrantAsync(program, amount: 300m, status: GrantStatus.Applied);
@@ -593,7 +592,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     }
 
     [HumansFact]
-    public async Task Approve_NotApplied_OrClosedProgram_Refused()
+    public async Task Approve_NotAppliedOrClosed_IsRefused()
     {
         var program = await SeedProgramAsync();
         var open = await SeedGrantAsync(program);
@@ -605,7 +604,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     }
 
     [HumansFact]
-    public async Task Decline_NotApplied_RefusedAndUnchanged()
+    public async Task Decline_NotApplied_IsRefused()
     {
         var program = await SeedProgramAsync();
         var open = await SeedGrantAsync(program);
@@ -614,7 +613,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     }
 
     [HumansFact]
-    public async Task Decline_SetsDeclined_ResolvesRequest_NotifiesWithNote()
+    public async Task Decline_Applied_NotifiesWithNote()
     {
         var program = await SeedProgramAsync();
         var person = SeedUser("Person");
@@ -632,14 +631,14 @@ public sealed class GrantTests : PreapprovalsTestHarness
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Is<string?>(b => b!.Contains("Not this year")),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), null, Arg.Any<CancellationToken>());
         await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "preapproval_declined"), Arg.Any<CancellationToken>());
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantDeclined, AuditEntityTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("Not this year")), actor, program.Id, AuditEntityTypes.Program);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantDeclined, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("Not this year")), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
     }
 
     [HumansTheory]
     [InlineData((int)GrantStatus.Open, false)]
     [InlineData((int)GrantStatus.Claimed, false)]
     [InlineData((int)GrantStatus.Open, true)]
-    public async Task Revoke_KeepsAmountAndReport_ResolvesFileBy_NotifiesHolder(int statusValue, bool withdrawnReport)
+    public async Task Revoke_OpenGrant_NotifiesHolder(int statusValue, bool withdrawnReport)
     {
         var status = (GrantStatus)statusValue;
         var program = await SeedProgramAsync();
@@ -662,8 +661,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
             status == GrantStatus.Claimed ? $"/Expenses/{reportId}" : $"/Preapprovals/{program.Id}",
             Arg.Any<string?>(), Arg.Any<string?>(), null, Arg.Any<CancellationToken>());
         await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "preapproval_revoked"), Arg.Any<CancellationToken>());
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantRevoked, AuditEntityTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("Budget cut")
-            && s.Contains("while held by expense report") == (status == GrantStatus.Claimed)), actor, program.Id, AuditEntityTypes.Program);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantRevoked, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("Budget cut")
+            && s.Contains("while held by expense report") == (status == GrantStatus.Claimed)), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
     }
 
     [HumansTheory]
@@ -671,7 +670,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     [InlineData((int)GrantStatus.Consumed)]
     [InlineData((int)GrantStatus.Declined)]
     [InlineData((int)GrantStatus.Revoked)]
-    public async Task Revoke_AndChangeAmount_RefusedOutsideOpenOrClaimed(int statusValue)
+    public async Task Revoke_NotOpenOrClaimed_IsRefused(int statusValue)
     {
         var status = (GrantStatus)statusValue;
         var program = await SeedProgramAsync();
@@ -729,7 +728,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     [HumansTheory]
     [InlineData((int)GrantStatus.Claimed)]
     [InlineData((int)GrantStatus.Open)]
-    public async Task ChangeAmount_CeilingChecked_AuditedWithOldAndNew_Notifies(int statusValue)
+    public async Task ChangeAmount_WithinCeiling_AuditsOldNew(int statusValue)
     {
         var program = await SeedProgramAsync(ceiling: 1000m);
         await SeedGrantAsync(program, amount: 600m);
@@ -745,9 +744,9 @@ public sealed class GrantTests : PreapprovalsTestHarness
 
         result.Refusal.Should().BeNull();
         (await ReadGrantAsync(grant.Id)).MaxAmount.Should().Be(400m);
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantAmountChanged, AuditEntityTypes.Grant, grant.Id,
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantAmountChanged, PreapprovalsAuditSubjectTypes.Grant, grant.Id,
             Arg.Is<string>(s => s.Contains("300.00 € → 400.00 €")
-                && s.Contains("held by expense report") == (status == GrantStatus.Claimed)), actor, program.Id, AuditEntityTypes.Program);
+                && s.Contains("held by expense report") == (status == GrantStatus.Claimed)), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalGrantDecided, NotificationClass.Informational, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Is<string?>(b => b!.Contains("300.00 €")),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), null, Arg.Any<CancellationToken>());

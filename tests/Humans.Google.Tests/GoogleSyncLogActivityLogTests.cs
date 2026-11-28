@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Humans.Base.Extensions;
 using Humans.Base.Enums;
-using Humans.Google.Contracts;
 using Humans.Google.Data;
 using Humans.Google.Domain;
 using Humans.Google.Services;
@@ -18,7 +17,7 @@ public sealed class GoogleSyncLogActivityLogTests
 {
     private static readonly Instant T0 = Instant.FromUtc(2026, 10, 1, 12, 0);
     private readonly DbContextOptions<GoogleIntegrationDbContext> _options =
-        new DbContextOptionsBuilder<GoogleIntegrationDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        TestDbOptions.InMemory<GoogleIntegrationDbContext>();
 
     private GoogleSyncLogRepository Repo() => new(new SingleContextFactory(_options));
 
@@ -79,7 +78,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task GetRecentAsync_ActionSourceAndSuccessFilters_NarrowTogether()
+    public async Task GetRecentAsync_CombinedFilters_NarrowTogether()
     {
         var match = Entry(T0, GoogleSyncLogAction.AccessRevoked, GoogleSyncSource.ManualSync, success: false);
         await SeedAsync(
@@ -109,7 +108,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task Viewer_GetRecentAsync_ResolvesNamesAndFiltersByResourceNameInTheRepository()
+    public async Task GetRecentAsync_NameFilter_ResolvesInRepository()
     {
         var docs = Guid.NewGuid();
         var other = Guid.NewGuid();
@@ -138,7 +137,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task GetRecentAsync_UnlinkedDescriptionFilter_MatchesOnlyGuidEmptyRowsCaseInsensitively()
+    public async Task GetRecentAsync_UnlinkedFilter_MatchesEmptyGuidRows()
     {
         var linked = Guid.NewGuid();
         var unlinkedMatch = Entry(T0, resourceId: Guid.Empty,
@@ -156,7 +155,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task GetRecentAsync_LiteralDescriptionMatchIsCultureIndependent_AndPrecedesLimit()
+    public async Task GetRecentAsync_DescriptionMatch_IgnoresCulture()
     {
         using var culture = new CultureScope("tr");
         var match = Entry(T0, resourceId: Guid.Empty, description: "Synced ITEM.[+]_50%");
@@ -170,7 +169,7 @@ public sealed class GoogleSyncLogActivityLogTests
     }
 
     [HumansFact]
-    public async Task Viewer_GetRecentAsync_NameFilterWithNoMatchingResource_StillQueriesUnlinkedDescriptions()
+    public async Task GetRecentAsync_UnmatchedName_QueriesUnlinkedRows()
     {
         var repo = Substitute.For<IGoogleSyncLogRepository>();
         repo.GetResourceIdsAsync().ReturnsForAnyArgs([Guid.NewGuid()]);
@@ -194,5 +193,19 @@ public sealed class GoogleSyncLogActivityLogTests
 
         public Task<GoogleIntegrationDbContext> CreateDbContextAsync(CancellationToken ct = default) =>
             Task.FromResult(new GoogleIntegrationDbContext(options));
+    }
+
+    [HumansFact]
+    public async Task DeleteBeforeAsync_KeepsRowsAtOrAfterCutoff()
+    {
+        var kept = Entry(T0);
+        await SeedAsync(Entry(T0.Minus(Duration.FromDays(1))), kept);
+
+        var removed = await Repo().DeleteBeforeAsync(T0, Xunit.TestContext.Current.CancellationToken);
+
+        removed.Should().Be(1);
+        await using var ctx = new GoogleIntegrationDbContext(_options);
+        (await ctx.GoogleSyncLog.Select(e => e.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken))
+            .Should().Equal(kept.Id);
     }
 }

@@ -64,7 +64,7 @@ public sealed class PrivateUploadMiddlewareTests
     }
 
     [HumansFact]
-    public async Task IssueScreenshot_RejectsOtherFilesEvenWhenTheReportIsVisible()
+    public async Task IssueScreenshot_OtherFile_IsRejected()
     {
         var (context, served, _) = await RunAsync($"/uploads/issues/{IssueId}/other.png", "Admin", issueAllowed: true);
         served.Should().BeFalse();

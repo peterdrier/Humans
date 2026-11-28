@@ -1,6 +1,5 @@
 using System.Globalization;
-using Humans.AuditLog.Contracts;
-using Humans.Base.Interfaces.Caching;
+using Humans.Audit.Contracts;
 using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Notifications.Contracts;
@@ -11,8 +10,6 @@ using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 
 using Humans.Teams.Contracts;
-using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using System.Transactions;
 using System.Resources;
 
@@ -332,7 +329,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         await _auditLog.LogAsync(
             CampsAuditActions.CampHistoricalNameAdded, nameof(CampHistoricalName), entry.Id,
             $"Added historical name '{name}'", actorUserId,
-            relatedEntityId: campId, relatedEntityType: nameof(Camp));
+            targetId: campId, targetType: nameof(Camp));
         return CampUpdateResult.Success();
     }
 
@@ -355,7 +352,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         await _auditLog.LogAsync(
             CampsAuditActions.CampHistoricalNameRemoved, nameof(CampHistoricalName), historicalNameId,
             $"Removed historical name '{entry.Name}'", actorUserId,
-            relatedEntityId: scopedCampId, relatedEntityType: nameof(Camp));
+            targetId: scopedCampId, targetType: nameof(Camp));
         return CampUpdateResult.Success();
     }
 
@@ -414,15 +411,19 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         }
         catch
         {
+            var step = "check whether the save committed for";
             try
             {
                 // A failed save may have committed: only remove an unreferenced file.
                 if (await _repo.GetImageForMutationAsync(image.Id, CancellationToken.None) is null)
+                {
+                    step = "delete the file of";
                     await _fileStorage.DeleteAsync(storageKey, CancellationToken.None);
+                }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to verify or clean up camp image upload {ImageId} at {StoragePath}", image.Id, storageKey);
+                _logger.LogError(ex, "Failed to {Step} camp image upload {ImageId} at {StoragePath}", step, image.Id, storageKey);
             }
             throw;
         }
@@ -431,7 +432,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             CampsAuditActions.CampImageUploaded, nameof(CampImage), image.Id,
             $"Uploaded image '{fileName}'",
             actorUserId,
-            relatedEntityId: campId, relatedEntityType: nameof(Camp));
+            targetId: campId, targetType: nameof(Camp));
 
         return CampUpdateResult.Success();
     }
@@ -459,22 +460,26 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                 CampsAuditActions.CampImageDeleted, nameof(CampImage), imageId,
                 $"Deleted image {imageId}",
                 actorUserId,
-                relatedEntityId: result.Value.CampId, relatedEntityType: nameof(Camp));
+                targetId: result.Value.CampId, targetType: nameof(Camp));
 
             return CampUpdateResult.Success();
         }
         finally
         {
+            var step = "check whether the row is gone for";
             try
             {
                 if (await _repo.GetImageForMutationAsync(imageId, CancellationToken.None) is null)
+                {
+                    step = "delete the file of";
                     await _fileStorage.DeleteAsync(deletedPath ?? image.StoragePath, CancellationToken.None);
+                }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex,
-                    "Failed to verify or clean up camp image {ImageId} at {StoragePath}",
-                    imageId, deletedPath ?? image.StoragePath);
+                    "Failed to {Step} camp image {ImageId} at {StoragePath}",
+                    step, imageId, deletedPath ?? image.StoragePath);
             }
         }
     }
@@ -522,7 +527,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         await _auditLog.LogAsync(
             auditAction, nameof(CampMember), member.Id,
             auditMessage, actorUserId,
-            relatedEntityId: member.CampSeason.CampId, relatedEntityType: nameof(Camp));
+            targetId: member.CampSeason.CampId, targetType: nameof(Camp));
     }
 
     public async Task<CampMemberRequestResult> RequestCampMembershipAsync(
@@ -555,7 +560,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                 CampsAuditActions.CampMemberRequested, nameof(CampMember), insert.MemberId,
                 $"Requested membership in camp season {season.Year}",
                 userId,
-                relatedEntityId: campId, relatedEntityType: nameof(Camp));
+                targetId: campId, targetType: nameof(Camp));
         }
 
         return insert.Outcome switch
@@ -603,7 +608,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             CampsAuditActions.CampMemberApproved, nameof(CampMember), member.Id,
             $"Approved camp membership for season {member.CampSeason.Year}",
             approvedByUserId,
-            relatedEntityId: scopedCampId, relatedEntityType: nameof(Camp));
+            targetId: scopedCampId, targetType: nameof(Camp));
 
         await NotifyDecisionAsync(scopedCampId, member.CampSeasonId, member.UserId, member.Id, approved: true);
         return CampMembershipMutationResult.Success();
@@ -669,7 +674,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                 nameof(CampMember), result.MemberId,
                 "Lead added human as active camp member.",
                 actorUserId,
-                relatedEntityId: userId, relatedEntityType: AuditSubjectTypes.User);
+                targetId: userId, targetType: AuditSubjectTypes.User);
         }
 
         return result.MemberId;
@@ -704,7 +709,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         return memberId is null ? AddCampMemberOutcome.InvalidUser : AddCampMemberOutcome.Added;
     }
 
-    public async Task<AssignCampRoleOutcome> AddMemberAndAssignRoleInActiveSeasonAsync(
+    public async Task<AssignCampRoleOutcome> AddMemberWithRoleAsync(
         Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
         CancellationToken cancellationToken = default, Guid? eventSettingsId = null)
     {
@@ -799,7 +804,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                 ? $"Granted Early Entry to member in season {member.CampSeason.Year}."
                 : $"Revoked Early Entry from member in season {member.CampSeason.Year}.",
             actorUserId,
-            relatedEntityId: member.CampSeason.CampId, relatedEntityType: nameof(Camp));
+            targetId: member.CampSeason.CampId, targetType: nameof(Camp));
 
         return SetEarlyEntryOutcome.Success;
     }
@@ -816,11 +821,11 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
     /// </summary>
     internal sealed record CampRoleProjection(
         IReadOnlyDictionary<(Guid CampSeasonId, CampSpecialRole Role), IReadOnlyList<Guid>> SpecialRoleUserIds,
-        IReadOnlyDictionary<Guid, IReadOnlyList<string>> MemberRoleNames)
+        IReadOnlyDictionary<Guid, IReadOnlyList<(string Name, int SortOrder)>> MemberRoles)
     {
         public static readonly CampRoleProjection Empty = new(
             new Dictionary<(Guid, CampSpecialRole), IReadOnlyList<Guid>>(),
-            new Dictionary<Guid, IReadOnlyList<string>>());
+            new Dictionary<Guid, IReadOnlyList<(string Name, int SortOrder)>>());
     }
 
     internal async Task<CampRoleProjection> GetRoleProjectionForYearsAsync(
@@ -840,17 +845,15 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                     .Distinct()
                     .ToList());
 
-        var memberRoleNames = assignments
+        var memberRoles = assignments
             .GroupBy(a => a.CampMemberId)
             .ToDictionary(
                 group => group.Key,
-                group => (IReadOnlyList<string>)group
-                    .OrderBy(a => a.Definition.SortOrder)
-                    .ThenBy(a => a.Definition.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(a => a.Definition.Name)
+                group => (IReadOnlyList<(string Name, int SortOrder)>)group
+                    .Select(a => (a.Definition.Name, a.Definition.SortOrder))
                     .ToList());
 
-        return new CampRoleProjection(specialRoleUserIds, memberRoleNames);
+        return new CampRoleProjection(specialRoleUserIds, memberRoles);
     }
 
     internal static CampInfo CreateCampInfo(
@@ -889,7 +892,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         return new CampSeasonInfo(
             season.Id,
             season.CampId,
-            campSlug,
             season.Year,
             season.NameLockDate,
             season.Name,
@@ -925,11 +927,10 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                     m.UserId,
                     m.Status,
                     m.RequestedAt,
-                    m.ConfirmedAt,
                     m.HasEarlyEntry)
                 {
-                    Roles = roles?.MemberRoleNames.TryGetValue(m.Id, out var names) == true
-                        ? names
+                    Roles = roles?.MemberRoles.TryGetValue(m.Id, out var memberRoles) == true
+                        ? memberRoles
                         : []
                 })
                 .ToList(),
@@ -1223,7 +1224,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             await _auditLog.LogAsync(
                 CampsAuditActions.CampSeasonCreated, nameof(CampSeason), newSeason.Id,
                 description, actorId,
-                relatedEntityId: campId, relatedEntityType: nameof(Camp));
+                targetId: campId, targetType: nameof(Camp));
         }
         else
         {
@@ -1231,7 +1232,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             await _auditLog.LogAsync(
                 CampsAuditActions.CampSeasonCreated, nameof(CampSeason), newSeason.Id,
                 description, nameof(CampService),
-                relatedEntityId: campId, relatedEntityType: nameof(Camp));
+                targetId: campId, targetType: nameof(Camp));
         }
 
         return new(newSeason);
@@ -1270,7 +1271,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             CampsAuditActions.CampUpdated, nameof(CampSeason), seasonId,
             $"Updated season {year} details",
             actorUserId,
-            relatedEntityId: campId, relatedEntityType: nameof(Camp));
+            targetId: campId, targetType: nameof(Camp));
 
         return CampUpdateResult.Success();
     }
@@ -1307,7 +1308,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             CampsAuditActions.CampSeasonApproved, nameof(CampSeason), seasonId,
             $"Approved season {year}",
             reviewedByUserId,
-            relatedEntityId: campId, relatedEntityType: nameof(Camp));
+            targetId: campId, targetType: nameof(Camp));
         return new(true);
     }
 
@@ -1343,7 +1344,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             CampsAuditActions.CampSeasonRejected, nameof(CampSeason), seasonId,
             $"Rejected season {year}: {notes}",
             reviewedByUserId,
-            relatedEntityId: campId, relatedEntityType: nameof(Camp));
+            targetId: campId, targetType: nameof(Camp));
 
         await NotifyPendingRequestersOfSeasonClosureAsync(seasonId, campId, year);
         return new(true);
@@ -1385,7 +1386,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             CampsAuditActions.CampSeasonWithdrawn, nameof(CampSeason), seasonId,
             $"Withdrew from season {year}",
             actorUserId,
-            relatedEntityId: campId, relatedEntityType: nameof(Camp));
+            targetId: campId, targetType: nameof(Camp));
 
         await NotifyPendingRequestersOfSeasonClosureAsync(seasonId, campId, year);
 
@@ -1427,7 +1428,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             CampsAuditActions.CampSeasonStatusChanged, nameof(CampSeason), seasonId,
             $"Season {year} status set to Full",
             actorUserId,
-            relatedEntityId: scopedCampId, relatedEntityType: nameof(Camp));
+            targetId: scopedCampId, targetType: nameof(Camp));
 
         return CampUpdateResult.Success();
     }
@@ -1461,7 +1462,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             CampsAuditActions.CampSeasonStatusChanged, nameof(CampSeason), seasonId,
             $"Season {year} status changed from {previousStatus} to {newStatus}",
             actorUserId,
-            relatedEntityId: campId, relatedEntityType: nameof(Camp));
+            targetId: campId, targetType: nameof(Camp));
         return new(true);
     }
 
@@ -1471,12 +1472,12 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         var rows = (await _repo.GetEventSettingsAsync(cancellationToken)).ToDictionary(r => r.EventSettingsId);
         return [.. (await _settingsService.GetAllEventSettingsAsync(cancellationToken))
             .Where(e => e.Status != EventSettingsStatus.Deleted)
-            .OrderByDescending(e => e.GateOpeningDate)
             .Select(e =>
             {
                 var row = rows.GetValueOrDefault(e.Id);
                 return new CampEventRegistration(e.Id, e.EventName, e.Year, row?.RegistrationOpen == true)
                 {
+                    GateOpeningDate = e.GateOpeningDate,
                     RegistrationInfo = row?.RegistrationInfo,
                 };
             })];
@@ -1606,7 +1607,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             CampsAuditActions.CampNameChanged, nameof(CampSeason), seasonId,
             $"Name changed from '{oldName}' to '{newName}'",
             actorUserId,
-            relatedEntityId: campId, relatedEntityType: nameof(Camp));
+            targetId: campId, targetType: nameof(Camp));
 
         return CampUpdateResult.Success();
     }
@@ -1666,7 +1667,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             nameof(CampSeason), campSeasonId,
             $"EE slot count changed from {oldValue} to {newValue}.",
             actorUserId,
-            relatedEntityId: campId, relatedEntityType: nameof(Camp));
+            targetId: campId, targetType: nameof(Camp));
         return new(true);
     }
 
@@ -1761,7 +1762,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         // The season change is committed; finish its notifications independently of the request.
         try
         {
-            var pendingUserIds = await _repo.GetPendingRequesterUserIdsForSeasonAsync(seasonId, CancellationToken.None);
+            var pendingUserIds = await _repo.GetPendingRequesterIdsAsync(seasonId, CancellationToken.None);
             if (pendingUserIds.Count == 0) return;
 
             var camp = await _repo.GetByIdAsync(campId, CancellationToken.None);

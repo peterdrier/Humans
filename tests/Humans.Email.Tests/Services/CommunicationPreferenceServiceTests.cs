@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Configuration;
 using Humans.Email.Contracts;
 using Humans.Email.Data;
@@ -30,9 +30,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
 
     public CommunicationPreferenceServiceTests()
     {
-        var options = new DbContextOptionsBuilder<EmailDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<EmailDbContext>();
         _db = new EmailDbContext(options);
 
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -83,9 +81,68 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
         _db.CommunicationPreferences.AsNoTracking().Where(r => r.UserId == userId).ToListAsync(Ct);
 
     [HumansTheory]
+    [InlineData(null, null)]
+    [InlineData(UserState.Deleted, null)]
+    [InlineData(UserState.Merged, null)]
+    [InlineData(UserState.Bare, "erased@gdpr.local")]
+    [InlineData(UserState.Bare, "erased@deleted.local")]
+    public async Task Update_UnavailableUser_WritesNothing(UserState? state, string? identityEmail)
+    {
+        var userId = Guid.NewGuid();
+        var person = state is null ? null : Info(userId) with { State = state.Value, IdentityEmailColumn = identityEmail };
+        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(person));
+
+        await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing, optedOut: true, source: "OneClick", cancellationToken: Ct);
+        var applied = await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing,
+            optedOut: true, inboxEnabled: false, source: "Guest", cancellationToken: Ct);
+
+        applied.Should().Be(PreferenceUpdateOutcome.UserUnavailable);
+        (await RowsAsync(userId)).Should().BeEmpty();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task EmailOnly_ArchivedUser_UpdatesSurvivor()
+    {
+        var archivedId = Guid.NewGuid();
+        var survivorId = Guid.NewGuid();
+        _mergedTo[archivedId] = survivorId;
+        LockTicketing(survivorId, locked: true);
+        var subscribed = _clock.GetCurrentInstant() - Duration.FromDays(2);
+        await SeedRowAsync(survivorId, MessageCategory.Ticketing, optedOut: false, inboxEnabled: false, subscribedAt: subscribed);
+
+        await _service.UpdatePreferenceAsync(archivedId, MessageCategory.Ticketing,
+            optedOut: true, source: "OneClick", cancellationToken: Ct);
+
+        (await RowsAsync(archivedId)).Should().BeEmpty();
+        var row = (await RowsAsync(survivorId)).Should().ContainSingle().Subject;
+        row.OptedOut.Should().BeTrue();
+        row.InboxEnabled.Should().BeFalse();
+        row.SubscribedAt.Should().Be(subscribed);
+        _audit.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[2].Should().Be(survivorId);
+    }
+
+    [HumansFact]
+    public async Task MemberToggle_ArchivedUser_EnforcesSurvivorLock()
+    {
+        var archivedId = Guid.NewGuid();
+        var survivorId = Guid.NewGuid();
+        _mergedTo[archivedId] = survivorId;
+        LockTicketing(survivorId, locked: true);
+
+        var applied = await _service.UpdatePreferenceAsync(archivedId, MessageCategory.Ticketing,
+            optedOut: true, inboxEnabled: false, source: "Guest", cancellationToken: Ct);
+
+        applied.Should().Be(PreferenceUpdateOutcome.Locked);
+        (await RowsAsync(archivedId)).Should().BeEmpty();
+        (await RowsAsync(survivorId)).Should().BeEmpty();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task FullPreferenceUpdate_UsesTheKnownActorOrKeepsAnonymousAttribution(bool authenticated)
+    public async Task FullPreferenceUpdate_KnownActor_IsAttributed(bool authenticated)
     {
         var userId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
@@ -151,7 +208,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task AlwaysOnCategories_CannotBeChangedOrReset_AndNeverReadOptedOut()
+    public async Task AlwaysOnCategories_ChangeOrReset_NeverOptsOut()
     {
         var userId = Guid.NewGuid();
 
@@ -177,7 +234,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
         var applied = await _service.UpdatePreferenceAsync(userId, MessageCategory.Ticketing,
             optedOut: true, inboxEnabled: false, source: "Guest", actorUserId: userId, cancellationToken: Ct);
 
-        applied.Should().Be(!locked);
+        applied.Should().Be(locked ? PreferenceUpdateOutcome.Locked : PreferenceUpdateOutcome.Success);
         (await RowsAsync(userId)).Should().HaveCount(locked ? 0 : 1);
         _audit.ReceivedCalls().Should().HaveCount(locked ? 0 : 1);
     }
@@ -190,7 +247,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
 
         (await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing,
             optedOut: true, inboxEnabled: false, source: "Guest", actorUserId: userId, cancellationToken: Ct))
-            .Should().BeTrue();
+            .Should().Be(PreferenceUpdateOutcome.Success);
     }
 
     private void LockTicketing(Guid userId, bool locked) =>
@@ -198,7 +255,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyCollection<MessageCategory>>(locked ? [MessageCategory.Ticketing] : []));
 
     [HumansFact]
-    public async Task AcceptsFacilitatedMessages_DefaultsOn_AndFollowsAnOptOut()
+    public async Task AcceptsFacilitatedMessages_NoOptOut_DefaultsOn()
     {
         var userId = Guid.NewGuid();
         (await _service.AcceptsFacilitatedMessagesAsync(userId, Ct)).Should().BeTrue();
@@ -209,7 +266,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SubscribedAt_StampedOnFirstOptIn_KeptAcrossReOptInAndNoOps()
+    public async Task SubscribedAt_FirstOptIn_IsStampedOnce()
     {
         var userId = Guid.NewGuid();
         await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing, optedOut: false, source: "Profile", cancellationToken: Ct);
@@ -225,7 +282,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SubscribedAt_StampedWhenAnOptedOutRowWithoutOneOptsIn()
+    public async Task SubscribedAt_OptedOutRowOptsIn_IsStamped()
     {
         var userId = Guid.NewGuid();
         await SeedRowAsync(userId, MessageCategory.Marketing, optedOut: true, source: "Default");
@@ -236,7 +293,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CountByCategoryAndState_CountsRecordedRows_AndIgnoresHistoricalClears()
+    public async Task CountByCategoryAndState_HistoricalClears_AreIgnored()
     {
         for (var i = 0; i < 3; i++)
             await SeedRowAsync(Guid.NewGuid(), MessageCategory.Marketing, optedOut: false);
@@ -245,8 +302,8 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
         var shadowed = Guid.NewGuid();
         await SeedRowAsync(shadowed, MessageCategory.Marketing, optedOut: null);
 
-        (await _service.GetCountByCategoryAndStateAsync(MessageCategory.Marketing, optedOut: false, Ct)).Should().Be(3);
-        (await _service.GetCountByCategoryAndStateAsync(MessageCategory.Marketing, optedOut: true, Ct)).Should().Be(2);
+        (await _service.GetCountAsync(MessageCategory.Marketing, optedOut: false, Ct)).Should().Be(3);
+        (await _service.GetCountAsync(MessageCategory.Marketing, optedOut: true, Ct)).Should().Be(2);
     }
 
     [HumansFact]
@@ -325,7 +382,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Write_PreservesStoredInboxAndSubscriptionMetadata()
+    public async Task Write_StoredMetadata_IsPreserved()
     {
         var userId = Guid.NewGuid();
         var subscribed = _clock.GetCurrentInstant() - Duration.FromDays(30);
@@ -346,7 +403,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Reset_DeletesThePreference_AndUsesTheCategoryDefault()
+    public async Task Reset_RecordedPreference_UsesCategoryDefault()
     {
         var userId = Guid.NewGuid();
         await SeedRowAsync(userId, MessageCategory.Marketing, optedOut: false, source: "MailerLiteSync");
@@ -365,7 +422,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task HistoricalClearedRows_UseDefaults_AndDoNotDisableInbox()
+    public async Task HistoricalClearedRows_Read_UseDefaults()
     {
         var userId = Guid.NewGuid();
         await SeedRowAsync(userId, MessageCategory.Marketing, optedOut: null, inboxEnabled: false);
@@ -385,7 +442,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Reset_IsANoOpWhenNothingIsRecorded_AndDeletesAnExistingRow()
+    public async Task Reset_NothingRecorded_IsNoOp()
     {
         var userId = Guid.NewGuid();
         await _service.ResetPreferenceAsync(userId, MessageCategory.Marketing, "Reset", Ct);
@@ -399,7 +456,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Merge_LaterPreferenceWins_SourceOnlyMoves_AndSourceIsDeleted()
+    public async Task Merge_BothHavePreference_LaterWins()
     {
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
@@ -461,7 +518,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Export_CoversEmailRows_AndEraseDeletesTheRows(bool hasSubscribedAt)
+    public async Task ExportAndErase_EmailRows_AreCovered(bool hasSubscribedAt)
     {
         var userId = Guid.NewGuid();
         var subscribed = hasSubscribedAt ? _clock.GetCurrentInstant() : (Instant?)null;

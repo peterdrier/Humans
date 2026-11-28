@@ -54,7 +54,7 @@ public class CampsArchitectureTests
     /// the orchestrator's collision detection sees a single Camps voice per group key.
     /// </summary>
     [HumansFact]
-    public void CampRoleService_IsTheOnlyCampsSideGoogleGroupMembershipSource()
+    public void CampRoleService_IsOnlyGroupMembershipSource()
     {
         var campsAssembly = typeof(CampService).Assembly;
         var campsClaimants = campsAssembly
@@ -95,11 +95,11 @@ public class CampsArchitectureTests
     public void CampInfo_Active_ReturnsLatestSeasonByYear()
     {
         // Smoke test: CampInfo.Active picks the highest-year season.
-        var season2024 = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), "slug", 2024, null,
+        var season2024 = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2024, null,
             "Camp 2024", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null);
-        var season2026 = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), "slug", 2026, null,
+        var season2026 = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2026, null,
             "Camp 2026", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null);
@@ -117,7 +117,7 @@ public class CampsArchitectureTests
     /// production <c>Section.Register</c>, not a test-built mirror of it.
     /// </summary>
     [HumansFact]
-    public void ICampManagement_And_ICampService_ResolveToSameInstance()
+    public void CampInterfaces_ResolveToSameInstance()
     {
         var services = new ServiceCollection();
         services.AddLogging();

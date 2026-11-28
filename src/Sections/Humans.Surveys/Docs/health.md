@@ -215,7 +215,7 @@ them.
 
 Settled decisions that look wrong until you know why. Do not re-litigate these.
 
-- **`AuditEntityTypes` are literals, never `nameof`.** They are persisted strings matched by
+- **`SurveysAuditSubjectTypes` are literals, never `nameof`.** They are persisted strings matched by
   equality against rows already in the database; deriving them from a type name makes a rename
   silently empty the audit panel with no build error.
 - **A CompletionTracked public start stamps a shared epoch `CreatedAt`,** not the real time. The
@@ -245,7 +245,7 @@ Settled decisions that look wrong until you know why. Do not re-litigate these.
   The property is init-only and non-nullable, so erasure and merge set it via
   `ctx.Entry(...).Property(...).CurrentValue` rather than an assignment. An unattributed survey
   carries the same value, so "erased author" and "never had one" are deliberately the same state.
-- **`ApproveAndSendAsync` validates the audience *configuration* before it persists the approval,**
+- **`ApproveAsync` validates the audience *configuration* before it persists the approval,**
   and then sends with `CancellationToken.None`. A misconfigured audience fails while the survey is
   still pending, where a Surveys Admin can reject it back to the author; a half-sent batch is worse than
   a slow request. Configuration is all that is checked — recipients are resolved later, inside

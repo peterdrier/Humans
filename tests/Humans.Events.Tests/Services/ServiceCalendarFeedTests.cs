@@ -2,10 +2,9 @@ using Humans.Base.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Email.Contracts;
-using Humans.Events.Contracts;
 using Humans.Events.Data;
 using Humans.Events.Domain;
 using Humans.Events.Services;
@@ -232,7 +231,7 @@ public class EventServiceCalendarFeedTests
     }
 
     [HumansFact]
-    public async Task GetCalendarItems_RecurringWithoutGuideSettings_FallsBackToSingleOccurrence()
+    public async Task GetCalendarItems_RecurringNoGuideSettings_YieldsSingleOccurrence()
     {
         var userId = Guid.NewGuid();
         var ev = MakeEvent(EventStatus.Approved, isRecurring: true, recurrenceDays: "0,2");

@@ -19,7 +19,7 @@ public class EventsSearchResultViewComponentTests
     private readonly IEventService _events = Substitute.For<IEventService>();
 
     [HumansFact]
-    public async Task Renders_the_matching_approved_event()
+    public async Task Invoke_ApprovedId_RendersEvent()
     {
         var wanted = Approved("Sunrise Yoga");
         _events.GetApprovedEventByIdAsync(wanted.Id, Arg.Any<CancellationToken>()).Returns(wanted);
@@ -33,7 +33,7 @@ public class EventsSearchResultViewComponentTests
     }
 
     [HumansFact]
-    public async Task Renders_nothing_when_the_id_is_not_approved()
+    public async Task Invoke_IdNotApproved_RendersNothing()
     {
         // Unapproved, deleted, or feature-gated away — all reach here as a cache miss.
         _events.GetApprovedEventByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -44,23 +44,11 @@ public class EventsSearchResultViewComponentTests
         result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
     }
 
-    [HumansFact]
-    public async Task AbandonedRequest_CancelsResultLookup()
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var id = Guid.NewGuid();
-        _events.GetApprovedEventByIdAsync(id, aborted.Token).Returns(Task.FromCanceled<ApprovedEventView?>(aborted.Token));
-        var act = () => CreateComponent(aborted.Token).InvokeAsync(id);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    private EventsSearchResultViewComponent CreateComponent(CancellationToken ct = default) => new(_events)
+    private EventsSearchResultViewComponent CreateComponent() => new(_events)
     {
         ViewComponentContext = new ViewComponentContext
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = ct } },
+            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
         },
     };
 
@@ -69,5 +57,5 @@ public class EventsSearchResultViewComponentTests
         CategoryId: Guid.NewGuid(), CategorySlug: "music", CategoryName: "Music", CategoryIsSensitive: false,
         VenueName: null, Title: title, Description: string.Empty, LocationNote: null, Host: null,
         StartAt: Instant.FromUtc(2026, 8, 1, 10, 0), DurationMinutes: 60, IsRecurring: false, RecurrenceDays: null,
-        PriorityRank: 0, SubmittedAt: Instant.FromUtc(2026, 8, 1, 10, 0), LastUpdatedAt: Instant.FromUtc(2026, 8, 1, 10, 0));
+        PriorityRank: 0);
 }

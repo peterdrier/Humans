@@ -48,8 +48,8 @@ public sealed class SurveyControllerTests
         var surveyId = Guid.NewGuid();
         var invitationId = Guid.NewGuid();
         responses.ResolveAnswerContextAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new SurveyAnswerContext(surveyId, invitationId, Guid.NewGuid(),
-                Detail(surveyId, "Thanks!", allowAnonymous: true), [], DraftResponseId: null));
+            .Returns(new SurveyAnswerLink(new SurveyAnswerContext(surveyId, invitationId, Guid.NewGuid(),
+                Detail(surveyId, "Thanks!", allowAnonymous: true), [], DraftResponseId: null), Failure: null));
         var sut = CreateController(surveys, responses, out var session);
         using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
         sut.HttpContext.RequestServices = services;
@@ -100,8 +100,8 @@ public sealed class SurveyControllerTests
         var responses = Substitute.For<ISurveyResponses>();
         var surveyId = Guid.NewGuid();
         responses.ResolveAnswerContextAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new SurveyAnswerContext(surveyId, Guid.NewGuid(), Guid.NewGuid(),
-                Detail(surveyId, "Thanks!", allowAnonymous: true), [], DraftResponseId: null));
+            .Returns(new SurveyAnswerLink(new SurveyAnswerContext(surveyId, Guid.NewGuid(), Guid.NewGuid(),
+                Detail(surveyId, "Thanks!", allowAnonymous: true), [], DraftResponseId: null), Failure: null));
         var sut = CreateController(surveys, responses, out var session);
         if (bindingFailed) sut.ModelState.AddModelError("Anonymity", "Invalid anonymity choice.");
 
@@ -128,7 +128,7 @@ public sealed class SurveyControllerTests
     [Xunit.InlineData(true, false, false, null, ResponseAnonymity.Identified)]
     [Xunit.InlineData(true, false, true, null, ResponseAnonymity.CompletionTracked)]
     [Xunit.InlineData(true, true, false, "invalid", null)]
-    public async Task Public_start_requires_an_explicit_choice_only_when_the_respondent_chooses_privacy(
+    public async Task PublicStart_PrivacyChoosable_RequiresChoice(
         bool loggedIn, bool allowAnonymous, bool asociadoVote, string? posted, ResponseAnonymity? expected)
     {
         var surveyId = Guid.NewGuid();
@@ -204,7 +204,7 @@ public sealed class SurveyControllerTests
     [Xunit.InlineData("Page", "two")]
     [Xunit.InlineData("Answers[0].QuestionId", "not-a-guid")]
     [Xunit.InlineData("Answers[0].RatingValue", "five")]
-    public async Task Public_page_post_binds_the_real_form_and_rejects_only_malformed_values(
+    public async Task PublicPage_MalformedValues_AreRejected(
         string? field, string? value)
     {
         var surveyId = Guid.NewGuid();
@@ -262,12 +262,12 @@ public sealed class SurveyControllerTests
         {
             result.Should().BeOfType<BadRequestObjectResult>();
             sut.ModelState.Keys.Should().Contain(field);
-            await responses.DidNotReceiveWithAnyArgs().AdvanceWizardAsync(default!, default, default, default!, default);
+            await responses.DidNotReceiveWithAnyArgs().AdvanceWizardAsync(default!, default, default, default!);
         }
     }
 
     [HumansFact]
-    public async Task Submitting_leaves_the_thank_you_marker_in_session()
+    public async Task Submit_Finished_LeavesThankYouMarker()
     {
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
@@ -290,14 +290,14 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task ThankYou_shows_the_authored_copy_after_the_invitation_is_completed()
+    public async Task ThankYou_InvitationCompleted_ShowsAuthoredCopy()
     {
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
         // A spent token: submit already flipped Completed, so the answer context no longer resolves.
         responses.ResolveAnswerContextAsync(Token, Arg.Any<CancellationToken>())
-            .Returns((SurveyAnswerContext?)null);
+            .Returns(SurveyAnswerLink.Failed(SurveyLinkFailure.AlreadyAnswered));
         surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(Detail(surveyId, thankYou: "Thanks — see you at the gate."));
         var sut = CreateController(surveys, responses, out var session);
@@ -312,7 +312,7 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task ThankYou_uses_the_language_the_respondent_answered_in()
+    public async Task ThankYou_Rendered_UsesAnswerLanguage()
     {
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
@@ -330,19 +330,19 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task ThankYou_without_a_marker_still_resolves_a_bookmarked_link_by_token()
+    public async Task ThankYou_NoMarker_ResolvesByToken()
     {
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
         responses.ResolveAnswerContextAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new SurveyAnswerContext(
+            .Returns(new SurveyAnswerLink(new SurveyAnswerContext(
                 surveyId,
                 Guid.NewGuid(),
                 Guid.NewGuid(),
                 Detail(surveyId, thankYou: "Thanks — see you at the gate."),
                 [],
-                DraftResponseId: null));
+                DraftResponseId: null), Failure: null));
         var sut = CreateController(surveys, responses, out _);
 
         var result = await sut.ThankYou(Token, Xunit.TestContext.Current.CancellationToken);
@@ -354,7 +354,7 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task PublicThankYou_reads_the_marker_for_its_own_slug_only()
+    public async Task PublicThankYou_OtherSlugMarker_IsIgnored()
     {
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
@@ -375,7 +375,7 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task Identified_slug_requires_sign_in()
+    public async Task IdentifiedSlug_SignedOut_RequiresSignIn()
     {
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
@@ -393,7 +393,7 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task Eligible_identified_slug_shows_an_identified_intro_without_anonymity_choices()
+    public async Task IdentifiedSlug_Eligible_HidesAnonymityChoices()
     {
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -415,7 +415,7 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task Identified_slug_forces_identified_even_if_anonymous_is_posted()
+    public async Task IdentifiedSlug_AnonymousPosted_StaysIdentified()
     {
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -451,7 +451,7 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task Asociado_slug_forces_completion_tracking_without_linking_a_draft()
+    public async Task AsociadoSlug_Start_LinksNoDraft()
     {
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -492,7 +492,7 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task Asociado_invite_start_forces_completion_tracking_and_does_not_create_a_draft()
+    public async Task AsociadoInvite_Start_CreatesNoDraft()
     {
         var surveyId = Guid.NewGuid();
         var invitationId = Guid.NewGuid();
@@ -500,13 +500,13 @@ public sealed class SurveyControllerTests
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
         responses.ResolveAnswerContextAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new SurveyAnswerContext(
+            .Returns(new SurveyAnswerLink(new SurveyAnswerContext(
                 surveyId,
                 invitationId,
                 userId,
                 Detail(surveyId, "Thanks!", allowAnonymous: false, isAsociadoVote: true),
                 [],
-                DraftResponseId: null));
+                DraftResponseId: null), Failure: null));
         var sut = CreateController(surveys, responses, out var session);
 
         var result = await sut.Start(
@@ -535,7 +535,7 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task Asociado_invite_preserves_a_legacy_identified_draft_as_unlinked_wizard_state()
+    public async Task AsociadoInvite_LegacyIdentifiedDraft_BecomesUnlinked()
     {
         var surveyId = Guid.NewGuid();
         var invitationId = Guid.NewGuid();
@@ -544,13 +544,13 @@ public sealed class SurveyControllerTests
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
         responses.ResolveAnswerContextAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new SurveyAnswerContext(
+            .Returns(new SurveyAnswerLink(new SurveyAnswerContext(
                 surveyId,
                 invitationId,
                 userId,
                 Detail(surveyId, "Thanks!", allowAnonymous: false, isAsociadoVote: true),
                 [new SurveyDraftAnswer(questionId, ["yes"], null, null)],
-                DraftResponseId: Guid.NewGuid()));
+                DraftResponseId: Guid.NewGuid()), Failure: null));
         var sut = CreateController(surveys, responses, out var session);
 
         var result = await sut.Answer(Token, Xunit.TestContext.Current.CancellationToken);
@@ -571,20 +571,20 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task Identified_invite_resume_reuses_the_existing_draft_without_a_write()
+    public async Task IdentifiedInvite_Resume_ReusesDraft()
     {
         var surveyId = Guid.NewGuid();
         var draftId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
         responses.ResolveAnswerContextAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new SurveyAnswerContext(
+            .Returns(new SurveyAnswerLink(new SurveyAnswerContext(
                 surveyId,
                 Guid.NewGuid(),
                 Guid.NewGuid(),
                 Detail(surveyId, "Thanks!", allowAnonymous: true),
                 [],
-                DraftResponseId: draftId));
+                DraftResponseId: draftId), Failure: null));
         var sut = CreateController(surveys, responses, out var session);
 
         var result = await sut.Answer(Token, Xunit.TestContext.Current.CancellationToken);
@@ -603,7 +603,7 @@ public sealed class SurveyControllerTests
     }
 
     [HumansFact]
-    public async Task Public_page_rechecks_audience_and_clears_the_wizard_when_access_is_lost()
+    public async Task PublicPage_AccessLost_ClearsWizard()
     {
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -627,13 +627,13 @@ public sealed class SurveyControllerTests
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         view.ViewName.Should().Be("Closed");
-        view.Model.Should().BeOfType<SurveyClosedViewModel>().Subject.Reason
+        view.Model.Should().BeOfType<string>().Subject
             .Should().Be("ineligible");
         SurveyWizardSession.LoadBySlug(session, "board-vote").Should().BeNull();
     }
 
     [HumansFact]
-    public async Task A_page_with_nothing_visible_says_so_instead_of_claiming_the_survey_is_done()
+    public async Task Page_NothingVisible_SaysSo()
     {
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
@@ -648,9 +648,33 @@ public sealed class SurveyControllerTests
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         view.ViewName.Should().Be("Closed");
-        view.Model.Should().BeOfType<SurveyClosedViewModel>().Subject.Reason.Should().Be("empty");
+        view.Model.Should().BeOfType<string>().Subject.Should().Be("empty");
         SurveyWizardSession.LoadCompleted(session, Token)
             .Should().BeNull("nothing was submitted, so nothing may mark the respondent as done");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("admin", 0)]
+    [Xunit.InlineData(" ANSWER ", 0)]
+    [Xunit.InlineData("", 0)]
+    [Xunit.InlineData("   ", 0)]
+    [Xunit.InlineData("a", 81)]
+    [Xunit.InlineData("😀", 81)]
+    public async Task Public_InvalidSlug_ReturnsNotFound(string text, int repeat)
+    {
+        var slug = repeat == 0 ? text : string.Concat(Enumerable.Repeat(text, repeat));
+        var surveys = Substitute.For<ISurveyService>();
+        var responses = Substitute.For<ISurveyResponses>();
+        var sut = CreateController(surveys, responses, out _);
+        var ct = Xunit.TestContext.Current.CancellationToken;
+
+        (await sut.Public(slug, ct)).Should().BeOfType<NotFoundResult>();
+        (await sut.PublicStart(slug, "en", ResponseAnonymity.Anonymous, ct)).Should().BeOfType<NotFoundResult>();
+        (await sut.PublicPage(slug, ct)).Should().BeOfType<NotFoundResult>();
+        (await sut.PublicSubmitPage(slug, new SurveyPageInputModel(), ct)).Should().BeOfType<NotFoundResult>();
+        (await sut.PublicThankYou(slug, ct)).Should().BeOfType<NotFoundResult>();
+        surveys.ReceivedCalls().Should().BeEmpty();
+        responses.ReceivedCalls().Should().BeEmpty();
     }
 
     private static SurveyController CreateController(
@@ -659,7 +683,7 @@ public sealed class SurveyControllerTests
         out ISession session,
         Guid? userId = null)
     {
-        var localizer = Substitute.For<IStringLocalizer<SurveysResource>>();
+        var localizer = Substitute.For<IStringLocalizer<SurveysResource>>().AddFormatting();
         localizer["Surveys_ThankYouFallback"]
             .Returns(new LocalizedString("Surveys_ThankYouFallback", "Thanks!"));
         session = new InMemorySession();

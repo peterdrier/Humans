@@ -3,7 +3,6 @@ using Humans.Users.Services;
 // @e2e: profile.spec.ts
 using Humans.Base.Attributes;
 using Humans.Base.Controllers;
-using System.Globalization;
 using Humans.Users.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -34,7 +33,7 @@ internal sealed class ProfileEmailsController(
     SignInManager<User> signInManager,
     IOptions<GoogleWorkspaceOptions> googleWorkspaceOptions) : HumansControllerBase(userService)
 {
-    private readonly EmailsViewModelBuilder emailsViewModelBuilder = new(
+    private readonly EmailsViewModelBuilder _emailsViewModelBuilder = new(
         userService, userManager, userEmailService, emailLocks, googleWorkspaceOptions.Value);
     private readonly IUserManagement _userService = userService;
 
@@ -76,7 +75,7 @@ internal sealed class ProfileEmailsController(
 
         logger.LogInformation("Sent email confirmation to {Email} for user {UserId}", model.NewEmail.Trim(), user.Id);
         // The same words whether or not another account has the address: only its mailbox learns that.
-        SetSuccess(string.Format(CultureInfo.CurrentCulture, localizer["Users_Profile_VerificationSent"].Value, model.NewEmail.Trim()));
+        SetSuccess(localizer["Users_Profile_VerificationSent", model.NewEmail.Trim()]);
 
         return RedirectToAction(nameof(Emails));
     }
@@ -172,23 +171,23 @@ internal sealed class ProfileEmailsController(
         if (!authz.Succeeded)
             return Forbid();
 
-        var ok = await userEmailService.ClearPrimaryAsync(user.Id, emailId, user.Id, ct);
-        SetPrimaryEmailClearedResult(ok, user.Id, emailId, user.Id);
+        var result = await userEmailService.ClearPrimaryAsync(user.Id, emailId, user.Id, ct);
+        SetPrimaryEmailClearedResult(result, user.Id, emailId, user.Id);
 
         return RedirectToAction(nameof(Emails));
     }
 
-    private void SetPrimaryEmailClearedResult(bool ok, Guid userId, Guid emailId, Guid actorId)
+    private void SetPrimaryEmailClearedResult(UpdateEmailResult result, Guid userId, Guid emailId, Guid actorId)
     {
-        if (ok)
+        if (result.Succeeded)
         {
             SetSuccess(localizer["Users_EmailGrid_PrimaryFlagCleared"].Value);
             return;
         }
 
         logger.LogWarning("Clear primary email refused for email {EmailId}, user {UserId}, actor {ActorId}: {Reason}",
-            emailId, userId, actorId, "Users_EmailGrid_ClearPrimaryRejected");
-        SetError(localizer["Users_EmailGrid_ClearPrimaryRejected"].Value);
+            emailId, userId, actorId, result.ErrorKey);
+        SetError(LocalizeEmailRefusal(result.ErrorKey!));
     }
 
     [HttpPost("Me/Emails/Link/{provider}")]
@@ -203,6 +202,10 @@ internal sealed class ProfileEmailsController(
         var authz = await authorizationService.AuthorizeAsync(User, user.Id, UserEmailOperations.Edit);
         if (!authz.Succeeded)
             return Forbid();
+
+        var providers = await signInManager.GetExternalAuthenticationSchemesAsync();
+        if (!providers.Any(p => string.Equals(p.Name, provider, StringComparison.Ordinal)))
+            return NotFound();
 
         // Round-trip through ExternalLoginCallback so its link-while-signed-in branch runs.
         var resolvedReturnUrl = returnUrl ?? Url.Action(nameof(Emails)) ?? "/Profile/Me/Emails";
@@ -239,23 +242,15 @@ internal sealed class ProfileEmailsController(
 
     private void SetEmailUnlinkedResult(UnlinkEmailResult result, Guid userId, Guid? emailId, Guid actorId)
     {
-        if (!result.Succeeded || result.ErrorKey is not null)
-            logger.LogWarning("Email unlink refused for email {EmailId}, user {UserId}, actor {ActorId}: {Reason}",
-                emailId, userId, actorId, result.ErrorKey ?? "Users_EmailGrid_UnlinkRejected");
-
-        if (result.ErrorKey is { } errorKey)
-        {
-            SetError(LocalizeEmailRefusal(errorKey));
-            return;
-        }
-
         if (result.Succeeded)
         {
             SetSuccess(localizer["Users_EmailGrid_UnlinkSuccess"].Value);
             return;
         }
 
-        SetError(localizer["Users_EmailGrid_UnlinkRejected"].Value);
+        logger.LogWarning("Email unlink refused for email {EmailId}, user {UserId}, actor {ActorId}: {Reason}",
+            emailId, userId, actorId, result.ErrorKey);
+        SetError(LocalizeEmailRefusal(result.ErrorKey!));
     }
 
     // Keyed by (Provider, ProviderKey); the auth-method invariant is enforced server-side.
@@ -266,7 +261,7 @@ internal sealed class ProfileEmailsController(
     {
         if (string.IsNullOrWhiteSpace(provider) || string.IsNullOrWhiteSpace(providerKey))
         {
-            SetError(localizer["Users_EmailGrid_UnlinkRejected"].Value);
+            SetError(localizer["Users_EmailGrid_UnlinkNoProvider"].Value);
             return RedirectToAction(nameof(Emails));
         }
 
@@ -349,8 +344,8 @@ internal sealed class ProfileEmailsController(
         if (actor is null)
             return Forbid();
 
-        var ok = await userEmailService.ClearPrimaryAsync(id, emailId, actor.Id, ct);
-        SetPrimaryEmailClearedResult(ok, id, emailId, actor.Id);
+        var result = await userEmailService.ClearPrimaryAsync(id, emailId, actor.Id, ct);
+        SetPrimaryEmailClearedResult(result, id, emailId, actor.Id);
 
         return RedirectToAction(nameof(AdminEmails), new { id });
     }
@@ -551,6 +546,6 @@ internal sealed class ProfileEmailsController(
 
     private Task<EmailsViewModel> BuildEmailsViewModelAsync(
         User user, CancellationToken ct, bool isAdminContext = false) =>
-        emailsViewModelBuilder.BuildAsync(user, isAdminContext, User.IsInRole(RoleNames.Admin), ct);
+        _emailsViewModelBuilder.BuildAsync(user, isAdminContext, User.IsInRole(RoleNames.Admin), ct);
 
 }

@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Humans.Holded.Data;
 using Humans.Holded.Domain;
-using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
 namespace Humans.Holded.Tests;
@@ -16,9 +15,7 @@ public sealed class HoldedRepositoryTests
 
     public HoldedRepositoryTests()
     {
-        var options = new DbContextOptionsBuilder<HoldedDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<HoldedDbContext>();
         _repo = new Repository(new TestDbContextFactory<HoldedDbContext>(options));
     }
 
@@ -53,7 +50,7 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task GetOrCreateSyncState_creates_then_returns_same_row()
+    public async Task GetOrCreateSyncState_CalledTwice_ReturnsSameRow()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -78,7 +75,7 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task ReplaceLedgerWindow_upserts_and_deletes_missing()
+    public async Task ReplaceLedgerWindow_MissingLines_AreDeleted()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -99,7 +96,7 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task ReplaceLedgerWindow_scoped_to_account_leaves_other_accounts()
+    public async Task ReplaceLedgerWindow_AccountScope_LeavesOtherAccounts()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -115,7 +112,7 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task ReplaceLedgerWindow_empty_fetch_deletes_everything_in_window()
+    public async Task ReplaceLedgerWindow_EmptyFetch_ClearsWindow()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -131,7 +128,7 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task ReplaceLedgerWindow_reclassified_line_moves_account_instead_of_duplicating()
+    public async Task ReplaceLedgerWindow_ReclassifiedLine_MovesAccount()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -146,7 +143,20 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task HasAnyLedgerLines_is_false_on_a_cold_cache()
+    public async Task ReplaceLedgerWindow_RepeatedLine_StoresOne()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+
+        var first = Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), credit: 100m);
+        var repeat = Line(1, 1, 40000004, first.Date, credit: 100m);
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [first, repeat], Now, ct);
+
+        var lines = await AllLinesAsync(ct);
+        lines.Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public async Task HasAnyLedgerLines_ColdCache_IsFalse()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -160,7 +170,7 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task UpsertAccounts_replaces_totals()
+    public async Task UpsertAccounts_ExistingAccount_ReplacesTotals()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -185,7 +195,7 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task AddApiCalls_round_trips()
+    public async Task AddApiCalls_Saved_RoundTrip()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -206,5 +216,21 @@ public sealed class HoldedRepositoryTests
         calls.Should().ContainSingle();
         calls[0].Endpoint.Should().Be("ListLedgerEntriesAsync");
         calls[0].RateLimitRemaining.Should().Be(42);
+    }
+
+    [HumansFact]
+    public async Task DeleteApiCallsBeforeAsync_KeepsCallsAtOrAfterCutoff()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        await _repo.AddApiCallsAsync(
+        [
+            new HoldedApiCall { Id = Guid.NewGuid(), CalledAt = Now.Minus(Duration.FromDays(1)), Endpoint = "old" },
+            new HoldedApiCall { Id = Guid.NewGuid(), CalledAt = Now, Endpoint = "new" },
+        ], ct);
+
+        var removed = await _repo.DeleteApiCallsBeforeAsync(Now, ct);
+
+        removed.Should().Be(1);
+        (await _repo.GetApiCallsAsync(ct)).Select(c => c.Endpoint).Should().Equal("new");
     }
 }

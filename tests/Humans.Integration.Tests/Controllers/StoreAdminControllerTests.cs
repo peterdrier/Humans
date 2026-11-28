@@ -1,5 +1,8 @@
+using Humans.AuditLog.Data;
+using Humans.Camps.Contracts;
 using Humans.Camps.Data;
 using Humans.Store.Data;
+using Humans.Users.Contracts;
 using System.Net;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
@@ -12,7 +15,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class StoreAdminControllerTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 60000)]
-    public async Task Volunteer_GET_admin_catalog_returns_403_or_redirect()
+    public async Task AdminCatalog_Volunteer_IsDenied()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
@@ -25,7 +28,7 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Full_create_edit_deactivate_cycle_works_for_StoreAdmin()
+    public async Task Catalog_StoreAdmin_CreatesEditsDeactivates()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("store-admin"));
         var year = await GetActiveYearAsync();
@@ -97,11 +100,48 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
         (await storeIndex.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken)).Should().NotContain(renamed);
     }
 
+    /// <summary>
+    /// A Spanish admin's price edit end to end: the number input, the posted price and the audit text stay
+    /// dot-decimal (peterdrier/Humans#2581 guard).
+    /// </summary>
+    [HumansFact(Timeout = 60000)]
+    public async Task CatalogSave_SpanishAdmin_StaysDotDecimal()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("store-admin"));
+        using (var setup = Factory.Services.CreateScope())
+            await setup.ServiceProvider.GetRequiredService<IUserWrite>().SetPreferredLanguageAsync(adminId, "es", ct);
+        var year = (await GetActiveYearAsync()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var name = $"Culture test product {Guid.NewGuid():N}";
+        var newToken = ExtractAntiForgeryToken(
+            await Client.GetStringAsync("/Store/Admin/Catalog/Edit", ct));
+        await Client.PostAsync("/Store/Admin/Catalog/Save", BuildForm(
+            ("__RequestVerificationToken", newToken!), ("Year", year), ("Name", name), ("UnitPriceEur", "42.50"),
+            ("VatRatePercent", "21"), ("OrderableUntil", $"{year}-12-31"), ("IsActive", "true")), ct);
+        var id = await GetProductIdByNameAsync(name);
+
+        var editBody = await Client.GetStringAsync($"/Store/Admin/Catalog/Edit/{id}", ct);
+        await Client.PostAsync("/Store/Admin/Catalog/Save", BuildForm(
+            ("__RequestVerificationToken", ExtractAntiForgeryToken(editBody)!), ("Id", id.ToString()), ("Year", year),
+            ("Name", name), ("UnitPriceEur", "55.25"), ("VatRatePercent", "21"), ("OrderableUntil", $"{year}-12-31"),
+            ("IsActive", "true")), ct);
+
+        editBody.Should().Contain("<html lang=\"es\"");
+        editBody.Should().MatchRegex("id=\"priceExVat\"[^>]*value=\"42\\.50\"|value=\"42\\.50\"[^>]*id=\"priceExVat\"");
+        using var scope = Factory.Services.CreateScope();
+        var product = await scope.ServiceProvider.GetRequiredService<StoreDbContext>().Products.AsNoTracking()
+            .SingleAsync(p => p.Id == id, ct);
+        product.UnitPriceEur.Should().Be(55.25m);
+        var audit = await scope.ServiceProvider.GetRequiredService<AuditLogDbContext>().AuditLogEntries.AsNoTracking()
+            .SingleAsync(a => a.SubjectId == id && a.Action == "StoreProductPriceChanged", ct);
+        audit.Description.Should().EndWith("changed from 42.50 to 55.25");
+    }
+
     private async Task<int> GetActiveYearAsync()
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
-        return (await db.CampSettings.FirstAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
+        return (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
     }
 
     private async Task<Guid> GetProductIdByNameAsync(string name)

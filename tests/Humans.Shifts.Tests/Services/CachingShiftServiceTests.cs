@@ -1,16 +1,14 @@
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base.Data;
 using Humans.Settings.Contracts;
-using Humans.Shifts.Contracts;
 using Humans.Shifts.Data;
 using Humans.Shifts.Domain;
 using Humans.Shifts.Services;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -24,12 +22,9 @@ namespace Humans.Shifts.Tests.Services;
 public class CachingShiftServiceTests
 {
     [HumansFact]
-    public async Task Writes_Through_Any_Interface_Refresh_The_Cached_Rotas()
+    public async Task Writes_AnyInterface_RefreshCachedRotas()
     {
-        var options = new DbContextOptionsBuilder<ShiftsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+        var options = TestDbOptions.InMemory<ShiftsDbContext>();
         var now = Instant.FromUtc(2026, 3, 1, 12, 0);
         var rota = new Rota { Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid(), Name = "Gate", CreatedAt = now, UpdatedAt = now };
         var kept = new Shift { Id = Guid.NewGuid(), RotaId = rota.Id, Duration = Duration.FromHours(4) };

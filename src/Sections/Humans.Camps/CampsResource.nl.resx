@@ -146,7 +146,6 @@
   <data name="Camps_Index_AcceptingMembersFilter" xml:space="preserve"><value>Neemt leden aan</value></data>
   <data name="Camps_Index_AllOption" xml:space="preserve"><value>Alle</value></data>
   <data name="Camps_Index_BarrioGuide" xml:space="preserve"><value>Barriogids 2026</value></data>
-  <data name="Camps_Index_FilterButton" xml:space="preserve"><value>Filteren</value></data>
   <data name="Camps_Index_KidsWelcomeFilter" xml:space="preserve"><value>Kinderen welkom</value></data>
   <data name="Camps_Index_NoFilterResults" xml:space="preserve"><value>Geen {0} gevonden voor de geselecteerde filters.</value></data>
   <data name="Camps_Index_NoSearchResults" xml:space="preserve"><value>Geen {0} gevonden voor je zoekopdracht.</value></data>
@@ -241,7 +240,6 @@
   <data name="Camps_Flash_RegistrationPendingReview" xml:space="preserve"><value>Je kamp is geregistreerd en wacht op beoordeling.</value></data>
   <data name="Camps_Flash_RegistrationFailed" xml:space="preserve"><value>We konden je kamp nu niet registreren. Probeer het opnieuw of neem contact op met een beheerder als het probleem aanhoudt.</value></data>
   <data name="Camps_Flash_NoSeason" xml:space="preserve"><value>Geen seizoen gevonden voor dit kamp.</value></data>
-  <data name="Camps_Flash_UnknownHuman" xml:space="preserve"><value>(onbekend)</value></data>
   <data name="Camps_Flash_UpdateFailed" xml:space="preserve"><value>Kamp bijwerken mislukt.</value></data>
   <data name="Camps_Flash_Updated" xml:space="preserve"><value>Kamp bijgewerkt.</value></data>
   <data name="Camps_Flash_OptedIn" xml:space="preserve"><value>Aangemeld voor seizoen {0}.</value></data>

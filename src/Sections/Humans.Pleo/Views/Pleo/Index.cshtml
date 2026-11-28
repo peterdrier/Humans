@@ -13,13 +13,6 @@
     };
 }
 
-<page-header title="Pleo" />
-<partial name="_PleoNav" />
-
-<p class="text-muted">
-    A local mirror of the Pleo card wallet, rebuilt from Pleo by every sweep. Nothing here is booked into Holded.
-</p>
-
 @if (Model.UnlinkedCategoryCount > 0)
 {
     <div class="alert alert-warning">
@@ -157,11 +150,11 @@
             <div class="card-header">Spend by Holded account</div>
             @{
                 Func<PleoSpendTotal, IHtmlContent> accountCell = @<text>
-                    <span class="@(item.Flagged ? "text-danger" : "")">
+                    <span class="@(item.Problem is not null ? "text-danger" : "")">
                                                         <a asp-action="Entries" asp-route-account="@item.Key">@item.Label</a>
-                                                        @if (item.Flagged)
+                                                        @if (item.Problem is not null)
                                                         {
-                                                            <span class="small">(missing or archived in Pleo's chart)</span>
+                                                            <span class="small">(@item.Problem)</span>
                                                         }
                                                     </span>
                 </text>;
@@ -189,7 +182,7 @@
                 Func<PleoSpendTotal, IHtmlContent> entriesCell = @<text>@N(item.Count)</text>;
                 Func<PleoSpendTotal, IHtmlContent> spendCell = @<text>@item.Spend.ToEuro()</text>;
                 var cardholderTable = TableModel.For(Model.ByCardholder)
-                    .Link("Cardholder", r => r.Label, r => Url.Action("Entries", new { cardholder = r.Key }))
+                    .Link("Cardholder", row => row.Label, row => Url.Action("Entries", new { cardholder = row.Key }))
                     .Template("Entries", entriesCell, o => o.End(), sortBy: c => c.Count)
                     .Template("Spend", spendCell, o => o.End().Css("text-nowrap"), sortBy: c => c.Spend)
                     .Css("align-middle")
@@ -199,6 +192,10 @@
         </div>
     </div>
 </div>
+
+<p class="text-muted small mt-3">
+    A local mirror of the Pleo card wallet, rebuilt from Pleo by every sweep. Nothing here is booked into Holded.
+</p>
 
 <script>
     // A second submit only earns a "skipped" toast; disable on click.

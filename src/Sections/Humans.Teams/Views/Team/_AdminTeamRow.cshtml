@@ -78,7 +78,7 @@
         }
     </td>
     <td>@Model.CreatedAt.ToDate()</td>
-    <td authorize-policy="@Humans.Teams.Contracts.TeamsPolicies.Read">
+    <td authorize-policy="@TeamsPolicies.Read">
         @if (!Model.IsSystemTeam)
         {
             <div class="d-flex gap-1" role="group">
@@ -88,6 +88,13 @@
                     <form asp-action="DeleteTeam" asp-route-id="@Model.Id" method="post" class="d-inline" authorize-policy="AdminOnly">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="@Localizer["Teams_AdminTeams_DeactivateConfirm"].Value">@Localizer["Teams_AdminTeams_Deactivate"]</button>
+                    </form>
+                }
+                else
+                {
+                    <form asp-action="EraseMembers" asp-route-id="@Model.Id" method="post" class="d-inline" authorize-policy="AdminOnly">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Delete everyone's membership history on this team? This cannot be undone.">Erase members</button>
                     </form>
                 }
             </div>

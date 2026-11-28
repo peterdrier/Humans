@@ -11,7 +11,6 @@ using Humans.Base.Controllers;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Extensions;
-using Humans.Base.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -59,8 +58,6 @@ internal sealed class DebugController(
 
         var events = logSink.GetEvents(count, minLogLevel);
         ViewBag.LifetimeCounts = logSink.GetLifetimeCounts();
-        ViewBag.SinkStartedAt = logSink.StartedAt;
-        ViewBag.TotalEvents = logSink.TotalEvents;
         ViewBag.MinLevel = minLevel;
         return View(events);
     }
@@ -142,7 +139,7 @@ internal sealed class DebugController(
             };
         }).ToList();
 
-        return View(new AdminConfigurationViewModel { Items = items });
+        return View(items);
     }
 
     // Anonymous on purpose: only migration names + counts, no sensitive data.
@@ -312,7 +309,7 @@ internal sealed class DebugController(
             })
             .ToList();
 
-        return View(new TimingsViewModel { Entries = entries });
+        return View(entries);
     }
 
     [HttpGet("FormatGallery")]

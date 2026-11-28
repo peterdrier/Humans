@@ -1,5 +1,5 @@
 using Humans.Base.Extensions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using System.Security.Claims;
 using Humans.Camps.Contracts;
 using Humans.Events.Controllers;
@@ -15,7 +15,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using AwesomeAssertions;
 using Humans.Base.Csv;
 using Humans.Email.Contracts;
-using Humans.Events.Contracts;
 using Humans.Events.Data;
 using Humans.Events.Domain;
 using Humans.Events.Services;
@@ -133,7 +132,7 @@ public sealed class EventServiceTests
         var ct = TestContext.Current.CancellationToken;
 
         var result = edit
-            ? await _service.UpdateAndResubmitAsync(guideEvent.Id, EditOf(guideEvent) with { VenueId = selectedId, Title = "Changed" }, ct)
+            ? await _service.ResubmitAsync(guideEvent.Id, EditOf(guideEvent) with { VenueId = selectedId, Title = "Changed" }, ct)
             : await _service.SubmitEventAsync(guideEvent, "https://x/events", ct);
 
         result.ErrorKey.Should().Be(active ? null : "Events_VenueUnavailable");
@@ -190,7 +189,7 @@ public sealed class EventServiceTests
         var ct = TestContext.Current.CancellationToken;
 
         var result = edit
-            ? await _service.UpdateAndResubmitAsync(guideEvent.Id, EditOf(guideEvent) with { CategoryId = category.Id, Title = "Changed" }, ct)
+            ? await _service.ResubmitAsync(guideEvent.Id, EditOf(guideEvent) with { CategoryId = category.Id, Title = "Changed" }, ct)
             : await _service.SubmitEventAsync(guideEvent, "https://x/events", ct);
         result.ErrorKey.Should().Be(category.IsActive ? null : "Events_CategoryUnavailable");
 
@@ -215,7 +214,7 @@ public sealed class EventServiceTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task CsvExport_AuditsActorAndExpandedRows_AndPreservesPrintGuide(int expectedRows)
+    public async Task CsvExport_ExpandedRows_AuditsActor(int expectedRows)
     {
         var ct = TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
@@ -289,7 +288,7 @@ public sealed class EventServiceTests
         _burnSettings.GetEventSettingsByIdAsync(burn.Id, ct).Returns(burn);
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, "camp", 2026, null, "Guide Camp", "", "en", [],
+            Guid.NewGuid(), campId, 2026, null, "Guide Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { EventSettingsId = burn.Id };
         var otherSeason = season with
@@ -331,7 +330,7 @@ public sealed class EventServiceTests
     [InlineData(12, true)]
     [InlineData(13, true)]
     [InlineData(14, false)]
-    public void IsSubmissionOpenAt_UsesInclusiveOpenAndCloseWindow(int hour, bool expected)
+    public void IsSubmissionOpenAt_WindowEdges_AreInclusive(int hour, bool expected)
     {
         var settings = new EventGuideSettings
         {
@@ -506,7 +505,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task DeleteVenueAsync_ReturnsLinkedCountAndDoesNotRemove_WhenEventsReferenceVenue()
+    public async Task DeleteVenueAsync_EventsReferenceVenue_IsNotRemoved()
     {
         var venue = new EventVenue { Id = Guid.NewGuid(), Name = "Main Stage" };
         venue.Events.Add(new Event { Id = Guid.NewGuid(), Title = "Talk" });
@@ -520,7 +519,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task AddFavouriteAsync_StampsClockAndDayOffset()
+    public async Task AddFavouriteAsync_NewFavourite_StampsDayOffset()
     {
         var userId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
@@ -666,7 +665,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task SavePreferenceAsync_UpdatesExistingPreferenceJsonAndTimestamp()
+    public async Task SavePreferenceAsync_ExistingPreference_IsUpdated()
     {
         var userId = Guid.NewGuid();
         _repo.Preference = new EventPreference
@@ -685,7 +684,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task ApplyModerationAsync_TransitionsEventAndAppendsModerationAction()
+    public async Task ApplyModerationAsync_Pending_AppendsModerationAction()
     {
         var guideEvent = new Event
         {
@@ -749,6 +748,69 @@ public sealed class EventServiceTests
                 && m.HtmlBody.Contains("https://x/Events/MySubmissions")));
     }
 
+    public enum LifecycleAction { Submit, Approve, Reject, RequestEdit }
+
+    [HumansTheory]
+    [InlineData(UserState.Deleted, LifecycleAction.Submit)]
+    [InlineData(UserState.Merged, LifecycleAction.Submit)]
+    [InlineData(UserState.Deleted, LifecycleAction.Approve)]
+    [InlineData(UserState.Merged, LifecycleAction.Approve)]
+    [InlineData(UserState.Deleted, LifecycleAction.Reject)]
+    [InlineData(UserState.Merged, LifecycleAction.Reject)]
+    [InlineData(UserState.Deleted, LifecycleAction.RequestEdit)]
+    [InlineData(UserState.Merged, LifecycleAction.RequestEdit)]
+    public async Task LifecycleEmail_TombstoneSubmitter_PreservesEventChange(UserState state, LifecycleAction step)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        OpenSubmissionWindow();
+        var submitterId = StubSubmitterWithEmail("sub@example.com", "Burner");
+        var submitter = Xunit.Assert.IsType<UserInfo>(await _userService.GetUserInfoAsync(submitterId, ct));
+        _userService.GetUserInfoAsync(submitterId, Arg.Any<CancellationToken>()).Returns(submitter with { State = state });
+        var guideEvent = new Event
+        {
+            Id = Guid.NewGuid(),
+            SubmitterUserId = submitterId,
+            Status = step == LifecycleAction.Submit ? EventStatus.Draft : EventStatus.Pending
+        };
+        if (step == LifecycleAction.Submit)
+        {
+            _repo.Categories.Add(new EventCategory { Id = guideEvent.CategoryId });
+            guideEvent.GuideSharedVenueId = Guid.NewGuid();
+            _repo.Venues.Add(new EventVenue { Id = guideEvent.GuideSharedVenueId.Value });
+
+            (await _service.SubmitEventAsync(guideEvent, "https://x/edit", ct)).ErrorKey.Should().BeNull();
+
+            guideEvent.Status.Should().Be(EventStatus.Pending);
+        }
+        else
+        {
+            _repo.Events.Add(guideEvent);
+            var actor = Guid.NewGuid();
+            var action = step switch
+            {
+                LifecycleAction.Approve => EventModerationActionType.Approved,
+                LifecycleAction.Reject => EventModerationActionType.Rejected,
+                _ => EventModerationActionType.ResubmitRequested
+            };
+            var status = step switch
+            {
+                LifecycleAction.Approve => EventStatus.Approved,
+                LifecycleAction.Reject => EventStatus.Rejected,
+                _ => EventStatus.ResubmitRequested
+            };
+
+            (await _service.ApplyModerationAsync(guideEvent.Id, actor, action, "Decision", "https://x/edit", ct))
+                .Should().Be(ModerationOutcome.Applied);
+
+            guideEvent.Status.Should().Be(status);
+            _repo.EventModerationActions.Should().ContainSingle(a =>
+                a.GuideEventId == guideEvent.Id && a.ActorUserId == actor && a.Action == action);
+        }
+        _repo.Events.Should().Contain(guideEvent);
+        _repo.SaveChangesCount.Should().Be(1);
+        _emailService.ReceivedCalls().Should().BeEmpty();
+    }
+
     [HumansFact]
     public async Task SubmitEventAsync_NullActionUrl_SkipsEmail()
     {
@@ -794,7 +856,7 @@ public sealed class EventServiceTests
     [InlineData(false, " \t ")]
     [InlineData(true, "")]
     [InlineData(true, " \t ")]
-    public async Task LifecycleEmail_BlankAddress_DoesNotEnqueueMailOrFailTheWrite(bool moderation, string address)
+    public async Task LifecycleEmail_BlankAddress_IsNotEnqueued(bool moderation, string address)
     {
         OpenSubmissionWindow();
         var guideEvent = new Event
@@ -854,7 +916,7 @@ public sealed class EventServiceTests
         {
             await request.CancelAsync();
         });
-        repo.SaveEventAndModerationActionAsync(guideEvent, Arg.Any<EventModerationAction>(), request.Token).Returns(async _ =>
+        repo.SaveModeratedEventAsync(guideEvent, Arg.Any<EventModerationAction>(), request.Token).Returns(async _ =>
         {
             await request.CancelAsync();
         });
@@ -865,7 +927,7 @@ public sealed class EventServiceTests
         {
             (await service.ApplyModerationAsync(guideEvent.Id, Guid.NewGuid(), EventModerationActionType.Rejected,
                 "Too loud", "https://x/edit", request.Token)).Should().Be(ModerationOutcome.Applied);
-            await repo.Received(1).SaveEventAndModerationActionAsync(guideEvent,
+            await repo.Received(1).SaveModeratedEventAsync(guideEvent,
                 Arg.Is<EventModerationAction>(action => action.Action == EventModerationActionType.Rejected), request.Token);
         }
         else
@@ -978,7 +1040,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateAndResubmitAsync_PendingEvent_KeepsPendingAndSaves()
+    public async Task UpdateAndResubmitAsync_PendingEvent_StaysPending()
     {
         var submittedAt = Instant.FromUtc(2026, 5, 1, 12, 0);
         var guideEvent = new Event
@@ -994,7 +1056,7 @@ public sealed class EventServiceTests
         _repo.Venues.Add(new EventVenue { Id = guideEvent.GuideSharedVenueId.Value });
         _repo.Events.Add(guideEvent);
 
-        await _service.UpdateAndResubmitAsync(guideEvent.Id, EditOf(guideEvent), TestContext.Current.CancellationToken);
+        await _service.ResubmitAsync(guideEvent.Id, EditOf(guideEvent), TestContext.Current.CancellationToken);
 
         guideEvent.Status.Should().Be(EventStatus.Pending);
         guideEvent.SubmittedAt.Should().Be(submittedAt);
@@ -1016,7 +1078,7 @@ public sealed class EventServiceTests
         _repo.Categories.Add(new EventCategory { Id = guideEvent.CategoryId });
         _repo.Events.Add(guideEvent);
 
-        await _service.UpdateAndResubmitAsync(
+        await _service.ResubmitAsync(
             guideEvent.Id, EditOf(guideEvent) with { Title = "Edited", PriorityRank = 3 },
             TestContext.Current.CancellationToken);
 
@@ -1029,7 +1091,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task AdminUpdateAsync_ApprovedEvent_PreservesStatusAndAppendsEditedAction()
+    public async Task AdminUpdateAsync_ApprovedEvent_KeepsStatus()
     {
         var submittedAt = Instant.FromUtc(2026, 5, 1, 12, 0);
         var guideEvent = new Event
@@ -1062,7 +1124,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task ModeratorWithdrawAsync_ApprovedEvent_WithdrawsAndAppendsWithdrawnAction()
+    public async Task ModeratorWithdrawAsync_ApprovedEvent_AppendsWithdrawnAction()
     {
         var guideEvent = new Event { Id = Guid.NewGuid(), Status = EventStatus.Approved };
         _repo.Events.Add(guideEvent);
@@ -1103,7 +1165,7 @@ public sealed class EventServiceTests
     [HumansTheory]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task AdminUpdateAsync_BlankNote_AppendsEditedActionWithNullReason_AnyStatePreserved(string note)
+    public async Task AdminUpdateAsync_BlankNote_AppendsNullReason(string note)
     {
         var guideEvent = new Event { Id = Guid.NewGuid(), CampId = Guid.NewGuid(), Status = EventStatus.Withdrawn };
         _repo.Events.Add(guideEvent);
@@ -1172,7 +1234,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task SubmitEventAsync_WindowClosed_ReturnsRefusalAndWritesNothing()
+    public async Task SubmitEventAsync_WindowClosed_IsRefused()
     {
         _repo.Settings = new EventGuideSettings
         {
@@ -1191,7 +1253,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task BulkImportAsync_WindowClosed_ReturnsRefusalAndWritesNothing()
+    public async Task BulkImportAsync_WindowClosed_IsRefused()
     {
         var act = () => _service.BulkImportAsync(
             Guid.NewGuid(), Guid.NewGuid(), [], new LocalDate(2026, 7, 1), 6, DateTimeZone.Utc,
@@ -1206,7 +1268,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task SubmitEventAsync_RecurrenceDayOutsideCalendar_ThrowsAndWritesNothing()
+    public async Task SubmitEventAsync_RecurrenceDayOutsideCalendar_Throws()
     {
         OpenSubmissionWindow();
         StubEventCalendar(eventEndOffset: 6);
@@ -1219,13 +1281,13 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateAndResubmitAsync_RecurrenceDayOutsideCalendar_ThrowsAndLeavesEventUnchanged()
+    public async Task UpdateAndResubmitAsync_RecurrenceDayOutsideCalendar_Throws()
     {
         StubEventCalendar(eventEndOffset: 6);
         var guideEvent = new Event { Id = Guid.NewGuid(), CampId = Guid.NewGuid(), Status = EventStatus.Rejected };
         _repo.Events.Add(guideEvent);
 
-        var act = () => _service.UpdateAndResubmitAsync(
+        var act = () => _service.ResubmitAsync(
             guideEvent.Id, EditOf(guideEvent) with { IsRecurring = true, RecurrenceDays = "2,2" },
             TestContext.Current.CancellationToken);
 
@@ -1235,7 +1297,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task AdminUpdateAsync_RecurrenceDayOutsideCalendar_ThrowsAndAppendsNothing()
+    public async Task AdminUpdateAsync_RecurrenceDayOutsideCalendar_Throws()
     {
         StubEventCalendar(eventEndOffset: 6);
         var guideEvent = new Event { Id = Guid.NewGuid(), CampId = Guid.NewGuid(), Status = EventStatus.Approved };
@@ -1266,7 +1328,7 @@ public sealed class EventServiceTests
     [HumansTheory]
     [InlineData(true, null)]
     [InlineData(false, "  ")]
-    public async Task ApplyModerationAsync_ReasonMissing_RefusesAndLeavesPending(bool reject, string? reason)
+    public async Task ApplyModerationAsync_ReasonMissing_IsRefused(bool reject, string? reason)
     {
         var actionType = reject ? EventModerationActionType.Rejected : EventModerationActionType.ResubmitRequested;
         var guideEvent = new Event { Id = Guid.NewGuid(), Status = EventStatus.Pending };
@@ -1281,7 +1343,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task ApplyModerationAsync_NotPending_RefusesAndWritesNothing()
+    public async Task ApplyModerationAsync_NotPending_IsRefused()
     {
         var guideEvent = new Event { Id = Guid.NewGuid(), Status = EventStatus.Approved };
         _repo.Events.Add(guideEvent);
@@ -1348,7 +1410,7 @@ public sealed class EventServiceTests
         if (moderator)
             await _service.AdminUpdateAsync(entry.Id, edit, Guid.NewGuid(), "Historic correction", TestContext.Current.CancellationToken);
         else
-            (await _service.UpdateAndResubmitAsync(entry.Id, edit, TestContext.Current.CancellationToken)).ErrorKey.Should().BeNull();
+            (await _service.ResubmitAsync(entry.Id, edit, TestContext.Current.CancellationToken)).ErrorKey.Should().BeNull();
 
         entry.Title.Should().Be("Edited");
         entry.EventSettingsId.Should().Be(original.Id);
@@ -1361,7 +1423,7 @@ public sealed class EventServiceTests
         e.LocationNote, e.Host, e.IsRecurring, e.RecurrenceDays, e.PriorityRank);
 
     [HumansFact]
-    public async Task ContributeForUserAsync_EmitsEventsSliceWithFavouritesAndPreference()
+    public async Task ContributeForUserAsync_FavouritesWithPreference_AreInSlice()
     {
         var userId = Guid.NewGuid();
         var otherUserId = Guid.NewGuid();
@@ -1388,7 +1450,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task ContributeForUserAsync_IncludesOwnPersonalAndCampSubmissionsAcrossStatuses()
+    public async Task ContributeForUserAsync_OwnSubmissionsAnyStatus_AreIncluded()
     {
         var userId = Guid.NewGuid();
         var submitted = Instant.FromUtc(2026, 5, 1, 12, 0);
@@ -1446,7 +1508,7 @@ public sealed class EventServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ContributeForUserAsync_IncludesMergedSubmissionsFavouritesAndPreferences(bool archivedId)
+    public async Task ContributeForUserAsync_MergedAccounts_AreIncluded(bool archivedId)
     {
         var survivorId = Guid.NewGuid();
         var sourceId = Guid.NewGuid();
@@ -1494,7 +1556,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task ContributeForUserAsync_ReturnsEmptySliceWhenUserHasNoData()
+    public async Task ContributeForUserAsync_NoData_ReturnsEmptySlice()
     {
         var slices = await _service.ContributeForUserAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
@@ -1504,7 +1566,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task BulkImportAsync_InvalidRow_ReturnsErrorsAndWritesNothing()
+    public async Task BulkImportAsync_InvalidRow_ReturnsErrors()
     {
         OpenSubmissionWindow();
         using var culture = new CultureScope("en");
@@ -1529,7 +1591,7 @@ public sealed class EventServiceTests
     [InlineData("9999-12-31", "23:30", -2, false)]
     [InlineData("0001-01-01", "09:30", 0, true)]
     [InlineData("9999-12-31", "09:30", 0, true)]
-    public async Task BulkImportAsync_CalendarRange_IsValidatedBeforeAnyRowIsSaved(
+    public async Task BulkImportAsync_CalendarRange_IsValidatedFirst(
         string date, string time, int offsetHours, bool valid)
     {
         OpenSubmissionWindow();
@@ -1553,7 +1615,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task BulkImportAsync_AmbiguousCategory_ReturnsErrorsAndWritesNothing()
+    public async Task BulkImportAsync_AmbiguousCategory_ReturnsErrors()
     {
         OpenSubmissionWindow();
         var campId = Guid.NewGuid();
@@ -1573,7 +1635,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task BulkImportAsync_InvalidRecurrenceDay_ReturnsErrorsAndWritesNothing()
+    public async Task BulkImportAsync_InvalidRecurrenceDay_ReturnsErrors()
     {
         OpenSubmissionWindow();
         var campId = Guid.NewGuid();
@@ -1668,7 +1730,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task BulkImportAsync_DuplicateExistingId_ReturnsErrorsAndWritesNothing()
+    public async Task BulkImportAsync_DuplicateExistingId_ReturnsErrors()
     {
         OpenSubmissionWindow();
         var campId = Guid.NewGuid();
@@ -1692,7 +1754,7 @@ public sealed class EventServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task BulkImportAsync_CommitsCreatesAndEditsTogether(bool failSave)
+    public async Task BulkImportAsync_CreatesWithEdits_CommitTogether(bool failSave)
     {
         var ct = TestContext.Current.CancellationToken;
         var factory = new TestDbContextFactory<EventGuideDbContext>(new DbContextOptionsBuilder<EventGuideDbContext>()
@@ -1802,7 +1864,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task BulkImportAsync_UnrankedRow_IsAcceptedAndStaysUnranked()
+    public async Task BulkImportAsync_UnrankedRow_StaysUnranked()
     {
         OpenSubmissionWindow();
         var campId = Guid.NewGuid();
@@ -1875,7 +1937,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task BulkImportAsync_EditedDraftRow_SubmitsViaUpdatePath_NoDuplicateInsert()
+    public async Task BulkImportAsync_EditedDraftRow_IsNotInsertedTwice()
     {
         OpenSubmissionWindow();
         // The Draft branch must update an already-persisted entity, not INSERT it (duplicate key).
@@ -1946,7 +2008,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserSubmissionsSummaryAsync_CountsOnlyTheUsersIndividualEventsInTheConfiguredEdition()
+    public async Task GetUserSubmissionsSummaryAsync_ConfiguredEdition_CountsOwnIndividualEvents()
     {
         var userId = Guid.NewGuid();
         var editionId = Guid.NewGuid();
@@ -1977,7 +2039,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task GetCampSubmissionsSummaryAsync_BucketsByStatusAndIncludesOnlyCampEvents()
+    public async Task GetCampSubmissionsSummaryAsync_CampEvents_BucketByStatus()
     {
         var campId = Guid.NewGuid();
         var older = new Event
@@ -2015,7 +2077,7 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
-    public async Task BuildBulkUploadTemplateAsync_IncludesExistingNonWithdrawnEventsAndBanner()
+    public async Task BuildBulkUploadTemplateAsync_NonWithdrawnEvents_AreIncluded()
     {
         var campId = Guid.NewGuid();
         var category = new EventCategory { Id = Guid.NewGuid(), Name = "Workshop", Slug = "workshop", IsActive = true };
@@ -2317,7 +2379,7 @@ public sealed class EventServiceTests
         public Task<IReadOnlyList<CampEventOverlap>> GetActiveCampEventsAsync(Guid? eventSettingsId, CancellationToken ct = default)
             => Task.FromResult(ActiveCampEvents);
 
-        public Task SaveEventAndModerationActionAsync(Event guideEvent, EventModerationAction action, CancellationToken ct = default)
+        public Task SaveModeratedEventAsync(Event guideEvent, EventModerationAction action, CancellationToken ct = default)
         {
             EventModerationActions.Add(action);
             SaveChangesCount++;
@@ -2382,7 +2444,7 @@ public sealed class EventServiceTests
             => Task.FromResult<IReadOnlyList<EventFavourite>>(
                 Favourites.Where(f => f.UserId == userId).ToList());
 
-        public Task<int> DeleteFavouritesAndPreferenceForUserAsync(Guid userId, CancellationToken ct = default)
+        public Task<int> DeleteForUserAsync(Guid userId, CancellationToken ct = default)
         {
             var removed = Favourites.RemoveAll(f => f.UserId == userId);
             if (Preference?.UserId == userId)

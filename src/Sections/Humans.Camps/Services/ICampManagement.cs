@@ -1,11 +1,12 @@
 using Humans.Base.Enums;
+using JetBrains.Annotations;
 using NodaTime;
 using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 
 namespace Humans.Camps.Services;
 
-internal interface ICampManagement : ICampService, IApplicationService, IEarlyEntryProvider
+internal interface ICampManagement : ICampService, IEarlyEntryProvider
 {
     Task<CampWriteResult<Camp>> CreateCampAsync(
         Guid createdByUserId,
@@ -104,7 +105,7 @@ internal interface ICampManagement : ICampService, IApplicationService, IEarlyEn
         CancellationToken cancellationToken = default, Guid? eventSettingsId = null);
 
     /// <summary>Idempotent add as an active member, then the role assignment, in one operation. Caller authorizes.</summary>
-    Task<AssignCampRoleOutcome> AddMemberAndAssignRoleInActiveSeasonAsync(
+    Task<AssignCampRoleOutcome> AddMemberWithRoleAsync(
         Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
         CancellationToken cancellationToken = default, Guid? eventSettingsId = null);
 
@@ -248,6 +249,7 @@ internal sealed record CampHistoricalNameSummary(
     int? Year,
     string Source);
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CampPublicSummary(
     Guid Id,
     string Slug,
@@ -265,6 +267,7 @@ internal sealed record CampPublicSummary(
     IReadOnlyList<CampLink>? Links,
     string? WebOrSocialUrl);
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CampPlacementSummary(
     Guid Id,
     string Slug,

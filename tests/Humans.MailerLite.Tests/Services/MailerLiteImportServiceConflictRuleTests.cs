@@ -1,5 +1,5 @@
 using Humans.Email.Contracts;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.MailerLite.Services.Dtos;
 using Humans.Users.Contracts;
 using Humans.MailerLite.Services;
@@ -39,7 +39,7 @@ public class MailerLiteImportServiceConflictRuleTests
 
     // (b) Keeps Humans state when user-action AND newer.
     [HumansFact]
-    public async Task Apply_UserActionAndNewer_PreservesHumansState()
+    public async Task Apply_NewerUserAction_KeepsHumansState()
     {
         var userId = Guid.NewGuid();
         var harness = new ApplyHarness();

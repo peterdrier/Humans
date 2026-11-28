@@ -1,13 +1,12 @@
 using Humans.Shifts.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Shifts.Domain;
 using AwesomeAssertions;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Shifts.Services;
-using Humans.Shifts.Tests.Infrastructure;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -47,8 +46,7 @@ public class VolunteerTrackingServiceTests
         var es = MakeEvent();
         var userId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
-        var options = new DbContextOptionsBuilder<ShiftsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var options = TestDbOptions.InMemory<ShiftsDbContext>();
         await using (var seed = new ShiftsDbContext(options))
         {
             seed.GeneralAvailability.Add(new GeneralAvailability
@@ -75,7 +73,7 @@ public class VolunteerTrackingServiceTests
             .AddInterceptors(new FailTrackingAcknowledgement(failure)).Options;
         await using var db = new ShiftsDbContext(writeOptions);
         var settings = Substitute.For<ISettingsService>();
-        var calendar = ToEventSettingsInfo(es);
+        var calendar = es.ToInfo();
         settings.GetActiveEventSettings().Returns(calendar);
         settings.GetEventSettingsByIdAsync(es.Id, Arg.Any<CancellationToken>()).Returns(calendar);
         var shifts = Substitute.For<IShiftManagementRepository>();
@@ -157,7 +155,7 @@ public class VolunteerTrackingServiceTests
             .Returns(Task.FromCanceled<IReadOnlyList<GeneralAvailability>>(cancellation.Token));
         var service = new VolunteerTrackingService(
             repo, Substitute.For<IShiftManagementRepository>(),
-            new EventCalendarResolver(Substitute.For<ISettingsService>(), Substitute.For<Humans.Shifts.Data.IShiftManagementRepository>()),
+            new EventCalendarResolver(Substitute.For<ISettingsService>(), Substitute.For<IShiftManagementRepository>()),
             Substitute.For<IUserService>(), Substitute.For<ITicketService>(),
             new FakeClock(TestNow), Substitute.For<IAuditLogService>());
 
@@ -167,7 +165,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task GetTrackingDataAsync_returns_empty_when_no_active_event()
+    public async Task GetTrackingDataAsync_NoActiveEvent_ReturnsEmpty()
     {
         var sut = BuildSut(activeEvent: null);
 
@@ -179,7 +177,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task MainCohort_single_volunteer_fully_covered_has_zero_gaps()
+    public async Task MainCohort_FullyCovered_HasZeroGaps()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -213,7 +211,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task MainCohort_mid_window_gap_renders_red_cell()
+    public async Task MainCohort_MidWindowGap_RendersRedCell()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -241,7 +239,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task MainCohort_NotAttending_volunteer_excluded()
+    public async Task MainCohort_NotAttending_IsExcluded()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -259,7 +257,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task MainCohort_pending_signup_renders_pending_not_gap()
+    public async Task MainCohort_PendingSignup_IsPendingNotGap()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -283,7 +281,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task MainCohort_camp_setup_cuts_active_window()
+    public async Task MainCohort_CampSetup_CutsActiveWindow()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -315,7 +313,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task MainCohort_future_unfilled_day_renders_as_gap_for_planning()
+    public async Task MainCohort_FutureUnfilledDay_IsGap()
     {
         // Today (offset -1 in this fixture) is one day before gate-open. The volunteer
         // has confirmed -5 only; -4..-1 must render as gaps (not "Expected") so
@@ -339,7 +337,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task UnbookedCohort_volunteer_with_availability_no_signups_appears()
+    public async Task UnbookedCohort_AvailabilityNoSignups_Appears()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -365,7 +363,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task UnbookedCohort_volunteer_with_first_signup_moves_to_main_cohort()
+    public async Task UnbookedCohort_FirstSignup_MovesToMainCohort()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -386,7 +384,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task UnbookedCohort_NotAttending_excluded()
+    public async Task UnbookedCohort_NotAttending_IsExcluded()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -402,7 +400,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetCampSetupAsync_rejects_offset_at_or_after_zero()
+    public async Task SetCampSetupAsync_OffsetAtOrAfterZero_IsRejected()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -416,7 +414,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetCampSetupAsync_rejects_date_before_first_signup()
+    public async Task SetCampSetupAsync_DateBeforeFirstSignup_IsRejected()
     {
         var es = MakeEvent(buildStartOffset: -10);
         var userId = Guid.NewGuid();
@@ -436,7 +434,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetCampSetupAsync_succeeds_inside_build_window()
+    public async Task SetCampSetupAsync_InsideBuildWindow_Succeeds()
     {
         var es = MakeEvent(buildStartOffset: -10);
         var userId = Guid.NewGuid();
@@ -464,7 +462,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task ClearCampSetupAsync_nulls_camp_setup_fields()
+    public async Task ClearCampSetupAsync_Clear_NullsSetupFields()
     {
         var es = MakeEvent(buildStartOffset: -10);
         var userId = Guid.NewGuid();
@@ -499,7 +497,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetDayOffAsync_rejects_offset_outside_build_window()
+    public async Task SetDayOffAsync_OffsetOutsideBuildWindow_IsRejected()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var sut = BuildSut(es);
@@ -516,7 +514,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetDayOffAsync_rejects_when_user_has_confirmed_signup_that_day()
+    public async Task SetDayOffAsync_ConfirmedSignupThatDay_IsRejected()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -534,7 +532,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetDayOffAsync_rejects_when_user_has_pending_signup_that_day()
+    public async Task SetDayOffAsync_PendingSignupThatDay_IsRejected()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -552,7 +550,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetDayOffAsync_succeeds_when_day_is_a_gap()
+    public async Task SetDayOffAsync_GapDay_Succeeds()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -574,7 +572,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetDayOffAsync_replaces_reason_when_called_twice_on_same_day()
+    public async Task SetDayOffAsync_SameDayTwice_ReplacesReason()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -594,7 +592,7 @@ public class VolunteerTrackingServiceTests
     [Xunit.InlineData(199, "x", 200)]
     [Xunit.InlineData(199, "😀", 199)]
     [Xunit.InlineData(198, "😀", 200)]
-    public async Task SetDayOffAsync_trims_reason_and_truncates_at_200_chars(int prefixLength, string boundary, int expectedLength)
+    public async Task SetDayOffAsync_LongReason_TruncatedAt200Chars(int prefixLength, string boundary, int expectedLength)
     {
         var es = MakeEvent(buildStartOffset: -5);
         var trackingRepo = new FakeVolunteerTrackingRepository(
@@ -616,7 +614,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetDayOffAsync_does_not_validate_camp_setup_overlap()
+    public async Task SetDayOffAsync_CampSetupOverlap_IsAllowed()
     {
         // Camp-setup overlap is not validated server-side: the UI hides the action on
         // CampSetup cells, and moving camp-setup auto-cleans the days off it covers.
@@ -640,7 +638,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task ClearDayOffAsync_removes_entry_when_present()
+    public async Task ClearDayOffAsync_EntryPresent_IsRemoved()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -666,7 +664,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task ClearDayOffAsync_is_idempotent_when_entry_absent()
+    public async Task ClearDayOffAsync_EntryAbsent_IsNoop()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var trackingRepo = new FakeVolunteerTrackingRepository(
@@ -680,14 +678,14 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserBuildStrip_returns_null_when_no_active_event()
+    public async Task GetUserBuildStrip_NoActiveEvent_ReturnsNull()
     {
         var sut = BuildSut(activeEvent: null);
         (await sut.GetUserBuildStripAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     [HumansFact]
-    public async Task GetUserBuildStrip_marks_declared_days_available()
+    public async Task GetUserBuildStrip_DeclaredDays_AreAvailable()
     {
         var es = MakeEvent(buildStartOffset: -3);          // offsets -3,-2,-1
         var userId = Guid.NewGuid();
@@ -708,7 +706,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserBuildStrip_reflects_signups_and_dayoffs()
+    public async Task GetUserBuildStrip_SignupsOrDayOffs_AreShown()
     {
         var es = MakeEvent(buildStartOffset: -3);
         var userId = Guid.NewGuid();
@@ -722,7 +720,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserBuildStrip_returns_row_for_user_with_no_availability_row()
+    public async Task GetUserBuildStrip_NoAvailabilityRow_ReturnsRow()
     {
         var es = MakeEvent(buildStartOffset: -2);
         var userId = Guid.NewGuid();
@@ -735,7 +733,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task MainCohort_dayoff_renders_DayOff_state_and_does_not_count_as_gap()
+    public async Task MainCohort_DayOff_IsNotGap()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -768,7 +766,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetCampSetupAsync_auto_clears_dayoffs_now_inside_span()
+    public async Task SetCampSetupAsync_DayOffsInsideSpan_AreCleared()
     {
         var es = MakeEvent(buildStartOffset: -10);
         var userId = Guid.NewGuid();
@@ -801,7 +799,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetCampSetupAsync_returns_empty_AutoClearedDayOffs_when_no_overlap()
+    public async Task SetCampSetupAsync_NoOverlap_ClearsNoDayOffs()
     {
         var es = MakeEvent(buildStartOffset: -10);
         var userId = Guid.NewGuid();
@@ -828,7 +826,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetCampSetupAsync_audits_the_change_and_each_auto_cleared_day_off()
+    public async Task SetCampSetupAsync_Change_IsAuditedWithClearedDays()
     {
         var es = MakeEvent(buildStartOffset: -10);
         var userId = Guid.NewGuid();
@@ -858,7 +856,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetCampSetupAsync_rejected_writes_no_audit()
+    public async Task SetCampSetupAsync_Rejected_WritesNoAudit()
     {
         var es = MakeEvent(buildStartOffset: -10);
         var audit = Substitute.For<IAuditLogService>();
@@ -872,7 +870,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task ClearCampSetupAsync_audits_the_clear()
+    public async Task ClearCampSetupAsync_Clear_IsAudited()
     {
         var es = MakeEvent(buildStartOffset: -10);
         var userId = Guid.NewGuid();
@@ -890,7 +888,7 @@ public class VolunteerTrackingServiceTests
     [HumansTheory]
     [Xunit.InlineData("doctor", "doctor")]
     [Xunit.InlineData("  ", "—")]
-    public async Task SetDayOffAsync_audits_a_marked_day_off(string reason, string auditedReason)
+    public async Task SetDayOffAsync_MarkedDay_IsAudited(string reason, string auditedReason)
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -906,7 +904,7 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task SetDayOffAsync_rejected_writes_no_audit()
+    public async Task SetDayOffAsync_Rejected_WritesNoAudit()
     {
         var es = MakeEvent(buildStartOffset: -5);
         var audit = Substitute.For<IAuditLogService>();
@@ -922,7 +920,7 @@ public class VolunteerTrackingServiceTests
     [HumansTheory]
     [Xunit.InlineData(true)]
     [Xunit.InlineData(false)]
-    public async Task ClearDayOffAsync_audits_only_a_removed_entry(bool present)
+    public async Task ClearDayOffAsync_RemovedEntry_IsAudited(bool present)
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
@@ -959,7 +957,7 @@ public class VolunteerTrackingServiceTests
         => new(userId, year, status, ParticipationSource.UserDeclared, null, null);
 
     private static VolunteerTrackingService BuildSut(
-        EventSettings? activeEvent,
+        TestEventCalendar? activeEvent,
         IReadOnlyList<EligibleBuildSignup>? signups = null,
         IReadOnlyList<VolunteerBuildStatus>? buildStatuses = null,
         IReadOnlyList<EventParticipationInfo>? participations = null,
@@ -975,11 +973,11 @@ public class VolunteerTrackingServiceTests
             .Returns(signups ?? []);
 
         var settingsService = Substitute.For<ISettingsService>();
-        var calendar = activeEvent is null ? null : ToEventSettingsInfo(activeEvent);
+        var calendar = activeEvent?.ToInfo();
         settingsService.GetActiveEventSettings().Returns(calendar);
         settingsService.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci => calendar is not null && calendar.Id == ci.Arg<Guid>() ? calendar : null);
-        var calendarResolver = new EventCalendarResolver(settingsService, Substitute.For<Humans.Shifts.Data.IShiftManagementRepository>());
+        var calendarResolver = new EventCalendarResolver(settingsService, Substitute.For<IShiftManagementRepository>());
 
         var userService = Substitute.For<IUserService>();
         userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
@@ -1018,21 +1016,7 @@ public class VolunteerTrackingServiceTests
             audit ?? Substitute.For<IAuditLogService>());
     }
 
-    private static EventSettingsInfo ToEventSettingsInfo(EventSettings src) => new(
-        Id: src.Id,
-        EventName: src.EventName,
-        Year: src.Year,
-        TimeZoneId: src.TimeZoneId,
-        GateOpeningDate: src.GateOpeningDate,
-        BuildStartOffset: src.BuildStartOffset,
-        EventEndOffset: src.EventEndOffset,
-        StrikeEndOffset: src.StrikeEndOffset,
-        EarlyEntryCapacity: new Dictionary<int, int>(src.EarlyEntryCapacity),
-        BarriosEarlyEntryAllocation: src.BarriosEarlyEntryAllocation is null
-            ? null : new Dictionary<int, int>(src.BarriosEarlyEntryAllocation),
-        EarlyEntryClose: src.EarlyEntryClose);
-
-    private static EventSettings MakeEvent(int buildStartOffset = -5, LocalDate? gateOpening = null)
+    private static TestEventCalendar MakeEvent(int buildStartOffset = -5, LocalDate? gateOpening = null)
         => new()
         {
             Id = Guid.NewGuid(),
@@ -1044,8 +1028,6 @@ public class VolunteerTrackingServiceTests
             EventEndOffset = 6,
             StrikeEndOffset = 9,
             IsActive = true,
-            CreatedAt = TestNow,
-            UpdatedAt = TestNow,
         };
 
     private sealed class FakeVolunteerTrackingRepository(
@@ -1058,7 +1040,6 @@ public class VolunteerTrackingServiceTests
         public List<(Guid UserId, Guid EventSettingsId, LocalDate? Date, string? Notes, Guid? SetByUserId, Instant? SetAt)> UpsertCalls { get; } =
             [];
         public List<(Guid UserId, Guid EventSettingsId, DayOffEntry Entry)> UpsertDayOffCalls { get; } = [];
-        public List<(Guid UserId, Guid EventSettingsId, int DayOffset)> RemoveDayOffCalls { get; } = [];
 
         public Task<IReadOnlyList<VolunteerBuildStatus>> GetBuildStatusesForEventAsync(
             Guid? eventSettingsId,
@@ -1192,7 +1173,6 @@ public class VolunteerTrackingServiceTests
         public Task<bool> RemoveDayOffAsync(
             Guid userId, Guid eventSettingsId, int dayOffset, CancellationToken ct = default)
         {
-            RemoveDayOffCalls.Add((userId, eventSettingsId, dayOffset));
             var existing = BuildStatuses.FirstOrDefault(b => b.UserId == userId && b.EventSettingsId == eventSettingsId);
             if (existing is null) return Task.FromResult(false);
             var removed = existing.DayOffs.RemoveAll(d => d.DayOffset == dayOffset) > 0;

@@ -1,7 +1,7 @@
+using Humans.Backdoor.Authentication;
 using System.Security.Claims;
 using System.Text.Json;
 using AwesomeAssertions;
-using Humans.Backdoor.Filters;
 using Humans.Backdoor.Controllers;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
@@ -25,11 +25,11 @@ public class BackdoorNotificationsControllerTests
         _sut = new BackdoorNotificationsController(_inbox, Substitute.For<IUserService>());
 
     [HumansFact]
-    public async Task Get_projects_rows_and_meters_for_the_keys_owner()
+    public async Task Get_KeyOwner_GetsRowsWithMeters()
     {
         var userId = Guid.NewGuid();
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], BackdoorApiKeyAuthFilter.AuthenticationScheme));
+            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], BackdoorApiKeyHandler.SchemeName));
         _sut.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = principal } };
         var createdAt = new DateTime(2026, 4, 10, 9, 0, 0, DateTimeKind.Utc);
         _inbox.GetUnreadInboxAsync(principal, Arg.Any<CancellationToken>()).Returns(new NotificationInboxSnapshot(

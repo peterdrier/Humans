@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Email.Controllers;
 using Humans.Email.Services;
@@ -31,7 +31,7 @@ public sealed class ComposerSelfSendTests
 
     private ComposerSelfSendService BuildService()
     {
-        var localizer = Substitute.For<IStringLocalizer<EmailResource>>();
+        var localizer = Substitute.For<IStringLocalizer<EmailResource>>().AddFormatting();
         localizer["Email_ComposerSelfTest_Subject"].Returns(new LocalizedString("s", "[Test] {0}"));
         localizer["Email_ComposerSelfTest_DefaultSubject"].Returns(new LocalizedString("d", "[Test] Preview"));
         return new ComposerSelfSendService(
@@ -58,7 +58,7 @@ public sealed class ComposerSelfSendTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task SendMarkdownToSelf_QueuesOneSystemEmailToTheCallerAndAudits(bool mergedAlias)
+    public async Task SendMarkdownToSelf_SignedIn_QueuesOneEmail(bool mergedAlias)
     {
         var resolvedId = mergedAlias ? Guid.NewGuid() : UserId;
         GivenAddress("me@example.com", resolvedId);
@@ -123,7 +123,7 @@ public sealed class ComposerSelfSendTests
     }
 
     [HumansFact]
-    public async Task SendMarkdownToSelf_AuditFailureAfterQueueing_KeepsSuccessAndLogsCritical()
+    public async Task SendMarkdownToSelf_AuditFailsAfterQueueing_KeepsSuccess()
     {
         GivenAddress("me@example.com");
         var failure = new InvalidOperationException("Audit unavailable");
@@ -161,7 +161,7 @@ public sealed class ComposerSelfSendTests
     }
 
     [HumansFact]
-    public async Task SendMarkdownToSelf_WithoutSubject_UsesTheDefaultTestSubject()
+    public async Task SendMarkdownToSelf_NoSubject_UsesDefaultSubject()
     {
         GivenAddress("me@example.com");
 
@@ -172,7 +172,7 @@ public sealed class ComposerSelfSendTests
     }
 
     [HumansFact]
-    public async Task SendMarkdownToSelf_WhenSignedOut_IsUnauthorizedAndSendsNothing()
+    public async Task SendMarkdownToSelf_SignedOut_IsUnauthorized()
     {
         var result = await BuildController(signedIn: false)
             .SendMarkdownToSelf("Hello", "Body", CancellationToken.None);
@@ -182,8 +182,31 @@ public sealed class ComposerSelfSendTests
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
     }
 
+    public enum UnavailableAccount { Deleted, LegacyTombstone }
+
+    [HumansTheory]
+    [Xunit.InlineData(UnavailableAccount.Deleted)]
+    [Xunit.InlineData(UnavailableAccount.LegacyTombstone)]
+    public async Task SendMarkdownToSelf_Tombstone_RefusesQueue(UnavailableAccount account)
+    {
+        var user = UserInfo.Create(new User
+        {
+            Id = UserId,
+            Email = account == UnavailableAccount.LegacyTombstone ? "erased@deleted.local" : "me@example.org"
+        }, [], [], null);
+        if (account == UnavailableAccount.Deleted) user = user with { State = UserState.Deleted };
+        _users.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>()).Returns(user);
+
+        var result = await BuildController(signedIn: true)
+            .SendMarkdownToSelf("Hello", "Body", CancellationToken.None);
+
+        result.Should().BeOfType<UnprocessableEntityResult>();
+        _email.ReceivedCalls().Should().BeEmpty();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
     [HumansFact]
-    public async Task SendMarkdownToSelf_WithNoAddress_Is422AndSendsNothing()
+    public async Task SendMarkdownToSelf_NoAddress_Is422()
     {
         GivenAddress(null);
 
@@ -195,7 +218,7 @@ public sealed class ComposerSelfSendTests
     }
 
     [HumansFact]
-    public void SendMarkdownToSelf_RequiresAuthenticationAndIsRateLimited()
+    public void SendMarkdownToSelf_Action_IsRateLimited()
     {
         typeof(EmailPreviewController).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
         typeof(EmailPreviewController).GetMethod(nameof(EmailPreviewController.SendMarkdownToSelf))!

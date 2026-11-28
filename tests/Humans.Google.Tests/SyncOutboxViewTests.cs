@@ -2,7 +2,6 @@ using Humans.Google.Services;
 using System.Text.Encodings.Web;
 using AwesomeAssertions;
 using Humans.Base.ViewComponents;
-using Humans.Google.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -24,7 +23,7 @@ public class SyncOutboxViewTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task ErrorPreview_PreservesWholeSurrogatePairsAndFullTooltip(bool fits)
+    public async Task ErrorPreview_SurrogatePairs_StayWhole(bool fits)
     {
         var prefix = new string('a', fits ? 118 : 119);
         var error = prefix + "😀tail";

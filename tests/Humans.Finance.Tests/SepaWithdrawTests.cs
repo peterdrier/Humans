@@ -1,6 +1,6 @@
 using Humans.Base.Caching;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Email.Contracts;
 using Humans.Expenses.Contracts;
@@ -11,7 +11,6 @@ using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -52,7 +51,7 @@ public class SepaWithdrawTests
             {
                 [UserId] = new(
                     Id: UserId, BurnerName: "Paul", IsGdprAnonymized: false, PreferredLanguage: "fr",
-                    FallbackPictureUrl: null, CreatedAt: FixedNow, LastLoginAt: null,
+                    FallbackPictureUrl: null, CreatedAt: FixedNow, LastSignInAt: null,
                     DeletionRequestedAt: null, DeletionScheduledFor: null,
                     DeletionEligibleAfter: null,
                     ContactSource: null,
@@ -89,7 +88,7 @@ public class SepaWithdrawTests
     }
 
     [HumansFact]
-    public async Task Withdraw_UnbookedTransfer_FlagsTheRow_Audits_AndTellsTheMemberInTheirLanguage()
+    public async Task Withdraw_UnbookedTransfer_FlagsRowWithAudit()
     {
         Seed();
 
@@ -120,7 +119,7 @@ public class SepaWithdrawTests
     [InlineData("bankline")]
     [InlineData("payments")]
     [InlineData("withdrawn")]
-    public async Task Withdraw_IsRefused_OnceTheRowIsBooked_TiedToALine_Posted_OrAlreadyWithdrawn(string state)
+    public async Task Withdraw_RowNoLongerUnbooked_IsRefused(string state)
     {
         Seed(
             bookedAt: string.Equals(state, "booked", StringComparison.Ordinal) ? FixedNow : null,
@@ -152,6 +151,26 @@ public class SepaWithdrawTests
         result.Message.Should().Contain("no longer exists");
     }
 
+    [HumansTheory]
+    [InlineData(UserState.Deleted)]
+    [InlineData(UserState.Merged)]
+    public async Task Withdraw_TombstoneRecipient_KeepsWithdrawalWithoutEmail(UserState state)
+    {
+        Seed();
+        var members = await _users.GetUserInfosAsync([UserId], TestContext.Current.CancellationToken);
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo> { [UserId] = members[UserId] with { State = state } });
+
+        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor, TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeTrue();
+        await _repo.Received(1).SaveSepaTransfersWithdrawnAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == TransferId), FixedNow, Actor, Arg.Any<CancellationToken>());
+        await _audit.Received(1).LogAsync(FinanceAuditActions.SepaPayoutTransferWithdrawn,
+            nameof(SepaPayoutTransfer), TransferId, Arg.Any<string>(), Actor, UserId, nameof(User));
+        _emailService.ReceivedCalls().Should().BeEmpty();
+    }
+
     [HumansFact]
     public async Task Withdraw_MemberWithoutAnEmail_StillWithdraws()
     {
@@ -172,7 +191,7 @@ public class SepaWithdrawTests
             "ES79****789", amount, bookedAt, null, null, null, null, null, null, WithdrawnAt: withdrawnAt);
 
     [HumansFact]
-    public async Task CancelFile_WithdrawsEveryLiveTransferInOneSave_AuditsEach_AndEmailsNobody()
+    public async Task CancelFile_LiveTransfers_WithdrawnInOneSave()
     {
         var fileId = Guid.NewGuid();
         var a = FileRow(fileId, 1000m);
@@ -197,7 +216,7 @@ public class SepaWithdrawTests
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task CancelFile_IsRefused_WhenAnyTransferIsBooked_OrTheFileIsAlreadyCancelled(bool booked)
+    public async Task CancelFile_BookedOrCancelled_IsRefused(bool booked)
     {
         var fileId = Guid.NewGuid();
         var rows = new List<SepaPayoutTransferRow>
@@ -222,7 +241,7 @@ public class SepaWithdrawTests
     }
 
     [HumansFact]
-    public void Row_IsWithdrawn_IsExactlyAWithdrawnAt_AndNeverBookable()
+    public void Row_WithdrawnAt_MeansWithdrawn()
     {
         var row = new SepaPayoutTransferRow(
             TransferId, Guid.NewGuid(), "f.xml", GeneratedAt, Actor, UserId, 41000060, "c1", "Paul", "ES79****789",

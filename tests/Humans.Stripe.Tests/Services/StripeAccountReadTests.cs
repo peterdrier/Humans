@@ -12,9 +12,33 @@ using Stripe;
 
 namespace Humans.Stripe.Tests.Services;
 
-/// <summary>Live reads of a ticket backend's own Stripe account: its ledger, a payment's fee, and the key check.</summary>
+/// <summary>Live reads of a ticketing platform's own Stripe account: its ledger, a payment's fee, and the key check.</summary>
 public sealed class StripeAccountReadTests
 {
+    [HumansTheory]
+    [InlineData("")]
+    [InlineData(" \t")]
+    [InlineData("rk_test_bad suffix")]
+    [InlineData("rk_test_secret\r\nhidden")]
+    public async Task Account_UnusableKey_RefusesBeforeSdk(string key)
+    {
+        using var assertions = new AwesomeAssertions.Execution.AssertionScope();
+        var account = OwnKey(key);
+        var store = OwnKey(key);
+        store.Name = "Store";
+        var service = Service(account, store);
+        account.IsConfigured.Should().BeFalse();
+        (await service.GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now, Ct)).Should().BeNull();
+        (await service.GetAccountPaymentFeeAsync("HiEvents", "pi_1", Ct)).Should().BeNull();
+        (await service.FindAccountPaymentFeeAsync("HiEvents", Order42, Now, Ct)).Should().BeNull();
+        (await service.ListStoreRefundsAsync("pi_1", Ct)).Should().BeNull();
+        (await service.GetStoreChargeAsync("pi_1", Ct)).Should().BeNull();
+        var findings = await service.CheckAccountAsync("HiEvents", Ct);
+        findings.Should().ContainSingle().Which.Ok.Should().BeFalse();
+        findings.Should().OnlyContain(f => !f.Text.Contains("rk_test_secret", StringComparison.Ordinal));
+        _requests.Should().BeEmpty();
+    }
+
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
     private static readonly Instant Now = Instant.FromUtc(2027, 1, 2, 10, 0);
 
@@ -67,7 +91,7 @@ public sealed class StripeAccountReadTests
     private static readonly Dictionary<string, string> Order42 = new(StringComparer.Ordinal) { ["event_id"] = "7", ["order_id"] = "42" };
 
     [HumansFact]
-    public async Task Ledger_carries_each_movement_s_PaymentIntent_and_each_settled_payout_s_contents()
+    public async Task ReadLedger_Movements_CarryPaymentIntent()
     {
         Answer("/v1/balance_transactions", List("/v1/balance_transactions",
             """
@@ -98,15 +122,90 @@ public sealed class StripeAccountReadTests
             .Should().Equal(
                 ("txn_c", "charge", 22500L, 340L, "pi_new", "42"),
                 ("txn_r", "refund", -5000L, 0L, "pi_old", "41"),
-                ("txn_p", "payout", -17160L, 0L, (string?)null, (string?)null));
+                ("txn_p", "payout", -17160L, 0L, null, null));
         ledger.Lines[0].Payment!.Description.Should().Be("D-42");
         ledger.Payouts.Select(p => (p.Id, p.ContentsNetMinor, p.ContentsCount)).Should().Equal(
-            ("po_1", (long?)17160, 2), ("po_2", (long?)null, 0));
+            ("po_1", 17160, 2), ("po_2", null, 0));
         _requests.Should().OnlyContain(r => r.Method == HttpMethod.Get);
     }
 
     [HumansFact]
-    public async Task An_account_without_an_entry_or_a_key_reads_nothing_and_its_check_says_why()
+    public async Task Ledger_MovementMetadata_PreservesOrderReference()
+    {
+        Answer("/v1/balance_transactions", List("/v1/balance_transactions",
+            """{"id":"txn_r","object":"balance_transaction","reporting_category":"refund","source":{"id":"re_1","object":"refund","payment_intent":"pi_1","metadata":{"order_id":"older-order"}}}"""));
+        Answer("/v1/payment_intents", List("/v1/payment_intents", Intent("pi_1", "42")));
+        Answer("/v1/payouts", List("/v1/payouts"));
+
+        var ledger = await Service(OwnKey()).GetAccountLedgerAsync("HiEvents", Now, Now, Ct);
+
+        ledger!.Lines.Single().Payment!.Metadata.Should().Contain("order_id", "older-order").And.Contain("event_id", "7");
+    }
+
+    [HumansFact]
+    public async Task Check_CheckoutRequested_UsesTicketsKey()
+    {
+        Answer("/v1/checkout/sessions", List("/v1/checkout/sessions"));
+        Answer("/v1/balance_transactions", List("/v1/balance_transactions"));
+        Answer("/v1/payouts", List("/v1/payouts"));
+        Answer("/v1/payment_intents", List("/v1/payment_intents"));
+        Answer("/v1/charges", List("/v1/charges"));
+        Answer("/v1/refunds", List("/v1/refunds"));
+        Answer("/v1/disputes", List("/v1/disputes"));
+        var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "rk_test_tickets" }),
+            new CapturingLogger<StripeService>(), _http,
+            Options.Create(new StripeMirrorOptions { Accounts = [OwnKey()] }));
+
+        var findings = await service.CheckAccountAsync("HiEvents", Ct, includeCheckout: true);
+
+        findings.Should().HaveCount(7).And.OnlyContain(f => f.Ok);
+        _requests[0].AuthorizationHeader.Parameter.Should().Be("rk_test_tickets");
+        _requests[0].Uri.AbsolutePath.Should().Be("/v1/checkout/sessions");
+        _requests.Skip(1).Should().OnlyContain(r => r.AuthorizationHeader.Parameter == "rk_test_hievents");
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Check_Cancellation_RespectsCaller(bool cancelCaller)
+    {
+        using var caller = new CancellationTokenSource();
+        if (cancelCaller) await caller.CancelAsync();
+        _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
+            .Returns<StripeResponse>(_ => throw new TaskCanceledException("probe cancelled", null, caller.Token));
+
+        var check = () => Service(OwnKey()).CheckAccountAsync("HiEvents", caller.Token);
+
+        if (cancelCaller)
+            await check.Should().ThrowAsync<OperationCanceledException>();
+        else
+            (await check()).Should().OnlyContain(f => !f.Ok && f.Text.Contains("could not be reached"));
+    }
+
+    [HumansTheory]
+    [InlineData("")]
+    [InlineData("rk_test_invalid key")]
+    public async Task Check_UnusableCheckoutKey_KeepsReportingFindings(string key)
+    {
+        Answer("/v1/balance_transactions", List("/v1/balance_transactions"));
+        Answer("/v1/payouts", List("/v1/payouts"));
+        Answer("/v1/payment_intents", List("/v1/payment_intents"));
+        Answer("/v1/charges", List("/v1/charges"));
+        Answer("/v1/refunds", List("/v1/refunds"));
+        Answer("/v1/disputes", List("/v1/disputes"));
+        var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = key }),
+            new CapturingLogger<StripeService>(), _http,
+            Options.Create(new StripeMirrorOptions { Accounts = [OwnKey()] }));
+
+        var findings = await service.CheckAccountAsync("HiEvents", Ct, includeCheckout: true);
+
+        findings.Should().ContainSingle(f => !f.Ok).Which.Text.Should().Contain("STRIPE_TICKETS_KEY");
+        findings.Count(f => f.Ok).Should().Be(6);
+        _requests.Should().HaveCount(6).And.NotContain(r => r.Uri.AbsolutePath == "/v1/checkout/sessions");
+    }
+
+    [HumansFact]
+    public async Task Check_NoEntryOrKey_SaysWhy()
     {
         var unset = Service(OwnKey(key: ""));
 
@@ -122,7 +221,7 @@ public sealed class StripeAccountReadTests
     }
 
     [HumansFact]
-    public async Task A_refusal_reading_the_ledger_throws_InvalidOperationException()
+    public async Task ReadLedger_Refused_ThrowsInvalidOperation()
     {
         using var headers = new HttpResponseMessage();
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(new StripeResponse(
@@ -134,7 +233,7 @@ public sealed class StripeAccountReadTests
     }
 
     [HumansFact]
-    public async Task A_payment_s_fee_is_read_from_its_charge_through_the_org_key()
+    public async Task ReadFee_OrgKey_ReadsFromCharge()
     {
         Answer("/v1/payment_intents/pi_1", Intent("pi_1", "42", fee: 1440));
         var org = new StripeMirrorAccount { Name = "Pretix", Id = "acct_pretix", ApiKey = "rk_org" };
@@ -147,7 +246,7 @@ public sealed class StripeAccountReadTests
     }
 
     [HumansFact]
-    public async Task A_payment_found_by_metadata_reports_its_fee()
+    public async Task ReadFee_FoundByMetadata_ReportsFee()
     {
         Answer("/v1/payment_intents/search", List("/v1/payment_intents/search", Intent("pi_1", "42", fee: 340)));
 
@@ -158,7 +257,7 @@ public sealed class StripeAccountReadTests
     }
 
     [HumansFact]
-    public async Task A_payment_search_has_not_indexed_yet_is_found_by_listing_since_it_was_made()
+    public async Task ReadFee_NotYetIndexed_IsFoundByListing()
     {
         Answer("/v1/payment_intents/search", List("/v1/payment_intents/search"));
         Answer("/v1/payment_intents", List("/v1/payment_intents",
@@ -168,7 +267,7 @@ public sealed class StripeAccountReadTests
     }
 
     [HumansFact]
-    public async Task An_old_payment_search_cannot_find_is_left_without_a_fee()
+    public async Task ReadFee_OldPaymentNotFound_HasNoFee()
     {
         Answer("/v1/payment_intents/search", List("/v1/payment_intents/search"));
 
@@ -177,7 +276,7 @@ public sealed class StripeAccountReadTests
     }
 
     [HumansFact]
-    public async Task A_Stripe_failure_leaves_the_fee_unknown()
+    public async Task ReadFee_StripeFails_LeavesFeeUnknown()
     {
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
             .Returns<StripeResponse>(_ => throw new HttpRequestException("no route"));
@@ -187,20 +286,39 @@ public sealed class StripeAccountReadTests
     }
 
     [HumansFact]
-    public async Task Check_reads_once_per_scope_and_names_a_refused_one()
+    public async Task Check_RefusedScope_IsNamed()
     {
         using var headers = new HttpResponseMessage();
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
             new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/balance_transactions")),
             new StripeResponse(HttpStatusCode.Forbidden, headers.Headers,
                 """{"error":{"type":"invalid_request_error","code":"secret_key_required","message":"no payouts"}}"""),
-            new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/payment_intents")));
+            new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/payment_intents")),
+            new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/charges")),
+            new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/refunds")),
+            new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/disputes")));
 
         var findings = await Service(OwnKey()).CheckAccountAsync("HiEvents", Ct);
 
         findings.Should().SatisfyRespectively(
             balance => balance.Should().Match<StripeAccountCheck>(c => c.Ok && c.Text.Contains("STRIPE_HIEVENTS_KEY reads Balance transactions (test mode)")),
             payouts => payouts.Should().Match<StripeAccountCheck>(c => !c.Ok && c.Text.Contains("Payouts") && c.Text.Contains("403")),
-            intents => intents.Should().Match<StripeAccountCheck>(c => c.Ok && c.Text.Contains("PaymentIntents")));
+            intents => intents.Should().Match<StripeAccountCheck>(c => c.Ok && c.Text.Contains("PaymentIntents")),
+            charges => charges.Should().Match<StripeAccountCheck>(c => c.Ok && c.Text.Contains("Charges")),
+            refunds => refunds.Should().Match<StripeAccountCheck>(c => c.Ok && c.Text.Contains("Refunds")),
+            disputes => disputes.Should().Match<StripeAccountCheck>(c => c.Ok && c.Text.Contains("Disputes")));
+    }
+
+    [HumansFact]
+    public async Task Check_FullLiveSecretKey_IsFlagged()
+    {
+        using var headers = new HttpResponseMessage();
+        _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/any")));
+
+        var findings = await Service(OwnKey("sk_live_full")).CheckAccountAsync("HiEvents", Ct);
+
+        findings[0].Should().Match<StripeAccountCheck>(c => !c.Ok && c.Text.Contains("rk_live_"));
+        findings.Skip(1).Should().OnlyContain(c => c.Ok);
     }
 }

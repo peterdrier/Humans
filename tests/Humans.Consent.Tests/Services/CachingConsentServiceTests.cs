@@ -52,7 +52,7 @@ public sealed class CachingConsentServiceTests
     }
 
     [HumansFact]
-    public async Task GetConsentMapForUsersAsync_ColdCache_50Ids_IssuesSingleBulkInnerCall()
+    public async Task GetConsentMapForUsersAsync_ColdCache_MakesOneCall()
     {
         var userIds = Enumerable.Range(0, 50).Select(_ => Guid.NewGuid()).ToList();
         var stub = userIds.ToDictionary(
@@ -77,7 +77,7 @@ public sealed class CachingConsentServiceTests
     }
 
     [HumansFact]
-    public async Task GetConsentMapForUsersAsync_AllHits_DoesNotReloadConsentSets()
+    public async Task GetConsentMapForUsersAsync_AllHits_DoesNotReload()
     {
         var userIds = Enumerable.Range(0, 10).Select(_ => Guid.NewGuid()).ToList();
         var firstCallStub = userIds.ToDictionary(
@@ -104,7 +104,7 @@ public sealed class CachingConsentServiceTests
     }
 
     [HumansFact]
-    public async Task GetConsentMapForUsersAsync_DuplicateColdIds_DedupedBeforeInnerCall()
+    public async Task GetConsentMapForUsersAsync_DuplicateColdIds_AreDeduped()
     {
         // Caller passes the same uncached id multiple times. The inner
         // bulk call must see each id once, not redo merge/source work
@@ -131,7 +131,7 @@ public sealed class CachingConsentServiceTests
     }
 
     [HumansFact]
-    public async Task GetConsentMapForUsersAsync_PartialHits_OnlyMissesGoToInner()
+    public async Task GetConsentMapForUsersAsync_PartialHits_LoadsOnlyMisses()
     {
         var hitIds = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToList();
         var missIds = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).ToList();
@@ -178,7 +178,7 @@ public sealed class CachingConsentServiceTests
     [InlineData(true)]
     public async Task Reads_AfterMergeChangesUserIds_RebuildEntries(bool bulk)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
         var survivorId = Guid.NewGuid();
         var archivedId = Guid.NewGuid();
         var survivorVersion = Guid.NewGuid();
@@ -236,7 +236,7 @@ public sealed class CachingConsentServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SubmitConsentAsync_Success_RefreshesRowBeforeReturning_SoNextReadHitsCache(bool cancelAfterCommit)
+    public async Task SubmitConsentAsync_Success_RefreshesCachedRow(bool cancelAfterCommit)
     {
         using var cancellation = new CancellationTokenSource();
         var userId = Guid.NewGuid();
@@ -280,8 +280,45 @@ public sealed class CachingConsentServiceTests
             Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>());
     }
 
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reads_Cancelled_PublishNothing(bool bulk)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var userId = Guid.NewGuid();
+        var oldVersion = Guid.NewGuid();
+        var freshVersion = Guid.NewGuid();
+        IReadOnlySet<Guid> Fetch(CancellationToken ct)
+        {
+            if (ct != cancellation.Token) return new HashSet<Guid> { freshVersion };
+            cancellation.Cancel();
+            return new HashSet<Guid> { oldVersion };
+        }
+        _inner.GetConsentedVersionIdsAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(call => Fetch(call.ArgAt<CancellationToken>(1)));
+        _inner.GetConsentMapForUsersAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(call => new Dictionary<Guid, IReadOnlySet<Guid>>
+            {
+                [userId] = Fetch(call.ArgAt<CancellationToken>(1))
+            });
+        var sut = CreateSut();
+        async Task<IReadOnlySet<Guid>> ReadAsync(CancellationToken ct) => bulk
+            ? (await sut.GetConsentMapForUsersAsync([userId], ct))[userId]
+            : await sut.GetConsentedVersionIdsAsync(userId, ct);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ReadAsync(cancellation.Token));
+
+        var retried = await ReadAsync(TestContext.Current.CancellationToken);
+        retried.Should().BeEquivalentTo(new[] { freshVersion });
+        if (bulk)
+            await _inner.Received(2).GetConsentMapForUsersAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>());
+        else
+            await _inner.Received(2).GetConsentedVersionIdsAsync(userId, Arg.Any<CancellationToken>());
+    }
+
     [HumansFact]
-    public async Task BulkRead_StartedBeforeSubmit_CannotReplaceTheCommittedConsentSet()
+    public async Task BulkRead_StartedBeforeSubmit_IsDiscarded()
     {
         var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();

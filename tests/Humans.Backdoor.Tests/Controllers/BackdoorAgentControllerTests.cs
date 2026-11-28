@@ -16,7 +16,7 @@ public sealed class BackdoorAgentControllerTests
     [Xunit.InlineData(199, "x", "x")]
     [Xunit.InlineData(199, "😀", "")]
     [Xunit.InlineData(198, "😀", "😀")]
-    public async Task List_bounds_the_latest_user_preview_without_splitting_unicode(
+    public async Task List_LongUnicodePreview_IsCutCleanly(
         int prefixLength, string boundary, string expectedTail)
     {
         var agent = Substitute.For<IAgentTranscriptRead>();
@@ -34,7 +34,7 @@ public sealed class BackdoorAgentControllerTests
             [Message(AgentRole.User, "Earlier", now),
              Message(AgentRole.User, content, now + Duration.FromSeconds(1)),
              Message(AgentRole.Assistant, "Later assistant", now + Duration.FromSeconds(2))]);
-        agent.ListAllConversationsForAdminWithMessagesAsync(
+        agent.ListConversationsWithMessagesAsync(
                 false, false, null, 50, 0, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<AgentConversationTranscriptSnapshot>>([conversation]));
         var controller = new BackdoorAgentController(agent, users);
@@ -47,6 +47,6 @@ public sealed class BackdoorAgentControllerTests
         conversation.Messages[1].Content.Should().Be(content);
 
         AgentMessageSnapshot Message(AgentRole role, string text, Instant createdAt) =>
-            new(Guid.NewGuid(), conversationId, role, text, createdAt, 0, 0, 0, "test", 0, [], null, null);
+            new(Guid.NewGuid(), role, text, createdAt, 0, 0, 0, "test", 0, [], null, null);
     }
 }

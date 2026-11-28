@@ -1,3 +1,4 @@
+using Humans.Camps.Contracts;
 using Humans.Camps.Data;
 using Humans.Camps.Domain;
 using Humans.Store.Contracts;
@@ -19,7 +20,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task Pay_with_valid_amount_redirects_to_Stripe_session_url()
+    public async Task Pay_ValidAmount_RedirectsToStripe()
     {
         // The lead persona's camp and season are only seeded into an active event.
         await Factory.SeedActiveEventAsync();
@@ -60,7 +61,7 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact]
-    public async Task Pay_with_amount_over_balance_redirects_back_to_order_without_calling_Stripe()
+    public async Task Pay_OverBalance_RedirectsToOrder()
     {
         // The lead persona's camp and season are only seeded into an active event.
         await Factory.SeedActiveEventAsync();
@@ -96,7 +97,7 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
 
-        var year = (await db.CampSettings.FirstAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
+        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
         var seasonId = await db.Set<CampSeason>().AsNoTracking()
             .Where(s => s.Camp.Slug == "barrio-1")
             .Select(s => s.Id).FirstAsync(Xunit.TestContext.Current.CancellationToken);
@@ -181,7 +182,8 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
             ["__RequestVerificationToken"] = formToken,
         };
         using var content = new FormUrlEncodedContent(withToken);
-        using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
+        using var req = new HttpRequestMessage(HttpMethod.Post, url);
+        req.Content = content;
         req.Headers.TryAddWithoutValidation("Cookie", antiforgeryCookie);
         return await Client.SendAsync(req, Xunit.TestContext.Current.CancellationToken);
     }

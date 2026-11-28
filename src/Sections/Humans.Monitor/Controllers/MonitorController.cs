@@ -1,5 +1,4 @@
 using Humans.Monitor.Services;
-using Humans.AuditLog.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
@@ -38,6 +37,6 @@ internal sealed class MonitorController(
             SetError("Drive activity check failed. Check logs for details.");
         }
 
-        return RedirectToAction("Index", "AuditLog", new { filter = GoogleAuditActions.AnomalousPermissionDetected.Name });
+        return RedirectToAction("Index", "Audit", new { filter = GoogleAuditActions.AnomalousPermissionDetected.Name });
     }
 }

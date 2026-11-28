@@ -32,9 +32,9 @@ public class ConsentReviewQueueControllerTests
     private readonly IOnboardingIntake _onboarding = Substitute.For<IOnboardingIntake>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly IStringLocalizer<ConsentResource> _localizer =
-        Substitute.For<IStringLocalizer<ConsentResource>>();
+        Substitute.For<IStringLocalizer<ConsentResource>>().AddFormatting();
     private readonly IStringLocalizer<SharedResource> _sharedLocalizer =
-        Substitute.For<IStringLocalizer<SharedResource>>();
+        Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting();
 
     private readonly Guid _reviewerId = Guid.NewGuid();
     private readonly Guid _subjectId = Guid.NewGuid();
@@ -52,15 +52,15 @@ public class ConsentReviewQueueControllerTests
 
     /// <summary>
     /// <c>ReviewQueueAccess</c> lets a Volunteer Coordinator see the queue.
-    /// Everything that writes must re-gate on <c>ConsentCoordinatorBoardOrAdmin</c>, or the
+    /// Everything that writes must re-gate on <c>ConsentAdminBoardOrAdmin</c>, or the
     /// class-level read policy is all that stands between a VC and a rejected signup.
     /// </summary>
     [HumansFact]
-    public void EveryMutatingActionRegatesOnTheConsentCoordinatorPolicy()
+    public void MutatingActions_Always_RequireConsentAdminPolicy()
     {
         var unguarded = MutatingActions()
             .Where(m => m.GetCustomAttributes<AuthorizeAttribute>()
-                .All(a => !string.Equals(a.Policy, PolicyNames.ConsentCoordinatorBoardOrAdmin, StringComparison.Ordinal)))
+                .All(a => !string.Equals(a.Policy, PolicyNames.ConsentAdminBoardOrAdmin, StringComparison.Ordinal)))
             .Select(m => m.Name)
             .ToList();
 
@@ -70,7 +70,7 @@ public class ConsentReviewQueueControllerTests
     }
 
     [HumansFact]
-    public void TheQueueItselfIsReadableByEveryReviewQueueRole()
+    public void Queue_EachReviewQueueRole_MayRead()
     {
         var onTheClass = typeof(ConsentReviewQueueController)
             .GetCustomAttributes<AuthorizeAttribute>()
@@ -87,7 +87,7 @@ public class ConsentReviewQueueControllerTests
     /// on the anonymized source profile while the coordinator sees the survivor's name.
     /// </summary>
     [HumansFact]
-    public async Task Detail_ThroughAMergedAwayId_RedirectsToTheSurvivorsRoute()
+    public async Task Detail_MergedAwayId_RedirectsToSurvivor()
     {
         var survivorId = Guid.NewGuid();
         _userService.GetUserInfoAsync(_subjectId, Arg.Any<CancellationToken>())
@@ -117,7 +117,7 @@ public class ConsentReviewQueueControllerTests
     }
 
     [HumansFact]
-    public async Task Clear_SurvivesAThrowingServiceAndSaysSoRatherThan500ing()
+    public async Task Clear_ServiceThrows_ShowsErrorMessage()
     {
         _queue.ClearAsync(_subjectId, _reviewerId, null, Arg.Any<CancellationToken>())
             .Returns<OnboardingResult>(_ => throw new InvalidOperationException("boom"));
@@ -130,7 +130,7 @@ public class ConsentReviewQueueControllerTests
     }
 
     [HumansFact]
-    public async Task Flag_RecordsTheReviewerAndTheNotes()
+    public async Task Flag_WithNotes_RecordsReviewer()
     {
         _queue.FlagAsync(_subjectId, _reviewerId, "needs a chat", Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
@@ -208,7 +208,7 @@ public class ConsentReviewQueueControllerTests
     }
 
     [HumansFact]
-    public async Task Reject_WithNoSignedInUser_DoesNotReachTheService()
+    public async Task Reject_NoSignedInUser_SkipsService()
     {
         var ctrl = BuildSut(signedIn: false);
 

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Calendar.Data;
 using Humans.Calendar.Domain;
 using Humans.Calendar.Services;
@@ -39,7 +39,7 @@ public class CalendarServiceAuditTests
         NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
 
     [HumansFact]
-    public async Task CreateEventWithResultAsync_WritesOneAuditEntry_RelatedToTheOwningTeam()
+    public async Task CreateEventWithResultAsync_Created_AuditsOwningTeam()
     {
         var teamId = Guid.NewGuid();
         var actor = Guid.NewGuid();
@@ -54,15 +54,15 @@ public class CalendarServiceAuditTests
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await _audit.Received(1).LogAsync(
-            CalendarAuditActions.CalendarEventCreated, AuditEntityTypes.CalendarEvent, result.Event!.Id,
+            CalendarAuditActions.CalendarEventCreated, CalendarAuditSubjectTypes.CalendarEvent, result.Event!.Id,
             Arg.Any<string>(), actor,
-            teamId, AuditEntityTypes.Team);
+            teamId, CalendarAuditSubjectTypes.Team);
     }
 
     // The team the entry names is the one the update *sets*, which is what keeps a moved
     // event auditable under its new team rather than its old.
     [HumansFact]
-    public async Task UpdateEventWithResultAsync_WritesOneAuditEntry_RelatedToTheOwningTeam()
+    public async Task UpdateEventWithResultAsync_Updated_AuditsOwningTeam()
     {
         var id = Guid.NewGuid();
         var newTeamId = Guid.NewGuid();
@@ -89,13 +89,13 @@ public class CalendarServiceAuditTests
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await _audit.Received(1).LogAsync(
-            CalendarAuditActions.CalendarEventUpdated, AuditEntityTypes.CalendarEvent, id,
+            CalendarAuditActions.CalendarEventUpdated, CalendarAuditSubjectTypes.CalendarEvent, id,
             Arg.Any<string>(), actor,
-            newTeamId, AuditEntityTypes.Team);
+            newTeamId, CalendarAuditSubjectTypes.Team);
     }
 
     [HumansFact]
-    public async Task DeleteEventAsync_WritesOneAuditEntry_RelatedToTheOwningTeam()
+    public async Task DeleteEventAsync_Deleted_AuditsOwningTeam()
     {
         var id = Guid.NewGuid();
         var teamId = Guid.NewGuid();
@@ -106,9 +106,9 @@ public class CalendarServiceAuditTests
         await CreateSut().DeleteEventAsync(id, actor, TestContext.Current.CancellationToken);
 
         await _audit.Received(1).LogAsync(
-            CalendarAuditActions.CalendarEventDeleted, AuditEntityTypes.CalendarEvent, id,
+            CalendarAuditActions.CalendarEventDeleted, CalendarAuditSubjectTypes.CalendarEvent, id,
             Arg.Any<string>(), actor,
-            teamId, AuditEntityTypes.Team);
+            teamId, CalendarAuditSubjectTypes.Team);
     }
 
     [HumansFact]
@@ -142,9 +142,8 @@ public class CalendarServiceAuditTests
             eventId, Instant.FromUtc(2026, 6, 8, 10, 0), actor, TestContext.Current.CancellationToken);
 
         await _audit.Received(1).LogAsync(
-            CalendarAuditActions.CalendarOccurrenceCancelled, AuditEntityTypes.CalendarEvent, eventId,
-            Arg.Any<string>(), actor,
-            null);
+            CalendarAuditActions.CalendarOccurrenceCancelled, CalendarAuditSubjectTypes.CalendarEvent, eventId,
+            Arg.Any<string>(), actor);
     }
 
     [HumansFact]
@@ -168,8 +167,7 @@ public class CalendarServiceAuditTests
             actor, TestContext.Current.CancellationToken);
 
         await _audit.Received(1).LogAsync(
-            CalendarAuditActions.CalendarOccurrenceOverridden, AuditEntityTypes.CalendarEvent, eventId,
-            Arg.Any<string>(), actor,
-            null);
+            CalendarAuditActions.CalendarOccurrenceOverridden, CalendarAuditSubjectTypes.CalendarEvent, eventId,
+            Arg.Any<string>(), actor);
     }
 }

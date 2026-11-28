@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Contracts;
@@ -11,7 +11,6 @@ using Humans.Stripe.Contracts;
 using Humans.Base.Enums;
 using Humans.Holded.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -28,7 +27,6 @@ public class SummaryAggregateTests
     private readonly IStripeService _stripe = Substitute.For<IStripeService>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 14, 12, 0));
     private readonly IHoldedService _holded = Substitute.For<IHoldedService>();
-    private readonly IHoldedWrite _holdedWrite = Substitute.For<IHoldedWrite>();
     private readonly Service _service;
 
     public SummaryAggregateTests()
@@ -36,12 +34,12 @@ public class SummaryAggregateTests
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
         _service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _camps, _teams, _clock, _shifts, _stripe,
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripe,
             new CatalogService(_repo, _audit, _clock, _holded, NullLogger<CatalogService>.Instance), NullLogger<Service>.Instance);
     }
 
     [HumansFact]
-    public async Task Empty_year_returns_empty_projections()
+    public async Task Summary_EmptyYear_IsEmpty()
     {
         _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns([]);
@@ -58,7 +56,7 @@ public class SummaryAggregateTests
     }
 
     [HumansFact]
-    public async Task Single_order_single_line_projects_to_all_three_views()
+    public async Task Summary_SingleLine_ProjectsToThreeViews()
     {
         var seasonId = Guid.NewGuid();
         var productId = Guid.NewGuid();
@@ -112,7 +110,7 @@ public class SummaryAggregateTests
                 }
             }
         };
-        _repo.GetOrdersForCampSeasonsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(seasonId)),
                 Arg.Any<CancellationToken>())
             .Returns([order]);
@@ -145,7 +143,7 @@ public class SummaryAggregateTests
     }
 
     [HumansFact]
-    public async Task Multiple_camps_and_products_produce_consistent_totals()
+    public async Task Summary_ManyCamps_TotalsAreConsistent()
     {
         var (seasonA, seasonB) = (Guid.NewGuid(), Guid.NewGuid());
         var (productX, productY) = (Guid.NewGuid(), Guid.NewGuid());
@@ -184,7 +182,7 @@ public class SummaryAggregateTests
         var orderA = Order(Guid.NewGuid(), seasonA, (productX, 2, 5m), (productY, 1, 7m));
         var orderB = Order(Guid.NewGuid(), seasonB, (productX, 4, 5m));
 
-        _repo.GetOrdersForCampSeasonsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([orderA, orderB]);
 
@@ -211,7 +209,7 @@ public class SummaryAggregateTests
     }
 
     [HumansFact]
-    public async Task Deactivated_product_with_lines_still_appears()
+    public async Task Summary_DeactivatedProductWithLines_StillAppears()
     {
         var seasonId = Guid.NewGuid();
         var deadProductId = Guid.NewGuid();
@@ -223,7 +221,7 @@ public class SummaryAggregateTests
             new Product { Id = deadProductId, Year = 2026, Name = "Retired", Description = "x",
                 UnitPriceEur = 1m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = false }
         ]);
-        _repo.GetOrdersForCampSeasonsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([
                 new Order
@@ -247,7 +245,7 @@ public class SummaryAggregateTests
     }
 
     [HumansFact]
-    public async Task ByCamp_balance_reflects_paid_partial_unpaid_states()
+    public async Task Summary_ByCamp_BalanceReflectsPaidState()
     {
         // Three camps × three payment states. BalanceEur is what drives the
         // view's paid/partial/unpaid classification dropdown — keep it honest.
@@ -288,7 +286,7 @@ public class SummaryAggregateTests
                 }
         };
 
-        _repo.GetOrdersForCampSeasonsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([
                 Order(orderPaid, seasonPaid, qty: 2, paid: 20m),      // due 20, paid 20  → balance  0  (paid)
@@ -315,7 +313,7 @@ public class SummaryAggregateTests
     }
 
     [HumansFact]
-    public async Task Open_order_reprices_to_current_catalog_like_the_order_page()
+    public async Task Summary_OpenOrder_RepricesToCatalog()
     {
         var seasonId = Guid.NewGuid();
         var productId = Guid.NewGuid();
@@ -344,7 +342,7 @@ public class SummaryAggregateTests
                 }
             }
         };
-        _repo.GetOrdersForCampSeasonsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([order]);
 
@@ -359,7 +357,7 @@ public class SummaryAggregateTests
     }
 
     [HumansFact]
-    public async Task Order_for_camp_season_not_in_year_is_excluded()
+    public async Task Summary_SeasonNotInYear_IsExcluded()
     {
         // Camp service returns ONE season for 2026; the repo gets that season's id.
         // If the repo somehow returns an order for a different season, we still
@@ -369,7 +367,7 @@ public class SummaryAggregateTests
         _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns([MakeCampInfo(inYear, "InYear", "iy")]);
         _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
-        _repo.GetOrdersForCampSeasonsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([
                 new Order { Id = Guid.NewGuid(), CampSeasonId = outOfYear, State = OrderState.Open }
@@ -384,7 +382,7 @@ public class SummaryAggregateTests
     [HumansTheory]
     [Xunit.InlineData(true)]
     [Xunit.InlineData(false)]
-    public async Task Summary_preserves_quantities_above_int_range(bool sameProduct)
+    public async Task Summary_QuantityAboveIntRange_IsPreserved(bool sameProduct)
     {
         var seasonId = Guid.NewGuid();
         var productId = Guid.NewGuid();
@@ -416,24 +414,24 @@ public class SummaryAggregateTests
                 Qty = int.MaxValue,
                 UnitPriceSnapshot = 1m
             });
-        _repo.GetOrdersForCampSeasonsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForCampSeasonsAsync(
             Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([order]);
 
         var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
 
         const long expected = 2L * int.MaxValue;
-        result.ByItem.Sum(item => (long)item.TotalQty).Should().Be(expected);
-        result.CrossTab.Products.Sum(column => (long)column.TotalQty).Should().Be(expected);
+        result.ByItem.Sum(item => item.TotalQty).Should().Be(expected);
+        result.CrossTab.Products.Sum(column => column.TotalQty).Should().Be(expected);
         var row = result.CrossTab.Counterparties.Should().ContainSingle().Subject;
-        ((long)row.TotalQty).Should().Be(expected);
+        row.TotalQty.Should().Be(expected);
         foreach (var product in products)
         {
             var quantity = sameProduct ? expected : int.MaxValue;
-            ((long)result.ByItem.Single(item => item.ProductId == product.Id).TotalQty).Should().Be(quantity);
-            ((long)result.CrossTab.Products.Single(column => column.ProductId == product.Id).TotalQty).Should().Be(quantity);
-            ((long)row.QtyByProduct[product.Id]).Should().Be(quantity);
+            result.ByItem.Single(item => item.ProductId == product.Id).TotalQty.Should().Be(quantity);
+            result.CrossTab.Products.Single(column => column.ProductId == product.Id).TotalQty.Should().Be(quantity);
+            row.QtyByProduct[product.Id].Should().Be(quantity);
         }
-        result.ByCounterparty.Should().ContainSingle().Which.TotalDueEur.Should().Be((decimal)expected);
+        result.ByCounterparty.Should().ContainSingle().Which.TotalDueEur.Should().Be(expected);
     }
 
     private static CampInfo MakeCampInfo(Guid seasonId, string name, string slug)
@@ -449,7 +447,7 @@ public class SummaryAggregateTests
             Seasons:
             [
                 new CampSeasonInfo(
-                    seasonId, campId, slug, 2026, null, name, string.Empty, string.Empty, [],
+                    seasonId, campId, 2026, null, name, string.Empty, string.Empty, [],
                     CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                     0, null, null, null, 0, null, null)
             ]);

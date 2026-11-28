@@ -1,7 +1,7 @@
 using Humans.Google.Domain;
 using Humans.Google.Contracts;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Google.Services;
@@ -57,7 +57,7 @@ public sealed class GoogleGroupSyncServiceTests
     [HumansTheory]
     [Xunit.InlineData(DetachedMutation.Add)]
     [Xunit.InlineData(DetachedMutation.Remove)]
-    public async Task Shutdown_DetachedMembershipCancellationRecordsFailureAndSchedulesRetry(DetachedMutation mutation)
+    public async Task Shutdown_DetachedMembershipCancelled_SchedulesRetry(DetachedMutation mutation)
     {
         using var shutdown = new CancellationTokenSource();
         const string groupKey = "team@nobodies.team";
@@ -77,13 +77,13 @@ public sealed class GoogleGroupSyncServiceTests
 
         diff.ErrorMessage.Should().Contain(failure.Message);
         await _teamResourceService.Received(1).RecordResourceErrorAsync(resource.Id, diff.ErrorMessage!, CancellationToken.None);
-        await _teamResourceService.DidNotReceiveWithAnyArgs().MarkResourceSyncedAsync(default, default, default);
+        await _teamResourceService.DidNotReceiveWithAnyArgs().MarkResourceSyncedAsync(default, default);
         _syncScheduler.Scheduled.Should().ContainSingle().Which.GroupKey.Should().Be(groupKey);
         await _googleSyncLog.Received(1).LogAsync(Arg.Any<GoogleSyncLogAction>(), resource.Id, Arg.Any<string>(),
             nameof(GoogleGroupSyncService), Arg.Any<string>(), "MEMBER", GoogleSyncSource.ScheduledSync,
             success: false, errorMessage: diff.ErrorMessage, userId: Arg.Any<Guid?>(), ct: CancellationToken.None);
-        await _identities.DidNotReceiveWithAnyArgs().SetStatusFromSyncAsync(default, default!, default, default);
-        await _removalNotifications.DidNotReceiveWithAnyArgs().NotifyRemovalAsync(default!, default, default!, default!, default, default);
+        await _identities.DidNotReceiveWithAnyArgs().SetStatusFromSyncAsync(default, default!, default);
+        await _removalNotifications.DidNotReceiveWithAnyArgs().NotifyRemovalAsync(default!, default, default!, default!, default);
     }
 
     [HumansTheory]
@@ -122,7 +122,7 @@ public sealed class GoogleGroupSyncServiceTests
         var error = await Xunit.Record.ExceptionAsync(() => service.ReconcileOneAsync(groupKey, SyncAction.Execute, shutdown.Token));
 
         error.Should().BeOfType<InvalidOperationException>().Which.InnerException.Should().BeSameAs(failure);
-        await _teamResourceService.DidNotReceiveWithAnyArgs().MarkResourceSyncedAsync(default, default, default);
+        await _teamResourceService.DidNotReceiveWithAnyArgs().MarkResourceSyncedAsync(default, default);
     }
 
     [HumansFact]
@@ -143,16 +143,16 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_ProvisioningCompletesAfterCancellation_ThenReadsKeepCallerToken()
+    public async Task ReconcileOneAsync_ProvisionedAfterCancellation_ReadsKeepToken()
     {
         using var cancellation = new CancellationTokenSource();
         var callerToken = cancellation.Token;
-        var service = CreateService(new StaticSource("new-group@nobodies.team"));
+        var service = CreateService(new StaticSource("new-group@nobodies.team", Guid.NewGuid()));
         _provisioningClient.LookupGroupIdAsync("new-group@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(new GroupLookupIdResult(null, new GoogleClientError(404, "not found")),
                 new GroupLookupIdResult("group-new", null));
         _provisioningClient.CreateGroupAsync("new-group@nobodies.team", Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
+            .Returns(_ =>
             {
                 cancellation.Cancel();
                 return new GroupCreateResult("group-new", null);
@@ -168,7 +168,7 @@ public sealed class GoogleGroupSyncServiceTests
         await _provisioningClient.Received(1).CreateGroupAsync(
             "new-group@nobodies.team", Arg.Any<string>(), Arg.Any<string>(), CancellationToken.None);
         await _auditLogService.Received(1).LogAsync(
-            GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditEntityType, Guid.Empty,
+            GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditSubjectType, Guid.Empty,
             Arg.Any<string>(), nameof(GoogleGroupSyncService));
         await _provisioningClient.Received(1).UpdateGroupSettingsAsync(
             "new-group@nobodies.team", Arg.Any<GroupSettingsExpected>(), CancellationToken.None);
@@ -177,11 +177,11 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_FailedProvisioningFinishesErrorAndRetryAfterCancellation()
+    public async Task ReconcileOneAsync_FailedProvisioningCancelled_SchedulesRetry()
     {
         using var cancellation = new CancellationTokenSource();
         const string groupKey = "new-group@nobodies.team";
-        var service = CreateService(new StaticSource(groupKey));
+        var service = CreateService(new StaticSource(groupKey, Guid.NewGuid()));
         var resource = StageResource(groupKey);
         _provisioningClient.LookupGroupIdAsync(groupKey, Arg.Any<CancellationToken>())
             .Returns(new GroupLookupIdResult(null, new GoogleClientError(404, "not found")));
@@ -203,7 +203,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_AddCompletesAfterCancellation_ThenDoesNotStartNextMember()
+    public async Task ReconcileOneAsync_AddAfterCancellation_StopsNextMember()
     {
         using var cancellation = new CancellationTokenSource();
         var callerToken = cancellation.Token;
@@ -213,7 +213,7 @@ public sealed class GoogleGroupSyncServiceTests
         StubUsers((alice, "Alice", "alice@nobodies.team"), (bob, "Bob", "bob@nobodies.team"));
         StubGroup("team@nobodies.team", "group-1");
         _membershipClient.CreateMembershipAsync("group-1", "alice@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(call =>
+            .Returns(_ =>
             {
                 cancellation.Cancel();
                 return new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Added, null);
@@ -235,7 +235,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_RemoveCompletesAfterCancellation_LogsNotifiesAndMarksSynced()
+    public async Task ReconcileOneAsync_RemoveAfterCancellation_MarksSynced()
     {
         using var cancellation = new CancellationTokenSource();
         var callerToken = cancellation.Token;
@@ -246,7 +246,7 @@ public sealed class GoogleGroupSyncServiceTests
         _userEmailService.MatchByEmailsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<UserEmailMatch>());
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
-            .Returns(call =>
+            .Returns(_ =>
             {
                 cancellation.Cancel();
                 return (GoogleClientError?)null;
@@ -272,7 +272,7 @@ public sealed class GoogleGroupSyncServiceTests
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(false, true)]
     [Xunit.InlineData(true, true)]
-    public async Task ReconcileAsync_ManualTriggerSurvivesLogsAndRetries(bool bulk, bool fails)
+    public async Task ReconcileAsync_ManualTrigger_SurvivesRetries(bool bulk, bool fails)
     {
         var userId = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
@@ -308,7 +308,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_ScopedHappyPath_DiffsAndAppliesMembership()
+    public async Task ReconcileOneAsync_Scoped_AppliesMembershipDiff()
     {
         var alice = Guid.NewGuid();
         var bob = Guid.NewGuid();
@@ -407,7 +407,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_GmailPlusTagMember_AlreadyPresentAsCanonical_NotReAdded()
+    public async Task ReconcileOneAsync_PlusTagCanonicalPresent_IsNotReAdded()
     {
         // The member is already in the group under its canonical address while
         // the stored email keeps its "+tag". Matching must treat them as the
@@ -447,14 +447,14 @@ public sealed class GoogleGroupSyncServiceTests
         scheduled.RetryAttempt.Should().Be(1);
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
-            TeamGoogleResource.AuditEntityType,
+            TeamGoogleResource.AuditSubjectType,
             Guid.Empty,
             Arg.Is<string>(s => s.Contains("Scheduled retry")),
             nameof(GoogleGroupSyncService));
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_GoogleFailure_AtRetryCap_DoesNotScheduleScopedRetry()
+    public async Task ReconcileOneAsync_FailureAtRetryCap_SkipsRetry()
     {
         var userId = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
@@ -481,7 +481,20 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task RequestSyncAsync_EmptyGroupKey_LogsWarningAndSkips()
+    public async Task ReconcileAllAsync_EmptyClaimGroupMissing_DoesNotProvision()
+    {
+        var service = CreateService(new StaticSource("team@nobodies.team"));
+        _provisioningClient.LookupGroupIdAsync("team@nobodies.team", Arg.Any<CancellationToken>())
+            .Returns(new GroupLookupIdResult(null, new GoogleClientError(404, "Resource Not Found: groupKey")));
+
+        var result = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+
+        result.ErrorCount.Should().Be(0);
+        await _provisioningClient.DidNotReceiveWithAnyArgs().CreateGroupAsync(default!, default!, default!, default);
+    }
+
+    [HumansFact]
+    public async Task RequestSyncAsync_EmptyGroupKey_Skips()
     {
         var service = CreateService();
 
@@ -489,11 +502,11 @@ public sealed class GoogleGroupSyncServiceTests
 
         _syncScheduler.Enqueued.Should().BeEmpty();
         _logger.Messages.Should().Contain(m =>
-            m.Contains("RequestSyncAsync called with null/empty group key", StringComparison.Ordinal));
+            m.Contains("RequestSyncAsync called with a blank group key", StringComparison.Ordinal));
     }
 
     [HumansFact]
-    public async Task ReconcileAllAsync_GoogleFailure_LogsWarningAndSchedulesScopedRetry()
+    public async Task ReconcileAllAsync_GoogleFailure_SchedulesScopedRetry()
     {
         var userId = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
@@ -513,7 +526,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileAllAsync_AddFailure_LogsWarningWithMemberEmailAndSchedulesScopedRetry()
+    public async Task ReconcileAllAsync_AddFailure_SchedulesScopedRetry()
     {
         var userId = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
@@ -538,7 +551,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileAllAsync_RemoveFailure_LogsWarningWithMemberEmailAndSchedulesScopedRetry()
+    public async Task ReconcileAllAsync_RemoveFailure_SchedulesScopedRetry()
     {
         var service = CreateService(new StaticSource("team@nobodies.team"));
         StageResource("team@nobodies.team");
@@ -580,7 +593,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_ExecuteWithSyncModeNone_DoesNotMarkResourceSynced()
+    public async Task ReconcileOneAsync_SyncModeNone_LeavesUnsynced()
     {
         var service = CreateService(new StaticSource("team@nobodies.team"));
         var resource = StageResource("team@nobodies.team");
@@ -598,7 +611,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_ResourceWithoutGroupUrl_MapsByOwningTeamGoogleEmail()
+    public async Task ReconcileOneAsync_NoGroupUrl_MapsByTeamEmail()
     {
         var service = CreateService(new StaticSource("team@nobodies.team"));
         var resource = StageResource("team@nobodies.team", includeGroupUrl: false);
@@ -650,7 +663,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileAllAsync_CollisionIsAuditedAndSkipped()
+    public async Task ReconcileAllAsync_Collision_IsAuditedSkipped()
     {
         var service = CreateService(
             new StaticSource("team@nobodies.team", Guid.NewGuid()),
@@ -663,7 +676,7 @@ public sealed class GoogleGroupSyncServiceTests
             .LookupGroupIdAsync(null!, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.AnomalousPermissionDetected,
-            TeamGoogleResource.AuditEntityType,
+            TeamGoogleResource.AuditSubjectType,
             Guid.Empty,
             Arg.Is<string>(s => s.Contains("collision")),
             nameof(GoogleGroupSyncService));
@@ -720,7 +733,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_RejectionStatusWriteFails_RecordsGoogleFailureAndRetryFirst()
+    public async Task ReconcileOneAsync_RejectionWriteFails_RecordsFailureFirst()
     {
         var userId = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
@@ -781,7 +794,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_UserRejectedByGoogle400Precondition_MarksGoogleEmailRejected()
+    public async Task ReconcileOneAsync_Precondition400_MarksEmailRejected()
     {
         // Cloud Identity returns 400 / Error(4002) "precondition check failed" when the target
         // email has no Google identity: a permanent target rejection, like the 403 path.
@@ -814,7 +827,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_GenericGoogle400_DoesNotMarkGoogleEmailRejected()
+    public async Task ReconcileOneAsync_GenericGoogle400_KeepsEmailUnrejected()
     {
         // The 400 branch marks Rejected only when the message matches a target-rejection
         // pattern; a generic 400 (e.g. malformed payload) must not flip GoogleEmailStatus.
@@ -839,7 +852,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_GenericGoogle403_DoesNotMarkGoogleEmailRejected()
+    public async Task ReconcileOneAsync_GenericGoogle403_KeepsEmailUnrejected()
     {
         var userId = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
@@ -862,7 +875,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_GroupNotFound_AutoProvisionsAndReconciles()
+    public async Task ReconcileOneAsync_GroupNotFound_AutoProvisions()
     {
         // A membership source claiming a group missing from Cloud Identity (404) auto-provisions
         // it, then re-runs the lookup and reconciles in the same call.
@@ -899,12 +912,12 @@ public sealed class GoogleGroupSyncServiceTests
         await _membershipClient.Received(1).CreateMembershipAsync(
             "group-new", "alice@nobodies.team", Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(GoogleAuditActions.GoogleResourceProvisioned,
-            TeamGoogleResource.AuditEntityType, Guid.Empty, Arg.Is<string>(text => text.Contains("new-group@nobodies.team")),
+            TeamGoogleResource.AuditSubjectType, Guid.Empty, Arg.Is<string>(text => text.Contains("new-group@nobodies.team")),
             nameof(GoogleGroupSyncService));
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_GroupLookup403_AutoProvisionsAndReconciles()
+    public async Task ReconcileOneAsync_GroupLookup403_AutoProvisions()
     {
         // Cloud Identity sometimes returns HTTP 403 (instead of 404) when the
         // target group does not exist, because Google won't confirm/deny the
@@ -944,7 +957,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_GroupNotFoundButCreateFails_RecordsErrorAndSchedulesRetry()
+    public async Task ReconcileOneAsync_GroupCreateFails_SchedulesRetry()
     {
         // When auto-provisioning fails (e.g. backend 503), the reconcile path
         // must fall through to the existing error/retry behavior — not silently
@@ -970,7 +983,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_RemoveFailure_RecordsRevokedFailureInTheSyncLog()
+    public async Task ReconcileOneAsync_RemoveFailure_LogsRevokedFailure()
     {
         var service = CreateService(new StaticSource("team@nobodies.team"));
         StageResource("team@nobodies.team");
@@ -998,7 +1011,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_Grant_RecordsTheMembersUserIdInTheSyncLog()
+    public async Task ReconcileOneAsync_Grant_LogsMemberUserId()
     {
         var bob = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", bob));
@@ -1027,7 +1040,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_Revoke_ResolvesTheExtraMembersUserIdFromTheirEmail()
+    public async Task ReconcileOneAsync_Revoke_ResolvesUserIdFromEmail()
     {
         var departed = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team"));
@@ -1063,7 +1076,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_Revoke_PrefersTheVerifiedOwnerOverAnUnverifiedDuplicate()
+    public async Task ReconcileOneAsync_Revoke_PrefersVerifiedOwner()
     {
         var unverifiedSquatter = Guid.NewGuid();
         var verifiedOwner = Guid.NewGuid();
@@ -1129,7 +1142,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
-    public async Task ReconcileOneAsync_Revoke_ResolvesTheExtraMemberFromAGmailAliasRow()
+    public async Task ReconcileOneAsync_Revoke_ResolvesGmailAliasRow()
     {
         // Google reports the canonical address, but the
         // only user_emails row is a dotted "+tag" alias of it. The alias match is worthless
@@ -1185,7 +1198,7 @@ public sealed class GoogleGroupSyncServiceTests
         _logger);
 
     [HumansFact]
-    public async Task ReconcileOneAsync_ClaimOnAMergedAwayId_IsSkippedRatherThanPairedWithTheSurvivor()
+    public async Task ReconcileOneAsync_MergedAwayClaim_IsSkipped()
     {
         // The resolving read hands a claimed archived id its survivor, but the email rows
         // fetched here are the archived id's own (raw), so the pair is dropped. A survivor a

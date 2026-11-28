@@ -30,7 +30,7 @@ internal sealed class SettingsAdminController(
 
         var parsed = EventSettingsFormMapper.Parse(model);
         if (!parsed.Success)
-            return BackToTab(model.Id, Describe(parsed.Errors.Select(error => error.Message)));
+            return BackToTab(model.Id, Describe(parsed.Errors));
 
         var actor = await GetCurrentUserInfoAsync(ct);
         if (actor is null) return Challenge();
@@ -58,6 +58,21 @@ internal sealed class SettingsAdminController(
 
         SetSuccess("Timezone saved.");
         return Redirect("/Settings#event");
+    }
+
+    [HttpPost("Retention")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Retention(int days, CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var result = await settingsService.SaveRetentionDaysAsync(days, actor.Id, ct);
+        if (result.Succeeded)
+            SetSuccess("Retention period saved.");
+        else
+            SetError(result.ErrorMessage!);
+        return Redirect("/Settings#retention");
     }
 
     [HttpPost("Activate/{id:guid}")]

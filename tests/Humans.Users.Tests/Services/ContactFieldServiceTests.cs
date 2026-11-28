@@ -24,7 +24,7 @@ namespace Humans.Users.Tests.Services;
 public sealed class ContactFieldServiceTests : ServiceTestHarness
 {
     private readonly ITeamService _teamService;
-    private readonly IRoleAssignmentService _roleAssignmentService;
+    private readonly ISystemRoleService _systemRoleService;
     private readonly IUserManagement _userService;
     private readonly IUserInfoSliceRefresher _userInfoRefresher = Substitute.For<IUserInfoSliceRefresher>();
     private readonly ContactFieldService _service;
@@ -33,13 +33,13 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         : base(Instant.FromUtc(2024, 1, 15, 12, 0, 0))
     {
         _teamService = Substitute.For<ITeamService>();
-        _roleAssignmentService = Substitute.For<IRoleAssignmentService>();
+        _systemRoleService = Substitute.For<ISystemRoleService>();
         _userService = Substitute.For<IUserManagement>();
 
         var repository = new UserRepository(DbFactory, Clock);
 
         _service = new ContactFieldService(
-            repository, _userService, _teamService, _roleAssignmentService,
+            repository, _userService, _teamService, _systemRoleService,
             _userInfoRefresher,
             Clock, NullLogger<ContactFieldService>.Instance,
             new StringLocalizer<UsersResource>(new ResourceManagerStringLocalizerFactory(
@@ -103,7 +103,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
                 await read.ContactFields.AsNoTracking().ToListAsync(token), [], []);
         }
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(async call => (IReadOnlyCollection<UserInfo>)[(await ReadInfoAsync(call.Arg<CancellationToken>()))!]);
+            .Returns(async call => [(await ReadInfoAsync(call.Arg<CancellationToken>()))!]);
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<UserInfo?>(ReadInfoAsync(call.Arg<CancellationToken>())));
         var services = new ServiceCollection();
@@ -119,7 +119,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         var options = new DbContextOptionsBuilder<UsersDbContext>(DbOptions)
             .AddInterceptors(new ContactSaveCompletion(cancellation, lostAcknowledgement ? failure : null)).Options;
         var service = new ContactFieldService(new UserRepository(new TestDbContextFactory(options), Clock),
-            cache, _teamService, _roleAssignmentService, cache, Clock, NullLogger<ContactFieldService>.Instance,
+            cache, _teamService, _systemRoleService, cache, Clock, NullLogger<ContactFieldService>.Instance,
             new StringLocalizer<UsersResource>(new ResourceManagerStringLocalizerFactory(
                 Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)));
         var save = () => service.SaveContactFieldsAsync(profile.UserId,
@@ -157,7 +157,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         foreach (var group in grouped)
         {
             var members = group
-                .Select(s => new TeamMemberInfo(Guid.NewGuid(), s.UserId, "T", null, null, s.Role, Clock.GetCurrentInstant()))
+                .Select(s => new TeamMemberInfo(Guid.NewGuid(), s.UserId, "T", null, s.Role, Clock.GetCurrentInstant()))
                 .ToList();
             var teamId = group.Key;
             var systemTeamType = group.First().SystemTeamType;
@@ -196,7 +196,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     {
         var ownerId = Guid.NewGuid();
         var viewerId = Guid.NewGuid();
-        _roleAssignmentService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
+        _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(true);
 
         var result = await _service.GetViewerAccessLevelAsync(ownerId, viewerId, TestContext.Current.CancellationToken);
@@ -205,11 +205,11 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task GetViewerAccessLevel_WhenCoordinator_ReturnsCoordinatorsAndBoard()
+    public async Task GetViewerAccessLevel_Coordinator_ReturnsCoordinatorLevel()
     {
         var ownerId = Guid.NewGuid();
         var viewerId = Guid.NewGuid();
-        _roleAssignmentService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
+        _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(false);
         SetupTeams((viewerId, TeamMemberRole.Coordinator, Guid.NewGuid(), SystemTeamType.None));
 
@@ -225,7 +225,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         var viewerId = Guid.NewGuid();
         var sharedTeamId = Guid.NewGuid();
 
-        _roleAssignmentService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
+        _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(false);
         SetupTeams(
             (viewerId, TeamMemberRole.Member, sharedTeamId, SystemTeamType.None),
@@ -237,12 +237,12 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task GetViewerAccessLevel_WhenNoSharedTeams_ReturnsAllActiveProfiles()
+    public async Task GetViewerAccessLevel_NoSharedTeams_ReturnsAllActive()
     {
         var ownerId = Guid.NewGuid();
         var viewerId = Guid.NewGuid();
 
-        _roleAssignmentService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
+        _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(false);
         SetupTeams(
             (viewerId, TeamMemberRole.Member, Guid.NewGuid(), SystemTeamType.None),
@@ -254,14 +254,14 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task GetViewerAccessLevel_WhenOnlySharesVolunteersTeam_ReturnsAllActiveProfiles()
+    public async Task GetViewerAccessLevel_OnlyVolunteersShared_ReturnsAllActive()
     {
         // Volunteers team is excluded from "shared team" visibility
         var ownerId = Guid.NewGuid();
         var viewerId = Guid.NewGuid();
         var volunteersTeamId = Guid.NewGuid();
 
-        _roleAssignmentService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
+        _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(false);
         SetupTeams(
             (viewerId, TeamMemberRole.Member, volunteersTeamId, SystemTeamType.Volunteers),
@@ -274,7 +274,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task GetViewerAccessLevel_WhenSharesNonVolunteersTeam_ReturnsMyTeams()
+    public async Task GetViewerAccessLevel_OtherTeamShared_ReturnsMyTeams()
     {
         // Sharing a non-Volunteers team should grant MyTeams visibility
         var ownerId = Guid.NewGuid();
@@ -282,7 +282,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         var sharedTeamId = Guid.NewGuid();
         var volunteersTeamId = Guid.NewGuid();
 
-        _roleAssignmentService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
+        _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(false);
         SetupTeams(
             (viewerId, TeamMemberRole.Member, volunteersTeamId, SystemTeamType.Volunteers),
@@ -300,7 +300,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     #region GetVisibleContactFieldsAsync Tests
 
     [HumansFact]
-    public async Task GetVisibleContactFields_WhenProfileNotFound_ReturnsEmptyList()
+    public async Task GetVisibleContactFields_ProfileNotFound_ReturnsEmpty()
     {
         var result = await _service.GetVisibleContactFieldsAsync(Guid.NewGuid(), Guid.NewGuid(), TestContext.Current.CancellationToken);
 
@@ -314,7 +314,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     [InlineData(ContactFieldVisibility.CoordinatorsAndBoard, false, 3)]
     [InlineData(ContactFieldVisibility.MyTeams, true, 2)]
     [InlineData(ContactFieldVisibility.MyTeams, false, 2)]
-    public async Task GetVisibleContactFields_UsesEachViewersPermissionsOnTheSameService(
+    public async Task GetVisibleContactFields_TwoViewers_UsesEachViewersAccess(
         ContactFieldVisibility privilege, bool privilegedFirst, int privilegedFieldCount)
     {
         var ownerId = Guid.NewGuid();
@@ -324,7 +324,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         var teamId = Guid.NewGuid();
         if (privilege == ContactFieldVisibility.BoardOnly)
         {
-            _roleAssignmentService.IsUserBoardMemberAsync(privilegedViewerId, Arg.Any<CancellationToken>())
+            _systemRoleService.IsUserBoardMemberAsync(privilegedViewerId, Arg.Any<CancellationToken>())
                 .Returns(true);
             SetupEmptyTeams();
         }
@@ -361,7 +361,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         StubUserInfo(ownerId, profile);
 
         // Viewer is just a regular member (no shared teams)
-        _roleAssignmentService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
+        _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(false);
         SetupEmptyTeams();
 
@@ -372,7 +372,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task GetVisibleContactFields_LocalizesDefaultLabelsAndPreservesCustomLabels()
+    public async Task GetVisibleContactFields_DefaultLabels_AreLocalized()
     {
         using var cultureScope = new CultureScope("en");
         var localizer = new StringLocalizer<UsersResource>(new ResourceManagerStringLocalizerFactory(
@@ -527,7 +527,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveContactFields_Omitted_legacy_email_is_preserved()
+    public async Task SaveContactFields_LegacyEmailOmitted_IsKept()
     {
         var ct = TestContext.Current.CancellationToken;
         var profile = await CreateProfileAsync(Guid.NewGuid());
@@ -554,7 +554,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task Profile_editor_keeps_legacy_email_out_of_editable_type_selector()
+    public async Task ProfileEditor_LegacyEmailType_IsNotSelectable()
     {
         var userId = Guid.NewGuid();
         var profile = await CreateProfileAsync(userId);
@@ -585,7 +585,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         StubUserInfo(userId, profile);
         var info = await _userService.GetUserInfoAsync(userId);
 
-        var model = Humans.Users.Models.ProfileEditViewModelBuilder.Build(info!, false);
+        var model = Models.ProfileEditViewModelBuilder.Build(info!, false);
 
         model.EditableContactFields.Should().ContainSingle().Which.Id.Should().Be(signalId);
         model.ContactFields.Should().ContainSingle().Which.Id.Should().Be(legacyId);
@@ -598,7 +598,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task Legacy_contact_removal_is_explicit_and_profile_scoped(bool removeOwn, bool staleEditor)
+    public async Task RemoveLegacyContact_OtherProfile_IsIgnored(bool removeOwn, bool staleEditor)
     {
         var ct = TestContext.Current.CancellationToken;
         var profile = await CreateProfileAsync(Guid.NewGuid());
@@ -660,7 +660,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveContactFields_WithInvalidValueOnNonEmailField_Succeeds()
+    public async Task SaveContactFields_InvalidNonEmailValue_Succeeds()
     {
         // Non-email fields should not be validated as email
         var profile = await CreateProfileAsync(Guid.NewGuid());

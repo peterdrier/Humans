@@ -1,5 +1,7 @@
+using Humans.Base.Authorization;
+using Humans.Permissions.Contracts;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Contracts;
@@ -12,7 +14,6 @@ using Humans.Stripe.Contracts;
 using Humans.Base.Enums;
 using Humans.Holded.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -31,11 +32,11 @@ public class ServiceTeamOrdersTests
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly ICampService _campService = Substitute.For<ICampService>();
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly ISettingsService _shifts = Substitute.For<ISettingsService>();
     private readonly IStripeService _stripe = Substitute.For<IStripeService>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 14, 12, 0));
     private readonly IHoldedService _holded = Substitute.For<IHoldedService>();
-    private readonly IHoldedWrite _holdedWrite = Substitute.For<IHoldedWrite>();
     private readonly Service _service;
 
     public ServiceTeamOrdersTests()
@@ -43,15 +44,17 @@ public class ServiceTeamOrdersTests
         _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
+        _permissions.GetOwnersAsync(Arg.Any<Guid>(), StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
+            .Returns([]);
         _campService.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
         _service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, _clock, _shifts, _stripe,
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, _permissions, _clock, _shifts, _stripe,
             new CatalogService(_repo, _audit, _clock, _holded, NullLogger<CatalogService>.Instance), NullLogger<Service>.Instance);
     }
 
     [HumansFact]
-    public async Task CreateTeamOrderAsync_writes_order_with_team_id_and_active_year()
+    public async Task CreateTeamOrderAsync_Team_WritesOrderForActiveYear()
     {
         var teamId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -77,7 +80,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task CreateTeamOrderAsync_refuses_when_team_already_has_order_this_year()
+    public async Task CreateTeamOrderAsync_TeamHasOrder_IsRefused()
     {
         var teamId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -94,7 +97,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task CreateTeamOrderAsync_refuses_when_team_is_a_subteam()
+    public async Task CreateTeamOrderAsync_Subteam_IsRefused()
     {
         var teamId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -110,7 +113,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task CreateTeamOrderAsync_refuses_when_team_not_found()
+    public async Task CreateTeamOrderAsync_TeamNotFound_IsRefused()
     {
         var teamId = Guid.NewGuid();
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns((TeamInfo?)null);
@@ -123,7 +126,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task UpdateCounterpartyAsync_refuses_team_order()
+    public async Task UpdateCounterpartyAsync_TeamOrder_IsRefused()
     {
         var orderId = Guid.NewGuid();
         var teamOrder = new Order { Id = orderId, TeamId = Guid.NewGuid(), CampSeasonId = null, Year = 2026 };
@@ -139,7 +142,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task CreateStripeCheckoutSessionAsync_refuses_team_order()
+    public async Task CreateStripeCheckoutSessionAsync_TeamOrder_IsRefused()
     {
         var teamOrder = MakeOrderDto(
             counterpartyType: OrderCounterpartyType.Team,
@@ -151,7 +154,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task RecordStripePaymentAsync_throws_on_team_order()
+    public async Task CompletedCheckout_TeamOrder_Throws()
     {
         var orderId = Guid.NewGuid();
         var teamOrder = new Order { Id = orderId, TeamId = Guid.NewGuid(), CampSeasonId = null, Year = 2026 };
@@ -159,11 +162,14 @@ public class ServiceTeamOrdersTests
         _repo.StripePaymentIntentExistsAsync("pi_x", Arg.Any<CancellationToken>()).Returns(false);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            _service.RecordStripePaymentAsync(orderId, "pi_x", 10m, ct: TestContext.Current.CancellationToken));
+            _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
+                "evt_team", StoreCheckoutEventKind.CheckoutSessionCompleted,
+                new StoreCheckoutSessionData("cs_team", orderId, "pi_x", 10m, PaymentStatus: "paid")),
+                TestContext.Current.CancellationToken));
     }
 
     [HumansFact]
-    public async Task AddLineAsync_backfills_Year_from_camp_season_when_order_year_is_zero()
+    public async Task AddLineAsync_OrderYearZero_BackfillsYear()
     {
         var orderId = Guid.NewGuid();
         var seasonId = Guid.NewGuid();
@@ -187,7 +193,7 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderByIdAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetProductByIdAsync(product.Id, Arg.Any<CancellationToken>()).Returns(product);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
-            .Returns(new CampSeasonInfo(seasonId, Guid.NewGuid(), "alpha", 2025, null,
+            .Returns(new CampSeasonInfo(seasonId, Guid.NewGuid(), 2025, null,
                 "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
                 YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null));
 
@@ -205,7 +211,7 @@ public class ServiceTeamOrdersTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreOrderYearBackfilled,
-            AuditEntityTypes.Order,
+            StoreAuditSubjectTypes.Order,
             orderId,
             Arg.Any<string>(),
             Arg.Any<Guid>(),
@@ -214,7 +220,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_lists_coordinated_departments_alongside_led_camps()
+    public async Task GetIndexDataAsync_Coordinator_ListsDepartmentsWithCamps()
     {
         var userId = Guid.NewGuid();
         var deptId = Guid.NewGuid();
@@ -226,9 +232,12 @@ public class ServiceTeamOrdersTests
                 // sub-team the user coordinates — must NOT appear in the index
                 [subteamId] = MakeDepartment(subteamId, "Build Sub", userId, parentTeamId: deptId),
             });
+        // A department holding reaches its sub-teams; the index still lists departments only.
+        _permissions.GetOwnersAsync(userId, StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
+            .Returns([new Owner(TeamOwner.Kind, deptId), new Owner(TeamOwner.Kind, subteamId)]);
         var orderId = Guid.NewGuid();
         var productId = Guid.NewGuid();
-        _repo.GetOrdersForTeamsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForTeamsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { deptId })),
                 2026, Arg.Any<CancellationToken>())
             .Returns([new Order
@@ -251,7 +260,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_ignores_departments_user_does_not_coordinate()
+    public async Task GetIndexDataAsync_UncoordinatedDepartments_AreIgnored()
     {
         var userId = Guid.NewGuid();
         var otherDeptId = Guid.NewGuid();
@@ -269,9 +278,8 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_privileged_reader_lists_departments_it_does_not_coordinate()
+    public async Task GetIndexDataAsync_PrivilegedReader_ListsAllDepartments()
     {
-        var viewerId = Guid.NewGuid();
         var otherDeptId = Guid.NewGuid();
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>
@@ -289,7 +297,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task GetStoreSummaryAsync_merges_team_orders_into_by_counterparty_and_cross_tab()
+    public async Task GetStoreSummaryAsync_TeamOrders_MergedIntoCounterparties()
     {
         var deptId = Guid.NewGuid();
         var productId = Guid.NewGuid();
@@ -308,7 +316,7 @@ public class ServiceTeamOrdersTests
                 UnitPriceEur = 10m, VatRatePercent = 0m,
                 OrderableUntil = new LocalDate(2026,12,31), IsActive = true }
         ]);
-        _repo.GetOrdersForTeamsWithLinesAndPaymentsAsync(
+        _repo.GetOrdersForTeamsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(deptId)),
                 2026, Arg.Any<CancellationToken>())
             .Returns([new Order {
@@ -357,24 +365,24 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task DeleteOrderAsync_removes_zero_balance_order_and_audits()
+    public async Task DeleteOrderAsync_ZeroBalance_RemovesWithAudit()
     {
         var orderId = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>())
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(new Order { Id = orderId, CampSeasonId = Guid.NewGuid(), Year = 2026 });
 
         await _service.DeleteOrderAsync(orderId, actor, TestContext.Current.CancellationToken);
 
         await _repo.Received(1).DeleteOrderAsync(orderId, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            StoreAuditActions.StoreOrderDeleted, AuditEntityTypes.Order, orderId,
+            StoreAuditActions.StoreOrderDeleted, StoreAuditSubjectTypes.Order, orderId,
             Arg.Any<string>(), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task DeleteOrderAsync_rejects_non_zero_balance_camp_order()
+    public async Task DeleteOrderAsync_NonzeroBalance_IsRejected()
     {
         var orderId = Guid.NewGuid();
         var order = new Order
@@ -388,7 +396,7 @@ public class ServiceTeamOrdersTests
                         Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m }
             }
         };
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
         var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid(), TestContext.Current.CancellationToken);
         refusal.Succeeded.Should().BeFalse();
@@ -398,7 +406,7 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task DeleteOrderAsync_rejects_a_paid_in_full_order()
+    public async Task DeleteOrderAsync_PaidInFull_IsRejected()
     {
         // Paid in full reads zero-balance; deleting it would cascade the money records away.
         var orderId = Guid.NewGuid();
@@ -418,7 +426,7 @@ public class ServiceTeamOrdersTests
                         Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_paid" }
             }
         };
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
         var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid(), TestContext.Current.CancellationToken);
         refusal.Succeeded.Should().BeFalse();
@@ -428,11 +436,11 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public Task DeleteOrderAsync_rejects_an_order_holding_only_a_pending_payment() =>
+    public Task DeleteOrderAsync_PendingPaymentOnly_IsRejected() =>
         AssertDeleteRefusedWithOnlyPaymentAsync(PaymentStatus.Pending);
 
     [HumansFact]
-    public Task DeleteOrderAsync_rejects_an_order_holding_only_a_failed_payment() =>
+    public Task DeleteOrderAsync_FailedPaymentOnly_IsRejected() =>
         AssertDeleteRefusedWithOnlyPaymentAsync(PaymentStatus.Failed);
 
     private async Task AssertDeleteRefusedWithOnlyPaymentAsync(PaymentStatus status)
@@ -451,7 +459,7 @@ public class ServiceTeamOrdersTests
                         Method = PaymentMethod.Stripe, Status = status, StripePaymentIntentId = "pi_x" }
             }
         };
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
         var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid(), TestContext.Current.CancellationToken);
         refusal.Succeeded.Should().BeFalse();
@@ -461,12 +469,12 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task DeleteOrderAsync_rejects_an_invoiced_order()
+    public async Task DeleteOrderAsync_InvoicedOrder_IsRejected()
     {
         // A paid, issued order reads zero-balance, but its store_invoices row references it under a
         // restrictive foreign key — the delete has to be refused here, not at the database.
         var orderId = Guid.NewGuid();
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>())
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(new Order
             {
                 Id = orderId,
@@ -484,10 +492,10 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task DeleteOrderAsync_refuses_when_order_not_found()
+    public async Task DeleteOrderAsync_OrderNotFound_IsRefused()
     {
         var orderId = Guid.NewGuid();
-        _repo.GetOrderWithLinesAndPaymentsAsync(orderId, Arg.Any<CancellationToken>())
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns((Order?)null);
 
         var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -496,11 +504,11 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task CreateOrderAsync_refuses_when_camp_season_already_has_order_for_year()
+    public async Task CreateOrderAsync_SeasonHasOrder_IsRefused()
     {
         var seasonId = Guid.NewGuid();
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
-            .Returns(new CampSeasonInfo(seasonId, Guid.NewGuid(), "alpha", 2026, null,
+            .Returns(new CampSeasonInfo(seasonId, Guid.NewGuid(), 2026, null,
                 "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
                 YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null));
         _repo.GetOrdersForCampSeasonAsync(seasonId, Arg.Any<CancellationToken>())
@@ -517,14 +525,14 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public async Task CreateOrderAsync_refuses_when_the_camp_season_s_only_order_is_a_legacy_year_zero_row()
+    public async Task CreateOrderAsync_SeasonHasYearZeroOrder_IsRefused()
     {
         // A CampSeason is a (camp, year) pair, so the only order a year comparison can miss is one
         // that pre-dates the Year column. AddLine backfills those lazily — an order with no lines
         // stays at 0 forever, and the create guard must not hand its season a second order.
         var seasonId = Guid.NewGuid();
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
-            .Returns(new CampSeasonInfo(seasonId, Guid.NewGuid(), "alpha", 2026, null,
+            .Returns(new CampSeasonInfo(seasonId, Guid.NewGuid(), 2026, null,
                 "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
                 YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null));
         _repo.GetOrdersForCampSeasonAsync(seasonId, Arg.Any<CancellationToken>())

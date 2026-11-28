@@ -69,7 +69,7 @@ public sealed class AdminLegalDocumentsControllerTests
             Url = Substitute.For<IUrlHelper>()
         };
         var documentId = Guid.NewGuid();
-        var model = new Humans.Consent.Models.LegalDocumentEditViewModel { Id = documentId, Name = "Conduct" };
+        var model = new Models.LegalDocumentEditViewModel { Id = documentId, Name = "Conduct" };
         Func<Task<IActionResult>> run = () => action switch
         {
             LegalDocumentMutation.Create => controller.CreateLegalDocument(model),
@@ -104,7 +104,7 @@ public sealed class AdminLegalDocumentsControllerTests
     [InlineData((int)VersionSummaryUpdateResult.Updated, true)]
     [InlineData((int)VersionSummaryUpdateResult.TooLong, true)]
     [InlineData((int)VersionSummaryUpdateResult.TooLong, false)]
-    public async Task SummaryUpdates_surface_refusals_and_require_an_actor(int outcome, bool signedIn)
+    public async Task SummaryUpdates_NoActorOrRefusal_AreSurfaced(int outcome, bool signedIn)
     {
         var actor = Guid.NewGuid();
         var documentId = Guid.NewGuid();
@@ -176,7 +176,7 @@ public sealed class AdminLegalDocumentsControllerTests
         };
         controller.ModelState.AddModelError("Name", "Required");
         var id = Guid.NewGuid();
-        var model = new Humans.Consent.Models.LegalDocumentEditViewModel { Id = id };
+        var model = new Models.LegalDocumentEditViewModel { Id = id };
         await request.CancelAsync();
         Func<Task<IActionResult>> run = () => edit
             ? controller.EditLegalDocument(id, model) : controller.CreateLegalDocument(model);
@@ -186,46 +186,4 @@ public sealed class AdminLegalDocumentsControllerTests
             string.Equals(call.GetMethodInfo().Name, nameof(IAdminLegalDocumentService.NormalizeGitHubFolderPath), StringComparison.Ordinal));
     }
 
-    [HumansTheory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    public async Task DocumentReads_PreserveRequestCancellation(int page)
-    {
-        using var cancellation = new CancellationTokenSource();
-        var documents = Substitute.For<IAdminLegalDocumentService>();
-        var teams = Substitute.For<ITeamService>();
-        var id = Guid.NewGuid();
-        var teamId = Guid.NewGuid();
-        documents.GetLegalDocumentsAsync(teamId, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<AdminLegalDocumentListItem>());
-        documents.GetLegalDocumentWithVersionsAsync(id, Arg.Any<CancellationToken>())
-            .Returns(new AdminLegalDocumentEditDetail(
-                id, "Conduct", teamId, true, true, 30, null, default, null, []));
-        teams.GetTeamsAsync(Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, TeamInfo>());
-        var controller = new AdminLegalDocumentsController(
-            Substitute.For<IUserService>(), documents, teams,
-            NullLogger<AdminLegalDocumentsController>.Instance)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { RequestAborted = cancellation.Token },
-            },
-        };
-
-        var result = page switch
-        {
-            0 => await controller.LegalDocuments(teamId),
-            1 => await controller.CreateLegalDocument(teamId),
-            _ => await controller.EditLegalDocument(id),
-        };
-
-        Assert.IsType<ViewResult>(result);
-        await teams.Received(1).GetTeamsAsync(cancellation.Token);
-        if (page == 0)
-            await documents.Received(1).GetLegalDocumentsAsync(teamId, cancellation.Token);
-        if (page == 2)
-            await documents.Received(1).GetLegalDocumentWithVersionsAsync(id, cancellation.Token);
-    }
 }

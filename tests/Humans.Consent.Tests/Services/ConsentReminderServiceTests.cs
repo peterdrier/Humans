@@ -22,7 +22,7 @@ public sealed class ConsentReminderServiceTests : IDisposable
     public ConsentReminderServiceTests()
     {
         var factory = new TestDbContextFactory<LegalDbContext>(
-            new DbContextOptionsBuilder<LegalDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+            TestDbOptions.InMemory<LegalDbContext>());
         _db = factory.CreateDbContext();
         _sut = new ConsentReminderService(new ConsentReminderRepository(factory), _users);
     }
@@ -104,7 +104,7 @@ public sealed class ConsentReminderServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Export_IncludesSurvivorAndMergedStamps_OrNothing()
+    public async Task Export_MergedAccountStamps_AreIncluded()
     {
         var archivedId = Guid.NewGuid();
         var withRow = SeedUser() with { MergedUserIds = [archivedId] };

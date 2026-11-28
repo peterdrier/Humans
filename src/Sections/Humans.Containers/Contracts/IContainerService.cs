@@ -27,13 +27,9 @@ public interface IContainerService : IApplicationService
         CancellationToken ct = default);
 
     /// <summary>Includes every camp with a season in the year, even one with no containers.</summary>
-    Task<ContainerAdminOverview> GetAdminOverviewAsync(int year, CancellationToken ct = default);
+    Task<IReadOnlyList<ContainerCampGroup>> GetAdminOverviewAsync(int year, CancellationToken ct = default);
 
 }
-
-public record ContainerAdminOverview(
-    int Year,
-    IReadOnlyList<ContainerCampGroup> CampGroups);
 
 public record ContainerCampGroup(
     Guid CampId,
@@ -57,10 +53,7 @@ public record ContainerDto(
     Guid CampId,
     string Name,
     string? Description,
-    IReadOnlyList<ContainerImageDto> Images,
-    Instant CreatedAt,
-    Instant UpdatedAt
-);
+    IReadOnlyList<ContainerImageDto> Images);
 
 public record ContainerPlacementDto(
     Guid ContainerId,
@@ -69,7 +62,6 @@ public record ContainerPlacementDto(
     string? PlacementNotes,
     string? PlacementImageUrl,
     string? PlacementImageFileName,
-    Instant CreatedAt,
     Instant UpdatedAt
 )
 {

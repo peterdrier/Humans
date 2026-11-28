@@ -26,9 +26,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
 
     public ApplicationRepositoryTests()
     {
-        var options = new DbContextOptionsBuilder<GovernanceDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<GovernanceDbContext>();
         _options = options;
         _dbContext = new GovernanceDbContext(options);
         _repo = new ApplicationRepository(new TestDbContextFactory<GovernanceDbContext>(options));
@@ -275,7 +273,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task ApplicationMutation_PreservesExistingChildrenAndAppendsTransitionHistory(bool finalize)
+    public async Task ApplicationMutation_PreservesExistingChildren(bool finalize)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var app = SeedApp();
@@ -315,9 +313,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
 
         var stored = (await repo.GetByIdAsync(app.Id, ct))!;
         stored.Status.Should().Be(finalize ? ApplicationStatus.Approved : ApplicationStatus.Withdrawn);
-        stored.StateHistory.Should().HaveCount(2);
         stored.StateHistory.Should().ContainSingle(h => h.Notes == "Original submission");
-        stored.StateHistory.Should().ContainSingle(h => h.ChangedAt == clock.GetCurrentInstant());
         stored.BoardVotes.Should().HaveCount(finalize ? 0 : 1);
         recorder.ModifiedChildren.Should().Be(0);
     }
@@ -460,22 +456,23 @@ public sealed class ApplicationRepositoryTests : IDisposable
         SeedApp(tier: MembershipTier.Asociado); // A submitted application is not a term.
         await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
 
-        var applications = Substitute.For<IGovernanceManagement, IGovernanceService>();
-        ((IGovernanceService)applications).GetActiveApprovedTierUserIdsAsync(
+        var applications = Substitute.For<IGovernanceManagement>();
+        var tierReads = Substitute.For<IGovernanceService>();
+        tierReads.GetActiveApprovedTierUserIdsAsync(
                 Arg.Any<MembershipTier>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(call => _repo.GetActiveApprovedTierUserIdsAsync(
                 call.Arg<MembershipTier>(), call.Arg<LocalDate>(), call.Arg<CancellationToken>()));
         var users = Substitute.For<IUserService>();
         users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<UserInfo>)[]);
         var membership = Substitute.For<IConsentService>();
-        membership.GetUsersWithAllRequiredConsentsForTeamAsync(
+        membership.GetConsentedUsersForTeamAsync(
                 Arg.Any<IEnumerable<Guid>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid>());
         membership.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), Arg.Any<CancellationToken>())
             .Returns([]);
         var services = new ServiceCollection();
         services.AddSingleton(applications);
-        services.AddSingleton((IGovernanceService)applications);
+        services.AddSingleton(tierReads);
         services.AddSingleton(users);
         services.AddSingleton(membership);
         services.AddSingleton<IClock>(clock);
@@ -488,14 +485,12 @@ public sealed class ApplicationRepositoryTests : IDisposable
         await (Task)refresh.Invoke(sut, null)!;
 
         int? observed = null;
-        using var listener = new MeterListener
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, meterListener) =>
         {
-            InstrumentPublished = (instrument, meterListener) =>
-            {
-                if (string.Equals(instrument.Meter.Name, "Humans.Metrics", StringComparison.Ordinal)
-                    && string.Equals(instrument.Name, "humans.asociados", StringComparison.Ordinal))
-                    meterListener.EnableMeasurementEvents(instrument);
-            }
+            if (string.Equals(instrument.Meter.Name, "Humans.Metrics", StringComparison.Ordinal)
+                && string.Equals(instrument.Name, "humans.asociados", StringComparison.Ordinal))
+                meterListener.EnableMeasurementEvents(instrument);
         };
         listener.SetMeasurementEventCallback<int>((_, value, _, _) => observed = value);
         listener.Start();

@@ -1,11 +1,10 @@
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Consent.Contracts;
 using Humans.Consent.Data;
 using Humans.Consent.Domain;
 using Humans.Consent.Services;
 using Humans.Governance.Contracts;
-using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
@@ -36,7 +35,7 @@ public sealed class ConsentReviewQueueServiceTests
     }
 
     private void Review(Guid userId, ConsentCheckStatus? status = null, bool isApproved = false, Instant? rejectedAt = null) =>
-        _reviews[userId] = ConsentReviewInfo.None(userId) with
+        _reviews[userId] = ConsentReviewInfo.None() with
         {
             Status = status,
             IsApproved = isApproved,
@@ -70,7 +69,7 @@ public sealed class ConsentReviewQueueServiceTests
     }
 
     [HumansFact]
-    public async Task GetReviewQueueAsync_FlaggedUserAlreadyApproved_StillAppearsInFlagged()
+    public async Task GetReviewQueueAsync_FlaggedButApproved_StaysFlagged()
     {
         // Invariant: anyone with an unresolved Flagged consent check must appear in the review
         // queue so a CC can resolve them — even if a prior admin override flipped IsApproved=true.
@@ -129,7 +128,7 @@ public sealed class ConsentReviewQueueServiceTests
     }
 
     [HumansFact]
-    public async Task GetReviewQueueAsync_MergedTombstoneNeedingReview_IsExcludedFromPending()
+    public async Task GetReviewQueueAsync_MergedTombstone_IsExcluded()
     {
         // Merge-source tombstones are not live accounts. Even though the merged row's profile
         // survives with names filled and IsApproved=false (which otherwise satisfies
@@ -181,7 +180,7 @@ public sealed class ConsentReviewQueueServiceTests
     }
 
     [HumansFact]
-    public async Task BulkClearAsync_ClearsOnlySelectedUsersWhoAreInTheQueue()
+    public async Task BulkClearAsync_SelectedNotInQueue_AreSkipped()
     {
         // Bulk clear's eligibility IS queue membership: a selected id that is not a queue row
         // must not be cleared. Without this, the only thing standing between a crafted POST and

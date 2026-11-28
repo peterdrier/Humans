@@ -2,18 +2,19 @@
   src/Sections/Humans.Governance/**
   src/Sections/Humans.Gdpr/**
   src/Sections/Humans.Gdpr/Contracts/**
+  src/Humans.Base/Gdpr/**
   src/Sections/Humans.Users/Services/AccountDeletionService.cs
   src/Sections/Humans.Users/Services/ProfileService.cs
   src/Sections/Humans.Users/Services/UserService.cs
   src/Sections/Humans.Consent/Services/ConsentService.cs
   src/Sections/Humans.Teams/**
-  src/Sections/Humans.Auth/Services/RoleAssignmentService.cs
+  src/Sections/Humans.Auth/Services/SystemRoleService.cs
   src/Sections/Humans.Shifts/Services/ShiftSignupService.cs
   src/Sections/Humans.Notifications/Services/NotificationInboxService.cs
   src/Sections/Humans.Tickets/Services/TicketQueryService.cs
   src/Sections/Humans.Campaigns/Services/CampaignService.cs
   src/Sections/Humans.Camps/Services/**
-  src/Sections/Humans.AuditLog/Services/**
+  src/Sections/Humans.Audit/Services/**
   src/Sections/Humans.Budget/Services/BudgetService.cs
   src/Sections/Humans.Users/Services/AccountMergeService.cs
   src/Sections/Humans.Surveys/Services/SurveyService.cs
@@ -30,8 +31,9 @@
   src/Sections/Humans.Rideshare/Services/**
   src/Sections/Humans.Workgroups/Services/**
   src/Sections/Humans.Roles/Services/**
-  src/Sections/Humans.Preapprovals/Services/PreapprovalService.Gdpr.cs
-  src/Sections/Humans.Grants/Services/GrantService.Gdpr.cs
+  src/Sections/Humans.Tasks/Services/**
+  src/Sections/Humans.Preapprovals/Services/PreapprovalService.cs
+  src/Sections/Humans.Grants/Services/GrantService.cs
   src/Sections/Humans.Calendar/Services/CalendarFeedTokenService.cs
 -->
 <!-- freshness:flag-on-change
@@ -170,11 +172,11 @@ archived account and the survivor.
 | `MembershipTier` | `MembershipTierService` | Single object `{ Tier, GrantedAt, ExpiresAt, GrantedByApplicationId }`; null for a Volunteer. Retained on erasure (register of members). |
 | `Consents` | `ConsentService` | Array of `{ DocumentName, DocumentVersion, ExplicitConsent, ConsentedAt, IpAddress, UserAgent }`. |
 | `ConsentReminder` | `ConsentReminderService` | Array of `{ UserId, LastSentAt }` — when the re-consent reminder email last went to each id in the merge chain (survivor first); null when none. Erased in full. |
-| `ConsentReview` | `ConsentReviewService` | Array of `{ UserId, Status, CheckedAt, Notes, IsApproved, RejectionReason, RejectedAt }` — the Consent Coordinator's review rows for every id in the merge chain (survivor first); null when none. Erasure keeps status, dates, approval and reviewer ids and erases the notes and the rejection reason. |
+| `ConsentReview` | `ConsentReviewService` | Array of `{ UserId, Status, CheckedAt, Notes, IsApproved, RejectionReason, RejectedAt }` — the Consent Admin's review rows for every id in the merge chain (survivor first); null when none. Erasure keeps status, dates, approval and reviewer ids and erases the notes and the rejection reason. |
 | `TeamMemberships` | `CachingTeamService` | Array of `{ TeamName, Role, JoinedAt, LeftAt, TeamRoles[] }`. |
 | `TeamJoinRequests` | `CachingTeamService` | Array of `{ TeamName, Status, Message, ReviewNotes, RequestedAt, ResolvedAt, StateHistory[] }` (`StateHistory` entries are `{ Status, ChangedAt, Notes }`). |
 | `TeamEarlyEntry` | `CachingTeamService` | Array of `{ EventSettingsId, TeamName, ProjectName, EntryDate, GrantedAt }` — the user's team early-entry grants. |
-| `RoleAssignments` | `RoleAssignmentService` | Array of `{ RoleName, ValidFrom, ValidTo }`. |
+| `RoleAssignments` | `SystemRoleService` | Array of `{ RoleName, ValidFrom, ValidTo }`. |
 | `ShiftSignups` | `ShiftSignupService` | Array of `{ EventName, Department, RotaName, DayOffset, IsAllDay, Status, Enrolled, StatusReason, CreatedAt, UpdatedAt, ReviewedAt }`. |
 | `VolunteerEventProfiles` | `ShiftSignupService` | Array of `{ Skills, Quirks, Languages, CreatedAt, UpdatedAt }` per-event profile records (dietary data is exported in `DietaryProfile`, medical in `Profile`). |
 | `GeneralAvailability` | `ShiftSignupService` | Array of `{ EventName, AvailableDayOffsets, UpdatedAt }`. |
@@ -189,15 +191,15 @@ archived account and the survivor.
 | `CampRoleAssignments` | `CachingCampService` | Array of `{ CampSlug, SeasonYear, RoleName, AssignedAt, AssignedByUserId }`. |
 | `CampMemberships` | `CachingCampService` | Array of `{ Id, CampSeasonId, CampSlug, SeasonYear, Status, RequestedAt, ConfirmedAt, ConfirmedByUserId, RemovedAt, RemovedByUserId, HasEarlyEntry }` — the human's camp member rows. Erased in full. |
 | `AccountMergeRequests` | `AccountMergeService` | Array of `{ Status, Role, CreatedAt, ResolvedAt }` (Role is "Target" or "Source"), covering every account in the resolved merge chain without duplicate requests. |
-| `AuditLog` | `AuditLogService` | Array of `{ Action, EntityType, OccurredAt, Role }` (Role is "Actor" or "Subject"). |
-| `BudgetAuditLog` | `BudgetService` | Array of `{ EntityType, FieldName, Description, OccurredAt }`. |
+| `Audit` | `AuditLogService` | Array of `{ Action, SubjectType, OccurredAt, Role }` (Role is "Actor", "Subject" or "Target"). |
+| `BudgetChanges` | `BudgetService` | Array of `{ EntityType, FieldName, Description, OccurredAt }`. |
 | `AgentConversations` | `AgentService` | Array of `{ Id, StartedAt, LastMessageAt, Locale, MessageCount, Messages: [{ Role, Content, CreatedAt, Model, RefusalReason, HandedOffToFeedbackId }] }` — the user's AI assistant conversations with full message history. |
 | `ExpenseReports` | `ExpenseReportService` | Array of `{ Id, Status, Note, PayeeName, PayeeIban (masked), Total, MaxAmount, SubmittedAt, CoordinatorEndorsedAt, ApprovedAt, LastRejectionReason, LastRejectedAt, CreatedAt, Lines: [{ Id, Description, Amount, LineType, ParentLineId, SortOrder, Declined, DeclinedReason, DeclinedAt, Attachment? }] }` — the user's expense reports including line items and attachment metadata; null when the user has no reports. |
 | `Preapprovals` | `PreapprovalService` | Array of `{ Program, Label, MaxAmount, Status, ApplicationNote, RequestedAmount, DecidedAt, ExpenseReportId, CreatedAt }` — the human's own pre-approval grants. Decided grants are retained after erasure (fiscal basis); pending applications are deleted. |
 | `PreapprovalDecisions` | `PreapprovalService` | Single object `{ ProgramsCreated[], ManagerOf[], ManagersAdded[], GrantsDecided[] }` — programs the human created, managed or added managers to, and grants they decided; null when they did none of these. Retained; manager rows are deleted. |
 | `Grants` | `GrantService` | Array of `{ Program, Year, Entitles, SourceRef, ExpiresOn, IssuedAt, NotifiedAt, RevokedAt, RevokeReason }` — the human's own grants, any state. Deleted on erasure. |
 | `GrantDecisions` | `GrantService` | Single object `{ ProgramsCreated[], ManagerOf[], ManagersNamed[], GrantsIssued[], GrantsRevoked[] }` — programs the human created or manages, managers they named (`{ Program, AddedAt }`), and grants they issued or revoked; null when none. Retained as the record of who decided (bare id, no longer resolves to a person once anonymized); manager rows are deleted. |
-| `ExpenseAuditLog` | `ExpenseReportService` | Single object `{ Entries: [{ Action, EntityType, EntityId, Description, OccurredAt }] }` covering all expense-related audit events (submit, endorse, approve, reject, IBAN set/remove/reveal, etc.); null when the user has no expense audit entries. |
+| `ExpenseAuditLog` | `ExpenseReportService` | Single object `{ Entries: [{ Action, SubjectType, SubjectId, Description, OccurredAt }] }` covering all expense-related audit entries (submit, endorse, approve, reject, IBAN set/remove/reveal, etc.); null when the user has no expense audit entries. |
 | `PaymentDetails` | `Finance.PaymentDetailsService` | Single object `{ Iban (masked) }` — the bank account the member is reimbursed to; null when none is on record. Erased in full. |
 | `DietaryProfile` | `Cantina.DietaryProfileService` | Single object `{ DietaryPreference, Allergies, AllergyOtherText, Intolerances, IntoleranceOtherText }` — the member's food answers; null when none. Never carries medical conditions. Erased in full. |
 | `HoldedCreditorAccount` | `Finance.Service` | Single object `{ SupplierAccountNum, HoldedContactId, Source }` — the requested account's Holded creditor account binding; null when no binding exists. |
@@ -222,6 +224,7 @@ archived account and the survivor.
 | `CalendarFeedToken` | `CalendarFeedTokenService` | `{ HasFeed }` — whether the human has ever minted a personal iCal feed. The token itself is never exported: it is a live credential and an export file gets forwarded; the human reads their URL off `/Calendar`, the one place it is shown. Erased in full: the row is deleted. |
 | `WorkgroupMeetings` | `CachingWorkgroupService` | Array of `{ Workgroup, Title, StartUtc, EndUtc, Location, IsPublic, Minutes, CreatedAt }`. Retained, creator attribution dropped. |
 | `Roles` | `CachingRoleService` | Array of `{ Owner, Role, AssignedAt }`: the roles the human holds, with owner names. Erased in full: they are unassigned everywhere. |
+| `Tasks` | `TaskService` | Array of `{ Task, State ("Requested"/"Confirmed"), Since }`: the tasks the human is on or has asked to join. Erased in full: places and requests are removed; task text is not tied to a person and stays. |
 | `WorkgroupDocuments` | `CachingWorkgroupService` | Array of `{ Workgroup, Title, Kind, Status, Authored, Edited, DispositionRecorded, CreatedAt, UpdatedAt }` — the three booleans say which attribution this row carries for this person. Retained, attributions dropped. |
 | `WorkgroupComments` | `CachingWorkgroupService` | Array of `{ Workgroup, Document, Category, Body, Authored, Responded, HiddenByThisPerson, Disposition, Response, Hidden, HiddenReason, CreatedAt }`. Retained, author attribution dropped: the record of what was heard and decided against. |
 | `AssemblyVotes` | `AssemblyVoteService` | Array of `{ Vote, Status, ClosesAt, Entitlement ("Official"/"Indicative"), Tier, IsBoardMember, Ballot: { Choice, Ranking[], Revision, CastAt, UpdatedAt, History: [{ Revision, Choice, Ranking[], RecordedAt }] }? }` — every assembly vote the human was on the roster for, with their current ballot and each revision of it; `Ballot` is null when they did not vote. Retained after erasure, unlinked: the vote is the association's record of a decision. |

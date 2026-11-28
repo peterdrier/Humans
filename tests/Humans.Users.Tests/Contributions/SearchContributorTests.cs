@@ -29,7 +29,7 @@ public sealed class SearchContributorTests
     }
 
     [HumansFact]
-    public async Task Category_PassesTheMatchContextThrough_WithTheBurnerNameAsSortKey()
+    public async Task Category_MatchContext_SortsByBurnerName()
     {
         var human = new HumanSearchResult(
             Guid.NewGuid(), "Sparkle", null, "Bio", "…builds <em>kitchens</em>…", null, 40);
@@ -51,7 +51,7 @@ public sealed class SearchContributorTests
 
     private ServiceProvider Services()
     {
-        var localizer = Substitute.For<IStringLocalizer<UsersResource>>();
+        var localizer = Substitute.For<IStringLocalizer<UsersResource>>().AddFormatting();
         localizer["Users_Search_Category"].Returns(new LocalizedString("Users_Search_Category", "Humans"));
         return new ServiceCollection().AddSingleton(_users).AddSingleton(localizer).BuildServiceProvider();
     }

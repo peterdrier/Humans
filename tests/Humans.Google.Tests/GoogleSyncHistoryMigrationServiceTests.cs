@@ -1,6 +1,6 @@
 using Humans.Google.Domain;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Enums;
 using Humans.Google.Contracts;
 using Humans.Google.Data;
@@ -26,9 +26,7 @@ public sealed class GoogleSyncHistoryMigrationServiceTests : IDisposable
 
     public GoogleSyncHistoryMigrationServiceTests()
     {
-        var options = new DbContextOptionsBuilder<GoogleIntegrationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<GoogleIntegrationDbContext>();
         _seedContext = new GoogleIntegrationDbContext(options);
 
         var teamResources = Substitute.For<ITeamResourceManagement>();
@@ -51,8 +49,8 @@ public sealed class GoogleSyncHistoryMigrationServiceTests : IDisposable
         var resourceId = Guid.NewGuid();
         var audit = Granted(resourceId) with
         {
-            RelatedEntityId = userId,
-            RelatedEntityType = "User",
+            TargetId = userId,
+            TargetType = "User",
             Description = "GoogleGroupSyncService: Granted Google Group access to a@b.org (Docs)",
             Role = "MEMBER",
             SyncSource = GoogleSyncSource.ScheduledSync,
@@ -148,9 +146,9 @@ public sealed class GoogleSyncHistoryMigrationServiceTests : IDisposable
         report.Skipped.Should().Be(2);
         report.SkippedRows.Should().HaveCount(2);
         report.SkippedRows.Should().Contain(r =>
-            r.AuditId == otherAction.Id && r.Reason.Contains("GoogleResourceProvisioned"));
+            string.Equals(r.Action, otherAction.Action, StringComparison.Ordinal) && r.Reason.Contains("GoogleResourceProvisioned"));
         report.SkippedRows.Should().Contain(r =>
-            r.AuditId == noPayload.Id && r.Reason.Contains("SyncSource"));
+            string.Equals(r.Action, noPayload.Action, StringComparison.Ordinal) && r.Reason.Contains("SyncSource"));
         (await _seedContext.GoogleSyncLog.AsNoTracking().CountAsync(Ct)).Should().Be(1);
     }
 
@@ -169,7 +167,7 @@ public sealed class GoogleSyncHistoryMigrationServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task PreviewAsync_ReportsNothingWhenTheAuditLogHasNoGoogleRows()
+    public async Task PreviewAsync_NoGoogleRows_ReportsNothing()
     {
         Legacy();
 
@@ -191,8 +189,8 @@ public sealed class GoogleSyncHistoryMigrationServiceTests : IDisposable
         OccurredAt: Noon,
         Description: "GoogleWorkspaceSyncService: Granted Drive access",
         ResourceId: resourceId,
-        RelatedEntityId: null,
-        RelatedEntityType: null,
+        TargetId: null,
+        TargetType: null,
         UserEmail: "a@b.org",
         Role: "writer",
         SyncSource: GoogleSyncSource.ManualSync,

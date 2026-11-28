@@ -34,7 +34,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
     ];
 
     [HumansFact(Timeout = 120000)]
-    public void Every_partial_this_lane_moved_out_of_base_still_resolves_by_name()
+    public void MovedPartials_EachOne_ResolvesByName()
     {
         using var scope = Factory.Services.CreateScope();
         var engine = scope.ServiceProvider.GetRequiredService<ICompositeViewEngine>();
@@ -58,7 +58,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_widget_gallery_renders_four_of_them_against_real_data()
+    public async Task WidgetGallery_RealData_RendersFour()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -84,7 +84,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
         // A call site missed in the Localizer to SharedLocalizer rebind renders the key.
         foreach (var key in new[]
                  {
-                     "ShiftsSummary_", "Profile_Coordinator", "Teams_Member",
+                     "Shifts_Summary_", "Profile_Coordinator", "Teams_Member",
                      "Search_MatchedIn",
                  })
         {
@@ -104,7 +104,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
     /// </para>
     /// </remarks>
     [HumansFact(Timeout = 120000)]
-    public async Task The_base_tag_helpers_and_view_components_bind_and_render_on_the_gallery()
+    public async Task BaseTagHelpers_Gallery_Render()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);

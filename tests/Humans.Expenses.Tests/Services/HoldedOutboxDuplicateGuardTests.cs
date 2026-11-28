@@ -1,6 +1,6 @@
 using Xunit;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
@@ -47,9 +47,7 @@ public class HoldedOutboxDuplicateGuardTests
 
     public HoldedOutboxDuplicateGuardTests()
     {
-        _options = new DbContextOptionsBuilder<ExpensesDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        _options = TestDbOptions.InMemory<ExpensesDbContext>();
         _repo = new ExpenseRepository(new TestDbContextFactory<ExpensesDbContext>(_options));
 
         _holdedService.IsConfigured.Returns(true);
@@ -97,7 +95,7 @@ public class HoldedOutboxDuplicateGuardTests
     }
 
     [HumansFact]
-    public async Task LostDocIdRace_KeepsTheStoredDocument_AndTheAuditSummaryNamesTheOrphan()
+    public async Task DocIdRace_Lost_KeepsStoredDocument()
     {
         // The report snapshot the push works from shows no doc id; "doc-A" lands between that
         // snapshot and this run's create. Nothing is deleted in Holded: the audit entry names the
@@ -128,7 +126,7 @@ public class HoldedOutboxDuplicateGuardTests
     [InlineData(PublishOutcome.Accepted)]
     [InlineData(PublishOutcome.TransientFailure)]
     [InlineData(PublishOutcome.PermanentFailure)]
-    public async Task CancellationAfterVendorCreate_PreservesCompletedOrFailureState_AndStopsBeforeNextEvent(PublishOutcome outcome)
+    public async Task Drain_CancelledAfterVendorCreate_KeepsStateThenStops(PublishOutcome outcome)
     {
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
@@ -157,7 +155,7 @@ public class HoldedOutboxDuplicateGuardTests
                 EventType = HoldedExpenseOutboxEventType.CreateIncomingDoc,
                 OccurredAt = Now + Duration.FromSeconds(1),
             });
-            await ctx.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         _holded.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
@@ -174,7 +172,7 @@ public class HoldedOutboxDuplicateGuardTests
         if (outcome is PublishOutcome.TransientFailure or PublishOutcome.PermanentFailure)
         {
             _holded.EnsurePurchaseDocumentApprovedAsync("doc-created", Arg.Any<CancellationToken>())
-                .Returns(async call =>
+                .Returns(async _ =>
                 {
                     await cancellation.CancelAsync();
                     if (outcome == PublishOutcome.TransientFailure)

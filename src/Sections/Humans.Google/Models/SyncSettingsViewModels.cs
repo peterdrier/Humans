@@ -1,12 +1,6 @@
 using Humans.Google.Domain;
-using Humans.Google.Contracts;
 
 namespace Humans.Google.Models;
-
-internal sealed class SyncSettingsViewModel
-{
-    public List<SyncServiceSettingViewModel> Settings { get; set; } = [];
-}
 
 internal sealed class SyncServiceSettingViewModel
 {

@@ -74,7 +74,7 @@ public sealed record UserInfo(
     string PreferredLanguage,
     string? FallbackPictureUrl,
     Instant CreatedAt,
-    Instant? LastLoginAt,
+    Instant? LastSignInAt,
     Instant? DeletionRequestedAt,
     Instant? DeletionScheduledFor,
     Instant? DeletionEligibleAfter,
@@ -101,6 +101,9 @@ public sealed record UserInfo(
 
     /// <summary>Not a real person (the gate terminal, dev personas). Queues and counts of people skip these.</summary>
     public bool IsFake { get; init; }
+
+    /// <summary>Black-and-white display; null follows the device setting.</summary>
+    public bool? HighContrast { get; init; }
 
     /// <summary>
     /// Every id whose merge chain passes through this row, transitively, sorted: in A→B→C, C carries <c>[A, B]</c>.
@@ -134,9 +137,7 @@ public sealed record UserInfo(
 
             return UserEmails
                 .Where(e => e.IsVerified)
-                .OrderByDescending(e => e.IsPrimary)
-                .Select(e => e.Email)
-                .FirstOrDefault() ?? IdentityEmailColumn;
+                .MaxBy(e => e.IsPrimary)?.Email ?? IdentityEmailColumn;
         }
     }
 
@@ -258,7 +259,7 @@ public sealed record UserInfo(
             PreferredLanguage: user.PreferredLanguage,
             FallbackPictureUrl: user.ProfilePictureUrl,
             CreatedAt: user.CreatedAt,
-            LastLoginAt: user.LastLoginAt,
+            LastSignInAt: user.LastSignInAt,
             DeletionRequestedAt: user.DeletionRequestedAt,
             DeletionScheduledFor: user.DeletionScheduledFor,
             DeletionEligibleAfter: user.DeletionEligibleAfter,
@@ -275,6 +276,7 @@ public sealed record UserInfo(
             FirstName = user.FirstName ?? string.Empty,
             LastName = user.LastName ?? string.Empty,
             IsFake = user.MarkedFakeAt is not null,
+            HighContrast = user.HighContrast,
         };
 
         return info;

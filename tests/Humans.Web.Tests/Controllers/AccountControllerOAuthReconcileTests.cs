@@ -18,7 +18,6 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
-using Humans.Application.Services.Users;
 
 namespace Humans.Web.Tests.Controllers;
 
@@ -30,12 +29,13 @@ namespace Humans.Web.Tests.Controllers;
 public class AccountControllerOAuthReconcileTests
 {
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
-    private readonly IMagicLinkService _magicLinkService = Substitute.For<IMagicLinkService>();
+    private readonly ISignInLinkService _signInLinkService = Substitute.For<ISignInLinkService>();
     private readonly IUserManagement _userService = Substitute.For<IUserManagement>();
     private readonly IStringLocalizer<Base.SharedResource> _localizer =
         Substitute.For<IStringLocalizer<Base.SharedResource>>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 5, 11, 12, 0));
-    private readonly Web.Services.LoginMethodCounter _loginMethods = new();
+    private readonly Web.Services.SignInMethodCounter _signInMethods = new();
+    private readonly IAuthenticationSchemeProvider _schemeProvider = Substitute.For<IAuthenticationSchemeProvider>();
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
     private readonly AccountController _controller;
@@ -53,7 +53,7 @@ public class AccountControllerOAuthReconcileTests
         var claimsFactory = Substitute.For<IUserClaimsPrincipalFactory<User>>();
         var identityOptions = Substitute.For<IOptions<IdentityOptions>>();
         identityOptions.Value.Returns(new IdentityOptions());
-        var schemeProvider = Substitute.For<IAuthenticationSchemeProvider>();
+        var schemeProvider = _schemeProvider;
         var userConfirmation = Substitute.For<IUserConfirmation<User>>();
 
         _signInManager = Substitute.For<SignInManager<User>>(
@@ -78,14 +78,15 @@ public class AccountControllerOAuthReconcileTests
             FixedOrgTimeZone.Madrid,
             NullLogger<AccountController>.Instance,
             externalLoginService,
-            _magicLinkService,
+            _signInLinkService,
             Substitute.For<IAccountProvisioningService>(),
-            new Web.Services.GateLoginThrottle(
+            new Web.Services.GateSignInThrottle(
                 new Microsoft.Extensions.Caching.Memory.MemoryCache(
                     new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()),
                 _clock),
-            _loginMethods,
-            _localizer);
+            _signInMethods,
+            _localizer,
+            _schemeProvider);
         _controller.Url = Substitute.For<IUrlHelper>();
         _controller.Url.IsLocalUrl(Arg.Any<string?>()).Returns(false);
         _controller.Url.Content(Arg.Any<string>()).Returns(ci => ci.Arg<string>());
@@ -127,7 +128,19 @@ public class AccountControllerOAuthReconcileTests
     }
 
     [HumansFact]
-    public async Task ExistingUserSignInSuccess_CallsReconcileOnceWithVerifiedClaim()
+    public async Task ExternalLogin_ProviderNotConfigured_ReturnsToLogin()
+    {
+        _schemeProvider.GetSchemeAsync("Google").Returns((AuthenticationScheme?)null);
+
+        var result = await _controller.ExternalLogin("Google", "/Shifts");
+
+        var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
+        redirect.ActionName.Should().Be(nameof(AccountController.Login));
+        redirect.RouteValues!["error"].Should().Be("oauth");
+    }
+
+    [HumansFact]
+    public async Task ExistingUserSignIn_VerifiedClaim_ReconcilesOnce()
     {
         var userId = Guid.NewGuid();
         var info = MakeInfo("user@example.com", emailVerified: true);
@@ -148,12 +161,12 @@ public class AccountControllerOAuthReconcileTests
         await _userService.Received(1).EnsureStubProfileAsync(userId, null, null, null,
             Arg.Any<CancellationToken>(), userId);
 
-        _loginMethods.Google.Should().Be(1);
-        _loginMethods.MagicLink.Should().Be(0);
+        _signInMethods.Providers.Should().ContainKey("Google").WhoseValue.Should().Be(1);
+        _signInMethods.SignInLink.Should().Be(0);
     }
 
     [HumansFact]
-    public async Task OAuthProfileFailure_DoesNotBlockNewAccount_AndKnownLoginRetriesRepair()
+    public async Task OAuthProfileFailure_NewAccount_IsStillCreated()
     {
         var email = "fresh@example.com";
         _signInManager.GetExternalLoginInfoAsync().Returns(MakeInfo(email, emailVerified: true));
@@ -182,7 +195,7 @@ public class AccountControllerOAuthReconcileTests
         retry.Should().BeOfType<RedirectResult>();
         profileAttempts.Should().Be(2);
         await _userService.Received(1).EnsureStubProfileAsync(created!.Id, null, null, null,
-            Arg.Any<CancellationToken>(), null);
+            Arg.Any<CancellationToken>());
         await _userService.Received(1).EnsureStubProfileAsync(created.Id, null, null, null,
             Arg.Any<CancellationToken>(), created.Id);
     }
@@ -190,7 +203,7 @@ public class AccountControllerOAuthReconcileTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task ExistingUserSignInSuccess_RepairFailure_SignInStillSucceeds(bool profileFailure)
+    public async Task ExistingUserSignIn_RepairFailure_StillSucceeds(bool profileFailure)
     {
         var userId = Guid.NewGuid();
         var info = MakeInfo("user@example.com", emailVerified: true);
@@ -223,7 +236,7 @@ public class AccountControllerOAuthReconcileTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task OAuthLink_ProfileRepairCancellation_DoesNotFallThroughToAccountCreation(bool lockedOut)
+    public async Task OAuthLink_RepairCancelled_CreatesNoAccount(bool lockedOut)
     {
         var target = new User { Id = Guid.NewGuid() };
         var info = MakeInfo("linked@example.com", emailVerified: true);
@@ -290,11 +303,11 @@ public class AccountControllerOAuthReconcileTests
             Arg.Any<User>(), Arg.Any<bool>(), Arg.Any<string?>());
 
         // ...and linking is not a sign-in, so the dashboard tally doesn't move.
-        _loginMethods.Google.Should().Be(0);
+        _signInMethods.Providers.Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task AlreadyAuthenticatedLink_LoginOwnedByAnotherUser_NeverCallsExternalSignInAndFlashesLinkFailed()
+    public async Task AlreadyAuthenticatedLink_OtherUsersLogin_FlashesLinkFailed()
     {
         var userAId = Guid.NewGuid();
         var userA = new User { Id = userAId, State = UserState.Active };
@@ -329,12 +342,12 @@ public class AccountControllerOAuthReconcileTests
         await _userManager.DidNotReceiveWithAnyArgs().AddLoginAsync(default!, default!);
         await _userEmailService.DidNotReceiveWithAnyArgs()
             .ReconcileOAuthIdentityAsync(default, default!, default!, default!, default);
-        await _userService.DidNotReceiveWithAnyArgs().RecordLoginAsync(default, default);
-        _loginMethods.Google.Should().Be(0);
+        await _userService.DidNotReceiveWithAnyArgs().RecordSignInAsync(default);
+        _signInMethods.Providers.Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task AlreadyAuthenticatedLink_LoginAlreadyOwnedByCurrentUser_ReconcilesWithoutAddLoginOrCookieSwitch()
+    public async Task AlreadyAuthenticatedLink_OwnLogin_ReconcilesOnly()
     {
         var userAId = Guid.NewGuid();
         var userA = new User { Id = userAId, State = UserState.Active };
@@ -368,8 +381,8 @@ public class AccountControllerOAuthReconcileTests
         await _userEmailService.Received(1).ReconcileOAuthIdentityAsync(
             userAId, Provider, ProviderKey, "usera@google.test",
             claimEmailVerified: true, Arg.Any<CancellationToken>());
-        await _userService.Received(1).RecordLoginAsync(userAId, Arg.Any<CancellationToken>());
-        _loginMethods.Google.Should().Be(0);
+        await _userService.Received(1).RecordSignInAsync(userAId, Arg.Any<CancellationToken>());
+        _signInMethods.Providers.Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -438,7 +451,7 @@ public class AccountControllerOAuthReconcileTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task EmailSelectedAccount_UnverifiedProviderClaim_DoesNotLinkOrSignIn(bool lockedOut)
+    public async Task EmailSelectedAccount_UnverifiedClaim_DoesNotLink(bool lockedOut)
     {
         const string email = "existing@example.com";
         var target = new User { Id = Guid.NewGuid(), State = UserState.Active };
@@ -492,7 +505,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     [HumansFact]
-    public async Task NewUserCreation_CallsReconcileForCreatedUserWithVerifiedClaim()
+    public async Task NewUserCreation_VerifiedClaim_Reconciles()
     {
         var newEmail = "fresh@example.com";
         var info = MakeInfo(newEmail, emailVerified: true);
@@ -591,7 +604,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     [HumansFact]
-    public async Task ExistingUserSignInSuccess_UnverifiedEmailClaim_PassedThroughAsFalse()
+    public async Task ExistingUserSignIn_UnverifiedClaim_PassesFalse()
     {
         var userId = Guid.NewGuid();
         var info = MakeInfo("user@example.com", emailVerified: false);

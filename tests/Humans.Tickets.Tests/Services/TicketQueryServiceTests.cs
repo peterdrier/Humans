@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using Xunit;
 using Humans.Tickets.Services.Dtos;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using AwesomeAssertions;
 using Humans.Budget.Contracts;
 using Humans.Campaigns.Contracts;
@@ -97,7 +97,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     [InlineData(TicketDashboardRead.Budget, true)]
     [InlineData(TicketDashboardRead.Vendor, true)]
     [InlineData(TicketDashboardRead.Vendor, false)]
-    public async Task Dashboard_preserves_request_cancellation_through_all_reads(TicketDashboardRead boundary, bool requested)
+    public async Task Dashboard_Cancelled_Throws(TicketDashboardRead boundary, bool requested)
     {
         using var request = new CancellationTokenSource();
         var repository = Substitute.For<ITicketRepository>();
@@ -129,7 +129,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             .Returns(call => ReadAsync<BudgetYearDetail?>(TicketDashboardRead.Budget, call.Arg<CancellationToken>(), null));
         var vendor = Substitute.For<ITicketVendorService>();
         vendor.GetEventSummaryAsync("event", Arg.Any<CancellationToken>())
-            .Returns(call => ReadAsync(TicketDashboardRead.Vendor, call.Arg<CancellationToken>(), new VendorEventSummaryDto("event", "Event", 100, 1, 99)));
+            .Returns(call => ReadAsync(TicketDashboardRead.Vendor, call.Arg<CancellationToken>(), new VendorEventSummaryDto("Event", 100, 1, 99)));
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(),
             _shiftManagementService, _auditLog, Clock, _participations, _checkout);
@@ -138,7 +138,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         await using var provider = services.BuildServiceProvider();
         var decorator = new CachingTicketQueryService(provider.GetRequiredService<IServiceScopeFactory>(),
             Clock, NullLogger<CachingTicketQueryService>.Instance);
-        var logger = new Humans.Testing.CapturingLogger<TicketDashboardPageBuilder>();
+        var logger = new CapturingLogger<TicketDashboardPageBuilder>();
         var dashboard = new TicketDashboardPageBuilder(vendor,
             Options.Create(new TicketVendorSettings { EventId = "event", ApiKey = "key" }), decorator, logger);
         var controller = new TicketController(decorator, Substitute.For<ITicketSyncService>(),
@@ -169,7 +169,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     [InlineData("who-hasnt-bought")]
     [InlineData("codes")]
     [InlineData("sales")]
-    public async Task Admin_page_reads_honor_caller_cancellation(string page)
+    public async Task AdminPageReads_Cancelled_Throw(string page)
     {
         using var aborted = new CancellationTokenSource();
         await aborted.CancelAsync();
@@ -201,7 +201,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     [InlineData("emails", false)]
     [InlineData("aliases", false)]
     [InlineData("hold", false)]
-    public async Task Holdings_private_reads_retain_cancellation_at_each_boundary(string boundary, bool cancel)
+    public async Task HoldingsReads_Cancelled_Throw(string boundary, bool cancel)
     {
         var userId = Guid.NewGuid();
         using var aborted = new CancellationTokenSource();
@@ -273,17 +273,17 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     [InlineData("Offered", 2026, true)]
     [InlineData("Void", 2026, false)]
     [InlineData("Valid", 2025, false)]
-    public async Task Holdings_HumansIssuedTicket_HoldsDeletionUntil30DaysAfterStrike(string state, int year, bool held)
+    public async Task Holdings_HumansIssuedTicket_HoldsDeletion(string state, int year, bool held)
     {
         var userId = Guid.NewGuid();
-        var salesEvent = new TicketSalesEvent { Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid() };
+        var ticketing = new TicketingSettings { Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid() };
         _checkout.GetTicketsForHolderAsync(userId, Arg.Any<CancellationToken>()).Returns(
         [
-            new TicketCheckoutTicket { Id = Guid.NewGuid(), SalesEventId = salesEvent.Id, HolderUserId = userId, State = Enum.Parse<TicketCheckoutTicketState>(state) },
+            new TicketCheckoutTicket { Id = Guid.NewGuid(), TicketingSettingsId = ticketing.Id, HolderUserId = userId, State = Enum.Parse<TicketCheckoutTicketState>(state) },
         ]);
-        _checkout.GetSalesEventAsync(salesEvent.Id, Arg.Any<CancellationToken>()).Returns(salesEvent);
-        _shiftManagementService.GetEventSettingsByIdAsync(salesEvent.EventSettingsId, Arg.Any<CancellationToken>())
-            .Returns(new EventSettingsInfo(salesEvent.EventSettingsId, "Nowhere", year, "Europe/Madrid",
+        _checkout.GetTicketingSettingsAsync(ticketing.Id, Arg.Any<CancellationToken>()).Returns(ticketing);
+        _shiftManagementService.GetEventSettingsByIdAsync(ticketing.EventSettingsId, Arg.Any<CancellationToken>())
+            .Returns(new EventSettingsInfo(ticketing.EventSettingsId, "Nowhere", year, "Europe/Madrid",
                 new LocalDate(year, 7, 1), -10, 5, 9, new Dictionary<int, int>(), null, null));
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, _repo, _transferRepo, _budgetService, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService,
@@ -307,7 +307,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     [InlineData("attendees", true, false)]
     [InlineData("orders", true, false)]
     [InlineData("donations", true, false)]
-    public async Task Csv_export_reads_honor_browser_cancellation_and_preserve_completed_read_audits(string export, bool cancelled, bool hasActor)
+    public async Task CsvExportReads_Cancelled_KeepCompletedAudits(string export, bool cancelled, bool hasActor)
     {
         var actor = Guid.NewGuid();
         _userService.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
@@ -357,7 +357,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetWhoHasntBoughtAsync_LargePageDoesNotWrapToEarlierHumans()
+    public async Task GetWhoHasntBoughtAsync_LargePage_DoesNotWrap()
     {
         WireWhoHasntBoughtDependencies(CreateUser("Human", "human@example.com"));
         var first = await _service.GetWhoHasntBoughtAsync(null, null, null, null, 1, 50);
@@ -368,7 +368,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task EraseForUserAsync_scrubs_ticket_and_transfer_data()
+    public async Task EraseForUserAsync_Erased_ScrubsTransferData()
     {
         var userId = Guid.NewGuid();
 
@@ -378,7 +378,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task ContributeForUserAsync_exports_only_the_users_matched_order_and_attendee_records()
+    public async Task ContributeForUserAsync_MixedRows_ExportsMatchedOnly()
     {
         var userId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
@@ -425,7 +425,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_ExcludesVoidTicketsFromCountsAndVipDonations()
+    public async Task GetSalesAggregatesAsync_VoidTickets_AreExcluded()
     {
         var orderId = Guid.NewGuid();
         var order = new TicketOrder
@@ -494,7 +494,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_ExcludesRefundedAndCancelledOrders()
+    public async Task GetSalesAggregatesAsync_RefundedOrCancelled_AreExcluded()
     {
         await TicketsDb.TicketOrders.AddRangeAsync(
             MakeOrder("ord_paid", TicketPaymentStatus.Paid, Instant.FromUtc(2026, 3, 2, 10, 0), 100m, 0m, 9.09m, 1, 0m),
@@ -517,7 +517,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_MonthlySales_SplitsPerMonthWithFeesAndRefundedGross()
+    public async Task GetSalesAggregatesAsync_MonthlySales_SplitPerMonth()
     {
         // 400 seat + 25 standalone donation = 425 gross; VAT base is min(400, 315) = 315.
         var march = MakeOrder("ord_mar", TicketPaymentStatus.Paid, Instant.FromUtc(2026, 3, 2, 10, 0), 425m, 25m, 28.64m, 1, 85m);
@@ -595,15 +595,15 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetDashboardStatsAsync_NetRevenue_DeductsFeeVatAndWithheldTax()
+    public async Task GetDashboardStatsAsync_NetRevenue_DeductsFeeVat()
     {
         var order = MakeOrder("ord_fees", TicketPaymentStatus.Paid, Instant.FromUtc(2026, 3, 2, 10, 0), 315m, 0m, 28.64m, 1, 0m);
         order.StripeFee = 5m;
         order.ApplicationFee = 2m;
         order.FeeTax = 1.05m;
         order.WithheldTax = 0.50m;
-        await TicketsDb.TicketOrders.AddAsync(order, Xunit.TestContext.Current.CancellationToken);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await TicketsDb.TicketOrders.AddAsync(order, TestContext.Current.CancellationToken);
+        await SaveAllAsync(TestContext.Current.CancellationToken);
 
         var stats = await _service.GetDashboardStatsAsync();
 
@@ -613,7 +613,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_MonthlySales_BucketsByMadridMonthNotUtc()
+    public async Task GetSalesAggregatesAsync_MonthlySales_UseMadridMonth()
     {
         // 23:30 UTC on 31 Dec is 00:30 on 1 Jan in Europe/Madrid (UTC+1) — January's books.
         TicketsDb.TicketOrders.Add(
@@ -626,7 +626,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_MonthlySales_TicketIncomeExcludesVoidSeatsLikeTheVatBase()
+    public async Task GetSalesAggregatesAsync_MonthlyIncome_ExcludesVoidSeats()
     {
         var orderId = Guid.NewGuid();
         TicketsDb.TicketOrders.Add(new TicketOrder
@@ -661,7 +661,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_MonthlySales_TicketIncomeCountsATransferredSeatOnce()
+    public async Task GetSalesAggregatesAsync_TransferredSeat_CountsOnce()
     {
         // An automated transfer voids the original seat and adds a Valid replacement at the
         // same price on the same order; TotalAmount never moves. The month must report one seat.
@@ -697,7 +697,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_GroupsByTicketTypeAndPrice()
+    public async Task GetSalesAggregatesAsync_Tickets_GroupByTypePrice()
     {
         var orderId = Guid.NewGuid();
         TicketsDb.TicketOrders.Add(new TicketOrder
@@ -746,7 +746,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_ByTicketType_ExcludesUnpaidOrdersAndVoidAttendees()
+    public async Task GetSalesAggregatesAsync_TicketTypes_ExcludeUnpaidOrders()
     {
         var paidOrderId = Guid.NewGuid();
         TicketsDb.TicketOrders.Add(new TicketOrder
@@ -827,7 +827,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_ByDiscountCampaign_SplitsGrantedCodesFromVendorCodes()
+    public async Task GetSalesAggregatesAsync_Campaigns_SplitGrantedCodes()
     {
         var campaignId = Guid.NewGuid();
         var createdAt = Instant.FromUtc(2026, 1, 1, 0, 0);
@@ -863,7 +863,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetSalesAggregatesAsync_ByDiscountCampaign_KeepsCampaignsWithNoPaidRedemptions()
+    public async Task GetSalesAggregatesAsync_CampaignNoRedemptions_IsKept()
     {
         var campaignId = Guid.NewGuid();
         StubCodeTracking(
@@ -890,7 +890,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     {
         var grantRows = grants
             .Select(g => new CampaignCodeTrackingGrant(
-                Guid.NewGuid(), g.CampaignId, summary.CampaignTitle, Guid.NewGuid(),
+                g.CampaignId, summary.CampaignTitle, Guid.NewGuid(),
                 "Recipient", g.Code, RedeemedAt: null))
             .ToList();
 
@@ -1015,7 +1015,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetOrdersPageAsync_BreaksSortTiesById_SoPagesNeverRepeatOrSkip()
+    public async Task GetOrdersPageAsync_SortTies_BreakById()
     {
         // Equal amounts, inserted in reverse Id order: only the Id tie-breaker yields Id order.
         var ids = new[] { new Guid("00000000-0000-0000-0000-000000000003"),
@@ -1026,13 +1026,13 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 Instant.FromUtc(2026, 3, 1, 10, 0), 100m, 0m, 0m, 1, 0m, id);
             TicketsDb.TicketOrders.Add(order);
         }
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync(TestContext.Current.CancellationToken);
 
         var paged = new List<Guid>();
         for (var page = 1; page <= ids.Length; page++)
         {
             var result = await _service.GetOrdersPageAsync(
-                null, "amount", false, page, 1, null, null, null, Xunit.TestContext.Current.CancellationToken);
+                null, "amount", false, page, 1, null, null, null, TestContext.Current.CancellationToken);
             paged.Add(result.Rows.Single().Id);
         }
 
@@ -1040,20 +1040,20 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetAttendeesPageAsync_BreaksSortTiesById_SoPagesNeverRepeatOrSkip()
+    public async Task GetAttendeesPageAsync_SortTies_BreakById()
     {
         // Equal prices, inserted in reverse Id order: only the Id tie-breaker yields Id order.
         var order = MakeOrder("ord_ties", TicketPaymentStatus.Paid,
             Instant.FromUtc(2026, 3, 1, 10, 0), 300m, 0m, 0m, 3, 0m,
             attendeeId: i => new Guid($"00000000-0000-0000-0000-00000000000{4 - i}"));
         TicketsDb.TicketOrders.Add(order);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync(TestContext.Current.CancellationToken);
 
         var paged = new List<Guid>();
         for (var page = 1; page <= 3; page++)
         {
             var result = await _service.GetAttendeesPageAsync(
-                null, "price", false, page, 1, null, null, null, null, ct: Xunit.TestContext.Current.CancellationToken);
+                null, "price", false, page, 1, null, null, null, null, ct: TestContext.Current.CancellationToken);
             paged.Add(result.Rows.Single().Id);
         }
 
@@ -1188,7 +1188,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetWhoHasntBoughtAsync_CountsOnlyCurrentEventValidAttendeeMatches()
+    public async Task GetWhoHasntBoughtAsync_OtherEventTickets_DoNotCount()
     {
         var buyerOnly = CreateUser("Buyer Only", "buyer@example.com");
         var voided = CreateUser("Voided", "voided@example.com");
@@ -1321,7 +1321,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetOrderExportDataAsync_CarriesOrderIdAndVipDonationOverLiveSeats()
+    public async Task GetOrderExportDataAsync_LiveSeats_CarryVipDonation()
     {
         // Two live VIP seats at 400 (85 above the 315 threshold each); a voided 1000 seat must not count.
         var order = MakeOrder("ord_vip", TicketPaymentStatus.Paid,
@@ -1350,7 +1350,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetDonationExportDataAsync_PaidDonorsCarryPurchaseInstants_AndAudited()
+    public async Task GetDonationExportDataAsync_PaidDonors_CarryPurchaseInstants()
     {
         var ct = TestContext.Current.CancellationToken;
         TicketsDb.TicketOrders.Add(MakeOrder("ord_plain", TicketPaymentStatus.Paid,
@@ -1388,29 +1388,29 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetDonationExportDataAsync_IncludesDonationLinesOfPaidCheckoutOrders()
+    public async Task GetDonationExportDataAsync_PaidHumansOrders_AreIncluded()
     {
-        var salesEvent = new TicketSalesEvent { Id = Guid.NewGuid() };
+        var ticketing = new TicketingSettings { Id = Guid.NewGuid() };
         TicketCheckoutOrder Order(TicketCheckoutOrderState state, Instant paidAt, params (long Minor, string? Purpose)[] gifts) => new()
         {
             Id = Guid.NewGuid(),
-            SalesEventId = salesEvent.Id,
+            TicketingSettingsId = ticketing.Id,
             BuyerName = "Ana Buyer",
             BuyerEmail = "ana@example.com",
             State = state,
             PaidAt = paidAt,
             Lines =
             [
-                new TicketCheckoutOrderLine { Kind = CheckoutLineKind.Ticket, AmountMinor = 22500, AttendeeName = "Ana Buyer" },
+                new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, AmountMinor = 22500, HolderName = "Ana Buyer" },
                 .. gifts.Select(g => new TicketCheckoutOrderLine
-                    { Kind = CheckoutLineKind.Donation, AmountMinor = g.Minor, DonationPurpose = g.Purpose }),
+                    { Kind = OrderLineKind.Donation, AmountMinor = g.Minor, DonationPurpose = g.Purpose }),
             ],
         };
         var paid = Order(TicketCheckoutOrderState.Paid, Instant.FromUtc(2027, 1, 2, 9, 0),
             (17500, null), (2000, "Low income pool"));
         var unpaid = Order(TicketCheckoutOrderState.Pending, Instant.FromUtc(2027, 1, 2, 9, 0), (5000, null));
-        _checkout.GetSalesEventsAsync(Arg.Any<CancellationToken>()).Returns([salesEvent]);
-        _checkout.GetOrdersForSalesEventAsync(salesEvent.Id, Arg.Any<CancellationToken>()).Returns([paid, unpaid]);
+        _checkout.ListTicketingSettingsAsync(Arg.Any<CancellationToken>()).Returns([ticketing]);
+        _checkout.GetOrdersForSettingsAsync(ticketing.Id, Arg.Any<CancellationToken>()).Returns([paid, unpaid]);
 
         var rows = await _service.GetDonationExportDataAsync(Guid.NewGuid());
 
@@ -1421,7 +1421,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task Barcode_lookup_uses_the_synced_current_event()
+    public async Task BarcodeLookup_Synced_UsesCurrentEvent()
     {
         SetCurrentEvent("ev_test");
         var now = Instant.FromUtc(2026, 6, 1, 0, 0);
@@ -1441,7 +1441,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetTicketOrdersAsync_VoidAttendeeWithApprovedTransfer_CarriesRecipientAndBarcode()
+    public async Task GetTicketOrdersAsync_VoidWithTransfer_CarriesRecipient()
     {
         var attendeeId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
@@ -1688,7 +1688,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             IsPromotedToDirectory: false,
             Instant.FromUtc(2026, 1, 1, 0, 0),
             userIds.Select(userId => new TeamMemberInfo(
-                    Guid.NewGuid(), userId, string.Empty, null, null,
+                    Guid.NewGuid(), userId, string.Empty, null,
                     TeamMemberRole.Member, Instant.FromUtc(2026, 1, 1, 0, 0)))
                 .ToList());
 }

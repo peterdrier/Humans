@@ -3,8 +3,7 @@ using AwesomeAssertions;
 using Humans.Calendar.Controllers;
 using Humans.Calendar.Domain;
 using Humans.Calendar.Data;
-using Humans.AuditLog.Contracts;
-using Microsoft.EntityFrameworkCore;
+using Humans.Audit.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using Humans.Calendar.Models;
 using Humans.Calendar.Services;
@@ -146,10 +145,10 @@ public class CalendarControllerICalTests
                     await _calendar.Received(1).DeleteEventAsync(id, survivor, ct);
                     break;
                 case CalendarEventMutation.CancelOccurrence:
-                    await _calendar.Received(1).CancelOccurrenceAsync(id, start, survivor, ct, null);
+                    await _calendar.Received(1).CancelOccurrenceAsync(id, start, survivor, ct);
                     break;
                 default:
-                    await _calendar.Received(1).OverrideOccurrenceAsync(id, start, Arg.Any<OverrideOccurrenceDto>(), survivor, ct, null);
+                    await _calendar.Received(1).OverrideOccurrenceAsync(id, start, Arg.Any<OverrideOccurrenceDto>(), survivor, ct);
                     break;
             }
         }
@@ -165,7 +164,7 @@ public class CalendarControllerICalTests
     [Xunit.InlineData("IsAllDay", "not-a-bool")]
     [Xunit.InlineData("IsAllDay", "false")]
     [Xunit.InlineData("IsAllDay", "true")]
-    public async Task Edit_requires_explicit_calendar_mode_choices(string fieldName, string? choice)
+    public async Task Edit_MissingModeChoices_IsRefused(string fieldName, string? choice)
     {
         var id = Guid.NewGuid();
         var teamId = Guid.NewGuid();
@@ -249,7 +248,7 @@ public class CalendarControllerICalTests
     [Xunit.InlineData(2, false, true, false)]
     [Xunit.InlineData(2, true, false, false)]
     [Xunit.InlineData(2, false, false, true)]
-    public async Task Timed_forms_require_explicit_zone_while_all_day_forms_do_not(int action, bool allDay, bool postedZone, bool spoofAllDay)
+    public async Task TimedForms_NoZone_AreRefused(int action, bool allDay, bool postedZone, bool spoofAllDay)
     {
         var id = Guid.NewGuid();
         var teamId = Guid.NewGuid();
@@ -361,7 +360,7 @@ public class CalendarControllerICalTests
     [Xunit.InlineData("empty")]
     [Xunit.InlineData("valid")]
     [Xunit.InlineData("missing-event")]
-    public async Task Edit_requires_an_existing_destination_team(string scenario)
+    public async Task Edit_UnknownDestinationTeam_IsRefused(string scenario)
     {
         var id = Guid.NewGuid();
         var teamId = string.Equals(scenario, "empty", StringComparison.Ordinal) ? Guid.Empty : Guid.NewGuid();
@@ -415,8 +414,7 @@ public class CalendarControllerICalTests
     public async Task AllDayOccurrenceForm_RequiresARepresentableEffectiveEnd(string scenario)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var options = new DbContextOptionsBuilder<CalendarDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var options = TestDbOptions.InMemory<CalendarDbContext>();
         var repository = new CalendarRepository(new TestDbContextFactory<CalendarDbContext>(options));
         var audit = Substitute.For<IAuditLogService>();
         var calendar = new CalendarService(repository, _teams, new FakeClock(_now), audit, NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
@@ -527,7 +525,7 @@ public class CalendarControllerICalTests
     [Xunit.InlineData(int.MinValue, 6)]
     [Xunit.InlineData(0, 6)]
     [Xunit.InlineData(9999, 12)]
-    public async Task MonthPages_InvalidQuery_RejectBeforeReadingEventsOrMintingFeed(int year, int month)
+    public async Task MonthPages_InvalidQuery_ReadsNothing(int year, int month)
     {
         var teamId = Guid.NewGuid();
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(
@@ -543,7 +541,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task MonthPages_BindingFailure_DoesNotSilentlyUseTheCurrentMonth()
+    public async Task MonthPages_BindingFailure_IsRejected()
     {
         var controller = CreateController();
         controller.ModelState.AddModelError("month", "Not a number.");
@@ -616,15 +614,15 @@ public class CalendarControllerICalTests
     [Xunit.InlineData("Europe/Madrid", 6, false)]
     [Xunit.InlineData("Pacific/Auckland", 6, false)]
     [Xunit.InlineData("Europe/Madrid", 5, true)]
-    public async Task Index_orders_mixed_sources_in_the_browser_timezone(
+    public async Task Index_MixedSources_OrdersInBrowserZone(
         string timezone, int contributedDay, bool contributionFirst)
     {
         _session.SetString(DateTimeDisplayExtensions.SessionKey, timezone);
         var allDay = new CalendarOccurrence(Guid.NewGuid(), null, null, true, "All-day", null, null, null,
-            Guid.NewGuid(), "Team", false, null, new LocalDate(2026, 6, 6), new LocalDate(2026, 6, 7));
+            "Team", false, null, new LocalDate(2026, 6, 6), new LocalDate(2026, 6, 7));
         var start = Instant.FromUtc(2026, 6, contributedDay, 0, 0);
         var contributed = new CalendarOccurrence(Guid.Empty, start, start.Plus(Duration.FromHours(1)), false,
-            "Contributed", null, null, null, Guid.Empty, "", false, start, Source: "Workgroups");
+            "Contributed", null, null, null, "", false, start, Source: "Workgroups");
         IReadOnlyList<CalendarOccurrence> unordered = contributionFirst ? [allDay, contributed] : [contributed, allDay];
         _calendarRead.GetOccurrencesInWindowAsync(Arg.Any<Instant>(), Arg.Any<Instant>(),
             Arg.Any<DateTimeZone>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
@@ -638,7 +636,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task Event_selects_the_next_five_occurrences_from_unsorted_results()
+    public async Task Event_UnsortedResults_ShowsNextFive()
     {
         var id = Guid.NewGuid();
         var teamId = Guid.NewGuid();
@@ -649,7 +647,7 @@ public class CalendarControllerICalTests
         {
             var start = _now.Plus(Duration.FromDays(day));
             return new CalendarOccurrence(id, start, start.Plus(Duration.FromHours(1)), false,
-                "Recurring", null, null, null, teamId, "Team", true, start);
+                "Recurring", null, null, null, "Team", true, start);
         }).ToList();
         _calendarRead.GetOccurrencesInWindowAsync(Arg.Any<Instant>(), Arg.Any<Instant>(),
             Arg.Any<DateTimeZone>(), teamId, Arg.Any<CancellationToken>()).Returns(occurrences);
@@ -662,7 +660,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task Create_defaults_to_the_browser_local_date_and_zone()
+    public async Task Create_NewForm_DefaultsToBrowserZone()
     {
         _now = Instant.FromUtc(2026, 6, 1, 23, 0);
         _session.SetString(DateTimeDisplayExtensions.SessionKey, "Asia/Tokyo");
@@ -685,7 +683,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task Edit_renders_a_one_off_event_in_the_viewers_zone()
+    public async Task Edit_OneOffEvent_RendersInViewersZone()
     {
         _session.SetString(DateTimeDisplayExtensions.SessionKey, "Asia/Tokyo");
         var id = Guid.NewGuid();
@@ -736,7 +734,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task EditOccurrence_reads_override_times_in_the_posted_zone()
+    public async Task EditOccurrence_OverrideTimes_UsePostedZone()
     {
         var id = Guid.NewGuid();
         var original = Instant.FromUtc(2026, 6, 2, 17, 0);
@@ -756,7 +754,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task EditOccurrence_rejects_invalid_text_before_writing()
+    public async Task EditOccurrence_InvalidText_IsRejected()
     {
         using var cultureScope = new CultureScope("en");
         var registrations = new ServiceCollection().AddLogging().AddLocalization();
@@ -816,8 +814,40 @@ public class CalendarControllerICalTests
             Arg.Any<OverrideOccurrenceDto>(), _viewer, Arg.Any<CancellationToken>());
     }
 
+    public enum PersonalFeedAction { View, Create, Rotate }
+
+    [HumansTheory]
+    [Xunit.InlineData(UserState.Deleted, PersonalFeedAction.View)]
+    [Xunit.InlineData(UserState.Merged, PersonalFeedAction.View)]
+    [Xunit.InlineData(UserState.Deleted, PersonalFeedAction.Create)]
+    [Xunit.InlineData(UserState.Merged, PersonalFeedAction.Create)]
+    [Xunit.InlineData(UserState.Deleted, PersonalFeedAction.Rotate)]
+    [Xunit.InlineData(UserState.Merged, PersonalFeedAction.Rotate)]
+    public async Task PersonalFeed_TombstoneViewer_DoesNotAccessToken(UserState state, PersonalFeedAction action)
+    {
+        _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(
+            new User { Id = _viewer, State = state, PreferredLanguage = "en" }, [], [], null));
+        _feedTokens.GetAsync(_viewer, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+
+        if (action == PersonalFeedAction.View)
+        {
+            var model = await IndexModelAsync();
+            model.ICalUrl.Should().BeNull();
+            model.CanCreateICal.Should().BeFalse();
+        }
+        else
+        {
+            var controller = CreateController();
+            var result = action == PersonalFeedAction.Create
+                ? await controller.CreateIcal(Xunit.TestContext.Current.CancellationToken)
+                : await controller.RegenerateIcal(Xunit.TestContext.Current.CancellationToken);
+            result.Should().BeOfType<ChallengeResult>();
+        }
+        _feedTokens.ReceivedCalls().Should().BeEmpty();
+    }
+
     [HumansFact]
-    public async Task Index_renders_an_existing_token_as_the_feed_url()
+    public async Task Index_ExistingToken_RendersFeedUrl()
     {
         StubViewer();
         var token = Guid.NewGuid();
@@ -831,7 +861,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task Index_never_mints_a_token_and_offers_the_create_button_instead()
+    public async Task Index_NoToken_OffersCreateButton()
     {
         StubViewer();
         _feedTokens.GetAsync(_viewer, Arg.Any<CancellationToken>()).Returns((Guid?)null);
@@ -844,7 +874,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task CreateIcal_mints_the_viewers_own_token_and_returns_to_the_grid()
+    public async Task CreateIcal_Viewer_MintsOwnToken()
     {
         StubViewer();
 
@@ -856,7 +886,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task CreateIcal_challenges_a_viewer_with_no_user_row_and_mints_nothing()
+    public async Task CreateIcal_NoUserRow_IsChallenged()
     {
         _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>((UserInfo?)null));
@@ -868,7 +898,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task Index_never_rotates_the_token_it_renders()
+    public async Task Index_ExistingToken_IsNotRotated()
     {
         StubViewer();
         _feedTokens.GetAsync(_viewer, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
@@ -879,7 +909,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task Index_renders_without_a_feed_card_when_the_viewer_has_no_user_row()
+    public async Task Index_NoUserRow_HasNoFeedCard()
     {
         _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>((UserInfo?)null));
@@ -893,7 +923,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task Index_does_not_load_teams_for_an_unused_month_model_field()
+    public async Task Index_MonthView_DoesNotLoadTeams()
     {
         StubViewer();
         _feedTokens.GetAsync(_viewer, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
@@ -904,7 +934,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task RegenerateIcal_rotates_the_viewers_own_token_and_returns_to_the_grid()
+    public async Task RegenerateIcal_Viewer_RotatesOwnToken()
     {
         StubViewer();
 
@@ -916,7 +946,7 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task RegenerateIcal_challenges_a_viewer_with_no_user_row_and_rotates_nothing()
+    public async Task RegenerateIcal_NoUserRow_IsChallenged()
     {
         _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>((UserInfo?)null));

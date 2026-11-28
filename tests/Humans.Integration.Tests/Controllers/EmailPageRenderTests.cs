@@ -52,7 +52,7 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Every_email_page_renders_without_unbound_tag_helpers()
+    public async Task EmailPages_Render_BindTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -73,7 +73,7 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_outbox_grid_renders_its_recipient_through_the_human_component()
+    public async Task OutboxGrid_Recipient_UsesHumanComponent()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -89,7 +89,7 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_template_gallery_resolves_the_sections_own_resource_set()
+    public async Task TemplateGallery_Renders_UsesOwnResourceSet()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -105,7 +105,7 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_template_gallery_resolves_the_sections_satellite_assemblies()
+    public async Task TemplateGallery_Spanish_UsesSatelliteAssemblies()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);

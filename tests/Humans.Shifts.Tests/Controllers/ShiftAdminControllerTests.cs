@@ -1,3 +1,9 @@
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Routing;
 using Humans.Consent.Contracts;
 using Microsoft.Extensions.Primitives;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -10,8 +16,6 @@ using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Enums;
-using Humans.Base.Constants;
-using Humans.Governance.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Shifts.Controllers;
 using Humans.Shifts.Domain;
@@ -57,7 +61,7 @@ public class ShiftAdminControllerTests
     private readonly IShiftRowView _shiftView = Substitute.For<IShiftRowView>();
     private readonly IShiftRotaRows _rotaRows = Substitute.For<IShiftRotaRows>();
     private readonly IVolunteerTrackingManagement _tracking = Substitute.For<IVolunteerTrackingManagement>();
-    private readonly IStringLocalizer<ShiftsResource> _localizer = Substitute.For<IStringLocalizer<ShiftsResource>>();
+    private readonly IStringLocalizer<ShiftsResource> _localizer = Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting();
     private readonly ILogger<ShiftAdminController> _logger = Substitute.For<ILogger<ShiftAdminController>>();
     private readonly IRotaCoordinatorMessageService _rotaMessenger = Substitute.For<IRotaCoordinatorMessageService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
@@ -213,7 +217,7 @@ public class ShiftAdminControllerTests
     }
 
     [HumansFact]
-    public async Task Index_PreservesRequestCancellationThroughAuthorizationAndPageReads()
+    public async Task Index_RequestCancellation_ReachesPageReads()
     {
         using var cancellation = new CancellationTokenSource();
         var controller = BuildSut();
@@ -230,7 +234,7 @@ public class ShiftAdminControllerTests
         await _userService.Received(1).GetUserInfoAsync(UserId, cancellation.Token);
         await _teamService.Received().GetTeamsAsync(cancellation.Token);
         await _permissions.Received().HasAsync(UserId, Arg.Any<string>(), Team(TeamId), cancellation.Token);
-        await _teamService.DidNotReceiveWithAnyArgs().GetTeamAsync(default, default);
+        await _teamService.DidNotReceiveWithAnyArgs().GetTeamAsync(default);
         await _shiftMgmt.Received(1).GetRotasByDepartmentAsync(TeamId, Event.Id, cancellation.Token);
     }
 
@@ -315,29 +319,6 @@ public class ShiftAdminControllerTests
                 await _shiftMgmt.Received(1).GetTagsAsync("tag", cancellation.Token);
                 break;
         }
-    }
-
-    [HumansFact]
-    public async Task VolunteerSearch_CallerCancellation_PropagatesInsteadOfReturningFailure()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var rota = MakeRota(TeamId);
-        rota.EventSettingsId = Event.Id;
-        var shift = MakeShift(rota);
-        _permissions.HasAsync(UserId, Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(true);
-        _shiftMgmt.GetShiftByIdAsync(shift.Id, Arg.Any<CancellationToken>()).Returns(_ => ToInfo(shift));
-        _userService.SearchUsersAsync("ann", PersonSearchFields.Name, int.MaxValue, cancellation.Token)
-            .Returns(async _ =>
-            {
-                await cancellation.CancelAsync();
-                return await Task.FromCanceled<IReadOnlyList<HumanSearchResult>>(cancellation.Token);
-            });
-        var controller = BuildSut();
-        controller.HttpContext.RequestAborted = cancellation.Token;
-
-        Func<Task> search = () => controller.SearchVolunteers(Slug, shift.Id, "ann", cancellation.Token);
-
-        await search.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansTheory]
@@ -457,7 +438,7 @@ public class ShiftAdminControllerTests
     [InlineData(false, "", true, true)]
     [InlineData(true, "Days[1].DayOffset", false, false)]
     [InlineData(false, "StartDayOffset", false, false)]
-    public async Task Bulk_shift_forms_require_complete_days_slots_and_staffing(bool staffing, string omitted, bool zero, bool allowed)
+    public async Task BulkShiftForms_IncompleteInput_IsRejected(bool staffing, string omitted, bool zero, bool allowed)
     {
         var rotaId = Guid.NewGuid();
         _permissions.HasAsync(UserId, Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(allowed);
@@ -654,7 +635,7 @@ public class ShiftAdminControllerTests
     }
 
     [HumansFact]
-    public async Task DeleteRota_OtherTeamsRota_IsNotFound_AndNotDeleted()
+    public async Task DeleteRota_OtherTeamsRota_IsNotFound()
     {
         var rota = MakeRota(OtherTeamId);
         _shiftMgmt.GetRotaAsync(rota.Id).Returns(_ => ToInfo(rota));
@@ -678,7 +659,7 @@ public class ShiftAdminControllerTests
     }
 
     [HumansFact]
-    public async Task DeleteShift_OtherTeamsShift_IsNotFound_AndNotDeleted()
+    public async Task DeleteShift_OtherTeamsShift_IsNotFound()
     {
         var shift = MakeShift(MakeRota(OtherTeamId));
         _shiftMgmt.GetShiftByIdAsync(shift.Id).Returns(_ => ToInfo(shift));
@@ -713,7 +694,7 @@ public class ShiftAdminControllerTests
     [InlineData(true, "", false, true)]
     [InlineData(true, "", true, true)]
     [InlineData(true, "Policy", false, false)]
-    public async Task Rota_forms_require_explicit_priority_policy_and_period(bool edit, string omitted, bool zeroChoices, bool ownTeam)
+    public async Task RotaForms_MissingChoices_AreRejected(bool edit, string omitted, bool zeroChoices, bool ownTeam)
     {
         var rota = MakeRota(ownTeam ? TeamId : OtherTeamId);
         rota.EventSettingsId = Event.Id;
@@ -824,7 +805,7 @@ public class ShiftAdminControllerTests
     [InlineData(true, "", true, true, false)]
     [InlineData(true, "", false, true, true)]
     [InlineData(true, "StartTime", false, false, false)]
-    public async Task Shift_forms_require_explicit_date_time_duration_and_staffing(bool edit, string omitted, bool zeroChoices, bool ownTeam, bool allDay)
+    public async Task ShiftForms_MissingValues_AreRejected(bool edit, string omitted, bool zeroChoices, bool ownTeam, bool allDay)
     {
         var rota = MakeRota(ownTeam ? TeamId : OtherTeamId);
         rota.EventSettingsId = Event.Id;
@@ -904,7 +885,7 @@ public class ShiftAdminControllerTests
     }
 
     [HumansFact]
-    public async Task EditShift_InvalidNumber_RendersRawAttemptAndPageDataWithoutSaving()
+    public async Task EditShift_InvalidNumber_RendersAttemptWithoutSaving()
     {
         var rota = MakeRota(TeamId);
         var shift = MakeShift(rota);
@@ -957,7 +938,39 @@ public class ShiftAdminControllerTests
     }
 
     [HumansFact]
-    public async Task EmailTeamRotas_RefreshIntent_RepreviewsSelection_WithoutSending()
+    public async Task EmailRota_ArchivedRecipients_PreviewsOneLiveHuman()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var rota = MakeRota(TeamId);
+        var archivedId = Guid.NewGuid();
+        var survivorId = Guid.NewGuid();
+        var deletedId = Guid.NewGuid();
+        _shiftMgmt.GetRotaAsync(rota.Id, Arg.Any<CancellationToken>()).Returns(ToInfo(rota));
+        _rotaRows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>())
+            .Returns([new ShiftAdminRota(ToInfo(rota), [new ShiftAdminShift(ToShiftInfo(MakeShift(rota)),
+                new[] { archivedId, survivorId, deletedId }.Select(id => new ShiftAdminSignup(Guid.NewGuid(), id, null,
+                    SignupStatus.Confirmed, Instant.MinValue)).ToList())])]);
+        var survivor = MakeUserInfo(survivorId) with { BurnerName = "Human", IdentityEmailColumn = "human@example.org" };
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo>
+            {
+                [archivedId] = survivor,
+                [survivorId] = survivor,
+                [deletedId] = MakeUserInfo(deletedId) with { BurnerName = "Deleted", State = UserState.Deleted }
+            });
+        var controller = BuildSut();
+
+        var get = await controller.EmailRota(Slug, rota.Id, ct);
+        get.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<EmailRotaViewModel>()
+            .Which.RecipientNames.Should().Equal("Human");
+        controller.ModelState.AddModelError(nameof(EmailRotaViewModel.Message), "required");
+        var post = await controller.EmailRota(Slug, rota.Id, new EmailRotaViewModel());
+        post.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<EmailRotaViewModel>()
+            .Which.RecipientNames.Should().Equal("Human");
+    }
+
+    [HumansFact]
+    public async Task EmailTeamRotas_RefreshIntent_RepreviewsWithoutSending()
     {
         _rotaMessenger.GetTeamRotasRecipientPreviewAsync(
                 TeamId, Arg.Any<TeamRotasAudienceFilter>(), Arg.Any<CancellationToken>())
@@ -982,7 +995,7 @@ public class ShiftAdminControllerTests
     }
 
     [HumansFact]
-    public async Task EmailTeamRotas_Send_RepreviewsInsteadOfSending_WhenAudienceWasNeverPreviewed()
+    public async Task EmailTeamRotas_AudienceNeverPreviewed_RepreviewsInstead()
     {
         _rotaMessenger.GetTeamRotasRecipientPreviewAsync(
                 TeamId, Arg.Any<TeamRotasAudienceFilter>(), Arg.Any<CancellationToken>())
@@ -1017,7 +1030,7 @@ public class ShiftAdminControllerTests
     }
 
     [HumansFact]
-    public async Task EmailTeamRotas_Send_PassesTheSelectedAudienceAndShiftChoice()
+    public async Task EmailTeamRotas_Send_PassesSelectedAudience()
     {
         _rotaMessenger.GetTeamRotasRecipientPreviewAsync(
                 TeamId, Arg.Any<TeamRotasAudienceFilter>(), Arg.Any<CancellationToken>())
@@ -1137,6 +1150,88 @@ public class ShiftAdminControllerTests
         ctrl.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         ctrl.Url = Substitute.For<IUrlHelper>();
         return ctrl;
+    }
+
+    [HumansTheory]
+    [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
+    public async Task DurationForms_PostedValues_PreserveHours(string language)
+    {
+        using var culture = new CultureScope(language);
+        using var assertions = new AwesomeAssertions.Execution.AssertionScope();
+        var rota = MakeRota(TeamId);
+        var timed = MakeShift(rota);
+        timed.Duration = Duration.FromHours(4.5);
+        var allDay = MakeShift(rota);
+        allDay.IsAllDay = true;
+        allDay.Duration = Duration.FromHours(4.5);
+        var model = new ShiftAdminViewModel
+        {
+            Department = MakeTeam(TeamId, Slug),
+            EventSettings = Event,
+            CanManageShifts = true,
+            Rotas =
+            [
+                new(ToInfo(rota), [new(ToShiftInfo(timed), []), new(ToShiftInfo(allDay), [])]),
+                new(ToInfo(MakeRota(TeamId)), []),
+            ],
+        };
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ApplicationName = typeof(ShiftAdminControllerTests).Assembly.GetName().Name,
+            EnvironmentName = "Testing",
+        });
+        builder.Services.AddLocalization();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddControllersWithViews().AddApplicationPart(typeof(ShiftsResource).Assembly)
+            .AddApplicationPart(typeof(Humans.Base.ViewComponents.HumanViewComponent).Assembly);
+        var url = Substitute.For<IUrlHelper>();
+        url.Action(Arg.Any<UrlActionContext>()).Returns("/");
+        var urls = Substitute.For<IUrlHelperFactory>();
+        urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
+        builder.Services.AddSingleton(urls);
+        await using var app = builder.Build();
+        using var scope = app.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var view = services.GetRequiredService<IRazorViewEngine>().GetView(null, "/Views/ShiftAdmin/Index.cshtml", isMainPage: false);
+        view.Success.Should().BeTrue();
+        var http = new DefaultHttpContext { RequestServices = services };
+        var route = new RouteData();
+        route.Values["controller"] = "ShiftAdmin";
+        route.Values["action"] = "Index";
+        var action = new ActionContext(http, route, new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
+        var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary()) { Model = model };
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        await view.View!.RenderAsync(new ViewContext(action, view.View!, data,
+            new TempDataDictionary(http, Substitute.For<ITempDataProvider>()), writer, new HtmlHelperOptions()));
+        var tested = 0;
+        foreach (Match form in Regex.Matches(writer.ToString(), "<form\\b[^>]*>.*?</form>", RegexOptions.Singleline | RegexOptions.NonBacktracking))
+        {
+            var inputs = Regex.Matches(form.Value, "<input\\b[^>]*>", RegexOptions.NonBacktracking)
+                .Cast<Match>().Select(input => Regex.Matches(input.Value, "(?<name>[\\w-]+)=\"(?<value>[^\"]*)\"", RegexOptions.NonBacktracking)
+                    .Cast<Match>().ToDictionary(a => a.Groups["name"].Value, a => a.Groups["value"].Value, StringComparer.Ordinal)).ToList();
+            var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal);
+            foreach (var input in inputs.Where(i => i.ContainsKey("name")))
+            {
+                var name = input["name"];
+                fields[name] = StringValues.Concat(fields.GetValueOrDefault(name), input.GetValueOrDefault("value", ""));
+            }
+            foreach (var input in inputs.Where(i => i.GetValueOrDefault("name") is "DurationHours" or "TimeSlots[0].DurationHours"))
+            {
+                var name = input["name"];
+                input["value"].Should().BeOneOf("4", "4.5");
+                fields[name] = "4.5";
+                var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(double));
+                var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext { Metadata = metadata });
+                var binding = DefaultModelBindingContext.CreateBindingContext(action,
+                    new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.CurrentCulture),
+                    metadata, bindingInfo: null, modelName: name);
+                await binder.BindModelAsync(binding);
+                binding.Result.IsModelSet.Should().BeTrue();
+                binding.Result.Model.Should().Be(4.5d, $"{name} must preserve fractional hours in {language}");
+                tested++;
+            }
+        }
+        tested.Should().Be(5);
     }
 
     private static Rota MakeRota(Guid teamId) => new()

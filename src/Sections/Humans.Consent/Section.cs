@@ -1,4 +1,7 @@
+using System.Security.Claims;
+using Humans.Base;
 using Humans.Base.Authorization;
+using Humans.Base.Extensions;
 using Humans.Base.Models.Tables;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
@@ -18,17 +21,19 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Humans.Notifications.Contracts;
 using Microsoft.Extensions.DependencyInjection;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
+using Microsoft.Extensions.Localization;
 using Humans.Users.Contracts;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
+using Humans.Consent.Controllers;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Consent;
 
 public sealed class Section :
-    ISection,
+    SectionBase,
     IIssueQueueOwner,
     ISectionRoles,
     ISectionAccessMatrix,
@@ -38,7 +43,9 @@ public sealed class Section :
     ISectionHealthChecks,
     ISectionPolicies,
     IUserPart,
-    ISectionChrome
+    ISectionChrome,
+    ISectionMemberDashboard,
+    ISectionThingsToDo
 {
     void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration)
     {
@@ -47,12 +54,13 @@ public sealed class Section :
 
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
-        new(ConsentRoles.ConsentCoordinator, "Consent Coordinator",
+        new(ConsentRoles.ConsentAdmin, "Consent Admin",
             "Guardians of trust and safety. They review every new human's consent journey, ensuring our community standards are understood and upheld from day one.",
-            "fa-solid fa-shield-heart"),
+            "fa-solid fa-shield-heart",
+            FormerNames: ["ConsentCoordinator"]),
     ];
 
-    public void Register(IServiceCollection services, IConfiguration configuration)
+    public override void Register(IServiceCollection services, IConfiguration configuration)
     {
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {
@@ -138,7 +146,7 @@ public sealed class Section :
 
     IReadOnlyList<string> IIssueQueueOwner.PathSegments => ["legal", "consent"];
 
-    IReadOnlyList<string> IIssueQueueOwner.OwningRoles => [ConsentRoles.ConsentCoordinator];
+    IReadOnlyList<string> IIssueQueueOwner.OwningRoles => [ConsentRoles.ConsentAdmin];
 
     IReadOnlyList<AccessMatrixData> ISectionAccessMatrix.AccessMatrices =>
     [
@@ -147,13 +155,13 @@ public sealed class Section :
             Key = "ConsentReview",
             SectionName = "Consent Review",
             Order = 50,
-            Roles = ["ConsentCoordinator", "Board"],
+            Roles = ["ConsentAdmin", "Board"],
             Features =
             [
-                Of("View review queue", ("ConsentCoordinator", Allowed), ("Board", Allowed)),
-                Of("Clear consent checks", ("ConsentCoordinator", Allowed), ("Board", Allowed)),
-                Of("Flag / reject signup", ("ConsentCoordinator", Allowed), ("Board", Allowed)),
-                Of("Board voting", ("ConsentCoordinator", Denied), ("Board", Allowed)),
+                Of("View review queue", ("ConsentAdmin", Allowed), ("Board", Allowed)),
+                Of("Clear consent checks", ("ConsentAdmin", Allowed), ("Board", Allowed)),
+                Of("Flag / reject signup", ("ConsentAdmin", Allowed), ("Board", Allowed)),
+                Of("Board voting", ("ConsentAdmin", Denied), ("Board", Allowed)),
             ]
         },
         new()
@@ -171,10 +179,10 @@ public sealed class Section :
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
-        new("Consent", [
-            new("Review queue", "ConsentReviewQueue", "Index", null, null, "fa-solid fa-clipboard-check", PolicyNames.ReviewQueueAccess,
-                PillCount: ReviewQueuePillCountAsync),
-            new("Legal documents", "AdminLegalDocuments", "LegalDocuments", null, null, "fa-solid fa-scale-balanced", PolicyNames.BoardOrAdmin)
+        AdminGroup([
+            AdminLink<ConsentReviewQueueController>("Review queue", nameof(ConsentReviewQueueController.Index), "fa-solid fa-clipboard-check", PolicyNames.ReviewQueueAccess,
+                pillCount: ReviewQueuePillCountAsync),
+            AdminLink<AdminLegalDocumentsController>("Legal documents", nameof(AdminLegalDocumentsController.LegalDocuments), "fa-solid fa-scale-balanced", PolicyNames.BoardOrAdmin)
         ])
     ];
 
@@ -183,7 +191,7 @@ public sealed class Section :
         var users = sp.GetRequiredService<IUserService>();
         var reviews = await sp.GetRequiredService<IConsentService>().GetConsentReviewsAsync();
         var count = (await users.GetAllUserInfosAsync()).Count(u =>
-            (reviews.GetValueOrDefault(u.Id) ?? ConsentReviewInfo.None(u.Id)).NeedsConsentReview(u));
+            (reviews.GetValueOrDefault(u.Id) ?? ConsentReviewInfo.None()).NeedsConsentReview(u));
         return count > 0 ? count : null;
     }
 
@@ -207,11 +215,11 @@ public sealed class Section :
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
-        options.AddPolicy(PolicyNames.ConsentCoordinatorBoardOrAdmin, policy =>
-            policy.RequireRole(ConsentRoles.ConsentCoordinator, RoleNames.Board, RoleNames.Admin));
+        options.AddPolicy(PolicyNames.ConsentAdminBoardOrAdmin, policy =>
+            policy.RequireRole(ConsentRoles.ConsentAdmin, RoleNames.Board, RoleNames.Admin));
 
         options.AddPolicy(PolicyNames.ReviewQueueAccess, policy =>
-            policy.RequireRole(ConsentRoles.ConsentCoordinator, RoleNames.Board, RoleNames.Admin));
+            policy.RequireRole(ConsentRoles.ConsentAdmin, RoleNames.Board, RoleNames.Admin));
     }
 
     IEnumerable<UserPart> IUserPart.Parts() =>
@@ -222,4 +230,38 @@ public sealed class Section :
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [new(ChromeSlots.WidgetGallery, typeof(ConsentGalleryViewComponent))];
+
+    IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
+        [new(ChromeSlots.MemberDashboard, typeof(PendingConsentsAlertViewComponent), Weight: 5)];
+
+    async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
+        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+    {
+        if (user.GetUserId() is not { } userId)
+        {
+            return [];
+        }
+
+        var progress = await services.GetRequiredService<IConsentService>()
+            .GetConsentProgressAsync(userId, ct);
+        if (progress.RequiredCount == 0)
+        {
+            return [];
+        }
+
+        var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
+        var complete = progress.PendingCount == 0;
+        return
+        [
+            new ThingsToDoEntry("consents", localizer["Todo_Consents_Title"].Value,
+                "fa-solid fa-file-signature", Controller: "Consent", Action: "Index", Weight: 20)
+            {
+                Description = complete
+                    ? localizer["Todo_Consents_Done"].Value
+                    : localizer["Todo_Consents_Pending", progress.PendingCount, progress.RequiredCount],
+                IsDone = complete,
+                ActionText = localizer["Todo_Consents_Action"].Value,
+            },
+        ];
+    }
 }

@@ -4,7 +4,6 @@ using Humans.Camps.Contracts;
 using Humans.Camps.Data;
 using Humans.Camps.Domain;
 using Humans.Camps.Services;
-using Humans.Events.Contracts;
 using Humans.Events.Data;
 using Humans.Events.Domain;
 using Humans.Events.Services;
@@ -36,7 +35,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task Every_bucket_renders_through_its_own_sections_view_component()
+    public async Task Buckets_Render_UseOwnViewComponent()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var token = $"Zqx{Guid.NewGuid():N}"[..12];
@@ -70,7 +69,7 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
     /// database holds, so those carry the token assertion.
     /// </remarks>
     [HumansFact(Timeout = 180000)]
-    public async Task The_widget_gallery_binds_all_four_rows()
+    public async Task WidgetGallery_Renders_BindsFourRows()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var token = $"Zqx{Guid.NewGuid():N}"[..12];
@@ -95,7 +94,7 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
 
     /// <summary>Tripling the rows in each bucket must not move the query count.</summary>
     [HumansFact(Timeout = 180000)]
-    public async Task Tripling_the_rows_costs_no_extra_query()
+    public async Task Search_TripledRows_AddsNoQuery()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var token = $"Zqx{Guid.NewGuid():N}"[..12];

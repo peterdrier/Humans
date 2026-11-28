@@ -2,7 +2,6 @@ using Humans.Google.Domain;
 using System.Net;
 using AwesomeAssertions;
 using Humans.Base.Enums;
-using Humans.Google.Contracts;
 using Humans.Google.Services;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +17,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class GoogleSyncAuditPageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 120000)]
-    public async Task Google_sync_audit_for_a_human_renders_with_tag_helpers_applied()
+    public async Task SyncAudit_Human_AppliesTagHelpers()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -37,7 +36,7 @@ public class GoogleSyncAuditPageRenderTests(HumansTestDatabase database) : Integ
 
     /// <summary>A seeded marker proves the component resolved and rendered its own data.</summary>
     [HumansFact(Timeout = 120000)]
-    public async Task Google_sync_rows_reach_the_page_through_the_sync_log_view_component()
+    public async Task SyncAudit_Rows_UseSyncLogComponent()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -70,7 +69,7 @@ public class GoogleSyncAuditPageRenderTests(HumansTestDatabase database) : Integ
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Google_sync_audit_for_an_unknown_resource_is_a_404_not_a_500()
+    public async Task SyncAudit_UnknownResource_Returns404()
     {
         // An unregistered dependency is a 500 from the action; a section missing from Shell's graph is a 404 from the
         // router.
@@ -84,7 +83,7 @@ public class GoogleSyncAuditPageRenderTests(HumansTestDatabase database) : Integ
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Google_sync_audit_is_closed_to_a_non_privileged_human()
+    public async Task SyncAudit_Unprivileged_IsDenied()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var volunteerId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);

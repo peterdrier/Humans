@@ -1,4 +1,4 @@
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Notifications.Contracts;
@@ -8,7 +8,6 @@ using Humans.Preapprovals.Domain;
 using Humans.Preapprovals.Services;
 using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -31,10 +30,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
 
     protected PreapprovalsTestHarness()
     {
-        var options = new DbContextOptionsBuilder<PreapprovalsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+        var options = TestDbOptions.InMemory<PreapprovalsDbContext>();
         Db = new PreapprovalsDbContext(options);
         DbFactory = new TestDbContextFactory<PreapprovalsDbContext>(options);
         Clock = new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0));

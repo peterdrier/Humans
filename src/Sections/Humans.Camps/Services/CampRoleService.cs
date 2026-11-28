@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Resources;
 using Humans.Google.Contracts;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Options;
@@ -12,7 +12,6 @@ namespace Humans.Camps.Services;
 internal sealed class CampRoleService(
     ICampRepository repo,
     ICampRoleCampAccess campAccess,
-    IGoogleService googleIdentities,
     IUserService userService,
     IAuditLogService auditLog,
     INotificationEmitter notificationEmitter,
@@ -200,7 +199,7 @@ internal sealed class CampRoleService(
         if (campMemberId != Guid.Empty && await repo.AssignmentExistsAsync(campSeasonId, roleDefinitionId, campMemberId, ct))
             return AssignCampRoleOutcome.AlreadyHoldsRole;
 
-        var existingCount = await repo.CountAssignmentsForSeasonAndDefinitionAsync(campSeasonId, roleDefinitionId, ct);
+        var existingCount = await repo.CountRoleAssignmentsAsync(campSeasonId, roleDefinitionId, ct);
         if (existingCount >= def.SlotCount)
             return AssignCampRoleOutcome.SlotCapReached;
 
@@ -228,7 +227,7 @@ internal sealed class CampRoleService(
             await auditLog.LogAsync(
                 CampsAuditActions.CampMemberAddedByLead, nameof(CampMember), campMemberId,
                 "Lead added human as active camp member.", actorUserId,
-                relatedEntityId: memberLookup.UserId, relatedEntityType: AuditSubjectTypes.User);
+                targetId: memberLookup.UserId, targetType: AuditSubjectTypes.User);
         }
 
         await auditLog.LogAsync(
@@ -237,7 +236,7 @@ internal sealed class CampRoleService(
             assignment.Id,
             $"Assigned role '{def.Name}' to member.",
             actorUserId,
-            relatedEntityId: campMemberId, relatedEntityType: nameof(CampMember));
+            targetId: campMemberId, targetType: nameof(CampMember));
 
         // Assignment is committed; request cancellation must not skip its notification.
         try
@@ -286,8 +285,8 @@ internal sealed class CampRoleService(
             assignmentId,
             "Unassigned camp role.",
             actorUserId,
-            relatedEntityId: assignment.CampMemberId,
-            relatedEntityType: nameof(CampMember));
+            targetId: assignment.CampMemberId,
+            targetType: nameof(CampMember));
 
         return true;
     }
@@ -363,7 +362,7 @@ internal sealed class CampRoleService(
         bool includeDeactivated, CancellationToken cancellationToken)
     {
         var definitions = await ListDefinitionsAsync(includeDeactivated, cancellationToken);
-        return definitions.Select(d => new CampRoleDefinitionSeedInfo(d.Id, d.Slug, d.Name)).ToList();
+        return definitions.Select(d => new CampRoleDefinitionSeedInfo(d.Name)).ToList();
     }
 
     /// <inheritdoc />
@@ -413,10 +412,7 @@ internal sealed class CampRoleService(
             definition.SlotCount,
             definition.MinimumRequired,
             definition.SortOrder,
-            definition.CreatedAt,
-            definition.UpdatedAt,
-            definition.DeactivatedAt,
-            definition.SpecialRole);
+            definition.DeactivatedAt);
 
     public async Task<CampRolesPanelData> BuildPanelAsync(Guid campSeasonId, CancellationToken ct = default)
     {
@@ -440,7 +436,7 @@ internal sealed class CampRoleService(
             return new CampRolesPanelRow(def, filled, empty, overCapacity, current);
         }).ToList();
 
-        return new CampRolesPanelData(campSeasonId, rows);
+        return new CampRolesPanelData(rows);
     }
 
     public async Task<CampRoleAssignmentInfo?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default)
@@ -449,10 +445,7 @@ internal sealed class CampRoleService(
         return assignment is null
             ? null
             : new CampRoleAssignmentInfo(
-                assignment.Id,
-                assignment.CampSeasonId,
-                assignment.CampRoleDefinitionId,
-                assignment.CampMemberId);
+                assignment.CampSeasonId);
     }
 
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
@@ -543,25 +536,15 @@ internal sealed class CampRoleService(
             .GroupBy(a => a.CampSeasonId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        var allUserIds = assignments.Select(a => a.CampMember.UserId).Distinct().ToList();
-        var identitiesByUserId = await googleIdentities.GetWorkspaceIdentitiesAsync(allUserIds, ct);
-
         var rows = seasons
             .Select(s =>
             {
                 var assignees = assignmentsBySeason.TryGetValue(s.CampSeasonId, out var list)
-                    ? list.Select(a =>
-                    {
-                        var userId = a.CampMember.UserId;
-                        // The member's Google Workspace identity (Google); null without a verified address.
-                        var googleEmail = identitiesByUserId.TryGetValue(userId, out var identity) ? identity.Email : null;
-
-                        return new CampRoleDrillDownAssignee(userId, googleEmail, a.AssignedAt);
-                    }).ToList()
+                    ? list.Select(a => new CampRoleDrillDownAssignee(a.CampMember.UserId, a.AssignedAt)).ToList()
                     : new List<CampRoleDrillDownAssignee>();
 
                 return new CampRoleDrillDownCampRow(
-                    s.CampId, s.CampName, s.CampSlug, s.CampSeasonId, assignees);
+                    s.CampName, s.CampSlug, assignees);
             })
             .ToList();
 

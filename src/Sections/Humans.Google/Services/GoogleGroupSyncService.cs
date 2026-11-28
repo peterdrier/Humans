@@ -1,7 +1,6 @@
 using Humans.Google.Domain;
 using Humans.Google.Contracts;
-using GroupClaim = Humans.Google.Services.GoogleGroupSyncService.GroupClaim;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Base.Enums;
@@ -9,7 +8,6 @@ using Humans.Base.Helpers;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using Humans.Google.Services.Workspace;
-using Humans.Base.Interfaces;
 
 namespace Humans.Google.Services;
 
@@ -41,7 +39,8 @@ internal sealed class GoogleGroupSyncService(
     {
         if (string.IsNullOrWhiteSpace(groupKey))
         {
-            logger.LogWarning("RequestSyncAsync called with null/empty group key; skipping");
+            logger.LogWarning("RequestSyncAsync called with {Key} group key; skipping",
+                groupKey is null ? "no" : "a blank");
             return Task.CompletedTask;
         }
 
@@ -131,6 +130,18 @@ internal sealed class GoogleGroupSyncService(
     {
         var (lookup, provisionAttempted) = await LookupOrProvisionGroupAsync(claim, action, ct);
 
+        // A claim with nobody in it never creates a group; a missing group is already empty.
+        if (lookup.GroupNumericId is null && claim.UserIds.Length == 0 && IsGroupNotFound(lookup.Error))
+        {
+            return new ResourceSyncDiff
+            {
+                ResourceId = resource?.Id ?? Guid.Empty,
+                ResourceName = resource?.Name ?? claim.GroupKey,
+                ResourceType = GoogleResourceType.Group.ToString(),
+                Url = resource?.Url
+            };
+        }
+
         if (lookup.GroupNumericId is null)
         {
             return await BuildClaimErrorDiffAsync(
@@ -199,7 +210,8 @@ internal sealed class GoogleGroupSyncService(
         CancellationToken ct)
     {
         var lookup = await provisioningClient.LookupGroupIdAsync(claim.GroupKey, ct);
-        if (lookup.GroupNumericId is not null || !IsGroupNotFound(lookup.Error) || action != SyncAction.Execute)
+        if (lookup.GroupNumericId is not null || !IsGroupNotFound(lookup.Error) || action != SyncAction.Execute
+            || claim.UserIds.Length == 0)
             return (lookup, false);
 
         return (await TryProvisionGroupAsync(claim.GroupKey, lookup, ct), true);
@@ -233,7 +245,7 @@ internal sealed class GoogleGroupSyncService(
 
             logger.LogInformation("Auto-provisioned Google Group for {GroupKey}", groupKey);
             await auditLogService.LogAsync(
-                GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditEntityType, Guid.Empty,
+                GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditSubjectType, Guid.Empty,
                 $"Auto-provisioned Google Group '{groupKey}' ({create.GroupNumericId})",
                 nameof(GoogleGroupSyncService));
             await TryApplyProvisionedGroupSettingsAsync(groupKey, commitCt);
@@ -589,7 +601,7 @@ internal sealed class GoogleGroupSyncService(
 
         await auditLogService.LogAsync(
             GoogleAuditActions.AnomalousPermissionDetected,
-            TeamGoogleResource.AuditEntityType,
+            TeamGoogleResource.AuditSubjectType,
             Guid.Empty,
             error,
             nameof(GoogleGroupSyncService));
@@ -674,7 +686,7 @@ internal sealed class GoogleGroupSyncService(
 
         await auditLogService.LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
-            TeamGoogleResource.AuditEntityType,
+            TeamGoogleResource.AuditSubjectType,
             Guid.Empty,
             $"Scheduled retry {retryAttempt}/{MaxScopedRetryAttempts} for {groupKey}: {error}",
             nameof(GoogleGroupSyncService));

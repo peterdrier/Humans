@@ -1,15 +1,13 @@
 using Humans.Google.Domain;
 using Humans.Google.Contracts;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Base.Enums;
 using Humans.Base.Helpers;
 using Microsoft.Extensions.Options;
 using NodaTime;
-using Humans.Google.Data;
 using Humans.Google.Services.Workspace;
-using Humans.Base.Interfaces;
 
 namespace Humans.Google.Services;
 
@@ -178,11 +176,11 @@ internal sealed class GoogleWorkspaceSyncService(
                 ErrorMessage: "No eligible Google email for provisioning");
         }
         // An old outbox event must not restore access excluded by reconciliation.
-        if (!GoogleSyncMemberHydration.CanReceiveAccess(user!, target))
+        if (GoogleSyncMemberHydration.AccessBlocker(user!, target) is { } blocker)
         {
-            logger.LogDebug("Skipping AddUserToTeamResources for user {UserId} — signup rejected, suspended, deletion pending, or Google email rejected", userId);
+            logger.LogDebug("Skipping AddUserToTeamResources for user {UserId}: {Blocker}", userId, blocker);
             return new GoogleResourceGrantResult(GoogleResourceGrantOutcome.Failed, user!.Id, target.Email,
-                ErrorMessage: "Member is ineligible for Google access: signup rejected, suspended, deletion pending, or email rejected");
+                ErrorMessage: $"Member is ineligible for Google access: {blocker}");
         }
         var googleEmail = target.Email;
 
@@ -487,7 +485,7 @@ internal sealed class GoogleWorkspaceSyncService(
 
                     await auditLogService.LogAsync(
                         GoogleAuditActions.GoogleResourceInheritanceDriftCorrected,
-                        TeamGoogleResource.AuditEntityType, resource.Id,
+                        TeamGoogleResource.AuditSubjectType, resource.Id,
                         $"Corrected inherited access drift for Drive folder '{resource.Name}' — re-disabled inherited permissions",
                         "GoogleResourceReconciliationJob");
 
@@ -541,7 +539,6 @@ internal sealed class GoogleWorkspaceSyncService(
             {
                 reports.Add(new GroupSettingsDriftReport
                 {
-                    ResourceId = resource.Id,
                     GroupName = resource.Name,
                     Url = resource.Url,
                     ErrorMessage = "Cannot determine group email address"
@@ -574,7 +571,6 @@ internal sealed class GoogleWorkspaceSyncService(
                 logger.LogWarning("Cannot read settings for group '{GroupEmail}' (HTTP {Code})", groupEmail, code);
                 return new GroupSettingsDriftReport
                 {
-                    ResourceId = resource.Id,
                     GroupEmail = groupEmail,
                     GroupName = resource.Name,
                     Url = resource.Url,
@@ -586,7 +582,6 @@ internal sealed class GoogleWorkspaceSyncService(
                 groupEmail, code, getResult.Error?.RawMessage);
             return new GroupSettingsDriftReport
             {
-                ResourceId = resource.Id,
                 GroupEmail = groupEmail,
                 GroupName = resource.Name,
                 Url = resource.Url,
@@ -610,7 +605,6 @@ internal sealed class GoogleWorkspaceSyncService(
 
         return new GroupSettingsDriftReport
         {
-            ResourceId = resource.Id,
             GroupEmail = groupEmail,
             GroupName = resource.Name,
             Url = resource.Url,
@@ -638,7 +632,7 @@ internal sealed class GoogleWorkspaceSyncService(
             }
 
             await auditLogService.LogAsync(
-                GoogleAuditActions.GoogleResourceSettingsRemediated, TeamGoogleResource.AuditEntityType, Guid.Empty,
+                GoogleAuditActions.GoogleResourceSettingsRemediated, TeamGoogleResource.AuditSubjectType, Guid.Empty,
                 $"Remediated settings for Google Group '{groupEmail}'",
                 nameof(GoogleWorkspaceSyncService));
 
@@ -679,7 +673,6 @@ internal sealed class GoogleWorkspaceSyncService(
 
         using var semaphore = new SemaphoreSlim(5);
         var tasks = allGroups
-            .Where(g => !string.IsNullOrEmpty(g.Email))
             .Select(async group =>
             {
                 var email = group.Email;
@@ -729,7 +722,6 @@ internal sealed class GoogleWorkspaceSyncService(
                 {
                     GroupEmail = email,
                     DisplayName = group.DisplayName ?? email,
-                    GoogleId = group.Id,
                     MemberCount = (int)(group.DirectMembersCount ?? 0),
                     LinkedTeamName = linkedTeam?.Name,
                     LinkedTeamId = linkedTeam?.Id,
@@ -773,12 +765,12 @@ internal sealed class GoogleWorkspaceSyncService(
             .ToList();
     }
 
-    public async Task<bool> RequeueOutboxEventAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        var requeued = await googleSyncOutboxRepository.RequeueAsync(id, cancellationToken);
-        if (requeued)
+        var requeue = await googleSyncOutboxRepository.RequeueAsync(id, cancellationToken);
+        if (requeue == OutboxRequeue.Requeued)
             await AuditOutboxRequeueAsync(auditLogService, id, actorUserId);
-        return requeued;
+        return requeue;
     }
 
     public async Task<int> RequeueAllFailedOutboxEventsAsync(Guid actorUserId, CancellationToken cancellationToken = default)
@@ -866,8 +858,7 @@ internal sealed class GoogleWorkspaceSyncService(
         var activeResources = await resourceRepository.GetActiveByTeamIdAsync(teamId, cancellationToken);
         var existingGroup = activeResources
             .Where(r => r.ResourceType == GoogleResourceType.Group)
-            .OrderBy(r => r.ProvisionedAt)
-            .FirstOrDefault();
+            .MinBy(r => r.ProvisionedAt);
 
         if (team.GoogleGroupPrefix is null)
         {
@@ -878,10 +869,10 @@ internal sealed class GoogleWorkspaceSyncService(
                     existingGroup.Id, teamId);
 
                 await auditLogService.LogAsync(
-                    GoogleAuditActions.GoogleResourceDeactivated, TeamGoogleResource.AuditEntityType, existingGroup.Id,
+                    GoogleAuditActions.GoogleResourceDeactivated, TeamGoogleResource.AuditSubjectType, existingGroup.Id,
                     "Deactivated Google Group resource (prefix cleared)",
                     nameof(GoogleWorkspaceSyncService),
-                    relatedEntityId: teamId, relatedEntityType: "Team");
+                    targetId: teamId, targetType: "Team");
             }
             else
             {
@@ -942,17 +933,17 @@ internal sealed class GoogleWorkspaceSyncService(
             if (existingGroup is not null)
             {
                 await auditLogService.LogAsync(
-                    GoogleAuditActions.GoogleResourceDeactivated, TeamGoogleResource.AuditEntityType, existingGroup.Id,
+                    GoogleAuditActions.GoogleResourceDeactivated, TeamGoogleResource.AuditSubjectType, existingGroup.Id,
                     $"Deactivated Google Group resource (prefix changed to '{team.GoogleGroupPrefix}')",
                     nameof(GoogleWorkspaceSyncService),
-                    relatedEntityId: teamId, relatedEntityType: "Team");
+                    targetId: teamId, targetType: "Team");
             }
 
             await auditLogService.LogAsync(
-                GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditEntityType, inactiveForTeam.Id,
+                GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditSubjectType, inactiveForTeam.Id,
                 "Reactivated Google Group resource for team",
                 nameof(GoogleWorkspaceSyncService),
-                relatedEntityId: teamId, relatedEntityType: "Team");
+                targetId: teamId, targetType: "Team");
 
             return GroupLinkResult.Ok();
         }
@@ -962,10 +953,10 @@ internal sealed class GoogleWorkspaceSyncService(
             await resourceRepository.DeactivateAsync(existingGroup.Id, cancellationToken);
 
             await auditLogService.LogAsync(
-                GoogleAuditActions.GoogleResourceDeactivated, TeamGoogleResource.AuditEntityType, existingGroup.Id,
+                GoogleAuditActions.GoogleResourceDeactivated, TeamGoogleResource.AuditSubjectType, existingGroup.Id,
                 $"Deactivated Google Group resource (prefix changed to '{team.GoogleGroupPrefix}')",
                 nameof(GoogleWorkspaceSyncService),
-                relatedEntityId: teamId, relatedEntityType: "Team");
+                targetId: teamId, targetType: "Team");
         }
 
         // ReconcileOneAsync auto-provisions a missing group and syncs membership; its diff carries the numeric id.
@@ -994,10 +985,10 @@ internal sealed class GoogleWorkspaceSyncService(
         await resourceRepository.AddAsync(resource, cancellationToken);
 
         await auditLogService.LogAsync(
-            GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditEntityType, resource.Id,
+            GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditSubjectType, resource.Id,
             $"Linked Google Group '{team.Name}' ({email}) for team",
             nameof(GoogleWorkspaceSyncService),
-            relatedEntityId: teamId, relatedEntityType: "Team");
+            targetId: teamId, targetType: "Team");
 
         return GroupLinkResult.Ok();
     }

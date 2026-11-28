@@ -1,6 +1,5 @@
 using Humans.Consent.Contracts;
 using System.Globalization;
-using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,21 +13,11 @@ using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Configuration;
-using Humans.Tickets.Contracts;
-using Humans.AuditLog.Contracts;
-using Humans.Camps.Contracts;
-using Humans.Email.Contracts;
-using Humans.Governance.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
-using Humans.Settings.Contracts;
-using Humans.Shifts.Contracts;
-using Humans.Teams.Contracts;
 
-using Humans.Users.Tests.Infrastructure;
 using Humans.Base;
-using Humans.Base.Constants;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -36,13 +25,9 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using NodaTime;
-using NodaTime.Testing;
 using NSubstitute;
 using Xunit;
 
-using Humans.Google.Contracts;
 
 namespace Humans.Users.Tests.Controllers;
 
@@ -68,12 +53,12 @@ public class ProfileControllerEditTests
         var userManager = Substitute.For<UserManager<User>>(
             userStore, null, null, null, null, null, null, null, null);
 
-        var localizer = Substitute.For<IStringLocalizer<UsersResource>>();
+        var localizer = Substitute.For<IStringLocalizer<UsersResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
         localizer[Arg.Any<string>(), Arg.Any<object[]>()]
             .Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
 
-        var sharedLocalizer = Substitute.For<IStringLocalizer<SharedResource>>();
+        var sharedLocalizer = Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting();
         sharedLocalizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
         sharedLocalizer[Arg.Any<string>(), Arg.Any<object[]>()]
             .Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
@@ -124,7 +109,7 @@ public class ProfileControllerEditTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Profile_mutation_account_preflight_observes_cancellation(bool medical)
+    public async Task ProfileMutations_CancelledPreflight_Throw(bool medical)
     {
         using var request = new CancellationTokenSource();
         _controller.HttpContext.RequestAborted = request.Token;
@@ -151,7 +136,7 @@ public class ProfileControllerEditTests
     [InlineData("retired", "BoardOnly")]
     [InlineData("valid", "BoardOnly")]
     [InlineData("valid", "AllActiveProfiles")]
-    public async Task ContactRows_require_current_type_and_explicit_visibility_before_profile_save(string scenario, string visibility)
+    public async Task ContactRows_MissingTypeOrVisibility_BlockSave(string scenario, string visibility)
     {
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -210,7 +195,7 @@ public class ProfileControllerEditTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Legacy_contact_removal_ids_are_bound_before_any_profile_write(bool malformed)
+    public async Task Edit_LegacyContactRemovals_BindBeforeWrite(bool malformed)
     {
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -259,7 +244,7 @@ public class ProfileControllerEditTests
     }
 
     [HumansFact]
-    public async Task Invalid_profile_edit_reloads_only_owners_legacy_contacts()
+    public async Task Edit_InvalidModel_ReloadsOwnLegacyContacts()
     {
         var legacy = new ContactField
         {
@@ -365,7 +350,7 @@ public class ProfileControllerEditTests
             ("EditableLanguages[1].LanguageCode", "Validation_MaxLength", ["", 10]));
         AssertErrors(new ContactFieldEditViewModel
         {
-            FieldType = (ContactFieldType)0,
+            FieldType = default(ContactFieldType),
             Value = "handle",
             Visibility = ContactFieldVisibility.BoardOnly
         }, ("FieldType", "Validation_InvalidValue", []));
@@ -376,7 +361,7 @@ public class ProfileControllerEditTests
     }
 
     [HumansFact]
-    public void Edit_caps_the_profile_picture_request_before_multipart_binding()
+    public void Edit_PictureRequest_IsCappedBeforeBinding()
     {
         var limit = typeof(ProfileController).GetMethods()
             .Single(method => string.Equals(method.Name, nameof(ProfileController.Edit), StringComparison.Ordinal)
@@ -412,7 +397,7 @@ public class ProfileControllerEditTests
     [InlineData(UserState.Active, false, false)]
     [InlineData(UserState.Bare, false, true)]
     [InlineData(UserState.Active, true, true)]
-    public async Task Edit_Get_SetupModeFollowsAccountStateAndPreview(UserState state, bool preview, bool initialSetup)
+    public async Task Edit_Get_SetupModeFollowsAccountState(UserState state, bool preview, bool initialSetup)
     {
         var info = BuildUserInfo(new Profile { UserId = _userId }) with { State = state };
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
@@ -432,7 +417,7 @@ public class ProfileControllerEditTests
     [InlineData(UserState.Bare, false, true)]
     [InlineData(UserState.Bare, true, false)]
     [InlineData(UserState.Bare, true, true)]
-    public async Task Edit_Post_RedisplayRestoresTrustedPresentationAndSetupMode(UserState state, bool serviceRefusal, bool hasPicture)
+    public async Task Edit_PostRedisplay_RestoresTrustedPresentation(UserState state, bool serviceRefusal, bool hasPicture)
     {
         var info = BuildUserInfo(new Profile { UserId = _userId, ProfilePictureContentType = hasPicture ? "image/png" : null }) with { State = state };
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
@@ -486,7 +471,7 @@ public class ProfileControllerEditTests
 
         result.Should().BeOfType<ViewResult>();
         _controller.ModelState[expectedField]!.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(errorKey);
-        await _onboardingService.DidNotReceiveWithAnyArgs().ProfileSavedAsync(default, default);
+        await _onboardingService.DidNotReceiveWithAnyArgs().ProfileSavedAsync(default);
     }
 
     [HumansFact]
@@ -500,7 +485,7 @@ public class ProfileControllerEditTests
     }
 
     [HumansFact]
-    public async Task Edit_Post_ServiceRefusal_UsesExistingLocalizedFeedbackAndStopsAfterSaveEffects()
+    public async Task Edit_ServiceRefusal_ShowsLocalizedFeedback()
     {
         _profileEditorService.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>?>(), Arg.Any<IReadOnlyList<ProfileLanguageInfo>?>(), Arg.Any<IReadOnlyCollection<Guid>?>())
             .Returns(new ProfileEditResult(false, ErrorKey: "Users_Profile_BurnerCVRequired"));
@@ -511,8 +496,8 @@ public class ProfileControllerEditTests
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
         _controller.ModelState[nameof(ProfileViewModel.NoPriorBurnExperience)]!.Errors.Should().ContainSingle()
             .Which.ErrorMessage.Should().Be("Users_Profile_BurnerCVRequired");
-        await _userService.DidNotReceiveWithAnyArgs().SaveProfileLanguagesAsync(default, default!, default);
-        await _onboardingService.DidNotReceiveWithAnyArgs().ProfileSavedAsync(default, default);
+        await _userService.DidNotReceiveWithAnyArgs().SaveProfileLanguagesAsync(default, default!);
+        await _onboardingService.DidNotReceiveWithAnyArgs().ProfileSavedAsync(default);
     }
 
     [HumansFact]
@@ -532,7 +517,7 @@ public class ProfileControllerEditTests
     [HumansTheory]
     [InlineData("  Diabetes  ", "Diabetes")]
     [InlineData("   ", null)]
-    public async Task Medical_Post_SavesTheTrimmedConditions_ForTheSignedInMemberOnly(string posted, string? saved)
+    public async Task Medical_Post_SavesTrimmedConditionsForSelf(string posted, string? saved)
     {
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(BuildUserInfo(new Profile { UserId = _userId }));
@@ -544,7 +529,7 @@ public class ProfileControllerEditTests
     }
 
     [HumansFact]
-    public async Task Medical_Post_InvalidModel_DoesNotSave_AndReRendersForTheSignedInMember()
+    public async Task Medical_InvalidModel_RendersWithoutSaving()
     {
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(BuildUserInfo(new Profile { UserId = _userId }));
@@ -554,7 +539,7 @@ public class ProfileControllerEditTests
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MedicalViewModel>()
             .Which.UserId.Should().Be(_userId, "a posted id never picks whose reveal list renders");
-        await _userService.DidNotReceiveWithAnyArgs().SaveMedicalConditionsAsync(default, default, default);
+        await _userService.DidNotReceiveWithAnyArgs().SaveMedicalConditionsAsync(default, default);
     }
 
     [HumansFact]

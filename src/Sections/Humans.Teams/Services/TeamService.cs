@@ -1,4 +1,5 @@
 using Humans.Roles.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Base.Constants;
 using Humans.Google.Contracts;
 using Humans.Auth.Contracts;
@@ -6,8 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Base.Extensions;
 using Humans.Base.Helpers;
-using Humans.AuditLog.Contracts;
-using Humans.Base.Interfaces.Caching;
+using Humans.Audit.Contracts;
 using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Notifications.Contracts;
@@ -16,7 +16,6 @@ using Humans.Teams.Contracts;
 using Humans.Teams.Domain;
 using Humans.Base.Enums;
 using Humans.Users.Contracts;
-using Humans.Base.Interfaces;
 using Humans.Settings.Contracts;
 using Humans.Base.Threading;
 using System.Globalization;
@@ -451,7 +450,7 @@ internal sealed class TeamService(
     {
         var activeEvent = Settings.GetActiveEventSettings();
         if (activeEvent is null) return [];
-        var grants = await repo.GetEarlyEntryGrantsForEnabledTeamsAsync(ct);
+        var grants = await repo.GetEarlyEntryGrantsAsync(ct);
         return Project(grants.Where(g => g.EventSettingsId == activeEvent.Id).ToList());
     }
 
@@ -469,9 +468,9 @@ internal sealed class TeamService(
             return new(Refusal: teamRefusal);
         if (userId == Guid.Empty)
             return new(Refusal: "UserId must be a non-empty GUID.");
-        var targetUserId = await ResolveMembershipTargetAsync(userId, ct);
+        var (targetUserId, membershipRefusal) = await ResolveMembershipTargetAsync(userId, ct);
         if (targetUserId is null)
-            return new(Refusal: UnavailableMembershipTargetMessage);
+            return new(Refusal: membershipRefusal);
         userId = targetUserId.Value;
 
         if (await GetEventRefusalAsync(eventSettingsId, ct) is { } eventRefusal)
@@ -564,8 +563,10 @@ internal sealed class TeamService(
             ? null
             : groupKey.Trim();
 
-        var teams = await repo.GetAllActiveAsync(ct);
-        var groupTeams = teams
+        // A retired team keeps claiming its group with nobody in it, so the sync empties the group.
+        var allTeams = await repo.GetAllWithMembersAsync(ct);
+        var teams = allTeams.Where(t => t.IsActive).ToList();
+        var groupTeams = allTeams
             .Where(t => t.GoogleGroupEmail is not null && !GovernanceBodyTeamIds.Contains(t.Id))
             .Where(t => requestedKey is null
                 || string.Equals(t.GoogleGroupEmail, requestedKey, StringComparison.OrdinalIgnoreCase))
@@ -582,7 +583,7 @@ internal sealed class TeamService(
         foreach (var duplicateGroupEmail in duplicateGroupEmails)
         {
             logger.LogWarning(
-                "Multiple active Teams share Google group {GroupKey}; skipping this group membership claim so Google sync fails closed",
+                "Multiple Teams share Google group {GroupKey}; skipping this group membership claim so Google sync fails closed",
                 duplicateGroupEmail);
         }
 
@@ -609,6 +610,12 @@ internal sealed class TeamService(
         var result = new Dictionary<string, Guid[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var team in syncableGroupTeams)
         {
+            if (!team.IsActive)
+            {
+                result[team.GoogleGroupEmail!] = [];
+                continue;
+            }
+
             var directUserIds = team.Members
                 .Where(m => m.LeftAt is null)
                 .Select(m => m.UserId);
@@ -675,27 +682,29 @@ internal sealed class TeamService(
         if (SelfJoinRefusal(team, requiresApproval: true) is { } errorKey)
             return new TeamJoinRequestResult(ErrorKey: errorKey);
 
-        using var joinRequest = await JoinRequestLock.AcquireAsync(logger, cancellationToken);
-        var existingRequest = await repo.FindUserPendingRequestAsync(teamId, userId, cancellationToken);
-        if (existingRequest is not null)
-            return new TeamJoinRequestResult(ErrorKey: "Teams_Team_AlreadyPendingRequest");
-
-        var teamInfo = await GetTeamAsync(teamId, cancellationToken);
-        var isMember = teamInfo is { IsActive: true } && teamInfo.Members.Any(m => m.UserId == userId);
-        if (isMember)
-            return new TeamJoinRequestResult(ErrorKey: "Teams_Team_AlreadyMember");
-
-        var request = new TeamJoinRequest
+        TeamJoinRequest request;
+        using (await JoinRequestLock.AcquireAsync(logger, cancellationToken))
         {
-            Id = Guid.NewGuid(),
-            TeamId = teamId,
-            UserId = userId,
-            Message = message,
-            RequestedAt = clock.GetCurrentInstant()
-        };
+            var existingRequest = await repo.FindUserPendingRequestAsync(teamId, userId, cancellationToken);
+            if (existingRequest is not null)
+                return new TeamJoinRequestResult(ErrorKey: "Teams_Team_AlreadyPendingRequest");
 
-        await repo.AddRequestAsync(request, cancellationToken);
-        joinRequest.Dispose();
+            var teamInfo = await GetTeamAsync(teamId, cancellationToken);
+            var isMember = teamInfo is { IsActive: true } && teamInfo.Members.Any(m => m.UserId == userId);
+            if (isMember)
+                return new TeamJoinRequestResult(ErrorKey: "Teams_Team_AlreadyMember");
+
+            request = new TeamJoinRequest
+            {
+                Id = Guid.NewGuid(),
+                TeamId = teamId,
+                UserId = userId,
+                Message = message,
+                RequestedAt = clock.GetCurrentInstant()
+            };
+
+            await repo.AddRequestAsync(request, cancellationToken);
+        }
 
         // The join request is committed; finish its notices even if the browser disconnects.
         cancellationToken = CancellationToken.None;
@@ -755,7 +764,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamJoinedDirectly, nameof(Team), teamId,
             $"Joined {team.Name} directly",
             userId,
-            relatedEntityId: userId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: userId, targetType: AuditSubjectTypes.User);
 
         await SendAddedToTeamEmailAsync(userId, team, cancellationToken);
         await SendTeamMemberAddedNotificationAsync(team, userId, cancellationToken);
@@ -769,9 +778,11 @@ internal sealed class TeamService(
         CancellationToken cancellationToken = default)
     {
         var now = clock.GetCurrentInstant();
-        var withdrew = await repo.WithdrawRequestAsync(requestId, userId, now, cancellationToken);
-        if (!withdrew)
-            return new TeamMembershipMutationResult(false, "Teams_RequestUnavailable");
+        var before = await repo.WithdrawRequestAsync(requestId, userId, now, cancellationToken);
+        if (before != TeamJoinRequestStatus.Pending)
+            return new TeamMembershipMutationResult(false, before is { } status
+                ? $"Teams_Request{status}"
+                : "Teams_RequestNotFound");
 
         logger.LogInformation("User {UserId} withdrew join request {RequestId}", userId, requestId);
         return new TeamMembershipMutationResult(true);
@@ -815,7 +826,7 @@ internal sealed class TeamService(
         bool success;
         try
         {
-            success = await ApproveRequestWithMemberAndOutboxAsync(
+            success = await ApproveRequestAsync(
                 request, member, outboxEvent, cancellationToken);
         }
         catch (Exception ex)
@@ -835,7 +846,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamJoinRequestApproved, nameof(Team), request.TeamId,
             $"Join request for {request.Team.Name} approved",
             approverUserId,
-            relatedEntityId: request.UserId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: request.UserId, targetType: AuditSubjectTypes.User);
 
         await SendAddedToTeamEmailAsync(request.UserId, request.Team, cancellationToken);
         await SendJoinRequestApprovedNotificationAsync(request.Team, member.UserId, cancellationToken);
@@ -876,7 +887,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamJoinRequestRejected, nameof(Team), request.TeamId,
             $"Join request for team rejected: {reason}",
             approverUserId,
-            relatedEntityId: request.UserId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: request.UserId, targetType: AuditSubjectTypes.User);
 
         await SendJoinRequestRejectedNotificationAsync(request.Team, request.UserId, cancellationToken);
         return new();
@@ -1055,7 +1066,7 @@ internal sealed class TeamService(
         var wasActiveDepartment = team.IsActive && !team.ParentTeamId.HasValue;
         var willBeActiveDepartment = isActive && !parentTeamId.HasValue;
         var coordinatorUserIds = wasActiveDepartment != willBeActiveDepartment
-            ? await repo.GetActiveCoordinatorUserIdsForTeamAsync(teamId, cancellationToken)
+            ? await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken)
             : (IReadOnlyList<Guid>)[];
 
         var nameChanged = !string.Equals(team.Name, name, StringComparison.Ordinal);
@@ -1124,7 +1135,7 @@ internal sealed class TeamService(
 
         var coordinatorUserIds = team.ParentTeamId.HasValue
             ? (IReadOnlyList<Guid>)[]
-            : await repo.GetActiveCoordinatorUserIdsForTeamAsync(teamId, cancellationToken);
+            : await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken);
         var closedUsers = await repo.DeactivateTeamAsync(teamId, now, cancellationToken);
         foreach (var userId in closedUsers)
         {
@@ -1132,7 +1143,7 @@ internal sealed class TeamService(
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRemoved, nameof(Team), teamId,
                 $"Membership ended when {team.Name} was deactivated",
-                actorUserId, relatedEntityId: userId, relatedEntityType: AuditSubjectTypes.User);
+                actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
         }
 
         foreach (var userId in coordinatorUserIds)
@@ -1141,6 +1152,25 @@ internal sealed class TeamService(
         logger.LogInformation(
             "Deactivated team {TeamId} ({TeamName}); closed {MemberCount} memberships",
             teamId, team.Name, closedUsers.Count);
+        return new();
+    }
+
+    public async Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var team = await repo.GetByIdAsync(teamId, cancellationToken);
+        if (team is null)
+            return new(Refusal: $"Team {teamId} not found");
+
+        if (team.IsActive)
+            return new(Refusal: "Retire the team before erasing its members");
+
+        var people = await repo.EraseMembersAsync(teamId, cancellationToken);
+        await auditLogService.LogAsync(
+            TeamsAuditActions.TeamMembersErased, nameof(Team), teamId,
+            $"Erased the membership history of {team.Name} ({people} people)",
+            actorUserId);
+
+        logger.LogInformation("Erased membership history of team {TeamId}; {PeopleCount} people", teamId, people);
         return new();
     }
 
@@ -1158,7 +1188,7 @@ internal sealed class TeamService(
                 await auditLogService.LogAsync(
                     TeamsAuditActions.TeamMemberRemoved, nameof(Team), teamId,
                     $"Membership ended when {team.Name} was deactivated",
-                    actorUserId, relatedEntityId: userId, relatedEntityType: AuditSubjectTypes.User);
+                    actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
             }
 
             logger.LogInformation(
@@ -1168,6 +1198,48 @@ internal sealed class TeamService(
         }
 
         return retired;
+    }
+
+    public async Task<int> RemoveGovernanceBodyRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var removed = 0;
+        foreach (var teamId in GovernanceBodyTeamIds)
+        {
+            if (await repo.GetByIdAsync(teamId, cancellationToken) is not { } team)
+                continue;
+
+            foreach (var listed in await repo.GetRoleDefinitionsAsync(teamId, cancellationToken))
+            {
+                if (await repo.FindRoleDefinitionForMutationAsync(listed.Id, cancellationToken) is not { } definition)
+                    continue;
+
+                var holders = definition.Assignments.Select(a => a.TeamMember.UserId).Distinct().ToList();
+                await repo.RemoveRoleDefinitionAsync(definition, cancellationToken);
+
+                foreach (var userId in holders)
+                {
+                    await auditLogService.LogAsync(
+                        TeamsAuditActions.TeamRoleUnassigned, nameof(TeamRoleDefinition), definition.Id,
+                        $"Unassigned from role '{definition.Name}' in {team.Name} before the team was deleted",
+                        actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+                }
+
+                await auditLogService.LogAsync(
+                    TeamsAuditActions.TeamRoleDefinitionDeleted, nameof(TeamRoleDefinition), definition.Id,
+                    $"Role definition '{definition.Name}' deleted from team {team.Name} before the team was deleted",
+                    actorUserId, targetId: teamId, targetType: nameof(Team));
+
+                if (definition.IsManagement)
+                {
+                    foreach (var userId in holders)
+                        await SystemTeamSync.SyncMembershipForUserAsync(userId, SystemTeamType.Coordinators, cancellationToken);
+                }
+
+                removed++;
+            }
+        }
+
+        return removed;
     }
 
     public async Task<TeamMembershipMutationResult> LeaveTeamAsync(
@@ -1195,7 +1267,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamLeft, nameof(Team), teamId,
             $"Left {team.Name}",
             userId,
-            relatedEntityId: userId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: userId, targetType: AuditSubjectTypes.User);
 
         if (wasCoordinator)
         {
@@ -1254,7 +1326,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamMemberRemoved, nameof(Team), teamId,
             $"Member removed from {team.Name}",
             actorUserId,
-            relatedEntityId: userId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: userId, targetType: AuditSubjectTypes.User);
 
         if (mergeTarget is not null && (wasCoordinator || removedAssignments.Count > 0))
         {
@@ -1291,9 +1363,9 @@ internal sealed class TeamService(
         if (team.IsSystemTeam)
             return new(Refusal: "Cannot add members to system teams manually");
 
-        var resolvedUserId = await ResolveMembershipTargetAsync(targetUserId, cancellationToken);
+        var (resolvedUserId, membershipRefusal) = await ResolveMembershipTargetAsync(targetUserId, cancellationToken);
         if (resolvedUserId is null)
-            return new(Refusal: UnavailableMembershipTargetMessage);
+            return new(Refusal: membershipRefusal);
         targetUserId = resolvedUserId.Value;
         var isExisting = await repo.IsActiveMemberAsync(teamId, targetUserId, cancellationToken);
         if (isExisting)
@@ -1328,7 +1400,7 @@ internal sealed class TeamService(
                         tracked.ReviewNotes = "Added directly by team manager";
                         tracked.ResolvedAt = clock.GetCurrentInstant();
                     }
-                    success = await ApproveRequestWithMemberAndOutboxAsync(
+                    success = await ApproveRequestAsync(
                         tracked, member, outboxEvent, cancellationToken);
                 }
                 else
@@ -1357,7 +1429,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamMemberAdded, nameof(Team), teamId,
             $"Member added to {team.Name}",
             actorUserId,
-            relatedEntityId: targetUserId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: targetUserId, targetType: AuditSubjectTypes.User);
 
         await SendAddedToTeamEmailAsync(targetUserId, team, cancellationToken);
 
@@ -1379,7 +1451,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamMemberRoleChanged, nameof(Team), teamId,
             $"Set member role to {role}",
             actorUserId,
-            relatedEntityId: userId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: userId, targetType: AuditSubjectTypes.User);
     }
 
     public async Task<int> RevokeAllMembershipsAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -1581,6 +1653,11 @@ internal sealed class TeamService(
             var users = await UserService.GetUserInfosAsync([userId], cancellationToken);
             if (!users.TryGetValue(userId, out var user))
                 return;
+            if (user.IsTombstone)
+            {
+                logger.LogWarning("Skipping added-to-team welcome for unavailable user {UserId} team {TeamId}", userId, team.Id);
+                return;
+            }
 
             recipientId = user.Id;
             culture = CultureInfo.GetCultureInfo(user.PreferredLanguage.IsSupportedCultureCode() ? user.PreferredLanguage : "en");
@@ -1673,7 +1750,7 @@ internal sealed class TeamService(
         return true;
     }
 
-    internal async Task<bool> ApproveRequestWithMemberAndOutboxAsync(
+    internal async Task<bool> ApproveRequestAsync(
         TeamJoinRequest request,
         TeamMember member,
         GoogleSyncOutboxEvent? outboxEvent,
@@ -1909,7 +1986,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamRoleDefinitionCreated, nameof(TeamRoleDefinition), definition.Id,
             $"Role definition '{name}' created for team {team.Name}",
             actorUserId,
-            relatedEntityId: teamId, relatedEntityType: nameof(Team));
+            targetId: teamId, targetType: nameof(Team));
 
         return new(Definition: definition);
     }
@@ -1978,7 +2055,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamRoleDefinitionUpdated, nameof(TeamRoleDefinition), definition.Id,
             $"Role definition '{name}' updated for team {team.Name}",
             actorUserId,
-            relatedEntityId: definition.TeamId, relatedEntityType: nameof(Team));
+            targetId: definition.TeamId, targetType: nameof(Team));
 
         if (managementChanged)
             await SyncRoleAssigneesAsync(definition, cancellationToken);
@@ -2008,7 +2085,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamRoleDefinitionDeleted, nameof(TeamRoleDefinition), definition.Id,
             $"Role definition '{definition.Name}' deleted from team {team.Name}",
             actorUserId,
-            relatedEntityId: definition.TeamId, relatedEntityType: nameof(Team));
+            targetId: definition.TeamId, targetType: nameof(Team));
 
         return new();
     }
@@ -2048,7 +2125,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamRoleDefinitionUpdated, nameof(TeamRoleDefinition), definition.Id,
             $"IsManagement set to {isManagement} on role '{definition.Name}' in {team.Name}",
             actorUserId,
-            relatedEntityId: definition.TeamId, relatedEntityType: nameof(Team));
+            targetId: definition.TeamId, targetType: nameof(Team));
 
         await SyncRoleAssigneesAsync(definition, cancellationToken);
 
@@ -2066,7 +2143,7 @@ internal sealed class TeamService(
         if (string.IsNullOrWhiteSpace(name))
             return "Role name cannot be empty";
 
-        if (name.Length > 100)
+        if (name.EnumerateRunes().Count() > 100)
             return "Role name cannot exceed 100 characters";
         return null;
     }
@@ -2081,6 +2158,8 @@ internal sealed class TeamService(
 
         if (priorities.Any(priority => !Enum.IsDefined(priority)))
             return "Each slot priority must be a defined priority value";
+        if (string.Join(",", priorities).Length > 500)
+            return "There are too many slots with these priorities. Reduce the number of slots.";
         if (estimatedHours is < 0)
             return "Estimated hours cannot be negative";
         return null;
@@ -2110,9 +2189,9 @@ internal sealed class TeamService(
         if (definition is null || team is null)
             return new(Refusal: refusal);
 
-        var resolvedUserId = await ResolveMembershipTargetAsync(targetUserId, cancellationToken);
+        var (resolvedUserId, membershipRefusal) = await ResolveMembershipTargetAsync(targetUserId, cancellationToken);
         if (resolvedUserId is null)
-            return new(Refusal: UnavailableMembershipTargetMessage);
+            return new(Refusal: membershipRefusal);
         targetUserId = resolvedUserId.Value;
         var existingMember = await repo.FindActiveMemberForMutationAsync(definition.TeamId, targetUserId, cancellationToken);
         var now = clock.GetCurrentInstant();
@@ -2156,14 +2235,14 @@ internal sealed class TeamService(
                 TeamsAuditActions.TeamMemberAdded, nameof(Team), definition.TeamId,
                 $"Auto-added to {team.Name} via role assignment",
                 actorUserId,
-                relatedEntityId: targetUserId, relatedEntityType: AuditSubjectTypes.User);
+                targetId: targetUserId, targetType: AuditSubjectTypes.User);
         }
 
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamRoleAssigned, nameof(TeamRoleDefinition), roleDefinitionId,
             $"Assigned to role '{definition.Name}' in {team.Name}",
             actorUserId,
-            relatedEntityId: targetUserId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: targetUserId, targetType: AuditSubjectTypes.User);
 
         // Management roles promote: reconcile Coordinators in the mutation.
         await SystemTeamSync.SyncMembershipForUserAsync(targetUserId, SystemTeamType.Coordinators, cancellationToken);
@@ -2190,7 +2269,7 @@ internal sealed class TeamService(
             TeamsAuditActions.TeamRoleUnassigned, nameof(TeamRoleDefinition), roleDefinitionId,
             $"Unassigned from role '{definition.Name}' in {team.Name}",
             actorUserId,
-            relatedEntityId: targetUserId, relatedEntityType: AuditSubjectTypes.User);
+            targetId: targetUserId, targetType: AuditSubjectTypes.User);
 
         // Losing a management role can demote: reconcile Coordinators in the mutation.
         await SystemTeamSync.SyncMembershipForUserAsync(targetUserId, SystemTeamType.Coordinators, cancellationToken);
@@ -2199,16 +2278,24 @@ internal sealed class TeamService(
 
     private IRoleWrite RoleWrite => serviceProvider.GetRequiredService<IRoleWrite>();
 
-    private IRoleAssignmentService RoleAssignmentService => serviceProvider.GetRequiredService<IRoleAssignmentService>();
+    // Lazy: the permission service reads this section's cached holdings, so an eager one would close a DI cycle.
+    private IPermissionService Permissions => serviceProvider.GetRequiredService<IPermissionService>();
 
     // Lazy: Users depends on Teams during service resolution.
 
-    internal const string UnavailableMembershipTargetMessage = "Cannot add a missing, deleted or merged account to a team.";
-
-    internal async Task<Guid?> ResolveMembershipTargetAsync(Guid userId, CancellationToken ct)
+    /// <summary>Exactly one of the id and the refusal is set.</summary>
+    internal async Task<(Guid? UserId, string? Refusal)> ResolveMembershipTargetAsync(Guid userId, CancellationToken ct)
     {
         var user = await UserService.GetUserInfoAsync(userId, ct);
-        return user is null || user.IsTombstone ? null : user.Id;
+        if (user is null)
+            return (null, $"Cannot add account {userId} to a team: it does not exist.");
+        if (!user.IsTombstone)
+            return (user.Id, null);
+        var merged = user.State == UserState.Merged || user.MergedToUserId is not null
+            || user.IdentityEmailColumn?.EndsWith("@merged.local", StringComparison.OrdinalIgnoreCase) == true;
+        return (null, merged
+            ? "Cannot add an account that was merged into another to a team."
+            : "Cannot add a deleted account to a team.");
     }
 
     public async Task<IReadOnlyList<AdminTeamSummary>> GetAdminTeamListAsync(CancellationToken cancellationToken = default)
@@ -2264,7 +2351,7 @@ internal sealed class TeamService(
                 users.TryGetValue(member.UserId, out var user);
                 return new TeamMemberInfo(
                     member.TeamMemberId, member.UserId, user?.BurnerName ?? string.Empty,
-                    user?.Email, user?.ProfilePictureUrl, member.Role, member.JoinedAt);
+                    user?.Email, member.Role, member.JoinedAt);
             }).ToList(),
         });
     }
@@ -2272,7 +2359,7 @@ internal sealed class TeamService(
     public async Task<IReadOnlyDictionary<Guid, TeamReadSnapshot>> GetTeamSnapshotsAsync(CancellationToken ct = default)
     {
         var teams = await repo.GetAllWithMembersAsync(ct);
-        var managementHolders = await repo.GetActiveManagementRoleHolderUserIdsByTeamAsync(ct);
+        var managementHolders = await repo.GetManagerUserIdsByTeamAsync(ct);
         var roleDefinitionsByTeam = await repo.GetAllRoleDefinitionsByTeamAsync(ct);
         var childIdsByParent = teams
             .Where(t => t.ParentTeamId.HasValue)
@@ -2309,7 +2396,6 @@ internal sealed class TeamService(
         GoogleGroupPrefix: team.GoogleGroupPrefix,
         HasBudget: team.HasBudget,
         IsSensitive: team.IsSensitive,
-        UpdatedAt: team.UpdatedAt,
         CustomSlug: team.CustomSlug,
         ManagementRoleHolderUserIds: managementHolders.TryGetValue(team.Id, out var holders) ? holders : null,
         RoleDefinitions: roleDefinitionsByTeam.TryGetValue(team.Id, out var defs)
@@ -2345,7 +2431,6 @@ internal sealed class TeamService(
             definition.IsPublic,
             definition.Assignments
                 .Select(assignment => new TeamRoleAssignmentSnapshot(
-                    assignment.Id,
                     assignment.TeamMemberId,
                     assignment.SlotIndex,
                     assignment.TeamMember?.UserId))
@@ -2355,13 +2440,7 @@ internal sealed class TeamService(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var isAdmin = await RoleAssignmentService.IsUserAdminAsync(userId, cancellationToken);
-        if (isAdmin) return true;
-
-        var isTeamsAdmin = await RoleAssignmentService.IsUserTeamsAdminAsync(userId, cancellationToken);
-        if (isTeamsAdmin) return true;
-
-        return await IsUserCoordinatorOfTeamAsync(teamId, userId, cancellationToken);
+        return await Permissions.HasAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(teamId), cancellationToken);
     }
 
     public async Task<bool> IsUserCoordinatorOfTeamAsync(
@@ -2404,14 +2483,7 @@ internal sealed class TeamService(
         CancellationToken cancellationToken = default)
     {
         var requests = await repo.GetPendingForTeamAsync(teamId, cancellationToken);
-        var usersById = requests.Count == 0
-            ? new Dictionary<Guid, UserInfo>()
-            : await UserService.GetUserInfosAsync(
-                requests.Select(request => request.UserId),
-                cancellationToken);
-        return requests
-            .Select(request => ToJoinRequestSnapshot(request, usersById))
-            .ToList();
+        return requests.Select(ToJoinRequestSnapshot).ToList();
     }
 
     public async Task<IReadOnlyList<TeamJoinRequestSnapshot>> GetPendingRequestsForUserAsync(
@@ -2436,26 +2508,9 @@ internal sealed class TeamService(
         request.TeamId,
         request.Team?.Name,
         request.UserId,
-        UserDisplayName: null,
-        UserProfilePictureUrl: null,
-        request.Status,
         request.Message,
         request.RequestedAt,
-        request.ResolvedAt,
-        request.ReviewNotes,
         request.Team?.Slug);
-
-    private static TeamJoinRequestSnapshot ToJoinRequestSnapshot(
-        TeamJoinRequest request,
-        IReadOnlyDictionary<Guid, UserInfo> usersById)
-    {
-        usersById.TryGetValue(request.UserId, out var user);
-        return ToJoinRequestSnapshot(request) with
-        {
-            UserDisplayName = user?.BurnerName,
-            UserProfilePictureUrl = user?.ProfilePictureUrl
-        };
-    }
 
     public async Task<IReadOnlyList<UserTeamMembershipInfo>> GetUserTeamMembershipsAsync(
         Guid userId, CancellationToken cancellationToken = default)
@@ -2463,7 +2518,7 @@ internal sealed class TeamService(
         var memberships = await repo.GetActiveByUserIdAsync(userId, cancellationToken);
         return memberships
             .Select(m => new UserTeamMembershipInfo(
-                m.Id, m.TeamId, m.Team.Name, m.Team.Slug, m.Team.IsSystemTeam, m.Role, m.JoinedAt)
+                m.TeamId, m.Team.Name, m.Role)
             {
                 IsActive = m.Team.IsActive,
                 IsHidden = m.Team.IsHidden,

@@ -1,4 +1,4 @@
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -40,9 +40,7 @@ public class EmailOutboxProcessorTests : IDisposable
 
     public EmailOutboxProcessorTests()
     {
-        _options = new DbContextOptionsBuilder<EmailDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        _options = TestDbOptions.InMemory<EmailDbContext>();
 
         _dbContext = new EmailDbContext(_options);
         _transport = Substitute.For<IEmailTransport>();
@@ -70,7 +68,7 @@ public class EmailOutboxProcessorTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ScheduledDrain_RecordsEveryOutcome_AndPreservesFailure(bool failed)
+    public async Task ScheduledDrain_EveryOutcome_IsRecorded(bool failed)
     {
         var failure = new IOException("Settings unavailable");
         if (failed)
@@ -185,6 +183,9 @@ public class EmailOutboxProcessorTests : IDisposable
     {
         await SeedMessageAsync(EmailOutboxStatus.Queued);
         var smtp = Substitute.For<MailKit.Net.Smtp.ISmtpClient>();
+        MimeKit.MimeMessage? attemptedMessage = null;
+        smtp.When(client => client.SendAsync(Arg.Any<MailKit.ISendRequest>(), Arg.Any<CancellationToken>()))
+            .Do(call => attemptedMessage = call.ArgAt<MailKit.ISendRequest>(0).Message);
         var failure = new IOException("SMTP connection closed");
         if (sendFails)
             smtp.SendAsync(Arg.Any<MailKit.ISendRequest>(), Arg.Any<CancellationToken>())
@@ -214,6 +215,9 @@ public class EmailOutboxProcessorTests : IDisposable
         row.NextRetryAt.HasValue.Should().Be(sendFails);
         await smtp.Received(1).SendAsync(Arg.Any<MailKit.ISendRequest>(), Arg.Any<CancellationToken>());
         smtp.Received(1).Dispose();
+        attemptedMessage.Should().NotBeNull();
+        var writeDisposedMessage = () => attemptedMessage!.WriteTo(Stream.Null);
+        writeDisposedMessage.Should().Throw<ObjectDisposedException>();
     }
 
     [HumansFact]
@@ -339,7 +343,7 @@ public class EmailOutboxProcessorTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ProcessQueuedAsync_FinishesDeliveryOutcomeAfterCancellation_WithoutStartingNextMessage(bool transportFails)
+    public async Task ProcessQueuedAsync_CancelledMidDelivery_FinishesThatMessage(bool transportFails)
     {
         var first = await SeedMessageAsync(EmailOutboxStatus.Queued);
         _clock.Advance(Duration.FromSeconds(1));
@@ -429,19 +433,19 @@ public class EmailOutboxProcessorTests : IDisposable
         }
         else
         {
-            await repo.DidNotReceiveWithAnyArgs().MarkFailedAsync(default, default, default!, default, default);
+            await repo.DidNotReceiveWithAnyArgs().MarkFailedAsync(default, default, default!, default);
         }
         if (string.Equals(outcome, "test-address", StringComparison.Ordinal))
         {
             await _transport.DidNotReceiveWithAnyArgs().SendAsync(
-                default!, default, default!, default!, default, default, default, default);
+                default!, default, default!, default!, default);
         }
     }
 
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ScheduledDrain_PreservesShutdownDuringThrottleAndPendingCount(bool pendingCount)
+    public async Task ScheduledDrain_ShutdownDuringThrottle_IsPreserved(bool pendingCount)
     {
         var message = await SeedMessageAsync(EmailOutboxStatus.Queued);
         using var shutdown = new CancellationTokenSource();
@@ -475,7 +479,7 @@ public class EmailOutboxProcessorTests : IDisposable
 
         error.Should().BeSameAs(failure);
         await repo.Received(1).MarkSentAsync(message.Id, Arg.Any<Instant>(), CancellationToken.None);
-        await repo.DidNotReceiveWithAnyArgs().MarkFailedAsync(default, default, default!, default, default);
+        await repo.DidNotReceiveWithAnyArgs().MarkFailedAsync(default, default, default!, default);
         _metrics.DidNotReceive().RecordJobRun("process_email_outbox", Arg.Any<string>());
     }
 
@@ -497,9 +501,9 @@ public class EmailOutboxProcessorTests : IDisposable
 
         await drain.Should().ThrowAsync<OperationCanceledException>();
         await _transport.DidNotReceiveWithAnyArgs().SendAsync(
-            default!, default, default!, default!, default, default, default, default);
-        await repo.DidNotReceiveWithAnyArgs().MarkSentAsync(default, default, default);
-        await repo.DidNotReceiveWithAnyArgs().MarkFailedAsync(default, default, default!, default, default);
+            default!, default, default!, default!, default);
+        await repo.DidNotReceiveWithAnyArgs().MarkSentAsync(default, default);
+        await repo.DidNotReceiveWithAnyArgs().MarkFailedAsync(default, default, default!, default);
     }
 
     [HumansFact(Timeout = 10000)]
@@ -581,7 +585,7 @@ public class EmailOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_TallyFailureDoesNotFlipDeliveredMessageToFailed()
+    public async Task ProcessQueuedAsync_TallyFails_MessageStaysDelivered()
     {
         // A daily-count write failure is analytics-layer noise, not a delivery
         // failure — it must never flip an already-sent message back to Failed
@@ -618,7 +622,7 @@ public class EmailOutboxProcessorTests : IDisposable
     }
 
     [HumansFact(Timeout = 10000)]
-    public async Task ProcessQueuedAsync_TalliesEachOutcomeUnderItsOwnClockRead_NotBatchStartTime()
+    public async Task ProcessQueuedAsync_EachOutcome_TalliesAtOwnTime()
     {
         // Batch starts just before midnight UTC; the throttle delay between sends
         // pushes later messages in the same batch past midnight. Each outcome must

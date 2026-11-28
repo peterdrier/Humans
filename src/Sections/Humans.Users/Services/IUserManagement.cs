@@ -1,4 +1,3 @@
-using Humans.Users.Domain;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
 using NodaTime;
@@ -30,7 +29,7 @@ internal interface IUserManagement : IUserService, IUserWrite, IUserMerge
     /// <summary>
     /// The identity half of the GDPR expiry anonymization; returns the prior identity, or null when
     /// the user does not exist. The cross-section cascade is
-    /// <see cref="Humans.Application.Services.Users.AccountLifecycle.AccountDeletionService.AnonymizeExpiredAccountAsync"/>'s.
+    /// <see cref="Humans.Users.Services.AccountDeletionService.AnonymizeExpiredAccountAsync"/>'s.
     /// </summary>
     Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default);
@@ -42,6 +41,9 @@ internal interface IUserManagement : IUserService, IUserWrite, IUserMerge
     Task<bool> SetDeletionPendingAsync(
         Guid userId, Instant requestedAt, Instant scheduledFor, Instant? eligibleAfter,
         CancellationToken ct = default);
+
+    /// <summary>The member's own display choice: null follows the device. No-op if the user doesn't exist.</summary>
+    Task SetHighContrastAsync(Guid userId, bool? highContrast, CancellationToken ct = default);
 
     Task<bool> ClearDeletionAsync(Guid userId, CancellationToken ct = default);
 
@@ -62,12 +64,12 @@ internal interface IUserManagement : IUserService, IUserWrite, IUserMerge
     /// Saves the profile fields and the user's display label together. Picture bytes are written
     /// before their metadata, so a failed write keeps the previous picture. A null CV is left alone.
     /// </summary>
-    Task<UserProfileSaveResult> SaveProfileAsync(
+    Task SaveProfileAsync(
         Guid userId,
         UserProfileSaveCommand command,
         byte[]? profilePictureData = null,
         CancellationToken ct = default,
-        IReadOnlyList<CVEntry>? volunteerHistory = null);
+        IReadOnlyList<CvEntry>? volunteerHistory = null);
 
     /// <summary>
     /// Creates the profile row if needed and touches no other field. GDPR Art. 9: the caller owns
@@ -124,7 +126,7 @@ internal interface IUserManagement : IUserService, IUserWrite, IUserMerge
         Guid sourceUserId, Guid targetUserId, Instant now,
         CancellationToken ct = default);
 
-    Task<IReadOnlyList<Guid>> GetUsersWithLoginsButNoEmailsAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<Guid>> GetLoginUsersWithoutEmailsAsync(CancellationToken ct = default);
 
     /// <summary>External logins per user; users without any are absent.</summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<(string Provider, string ProviderKey)>>>

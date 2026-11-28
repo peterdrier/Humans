@@ -13,9 +13,10 @@ using Humans.MailerLite.Services.MailerLite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
+using Humans.MailerLite.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: demo people must never reach MailerLite.")]
+[assembly: NoDemoStory("Vendor mirror: demo people must never reach MailerLite.")]
 
 namespace Humans.MailerLite;
 
@@ -23,9 +24,9 @@ namespace Humans.MailerLite;
 /// <c>MailerLiteOptions</c> binds here, not in Shell: the section's own client is its only consumer. No caching
 /// decorator: the Singleton client holds its own snapshot and refreshes on demand.
 /// </summary>
-public sealed class Section : ISection, ISectionAdminNav, ISectionConfiguration, ISectionJobs
+public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfiguration, ISectionJobs
 {
-    public void Register(IServiceCollection services, IConfiguration configuration)
+    public override void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IAuditActionContributor, MailerLiteAuditActions>();
         // The section's only table, so its presence proves the baseline ran.
@@ -46,10 +47,14 @@ public sealed class Section : ISection, ISectionAdminNav, ISectionConfiguration,
         services.AddHttpClient(MailerLiteClient.HttpClientName, (sp, http) =>
         {
             var opts = sp.GetRequiredService<IOptions<MailerLiteOptions>>().Value;
-            http.BaseAddress = new Uri(opts.BaseUrl);
+            if (Uri.TryCreate(opts.BaseUrl, UriKind.Absolute, out var baseAddress)
+                && baseAddress.Scheme is "http" or "https")
+                http.BaseAddress = baseAddress;
             http.Timeout = TimeSpan.FromSeconds(30);
-            http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Bearer", opts.ApiKey);
+            if (!AuthenticationHeaderValue.TryParse($"Bearer {opts.ApiKey}", out var authorization)
+                || opts.ApiVersion.AsSpan().ContainsAny('\r', '\n'))
+                throw new HttpRequestException("MailerLite:ApiKey and MailerLite:ApiVersion must be valid HTTP header values.");
+            http.DefaultRequestHeaders.Authorization = authorization;
             http.DefaultRequestHeaders.Add("X-Version", opts.ApiVersion);
             http.DefaultRequestHeaders.Accept.Add(
                 new MediaTypeWithQualityHeaderValue("application/json"));
@@ -79,8 +84,8 @@ public sealed class Section : ISection, ISectionAdminNav, ISectionConfiguration,
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
-        new("MailerLite", [
-            new("MailerLite", "MailerLiteAdmin", "Index", null, null, "fa-solid fa-paper-plane", PolicyNames.AdminOnly)
+        AdminGroup([
+            AdminLink<MailerLiteAdminController>("MailerLite", nameof(MailerLiteAdminController.Index), "fa-solid fa-paper-plane", PolicyNames.AdminOnly)
         ])
     ];
 

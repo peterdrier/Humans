@@ -21,7 +21,7 @@ namespace Humans.Integration.Tests.Controllers;
 public class DevelopmentPageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 120000)]
-    public async Task The_login_page_renders_the_sections_dev_panel_partial()
+    public async Task LoginPage_Renders_DevPanelPartial()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
 
@@ -39,7 +39,7 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_user_chooser_renders_its_table_through_the_shared_partial()
+    public async Task UserChooser_Renders_UsesSharedTable()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -56,7 +56,7 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Dev_login_seeds_a_persona_and_redirects_home()
+    public async Task DevLogin_Persona_RedirectsHome()
     {
         // The controller takes DevPersonaSeeder, so an unregistered seeder 500s here.
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -75,7 +75,7 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task A_volunteer_cannot_reach_the_admin_gated_seed_endpoints()
+    public async Task SeedEndpoints_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         var ct = Xunit.TestContext.Current.CancellationToken;

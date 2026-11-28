@@ -15,7 +15,7 @@ namespace Humans.Issues.Tests.Authorization;
 
 public sealed class IssuesAuthorizationHandlerTests
 {
-    private readonly IssuesAuthorizationHandler _handler = new(Tests.Domain.TestIssueQueues.Shipped());
+    private readonly IssuesAuthorizationHandler _handler = new(Domain.TestIssueQueues.Shipped());
 
     public static TheoryData<string[], string?, bool> IssueAuthorizationCases => new()
     {
@@ -28,19 +28,19 @@ public sealed class IssuesAuthorizationHandlerTests
         { [CampsRoles.CampsAdmin], "Scanner", false },
         { [CampsRoles.CampsAdmin], "Camps", true },
         { [CampsRoles.CampsAdmin], "CityPlanning", true },
-        { [ConsentRoles.ConsentCoordinator], "Onboarding", true },
+        { [ConsentRoles.ConsentAdmin], "Onboarding", true },
         { [], "Tickets", false },
         { [TicketsRoles.TicketsAdmin, CampsRoles.CampsAdmin], null, false },
         { [TicketsRoles.TicketsAdmin], "ZSomeUnknownSection", false },
         // Keys that outlived their section names: Users declares Profiles, Consent declares Legal.
         { [UsersRoles.UsersAdmin], "Profiles", true },
-        { [ConsentRoles.ConsentCoordinator], "Legal", true },
+        { [ConsentRoles.ConsentAdmin], "Legal", true },
         { [TicketsRoles.TicketsAdmin], "Profiles", false },
     };
 
     [HumansTheory]
     [MemberData(nameof(IssueAuthorizationCases))]
-    public async Task Issue_handle_authorization_matches_expected_scenarios(
+    public async Task HandleIssue_EachScenario_MatchesExpected(
         string[] roles,
         string? section,
         bool expected)

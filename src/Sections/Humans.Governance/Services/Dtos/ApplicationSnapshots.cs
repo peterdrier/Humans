@@ -12,13 +12,4 @@ internal sealed record UserApplicationSnapshot(
     MembershipTier MembershipTier,
     Instant SubmittedAt,
     Instant? ResolvedAt,
-    LocalDate? TermExpiresAt,
-    string Motivation,
-    string? AdditionalInfo,
-    string? SignificantContribution,
-    string? RoleUnderstanding);
-
-internal sealed record SubmittedApplicationSnapshot(
-    Guid Id,
-    MembershipTier MembershipTier,
-    string Motivation);
+    LocalDate? TermExpiresAt);

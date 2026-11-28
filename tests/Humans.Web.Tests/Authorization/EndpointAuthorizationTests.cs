@@ -59,7 +59,7 @@ public class EndpointAuthorizationTests
         { typeof(UsersAdminAccountMergesController), null, "AdminOnly" },
         { SectionType("Humans.Email.Controllers.EmailController"), null, "AdminOnly" },
         { typeof(AdminController), "Index", "AnyAdminRole" },
-        { SectionType("Humans.AuditLog.Controllers.AuditLogController"), "Index", "BoardOrAdmin" },
+        { SectionType("Humans.Audit.Controllers.AuditController"), "Index", "BoardOrAdmin" },
         { SectionType("Humans.Monitor.Controllers.MonitorController"), "CheckDriveActivity", "AdminOnly" },
         { SectionType("Humans.Google.Controllers.GoogleController"), "Resource", "BoardOrAdmin" },
         { SectionType("Humans.Google.Controllers.GoogleController"), "Human", UsersPolicies.Read },
@@ -69,9 +69,9 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Google.Controllers.GoogleController"), "CheckGroupSettings", "AdminOnly" },
         { SectionType("Humans.Google.Controllers.GoogleController"), "GroupSettingsResults", "AdminOnly" },
         { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), null, "ReviewQueueAccess" },
-        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Clear", "ConsentCoordinatorBoardOrAdmin" },
-        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Flag", "ConsentCoordinatorBoardOrAdmin" },
-        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Reject", "ConsentCoordinatorBoardOrAdmin" },
+        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Clear", "ConsentAdminBoardOrAdmin" },
+        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Flag", "ConsentAdminBoardOrAdmin" },
+        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Reject", "ConsentAdminBoardOrAdmin" },
         { SectionType("Humans.Budget.Controllers.BudgetAdminController"), null, FinancePolicies.Read },
         { SectionType("Humans.Scanner.Controllers.ScannerController"), null, "ScannerAccess" },
         { SectionType("Humans.Tickets.Controllers.TicketsOnsiteAdminController"), null, "ScannerAccess" },
@@ -83,7 +83,7 @@ public class EndpointAuthorizationTests
 
     [HumansTheory]
     [MemberData(nameof(CriticalEndpointPolicies))]
-    public void Critical_endpoints_require_expected_policy(Type controllerType, string? actionName, string expectedPolicy)
+    public void CriticalEndpoints_Each_RequiresExpectedPolicy(Type controllerType, string? actionName, string expectedPolicy)
     {
         AssertHasPolicy(controllerType, actionName, expectedPolicy);
     }
@@ -117,9 +117,9 @@ public class EndpointAuthorizationTests
     [InlineData("Clear")]
     [InlineData("Flag")]
     [InlineData("Reject")]
-    public void ConsentReviewQueueActions_RequireConsentCoordinatorBoardOrAdmin(string actionName)
+    public void ConsentReviewQueueActions_RequireConsentAdminBoardOrAdmin(string actionName)
     {
-        AssertHasPolicy(SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), actionName, "ConsentCoordinatorBoardOrAdmin");
+        AssertHasPolicy(SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), actionName, "ConsentAdminBoardOrAdmin");
     }
 
     [HumansFact]
@@ -242,7 +242,6 @@ public class EndpointAuthorizationTests
             "BoxOfficeStripeWebhookController",
             "HiEventsWebhookController",
             "PretixWebhookController",
-            "HiEventsWebhookController",
             "CampApiController",
             "ColorPaletteController",
             // API-key authenticated by BackdoorApiKeyAuthFilter, which runs after endpoint authorization.
@@ -253,6 +252,7 @@ public class EndpointAuthorizationTests
             "BackdoorNotificationsController",
             "BackdoorStoreController",
             "BackdoorSurveysController",
+            "BackdoorTasksController",
         };
 
         var anonymous = AllControllerTypes(includeApiControllers: true)
@@ -274,6 +274,7 @@ public class EndpointAuthorizationTests
             "HomeController.Privacy",
             "HomeController.Error",
             "AboutController.Index",
+            "AboutController.Logos",
             "GuestAccountController.CommunicationPreferences",
             "GuestAccountController.UpdatePreference",
             "TeamController.Index",

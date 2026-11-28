@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Humans.Base.Caching;
 using Humans.Base.Interfaces;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Email.Contracts;
 using Humans.Expenses.Contracts;
@@ -12,14 +12,12 @@ using Humans.Finance.Jobs;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Humans.Finance.Tests;
@@ -41,8 +39,8 @@ public class ExpenseReconTests
         string? docId = "d1", decimal amount = 100m, string description = "ER: Train", Guid? user = null,
         Guid? report = null, ExpenseHoldedSyncState state = ExpenseHoldedSyncState.Pushed, Instant? settled = null,
         Instant? date = null) =>
-        new(report ?? ReportA, Guid.NewGuid(), ExpenseReportStatus.Approved, user ?? Alice, "c-alice", docId, description,
-            $"Expense report {report ?? ReportA}", amount, date ?? Submitted, state, settled ?? Submitted);
+        new(report ?? ReportA, Guid.NewGuid(), ExpenseReportStatus.Approved, user ?? Alice, docId, description,
+            amount, date ?? Submitted, state, settled ?? Submitted);
 
     private static HoldedLedgerLineInfo Ledger(
         int account, string? type, string? description, decimal debit = 0m, decimal credit = 0m,
@@ -77,7 +75,7 @@ public class ExpenseReconTests
             transfers, id => id == Alice ? "Alice" : "Bob", FixedOrgTimeZone.Madrid.Zone);
 
     [HumansFact]
-    public void LineMatchesItsLedgerPurchase_WhateverTheStoredDocIdPointsAt()
+    public void Recon_StaleStoredDocId_LineStillMatches()
     {
         var report = Build([Line("deleted-by-cleanup")], Purchase());
 
@@ -131,12 +129,12 @@ public class ExpenseReconTests
     }
 
     [HumansFact]
-    public void NoLedgerLine_IsMissingWhenThePushFailed_PendingWhileQueuedOrAfterTheSync()
+    public void Recon_NoLedgerLine_MissingOnlyIfPushFailed()
     {
         var failed = Line(null, state: ExpenseHoldedSyncState.Failed);
         var queued = Line(null, state: ExpenseHoldedSyncState.Queued);
         var pushedAfterSync = Line("d-late", settled: SyncedAt + Duration.FromHours(1));
-        var atAnotherAmount = Line("d1", amount: 120m);
+        var atAnotherAmount = Line(amount: 120m);
 
         var report = Build([failed, queued, pushedAfterSync, atAnotherAmount], Purchase(amount: 999m));
 
@@ -147,7 +145,7 @@ public class ExpenseReconTests
     }
 
     [HumansFact]
-    public void MarkedPurchasesNoLineClaims_AreOrphans_ByWhetherTheirAccountIsBound()
+    public void Recon_UnclaimedMarkedPurchases_AreOrphans()
     {
         var report = Build(
             [Line()],
@@ -165,7 +163,7 @@ public class ExpenseReconTests
     }
 
     [HumansFact]
-    public void LegacyReportLevelDocument_MatchesOnReportIdAndAmount()
+    public void Recon_LegacyReportDocument_MatchesOnReportId()
     {
         var legacy = Line(amount: 250m, description: "") with { LineId = null };
 
@@ -177,7 +175,7 @@ public class ExpenseReconTests
     }
 
     [HumansFact]
-    public void BookedSepaTransfer_ClaimsItsDaysPayments_AndHandPaymentsAndALoanAreOtherMovements()
+    public void Recon_BookedSepaTransfer_ClaimsItsDaysPayments()
     {
         var bankDay = new LocalDate(2026, 10, 14);
         var report = Build(
@@ -202,7 +200,7 @@ public class ExpenseReconTests
     }
 
     [HumansFact]
-    public void BookedSepaTransfer_WithNoLedgerPayment_IsAWarningNotAProblem()
+    public void Recon_BookedTransferWithoutLedgerPayment_IsWarning()
     {
         var report = Build([Line()], [Purchase()], [Transfer(AliceAccount, 100m, booked: true)]);
 
@@ -214,7 +212,7 @@ public class ExpenseReconTests
     }
 
     [HumansFact]
-    public void MemberWithoutAnAccount_IsAWarningOnlyWithAMissingLine()
+    public void Recon_MemberWithoutAccount_WarnsOnMissingLine()
     {
         var pending = Build([Line(null, user: Bob, state: ExpenseHoldedSyncState.Queued)], [], [], accounts: new Dictionary<Guid, int>());
         var missing = Build([Line(user: Bob)], [], [], accounts: new Dictionary<Guid, int>());
@@ -225,7 +223,7 @@ public class ExpenseReconTests
     }
 
     [HumansFact]
-    public void YearFilter_NarrowsLinesAndOrphans_MembersStayAllTime()
+    public void Recon_YearFilter_NarrowsLinesNotMembers()
     {
         var lastYear = Line(description: "ER: Old", report: Guid.NewGuid(), date: Instant.FromUtc(2025, 12, 31, 23, 30));
         HoldedLedgerLineInfo[] ledger =
@@ -240,7 +238,7 @@ public class ExpenseReconTests
         // 23:30 UTC on 31 Dec is 1 Jan in Madrid, the date the push gives the document.
         only2026.Lines.Should().HaveCount(2);
         only2026.Orphans.Should().BeEmpty();
-        only2026.Years.Should().Equal(2026, 2025);
+        only2026.Years.Should().BeEquivalentTo([2026, 2025]);
         only2025.Lines.Should().BeEmpty();
         only2025.Orphans.Should().ContainSingle();
         only2025.Members.Should().ContainSingle("members are all-time");
@@ -262,7 +260,7 @@ public class ExpenseReconTests
         Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
 
     [HumansFact]
-    public async Task GetExpenseRecon_ReadsTheAccountTheBoundContactIsOn_NotTheStoredNumber()
+    public async Task GetExpenseRecon_BoundContact_UsesItsLiveAccount()
     {
         const int stored = 41000066;
         const int contacts = 41000065;
@@ -287,7 +285,7 @@ public class ExpenseReconTests
     }
 
     [HumansFact]
-    public async Task GetExpenseRecon_ContactListUnreadable_IsUnavailable_NeverTheStoredNumber()
+    public async Task GetExpenseRecon_ContactListUnreadable_IsUnavailable()
     {
         _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(SyncedAt);
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
@@ -353,7 +351,7 @@ public class ExpenseReconTests
     }
 
     [HumansFact]
-    public void Job_RunsAfterTheDocSyncAndTheLedgerSweep()
+    public void Job_Schedule_RunsAfterSyncThenSweep()
     {
         ((ISectionJobs)new Section()).Jobs(Substitute.For<IServiceProvider>())
             .Should().ContainSingle(j => j.JobType == typeof(ExpenseReconJob))

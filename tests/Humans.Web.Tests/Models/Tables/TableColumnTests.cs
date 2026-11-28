@@ -32,7 +32,7 @@ public class TableColumnTests
         new("H", format, value, template: null, new TableColumnOptions());
 
     [HumansFact]
-    public void Text_encodes_value_and_renders_null_as_muted_emdash()
+    public void Text_Rendered_EncodesValue()
     {
         Render(Col(CellFormat.Text, r => r.Name).Cell(new Row { Name = "a<b" }))
             .Should().Contain("a").And.Contain("&lt;").And.Contain("b");
@@ -41,7 +41,7 @@ public class TableColumnTests
     }
 
     [HumansFact]
-    public void Currency_renders_n2_with_no_symbol_and_invariant_sort_value()
+    public void Currency_Rendered_UsesN2InvariantSort()
     {
         var col = Col(CellFormat.Currency, r => r.Amount);
         var row = new Row { Amount = 1234.5m };
@@ -53,7 +53,7 @@ public class TableColumnTests
     }
 
     [HumansFact]
-    public void Date_and_numeric_cells_never_wrap_but_text_cells_may()
+    public void Cells_DateOrNumeric_NeverWrap()
     {
         Col(CellFormat.Date, r => r.When).CellCssClass.Should().Be("text-nowrap");
         Col(CellFormat.Currency, r => r.Amount).CellCssClass.Should().Be("text-nowrap");
@@ -62,7 +62,7 @@ public class TableColumnTests
 
     [HumansTheory]
     [Xunit.MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public void Numeric_cells_use_ui_culture_and_keep_invariant_sort_values(string culture)
+    public void Numeric_Rendered_UsesUiCulture(string culture)
     {
         var ui = CultureInfo.GetCultureInfo(culture);
         var expectedCurrency = 1234.5m.ToString("N2", ui);
@@ -81,7 +81,7 @@ public class TableColumnTests
     }
 
     [HumansFact]
-    public void Date_uses_shared_display_extension_and_unix_ms_sort_value()
+    public void Date_Rendered_UsesDisplayExtension()
     {
         var instant = Instant.FromUtc(2026, 6, 10, 12, 0);
         var col = Col(CellFormat.Date, r => r.When);
@@ -93,7 +93,7 @@ public class TableColumnTests
     }
 
     [HumansFact]
-    public void Date_accepts_a_local_date_and_sorts_it_chronologically()
+    public void Date_LocalDate_SortsChronologically()
     {
         var col = Col(CellFormat.Date, r => r.Day);
         var early = new Row { Day = new LocalDate(2026, 2, 1) };
@@ -105,7 +105,7 @@ public class TableColumnTests
     }
 
     [HumansFact]
-    public void EnumBadge_wraps_value_in_registered_badge()
+    public void EnumBadge_Rendered_UsesRegisteredBadge()
     {
         var col = Col(CellFormat.EnumBadge, r => r.Status);
         // A Base enum: section badge rows are registered by Section.Register, absent in a unit test.
@@ -114,7 +114,7 @@ public class TableColumnTests
     }
 
     [HumansFact]
-    public void BoolIcon_renders_check_or_muted_emdash()
+    public void BoolIcon_Rendered_ShowsCheckOrDash()
     {
         var col = Col(CellFormat.BoolIcon, r => r.Flag);
         Render(col.Cell(new Row { Flag = true })).Should().Contain("fa-check");
@@ -122,7 +122,7 @@ public class TableColumnTests
     }
 
     [HumansFact]
-    public void Template_invokes_the_razor_delegate_with_the_typed_row()
+    public void Template_Rendered_PassesTypedRow()
     {
         var col = new TableColumn<Row>("H", CellFormat.Template, value: null,
             template: r => new HtmlString($"<b>{r.Name}</b>"), new TableColumnOptions());
@@ -131,7 +131,7 @@ public class TableColumnTests
     }
 
     [HumansFact]
-    public void Template_sorts_by_its_sortBy_value_not_its_markup()
+    public void Template_SortBy_SortsByValue()
     {
         var col = new TableColumn<Row>("H", CellFormat.Template, value: r => r.Amount,
             template: r => new HtmlString($"<b>{r.Amount} €</b>"), new TableColumnOptions());

@@ -60,10 +60,10 @@ internal sealed class HoldedClient : IHoldedClient
             },
         };
 
-        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/ledger-entries")
-        { Content = JsonContent.Create(payload, options: OmitNulls) };
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/ledger-entries");
+        req.Content = JsonContent.Create(payload, options: OmitNulls);
 
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         string? id = null;
         try
         {
@@ -111,9 +111,9 @@ internal sealed class HoldedClient : IHoldedClient
         int accountNum, string name, CancellationToken ct = default)
     {
         var payload = new { name, account_num = accountNum };
-        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/expenses-accounts")
-        { Content = JsonContent.Create(payload, options: OmitNulls) };
-        using var resp = await _transport.SendAsync(req, ct);
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/expenses-accounts");
+        req.Content = JsonContent.Create(payload, options: OmitNulls);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         try
         {
             var body = await resp.Content.ReadAsStringAsync(ct);
@@ -202,7 +202,7 @@ internal sealed class HoldedClient : IHoldedClient
     public async Task<HoldedUsageDto> GetUsageAsync(CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, "/api/v2/usage");
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
         try
         {
@@ -248,10 +248,10 @@ internal sealed class HoldedClient : IHoldedClient
             email = input.Email,
             bill_address = billAddress,
         };
-        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/contacts")
-        { Content = JsonContent.Create(payload, options: OmitNulls) };
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/contacts");
+        req.Content = JsonContent.Create(payload, options: OmitNulls);
 
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         try
         {
             var node = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct))
@@ -271,7 +271,7 @@ internal sealed class HoldedClient : IHoldedClient
     public async Task<HoldedContactDto> GetContactAsync(string contactId, CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, $"/api/v2/contacts/{contactId}");
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
         try
         {
@@ -295,7 +295,7 @@ internal sealed class HoldedClient : IHoldedClient
         using var req = new HttpRequestMessage(HttpMethod.Delete, $"/api/v2/contacts/{contactId}");
         try
         {
-            using var resp = await _transport.SendAsync(req, ct);
+            using var resp = await _transport.SendWithRetryAsync(req, ct);
         }
         // The goal state already holds: a retried cleanup finds the contact gone.
         catch (HoldedPermanentException ex) when (ex.StatusCode == 404)
@@ -389,10 +389,10 @@ internal sealed class HoldedClient : IHoldedClient
             })
         };
 
-        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/purchases")
-        { Content = JsonContent.Create(payload, options: OmitNulls) };
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/purchases");
+        req.Content = JsonContent.Create(payload, options: OmitNulls);
 
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         // A successful create may already be persisted remotely; an unreadable response cannot be retried safely.
         try
         {
@@ -422,10 +422,10 @@ internal sealed class HoldedClient : IHoldedClient
         content.Add(streamContent, "file", attachment.FileName);
 
         using var req = new HttpRequestMessage(HttpMethod.Post,
-            $"/api/v2/purchases/{documentId}/attachments")
-        { Content = content };
+            $"/api/v2/purchases/{documentId}/attachments");
+        req.Content = content;
 
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
     }
 
     public async Task<HoldedPurchaseDocumentDto> GetPurchaseDocumentAsync(
@@ -433,7 +433,7 @@ internal sealed class HoldedClient : IHoldedClient
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, $"/api/v2/purchases/{documentId}");
 
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
         try
         {
@@ -465,11 +465,11 @@ internal sealed class HoldedClient : IHoldedClient
     {
         // A bodyless POST 411s through Holded's proxy without an explicit Content-Length; empty content sets one.
         using var req = new HttpRequestMessage(
-            HttpMethod.Post, $"/api/v2/{segment}/{documentId}/approve")
-        { Content = new ByteArrayContent([]) };
+            HttpMethod.Post, $"/api/v2/{segment}/{documentId}/approve");
+        req.Content = new ByteArrayContent([]);
         try
         {
-            using var resp = await _transport.SendAsync(req, ct);
+            using var resp = await _transport.SendWithRetryAsync(req, ct);
         }
         // Already approved. A retried push re-approves what an earlier attempt approved; without this the retry
         // writes the whole push off.
@@ -484,7 +484,7 @@ internal sealed class HoldedClient : IHoldedClient
     public async Task DeletePurchaseDocumentAsync(string documentId, CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Delete, $"/api/v2/purchases/{documentId}");
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
     }
 
     public Task<string> PayPurchaseDocumentAsync(
@@ -566,10 +566,10 @@ internal sealed class HoldedClient : IHoldedClient
         HoldedSalesDocumentKind kind, HoldedSalesDocumentInput input, CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(
-            HttpMethod.Post, $"/api/v2/{SalesSegment(kind)}")
-        { Content = JsonContent.Create(BuildSalesDocumentPayload(input), options: OmitNulls) };
+            HttpMethod.Post, $"/api/v2/{SalesSegment(kind)}");
+        req.Content = JsonContent.Create(BuildSalesDocumentPayload(input), options: OmitNulls);
 
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         try
         {
             var node = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct))
@@ -619,7 +619,7 @@ internal sealed class HoldedClient : IHoldedClient
     {
         using var req = new HttpRequestMessage(
             HttpMethod.Get, $"/api/v2/{SalesSegment(kind)}/{documentId}");
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         var body = await resp.Content.ReadAsStringAsync(ct);
         try
         {
@@ -656,7 +656,7 @@ internal sealed class HoldedClient : IHoldedClient
         HoldedSalesDocumentKind kind, string documentId, CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, $"/api/v2/{SalesSegment(kind)}/{documentId}/pdf");
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         var bytes = await resp.Content.ReadAsByteArrayAsync(ct);
         if (bytes.AsSpan().StartsWith("%PDF"u8)) return bytes;
         try
@@ -675,9 +675,9 @@ internal sealed class HoldedClient : IHoldedClient
     public async Task SendSalesDocumentAsync(
         HoldedSalesDocumentKind kind, string documentId, IReadOnlyList<string>? emails, CancellationToken ct = default)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Post, $"/api/v2/{SalesSegment(kind)}/{documentId}/send")
-        { Content = JsonContent.Create(new { emails }, options: OmitNulls) };
-        using var resp = await _transport.SendAsync(req, ct);
+        using var req = new HttpRequestMessage(HttpMethod.Post, $"/api/v2/{SalesSegment(kind)}/{documentId}/send");
+        req.Content = JsonContent.Create(new { emails }, options: OmitNulls);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
     }
 
     /// <summary>Holded takes only payments above zero on a sales document: money back is a separate payment.</summary>
@@ -698,17 +698,19 @@ internal sealed class HoldedClient : IHoldedClient
         var lines = new List<HoldedSalesDocumentLineDto>();
         foreach (var l in Arr(Prop(node, "lines")))
         {
-            if (ReadOptionalDecimal(Prop(l, "units")) is not { } units
-                || ReadOptionalDecimal(Prop(l, "price")) is not { } price
-                || ReadOptionalDecimal(Prop(l, "tax")) is not { } taxPercent)
+            var units = ReadOptionalDecimal(Prop(l, "units"));
+            var price = ReadOptionalDecimal(Prop(l, "price"));
+            var taxPercent = ReadOptionalDecimal(Prop(l, "tax"));
+            if (units is null || price is null || taxPercent is null)
             {
+                var unreadable = string.Join(", ", new[] { ("units", units), ("price", price), ("tax", taxPercent) }
+                    .Where(f => f.Item2 is null).Select(f => f.Item1));
                 _logger.LogWarning(
-                    "Holded {Kind} document {DocumentId} has a line without a readable units, price or tax; " +
-                    "its lines read as none", kind, documentId);
+                    "Holded {Kind} document {DocumentId} has a line whose {Unreadable} could not be read; " +
+                    "its lines read as none", kind, documentId, unreadable);
                 return [];
             }
-            var name = Prop(l, "name") is JsonValue v && v.TryGetValue<string>(out var n) ? n : "";
-            lines.Add(new HoldedSalesDocumentLineDto(name, units, price, taxPercent));
+            lines.Add(new HoldedSalesDocumentLineDto(units.Value, price.Value, taxPercent.Value));
         }
         return lines;
     }
@@ -839,10 +841,10 @@ internal sealed class HoldedClient : IHoldedClient
         using var req = new HttpRequestMessage(
             HttpMethod.Post,
             $"/api/v2/treasury/accounts/{Uri.EscapeDataString(treasuryAccountId)}" +
-            $"/bank-movements/{Uri.EscapeDataString(movementId)}/reconcile")
-        { Content = JsonContent.Create(payload, options: OmitNulls) };
+            $"/bank-movements/{Uri.EscapeDataString(movementId)}/reconcile");
+        req.Content = JsonContent.Create(payload, options: OmitNulls);
 
-        using var resp = await _transport.SendAsync(req, ct);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
     }
 
     /// <summary><c>POST /payments</c>: money in (<c>collection</c>) or out (<c>payment</c>) on a contact, outside any
@@ -858,14 +860,14 @@ internal sealed class HoldedClient : IHoldedClient
             contact_id = contactId,
             bank_account_id = treasuryId,
             // v2 takes amounts as decimal strings, as on document payments.
-            amount = amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+            amount = amount.ToString("F2", CultureInfo.InvariantCulture),
             date = LocalDatePattern.Iso.Format(date),
             description,
         };
 
-        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/payments")
-        { Content = JsonContent.Create(payload, options: OmitNulls) };
-        using var resp = await _transport.SendAsync(req, ct);
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/payments");
+        req.Content = JsonContent.Create(payload, options: OmitNulls);
+        using var resp = await _transport.SendWithRetryAsync(req, ct);
         try
         {
             var id = Prop(JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct)), "id")?.GetValue<string>();

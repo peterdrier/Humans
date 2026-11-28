@@ -1,8 +1,8 @@
 using Humans.Containers;
+using JetBrains.Annotations;
 using Microsoft.Extensions.Localization;
 using Humans.Base.Authorization;
 using Humans.Camps.Contracts;
-using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Services;
 using Humans.Containers.Contracts;
 using Humans.Base.Extensions;
@@ -94,7 +94,7 @@ internal sealed class CityPlanningApiController(
             return BadRequest();
         }
 
-        return await BroadcastAndReturnAsync(campSeasonId, saved, cancellationToken);
+        return await BroadcastAsync(campSeasonId, saved, cancellationToken);
     }
 
     /// <summary>Map admins only.</summary>
@@ -122,11 +122,11 @@ internal sealed class CityPlanningApiController(
             return BadRequest();
         }
 
-        return await BroadcastAndReturnAsync(campSeasonId, restored, cancellationToken);
+        return await BroadcastAsync(campSeasonId, restored, cancellationToken);
     }
 
     /// <summary>A broadcast failure is logged and never fails the save that already happened.</summary>
-    private async Task<IActionResult> BroadcastAndReturnAsync(
+    private async Task<IActionResult> BroadcastAsync(
         Guid campSeasonId, CampPolygonSaveResult polygon, CancellationToken cancellationToken)
     {
         try
@@ -301,6 +301,7 @@ internal sealed class CityPlanningApiController(
 
 internal sealed record SaveContainerPlacementRequest(string GeoJson);
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record ContainerWithPlacementApiDto(
     Guid Id,
     string Name,
@@ -313,6 +314,7 @@ internal sealed record ContainerWithPlacementApiDto(
     string? PlacementImageFileName,
     bool CanEdit);
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class UpdateContainerPlacementNotesRequest
 {
     public string? PlacementNotes { get; set; }

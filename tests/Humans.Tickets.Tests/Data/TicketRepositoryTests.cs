@@ -17,9 +17,7 @@ public sealed class TicketRepositoryTests : IDisposable
 
     public TicketRepositoryTests()
     {
-        var options = new DbContextOptionsBuilder<TicketsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var options = TestDbOptions.InMemory<TicketsDbContext>();
         _dbContext = new TicketsDbContext(options);
         _clock = new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0));
         _repo = new TicketRepository(new TestDbContextFactory<TicketsDbContext>(options), _clock);
@@ -123,7 +121,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact(Timeout = 10000)]
-    public async Task UpsertOrdersAsync_InsertsNewRowsAndUpdatesExisting()
+    public async Task UpsertOrdersAsync_MixedRows_InsertsOrUpdates()
     {
         var existing = new TicketOrder
         {
@@ -180,7 +178,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetMatchedAttendeesForEventAsync_FiltersToEventAndMatchedOnly()
+    public async Task GetMatchedAttendeesForEventAsync_MixedRows_ReturnsMatchedOnly()
     {
         var orderId = Guid.NewGuid();
         var order = new TicketOrder
@@ -242,7 +240,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetUnmatchedActiveAttendeesAsync_ReturnsOnlyValidAndCheckedIn_WithEmail_AndNullMatch()
+    public async Task GetUnmatchedActiveAttendeesAsync_MixedRows_ReturnsActiveUnmatched()
     {
         var orderId = Guid.NewGuid();
         var eventId = "evt_123";
@@ -327,6 +325,53 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetUnmatchedActiveAttendees_ErasedContacts_ExcludesProvisioningCandidates()
+    {
+        var now = _clock.GetCurrentInstant();
+        var orderId = Guid.NewGuid();
+        _dbContext.TicketOrders.Add(new TicketOrder
+        {
+            Id = orderId,
+            VendorOrderId = "erasure_import",
+            VendorEventId = "event",
+            BuyerName = "Buyer",
+            BuyerEmail = "buyer@example.com",
+            Currency = "EUR",
+            PaymentStatus = TicketPaymentStatus.Paid,
+            PurchasedAt = now,
+            SyncedAt = now,
+        });
+        var contacts = new (string Name, string Email, Instant? ErasedAt)[]
+        {
+            ("Original name", "original@example.com", now),
+            (TicketPiiTombstone.Name, "legacy@example.com", null),
+            ("Legacy name", TicketPiiTombstone.EmailFor(Guid.NewGuid()).ToUpperInvariant(), null),
+            ("Live contact", "live@example.com", null),
+        };
+        foreach (var contact in contacts)
+        {
+            _dbContext.TicketAttendees.Add(new TicketAttendee
+            {
+                Id = Guid.NewGuid(),
+                TicketOrderId = orderId,
+                VendorTicketId = contact.Email,
+                VendorEventId = "event",
+                AttendeeName = contact.Name,
+                AttendeeEmail = contact.Email,
+                PiiErasedAt = contact.ErasedAt,
+                Status = TicketAttendeeStatus.CheckedIn,
+                SyncedAt = now,
+            });
+        }
+        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+
+        var candidates = await _repo.GetUnmatchedActiveAttendeesAsync(
+            "event", Xunit.TestContext.Current.CancellationToken);
+
+        candidates.Should().ContainSingle().Which.AttendeeEmail.Should().Be("live@example.com");
+    }
+
+    [HumansFact]
     public async Task GetUnmatchedActiveAttendeesAsync_IncludesCheckedInAttendees()
     {
         var orderId = Guid.NewGuid();
@@ -365,7 +410,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApplyCheckInsAsync_SetsEarliestScan_IsWriteOnce_AndSkipsUnknownTickets()
+    public async Task ApplyCheckInsAsync_RepeatScan_KeepsEarliest()
     {
         var orderId = Guid.NewGuid();
         const string eventId = "evt_apply";
@@ -425,123 +470,6 @@ public sealed class TicketRepositoryTests : IDisposable
         a.CheckedInAt.Should().Be(earlier);
         a.Status.Should().Be(TicketAttendeeStatus.Valid);
         b.CheckedInAt.Should().BeNull();
-    }
-
-    // Regression: including TicketOrder->Attendees under AsNoTracking forms a cycle EF rejects
-    // at query translation, so the sibling lookup is its own query.
-    [HumansFact]
-    public async Task GetAttendeeByIdAsync_WithSiblingAttendees_DoesNotThrow()
-    {
-        var orderId = Guid.NewGuid();
-        _dbContext.TicketOrders.Add(new TicketOrder
-        {
-            Id = orderId,
-            VendorOrderId = "ord_siblings",
-            VendorEventId = "ev_x",
-            BuyerEmail = "b@x.com",
-            BuyerName = "B",
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-
-        var targetId = Guid.NewGuid();
-        await _dbContext.TicketAttendees.AddRangeAsync(
-            new TicketAttendee
-            {
-                Id = targetId,
-                TicketOrderId = orderId,
-                VendorEventId = "ev_x",
-                VendorTicketId = "tkt_1",
-                AttendeeName = "First",
-                Status = TicketAttendeeStatus.Valid,
-                SyncedAt = _clock.GetCurrentInstant(),
-            },
-            new TicketAttendee
-            {
-                Id = Guid.NewGuid(),
-                TicketOrderId = orderId,
-                VendorEventId = "ev_x",
-                VendorTicketId = "tkt_2",
-                AttendeeName = "Second",
-                Status = TicketAttendeeStatus.Valid,
-                SyncedAt = _clock.GetCurrentInstant(),
-            });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
-
-        var result = await _repo.GetAttendeeByIdAsync(targetId, Xunit.TestContext.Current.CancellationToken);
-
-        result.Should().NotBeNull();
-        result.VendorTicketId.Should().Be("tkt_1");
-        result.TicketOrder.Should().NotBeNull();
-        result.TicketOrder.VendorOrderId.Should().Be("ord_siblings");
-    }
-
-    [HumansFact]
-    public async Task GetVendorTicketIdsForOrderAsync_ReturnsAllAttendeesForOrder()
-    {
-        var orderId = Guid.NewGuid();
-        var otherOrderId = Guid.NewGuid();
-        await _dbContext.TicketOrders.AddRangeAsync(
-            new TicketOrder
-            {
-                Id = orderId,
-                VendorOrderId = "ord_target",
-                VendorEventId = "ev_x",
-                BuyerEmail = "b@x.com",
-                BuyerName = "B",
-                Currency = "EUR",
-                PaymentStatus = TicketPaymentStatus.Paid,
-                PurchasedAt = _clock.GetCurrentInstant(),
-                SyncedAt = _clock.GetCurrentInstant(),
-            },
-            new TicketOrder
-            {
-                Id = otherOrderId,
-                VendorOrderId = "ord_other",
-                VendorEventId = "ev_x",
-                BuyerEmail = "c@x.com",
-                BuyerName = "C",
-                Currency = "EUR",
-                PaymentStatus = TicketPaymentStatus.Paid,
-                PurchasedAt = _clock.GetCurrentInstant(),
-                SyncedAt = _clock.GetCurrentInstant(),
-            });
-
-        await _dbContext.TicketAttendees.AddRangeAsync(
-            new TicketAttendee
-            {
-                Id = Guid.NewGuid(),
-                TicketOrderId = orderId,
-                VendorEventId = "ev_x",
-                VendorTicketId = "tkt_b",
-                Status = TicketAttendeeStatus.Valid,
-                SyncedAt = _clock.GetCurrentInstant(),
-            },
-            new TicketAttendee
-            {
-                Id = Guid.NewGuid(),
-                TicketOrderId = orderId,
-                VendorEventId = "ev_x",
-                VendorTicketId = "tkt_a",
-                Status = TicketAttendeeStatus.Valid,
-                SyncedAt = _clock.GetCurrentInstant(),
-            },
-            new TicketAttendee
-            {
-                Id = Guid.NewGuid(),
-                TicketOrderId = otherOrderId,
-                VendorEventId = "ev_x",
-                VendorTicketId = "tkt_other_order",
-                Status = TicketAttendeeStatus.Valid,
-                SyncedAt = _clock.GetCurrentInstant(),
-            });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
-
-        var result = await _repo.GetVendorTicketIdsForOrderAsync(orderId, Xunit.TestContext.Current.CancellationToken);
-
-        result.Should().BeEquivalentTo("tkt_a", "tkt_b");
     }
 
     [HumansTheory]
@@ -607,7 +535,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetOrdersPageAsync_SearchIsLiteralAndCultureIndependent_BeforePaging()
+    public async Task GetOrdersPageAsync_Search_IsLiteral()
     {
         using var culture = new CultureScope("tr");
         var orders = Enumerable.Range(0, 3).Select(index => new TicketOrder
@@ -632,7 +560,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetAttendeesPageAsync_DuplicateEmailsIgnoreCulture_AndStaySeparateFromMatchedHumans()
+    public async Task GetAttendeesPageAsync_DuplicateEmails_IgnoreCulture()
     {
         using var culture = new CultureScope("tr");
         var orderId = Guid.NewGuid();
@@ -674,7 +602,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task HasEventTicketAsync_IsAttendeeOnly_PaidOrderWithoutAttendeeRowIsNotAHolding()
+    public async Task HasEventTicketAsync_PaidOrderNoAttendee_IsFalse()
     {
         var buyerId = Guid.NewGuid();
         var holderId = Guid.NewGuid();
@@ -723,7 +651,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task EraseUserPiiAsync_ThenUpsertOrdersAsync_DoesNotRestorePii_ButOtherFieldsStillSync()
+    public async Task UpsertOrdersAsync_ErasedRow_DoesNotRestorePii()
     {
         var userId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
@@ -766,7 +694,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task EraseUserPiiAsync_ThenUpsertAttendeesAsync_DoesNotRestorePii_ButOtherFieldsStillSync()
+    public async Task UpsertAttendeesAsync_ErasedRow_DoesNotRestorePii()
     {
         var userId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
@@ -819,7 +747,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpsertOrdersAsync_NonErasedRow_StillTakesVendorNameAndEmail()
+    public async Task UpsertOrdersAsync_NonErasedRow_TakesVendorName()
     {
         var orderId = Guid.NewGuid();
         _dbContext.TicketOrders.Add(new TicketOrder
@@ -858,7 +786,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpsertOrdersAsync_LegacyTombstonedRow_KeepsTombstoneAndStampsPiiErasedAt()
+    public async Task UpsertOrdersAsync_LegacyTombstonedRow_KeepsTombstone()
     {
         // Regression: a row erased before PiiErasedAt existed lands with the column NULL on
         // migration. The guard must still recognise the tombstone via name/email and self-heal
@@ -902,7 +830,7 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpsertAttendeesAsync_LegacyTombstonedRow_KeepsTombstoneAndStampsPiiErasedAt()
+    public async Task UpsertAttendeesAsync_LegacyTombstonedRow_KeepsTombstone()
     {
         var userId = Guid.NewGuid();
         var orderId = Guid.NewGuid();

@@ -29,7 +29,7 @@ public sealed class UserServiceGetByEmailOrAlternateTests : ServiceTestHarness
     {
         _repo.GetByIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new User { Id = userId, DisplayName = "Test User", PreferredLanguage = "en" });
-        _repo.GetUserEmailsByUserIdReadOnlyAsync(userId, Arg.Any<CancellationToken>())
+        _repo.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns([]);
         _repo.GetExternalLoginsByUserIdsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)), Arg.Any<CancellationToken>())
@@ -77,7 +77,7 @@ public sealed class UserServiceGetByEmailOrAlternateTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task GetByEmailOrAlternateAsync_OnlyUnverifiedRowMatches_ReturnsNull()
+    public async Task GetByEmailOrAlternateAsync_OnlyUnverifiedMatch_ReturnsNull()
     {
         var userId = Guid.NewGuid();
         // Stub the reads GetUserInfoAsync would need, so the ONLY thing standing between

@@ -1,13 +1,11 @@
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
-using Humans.Base.Constants;
+using Humans.Audit.Contracts;
 using Humans.Base.Enums;
 using Humans.Camps.Contracts;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Controllers;
 using Humans.CityPlanning.Data;
-using Humans.CityPlanning.Domain;
 using Humans.CityPlanning.Services;
 using Humans.Containers;
 using Humans.Containers.Contracts;
@@ -20,7 +18,6 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using NodaTime;
 using NSubstitute;
 using Xunit;
 
@@ -125,7 +122,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ContainerMap_LeadIsGatedByThePlaceRequirementForTheirCampInTheRouteYear(bool placeAllowed)
+    public async Task ContainerMap_Lead_NeedsPlaceRequirement(bool placeAllowed)
     {
         var campId = SeedLeadCamp();
         object? target = null;
@@ -149,7 +146,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task ContainerMap_NonLeadIsRefusedWithoutCreatingASettingsRow()
+    public async Task ContainerMap_NonLead_IsRefused()
     {
         _campService.GetCampsForYearAsync(RouteYear, Arg.Any<CancellationToken>()).Returns([]);
         var controller = CreateController();
@@ -165,7 +162,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
     /// itself 404s instead of rendering a map whose state fetch fails, even for a map admin.
     /// </summary>
     [HumansFact]
-    public async Task ContainerMap_NoActiveEvent_IsNotFoundEvenForAMapAdmin()
+    public async Task ContainerMap_NoActiveEvent_IsNotFound()
     {
         var service = new CityPlanningService(
             new CityPlanningRepository(CityPlanningDbFactory), Clock,
@@ -187,13 +184,13 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
     }
 
     private static ContainerDto ContainerDtoFor(Guid id) =>
-        new(id, Guid.NewGuid(), "Box", null, [], Instant.MinValue, Instant.MinValue);
+        new(id, Guid.NewGuid(), "Box", null, []);
 
     private Guid SeedLeadCamp()
     {
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, string.Empty, RouteYear, null, "Lead Camp", string.Empty, string.Empty,
+            Guid.NewGuid(), campId, RouteYear, null, "Lead Camp", string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
         {

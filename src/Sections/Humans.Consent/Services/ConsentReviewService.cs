@@ -1,5 +1,4 @@
-using System.Text;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
 using Humans.Consent.Contracts;
 using Humans.Consent.Data;
@@ -21,14 +20,14 @@ internal sealed class ConsentReviewService(
     internal const string ConsentReviewSlice = "ConsentReview";
 
     /// <summary>The viewer reads a Profile entity as the person the row is about.</summary>
-    private const string ProfileEntityType = "Profile";
+    private const string ProfileSubjectType = "Profile";
 
     public async Task<ConsentReviewInfo> GetReviewAsync(Guid userId, CancellationToken ct = default)
     {
         var info = await users.GetUserInfoAsync(userId, ct);
         var id = info?.Id ?? userId;
         var row = await repo.GetAsync(id, ct);
-        return row is not null ? ToInfo(row) : ConsentReviewInfo.None(id);
+        return row is not null ? ToInfo(row) : ConsentReviewInfo.None();
     }
 
     public async Task<IReadOnlyDictionary<Guid, ConsentReviewInfo>> GetReviewsAsync(CancellationToken ct = default) =>
@@ -66,9 +65,9 @@ internal sealed class ConsentReviewService(
         var action = cleared ? ConsentAuditActions.ConsentCheckCleared : ConsentAuditActions.ConsentCheckFlagged;
         var description = cleared ? "Consent check cleared" : $"Consent check flagged: {notes}";
         if (reviewerId is { } reviewer)
-            await auditLog.LogAsync(action, ProfileEntityType, userId, description, reviewer);
+            await auditLog.LogAsync(action, ProfileSubjectType, userId, description, reviewer);
         else
-            await auditLog.LogAsync(action, ProfileEntityType, userId, description, nameof(ConsentReviewService));
+            await auditLog.LogAsync(action, ProfileSubjectType, userId, description, nameof(ConsentReviewService));
         return result;
     }
 
@@ -113,7 +112,7 @@ internal sealed class ConsentReviewService(
     }
 
     private static ConsentReviewInfo ToInfo(ConsentReview r) => new(
-        r.UserId, r.Status, r.CheckedAt, r.CheckedByUserId, r.Notes,
+        r.Status, r.Notes,
         r.IsApproved, r.RejectionReason, r.RejectedAt, r.RejectedByUserId);
 
     /// <summary>Rows of every id in the merge chain.</summary>

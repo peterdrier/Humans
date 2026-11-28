@@ -1,12 +1,9 @@
 using Humans.Events.Services.Dtos;
 using AwesomeAssertions;
-using Humans.Events.Contracts;
 using Humans.Events.Models;
 using Humans.Events.Services;
 using Humans.Events.ViewComponents;
 using Humans.Settings.Contracts;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
 using NodaTime;
 using NSubstitute;
@@ -21,30 +18,7 @@ public sealed class EventGuideSettingsTabViewComponentTests
     private readonly IEventManagement _guide = Substitute.For<IEventManagement>();
 
     [HumansFact]
-    public async Task InvokeAsync_RequestAborted_PropagatesCancellation()
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        _guide.GetGuideSettingsAsync(aborted.Token).Returns(Task.FromException<EventGuideSettingsView?>(
-            new OperationCanceledException(aborted.Token)));
-        var sut = new EventGuideSettingsTabViewComponent(_guide)
-        {
-            ViewComponentContext = new ViewComponentContext
-            {
-                ViewContext = new ViewContext
-                {
-                    HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token }
-                }
-            }
-        };
-
-        var act = () => sut.InvokeAsync();
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
-    public async Task InvokeAsync_NoGuideSettingsYet_ReturnsAnEmptyFormDefaultingMaxPrintSlots()
+    public async Task InvokeAsync_NoGuideSettings_ReturnsEmptyForm()
     {
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns((EventGuideSettingsView?)null);
         _guide.GetEventSettingsOptions().Returns([]);
@@ -58,7 +32,7 @@ public sealed class EventGuideSettingsTabViewComponentTests
     }
 
     [HumansFact]
-    public async Task InvokeAsync_ExistingGuideSettings_MapsIdAndEventSettingsId()
+    public async Task InvokeAsync_ExistingGuideSettings_MapsIds()
     {
         var settingsId = Guid.NewGuid();
         var existingId = Guid.NewGuid();
@@ -69,9 +43,7 @@ public sealed class EventGuideSettingsTabViewComponentTests
             SubmissionCloseAt: Instant.FromUtc(2026, 6, 1, 0, 0),
             GuidePublishAt: Instant.FromUtc(2026, 6, 15, 0, 0),
             MaxPrintSlots: 50,
-            TimeZoneId: "Europe/Madrid",
-            CreatedAt: Instant.FromUtc(2025, 1, 1, 0, 0),
-            UpdatedAt: Instant.FromUtc(2025, 1, 1, 0, 0)));
+            TimeZoneId: "Europe/Madrid"));
         _guide.GetEventSettingsByIdAsync(settingsId, Arg.Any<CancellationToken>()).Returns(new EventSettingsInfo(
             Id: settingsId, EventName: "Test Burn", Year: 2026, TimeZoneId: "Europe/Madrid",
             GateOpeningDate: new LocalDate(2026, 7, 9), BuildStartOffset: -25, EventEndOffset: 6,

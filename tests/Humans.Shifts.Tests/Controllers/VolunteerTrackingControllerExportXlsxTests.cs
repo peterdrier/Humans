@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Shifts.Services.Dtos;
-using Humans.AuditLog.Contracts;
 using Humans.Shifts.Services;
 using Humans.Shifts.Contracts;
 using Humans.Shifts.Controllers;
@@ -103,7 +102,7 @@ public sealed class VolunteerTrackingControllerExportXlsxTests
     }
 
     [HumansFact]
-    public async Task ExportXlsx_BuildPeriodWithSetupWeekSubPeriod_NarrowsRangeToSubPeriodBounds()
+    public async Task ExportXlsx_SetupWeekSubPeriod_NarrowsRange()
     {
         var exportService = Substitute.For<IVolunteerTrackingExportService>();
         VolunteerExportRequest? captured = null;
@@ -146,7 +145,7 @@ public sealed class VolunteerTrackingControllerExportXlsxTests
         var service = Substitute.For<IVolunteerTrackingManagement>();
         var shiftMgmt = Substitute.For<IShiftManagement>();
         var userService = Substitute.For<IUserService>();
-        var localizer = Substitute.For<IStringLocalizer<ShiftsResource>>();
+        var localizer = Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
 
         var xlsxBuilder = new VolunteerTrackingXlsxBuilder();

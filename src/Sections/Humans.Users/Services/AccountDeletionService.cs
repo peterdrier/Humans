@@ -1,9 +1,7 @@
-using Humans.Users.Domain;
 using System.Transactions;
 using Humans.Base.Extensions;
-using Humans.Users.Services;
 using Humans.Auth.Contracts;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Onboarding.Contracts;
@@ -15,16 +13,15 @@ using Humans.Tickets.Contracts;
 using Humans.Base.Interfaces;
 using Microsoft.Extensions.Hosting;
 using NodaTime;
-using Humans.Users;
 
-namespace Humans.Application.Services.Users.AccountLifecycle;
+namespace Humans.Users.Services;
 
 // Sits above User/Profile so the foundational services stay free of Teams/Shifts/Tickets.
 internal sealed class AccountDeletionService(
     IUserManagement userService,
     IUserEmailService userEmailService,
     ITeamWrite teamService,
-    IRoleAssignmentWrite roleAssignmentService,
+    ISystemRoleWrite systemRoleService,
     IGdprService gdprService,
     ITicketService ticketQueryService,
     IUserInfoSliceRefresher userInfoRefresher,
@@ -72,7 +69,7 @@ internal sealed class AccountDeletionService(
 
             // Access ends during the grace period.
             endedMemberships = await teamService.RevokeAllMembershipsAsync(userId, ct);
-            endedRoles = await roleAssignmentService.RevokeAllActiveAsync(userId, ct);
+            endedRoles = await systemRoleService.RevokeAllActiveAsync(userId, ct);
 
             scope.Complete();
         }
@@ -173,7 +170,7 @@ internal sealed class AccountDeletionService(
 
         // Must not name the human: the audit log survives erasure.
         const string description = "Admin-initiated purge: identity collapsed";
-        if (actorId is Guid actor)
+        if (actorId is { } actor)
         {
             await auditLogService.LogAsync(
                 UsersAuditActions.AccountPurged, AuditSubjectTypes.User, userId, description, actor);

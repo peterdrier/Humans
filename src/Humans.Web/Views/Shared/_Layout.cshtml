@@ -51,8 +51,10 @@
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
+    <partial name="_HighContrast" />
 </head>
 <body class="@(ViewData["BodyClass"])">
+    <a class="visually-hidden-focusable skip-link" href="#main-content">@Localizer["Common_SkipToContent"]</a>
     <environment exclude="Production">
         <div class="env-banner">
             @{
@@ -99,7 +101,7 @@
             @{
                 var isAuthenticated = User.Identity?.IsAuthenticated == true;
                 // Name-only access: top-nav membership cues key off Active state.
-                var hasProfile = RoleAssignmentClaimsTransformation.IsActive(User);
+                var hasProfile = SystemRoleClaimsTransformation.IsActive(User);
                 // Shallow match on controller only — the same rule SectionNav's own
                 // Default.cshtml uses for the links it contributes.
                 var currentController = ViewContext.RouteData.Values["controller"] as string;
@@ -130,8 +132,11 @@
         <vc:chrome-slot name="above-content" />
     </header>
     <div class="container main-content">
-        <main role="main" class="pb-3">
-            <partial name="_AuthorizationPill" />
+        <main id="main-content" tabindex="-1" class="pb-3">
+            @if (ViewData["AuthPillRoles"] is string { Length: > 0 })
+            {
+                <div class="text-center mb-3"><partial name="_AuthorizationPill" /></div>
+            }
             @if (ViewData["SuppressLayoutTempDataAlerts"] is not bool suppressLayoutTempDataAlerts || !suppressLayoutTempDataAlerts)
             {
                 <vc:temp-data-alerts />
@@ -145,7 +150,7 @@
                     PushWriter(buffer);
                     try
                     {
-                        await RenderSectionAsync("Crumbs");
+                        _ = await RenderSectionAsync("Crumbs");
                     }
                     finally
                     {
@@ -171,7 +176,7 @@
     </div>
 
     <!-- Toast container for AJAX notifications -->
-    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;" id="toastContainer" data-close-label="@Localizer["Common_Close"]"></div>
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;" id="toastContainer" data-close-label="@Localizer["Common_Close"]" data-copy-error="@Localizer["Common_Error"]"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"

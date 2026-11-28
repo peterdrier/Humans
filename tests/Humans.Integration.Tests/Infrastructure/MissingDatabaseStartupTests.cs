@@ -11,7 +11,7 @@ namespace Humans.Integration.Tests.Infrastructure;
 public sealed class MissingDatabaseStartupTests(HumansTestDatabase database)
 {
     [HumansFact]
-    public async Task MissingDatabase_StillRefusesToStart_AndLogsOneClearFatalLineNamingIt()
+    public async Task Startup_MissingDatabase_LogsOneFatalLine()
     {
         var missingDatabaseName = $"humans_missing_{Guid.NewGuid():N}";
         var connectionString = database.ConnectionStringForMissingDatabase(missingDatabaseName);

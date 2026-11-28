@@ -25,12 +25,12 @@ public class ShiftInfoViewTests
     [HumansTheory]
     [Xunit.InlineData(null)]
     [Xunit.InlineData("l'heure à \"du jour\"\n</script>\\suite")]
-    public async Task Wizard_step_copy_round_trips_through_script(string? overrideCopy)
+    public async Task WizardStepCopy_Script_RoundTrips(string? overrideCopy)
     {
         using var culture = new CultureScope(CultureCatalog.DefaultCultureCode);
         var resources = new ResourceManager(typeof(ShiftsResource));
         string Copy(string key) => overrideCopy ?? resources.GetString(key, CultureInfo.CurrentUICulture)!;
-        var localizer = Substitute.For<IStringLocalizer<ShiftsResource>>();
+        var localizer = Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), Copy(call.Arg<string>())));
         var script = await RenderScriptAsync(localizer);
         var literal = Regex.Match(script, @"const STEPS = (?<literal>.*?);", RegexOptions.Singleline | RegexOptions.NonBacktracking)

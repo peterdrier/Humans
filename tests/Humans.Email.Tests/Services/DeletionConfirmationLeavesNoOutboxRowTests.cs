@@ -1,14 +1,12 @@
 using Humans.Users.Data;
-using Humans.Application.Services.Users.AccountLifecycle;
 using Humans.Auth.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
 using Microsoft.Extensions.Hosting;
 using AwesomeAssertions;
-using Humans.AuditLog.Contracts;
+using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
-using Humans.Email.Contracts;
 using Humans.Email.Data;
 using Humans.Email.Services;
 using Humans.Base.Configuration;
@@ -17,7 +15,6 @@ using Humans.Users.Contracts;
 using Humans.Users.Jobs;
 using Humans.Users.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -48,14 +45,11 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
 
     public DeletionConfirmationLeavesNoOutboxRowTests()
     {
-        var options = new DbContextOptionsBuilder<EmailDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
+        var options = TestDbOptions.InMemory<EmailDbContext>();
         _emailDb = new EmailDbContext(options);
 
         // The builder is sealed, so it is built for real over a stub localizer rather than mocked.
-        var localizer = Substitute.For<IStringLocalizer<UsersResource>>();
+        var localizer = Substitute.For<IStringLocalizer<UsersResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(ci =>
             new LocalizedString(ci.Arg<string>(), ci.Arg<string>() + " {0}"));
         var usersEmails = new UsersEmails(
@@ -88,7 +82,7 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
         userService.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(user);
         var deletionService = new AccountDeletionService(
             userService, Substitute.For<IUserEmailService>(), Substitute.For<ITeamWrite>(),
-            Substitute.For<IRoleAssignmentWrite>(), Substitute.For<IGdprService>(), Substitute.For<ITicketService>(),
+            Substitute.For<ISystemRoleWrite>(), Substitute.For<IGdprService>(), Substitute.For<ITicketService>(),
             Substitute.For<IUserInfoSliceRefresher>(), Substitute.For<IAuditLogService>(), emailService,
             usersEmails, new FakeClock(Now), Substitute.For<IHostEnvironment>(), NullLogger<AccountDeletionService>.Instance);
 

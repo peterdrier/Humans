@@ -88,15 +88,17 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
     // <input type="number"> posts "12.34" in every culture; a comma-decimal request culture must
     // not read it as 1234.
     [HumansTheory]
-    [InlineData("es-ES")]
-    [InlineData("de-DE")]
-    public void BudgetForm_ParsesAmountInvariantlyWhateverTheRequestCulture(string culture)
+    [InlineData("es-ES", "12.34")]
+    [InlineData("de-DE", "12.34")]
+    [InlineData("es-ES", "1.234e1")]
+    [InlineData("de-DE", "1234e-2")]
+    public void BudgetForm_ParsesAmountInvariantlyWhateverTheRequestCulture(string culture, string amount)
     {
         var previous = CultureInfo.CurrentCulture;
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-            var model = new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "12.34" };
+            var model = new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = amount };
 
             model.ToSave().Amount.Should().Be(12.34m);
         }
@@ -116,7 +118,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
     [InlineData(true, "1,234.56", "link", 62900170, false)]
     [InlineData(true, "-1", "create", null, false)]
     [InlineData(false, null, "link", null, true)]
-    public void BudgetForm_RequiresAmountAndLinkedAccountWhenBudgeted(
+    public void BudgetForm_Budgeted_RequiresAmountWithAccount(
         bool hasBudget, string? amount, string mode, int? account, bool valid)
     {
         var model = new WorkgroupBudgetFormViewModel
@@ -273,7 +275,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         {
             (await ctx.LogEntries.AnyAsync(e => e.WorkgroupId == group.Id, Ct)).Should().BeFalse();
             AuditLog.ReceivedCalls().Should().BeEmpty();
-            Notifications.ReceivedCalls().Should().BeEmpty();
+            NotificationCalls().Should().BeEmpty();
             Email.ReceivedCalls().Should().BeEmpty();
         }
     }
@@ -281,7 +283,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task MeetingUrl_AcceptsTheStorageLimitAndRejectsOverflow(bool editing)
+    public async Task MeetingUrl_OverStorageLimit_IsRejected(bool editing)
     {
         var group = await SeedWorkgroupAsync();
         var service = NewService();

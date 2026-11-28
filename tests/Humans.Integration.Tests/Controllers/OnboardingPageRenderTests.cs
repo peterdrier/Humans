@@ -26,7 +26,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_review_queue_renders_its_copy_and_the_shell_owned_widgets()
+    public async Task ReviewQueue_Renders_ShellWidgets()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -45,7 +45,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_review_detail_page_renders_for_a_seeded_human()
+    public async Task ReviewDetail_SeededHuman_Renders()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
@@ -59,11 +59,11 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
         AssertRenderedCleanly(html, "GET /Consent/ReviewQueue/{id}");
 
         html.Should().Contain("Legal Name");        // Consent_Queue_LegalName
-        html.Should().Contain("Onboarding Review Queue");  // Consent_Queue_Title, on the breadcrumb
+        html.Should().Contain("Onboarding Review Queue");  // Consent_Queue_Title, in the page title
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_widget_name_step_renders_its_form()
+    public async Task NameStep_Renders_Form()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -82,7 +82,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task The_widget_shift_step_renders_through_shells_rota_component()
+    public async Task ShiftStep_Renders_UsesRotaComponent()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -100,7 +100,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task A_shell_page_renders_the_sections_internal_view_component()
+    public async Task ShellPage_Renders_InternalViewComponent()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -118,7 +118,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
     /// misbound keys shipped that way. Asserting the copy is present is what makes the no-key check mean something.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task The_progress_banner_renders_its_copy_to_a_human_still_onboarding()
+    public async Task ProgressBanner_Onboarding_RendersCopy()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsMidOnboardingAsync(Client, DevPersona.Volunteer);
@@ -135,7 +135,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Onboarding_pages_render_in_spanish_from_the_sections_satellite_assemblies()
+    public async Task OnboardingPages_Spanish_UseSatelliteAssemblies()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
@@ -168,7 +168,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
     /// Cookie auth redirects an authenticated-but-unauthorized request to <c>AccessDeniedPath</c>: a 302, not a 403.
     /// </summary>
     [HumansFact(Timeout = 120000)]
-    public async Task A_plain_volunteer_is_bounced_off_the_review_queue()
+    public async Task ReviewQueue_Volunteer_IsDenied()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);

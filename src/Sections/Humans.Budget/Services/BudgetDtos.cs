@@ -8,9 +8,9 @@ internal sealed record BudgetYearSummarySnapshot(
     string Year,
     string Name,
     BudgetYearStatus Status,
-    bool IsDeleted,
+    bool IsArchived,
     IReadOnlyList<BudgetGroupSummarySnapshot> Groups,
-    string? VendorEventId = null);
+    string? PlatformEventId = null);
 
 internal sealed record BudgetGroupSummarySnapshot(
     Guid Id,
@@ -18,18 +18,6 @@ internal sealed record BudgetGroupSummarySnapshot(
     int SortOrder,
     bool IsRestricted,
     bool IsDepartmentGroup);
-
-internal sealed record BudgetAuditLogSnapshot(
-    Guid Id,
-    Guid BudgetYearId,
-    string EntityType,
-    Guid EntityId,
-    string? FieldName,
-    string? OldValue,
-    string? NewValue,
-    string Description,
-    Guid? ActorUserId,
-    Instant OccurredAt);
 
 internal sealed record EnsureTicketingGroupResult(bool Created, string Message);
 
@@ -44,7 +32,7 @@ internal sealed record TicketingProjectionUpdateCommand(
     int VatRate,
     decimal StripeFeePercent,
     decimal StripeFeeFixed,
-    decimal TicketTailorFeePercent);
+    decimal PlatformFeePercent);
 
 internal readonly record struct BudgetSaveResult<T>(
     T? Value = null, string? Refusal = null) where T : class;

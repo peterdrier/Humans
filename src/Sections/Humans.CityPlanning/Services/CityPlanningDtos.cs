@@ -1,9 +1,11 @@
+using JetBrains.Annotations;
 using System.ComponentModel.DataAnnotations;
 using NodaTime;
 
 using Humans.Camps.Contracts;
 namespace Humans.CityPlanning.Services;
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CampPolygonDto(
     Guid CampSeasonId,
     Guid CampId,
@@ -14,6 +16,7 @@ internal sealed record CampPolygonDto(
     SoundZone? SoundZone,
     double? SpaceRequirementSqm);
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CampSeasonSummaryDto(
     Guid CampSeasonId,
     string CampName,
@@ -64,13 +67,11 @@ internal sealed record CityPlanningSettingsDto(
     LocalDate? PlacementOpensOn,
     LocalDate? PlacementClosesOn,
     LocalDate? PlacementChangeableUntilOn,
-    string? RegistrationInfo,
     string? LimitZoneGeoJson,
     string? OfficialZonesGeoJson,
     bool IsContainerPlacementOpen,
     Instant? ContainerPlacementOpenedAt,
-    Instant? ContainerPlacementClosedAt,
-    Instant UpdatedAt);
+    Instant? ContainerPlacementClosedAt);
 
 /// <summary>
 /// Where the barrio placement window stands for a camp lead. City-planning team members and
