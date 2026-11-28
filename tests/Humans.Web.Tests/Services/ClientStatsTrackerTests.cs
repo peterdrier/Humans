@@ -28,7 +28,7 @@ public class ClientStatsTrackerTests
     }
 
     [HumansFact]
-    public void RecordPageView_TalliesOsAndDevice()
+    public void RecordPageView_View_TalliesOsDevice()
     {
         var tracker = new ClientStatsTracker();
 
@@ -90,7 +90,7 @@ public class ClientStatsTrackerTests
         => new(NodaTime.SystemClock.Instance.GetCurrentInstant(), status, "GET", url, "203.0.113.7", null, ua);
 
     [HumansFact]
-    public void RecordError_KeepsNewestThousand_AndLifetimeCountsSurviveEviction()
+    public void RecordError_OverThousand_KeepsNewest()
     {
         var tracker = new ClientStatsTracker();
 
@@ -121,7 +121,7 @@ public class ClientStatsTrackerTests
     }
 
     [HumansFact]
-    public void RecordError_TruncatesUrlAndUserAgent()
+    public void RecordError_LongFields_AreTruncated()
     {
         var tracker = new ClientStatsTracker();
 

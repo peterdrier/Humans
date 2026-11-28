@@ -14,7 +14,7 @@ namespace Humans.Web.Tests.Infrastructure;
 public sealed class SectionEntryPointConventionTests
 {
     [HumansFact]
-    public void DiscoveryAndTheAnalyzerAgreeOnWhichAssembliesAreSections()
+    public void SectionAssemblies_Discovery_MatchesAnalyzer()
     {
         var candidates = HumansAssemblies();
 
@@ -25,9 +25,9 @@ public sealed class SectionEntryPointConventionTests
         var discovered = SectionDiscoveryExtensions.SectionAssemblies().ToHashSet();
 
         var disagreements = candidates
-            .Where(a => discovered.Contains(a) != DeclaresEntryPointWhereTheAnalyzerLooks(a))
+            .Where(a => discovered.Contains(a) != DeclaresEntryPoint(a))
             .Select(a => $"{a.GetName().Name}: discovery={discovered.Contains(a)}, "
-                         + $"analyzer={DeclaresEntryPointWhereTheAnalyzerLooks(a)}")
+                         + $"analyzer={DeclaresEntryPoint(a)}")
             .Order(StringComparer.Ordinal)
             .ToList();
 
@@ -38,7 +38,7 @@ public sealed class SectionEntryPointConventionTests
     }
 
     /// <summary>Mirrors <c>AssemblyScope.IsSection</c>, internals included.</summary>
-    private static bool DeclaresEntryPointWhereTheAnalyzerLooks(Assembly assembly) =>
+    private static bool DeclaresEntryPoint(Assembly assembly) =>
         assembly.GetType($"{assembly.GetName().Name}.Section")
             is { IsClass: true, IsAbstract: false } entryPoint
         && typeof(ISection).IsAssignableFrom(entryPoint);

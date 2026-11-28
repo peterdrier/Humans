@@ -146,7 +146,7 @@ public class FileSystemFileStorageTests : IDisposable
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task TryReadAsync_UnreadableFile_PropagatesAndLogsFailure(bool directoryAtKey)
+    public async Task TryReadAsync_UnreadableFile_Propagates(bool directoryAtKey)
     {
         const string key = "uploads/issues/unreadable.png";
         await _store.SaveAsync(key, [1, 2, 3], Xunit.TestContext.Current.CancellationToken);
@@ -200,7 +200,7 @@ public class FileSystemFileStorageTests : IDisposable
     }
 
     [HumansFact]
-    public async Task DeleteAsync_OwnedDirectory_RemovesNestedFilesAndKeepsSiblingUploads()
+    public async Task DeleteAsync_OwnedDirectory_KeepsSiblingUploads()
     {
         await _store.SaveAsync("uploads/issues/first/a.png", [1], Xunit.TestContext.Current.CancellationToken);
         await _store.SaveAsync("uploads/issues/first/nested/b.png", [2], Xunit.TestContext.Current.CancellationToken);
@@ -213,7 +213,7 @@ public class FileSystemFileStorageTests : IDisposable
     }
 
     [HumansFact]
-    public async Task DeleteAsync_OwnedDirectory_MissingIsNoOpAndTraversalIsRefused()
+    public async Task DeleteAsync_OwnedDirectoryTraversal_IsRefused()
     {
         await _store.DeleteAsync("uploads/issues/missing", Xunit.TestContext.Current.CancellationToken, recursiveDirectory: true);
 
@@ -271,7 +271,7 @@ public class FileSystemFileStorageTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ListAsync_FileAtPrefix_PropagatesFailureInsteadOfAnEmptyInventory()
+    public async Task ListAsync_FileAtPrefix_PropagatesFailure()
     {
         const string prefix = "uploads";
         Directory.CreateDirectory(_wwwroot);
@@ -283,7 +283,7 @@ public class FileSystemFileStorageTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ListAsync_ReturnsSlashKeysSizesAndWriteTimes_SkipsTempFiles_AndEmptyForMissingPrefix()
+    public async Task ListAsync_Files_ReturnsKeysWithoutTemps()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         await _store.SaveAsync("uploads/camps/x/a.jpg", [1, 2, 3], ct);

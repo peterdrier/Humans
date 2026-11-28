@@ -21,7 +21,7 @@ public class RatchetTestRunnerTests : IDisposable
     }
 
     [HumansFact]
-    public void Run_passes_when_current_violations_match_baseline()
+    public void Run_ViolationsMatchBaseline_Passes()
     {
         File.WriteAllLines(_baselineAbsolutePath, [
             "# Test baseline",
@@ -35,13 +35,13 @@ public class RatchetTestRunnerTests : IDisposable
     }
 
     [HumansFact]
-    public void Run_passes_when_baseline_missing_and_no_violations()
+    public void Run_NoBaselineNoViolations_Passes()
     {
         RatchetTestRunner.Run("TestRule", _baselineRelativePath, []);
     }
 
     [HumansFact]
-    public void Run_hard_fails_on_new_violation()
+    public void Run_NewViolation_HardFails()
     {
         File.WriteAllLines(_baselineAbsolutePath, [
             "src/A.cs:10:known-violation"
@@ -59,7 +59,7 @@ public class RatchetTestRunnerTests : IDisposable
     }
 
     [HumansFact]
-    public void Run_soft_fails_on_stale_baseline_entry()
+    public void Run_StaleBaselineEntry_SoftFails()
     {
         File.WriteAllLines(_baselineAbsolutePath, [
             "src/A.cs:10:already-fixed",
@@ -79,7 +79,7 @@ public class RatchetTestRunnerTests : IDisposable
     }
 
     [HumansFact]
-    public void ReadBaseline_strips_comments_and_blanks()
+    public void ReadBaseline_CommentsBlanks_AreStripped()
     {
         File.WriteAllLines(_baselineAbsolutePath, [
             "# header",
@@ -93,7 +93,7 @@ public class RatchetTestRunnerTests : IDisposable
     }
 
     [HumansFact]
-    public void ReadBaseline_strips_trailing_informational_suffix()
+    public void ReadBaseline_TrailingSuffix_IsStripped()
     {
         File.WriteAllLines(_baselineAbsolutePath, [
             "src/A.cs:foo # L42 lines=10",
@@ -105,7 +105,7 @@ public class RatchetTestRunnerTests : IDisposable
     }
 
     [HumansFact]
-    public void StripTrailingComment_preserves_embedded_hash_in_key()
+    public void StripTrailingComment_EmbeddedHash_IsKept()
     {
         RatchetTestRunner.StripTrailingComment("src/A.cs:HasOne<User>#2 # L42")
             .Should().Be("src/A.cs:HasOne<User>#2");
@@ -116,7 +116,7 @@ public class RatchetTestRunnerTests : IDisposable
     }
 
     [HumansFact]
-    public void Run_passes_when_only_trailing_line_info_changes()
+    public void Run_OnlyLineInfoChanges_Passes()
     {
         File.WriteAllLines(_baselineAbsolutePath, [
             "src/A.cs:Edit/2 # L100 lines=30",
@@ -132,7 +132,7 @@ public class RatchetTestRunnerTests : IDisposable
     }
 
     [HumansFact]
-    public void Run_failure_message_includes_full_locator_with_line_info()
+    public void Run_Failure_ShowsFullLocator()
     {
         File.WriteAllLines(_baselineAbsolutePath, []);
 

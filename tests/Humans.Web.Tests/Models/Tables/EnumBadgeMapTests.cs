@@ -10,7 +10,7 @@ namespace Humans.Web.Tests.Models.Tables;
 public class EnumBadgeMapTests
 {
     [HumansFact]
-    public void Mapped_enum_values_get_their_registered_badge_class()
+    public void BadgeFor_Mapped_ReturnsRegisteredClass()
     {
         // Base enums only: a section's rows come from its Section.Register, which a unit test doesn't run.
         EnumBadgeMap.For(EmailOutboxStatus.Queued).Should().Be("bg-warning text-dark");
@@ -19,13 +19,13 @@ public class EnumBadgeMapTests
     }
 
     [HumansFact]
-    public void Unmapped_enum_values_fall_back_to_secondary()
+    public void BadgeFor_Unmapped_FallsBackToSecondary()
     {
         EnumBadgeMap.For(MembershipTier.Asociado).Should().Be("bg-secondary");
     }
 
     [HumansFact]
-    public void Unmapped_enum_values_log_a_warning_naming_the_type_and_value()
+    public void BadgeFor_Unmapped_LogsTypeValue()
     {
         var logger = Substitute.For<ILogger>();
         EnumBadgeMap.SetLoggerForTests(logger);
@@ -46,7 +46,7 @@ public class EnumBadgeMapTests
     }
 
     [HumansFact]
-    public void Mapped_enum_values_do_not_log_a_warning()
+    public void BadgeFor_Mapped_LogsNoWarning()
     {
         var logger = Substitute.For<ILogger>();
         EnumBadgeMap.SetLoggerForTests(logger);

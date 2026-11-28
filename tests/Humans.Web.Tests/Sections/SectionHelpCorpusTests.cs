@@ -23,7 +23,7 @@ public class SectionHelpCorpusTests
     /// A <c>Docs/help/</c> file with no entry is content nothing renders; an entry with no file is an empty help modal.
     /// </summary>
     [HumansFact]
-    public void Every_shipped_help_page_is_contributed_exactly_once()
+    public void HelpPages_Each_ContributedOnce()
     {
         var contributed = Contributions()
             .SelectMany(c => c.HelpEntries.Select(e => (Assembly: AssemblyName(c.GetType().Assembly), e.Key)))
@@ -44,7 +44,7 @@ public class SectionHelpCorpusTests
     /// a shared key is ambiguous. A shared order would leave the sequence to DI order.
     /// </summary>
     [HumansFact]
-    public void Keys_and_corpus_positions_are_claimed_by_one_entry_each()
+    public void HelpKeysPositions_Each_ClaimedOnce()
     {
         var entries = Entries();
 
@@ -54,7 +54,7 @@ public class SectionHelpCorpusTests
 
     /// <summary>A renamed file or a missing EmbeddedResource item would ship an empty help modal.</summary>
     [HumansFact]
-    public void Every_entry_carries_both_its_guide_and_its_glossary()
+    public void HelpEntries_Each_HasGuideGlossary()
     {
         foreach (var entry in Entries())
         {
@@ -68,7 +68,7 @@ public class SectionHelpCorpusTests
     /// produced dead-end lookups for section="Profile"), so every key must resolve.
     /// </summary>
     [HumansFact]
-    public void Every_contributed_help_key_is_a_fetchable_section_key()
+    public void HelpKeys_Each_IsFetchable()
     {
         foreach (var entry in Entries())
         {
@@ -82,7 +82,7 @@ public class SectionHelpCorpusTests
     /// agent twice. "Board" is off the list: two pages word it differently, a content call not a code one.
     /// </summary>
     [HumansFact]
-    public void The_shared_vocabulary_is_defined_the_same_way_everywhere()
+    public void SharedVocabulary_Definitions_Match()
     {
         foreach (var term in new[] { "Human", "Coordinator" })
         {

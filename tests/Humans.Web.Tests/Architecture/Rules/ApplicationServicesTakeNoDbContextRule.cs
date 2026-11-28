@@ -7,7 +7,7 @@ namespace Humans.Web.Tests.Architecture.Rules;
 public class ApplicationServicesTakeNoDbContextRule
 {
     [HumansFact]
-    public void Application_services_do_not_take_UsersDbContext()
+    public void ApplicationServices_Constructors_TakeNoUsersDbContext()
     {
         var assemblies = ApplicationSweepScope.Assemblies();
 

@@ -12,7 +12,7 @@ namespace Humans.Web.Tests.Architecture;
 public class TicketVendorPortArchitectureTests
 {
     [HumansFact]
-    public void OnlyTicketsAndTheHealthCheckInjectTheVendorPort()
+    public void VendorPort_Injection_LimitedToTicketsHealthCheck()
     {
         var assemblies = SectionDiscoveryExtensions.SectionAssemblies()
             .Append(typeof(SectionDiscoveryExtensions).Assembly)
@@ -35,7 +35,7 @@ public class TicketVendorPortArchitectureTests
     }
 
     [HumansFact]
-    public void TheVendorPortHasExactlyOneAdapterPlusTicketsOwnCachingDecorator()
+    public void VendorPort_Implementations_AdapterPlusDecorator()
     {
         var impls = SectionDiscoveryExtensions.SectionAssemblies()
             .SelectMany(a => a.GetTypes())

@@ -26,7 +26,7 @@ public class AgentShiftViewReadTests
 
     [HumansTheory]
     [MemberData(nameof(AgentTypesThatReadShiftSignups))]
-    public void Agent_signup_readers_take_IShiftView(Type agentType)
+    public void AgentSignupReaders_Constructors_TakeIShiftView(Type agentType)
     {
         var ctor = agentType.GetConstructors().Single();
         var paramTypes = ctor.GetParameters().Select(p => p.ParameterType).ToList();

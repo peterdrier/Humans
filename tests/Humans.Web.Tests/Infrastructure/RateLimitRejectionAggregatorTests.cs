@@ -48,7 +48,7 @@ public class RateLimitRejectionAggregatorTests
     }
 
     [HumansFact]
-    public async Task BurstFlushesOneSummaryWithCount()
+    public async Task Flush_Burst_LogsOneSummary()
     {
         var logger = new ListLogger();
         var aggregator = new RateLimitRejectionAggregator(logger, ShortWindow);
@@ -62,7 +62,7 @@ public class RateLimitRejectionAggregatorTests
     }
 
     [HumansFact]
-    public async Task SingleRejectionProducesNoSummary()
+    public async Task Flush_SingleRejection_LogsNoSummary()
     {
         var logger = new ListLogger();
         var aggregator = new RateLimitRejectionAggregator(logger, ShortWindow);
@@ -74,7 +74,7 @@ public class RateLimitRejectionAggregatorTests
     }
 
     [HumansFact]
-    public async Task NewWindowAfterFlushIsDetailedAgain()
+    public async Task Record_AfterFlush_IsDetailedAgain()
     {
         var logger = new ListLogger();
         var aggregator = new RateLimitRejectionAggregator(logger, ShortWindow);

@@ -23,7 +23,7 @@ public sealed class AnonymousRequestTests : IClassFixture<NoDatabaseFactory>
     [InlineData("/health/live")]
     [InlineData("/api/version")]
     [InlineData("/Account/Login")]
-    public async Task Public_endpoints_answer_a_signed_out_visitor(string path)
+    public async Task PublicEndpoints_SignedOut_Answer(string path)
     {
         var response = await _client.GetAsync(path);
 
@@ -33,7 +33,7 @@ public sealed class AnonymousRequestTests : IClassFixture<NoDatabaseFactory>
     [HumansTheory]
     [InlineData("/Admin")]
     [InlineData("/About/Staff")]
-    public async Task Everything_else_challenges_a_signed_out_visitor(string path)
+    public async Task OtherEndpoints_SignedOut_AreChallenged(string path)
     {
         var response = await _client.GetAsync(path);
 
@@ -44,7 +44,7 @@ public sealed class AnonymousRequestTests : IClassFixture<NoDatabaseFactory>
     [HumansTheory]
     [InlineData("/no-such-page")]
     [InlineData("/assets/no-such-file.js")]
-    public async Task Unknown_url_is_a_not_found_rather_than_a_challenge(string path)
+    public async Task UnknownUrl_SignedOut_ReturnsNotFound(string path)
     {
         var response = await _client.GetAsync(path);
 

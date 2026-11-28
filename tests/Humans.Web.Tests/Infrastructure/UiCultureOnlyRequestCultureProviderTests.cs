@@ -13,7 +13,7 @@ namespace Humans.Web.Tests.Infrastructure;
 public class UiCultureOnlyRequestCultureProviderTests
 {
     [HumansFact]
-    public async Task Forces_parsing_culture_to_en_regardless_of_inner_result()
+    public async Task DetermineProviderCulture_AnyInner_ForcesEnglishParsing()
     {
         var inner = new FixedRequestCultureProvider(new ProviderCultureResult("es", "es"));
         var provider = new UiCultureOnlyRequestCultureProvider(inner);
@@ -26,7 +26,7 @@ public class UiCultureOnlyRequestCultureProviderTests
     }
 
     [HumansFact]
-    public async Task Preserves_full_ui_culture_fallback_chain()
+    public async Task DetermineProviderCulture_UiCulture_KeepsFallbackChain()
     {
         // Accept-Language can yield several candidates; the middleware walks them all, so collapsing to the first would
         // drop "es" for the default.
@@ -43,7 +43,7 @@ public class UiCultureOnlyRequestCultureProviderTests
     }
 
     [HumansFact]
-    public async Task Preserves_null_when_inner_provider_has_no_opinion()
+    public async Task DetermineProviderCulture_InnerNull_ReturnsNull()
     {
         var inner = new FixedRequestCultureProvider(result: null);
         var provider = new UiCultureOnlyRequestCultureProvider(inner);

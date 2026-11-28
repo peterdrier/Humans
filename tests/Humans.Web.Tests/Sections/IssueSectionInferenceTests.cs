@@ -22,7 +22,7 @@ public class IssueSectionInferenceTests
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
 
     [HumansFact]
-    public void New_queue_contributes_path_and_localized_label_without_a_central_mapping()
+    public void NewQueue_Contributed_NeedsNoCentralMapping()
     {
         var routing = new IssueSectionRouting([new AdditionalQueue()]);
 
@@ -42,7 +42,7 @@ public class IssueSectionInferenceTests
     }
 
     [HumansFact]
-    public void AreaLabels_UseViewerCultureAndPreserveUnknownRoutingKeys()
+    public void AreaLabels_ViewerCulture_KeepUnknownKeys()
     {
         var originalCulture = CultureInfo.CurrentUICulture;
         try
@@ -87,7 +87,7 @@ public class IssueSectionInferenceTests
     [InlineData("/Shifts#anchor", "Shifts")]
     [InlineData("/Profile?id=42#section", "Profiles")]
     [InlineData("/Scanner#barcode", "Scanner")]
-    public void FromPath_maps_known_first_segment(string input, string expected)
+    public void FromPath_KnownSegment_MapsSection(string input, string expected)
     {
         IssueSectionInference.FromPath(input, _routing).Should().Be(expected);
     }
@@ -101,7 +101,7 @@ public class IssueSectionInferenceTests
     [InlineData("/Foo/Bar")]
     // No route is "/City" (the controller is [Route("CityPlanning")]), so it must not resolve.
     [InlineData("/City/zone")]
-    public void FromPath_returns_null_for_unknown_or_empty(string? input)
+    public void FromPath_UnknownOrEmpty_ReturnsNull(string? input)
     {
         IssueSectionInference.FromPath(input, _routing).Should().BeNull();
     }

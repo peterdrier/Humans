@@ -83,7 +83,7 @@ public class EndpointAuthorizationTests
 
     [HumansTheory]
     [MemberData(nameof(CriticalEndpointPolicies))]
-    public void Critical_endpoints_require_expected_policy(Type controllerType, string? actionName, string expectedPolicy)
+    public void CriticalEndpoints_Each_RequiresExpectedPolicy(Type controllerType, string? actionName, string expectedPolicy)
     {
         AssertHasPolicy(controllerType, actionName, expectedPolicy);
     }

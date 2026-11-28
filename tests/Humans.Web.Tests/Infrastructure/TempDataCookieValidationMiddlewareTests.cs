@@ -66,7 +66,7 @@ public class TempDataCookieValidationMiddlewareTests
     }
 
     [HumansFact]
-    public async Task MalformedCookie_LogsExactlyOneWarning_WithRequestContext_NoException()
+    public async Task MalformedCookie_Invoke_LogsOneWarning()
     {
         const string malformed = "not-valid-base64url!!!";
         var context = new DefaultHttpContext();
@@ -87,7 +87,7 @@ public class TempDataCookieValidationMiddlewareTests
     }
 
     [HumansFact]
-    public async Task MalformedCookie_IsRemovedFromRequest_AndDeletedOnResponse()
+    public async Task MalformedCookie_Invoke_IsRemovedDeleted()
     {
         var context = new DefaultHttpContext();
         context.Request.Headers.Cookie = $"{CookieName}=garbage-not-base64!!!";
@@ -130,7 +130,7 @@ public class TempDataCookieValidationMiddlewareTests
     }
 
     [HumansFact]
-    public async Task ValidCookie_IsLeftUntouched_AndTempDataStillRoundTrips()
+    public async Task ValidCookie_Invoke_IsLeftUntouched()
     {
         var (provider, options) = BuildRealTempDataProvider();
 
@@ -153,7 +153,7 @@ public class TempDataCookieValidationMiddlewareTests
     }
 
     [HumansFact]
-    public async Task LargeChunkedCookie_AllChunksPresent_IsValid_AndTempDataStillRoundTrips()
+    public async Task LargeChunkedCookie_AllChunksPresent_IsValid()
     {
         var (provider, options) = BuildRealTempDataProvider();
         var bigValue = new string('x', 10_000);
@@ -180,7 +180,7 @@ public class TempDataCookieValidationMiddlewareTests
     }
 
     [HumansFact]
-    public async Task LargeChunkedCookie_MissingChunk_IsFlaggedMalformed_AndTempDataThenLoadsEmpty()
+    public async Task LargeChunkedCookie_MissingChunk_IsMalformed()
     {
         var (provider, options) = BuildRealTempDataProvider();
         var bigValue = new string('x', 10_000);
@@ -211,7 +211,7 @@ public class TempDataCookieValidationMiddlewareTests
     }
 
     [HumansFact]
-    public async Task ChunkedCookie_MissingMiddleChunk_StillDeletesSiblingsAfterTheGap()
+    public async Task ChunkedCookie_MissingMiddleChunk_DeletesLaterSiblings()
     {
         var context = new DefaultHttpContext();
         // C2 lost out of order: C3 must still be stripped, or it is re-sent for the rest of the session.
@@ -241,7 +241,7 @@ public class TempDataCookieValidationMiddlewareTests
     }
 
     [HumansFact]
-    public async Task ChunkedCookie_MissingFirstChunk_StillReportsHasChunkSiblingsTrue()
+    public async Task ChunkedCookie_MissingFirstChunk_ReportsSiblings()
     {
         var context = new DefaultHttpContext();
         // C1 is the lost chunk; HasChunkSiblings must not be derived from C1 alone, or chunk loss reads as a stale cookie.
@@ -304,7 +304,7 @@ public class TempDataCookieValidationMiddlewareTests
                 "no marker survived to parse, so this must come from the siblings actually present");
     }
     [HumansFact]
-    public async Task OrphanChunkSiblings_WithoutMainCookie_AreStrippedAndDeleted()
+    public async Task OrphanChunkSiblings_NoMainCookie_AreStripped()
     {
         var context = new DefaultHttpContext();
         // The marker cookie is lost; the provider can never reassemble the siblings, so they'd be re-sent until expiry.
@@ -351,7 +351,7 @@ public class TempDataCookieValidationMiddlewareTests
             .Which.Exception.Should().BeNull();
     }
     [HumansFact]
-    public async Task DifferentlyCasedCookie_IsDeletedUnderTheNameTheClientSent()
+    public async Task DifferentlyCasedCookie_Malformed_DeletedUnderSentName()
     {
         var context = new DefaultHttpContext();
         // The framework matches the name case-insensitively but a browser matches Set-Cookie case-sensitively, so the

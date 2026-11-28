@@ -140,7 +140,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     [HumansFact]
-    public async Task ExistingUserSignInSuccess_CallsReconcileOnceWithVerifiedClaim()
+    public async Task ExistingUserSignIn_VerifiedClaim_ReconcilesOnce()
     {
         var userId = Guid.NewGuid();
         var info = MakeInfo("user@example.com", emailVerified: true);
@@ -166,7 +166,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     [HumansFact]
-    public async Task OAuthProfileFailure_DoesNotBlockNewAccount_AndKnownLoginRetriesRepair()
+    public async Task OAuthProfileFailure_NewAccount_IsStillCreated()
     {
         var email = "fresh@example.com";
         _signInManager.GetExternalLoginInfoAsync().Returns(MakeInfo(email, emailVerified: true));
@@ -203,7 +203,7 @@ public class AccountControllerOAuthReconcileTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task ExistingUserSignInSuccess_RepairFailure_SignInStillSucceeds(bool profileFailure)
+    public async Task ExistingUserSignIn_RepairFailure_StillSucceeds(bool profileFailure)
     {
         var userId = Guid.NewGuid();
         var info = MakeInfo("user@example.com", emailVerified: true);
@@ -236,7 +236,7 @@ public class AccountControllerOAuthReconcileTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task OAuthLink_ProfileRepairCancellation_DoesNotFallThroughToAccountCreation(bool lockedOut)
+    public async Task OAuthLink_RepairCancelled_CreatesNoAccount(bool lockedOut)
     {
         var target = new User { Id = Guid.NewGuid() };
         var info = MakeInfo("linked@example.com", emailVerified: true);
@@ -307,7 +307,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     [HumansFact]
-    public async Task AlreadyAuthenticatedLink_LoginOwnedByAnotherUser_NeverCallsExternalSignInAndFlashesLinkFailed()
+    public async Task AlreadyAuthenticatedLink_OtherUsersLogin_FlashesLinkFailed()
     {
         var userAId = Guid.NewGuid();
         var userA = new User { Id = userAId, State = UserState.Active };
@@ -347,7 +347,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     [HumansFact]
-    public async Task AlreadyAuthenticatedLink_LoginAlreadyOwnedByCurrentUser_ReconcilesWithoutAddLoginOrCookieSwitch()
+    public async Task AlreadyAuthenticatedLink_OwnLogin_ReconcilesOnly()
     {
         var userAId = Guid.NewGuid();
         var userA = new User { Id = userAId, State = UserState.Active };
@@ -451,7 +451,7 @@ public class AccountControllerOAuthReconcileTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task EmailSelectedAccount_UnverifiedProviderClaim_DoesNotLinkOrSignIn(bool lockedOut)
+    public async Task EmailSelectedAccount_UnverifiedClaim_DoesNotLink(bool lockedOut)
     {
         const string email = "existing@example.com";
         var target = new User { Id = Guid.NewGuid(), State = UserState.Active };
@@ -505,7 +505,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     [HumansFact]
-    public async Task NewUserCreation_CallsReconcileForCreatedUserWithVerifiedClaim()
+    public async Task NewUserCreation_VerifiedClaim_Reconciles()
     {
         var newEmail = "fresh@example.com";
         var info = MakeInfo(newEmail, emailVerified: true);
@@ -604,7 +604,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     [HumansFact]
-    public async Task ExistingUserSignInSuccess_UnverifiedEmailClaim_PassedThroughAsFalse()
+    public async Task ExistingUserSignIn_UnverifiedClaim_PassesFalse()
     {
         var userId = Guid.NewGuid();
         var info = MakeInfo("user@example.com", emailVerified: false);

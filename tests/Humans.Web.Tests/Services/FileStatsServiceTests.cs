@@ -24,7 +24,7 @@ public class FileStatsServiceTests
     }
 
     [HumansFact]
-    public async Task Each_day_counts_files_written_before_its_end_by_category_folder()
+    public async Task DailyCounts_EachDay_CountsFilesByFolder()
     {
         var days = await _sut.GetDailyAsync(new LocalDate(2026, 11, 1), new LocalDate(2026, 11, 3), Ct);
 
@@ -37,7 +37,7 @@ public class FileStatsServiceTests
     }
 
     [HumansFact]
-    public async Task Categories_never_carry_the_key_remainder()
+    public async Task Categories_Keys_DropRemainder()
     {
         var days = await _sut.GetDailyAsync(new LocalDate(2026, 11, 3), new LocalDate(2026, 11, 3), Ct);
 

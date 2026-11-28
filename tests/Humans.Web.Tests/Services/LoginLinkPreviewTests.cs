@@ -20,7 +20,7 @@ public class LoginLinkPreviewTests
     [InlineData("/Teams/gate#roster", "Teams")]
     [InlineData("/Finance/Transactions", "Finance")]
     [InlineData("/budget", "Budget")]
-    public void ResolvesTheFirstSegmentToItsCanonicalArea(string returnUrl, string expected)
+    public void Resolve_FirstSegment_MapsToCanonicalArea(string returnUrl, string expected)
     {
         SignInLinkPreview.SegmentFor(returnUrl).Should().Be(expected);
     }
@@ -33,13 +33,13 @@ public class LoginLinkPreviewTests
     [InlineData("Shifts")]
     [InlineData("//evil.example/Shifts")]
     [InlineData("https://evil.example/Shifts")]
-    public void ReturnsNullForUnknownOrNonLocalTargets(string? returnUrl)
+    public void Resolve_UnknownOrNonLocal_ReturnsNull(string? returnUrl)
     {
         SignInLinkPreview.SegmentFor(returnUrl).Should().BeNull();
     }
 
     [HumansFact]
-    public void EverySegmentHasTitleAndDescriptionText()
+    public void Segments_Each_HasTitleDescription()
     {
         var factory = new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);

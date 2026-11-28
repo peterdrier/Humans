@@ -31,7 +31,7 @@ public class ApplicationServicesTakeNoMemoryCacheRule
             $"{fullName} not found in any section assembly — did the section move or rename it?");
 
     [HumansFact]
-    public void Application_services_do_not_take_IMemoryCache_unless_allowlisted()
+    public void ApplicationServices_NotAllowlisted_TakeNoMemoryCache()
     {
         var assemblies = ApplicationSweepScope.Assemblies();
 

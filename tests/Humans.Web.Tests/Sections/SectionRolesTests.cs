@@ -59,7 +59,7 @@ public class SectionRolesTests
     private static readonly string[] RetiredStoredNames = ["ShiftsNoInfo", "NoInfoAdmin"];
 
     [HumansFact]
-    public void Every_name_ever_stored_still_resolves_to_a_catalogued_role()
+    public void StoredRoleNames_Each_ResolvesToRole()
     {
         var lost = ShippedStoredNames.Except(RetiredStoredNames, StringComparer.Ordinal)
             .Where(n => !Catalog.Contains(Catalog.Canonical(n))).ToList();
@@ -70,7 +70,7 @@ public class SectionRolesTests
     }
 
     [HumansFact]
-    public void Every_current_role_is_listed_among_the_shipped_stored_names()
+    public void CurrentRoles_Each_IsStoredName()
     {
         var unlisted = Catalog.Roles.Select(r => r.Name).Except(ShippedStoredNames, StringComparer.Ordinal).ToList();
 
@@ -78,7 +78,7 @@ public class SectionRolesTests
     }
 
     [HumansFact]
-    public void Section_roles_carry_their_section_name()
+    public void SectionRoles_Each_CarriesSectionName()
     {
         // Admin and Board are the two system-wide roles; Auth declares them without a prefix.
         var offenders = Contributors
@@ -91,7 +91,7 @@ public class SectionRolesTests
     }
 
     [HumansFact]
-    public void Admin_and_Board_are_declared_once_by_Auth()
+    public void AdminBoardRoles_Declared_OnceByAuth()
     {
         var system = Contributors
             .SelectMany(c => c.Roles.Select(r => (Section: SectionDiscoveryExtensions.SectionName(c.GetType().Assembly), r.Name)))
@@ -102,7 +102,7 @@ public class SectionRolesTests
     }
 
     [HumansFact]
-    public void AnyAdminRole_admits_exactly_the_roles_that_open_the_admin_shell()
+    public void AnyAdminRole_Admits_AdminShellRoles()
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -127,7 +127,7 @@ public class SectionRolesTests
     /// against a fixture catalog, this one against the roles the sections really declare.
     /// </summary>
     [HumansFact]
-    public void Every_guide_heading_parenthetical_names_a_catalogued_title()
+    public void GuideHeadings_Parentheticals_NameCataloguedTitles()
     {
         var unknown = new List<string>();
         foreach (var file in Directory.GetFiles(Path.Combine(RatchetTestRunner.LocateRepoRoot(), "docs", "guide"), "*.md"))
