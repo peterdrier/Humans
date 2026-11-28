@@ -118,6 +118,13 @@
             Da Vinci Renaissance Brand. Visual reference for all CSS custom properties, semantic Bootstrap
             overrides, UI controls, and typography.
         </p>
+        @* Preview only: flips this page between the two looks and saves nothing. *@
+        <div class="btn-group mt-3" role="group" aria-label="Contrast preview">
+            <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-normal" value="normal" autocomplete="off">
+            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-normal">Normal</label>
+            <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-high" value="high" autocomplete="off">
+            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-high">High contrast</label>
+        </div>
     </div>
 
     <div class="cp-section">
@@ -769,14 +776,22 @@
 <script nonce="@Context.Items["CspNonce"]">
     document.addEventListener('DOMContentLoaded', function () {
         const root = document.documentElement;
-        document.querySelectorAll('.cp-swatch-hex[data-var]').forEach(function (el) {
-            const varName = el.getAttribute('data-var');
-            const raw = getComputedStyle(root).getPropertyValue(varName).trim();
-            if (raw) {
-                el.textContent = raw;
-            } else {
-                el.textContent = '(not set)';
-            }
+        function showSwatchValues() {
+            document.querySelectorAll('.cp-swatch-hex[data-var]').forEach(function (el) {
+                const varName = el.getAttribute('data-var');
+                const raw = getComputedStyle(root).getPropertyValue(varName).trim();
+                el.textContent = raw || '(not set)';
+            });
+        }
+        showSwatchValues();
+
+        document.getElementById(root.dataset.contrast === 'high' ? 'cp-contrast-high' : 'cp-contrast-normal').checked = true;
+        document.querySelectorAll('input[name="cp-contrast"]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                if (input.value === 'high') root.dataset.contrast = 'high';
+                else delete root.dataset.contrast;
+                showSwatchValues();
+            });
         });
 
         // Bootstrap tooltips and popovers are opt-in — initialise the demos in the Building Blocks section.
