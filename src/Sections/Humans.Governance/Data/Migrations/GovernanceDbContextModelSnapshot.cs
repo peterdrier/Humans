@@ -59,10 +59,6 @@ namespace Humans.Governance.Data.Migrations
                     b.Property<Instant?>("ResolvedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("ReviewNotes")
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
-
                     b.Property<Guid?>("ReviewedByUserId")
                         .HasColumnType("uuid");
 
