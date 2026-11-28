@@ -333,8 +333,8 @@
                 <div class="card-body">
                     <form asp-action="UploadImage" asp-route-slug="@Model.Slug" method="post" enctype="multipart/form-data">
                         @Html.AntiForgeryToken()
-                        <input type="file" name="file" class="form-control mb-2" accept="image/jpeg,image/png,image/webp" required />
-                        <div class="form-text mb-2">@Localizer["Camps_Edit_ImageUploadHelp"]</div>
+                        <input type="file" name="file" class="form-control mb-2" accept="image/jpeg,image/png,image/webp" required aria-label="@Localizer["Camps_Edit_UploadImage"]" aria-describedby="camp-image-help" />
+                        <div id="camp-image-help" class="form-text mb-2">@Localizer["Camps_Edit_ImageUploadHelp"]</div>
                         <button type="submit" class="btn btn-outline-primary w-100">
                             <i class="fa-solid fa-upload me-1"></i> @Localizer["Camps_Edit_UploadImage"]
                         </button>
