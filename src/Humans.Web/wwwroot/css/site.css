@@ -350,6 +350,18 @@ h5, .h5 { font-size: 1.1rem; }
     text-transform: uppercase;
 }
 
+/* Phones show only the avatar; the name stays in the button's accessible name. */
+@media (max-width: 767.98px) {
+    .profile-dropdown-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+}
+
 .profile-dropdown-menu {
     min-width: 220px;
     background-color: var(--h-bg-elevated);
