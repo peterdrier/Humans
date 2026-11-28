@@ -19,7 +19,7 @@
             {
                 <vc:human user-id="@currentUser.Id" layout="Avatar" size="34" bg-color="bg-secondary" link="InsideControl" />
             }
-            <span class="d-none d-md-inline profile-dropdown-name">@displayName</span>
+            <span class="profile-dropdown-name">@(string.IsNullOrEmpty(displayName) ? Localizer["Common_Unknown"].Value : displayName)</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end profile-dropdown-menu">
             <!-- User info header -->
