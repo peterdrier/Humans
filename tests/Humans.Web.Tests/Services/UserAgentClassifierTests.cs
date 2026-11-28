@@ -20,7 +20,7 @@ public class UserAgentClassifierTests
     [InlineData(AndroidChrome, "Android", "Mobile")]
     [InlineData(LinuxFirefox, "Linux", "Desktop")]
     [InlineData(WinEdge, "Windows", "Desktop")]
-    public void Classify_MapsOsAndDevice(string ua, string expectedOs, string expectedDevice)
+    public void Classify_UserAgent_MapsOsDevice(string ua, string expectedOs, string expectedDevice)
     {
         var result = UserAgentClassifier.Classify(ua);
         result.Os.Should().Be(expectedOs);

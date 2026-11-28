@@ -100,7 +100,7 @@ public sealed class AuditActionNameStabilityTests
     ];
 
     [HumansFact]
-    public async Task Every_stored_action_name_is_still_declared()
+    public async Task StoredActionNames_Each_IsStillDeclared()
     {
         await using var factory = new NoDatabaseFactory();
 

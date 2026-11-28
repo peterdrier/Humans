@@ -24,7 +24,7 @@ public class ViewComponentTagHelperBindingTests
     private const string CallSiteMarker = "<vc:";
 
     [HumansFact]
-    public void EveryVcCallSiteResolvesToAPublicComponentWhoseAssemblyIsImported()
+    public void VcCallSites_Each_ResolvesToImportedComponent()
     {
         var src = SrcRoot();
         var components = DiscoverViewComponents();

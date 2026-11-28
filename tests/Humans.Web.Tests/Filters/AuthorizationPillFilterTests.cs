@@ -44,7 +44,7 @@ public class AuthorizationPillFilterTests : IDisposable
 
     /// <summary>A policy the pill can't read leaves its pages without a pill, which is how the old hand-kept list drifted.</summary>
     [HumansFact]
-    public async Task Every_policy_on_a_controller_names_who_it_admits()
+    public async Task Pill_EachControllerPolicy_NamesWhoItAdmits()
     {
         var policyNames = ControllerTypes()
             .SelectMany(t => t.GetMethods().Cast<MemberInfo>().Prepend(t))
@@ -68,21 +68,21 @@ public class AuthorizationPillFilterTests : IDisposable
     }
 
     [HumansFact]
-    public async Task A_role_policy_shows_its_role_titles_without_admin() =>
+    public async Task Pill_RolePolicy_ShowsTitlesWithoutAdmin() =>
         (await PillTextAsync("Humans.Rideshare.Controllers.RideshareAdminController", "Index"))
             .Should().Be("Board · Rideshare Admin");
 
     [HumansFact]
-    public async Task A_described_requirement_shows_what_it_admits() =>
+    public async Task Pill_DescribedRequirement_ShowsWhoItAdmits() =>
         (await PillTextAsync("Humans.Scanner.Controllers.ScannerController", "Index"))
             .Should().Be("Board · Tickets Admin");
 
     [HumansFact]
-    public async Task Admin_alone_shows_admin_only() =>
+    public async Task Pill_AdminOnly_ShowsAdmin() =>
         (await PillTextAsync("Humans.Debug.Controllers.DebugController", "ClearHangfireLocks")).Should().Be("Admin only");
 
     [HumansFact]
-    public async Task A_member_wide_policy_shows_no_pill() =>
+    public async Task Pill_MemberWidePolicy_IsHidden() =>
         (await PillTextAsync("Humans.Rideshare.Controllers.RideshareController", "Index")).Should().BeNull();
 
     private Task<string?> PillTextAsync(string controllerFullName, string action)

@@ -21,7 +21,7 @@ public class DisplaySortInControllersRule
     private const string AllowMarker = "arch:db-sort-ok";
 
     [HumansFact]
-    public void No_new_display_sorts_in_repositories()
+    public void Repositories_DisplaySorts_AddNoNew()
     {
         var repoRoot = RatchetTestRunner.LocateRepoRoot();
         var violations = Scan(repoRoot);

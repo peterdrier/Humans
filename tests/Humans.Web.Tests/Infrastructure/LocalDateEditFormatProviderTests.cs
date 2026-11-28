@@ -13,7 +13,7 @@ public class LocalDateEditFormatProviderTests
     [HumansTheory]
     [InlineData(typeof(LocalDate))]
     [InlineData(typeof(LocalDate?))]
-    public void LocalDate_editor_value_is_iso_in_any_culture(Type modelType)
+    public void LocalDateEditor_AnyCulture_UsesIso(Type modelType)
     {
         var context = new DisplayMetadataProviderContext(
             ModelMetadataIdentity.ForType(modelType), ModelAttributes.GetAttributesForType(modelType));

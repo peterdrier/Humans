@@ -34,14 +34,14 @@ public class GdprErasureCoverageTests
     }
 
     [HumansFact]
-    public void ContributorsAreDiscoverable()
+    public void Contributors_Scan_AreDiscovered()
     {
         Contributors.Should().NotBeEmpty(
             "GDPR erasure coverage is enforced by reflecting over the composed section assemblies");
     }
 
     [HumansFact]
-    public void NoTwoContributorsClaimTheSameSection()
+    public void Contributors_Sections_AreUnique()
     {
         var duplicates = Contributors
             .SelectMany(c => c.ErasureDeclaration.Keys.Select(k => (Key: k, Owner: c.GetType().Name)))
@@ -55,7 +55,7 @@ public class GdprErasureCoverageTests
     }
 
     [HumansFact]
-    public void EveryContributorDeclaresAtLeastOneSection()
+    public void Contributors_Each_DeclaresSection()
     {
         foreach (var contributor in Contributors)
         {
@@ -66,7 +66,7 @@ public class GdprErasureCoverageTests
     }
 
     [HumansFact]
-    public void ExactlyOneContributorErasesLast()
+    public void Contributors_ErasesLast_IsExactlyOne()
     {
         // ErasesLast runs the Account owner after everyone who still needs to resolve the identity. Two make the
         // order nondeterministic; none erases the account first.
@@ -77,7 +77,7 @@ public class GdprErasureCoverageTests
     }
 
     [HumansFact]
-    public void EveryRetainedCategoryStatesItsLawfulBasis()
+    public void RetainedCategories_Each_StatesLawfulBasis()
     {
         // A non-null value means the data survives erasure, which Article 17(3) allows only with a legible reason.
         const int minimumReasonLength = 20;

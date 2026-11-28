@@ -33,7 +33,7 @@ public class ServiceBoundaryArchitectureTests
     ];
 
     [HumansFact]
-    public void Application_boundary_interfaces_are_marked_as_application_services()
+    public void BoundaryInterfaces_Each_IsMarkedApplicationService()
     {
         var unmarked = ApplicationInterfaceTypes()
             .Where(IsApplicationServiceBoundaryName)
@@ -50,7 +50,7 @@ public class ServiceBoundaryArchitectureTests
     }
 
     [HumansFact]
-    public void Repository_named_interfaces_are_marked_as_repositories()
+    public void RepositoryInterfaces_Each_IsMarkedRepository()
     {
         var unmarked = ApplicationInterfaceTypes()
             .Where(t => t.Name.EndsWith("Repository", StringComparison.Ordinal))
@@ -65,7 +65,7 @@ public class ServiceBoundaryArchitectureTests
     }
 
     [HumansFact]
-    public void Application_service_read_methods_do_not_add_new_entity_return_types()
+    public void ServiceReads_EntityReturnTypes_AddNoNew()
     {
         RatchetTestRunner.Run(
             "ApplicationServiceEntityReadReturns",

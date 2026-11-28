@@ -59,7 +59,7 @@ public class IssueQueueOwnerTests
 
     [HumansTheory]
     [MemberData(nameof(DeclaredQueues))]
-    public void Section_declares_the_issue_queue_it_owns(string section, string key, string[] roles)
+    public void Section_Declares_OwnIssueQueue(string section, string key, string[] roles)
     {
         var owner = Owners().Single(o => string.Equals(o.Section, section, StringComparison.Ordinal)).Owner;
 
@@ -68,14 +68,14 @@ public class IssueQueueOwnerTests
     }
 
     [HumansFact]
-    public void The_sections_declaring_a_queue_are_exactly_the_pinned_set()
+    public void QueueSections_Declared_MatchPinnedSet()
     {
         Owners().Select(o => o.Section).Should()
             .Equal([.. Declared.Select(d => d.Section).OrderBy(s => s, StringComparer.Ordinal)]);
     }
 
     [HumansFact]
-    public void Every_declaration_is_usable_as_a_routing_entry()
+    public void Declarations_Each_IsRoutingEntry()
     {
         foreach (var (section, owner) in Owners())
         {
@@ -88,7 +88,7 @@ public class IssueQueueOwnerTests
     }
 
     [HumansFact]
-    public void Declared_paths_and_labels_are_available_without_a_hub_mapping()
+    public void Declarations_PathsLabels_NeedNoHubMapping()
     {
         var owners = Owners();
         var routing = new IssueSectionRouting(owners.Select(o => o.Owner));
@@ -103,13 +103,13 @@ public class IssueQueueOwnerTests
     }
 
     [HumansFact]
-    public void Queue_keys_are_unique_across_sections()
+    public void QueueKeys_AcrossSections_AreUnique()
     {
         Owners().Select(o => o.Owner.QueueKey).Should().OnlyHaveUniqueItems();
     }
 
     [HumansFact]
-    public void Every_declaration_publishes_its_own_queue_annotation()
+    public void Declarations_Each_PublishesQueueAnnotation()
     {
         foreach (var (section, owner) in Owners())
         {

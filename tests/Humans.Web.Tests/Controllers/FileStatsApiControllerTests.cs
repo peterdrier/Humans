@@ -26,7 +26,7 @@ public class FileStatsApiControllerTests
     }
 
     [HumansFact]
-    public async Task Without_asOfDate_returns_yesterday_only()
+    public async Task Get_NoAsOfDate_ReturnsYesterdayOnly()
     {
         var days = await DaysAsync(null);
 
@@ -37,7 +37,7 @@ public class FileStatsApiControllerTests
     }
 
     [HumansFact]
-    public async Task With_asOfDate_returns_each_day_through_yesterday()
+    public async Task Get_AsOfDate_ReturnsDaysThroughYesterday()
     {
         var days = await DaysAsync("2026-11-01");
 
@@ -48,7 +48,7 @@ public class FileStatsApiControllerTests
     [Xunit.InlineData("2026-11-04")]
     [Xunit.InlineData("not-a-date")]
     [Xunit.InlineData("2025-11-02")]
-    public async Task Rejects_today_malformed_and_over_a_year(string asOfDate)
+    public async Task Get_InvalidAsOfDate_IsRejected(string asOfDate)
     {
         (await _sut.Get(asOfDate, Ct)).Should().BeOfType<BadRequestObjectResult>();
     }

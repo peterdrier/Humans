@@ -40,7 +40,7 @@ public class NoDestructiveMigrationOpsRule
         TimeSpan.FromSeconds(2));
 
     [HumansFact]
-    public void No_new_destructive_migration_ops_in_Up()
+    public void MigrationsUp_DestructiveOps_AddNoNew()
     {
         var repoRoot = RatchetTestRunner.LocateRepoRoot();
         var violations = ScanMigrations(repoRoot, MigrationDirectories(repoRoot));
@@ -53,7 +53,7 @@ public class NoDestructiveMigrationOpsRule
     /// on token boundaries, so a new entry can't borrow a neighbour's approval. Judging the evidence is for review.
     /// </summary>
     [HumansFact]
-    public void Every_baseline_entry_is_covered_by_an_approval_note()
+    public void Baseline_EachEntry_HasApprovalNote()
     {
         var path = Path.Combine(RatchetTestRunner.LocateRepoRoot(), BaselinePath);
         if (!File.Exists(path)) return;

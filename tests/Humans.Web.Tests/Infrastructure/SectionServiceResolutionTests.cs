@@ -21,7 +21,7 @@ namespace Humans.Web.Tests.Infrastructure;
 public sealed class SectionServiceResolutionTests
 {
     [HumansFact]
-    public async Task Every_registered_service_resolves()
+    public async Task RegisteredServices_Each_Resolves()
     {
         await using var factory = new NoDatabaseFactory();
         var provider = factory.Services;

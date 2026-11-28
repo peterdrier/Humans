@@ -27,7 +27,7 @@ public class SharedJsHelpersTests
     [HumansFact]
     public void ChartJs_IsPinnedInSiteJsOnly()
     {
-        var offenders = ViewAndScriptFiles()
+        var offenders = ListViewScriptFiles()
             .Where(f => !IsSiteJs(f) && File.ReadAllText(f).Contains(ChartJsUrl, StringComparison.Ordinal))
             .ToList();
 
@@ -37,7 +37,7 @@ public class SharedJsHelpersTests
     [HumansFact]
     public void AntiforgeryTokenLookups_LiveInSiteJsOnly()
     {
-        var offenders = ViewAndScriptFiles()
+        var offenders = ListViewScriptFiles()
             .Where(f => !IsSiteJs(f) && !IsKioskView(f) && File.ReadAllText(f).Contains("input[name=\"__RequestVerificationToken\"]", StringComparison.Ordinal))
             .ToList();
 
@@ -51,7 +51,7 @@ public class SharedJsHelpersTests
     private static bool IsSiteJs(string path) =>
         string.Equals(Path.GetFileName(path), "site.js", StringComparison.Ordinal);
 
-    private static IEnumerable<string> ViewAndScriptFiles() =>
+    private static IEnumerable<string> ListViewScriptFiles() =>
         Directory
             .EnumerateFiles(SrcRoot(), "*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".cshtml", StringComparison.Ordinal) || f.EndsWith(".js", StringComparison.Ordinal))
