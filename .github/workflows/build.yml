@@ -207,7 +207,7 @@ jobs:
     #   vars.COOLIFY_RUNS_ON           runner labels as a JSON array, for a Coolify the
     #                                  internet cannot reach; unset = ubuntu-latest
     #   vars.COOLIFY_PREVIEWS_ENABLED  'true' = pull requests get previews
-    #   secrets.COOLIFY_API_URL / COOLIFY_API_TOKEN (token: write + deploy + delete)
+    #   secrets.COOLIFY_API_URL / COOLIFY_API_TOKEN (token: read + write + deploy + delete)
     # May land on a self-hosted runner, so: no checkout, nothing from the PR is
     # executed, and a fork PR never gets here. Nor does a stacked PR: preview-db.yml
     # clones a database only for PRs into main.
@@ -220,10 +220,12 @@ jobs:
         github.event.pull_request.base.ref == github.event.repository.default_branch &&
         !github.event.pull_request.draft))
     runs-on: ${{ fromJSON(vars.COOLIFY_RUNS_ON || '["ubuntu-latest"]') }}
-    permissions: {}
+    permissions:
+      contents: read
     steps:
       - name: Deploy the image through Coolify
         env:
+          GH_TOKEN: ${{ github.token }}
           COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
@@ -239,6 +241,15 @@ jobs:
           if [ -n "$PR_NUMBER" ]; then
             query="uuid=$APP_UUID&pull_request_id=$PR_NUMBER&docker_tag=$IMAGE_TAG&force=true"
           else
+            # Runs for two merges can finish out of order. Never move the app back to
+            # an older commit than the one it runs: a merge that built no image leaves
+            # main's head undeployed, so the tag is compared, not the branch head.
+            app=$(curl --fail-with-body -sS "$api/applications/$APP_UUID" -H "$auth")
+            current=$(sed -n 's/.*"docker_registry_image_tag":"sha-\([0-9a-f]*\)".*/\1/p' <<<"$app")
+            if [ -n "$current" ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/compare/$current...$GITHUB_SHA" --jq .status || true)" = behind ]; then
+              echo "The app runs sha-$current, which is newer than $IMAGE_TAG. Not deploying."
+              exit 0
+            fi
             curl --fail-with-body -sS -o /dev/null -X PATCH "$api/applications/$APP_UUID" \
               -H "$auth" -H 'Content-Type: application/json' \
               -d "{\"docker_registry_image_tag\":\"$IMAGE_TAG\"}"
