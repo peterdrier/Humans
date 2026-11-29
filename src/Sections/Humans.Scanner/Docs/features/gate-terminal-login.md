@@ -9,6 +9,7 @@
   src/Humans.Base/Constants/SystemUserIds.cs
   src/Humans.Base/Authorization/PolicyNames.cs
   src/Humans.Web/Authorization/AuthorizationPolicyExtensions.cs
+  src/Sections/Humans.Tickets/Section.cs
   src/Humans.Web/Program.cs
 -->
 <!-- freshness:flag-on-change

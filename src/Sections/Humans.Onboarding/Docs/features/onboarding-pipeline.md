@@ -31,7 +31,7 @@
 
 The onboarding pipeline defines the end-to-end journey from signup to active membership. All humans follow the same initial path: sign up, complete profile, then two parallel tracks: sign legal documents and pass a Consent Admin profile review. App access opens as soon as the human enters their legal name (`UserState == Active`) — it does not wait on consents or coordinator review. Name + all required consents are what add the human to the Volunteers team (a Google Workspace provisioning group); the coordinator review is a parallel audit track that does not gate admission. The two tracks can happen in any order.
 
-During initial signup only, the profile setup page shows a tier card that explains Colaborador and Asociado and links to Governance's application form (`/Governance/Applications/Create`, new tab); the profile form itself carries no tier fields. The tier application proceeds through Board voting in parallel — it never blocks Volunteer access.
+Profile setup carries no tier card and no tier fields: members apply for Colaborador or Asociado from Governance's own pages (`/Governance/Applications/Create`). The tier application proceeds through Board voting in parallel — it never blocks Volunteer access.
 
 The consent check is a Consent Admin **audit annotation** on the Volunteer. It gates nothing and has nothing to do with tier applications.
 
@@ -47,7 +47,6 @@ Sign Up (Google OAuth)
     ▼
 Profile Setup (one-shot onboarding experience)
     ├── Basic profile info (name, location, etc.)
-    ├── [Optional] Tier card → link to the Colaborador/Asociado application (Governance)
     │
     ▼
 Two parallel tracks (either order):
@@ -85,15 +84,14 @@ Two parallel tracks (either order):
 ### US-16.2: New Human Onboarding (Colaborador/Asociado)
 
 **As a** new human who wants Colaborador or Asociado membership
-**I want to** apply as part of my initial signup
-**So that** I don't need a separate application step
+**I want to** apply while my Volunteer onboarding runs
+**So that** my tier application proceeds in parallel
 
 **Acceptance Criteria:**
-- During profile setup, a tier card describes Colaborador/Asociado and links to `/Governance/Applications/Create`
+- The member applies from Governance's own pages (`/Governance/Applications/Create`); profile setup carries no tier card
 - The application form (motivation, etc.) is Governance's; submitting it creates the Application
 - App access opens at name entry (`UserState == Active`); name + all required consents add the human to the Volunteers team
 - Application enters Board voting queue in parallel
-- **The tier card is one-shot**: after onboarding, profile edit has no tier card
 
 ### US-16.3: Consent Check Auto-Approve
 
@@ -133,13 +131,12 @@ Two parallel tracks (either order):
 **Trigger:** User visits profile for the first time (onboarding mode)
 **Actions:**
 - General Info: name, pronouns, location, bio, contact fields
-- Tier descriptions with a link to `/Governance/Applications/Create` (new tab); no tier fields on the profile form
+- No tier card or tier fields on the profile form
 - Emergency contact, Board notes (optional)
 - On submit:
   - Profile saved
-- **After initial onboarding, profile edit shows profile fields only — no tier selector or application form**
 
-The default Volunteer flow uses the **onboarding widget** (Names → Shifts → Consents) — see "Onboarding Widget (Low-Friction Variant)" below. Colaborador/Asociado applicants apply through Governance's application form, linked from the one-shot form's tier card.
+The default Volunteer flow uses the **onboarding widget** (Names → Shifts → Consents) — see "Onboarding Widget (Low-Friction Variant)" below. Colaborador/Asociado applicants apply through Governance's own application form (`/Governance/Applications/Create`).
 
 ### Stage 3: Legal Consents
 
@@ -193,7 +190,7 @@ Step selection first resolves the surviving user and checks saved required names
 
 `OnboardingWidgetController.Index` is the canonical entry point. It calls `IOnboardingWidgetState.GetCurrentStepAsync` and redirects to the action for the user's next incomplete step (or `Home/Index` once everything is done). Layouts, the post-signup redirect, and the onboarding banner all link to `Index` rather than to a specific step, so a refresh / direct nav lands on whichever step is current.
 
-The **name gate** backstops the dispatcher app-wide: `NameRequiredFilter` (a global action filter, `src/Humans.Web/Authorization/NameRequiredFilter.cs`) redirects any authenticated user without a real `BurnerName` (a Stub profile, or an Active profile with blank required names) straight to `OnboardingWidget/Names`, so a nameless user can't reach any non-exempt route before naming themselves. It runs after authentication and only redirects — it never blocks sign-in — and keys on the cache-backed `UserInfo.HasRequiredNameFields`, opening on the next request once names are saved. It covers OAuth first sign-in, the magic-link `ExistingUser` branch, and legacy blank-name accounts (nobodies-collective/Humans#812). Exempt: the `Account` and `Language` controllers wholesale, plus `OnboardingWidget/Names`, `Home/Error`, and `Home/Privacy`, and any other `[AllowAnonymous]` endpoint (all but `Home/Index`).
+The **name gate** backstops the dispatcher app-wide: `NameRequiredFilter` (a global action filter, `src/Humans.Web/Authorization/NameRequiredFilter.cs`) redirects any authenticated user without a real `BurnerName` (a Stub profile, or an Active profile with blank required names) straight to `OnboardingWidget/Names`, so a nameless user can't reach any non-exempt route before naming themselves. It runs after authentication and only redirects — it never blocks sign-in — and keys on the cache-backed `UserInfo.HasRequiredNameFields`, opening on the next request once names are saved. It covers OAuth first sign-in, the sign-in-link `ExistingUser` branch, and legacy blank-name accounts (nobodies-collective/Humans#812). Exempt: the `Account` and `Language` controllers wholesale, plus `OnboardingWidget/Names`, `Home/Error`, and `Home/Privacy`, and any other `[AllowAnonymous]` endpoint (all but `Home/Index`).
 
 ### Persistent banner
 
@@ -216,13 +213,12 @@ The controller inherits `HumansControllerBase` for `SetError` / TempData convent
 ## Business Rules
 
 1. **Consent check = audit annotation** — independent of tier applications
-2. **Tier card is one-shot**: only during initial signup; the application itself is Governance's form
-3. **After onboarding, profile edit is just profile** — no tier/application sections
-4. **Volunteer access is never blocked by tier applications** — parallel tracks
-5. **Auto-Pending** — system sets ConsentCheckStatus to Pending when all consents are signed
-6. **Batch sync** — neither consent-check clearance nor consent submission triggers a per-user team sync; `SystemTeamSyncJob` reconciles Volunteers membership on **name + consents** (eventually consistent)
-7. **IsApproved is an audit annotation** — it does not gate access or Volunteers admission; app access is `UserState == Active` (name entered) and admission is name + consents
-8. **No Volunteer badge** — only Colaborador/Asociado badges on dashboard
+2. **Profile edit is just profile** — no tier card or application sections; the application is Governance's form
+3. **Volunteer access is never blocked by tier applications** — parallel tracks
+4. **Auto-Pending** — system sets ConsentCheckStatus to Pending when all consents are signed
+5. **Batch sync** — neither consent-check clearance nor consent submission triggers a per-user team sync; `SystemTeamSyncJob` reconciles Volunteers membership on **name + consents** (eventually consistent)
+6. **IsApproved is an audit annotation** — it does not gate access or Volunteers admission; app access is `UserState == Active` (name entered) and admission is name + consents
+7. **No Volunteer badge** — only Colaborador/Asociado badges on dashboard
 
 ## Related Features
 

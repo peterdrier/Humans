@@ -41,7 +41,7 @@ Nobodies Collective organizes camping areas ("barrios") at Nowhere and related e
 - Filter by vibe, sound zone, kids-friendly, accepting members, and a free-text search box that matches camp name (server-side, composes with the other filters and persists across submissions)
 - Live client-side name filter on the rendered cards mirrors the server search for instant feedback as the visitor types
 - Each card shows name, short description, image, vibes, and status badges
-- Optional **"Show lead positions"** toggle (server-side, composes with the other filters). When on, each card gains a row of role-coverage pills — one per **active** role definition — labelled `{role name}: {filled}/{slots}` (or just `{filled}` when the role has no slot cap). The pill colour reflects coverage (empty / partial / full). These are aggregate **counts only** (sourced from `CampRoleService.GetDirectoryRoleSummariesAsync`, denominator = `SlotCount`), never assignee identities, so they are safe on the public/anonymous directory.
+- Optional **"Show lead positions"** toggle (server-side, composes with the other filters), shown to and honored for CampsAdmin, Board and Admin only (`CampsPolicies.Read`; the controller drops the flag for anyone else). When on, each card gains a row of role-coverage pills — one per **active** role definition — labelled `{role name}: {filled}/{slots}` (or just `{filled}` when the role has no slot cap). The pill colour reflects coverage (empty / partial / full). These are aggregate **counts only** (sourced from `CampRoleService.GetDirectoryRoleSummariesAsync`, denominator = `SlotCount`), never assignee identities.
 - Sorted alphabetically by name; **camps the signed-in user currently leads are pinned to the top of the list** (alphabetical within the pinned group, alphabetical for everyone else). Anonymous and non-lead users see the strict alphabetical order.
 - Clicking a card navigates to the camp detail page
 - A header button links the external **Barrio Guide 2026** (Google Drive doc, opens in a new tab)
@@ -126,6 +126,7 @@ Nobodies Collective organizes camping areas ("barrios") at Nowhere and related e
 - Season registration toggles and name-lock changes record the acting admin and target event after saving, with no audit for unchanged values.
 - Open camp registration per Settings event (a `CampEventSettings` row), from the Barrios tab on `/Settings`
 - Close camp registration per Settings event, from the same tab
+- Set each event's registration info (Markdown shown at the top of the Register page), from the same tab
 - Set name lock date per year (prevents name changes after date)
 - The publicly-shown year is not set here — it resolves from Settings' active event
 
@@ -191,7 +192,7 @@ Nobodies Collective organizes camping areas ("barrios") at Nowhere and related e
 - A human cannot hold the same role twice in the same season (DB unique index + `AlreadyHoldsRole` outcome).
 - Lead-add-active-member shortcut: leads can also add members without assigning a role at `/Camps/{slug}/Members/Add` (creates `CampMember(Active)` without going through the request/approve flow). Audited as `CampMemberAddedByLead`.
 - Adding a human through role assignment commits membership creation/activation and the role together. Refused or failed assignments do not add or activate the human; both audits follow the save.
-- Role-staffing compliance matrix at `/Camps/Admin/Compliance` (`CampComplianceController`) shows a grid of all active barrios (Active/Full) for the chosen year (defaults to current public year): rows are barrios with a member-count column, columns are the active role definitions, and each cell renders the assignees' avatars plus a dashed placeholder for every unfilled required slot. A barrio is flagged when any role's holder count is below its `MinimumRequired`. Access is gated by the `CampsPolicies.Compliance` policy — CampsAdmin/Admin or any team/sub-team coordinator — broader than the CampsAdmin-only camp-management surface.
+- Role-staffing compliance matrix at `/Camps/Admin/Compliance` (`CampComplianceController`) shows a grid of all active barrios (Active/Full) for the chosen event (defaults to the active event): rows are barrios with a member-count column, columns are the active role definitions, and each cell renders the assignees' avatars plus a dashed placeholder for every unfilled required slot. A barrio is flagged when any role's holder count is below its `MinimumRequired`. Access is gated by the `CampsPolicies.Compliance` policy — CampsAdmin/Board/Admin or any team/sub-team coordinator — broader than the CampsAdmin-only camp-management surface.
 - All role visibility is **auth-gated**. The public Camp Details page does not render role assignments — only authenticated users see the roles section.
 - Removing a CampMember (Leave / Withdraw / Remove) clears any role assignments held by that member in the same repository save as the membership status change; audits follow the save.
 - Role email lists (the derived Google Groups `barrios-{year}-{slug}`) fall back to the camp's barrio lead(s): for a **non-Lead** role, any camp that has a Lead for that year but no direct assignee for the role contributes its Lead(s) as stand-in recipients, so messages to an unfilled role still reach the camp's lead instead of nobody (`CampRoleService.GetExpectedAsync`).
@@ -465,7 +466,7 @@ Note: `Full` is informational only — it does not gate join requests. A camp le
 | Assign / unassign per-camp role | Camp Lead, CampsAdmin, or Admin |
 | Add active member to camp (lead-driven shortcut) | Camp Lead, CampsAdmin, or Admin |
 | View role assignments | Authenticated users only (no anonymous render) |
-| Role-staffing compliance matrix | CampsAdmin, Admin, or any team/sub-team coordinator (`CampsPolicies.Compliance`) |
+| Role-staffing compliance matrix | CampsAdmin, Board, Admin, or any team/sub-team coordinator (`CampsPolicies.Compliance`) |
 | View the Barrios admin pages (read-only) | Board (`CampsPolicies.Read`), CampsAdmin, or Admin |
 | JSON API | Public (AllowAnonymous) |
 
@@ -502,6 +503,7 @@ Note: `Full` is informational only — it does not gate join requests. A camp le
 | `POST /Camps/Admin/Approve/{seasonId}` | Approve season |
 | `POST /Camps/Admin/Reject/{seasonId}` | Reject season |
 | `POST /Camps/Admin/OpenSeason/{eventSettingsId}` | Open registration for an event |
+| `POST /Camps/Admin/RegistrationInfo/{eventSettingsId}` | Save an event's Register page info |
 | `POST /Camps/Admin/CloseSeason/{eventSettingsId}` | Close registration for an event |
 | `POST /Camps/Admin/SetNameLockDate` | Set name lock date |
 | `GET /Camps/Admin/Export` | Export camps CSV |
@@ -515,7 +517,7 @@ Note: `Full` is informational only — it does not gate join requests. A camp le
 | `POST /Camps/Admin/Roles/{id}/Deactivate` | Soft-delete role definition |
 | `POST /Camps/Admin/Roles/{id}/Reactivate` | Reactivate a soft-deleted role definition |
 | `POST /Camps/Admin/SeedSystemRoles` | Idempotent seeding of missing `CampSpecialRole` definitions (button renders only while one is missing) |
-| `GET /Camps/Admin/Compliance` | Role-staffing compliance matrix (`CampComplianceController`): barrios × role definitions grid, defaults to current public year |
+| `GET /Camps/Admin/Compliance` | Role-staffing compliance matrix (`CampComplianceController`): barrios × role definitions grid, defaults to the active event |
 | `POST /Camps/{slug}/Members/Add` | Lead-adds-active-member shortcut |
 | `POST /Camps/{slug}/Roles/AssignByUser` | Picker-driven assign: adds the human as a member (if needed) and assigns the role in one step |
 | `POST /Camps/{slug}/Roles/Assign` | Legacy assign by existing `campMemberId` |

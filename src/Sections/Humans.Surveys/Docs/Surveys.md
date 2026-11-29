@@ -70,6 +70,7 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 | RankedSettings | RankedQuestionSettings? | jsonb; allow equal ranks, allow reject, official method; RankedChoice only, frozen at the first saved answer |
 | RankedUnavailableOptionValues | List&lt;string&gt;? | jsonb; option values struck from the count after close; never rewrites a ballot |
 | ShowIf | BranchCondition? | jsonb skip-logic |
+| Comment | SurveyCommentSettings? | jsonb; Single/Multi choice comment box: localized prompt plus trigger option values (empty = any option); null = no comment |
 
 **Index:** `(SurveyId, PageNumber, Order)`.
 

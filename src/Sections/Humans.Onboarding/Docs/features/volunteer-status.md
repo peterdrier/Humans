@@ -71,7 +71,7 @@ Non-Active users are restricted from most of the application. A global action fi
 
 ### Bypass
 
-There is no role bypass. Roles authorize protected features only after `UserState == Active`; non-Active users are routed by state before role-gated controllers run. A Backdoor-API-key-authenticated request is a different kind of exemption: it carries no `UserState` claim at all and passes through the filter untouched (`src/Sections/Humans.Backdoor/Docs/Backdoor.md`).
+There is no role bypass. Roles authorize protected features only after `UserState == Active`; non-Active users are routed by state before role-gated controllers run. A Backdoor-API-key REST request is a different kind of exemption: claims transformation stamps its owner's `UserState` as for any sign-in, but every key-authed controller is `[AllowAnonymous]`, so the filter passes it through (`src/Sections/Humans.Backdoor/Docs/Backdoor.md`).
 
 ### What a non-Active user still reaches
 

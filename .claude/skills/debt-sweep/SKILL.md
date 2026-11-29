@@ -6,7 +6,20 @@ argument-hint: "[--budget=2h] [--theme=<id>] [--inventory]"
 
 # Debt Sweep
 
-See `docs/superpowers/specs/2026-06-12-debt-sweep-design.md` for full design.
+## Why it works this way
+
+The debt-cleanup tools all need Peter to point them at a target. The sweep is the daily picker
+that needs no pointing: it knows where the debt is, takes a fair bite, fixes it, and asks its few
+questions at the end.
+
+- **One theme per run.** One class of debt makes one coherent PR; a mixed bag is hard to review.
+- **Rotation is fair by design.** Left alone, every pass would land on the biggest section. Themes
+  rotate oldest-first, and within a theme the recently served sections go last.
+- **The ledger is the memory, not a scan.** Each run checks one theme cheaply instead of
+  re-inventorying the repo; `--inventory` is the occasional full recount.
+- **Budget is time, not item count.** Items vary too much in size for a count to mean anything.
+- **Neighbours:** `refactor-swarm` stays the heavyweight, Peter-directed burndown; `section-doctor`
+  reads one whole section; `freshness-sweep` owns docs. This sweep owns code debt by class.
 
 ## Invocation
 

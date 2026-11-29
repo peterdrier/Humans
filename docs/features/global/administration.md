@@ -195,7 +195,7 @@ Each active section implementing `ISectionAdminTiles` contributes `AdminTile`s (
 | `shell.online.hour` | Active (1h) | Shell | — | `IUserActivityTracker`, 1-hour window |
 | `shell.online.day` | Active (24h) | Shell | — | `IUserActivityTracker`, 24-hour window |
 | `teams.total` | Teams | Teams | — | `ITeamService.GetTeamsAsync` count |
-| `auditlog.total` | Audit events | Audit Log | — | `AuditViewerService.GetPageAsync`'s `TotalCount` |
+| `audit.total` | Audit entries | Audit | — | `AuditViewerService.GetPageAsync`'s `TotalCount` |
 | `email.outbox` | Emails | Email | — | `IEmailOutboxManagement.GetOutboxStatsAsync` (section-internal) total |
 | `store.orders` | Store orders | Store | StorePolicies.Read | Store's own `Service.GetStoreSummaryAsync` for the active event year; blank with no active event |
 | `expenses.reports` | Expense reports | Expenses | FinancePolicies.Read | `IExpenseReportManagement.GetAllAsync` (section-internal), all statuses |
@@ -212,6 +212,7 @@ Sections also contribute richer cards into the `admin-dashboard` chrome slot (`C
 | Tier applications | Governance | Colaborador/Asociado application counts |
 | Staffing by department | Shifts | Event-wide coverage plus a per-department breakdown |
 | Preferred language | Users | Language distribution across Active ∪ MissingConsents users |
+| High contrast | Users | High-contrast preference across the same users the language card counts |
 
 ## Member Management
 
@@ -357,6 +358,8 @@ A user can hold both roles simultaneously. Admin is a superset for role assignme
 | **SurveysAdmin** | Surveys: approve or reject submissions, edit any survey, open, close, send invitations and download results. |
 | **ConsentAdmin** | Safety checks on new humans during onboarding. Can clear or flag consent checks. |
 | **ShiftsAdmin** | Onboarding review queue plus system-wide shift management (volunteer tracking, workload, post-event stats). |
+| **RolesAdmin** | Sets up each team's coordinator role and who holds it, and can manage any team's roles. Holds no permissions itself. |
+| **TasksAdmin** | Manages the tasks of every team and reads the tasks admin page. Teams manage their own tasks without it. |
 | **EarlyEntryAdmin** | Cross-team Early-Entry administrator — grant/edit/revoke early-entry grants on any team that has early entry enabled. Confers nothing else; team coordinators manage EE on their own team without this role. |
 
 ### Authorization Foundation
@@ -398,7 +401,7 @@ _logger.LogInformation(
 
 ## Quick Actions (Sidebar)
 
-Not on the `/Admin` dashboard itself (that renders only the tile strip and section cards above) — reached via the admin sidebar's Google and Debug groups instead. The sidebar shows one row per group, with the group's pages as tabs above the breadcrumb; see [`admin-shell.md`](../../sections/admin-shell.md).
+Not on the `/Admin` dashboard itself (that renders only the tile strip and section cards above) — reached via the admin sidebar's Google and Debug groups instead. The sidebar shows one row per group, with the group's pages as tabs and the section named in the top bar (no breadcrumb); see [`admin-shell.md`](../../sections/admin-shell.md).
 
 | Action | Link | Group |
 |--------|------|-------|

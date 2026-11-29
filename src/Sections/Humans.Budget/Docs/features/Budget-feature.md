@@ -208,8 +208,8 @@ Outbound invoices to members/barrios:
   - Can add/edit/delete line items within own department only
   - Per-category available amount and progress bar
   - `IsRestricted` groups hidden from coordinator view
-  - Authorization uses resource-based auth via `BudgetAuthorizationHandler` + `BudgetOperationRequirement.Edit`, which calls Teams’ `ITeamService.GetEffectiveBudgetCoordinatorTeamIdsAsync` policy directly (includes active child teams)
-  - All changes audit-logged via existing BudgetChange
+  - Authorization uses resource-based auth via `BudgetAuthorizationHandler` + `BudgetOperationRequirement.Edit`, which checks the `Budget.Edit` permission through `IPermissionService` (a holding on a department reaches every team below it)
+  - All changes audited as `BudgetChanged` on Audit's temporary side
 - **Public summary** at `/Budget/Summary` (#234):
   - All authenticated members see budget allocation pie chart (Chart.js doughnut)
   - Progress bar showing overall budget utilization
@@ -289,7 +289,7 @@ Outbound invoices to members/barrios:
   - Items without `ExpectedDate` shown in separate "Unscheduled" section
   - Includes `IsCashflowOnly` items (relevant to actual cash movement)
   - Restricted groups visible (FinanceAdmin/Admin only page)
-  - Accessible from the year-detail toolbar and the `/Finance` overview
+  - Accessible from the `/Finance` overview
 - **Exit:** FinanceAdmin can see when money comes in and goes out across the budget year
 
 ### V2b: Stripe Integration (2-3 sessions)

@@ -24,26 +24,29 @@ dependency graph is derived from real assembly references, so a new section is c
 moment it ships an `ISection` entry point.
 
 ```csharp
-public sealed class Section : ISection
+public sealed class Section : SectionBase
 {
-    public bool IsActive => false;   // this deployment does not run Cantina
+    public override bool IsActive => false;   // this deployment does not run Cantina
 
-    public void Register(IServiceCollection services, IConfiguration configuration) { … }
+    public override void Register(IServiceCollection services, IConfiguration configuration) { … }
 }
 ```
 
-## What startup validates
+## What startup checks
 
-Deactivating a section that something running consumes throws `InvalidOperationException`
-before anything composes from discovery:
+Deactivating a section that something running consumes is reported, never refused
+([`no-startup-guards`](../../../memory/architecture/no-startup-guards.md)): boot logs each
+breach at `Error` and `/Debug/Sections` shows it. The app still boots; the deactivated
+section's routes 404 and whatever injects its services fails at that request. A breach is
+one of:
 
 - **An active section's dependency is deactivated.** A section reaches another only through
   that section's `.Contracts` assembly, so a referenced `Humans.X.Contracts` maps back to
   section `X`; the graph is those edges. Transitivity needs no extra pass — every active
   section is checked, so a chain breaks at whichever link is missing.
 - **A section Shell itself consumes is deactivated.** Shell always runs — `HomeController`
-  names `IUserService` — so its own references are validated as if it were an active
-  section. It appears in error messages under its assembly name, `Web`.
+  names `IUserService` — so its own references are checked as if it were an active
+  section. It appears in the logged breach under its assembly name, `Web`.
 
 ### What the scan cannot see
 
@@ -67,7 +70,7 @@ nobodies-collective/Humans#1090 found two shapes of this and closed them:
   `HumansCampControllerBase`; the contribution seam is what keeps that edge one-directional.)
 
 Shell still pins a large minority of the shipped sections, and those plus the transitive
-closure of what they consume cannot be deactivated — which leaves activation useful mainly
+closure of what they consume cannot be deactivated without breaking requests — which leaves activation useful mainly
 for the sections Shell does not name. How big that pinned set is measures the epic's debt,
 not a design target: each seam lane (nobodies-collective/Humans#1073 and its lanes) removes
 Shell references by moving nav, tiles, chrome and policies behind `ISectionContribution`

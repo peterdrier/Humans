@@ -218,11 +218,11 @@ If any field differs:
 
 | Existing status | Included in template | Action on upload |
 | --- | --- | --- |
-| Draft | Yes | Update fields → `SubmitEventAsync` |
-| Pending | Yes | Update fields → `ResubmitAsync` (re-queues for moderation) |
-| Approved | Yes | Update fields → `ResubmitAsync` (moves back to Pending for re-moderation) |
-| Rejected | Yes | Update fields → `ResubmitAsync` (re-queues for moderation) |
-| ResubmitRequested | Yes | Update fields → `ResubmitAsync` (re-queues for moderation) |
+| Draft | Yes | Update fields → `Event.Resubmit` (submits for moderation) |
+| Pending | Yes | Update fields → `Event.Resubmit` (stays queued for moderation) |
+| Approved | Yes | Update fields → `Event.Resubmit` (moves back to Pending for re-moderation) |
+| Rejected | Yes | Update fields → `Event.Resubmit` (re-queues for moderation) |
+| ResubmitRequested | Yes | Update fields → `Event.Resubmit` (re-queues for moderation) |
 | Withdrawn | No | **Validation error** — row rejected, upload fails |
 
 #### Key Reused Pieces

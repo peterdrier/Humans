@@ -101,4 +101,4 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 | `RolesPolicies` | `Read`: the policy name for `/Roles/Admin` |
 
 - `CachingRoleService` holds every role; every write clears it. It is the permission source and carries GDPR and merge, and never injects the permission service.
-- Tests: `tests/Humans.Roles.Tests/RoleServiceTests.cs`.
+- Tests: `tests/Humans.Roles.Tests/RoleServiceTests.cs`, `RolesControllerTests.cs`.

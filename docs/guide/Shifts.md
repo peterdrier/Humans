@@ -8,7 +8,7 @@
   src/Sections/Humans.Shifts/Controllers/ShiftsController.cs
   src/Sections/Humans.Shifts/Controllers/ShiftAdminController.cs
   src/Sections/Humans.Shifts/Controllers/ShiftDashboardController.cs
-  src/Sections/Humans.Shifts/Contracts/ShiftSignupsViewComponent.cs
+  src/Sections/Humans.Shifts/ViewComponents/ShiftSignupsViewComponent.cs
   src/Sections/Humans.Shifts/Contracts/ShiftsRoles.cs
   src/Sections/Humans.Shifts/Services/**
   src/Sections/Humans.Shifts/Domain/Rota.cs

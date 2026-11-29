@@ -13,6 +13,7 @@
   src/Sections/Humans.Tickets/Models/TicketDashboardPageBuilder.cs
   src/Sections/Humans.Tickets/Health/TicketVendorHealthCheck.cs
   src/Humans.Base/Extensions/LoggerTimingExtensions.cs
+  src/Humans.Base/Http/ApiClientBase.cs
 -->
 <!-- freshness:flag-on-change
   The environment switch in Section.cs, the wire mapping and error contract in TicketTailorService.cs, and the stub dataset's shape.
@@ -71,7 +72,7 @@ None — the section is a pure request/response surface. Side effects around syn
 ## Cross-Section Dependencies
 
 - **Tickets**: implements `Humans.Tickets.Contracts.ITicketVendorService`; reads `TicketVendorSettings` through `IOptions<>`, which Tickets' `Section.Register` binds so that deleting this project cannot take the port's configuration with it. The `.csproj` references `Humans.Tickets` (the owner, not a leaf) directly — sanctioned and acyclic, nobodies-collective/Humans#866 — and `Humans.Tickets.Contracts`.
-- **Base**: `TimeOperation`.
+- **Base**: `TimeOperation`; `ApiClientBase` (`Humans.Base.Http`), which `TicketTailorService` derives from for its send path and the shared page walk.
 
 ## Architecture
 

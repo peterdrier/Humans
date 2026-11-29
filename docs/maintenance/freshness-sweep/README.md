@@ -1,6 +1,25 @@
 # Freshness Sweep
 
-See `docs/superpowers/specs/2026-04-25-freshness-sweep-design.md` for full design.
+## Why it works this way
+
+Docs that describe code go stale when the code changes. The costliest case is the end-user guide,
+which starts telling members to click a button that has moved. Cleaning up drift in batches later
+costs more than fixing it as it lands, so the sweep keeps the docs true without anyone having to
+remember.
+
+- **One home per fact.** A doc holds purpose, intent and business rules the code doesn't make
+  clear. It never copies what the code already says, and never states a count or list a reader
+  could derive ([`no-derived-aggregates-in-docs`](../../../memory/process/no-derived-aggregates-in-docs.md)).
+  Drift in a copied fact is fixed by deleting the copy, not refreshing it.
+- **The anchor lives on production.** The fork's `main` is reset to `upstream/main` after every
+  production promotion ([`after-prod-merge-reset`](../../../memory/process/after-prod-merge-reset.md)),
+  so a sha recorded only there can vanish. `upstream/main` history is stable.
+- **Between promotions a sweep repeats the last diff.** A merged sweep reaches `upstream/main` only
+  at the next promotion, so the next sweep finds the old anchor and walks the same changes again.
+  Regenerated files already match and the docs are already fixed, so it finds nothing and stops.
+- **A person merges.** One PR per run, never merged by the sweep.
+- **Out of scope:** translation drift (the resx parity tests own it), and every row of
+  `docs/architecture/maintenance-log.md` except the sweep's own.
 
 ## Invocation
 

@@ -27,7 +27,7 @@ applications, decisions) stays inside. Spec: [`docs/features/global/preapprovals
   grant in `Applied` is a member's request for one; the row is the same.
 - A **Manager** is a person who issues, approves, declines and revokes grants in one
   program. Named per program by a finance admin or an admin.
-- The **claim deadline** (`ClaimBy`, Europe/Madrid date) is when expense reports against the
+- The **claim deadline** (`ClaimBy`, a date in the org time zone) is when expense reports against the
   program's grants must be submitted. Checked at submit; nothing runs when it passes.
 - **Kind** decides sizing: `FixedPerPerson` (every grant is the program's amount) or
   `PerGrantAmount` (one figure per grant). Locked once the program has a grant.

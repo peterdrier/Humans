@@ -15,6 +15,7 @@ Runs during `dotnet build`:
 - `MA0048` - File name must match type name
 - `MA0016` - Prefer using collection abstraction instead of implementation
 - `MA0051` - Method is too long
+- `MA0004` - Use `ConfigureAwait(false)`: off repo-wide via `.editorconfig` (ASP.NET Core has no synchronization context to escape)
 - `VSTHRD200` - Use "Async" suffix for async methods: off only under `src/**/Controllers/` (action names are routes), via `.editorconfig`
 - `HUM_USER_DISPLAYNAME` - Legacy `User.DisplayName` seeded in test fixtures (account creation/merge/deletion, cached `UserInfo` fallback) — not render-path violations (test projects only, via `tests/Directory.Build.props`)
 

@@ -134,7 +134,7 @@ Direct screenshot reads reuse the viewer-scoped issue read before static-file se
 
 Two places read it, for different reasons:
 
-- **`IssuesService`** enforces it, on every per-item read and mutation, from the `IssueViewer` the caller passes. That is the only enforcement both doors share, so a Backdoor key reaches no further than its owner does in the browser. Out of reach reads as absent: `GetIssueByIdAsync` returns null, everything else throws the same "not found" a deleted issue throws, so an id is not an oracle.
+- **`IssuesService`** enforces it, on every per-item read and mutation, from the `IssueViewer` the caller passes. That is the only enforcement both doors share, so a Backdoor key reaches no further than its owner does in the browser. Out of reach reads as absent: `GetIssueByIdAsync` returns null, mutations and comments return the same not-found result as for a deleted issue, and thread reads throw the same "not found", so an id is not an oracle.
 - **`IssuesAuthorizationHandler`** answers the same question from claims for the browser only — shaping the page (which controls render, whether a comment may resolve) and returning 403 where the service would return 404.
 
 `UpdateSectionAsync` authorizes against the section the issue is *in*, not the one it is going to, so a handler may route an issue out of their own queue.

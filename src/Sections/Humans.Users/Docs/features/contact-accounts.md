@@ -20,7 +20,7 @@ With magic link authentication (Feature 30) in place, contacts are **pre-provisi
 ## Design Principles
 
 1. **Contacts are just users who haven't logged in yet.** `LastSignInAt == null` and `ContactSource != null` identifies a contact. No `AccountType` enum, no lockout hacks.
-2. **Work with Identity, not around it.** Contacts are created via `UserManager.CreateAsync` as normal users with `EmailConfirmed = true`.
+2. **Work with Identity, not around it.** Contacts are created via `UserManager.CreateAsync` as normal users with a verified `UserEmail` row.
 3. **No merge needed.** When a contact authenticates, they claim their existing row. Account linking (Feature 30) handles the case where they use Google OAuth.
 
 ## User Stories
@@ -63,7 +63,7 @@ TicketTailor = 2 // Ticket purchase import
 
 ### Index
 
-Composite index on `(ContactSource, ExternalSourceId)` with filter `external_source_id IS NOT NULL` for external system lookups.
+Composite index on `(ContactSource, ExternalSourceId)` with filter `"ExternalSourceId" IS NOT NULL` for external system lookups.
 
 ## Related Features
 
