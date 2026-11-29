@@ -303,8 +303,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
 
         summary.Should().NotBeNull();
         summary.Scope.Should().Be(ShiftSummaryScope.Rota);
-        summary.RotaId.Should().Be(_rPower);
-        summary.RotaName.Should().NotBeNullOrEmpty();
+        summary.RotaName.Should().Be("Rota-" + _rPower.ToString()[..8]);
 
         // Only userA is on rPower.
         summary.Humans.Select(h => h.UserId).Should().BeEquivalentTo([_userA]);
