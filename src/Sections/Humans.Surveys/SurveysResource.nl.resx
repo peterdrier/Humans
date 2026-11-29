@@ -329,8 +329,9 @@
 &lt;p&gt;Hoi {0},&lt;/p&gt;
 {3}
 &lt;p&gt;&lt;a href="{2}"&gt;Enquête openen&lt;/a&gt;&lt;/p&gt;
+{4}
 &lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value>
-    <comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = encoded invitation message HTML</comment>
+    <comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = encoded invitation message HTML, {4} = personal-link notice HTML</comment>
   </data>
   <data name="Surveys_Email_SurveyInvitation_DefaultMessage" xml:space="preserve">
     <value>Je bent uitgenodigd om de enquête &lt;strong&gt;{0}&lt;/strong&gt; in te vullen. Het duurt maar een paar minuten.</value>
@@ -344,9 +345,12 @@
 &lt;p&gt;Hoi {0},&lt;/p&gt;
 &lt;p&gt;Even een herinnering dat de enquête &lt;strong&gt;{1}&lt;/strong&gt; nog op je reactie wacht.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}"&gt;Enquête openen&lt;/a&gt;&lt;/p&gt;
+{3}
 &lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value>
-    <comment>{0} = user name, {1} = survey title, {2} = answer URL</comment>
+    <comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = personal-link notice HTML</comment>
   </data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Deze link is persoonlijk — stuur hem alsjeblieft niet door.</value></data>
+  <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Wil je deze enquête met anderen delen? Stuur ze dan deze link: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Iedereen naar wie deze enquête wordt verstuurd (gekozen bij het versturen)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Enquête aangemaakt.</value></data>
   <data name="Surveys_Saved" xml:space="preserve"><value>Enquête opgeslagen.</value></data>

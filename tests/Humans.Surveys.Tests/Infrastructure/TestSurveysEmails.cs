@@ -24,10 +24,12 @@ internal static class TestSurveysEmails
         ["Surveys_Email_SurveyInvitation_Subject"] = "Please complete: {0}",
         ["Surveys_Email_SurveyInvitation_DefaultMessage"] = "You're invited to complete <strong>{0}</strong>.",
         ["Surveys_Email_SurveyInvitation_Body"] =
-            "<h2>{1}</h2><p>Hi {0},</p>{3}<p><a href=\"{2}\">Open the survey</a></p>",
+            "<h2>{1}</h2><p>Hi {0},</p>{3}<p><a href=\"{2}\">Open the survey</a></p>{4}",
         ["Surveys_Email_SurveyReminder_Subject"] = "Reminder: {0}",
         ["Surveys_Email_SurveyReminder_Body"] =
-            "<p>Hi {0},</p><h2>{1}</h2><p><a href=\"{2}\">Open the survey</a></p>",
+            "<p>Hi {0},</p><h2>{1}</h2><p><a href=\"{2}\">Open the survey</a></p>{3}",
+        ["Surveys_Email_PersonalLink"] = "This link is personal.",
+        ["Surveys_Email_ShareLink"] = "Share: {0}",
     };
 
     public static SurveysEmails Create()

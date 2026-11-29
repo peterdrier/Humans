@@ -329,8 +329,9 @@
 &lt;p&gt;Hola {0},&lt;/p&gt;
 {3}
 &lt;p&gt;&lt;a href="{2}"&gt;Abrir la encuesta&lt;/a&gt;&lt;/p&gt;
+{4}
 &lt;p&gt;Gracias,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value>
-    <comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = encoded invitation message HTML</comment>
+    <comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = encoded invitation message HTML, {4} = personal-link notice HTML</comment>
   </data>
   <data name="Surveys_Email_SurveyInvitation_DefaultMessage" xml:space="preserve">
     <value>Te invitamos a completar la encuesta &lt;strong&gt;{0}&lt;/strong&gt;. Solo te llevará unos minutos.</value>
@@ -344,9 +345,12 @@
 &lt;p&gt;Hola {0},&lt;/p&gt;
 &lt;p&gt;Solo un recordatorio de que la encuesta &lt;strong&gt;{1}&lt;/strong&gt; aún espera tu respuesta.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}"&gt;Abrir la encuesta&lt;/a&gt;&lt;/p&gt;
+{3}
 &lt;p&gt;Gracias,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value>
-    <comment>{0} = user name, {1} = survey title, {2} = answer URL</comment>
+    <comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = personal-link notice HTML</comment>
   </data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Este enlace es personal — por favor, no lo reenvíes.</value></data>
+  <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Para compartir esta encuesta con otras personas, envíales este enlace: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Todas las personas a las que se envíe esta encuesta (se eligen al enviarla)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Encuesta creada.</value></data>
   <data name="Surveys_Saved" xml:space="preserve"><value>Encuesta guardada.</value></data>
