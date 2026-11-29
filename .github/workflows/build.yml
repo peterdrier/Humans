@@ -46,6 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     outputs:
       contexts: ${{ steps.affected.outputs.contexts }}
       image: ${{ steps.filter.outputs.image }}
@@ -227,6 +228,10 @@ jobs:
           --no-restore --configuration Release \
           -p:SourceRevisionId="${HEAD_SHA::7}" \
           -p:RunAnalyzersDuringBuild=false
+        # Record the producer workspace root so hosted integration shards can
+        # rebase absolute paths in staticwebassets/MvcTesting manifests if
+        # BUILD_RUNS_ON ran on a self-hosted runner with a different path.
+        printf '%s' "$GITHUB_WORKSPACE" > tests/Humans.Integration.Tests/bin/Release/net10.0/build-workspace.txt
 
     - name: Upload integration test binaries
       # Include src/**/obj/Release/net10.0/compressed: ASP.NET Core MapStaticAssets()
@@ -384,9 +389,27 @@ jobs:
           # The suite is opt-in (IntegrationTestGate); this is the opt-in.
           HUMANS_INTEGRATION_TESTS: '1'
         run: |
+          set -euo pipefail
+          out="tests/Humans.Integration.Tests/bin/Release/net10.0"
+          # Rebase absolute workspace paths in generated manifests when app-build
+          # ran on a self-hosted runner with a different checkout directory.
+          python3 - "$out" "$GITHUB_WORKSPACE" <<'PY'
+          import pathlib, sys
+          out, new_root = pathlib.Path(sys.argv[1]), sys.argv[2]
+          marker = out / "build-workspace.txt"
+          if marker.exists():
+              old_root = marker.read_text(encoding="utf-8").strip()
+              if old_root and old_root != new_root:
+                  for name in ("MvcTestingAppManifest.json", *out.glob("*.staticwebassets.runtime.json")):
+                      p = name if isinstance(name, pathlib.Path) else out / name
+                      if p.exists():
+                          text = p.read_text(encoding="utf-8")
+                          if old_root in text:
+                              p.write_text(text.replace(old_root, new_root), encoding="utf-8")
+          PY
           # upload-artifact strips POSIX execute bits; xUnit v3 launches the test apphost out-of-process.
-          chmod +x tests/Humans.Integration.Tests/bin/Release/net10.0/Humans.Integration.Tests
-          dotnet test tests/Humans.Integration.Tests/bin/Release/net10.0/Humans.Integration.Tests.dll \
+          chmod +x "$out/Humans.Integration.Tests"
+          dotnet test "$out/Humans.Integration.Tests.dll" \
             --filter "$(python3 .github/scripts/integration-shard.py ${{ matrix.shard }} 4)" \
             --verbosity quiet \
             --blame-hang-timeout 5m \
