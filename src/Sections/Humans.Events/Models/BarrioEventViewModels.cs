@@ -34,12 +34,6 @@ internal sealed class CampEventFormViewModel : EventProposalFormViewModel
     public int? PriorityRank { get; set; }
 }
 
-internal sealed class CategoryOptionViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-}
-
 internal sealed class EventDayOptionViewModel
 {
     public int DayOffset { get; set; }

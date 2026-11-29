@@ -404,9 +404,9 @@ internal sealed class EventsController(
             ? await guide.GetActiveVenuesAsync(ct)
             : [];
 
-        model.Categories = categories.OrderBy(c => c.DisplayOrder).Select(c => new CategoryOptionViewModel { Id = c.Id, Name = c.Name }).ToList();
+        model.Categories = categories.OrderBy(c => c.DisplayOrder).ToList();
         if (model is IndividualEventFormViewModel individual)
-            individual.Venues = venues.OrderBy(v => v.DisplayOrder).Select(v => new VenueOptionViewModel { Id = v.Id, Name = v.Name }).ToList();
+            individual.Venues = venues.OrderBy(v => v.DisplayOrder).ToList();
         model.TimeZoneId = burn.TimeZoneId;
 
         model.EventDays = BuildEventDayOptions(burn);
