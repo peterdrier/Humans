@@ -176,9 +176,10 @@ jobs:
        (needs.detect-migration-changes.result == 'success' &&
         ((github.event_name == 'pull_request' && needs.detect-migration-changes.outputs.code == 'true') ||
          (github.event_name == 'push' && needs.detect-migration-changes.outputs.image == 'true'))))
-    # Optional vars.BUILD_RUNS_ON (JSON array) for a fast self-hosted Linux runner;
-    # fork PRs always stay on ubuntu-latest so untrusted code never hits self-hosted.
-    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    # Optional vars.BUILD_RUNS_ON (JSON array) for a dedicated/ephemeral Linux build
+    # runner (never `nuc`); fork and Dependabot PRs always stay on ubuntu-latest so
+    # third-party code never runs on a self-hosted runner.
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read
       packages: write
@@ -344,7 +345,12 @@ jobs:
     # or a preview.
     name: integration (${{ matrix.shard }}/4)
     needs: app-build
-    if: github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Explicit !cancelled() + needs.app-build.result check: on schedule/workflow_dispatch,
+    # transitive ancestor detect-migration-changes is skipped, which would cause an
+    # implicit success() to skip every integration shard (actions/runner#491).
+    if: >-
+      !cancelled() && needs.app-build.result == 'success' &&
+      (github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -448,7 +454,7 @@ jobs:
     # Skipped on nightly integration runs and for changes touching only
     # documentation no build or test reads.
     if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.code == 'true'
-    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read
 
@@ -674,7 +680,7 @@ jobs:
   code-quality:
     needs: detect-migration-changes
     if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.code == 'true'
-    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read
 
