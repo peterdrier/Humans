@@ -22,6 +22,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using SlotPriority = Humans.Teams.Contracts.SlotPriority;
+using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 using SystemRoleService = Humans.Auth.Services.SystemRoleService;
 using TeamService = Humans.Teams.Services.TeamService;
 

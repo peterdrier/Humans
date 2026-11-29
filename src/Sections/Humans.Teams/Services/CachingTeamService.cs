@@ -13,6 +13,8 @@ using NodaTime;
 using Humans.Users.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
+using SlotPriority = Humans.Teams.Contracts.SlotPriority;
+using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 
 namespace Humans.Teams.Services;
 

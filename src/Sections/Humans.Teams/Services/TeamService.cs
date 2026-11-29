@@ -22,6 +22,8 @@ using System.Globalization;
 using System.Resources;
 using Humans.Email.Contracts;
 using System.Transactions;
+using SlotPriority = Humans.Teams.Contracts.SlotPriority;
+using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 
 namespace Humans.Teams.Services;
 

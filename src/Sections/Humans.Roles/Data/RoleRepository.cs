@@ -20,6 +20,26 @@ internal sealed class RoleRepository(IDbContextFactory<RolesDbContext> factory) 
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task<bool> SaveWithAssignmentsAsync(
+        Role role, bool isNew, IReadOnlyList<RoleAssignment> added, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        if (isNew)
+            db.Roles.Add(role);
+        else
+            db.Entry(role).State = EntityState.Modified;
+        db.RoleAssignments.AddRange(added);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return false;
+        }
+    }
+
     public async Task<bool> DeleteAsync(Guid roleId, CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);

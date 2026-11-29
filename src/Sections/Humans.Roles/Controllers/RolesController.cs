@@ -4,7 +4,6 @@ using Humans.Base.Controllers;
 using Humans.Roles.Contracts;
 using Humans.Roles.Models;
 using Humans.Roles.Services;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
