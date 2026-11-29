@@ -229,11 +229,16 @@ jobs:
           -p:RunAnalyzersDuringBuild=false
 
     - name: Upload integration test binaries
+      # Include src/**/obj/Release/net10.0/compressed: ASP.NET Core MapStaticAssets()
+      # reads those pre-compressed static web asset roots listed in
+      # Humans.Web.staticwebassets.runtime.json at app startup.
       if: github.event_name != 'push'
       uses: actions/upload-artifact@v7
       with:
         name: integration-tests-bin
-        path: tests/Humans.Integration.Tests/bin/Release/net10.0
+        path: |
+          tests/Humans.Integration.Tests/bin/Release/net10.0
+          src/**/obj/Release/net10.0/compressed
         retention-days: 1
         if-no-files-found: error
 
@@ -372,7 +377,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: integration-tests-bin
-          path: tests/Humans.Integration.Tests/bin/Release/net10.0
+          path: .
 
       - name: Run Humans.Integration.Tests
         env:
