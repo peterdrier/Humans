@@ -10,7 +10,8 @@ namespace Humans.Base.Hosting;
 
 /// <summary>One row a <see cref="SqlCopy"/> statement changed, as the audit entry it becomes.</summary>
 internal sealed record SqlCopyChange(
-    AuditActionDefinition Action, string SubjectType, Guid SubjectId, string Description);
+    AuditActionDefinition Action, string SubjectType, Guid SubjectId, string Description,
+    string? TargetType, Guid? TargetId);
 
 /// <summary>Runs a <see cref="SqlCopy"/>'s SQL on a section context's connection. All sections share one database.</summary>
 internal static class SqlCopyRunner
@@ -31,7 +32,9 @@ internal static class SqlCopyRunner
         var audit = services.GetRequiredService<IAuditLogService>();
         foreach (var change in changes)
         {
-            await audit.LogAsync(change.Action, change.SubjectType, change.SubjectId, change.Description, actorUserId);
+            await audit.LogAsync(
+                change.Action, change.SubjectType, change.SubjectId, change.Description, actorUserId,
+                change.TargetId, change.TargetType);
         }
 
         if (copy.Reload is not null)
@@ -119,6 +122,20 @@ internal static class SqlCopyRunner
             action,
             reader.GetString(reader.GetOrdinal("subject_type")),
             reader.GetGuid(reader.GetOrdinal("subject_id")),
-            reader.GetString(reader.GetOrdinal("description")));
+            reader.GetString(reader.GetOrdinal("description")),
+            Optional(reader, "target_type") is { } type ? reader.GetString(type) : null,
+            Optional(reader, "target_id") is { } id ? reader.GetGuid(id) : null);
+    }
+
+    /// <summary>The column's position when the statement returns it with a value, else null.</summary>
+    private static int? Optional(DbDataReader reader, string column)
+    {
+        for (var i = 0; i < reader.FieldCount; i++)
+        {
+            if (string.Equals(reader.GetName(i), column, StringComparison.Ordinal))
+                return reader.IsDBNull(i) ? null : i;
+        }
+
+        return null;
     }
 }

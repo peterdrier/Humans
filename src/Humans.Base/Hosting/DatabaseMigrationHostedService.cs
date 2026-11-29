@@ -200,7 +200,8 @@ internal sealed class DatabaseMigrationHostedService(
             foreach (var change in changes)
             {
                 await audit().LogAsync(
-                    change.Action, change.SubjectType, change.SubjectId, change.Description, jobName: copy.Key);
+                    change.Action, change.SubjectType, change.SubjectId, change.Description, jobName: copy.Key,
+                    change.TargetId, change.TargetType);
             }
         }
         catch (Exception ex)

@@ -139,7 +139,7 @@ Read from the code on 29 Nov 2026. The final call is made when each one is conve
 | `users.leftover-merge-requests` | SQL copy | deletes each pending `user_emails` row (`PendingEmailId`) and marks the merge request rejected in one transaction; `ResolvedByUserId` stays `NULL` |
 | `governance.body-links-from-teams` | SQL copy | reads Teams' and Google's tables, writes two Governance tables |
 | `auth.end-retired-roles` | code migration | ends the roles "no section declares", a list the running app computes. SQL only if we freeze the list of retired names in the statement |
-| `teams.remove-governance-body-roles` | code migration | also re-syncs the Coordinators team for people who held a management role. SQL only if we accept that the hourly sync does that part |
+| `teams.remove-governance-body-roles` | SQL copy | two deletes, one audit row per holder and per role. The code version also re-synced the Coordinators team for holders of a management role; that sync only counts teams that are not system teams, so there was nothing for it to do here |
 | `budget.audit-log-to-audit` | code migration | which rows are pending depends on the clock and the audit retention setting, and it writes Audit's table through Audit's service |
 | `users.legacy-identity-emails` | code migration | see above |
 
@@ -159,7 +159,7 @@ On a deployment where nobody pressed Apply, #2775 as it stands leaves the three 
 
 Under this design the same work becomes:
 
-1. Both migrations are converted to SQL copies while still on the page. Production already reports them done, so the button shows nothing pending for us.
+1. The migrations are converted to SQL copies while still on the page (built: all three, including `teams.remove-governance-body-roles`). Production already reports them done, so the button shows nothing pending for us.
 2. #2775 becomes the first retirement the new way: the page entries and fallback code go, the two registrations stay. The links copy runs after the Teams and Google migrations that created what it reads.
 3. The row-delete migration in Teams is named as "before" on **both** `governance.body-links-from-teams` and `teams.retire-governance-bodies`, so both run before the rows are deleted and both are skipped for good once the delete is in Teams' history.
 

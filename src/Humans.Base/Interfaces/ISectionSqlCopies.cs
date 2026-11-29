@@ -29,7 +29,8 @@ public interface ISectionSqlCopies : ISectionContribution
 /// <param name="Statements">
 /// The copy, in order, run in one transaction. No parameters: time and new ids come from the database. Each changes
 /// nothing for rows already moved, and returns one row per change with the columns <c>action</c>,
-/// <c>subject_type</c>, <c>subject_id</c> and <c>description</c>, which become its audit entries.
+/// <c>subject_type</c>, <c>subject_id</c> and <c>description</c>, and optionally <c>target_type</c> and
+/// <c>target_id</c>, which become its audit entries.
 /// </param>
 /// <param name="Tables">
 /// Every table the pending query and the statements read or write. The build fails when a later migration drops,

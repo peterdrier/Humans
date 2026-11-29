@@ -16,7 +16,6 @@ namespace Humans.Governance.Services;
 /// </summary>
 internal sealed class GovernanceBodyLinksService(
     IGovernanceBodyRepository repository,
-    ITeamService teams,
     ITeamResourceService teamResources,
     IAuditLogService audit,
     GovernanceBodySync bodySync,
@@ -115,66 +114,6 @@ internal sealed class GovernanceBodyLinksService(
     /// <summary>Same rule as a team's or workgroup's group name.</summary>
     private static readonly Regex GroupPrefixPattern =
         new("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1));
-
-    /// <summary>The bodies with no stored row yet, as (null, from Teams).</summary>
-    public async Task<IReadOnlyList<(GovernanceBodyLinks? Stored, GovernanceBodyLinks FromTeams)>> GetPendingCopiesAsync(
-        CancellationToken ct = default)
-    {
-        var stored = (await repository.GetAllAsync(ct)).ToDictionary(b => b.Body);
-        var fromTeams = await ReadFromTeamsAsync(ct);
-        return [.. fromTeams
-            .Select(t => (Stored: stored.GetValueOrDefault(t.Body), FromTeams: t))
-            .Where(p => p.Stored is null)];
-    }
-
-    /// <summary>Stores every pending body's links from its old team. Returns how many bodies it wrote.</summary>
-    public async Task<int> CopyFromTeamsAsync(Guid actorUserId, CancellationToken ct = default)
-    {
-        var pending = await GetPendingCopiesAsync(ct);
-        foreach (var (_, links) in pending)
-        {
-            await repository.ReplaceAsync(links, ct);
-            await audit.LogAsync(
-                GovernanceAuditActions.GovernanceBodyLinksCopied, GovernanceAuditSubjectTypes.GovernanceBody, TeamIds[links.Body],
-                $"Copied {links.Body} group '{links.GoogleGroupPrefix ?? "none"}' and {links.Files.Count} Google file(s) from its system team",
-                actorUserId);
-        }
-
-        return pending.Count;
-    }
-
-    private async Task<IReadOnlyList<GovernanceBodyLinks>> ReadFromTeamsAsync(CancellationToken ct)
-    {
-        var now = clock.GetCurrentInstant();
-        var resources = await teamResources.GetResourcesByTeamIdsAsync([.. TeamIds.Values], ct);
-        var result = new List<GovernanceBodyLinks>();
-        foreach (var (body, teamId) in TeamIds)
-        {
-            var team = await teams.GetTeamAsync(teamId, ct);
-            if (team is null)
-            {
-                continue; // a missing team must not wipe the stored copy
-            }
-
-            var links = new GovernanceBodyLinks { Body = body, GoogleGroupPrefix = team.GoogleGroupPrefix, UpdatedAt = now };
-            // The group address lives on the team; a Group resource row only records the link.
-            links.Files.AddRange(resources.GetValueOrDefault(teamId, [])
-                .Where(r => r.IsActive && r.ResourceType != GoogleResourceType.Group)
-                .Select(r => new GovernanceBodyFile
-                {
-                    Id = Guid.NewGuid(),
-                    Body = body,
-                    GoogleId = r.GoogleId,
-                    ResourceType = r.ResourceType,
-                    Name = r.Name,
-                    Url = r.Url,
-                    PermissionLevel = r.DrivePermissionLevel,
-                }));
-            result.Add(links);
-        }
-
-        return result;
-    }
 }
 
 /// <summary><see cref="ErrorKey"/> is a resource key; <see cref="GoogleMessage"/> is Google's own English reason.</summary>

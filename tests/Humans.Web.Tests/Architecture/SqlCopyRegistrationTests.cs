@@ -22,9 +22,12 @@ public class SqlCopyRegistrationTests
     internal sealed record ChainStep(string Section, string Migration, IReadOnlyList<string> Tables);
 
     private static readonly Regex TableInSql = new(
-        @"\b(?:FROM|JOIN|UPDATE|INTO)\s+(?:ONLY\s+)?""?(?<table>[A-Za-z_][A-Za-z0-9_]*)""?(?!\s*\()",
+        @"\b(?:FROM|JOIN|UPDATE|INTO|USING)\s+(?:ONLY\s+)?""?(?<table>[A-Za-z_][A-Za-z0-9_]*)\b",
         RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture,
         TimeSpan.FromSeconds(2));
+
+    private static readonly Regex TextLiteral = new(
+        "'(?:[^']|'')*'", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(2));
 
     private static readonly Regex NamedSubquery = new(
         @"\b(?<name>[A-Za-z_][A-Za-z0-9_]*)\s+AS\s+(?:NOT\s+)?(?:MATERIALIZED\s+)?\(",
@@ -155,7 +158,7 @@ public class SqlCopyRegistrationTests
 
     private static IEnumerable<string> TablesIn(IEnumerable<string> sql)
     {
-        var text = string.Join('\n', sql);
+        var text = TextLiteral.Replace(string.Join('\n', sql), "''");
         var subqueries = NamedSubquery.Matches(text).Select(m => m.Groups["name"].Value)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         return TableInSql.Matches(text).Select(m => m.Groups["table"].Value)
@@ -181,20 +184,20 @@ public class SqlCopyRegistrationTests
                 return new ChainStep(
                     SectionMigrationsHistory.NameFor(m.Context!),
                     m.Id!,
-                    [.. migration.UpOperations.Select(TableOf).OfType<string>().Distinct(StringComparer.Ordinal)]);
+                    [.. migration.UpOperations.SelectMany(TablesOf).Distinct(StringComparer.Ordinal)]);
             }),
     ];
 
-    private static string? TableOf(MigrationOperation operation) => operation switch
+    private static string[] TablesOf(MigrationOperation operation) => operation switch
     {
-        CreateTableOperation o => o.Name,
-        DropTableOperation o => o.Name,
-        RenameTableOperation o => o.Name,
-        DropColumnOperation o => o.Table,
-        RenameColumnOperation o => o.Table,
-        AlterColumnOperation o => o.Table,
-        DeleteDataOperation o => o.Table,
-        UpdateDataOperation o => o.Table,
-        _ => null,
+        CreateTableOperation o => [o.Name],
+        DropTableOperation o => [o.Name],
+        RenameTableOperation o => o.NewName is null ? [o.Name] : [o.Name, o.NewName],
+        DropColumnOperation o => [o.Table],
+        RenameColumnOperation o => [o.Table],
+        AlterColumnOperation o => [o.Table],
+        DeleteDataOperation o => [o.Table],
+        UpdateDataOperation o => [o.Table],
+        _ => [],
     };
 }
