@@ -879,3 +879,13 @@ src/Sections/Humans.Gate/Data/Migrations/20261127002352_GateSimplify.cs:DropColu
 # columns on sales events": "oh.. how much they cost.. yea.." (TICKETS-13).
 src/Sections/Humans.Tickets/Data/Migrations/20261122020028_DropRetiredChildPriceColumns.cs:DropColumn(name=ChildMaxAge,table=ticket_sales_events)#1
 src/Sections/Humans.Tickets/Data/Migrations/20261122020028_DropRetiredChildPriceColumns.cs:DropColumn(name=ChildPriceMinor,table=ticket_sales_events)#1
+
+# governance_applications.ReviewNotes (varchar 4000, nullable) — the old copy of a tier decision's
+# note; DecisionNote holds the same text.
+# Evidence: pickaxe over full history (git log -S 'ReviewNotes ='): Approve/Reject wrote it until
+# peterdrier/Humans#2640 (2026-11-27); DecisionNote got the same text from c7265328a (2026-02-21).
+# Rows decided 2026-02-04..02-21 may hold text only here. No readers since #2640.
+# Approval: Peter, 2026-11-28, issue drain project thread: "yes drop the reviewNotes column"
+# (peterdrier/Humans#2417); then, told Feb 4-21 notes may exist only here and no production count
+# was run, chose "Drop anyway, losing is fine" on a decision card.
+src/Sections/Humans.Governance/Data/Migrations/20261128190711_DropApplicationReviewNotes.cs:DropColumn(name=ReviewNotes,table=governance_applications)#1
