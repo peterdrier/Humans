@@ -2,6 +2,9 @@ using Humans.Base.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace Humans.Base.Hosting;
 
@@ -12,16 +15,19 @@ namespace Humans.Base.Hosting;
 /// <c>HumansDbContext</c> chain provisioned they already exist, so executing the baseline would fail. Per context:
 /// </para>
 /// <list type="bullet">
-/// <item>History has rows → plain <c>MigrateAsync</c>.</item>
+/// <item>History has rows → apply what is pending.</item>
 /// <item>History empty, sentinel table exists → record the baseline as applied WITHOUT executing it (through EF's own
-/// <see cref="IHistoryRepository"/> script), then <c>MigrateAsync</c> for anything after it.</item>
-/// <item>History empty, sentinel absent (a fresh database) → create the empty history table if missing, then
-/// <c>MigrateAsync</c>, executing the baseline. Pre-creating it keeps EF's own history read inside
-/// <c>MigrateAsync</c> from failing and logging an Error.</item>
+/// <see cref="IHistoryRepository"/> script), then apply anything after it.</item>
+/// <item>History empty, sentinel absent (a fresh database) → create the empty history table if missing, then apply
+/// everything, executing the baseline.</item>
 /// </list>
 /// <para>
 /// Idempotent: once the baseline row exists the first branch is taken forever. Only the baseline is ever
 /// fake-applied.
+/// </para>
+/// <para>
+/// Pending migrations are applied one at a time, each in its own transaction, and never through EF's
+/// <c>MigrateAsync</c>: given a migration to stop at, that reverts every applied migration above it.
 /// </para>
 /// </remarks>
 internal static class SectionMigrationRunner
@@ -38,12 +44,17 @@ internal static class SectionMigrationRunner
     /// Invoked immediately before anything writes to the schema, including the bookkeeping that creates the history
     /// table. Idempotent across contexts: one snapshot per boot.
     /// </param>
+    /// <param name="stopBefore">
+    /// A pending migration to stop in front of: it and every pending migration after it stay unapplied. Nothing already
+    /// applied is undone, wherever it sits in the chain.
+    /// </param>
     public static async Task MigrateAsync(
         DbContext db,
         string sentinelTable,
         ILogger logger,
         Func<CancellationToken, Task> beforeSchemaChange,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? stopBefore = null)
     {
         var contextName = db.GetType().Name;
         try
@@ -79,25 +90,32 @@ internal static class SectionMigrationRunner
                 "{Context}: {AppliedCount} applied migrations, {PendingCount} pending",
                 contextName, applied.Count, pending.Count);
 
-            if (pending.Count > 0)
+            var toApply = pending
+                .TakeWhile(migration => !string.Equals(migration, stopBefore, StringComparison.Ordinal))
+                .ToList();
+            if (toApply.Count < pending.Count)
             {
-                foreach (var migration in pending)
-                {
-                    logger.LogWarning("{Context}: applying pending migration: {Migration}", contextName, migration);
-                }
+                logger.LogWarning("{Context}: stopping before migration: {Migration}", contextName, stopBefore);
+            }
 
+            if (toApply.Count > 0)
+            {
+                ThrowOnPendingModelChanges(db);
                 await beforeSchemaChange(ct);
                 if (!historyTableExists)
                 {
                     await CreateHistoryTableIfNotExistsAsync(db, ct);
                 }
 
-                await db.Database.MigrateAsync(ct);
+                foreach (var migration in toApply)
+                {
+                    logger.LogWarning("{Context}: applying pending migration: {Migration}", contextName, migration);
+                    await ApplyAsync(db, migration, ct);
+                }
 
-                var nowApplied = (await db.Database.GetAppliedMigrationsAsync(ct)).ToList();
                 logger.LogWarning(
                     "{Context}: migrations complete - {AppliedCount} total applied",
-                    contextName, nowApplied.Count);
+                    contextName, applied.Count + toApply.Count);
             }
         }
         catch (Exception ex)
@@ -106,6 +124,75 @@ internal static class SectionMigrationRunner
                 "Section migration failed for {Context}. The application may not function correctly",
                 contextName);
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Runs one migration and records it, in one transaction under EF's migration lock, with the same commands EF's own
+    /// <c>MigrateAsync</c> would run for it. The history table must exist.
+    /// </summary>
+    internal static async Task ApplyAsync(DbContext db, string migrationId, CancellationToken ct)
+    {
+        var assembly = db.GetService<IMigrationsAssembly>();
+        var migration = assembly.CreateMigration(assembly.Migrations[migrationId], db.Database.ProviderName!);
+        var commands = db.GetService<IMigrationsSqlGenerator>().Generate(
+            migration.UpOperations, db.GetService<IModelRuntimeInitializer>().Initialize(migration.TargetModel));
+        var history = db.GetService<IHistoryRepository>();
+        var recordApplied = history.GetInsertScript(new HistoryRow(migrationId, ProductInfo.GetVersion()));
+        var executor = db.GetService<IMigrationCommandExecutor>();
+        var connection = db.GetService<IRelationalConnection>();
+
+        if (commands.Any(command => command.TransactionSuppressed))
+        {
+            // A command that cannot run in a transaction: EF's executor commits around it, and the history row
+            // follows by itself, as in EF's own path.
+            await executor.ExecuteNonQueryAsync(commands, connection, ct);
+            await db.Database.ExecuteSqlRawAsync(recordApplied, ct);
+        }
+        else
+        {
+            var transaction = await db.Database.BeginTransactionAsync(ct);
+            await using (transaction.ConfigureAwait(false))
+            {
+                using (await history.AcquireDatabaseLockAsync(ct))
+                {
+                    await executor.ExecuteNonQueryAsync(commands, connection, ct);
+                    await db.Database.ExecuteSqlRawAsync(recordApplied, ct);
+                }
+
+                await transaction.CommitAsync(ct);
+            }
+        }
+
+        // As Npgsql's own migrator does: a new extension, enum or range type is unknown to open connections until reload.
+        var addsTypes = migration.UpOperations.OfType<AlterDatabaseOperation>().Any(operation =>
+            operation.GetPostgresExtensions().Count > 0
+            || operation.GetPostgresEnums().Count > 0
+            || operation.GetPostgresRanges().Count > 0);
+        if (addsTypes)
+        {
+            await db.Database.OpenConnectionAsync(ct);
+            try
+            {
+                await ((NpgsqlConnection)db.Database.GetDbConnection()).ReloadTypesAsync(ct);
+            }
+            finally
+            {
+                await db.Database.CloseConnectionAsync();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The check EF's own <c>MigrateAsync</c> makes: a model that has moved on from its snapshot means a migration was
+    /// never generated, and applying the rest would leave the tables behind the code.
+    /// </summary>
+    private static void ThrowOnPendingModelChanges(DbContext db)
+    {
+        if (db.GetService<IMigrationsAssembly>().ModelSnapshot is not null && db.Database.HasPendingModelChanges())
+        {
+            throw new InvalidOperationException(
+                $"{db.GetType().Name} has model changes with no migration. Add one with 'dotnet ef migrations add'.");
         }
     }
 
