@@ -57,8 +57,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
         services.AddScoped<IAuditLogReader>(sp => sp.GetRequiredService<AuditLogService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AuditLogService>());
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<AuditLogService>());
-        // Temporary: goes with the six Google columns.
-        services.AddScoped<ILegacyGoogleSyncAuditReader>(sp => sp.GetRequiredService<AuditLogService>());
         // Temporary: goes when Budget's and Events' history tables are dropped.
         services.AddScoped<ITemporaryAuditImport>(sp => sp.GetRequiredService<AuditLogService>());
 

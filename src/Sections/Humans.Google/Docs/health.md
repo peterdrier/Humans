@@ -145,9 +145,6 @@ The shapes imply:
   `SyncExecuteAll` and `RemediateGroupSettings` pass no acting user, `IGoogleSyncLogService`
   has no actor parameter, and the remediation audit names the service. Propagating the
   admin's identity is unbuilt.
-- **Sync-history migration** (`GoogleSyncHistoryMigrationAdminController` and its service,
-  the "Sync history migration" nav entry) is a one-shot data move awaiting its retirement
-  with the Google columns on `audit_log`; nothing new should hang off it.
 - **`GoogleResourceType.SharedDrive`** is reserved, rendered, and never linked; whether a
   whole-drive link ever ships decides whether it stays.
 

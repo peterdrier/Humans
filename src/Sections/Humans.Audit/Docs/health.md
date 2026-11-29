@@ -35,7 +35,6 @@ retention period, or on erasure.
 | Named events for a filter or a person | `IAuditViewerService` (`GetFilteredAsync`, `GetForUserAsync`) | `<vc:audit-log>`, Agent tool, Issues (interleaves audit with comments), Expenses (GDPR export), Users (duplicate-account scan) |
 | Named events for a page | internal `AuditViewerService.GetPageAsync` | `/Audit`, admin tile |
 | Show history on a host page | `<vc:audit-log>`, layouts `line` / `table` | Calendar, Debug, Expenses, Store, Teams, Tickets, Users |
-| Legacy Google-column read | `ILegacyGoogleSyncAuditReader` | Google's history-migration screen; leaves with those columns |
 | GDPR export slice | `IUserDataContributor` | Gdpr orchestrator |
 
 ## 3. Structure
@@ -43,11 +42,11 @@ retention period, or on erasure.
 - **Contracts, two homes, one namespace** (`Humans.Audit.Contracts`). The append path
   (`IAuditLogService`, `AuditActionDefinition` + its contributor
   contract) is in `src/Humans.Base/Audit/`, so writers don't reference this section.
-  `Contracts/` keeps `ILegacyGoogleSyncAuditReader` and the read surface
+  `Contracts/` keeps the read surface
   (`IAuditViewerService`, `AuditEntry`). The `/Audit` page read stays
   internal on `AuditViewerService`.
 - **Write and raw reads:** `AuditLogService` (internal; implements `IAuditLogService`,
-  `IAuditLogReader`, `IUserDataContributor`, `ILegacyGoogleSyncAuditReader`) over
+  `IAuditLogReader`, `IUserDataContributor`) over
   `IAuditLogRepository`, the only type touching `AuditLogDbContext.AuditLogEntries`, through
   `IDbContextFactory`. One repository read per question: a per-person read takes the
   merge-resolved id list whatever its length.
@@ -82,10 +81,7 @@ retention period, or on erasure.
 
 ## 5. Seams (specified-but-unbuilt)
 
-- **Drop the Google-sync columns** (`ResourceId`, `Success`, `ErrorMessage`, `Role`,
-  `SyncSource`, `UserEmail`) and `ILegacyGoogleSyncAuditReader` with them, once the
-  Google history-migration screen has run in prod (`destructive-drops-need-approval`).
-  A schema change: Peter's, not a doctor strike.
+None.
 
 ## 6. Deliberately not done
 

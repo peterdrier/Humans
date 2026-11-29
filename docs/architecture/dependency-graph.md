@@ -176,7 +176,6 @@ graph LR
     Gate --> Settings
     Gate -.-> Tickets
     Gdpr -.-> Users
-    Google --> Audit
     Google --> Auth
     Google --> Permissions
     Google --> Settings

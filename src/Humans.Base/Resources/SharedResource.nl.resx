@@ -1011,17 +1011,11 @@
   <data name="Todo_Profile_Title" xml:space="preserve">
     <value>Maak je profiel compleet</value>
   </data>
-  <data name="Todo_Profile_Done" xml:space="preserve">
-    <value>Je profiel is compleet.</value>
-  </data>
   <data name="Todo_Profile_Action" xml:space="preserve">
     <value>Profiel bewerken</value>
   </data>
   <data name="Todo_Consents_Title" xml:space="preserve">
     <value>Overeenkomsten accepteren</value>
-  </data>
-  <data name="Todo_Consents_Done" xml:space="preserve">
-    <value>Alle overeenkomsten zijn up-to-date.</value>
   </data>
   <data name="Todo_Consents_Pending" xml:space="preserve">
     <value>Voor {0} van de {1} documenten is je toestemming nodig.</value>
@@ -1031,9 +1025,6 @@
   </data>
   <data name="Todo_ShiftInfo_Title" xml:space="preserve">
     <value>Stel je dienstvoorkeuren in</value>
-  </data>
-  <data name="Todo_ShiftInfo_Done" xml:space="preserve">
-    <value>Je dienstvoorkeuren zijn ingesteld.</value>
   </data>
   <data name="Todo_ShiftInfo_Pending" xml:space="preserve">
     <value>Vul je dienstinformatie in, zodat coördinatoren je vaardigheden en voorkeuren kennen.</value>
@@ -1462,7 +1453,6 @@
   <data name="Nav_Votes" xml:space="preserve"><value>Stemmingen</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Breng je stem uit</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>"{0}" staat open voor stemming.</value><comment>{0} = vote title</comment></data>
-  <data name="Todo_AssemblyVote_Done" xml:space="preserve"><value>Je stembiljet voor "{0}" is vastgelegd. Je kunt het wijzigen totdat de stemming sluit.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Stemmen</value></data>
 
   <!-- Settings tab label: a SharedResource key because SettingsTabsViewComponent cannot see a contributing section's own resource set -->

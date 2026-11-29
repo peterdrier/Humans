@@ -126,7 +126,7 @@ All user-facing strings on the bell, popup and `/Notifications` come from `Notif
 
 The bell is the section's own view component, rendered by Shell by name in the header chrome slot as today. The badge is the count of open items. There is no unread state: without rows there is no "new since you last looked", and that is accepted.
 
-The dashboard things-to-do list (`ThingsToDoViewComponent` and `ISectionThingsToDo`, both in Base) becomes a second renderer over the board: its contributors become publishers with a `User` audience, the component moves into Notifications so there is one aggregator, and `ISectionThingsToDo` is retired. Shell renders it by name as it renders the bell. `IsDone` entries (rendered struck through today) do not exist on the board; done is absent.
+The dashboard things-to-do list (`ThingsToDoViewComponent` and `ISectionThingsToDo`, both in Base) becomes a second renderer over the board: its contributors become publishers with a `User` audience, the component moves into Notifications so there is one aggregator, and `ISectionThingsToDo` is retired. Shell renders it by name as it renders the bell. As in the list today, done is absent.
 
 No POST routes act on entries. Deciding it happens at `ActionUrl`, in the owning section.
 

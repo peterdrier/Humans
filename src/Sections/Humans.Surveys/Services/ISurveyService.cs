@@ -60,6 +60,13 @@ internal interface ISurveyService : IApplicationService
         CancellationToken ct = default);
 
     /// <summary>
+    /// Answerable surveys the Human has an incomplete invitation or public-link participation for, each
+    /// with their entry link and the title in <paramref name="culture"/>.
+    /// </summary>
+    Task<IReadOnlyList<SurveyToAnswer>> GetUnansweredAsync(
+        Guid userId, string culture, CancellationToken ct = default);
+
+    /// <summary>
     /// Strikes ranked options from the count of a Closed survey. Rewrites no stored ballot;
     /// audit-logged as a survey update.
     /// </summary>
@@ -188,6 +195,8 @@ internal interface ISurveyResults : ISurveyAnalysisRead
 
 internal sealed record SurveyOfficialLink(string? InvitationToken, string? PublicSlug);
 
+internal sealed record SurveyToAnswer(Guid SurveyId, string Title, SurveyOfficialLink Link);
+
 internal sealed record SurveyScopedResults(
     SurveyResultsView Results,
     int SelectedResponseCount,
@@ -251,7 +260,9 @@ internal sealed record SurveyAdminSummary(
     int InvitedCount,
     int ResponseCount,
     Guid CreatedByUserId,
-    string? RejectionNote);
+    string? RejectionNote,
+    bool AllowAnonymous,
+    string? PublicSlug);
 
 internal sealed record SurveyPendingApprovalItem(
     Guid Id,

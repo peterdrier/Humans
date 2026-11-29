@@ -21,8 +21,6 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
         "/Google/Accounts",
         "/Google/SyncOutbox",
         "/Google/EmailFlagViolations",
-        // A bare GET is the dry run, so it renders and writes nothing.
-        "/Google/Admin/SyncHistoryMigration",
     ];
 
     /// <summary>

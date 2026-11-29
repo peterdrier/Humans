@@ -2624,6 +2624,67 @@ public class SurveyServiceTests
         link.Should().Be(new SurveyOfficialLink(null, "public-survey"));
     }
 
+    private (Survey Survey, SurveyInvitation Invitation, Guid UserId) UnansweredSetup(
+        SurveyStatus status = SurveyStatus.Open, bool sent = true)
+    {
+        var survey = SurveyWith(status, null, null);
+        var userId = Guid.NewGuid();
+        var invitation = InvitationFor(survey.Id, userId);
+        invitation.SentAt = sent ? _clock.GetCurrentInstant() : null;
+        _repo.GetAllSummariesAsync(Arg.Any<CancellationToken>()).Returns([survey]);
+        _repo.GetInvitationsForUserAsync(userId, Arg.Any<CancellationToken>()).Returns([invitation]);
+        _tokenProvider.Create(invitation.Id).Returns("my-token");
+        return (survey, invitation, userId);
+    }
+
+    private Task<IReadOnlyList<SurveyToAnswer>> UnansweredAsync(Guid userId) =>
+        CreateService().GetUnansweredAsync(userId, "en", TestContext.Current.CancellationToken);
+
+    [HumansFact]
+    public async Task GetUnansweredAsync_OpenInvitation_ListsTokenLink()
+    {
+        var (survey, _, userId) = UnansweredSetup();
+
+        (await UnansweredAsync(userId)).Should().Equal(
+            new SurveyToAnswer(survey.Id, "My Survey", new SurveyOfficialLink("my-token", null)));
+    }
+
+    [HumansFact]
+    public async Task GetUnansweredAsync_Completed_Skipped()
+    {
+        var (_, invitation, userId) = UnansweredSetup();
+        invitation.Completed = true;
+
+        (await UnansweredAsync(userId)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetUnansweredAsync_ClosedSurvey_Skipped()
+    {
+        var (_, _, userId) = UnansweredSetup(SurveyStatus.Closed);
+
+        (await UnansweredAsync(userId)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetUnansweredAsync_PastClosesAt_Skipped()
+    {
+        var (survey, _, userId) = UnansweredSetup();
+        survey.ClosesAt = _clock.GetCurrentInstant() - Duration.FromHours(1);
+
+        (await UnansweredAsync(userId)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetUnansweredAsync_UnsentParticipation_UsesPublicSlug()
+    {
+        var (survey, _, userId) = UnansweredSetup(sent: false);
+        survey.PublicSlug = "public-survey";
+
+        (await UnansweredAsync(userId)).Should().ContainSingle()
+            .Which.Link.Should().Be(new SurveyOfficialLink(null, "public-survey"));
+    }
+
     private static UserInfo UserInfoWithName(Guid id, string burnerName, string culture = "en") => new(
         id, burnerName, false, culture, null, Instant.MinValue, null, null, null, null,
         null, null, null, null, null,
@@ -6250,6 +6311,22 @@ public class SurveyServiceTests
 
         result.Should().Contain(s => s.Id == mine.Id);
         result.Should().Contain(s => s.Id == someoneElses.Id);
+    }
+
+    [HumansFact]
+    public async Task GetAdminSummariesAsync_PublicSurvey_CarriesLinkSettings()
+    {
+        var survey = SurveyWith(SurveyStatus.Open, null, null);
+        survey.AllowAnonymous = true;
+        survey.PublicSlug = "budget";
+        _repo.GetAllSummariesAsync(Arg.Any<CancellationToken>()).Returns(new List<Survey> { survey });
+        _repo.GetInvitedCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int>());
+        _repo.GetResponseCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int>());
+
+        var result = await CreateService().GetAdminSummariesAsync(
+            new SurveyViewer(Guid.NewGuid(), SeesEverySurvey: true, ManagesEverySurvey: true), TestContext.Current.CancellationToken);
+
+        result.Should().ContainSingle(s => s.AllowAnonymous && s.PublicSlug == "budget");
     }
 
     [HumansFact]

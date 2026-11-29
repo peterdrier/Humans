@@ -103,7 +103,7 @@ internal sealed class SurveyInvitationDelivery(
                 var token = tokenProvider.Create(inv.Id);
                 var msg = emailMessages.SurveyInvitation(
                     userId,
-                    user.Email!, name, title, token, culture, customSubject, customMessage);
+                    user.Email!, name, title, token, culture, customSubject, customMessage, survey.PublicSlug);
                 // Retry the invitation delivery without consuming the reminder's invitation-id delivery key.
                 var deliveryKey = $"{msg.TemplateName}:{inv.Id:N}";
                 msg = msg with
@@ -203,7 +203,7 @@ internal sealed class SurveyInvitationDelivery(
         // re-checked here rather than in the query: Open alone is not answerable, and reminding
         // someone about a survey past its ClosesAt sends them to the Closed page — and spends their
         // one ReminderSentAt stamp doing it.
-        var surveys = new Dictionary<Guid, (LocalizedText Title, string DefaultCulture, bool Answerable)>();
+        var surveys = new Dictionary<Guid, (LocalizedText Title, string DefaultCulture, string? PublicSlug, bool Answerable)>();
 
         var reminded = 0;
         var failures = new List<Exception>();
@@ -243,6 +243,7 @@ internal sealed class SurveyInvitationDelivery(
                         meta = (
                             survey.Title,
                             survey.DefaultCulture,
+                            survey.PublicSlug,
                             SurveyWizardFlow.IsAnswerable(survey.Status, survey.OpensAt, survey.ClosesAt, now));
                         surveys[inv.SurveyId] = meta;
                     }
@@ -256,7 +257,7 @@ internal sealed class SurveyInvitationDelivery(
                     var name = user.BurnerName;
                     var token = tokenProvider.Create(inv.Id);
                     var title = meta.Title.Resolve(culture, meta.DefaultCulture);
-                    var msg = emailMessages.SurveyReminder(inv.UserId, email, name, title, token, culture)
+                    var msg = emailMessages.SurveyReminder(inv.UserId, email, name, title, token, culture, meta.PublicSlug)
                         with
                     { DeliveryId = inv.Id };
 

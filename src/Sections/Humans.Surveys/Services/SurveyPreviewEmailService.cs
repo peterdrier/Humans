@@ -88,7 +88,7 @@ internal sealed class SurveyPreviewEmailService(
         var token = previewTokens.Create(surveyId, culture);
         return (emailMessages.SurveyInvitation(
             user.Id,
-            email, name, title, token, culture, customSubject, customMessage), null);
+            email, name, title, token, culture, customSubject, customMessage, survey.PublicSlug), null);
     }
 }
 

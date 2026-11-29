@@ -110,27 +110,6 @@ public class AuditLogRepositoryTests
     }
 
     [HumansFact]
-    public async Task GetLegacyGoogleSyncEntriesAsync_ReturnsResourceRowsOldestFirst()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var now = Instant.FromUtc(2026, 5, 12, 10, 0);
-
-        await _sut.AddAsync(MakeEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid()), ct);
-        var newer = MakeGoogleSyncEntry(now);
-        var older = MakeGoogleSyncEntry(now - Duration.FromHours(3));
-        await using (var seed = await _factory.CreateDbContextAsync(ct))
-        {
-            seed.AuditLogEntries.AddRange(newer, older);
-            await seed.SaveChangesAsync(ct);
-        }
-
-        var result = await _sut.GetLegacyGoogleSyncEntriesAsync(ct);
-
-        // Chronological, and the non-Google row is absent — the one-time migration reads the whole set.
-        result.Select(e => e.Id).Should().Equal([older.Id, newer.Id]);
-    }
-
-    [HumansFact]
     public async Task AddAsync_RetentionAction_StoresOnTemporaryTable()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -214,21 +193,6 @@ public class AuditLogRepositoryTests
         var left = await _sut.GetFilteredEntriesAsync(null, null, null, null, 10, ct: ct);
         left.Select(e => e.Id).Should().BeEquivalentTo([others.Id, minePermanent.Id]);
     }
-
-    private static AuditLogEntry MakeGoogleSyncEntry(Instant occurredAt) => new()
-    {
-        Id = Guid.NewGuid(),
-        Action = TestActions.GoogleResourceAccessGranted.Name,
-        SubjectType = "GoogleResource",
-        SubjectId = Guid.NewGuid(),
-        Description = "GoogleWorkspaceSyncService: Granted Drive access",
-        OccurredAt = occurredAt,
-        ResourceId = Guid.NewGuid(),
-        Success = true,
-        Role = "writer",
-        SyncSource = Base.Enums.GoogleSyncSource.ManualSync,
-        UserEmail = "a@b.org"
-    };
 
     private static AuditLogEntrySnapshot MakeEntry(
         AuditActionDefinition action, string subjectType, Guid subjectId,

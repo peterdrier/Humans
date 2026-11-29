@@ -257,7 +257,7 @@ public sealed class Section :
     }
 
     /// <summary>
-    /// One entry per open vote the member may cast in, done once they have a ballot on
+    /// One entry per open vote the member may cast in, until they have a ballot on
     /// record. Non-roster members get nothing here: they can see the vote, but there is
     /// nothing for them to do.
     /// </summary>
@@ -268,7 +268,7 @@ public sealed class Section :
             .GetVotesForMemberAsync(userId, ct);
 
         return votes
-            .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster)
+            .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster && !v.HasBallot)
             .OrderByDescending(v => v.ClosesAt)
             .Select(v => new ThingsToDoEntry(
                 $"assembly-vote-{v.Id}",
@@ -276,8 +276,7 @@ public sealed class Section :
                 "fa-solid fa-check-to-slot",
                 Controller: "GovernanceVotes", Action: "Index", Weight: 15)
             {
-                Description = localizer[v.HasBallot ? "Todo_AssemblyVote_Done" : "Todo_AssemblyVote_Pending", v.Title],
-                IsDone = v.HasBallot,
+                Description = localizer["Todo_AssemblyVote_Pending", v.Title],
                 ActionText = localizer["Todo_AssemblyVote_Action"].Value,
             })
             .ToList();
