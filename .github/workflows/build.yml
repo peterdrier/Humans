@@ -379,6 +379,8 @@ jobs:
           # The suite is opt-in (IntegrationTestGate); this is the opt-in.
           HUMANS_INTEGRATION_TESTS: '1'
         run: |
+          # upload-artifact strips POSIX execute bits; xUnit v3 launches the test apphost out-of-process.
+          chmod +x tests/Humans.Integration.Tests/bin/Release/net10.0/Humans.Integration.Tests
           dotnet test tests/Humans.Integration.Tests/bin/Release/net10.0/Humans.Integration.Tests.dll \
             --filter "$(python3 .github/scripts/integration-shard.py ${{ matrix.shard }} 4)" \
             --verbosity quiet \
