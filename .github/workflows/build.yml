@@ -167,9 +167,6 @@ jobs:
           "$pub"/Humans.* \
           "$pub"/wwwroot \
           "$pub"/appsettings*.json \
-          "$pub"/*.deps.json \
-          "$pub"/*.runtimeconfig.json \
-          "$pub"/*.staticwebassets.* \
           "$pub"/ca \
           "$pub"/de \
           "$pub"/es \
@@ -485,7 +482,7 @@ jobs:
         # `dotnet ef database update --no-build` only needs the startup project
         # and the migration projects built; Humans.Web's transitive closure
         # covers every section project and skips the test projects.
-        # Analyzers off: the build job already enforces them on the same commit.
+        # Analyzers off: the code-quality job already enforces them on the same commit.
         run: dotnet build src/Humans.Web --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false
 
       - name: Install dotnet-ef
