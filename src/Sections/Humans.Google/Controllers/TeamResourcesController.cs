@@ -39,7 +39,6 @@ internal sealed class TeamResourcesController(
 
         var viewModel = new TeamResourcesViewModel
         {
-            TeamId = team.Id,
             TeamName = team.Name,
             TeamSlug = team.Slug,
             CanManage = canManage,
