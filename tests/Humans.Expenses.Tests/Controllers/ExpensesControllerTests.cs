@@ -520,9 +520,9 @@ public sealed class ExpensesControllerTests
             "IbanGet" => controller.Iban(id),
             "IbanPost" => controller.Iban(id, new ExpenseIbanViewModel()),
             "Endorse" => controller.Endorse(id, new EndorseInputModel()),
-            "CoordinatorReject" => controller.CoordinatorReject(id, new CoordinatorRejectInputModel()),
+            "CoordinatorReject" => controller.CoordinatorReject(id, new ReasonInputModel()),
             "Approve" => controller.Approve(id, new ApproveInputModel()),
-            "Reject" => controller.Reject(id, new FinanceRejectInputModel()),
+            "Reject" => controller.Reject(id, new ReasonInputModel()),
             "HoldedRetry" => controller.HoldedRetry(id),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };

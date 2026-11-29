@@ -636,7 +636,7 @@ internal sealed class ExpensesController(
 
     [HttpPost("{id:guid}/CoordinatorReject")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CoordinatorReject(Guid id, CoordinatorRejectInputModel input)
+    public async Task<IActionResult> CoordinatorReject(Guid id, ReasonInputModel input)
     {
         var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.CoordinatorReject, HttpContext.RequestAborted);
         if (errorResult is not null) return errorResult;
@@ -656,7 +656,7 @@ internal sealed class ExpensesController(
 
     [HttpPost("{id:guid}/Lines/{lineId:guid}/Decline")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeclineLine(Guid id, Guid lineId, DeclineLineInputModel input)
+    public async Task<IActionResult> DeclineLine(Guid id, Guid lineId, ReasonInputModel input)
     {
         var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.DeclineLine, HttpContext.RequestAborted);
         if (errorResult is not null) return errorResult;
@@ -752,7 +752,7 @@ internal sealed class ExpensesController(
     [HttpPost("{id:guid}/Reject")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = FinancePolicies.Manage)]
-    public async Task<IActionResult> Reject(Guid id, FinanceRejectInputModel input)
+    public async Task<IActionResult> Reject(Guid id, ReasonInputModel input)
     {
         var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.FinanceReject, HttpContext.RequestAborted);
         if (errorResult is not null) return errorResult;
