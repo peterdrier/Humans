@@ -349,11 +349,8 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 _ => new(false, $"The checkout endpoint answered {(int)probe.StatusCode}."),
             });
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException)
+            && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
         {
             findings.Add(new(false, $"Hi.Events could not be read: {ex.Message}"));
         }
