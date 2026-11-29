@@ -396,11 +396,7 @@ internal sealed class TicketSyncService(
                 order.WithheldTax = details.WithheldTax;
                 updated.Add(order);
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogWarning(
                     "Failed to fetch Stripe data for order {OrderId} (PI: {PaymentIntentId}): {Reason}",
