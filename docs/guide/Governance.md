@@ -33,6 +33,7 @@ Both tiers run on synchronized 2-year terms that expire on December 31 of the cu
 
 ## Key pages at a glance
 
+- `/Governance/Asociados`, `/Governance/Colaboradores`, `/Governance/Board` — who is in each body (the Board with its offices). A body's members also see its Google group and shared files; Board and Admin see every body's and manage them.
 - `/Governance/Applications/Create` — submit a Colaborador or Asociado application.
 - `/Governance/Applications` — your application status and history.
 - `/Governance/Applications/Admin` — admin list of all applications, filterable by status and tier (Board and Admin).

@@ -27,12 +27,12 @@ Design settled with Peter, 2026-09-25.
 | Which Holded account the group books to | Workgroups (`HoldedAccountNumber` / `HoldedAccountId` on the row) | Same posture as `DriveFolderId`: an opaque external id, no FK. |
 | Holded account creation, naming, numbering, dedup | Finance | Finance already provisions expense accounts for budget categories; the collision rules live once. |
 | Registry of expense accounts Finance created outside the budget map | Finance (`finance_holded_managed_accounts`) | Finance's own concern: the doc sync must not dump those accounts' docs on the Unmatched queue, and Expenses needs an "active" flag. Finance stores no workgroup id. |
-| Expense report → Holded account | Expenses (phase 2) | A report knows which account it goes to, not which budget it belongs to. |
+| Expense report → Holded account | Expenses | A report knows which account it goes to, not which budget it belongs to. |
 
 Nobody outside Workgroups learns what a workgroup is. The later "ledger for this account" view on
 the group page is a pull by Workgroups through `IHoldedService.GetLedgerLinesAsync(accountNum)`.
 
-## Phase 1 — Workgroups + Finance
+## Workgroups and Finance
 
 ### Finance
 
@@ -68,7 +68,7 @@ the group page is a pull by Workgroups through `IHoldedService.GetLedgerLinesAsy
   → `IReadOnlyList<ExpenseAccountOption(int AccountNum, string AccountId, string Label, bool IsBudgetCategory, bool IsActive)>`.
   Union of the category map (label `Group / Category` from the active budget year; inactive when the category is not in that year)
   and the managed registry (its `Label`). Cache reads only — no Holded call. This is what the
-  Workgroups picker and the phase-2 Expenses dropdown consume; the "link existing" picker in
+  Workgroups picker and the Expenses dropdown consume; the "link existing" picker in
   Workgroups shows the full chart mirror via `IHoldedService.GetChartAsync` so an account
   created by hand in Holded can be linked too.
 
@@ -143,22 +143,19 @@ it. No `WorkgroupAdmin` role exists; adding one is a separate change.
   the account and Reactivate restores it; Finance failure on lifecycle is swallowed; member
   cannot call the admin route; Volunteer does not see the budget block, Colaborador does.
 
-## Phase 2 — Expenses (separate PR, after phase 1 is on QA)
+## Expenses
 
-An expense report names the Holded account it goes to, not a budget category.
+An expense report names the Holded account it goes to, not a budget category
+([`Expenses.md`](../../../src/Sections/Humans.Expenses/Docs/Expenses.md) holds the field-level detail).
 
-- `ExpenseReport.HoldedAccountNumber` (int) added; `BudgetCategoryId` and `BudgetYearId`
-  become nullable and are derived at selection time for category-mapped accounts (account →
-  category via Finance's map) so endorsement routing and year pinning keep working for
-  department reports.
-- The New/Edit dropdown is `IFinanceService.ListExpenseAccountsAsync(activeOnly: true)`,
-  grouped "Budget categories" / "Other accounts".
-- Reports on an unmapped account skip coordinator endorsement: Submitted → Finance review.
-  Peter's decision; the Finance admin is the gate.
-- Holded push books the line to `HoldedAccountId` from the option, replacing
-  `GetHoldedAccountIdForCategoryAsync` for the new path.
-- Finance's category override becomes an account override.
-- `Expenses.md` and the section's tests follow.
+- `ExpenseReport.HoldedAccountNumber` is the account; `BudgetCategoryId` and `BudgetYearId` are
+  nullable and derived from the account through Finance's category map, so endorsement routing
+  and year pinning keep working for department reports.
+- The New/Edit dropdown lists Finance's active expense accounts, budget categories first.
+- A report on an account with no budget category has no coordinator to endorse it: it goes from
+  Submitted straight to Finance review. Peter's decision; the Finance admin is the gate.
+- The Holded push books each line to the report's `HoldedAccountId`.
+- At approval the Finance admin can override the account (audited as `ExpenseCategoryOverride`).
 
 ## Out of scope
 
