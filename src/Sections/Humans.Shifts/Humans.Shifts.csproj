@@ -70,6 +70,8 @@
     <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
     <!-- Permissions: declares Shifts.Manage and Shifts.Approve, and checks them on teams. -->
     <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
+    <!-- Roles: role hours in the workload report. -->
+    <ProjectReference Include="..\Humans.Roles\Humans.Roles.csproj" />
     <ProjectReference Include="..\Humans.Teams\Humans.Teams.csproj" />
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />

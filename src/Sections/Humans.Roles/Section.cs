@@ -3,13 +3,12 @@ using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
+using Humans.Base.Models.Tables;
 using Humans.Gdpr.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using Humans.Roles.Data;
 using Humans.Roles.Services;
-using Humans.Roles.ViewComponents;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -20,10 +19,8 @@ using Humans.Roles.Controllers;
 
 namespace Humans.Roles;
 
-public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies, ITeamRolesPart
+public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies
 {
-    Type ITeamRolesPart.Card => typeof(TeamRolesCardViewComponent);
-
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
         new(RolesSystemRoles.RolesAdmin, "Roles Admin",
@@ -42,6 +39,19 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [SlotPriority.None] = "bg-light text-dark",
+            [SlotPriority.Critical] = "bg-danger",
+            [SlotPriority.Important] = "bg-warning text-dark",
+            [SlotPriority.NiceToHave] = "bg-secondary",
+
+            [RolePeriod.YearRound] = "bg-light text-dark",
+            [RolePeriod.Build] = "bg-info",
+            [RolePeriod.Event] = "bg-success",
+            [RolePeriod.Strike] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, RolesAuditActions>();
         services.AddSectionDbContext<RolesDbContext>(sentinelTable: "role_definitions");
 
@@ -52,6 +62,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         services.AddSingleton<IRoleManagementService>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddSingleton<IRoleService>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddSingleton<IRoleWrite>(sp => sp.GetRequiredService<CachingRoleService>());
+        services.AddSingleton<IRoleSeeding>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddSingleton<IPermissionSource>(sp => sp.GetRequiredService<CachingRoleService>());
 
         // Erasure and the merge change cached rows, so the fan-outs bind to the decorator.

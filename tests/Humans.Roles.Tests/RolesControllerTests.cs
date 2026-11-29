@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Globalization;
 using Humans.Roles.Models;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

@@ -12,6 +12,7 @@ using Humans.Camps.Contracts;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Users.Contracts;
+using Humans.Roles.Contracts;
 
 namespace Humans.Teams.Services;
 
@@ -42,6 +43,9 @@ internal sealed class SystemTeamSyncJob(
 
     private IConsentService ConsentService =>
         serviceProvider.GetRequiredService<IConsentService>();
+
+    private IRoleService RoleService =>
+        serviceProvider.GetRequiredService<IRoleService>();
 
     public async Task<SyncReport> ExecuteAsync(CancellationToken cancellationToken = default)
     {
@@ -80,7 +84,10 @@ internal sealed class SystemTeamSyncJob(
         return report;
     }
 
-    /// <summary>TeamMember.Role is Coordinator exactly when the member holds an IsManagement role assignment.</summary>
+    /// <summary>
+    /// TeamMember.Role is Coordinator exactly when the member holds an IsManagement role assignment or sits in the
+    /// team's coordinator role in Roles.
+    /// </summary>
     public async Task ReconcileCoordinatorRolesAsync(SyncReport? report = null, CancellationToken cancellationToken = default)
     {
         logger.LogDebug("Reconciling coordinator roles with IsManagement assignments");
@@ -88,18 +95,24 @@ internal sealed class SystemTeamSyncJob(
 
         var memberships = await teamService
             .GetActiveMembershipsForRoleReconciliationAsync(cancellationToken);
+        var rolesCoordinators = (await RoleService.GetRolesAsync(cancellationToken))
+            .Where(r => r.IsCoordinator && string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal))
+            .SelectMany(r => r.Holders.Select(h => (TeamId: r.Owner.Id, h.UserId)))
+            .ToHashSet();
+        bool Coordinates(TeamRoleReconciliationMembership tm) =>
+            tm.HasManagementRoleAssignment || rolesCoordinators.Contains((tm.TeamId, tm.UserId));
 
         var shouldBeCoordinator = memberships
             .Where(tm =>
                 tm.Role == TeamMemberRole.Member &&
-                tm.HasManagementRoleAssignment)
+                Coordinates(tm))
             .ToList();
 
         var shouldBeMember = memberships
             .Where(tm =>
                 tm.Role == TeamMemberRole.Coordinator &&
                 tm.SystemTeamType == SystemTeamType.None &&
-                !tm.HasManagementRoleAssignment)
+                !Coordinates(tm))
             .ToList();
 
         if (shouldBeCoordinator.Count == 0 && shouldBeMember.Count == 0)

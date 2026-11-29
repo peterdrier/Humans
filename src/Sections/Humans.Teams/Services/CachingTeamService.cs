@@ -13,6 +13,8 @@ using NodaTime;
 using Humans.Users.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
+using SlotPriority = Humans.Teams.Contracts.SlotPriority;
+using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 
 namespace Humans.Teams.Services;
 
@@ -126,13 +128,13 @@ internal sealed class CachingTeamService(
             .ToList();
 
     /// <summary>
-    /// Temporary, until departments have moved to Roles: today's coordinators (a coordinator member or a management
-    /// role holder) hold everything on their team. Permissions reaches down the tree and skips system and inactive teams.
+    /// Temporary, until the old roles retire: holders of a team's old management role hold everything on it. Moved
+    /// coordinators hold through Roles, so taking one out there takes the rights at once. Permissions reaches down the
+    /// tree and skips system and inactive teams.
     /// </summary>
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(Guid userId, CancellationToken ct = default) =>
         (await GetTeamsByIdAsync(ct)).Values
-            .Where(t => t.Members.Any(m => m.UserId == userId && m.Role == TeamMemberRole.Coordinator)
-                        || t.ManagementRoleHolderUserIds?.Contains(userId) == true)
+            .Where(t => t.ManagementRoleHolderUserIds?.Contains(userId) == true)
             .Select(t => new Holding(new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, []))
             .ToList();
 
@@ -267,6 +269,12 @@ internal sealed class CachingTeamService(
 
     public Task<int> RemoveGovernanceBodyRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.RemoveGovernanceBodyRolesAsync(actorUserId, cancellationToken), static removed => removed > 0);
+
+    public Task<IReadOnlyList<RoleMoveRow>> GetRoleMoveRowsAsync(CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.GetRoleMoveRowsAsync(cancellationToken));
+
+    public Task<int> MoveRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
+        MutateAsync(inner => inner.MoveRolesAsync(actorUserId, cancellationToken));
 
     public Task<TeamJoinResult> JoinTeamAsync(
         Guid teamId,
