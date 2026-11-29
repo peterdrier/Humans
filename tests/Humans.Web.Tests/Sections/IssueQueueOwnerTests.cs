@@ -39,7 +39,7 @@ public class IssueQueueOwnerTests
         ("Consent", "Legal", [ConsentRoles.ConsentAdmin]),
         ("Governance", "Governance", [RoleNames.Board]),
         ("Onboarding", "Onboarding",
-            [ConsentRoles.ConsentAdmin, ShiftsRoles.ShiftsAdmin, UsersRoles.UsersAdmin]),
+            [ConsentRoles.ConsentAdmin, UsersRoles.UsersAdmin]),
         ("Scanner", "Scanner", [TicketsRoles.TicketsAdmin, RoleNames.Board]),
         ("Shifts", "Shifts", [ShiftsRoles.ShiftsAdmin]),
         ("Teams", "Teams", [TeamsRoles.TeamsAdmin]),

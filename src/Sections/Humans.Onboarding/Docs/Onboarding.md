@@ -167,6 +167,6 @@ Board voting is Governance's: `/Governance/BoardVoting`. Onboarding does not con
 
 Onboarding owns the `Onboarding` issue queue, with no page-path aliases (the review queue is Consent's): it implements `IIssueQueueOwner` (Issues' `Contracts/`
 folder) on its `Section` entry point, declaring the queue key and the roles that handle
-issues filed against it — `ConsentAdmin, ShiftsAdmin, UsersAdmin`, plus `Admin`, which handles every queue. Issues
+issues filed against it — `ConsentAdmin, UsersAdmin`, plus `Admin`, which handles every queue. Issues
 discovers the declaration through DI and holds no list of sections; dropping the seam
 sends this section's stored issues to the Admin-only queue.

@@ -5,7 +5,6 @@ using Humans.Issues.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Onboarding.Services;
 using Humans.Onboarding.ViewComponents;
-using Humans.Shifts.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Configuration;
 using Humans.Notifications.Contracts;
@@ -40,7 +39,7 @@ public sealed class Section :
 
     IReadOnlyList<string> IIssueQueueOwner.PathSegments => [];
 
-    IReadOnlyList<string> IIssueQueueOwner.OwningRoles => [ConsentRoles.ConsentAdmin, ShiftsRoles.ShiftsAdmin, UsersRoles.UsersAdmin];
+    IReadOnlyList<string> IIssueQueueOwner.OwningRoles => [ConsentRoles.ConsentAdmin, UsersRoles.UsersAdmin];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [new(ChromeSlots.AboveContent, typeof(OnboardingProgressBannerViewComponent))];
