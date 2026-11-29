@@ -85,15 +85,20 @@ internal sealed class StoreController(
         var canDeletePayment = (await authService.AuthorizeAsync(User, order, OrderOperationRequirement.DeletePayment)).Succeeded;
         var pageData = await storeService.GetOrderPageDataAsync(order, canEdit, canPay, ct);
         var (catalog, removableLineIds) = await FilterLineEditAffordancesAsync(order, pageData.Catalog, canEdit, ct);
-        var model = OrderViewModel.FromPageData(
-            pageData,
-            canDeleteAuth && order.IsDeletable,
-            canIssueAuth && order.IsInvoiceIssuable,
-            canRecordPayment,
-            canRecordFinancePayment,
-            canDeletePayment,
-            catalog.OrderBy(p => p.Name, StringComparer.Ordinal).ToList(),
-            removableLineIds);
+        var model = new OrderViewModel
+        {
+            Order = pageData.Order,
+            Catalog = catalog.OrderBy(p => p.Name, StringComparer.Ordinal).ToList(),
+            CanEdit = pageData.CanEdit,
+            CanPay = pageData.CanPay,
+            IsStripeConfigured = pageData.IsStripeConfigured,
+            CanDelete = canDeleteAuth && order.IsDeletable,
+            CanIssueInvoice = canIssueAuth && order.IsInvoiceIssuable,
+            CanRecordPayment = canRecordPayment,
+            CanRecordFinancePayment = canRecordFinancePayment,
+            CanDeletePayment = canDeletePayment,
+            RemovableLineIds = removableLineIds
+        };
         if (model.CanIssueInvoice)
             model.InvoicePlan = await invoiceService.GetInvoicePlanAsync(order.Id, ct);
         if (order.IssuedInvoiceId is not null)
