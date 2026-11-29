@@ -889,3 +889,22 @@ src/Sections/Humans.Tickets/Data/Migrations/20261122020028_DropRetiredChildPrice
 # (peterdrier/Humans#2417); then, told Feb 4-21 notes may exist only here and no production count
 # was run, chose "Drop anyway, losing is fine" on a decision card.
 src/Sections/Humans.Governance/Data/Migrations/20261128190711_DropApplicationReviewNotes.cs:DropColumn(name=ReviewNotes,table=governance_applications)#1
+
+# Audit: audit_log_entries.ResourceId, Success, ErrorMessage, Role, SyncSource and UserEmail (all
+# nullable; the old Google-sync wing of the audit log) and the index IX_audit_log_entries_ResourceId.
+# Replaced by Google's google_sync_log_entries in nobodies-collective/Humans#1083 (#1431, 2026-08-21),
+# which has carried all sync traffic since; the one-time /Google/Admin/SyncHistoryMigration screen
+# (#1440) copied the old rows across. Old audit rows stay; only these columns go.
+# Evidence: pickaxe over full history (git log -S 'LogGoogleSyncAsync', -S 'SyncSource = ') shows the
+# last writes removed by #1431 (2026-08-21). The only reader since was ILegacyGoogleSyncAuditReader
+# feeding the copy screen; this PR deletes both.
+# Approval: Peter, 2026-11-29, in the data-migrations thread: "I think we can actually get rid of the
+# 6 old audit columns for Google Sync already", then, after running the copy on production, "ok they
+# were copied".
+src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=ErrorMessage,table=audit_log_entries)#1
+src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=ResourceId,table=audit_log_entries)#1
+src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=Role,table=audit_log_entries)#1
+src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=Success,table=audit_log_entries)#1
+src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=SyncSource,table=audit_log_entries)#1
+src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=UserEmail,table=audit_log_entries)#1
+src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropIndex(name=IX_audit_log_entries_ResourceId,table=audit_log_entries)#1

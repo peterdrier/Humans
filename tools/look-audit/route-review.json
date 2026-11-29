@@ -657,10 +657,6 @@
       "safe": true,
       "reason": "read-only"
     },
-    "/Google/Admin/SyncHistoryMigration": {
-      "safe": true,
-      "reason": "read-only preview (PreviewAsync apply:false)"
-    },
     "/Google/AllGroups": {
       "safe": true,
       "reason": "read-only; Google group list and settings GETs"

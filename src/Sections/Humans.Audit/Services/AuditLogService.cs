@@ -18,7 +18,7 @@ internal sealed class AuditLogService(
     AuditActionRegistry registry,
     IClock clock,
     ILogger<AuditLogService> logger)
-    : IAuditLogService, IAuditLogReader, IUserDataContributor, ILegacyGoogleSyncAuditReader, IRetentionPeriodContributor,
+    : IAuditLogService, IAuditLogReader, IUserDataContributor, IRetentionPeriodContributor,
       ITemporaryAuditImport
 {
     internal const string Audit = "Audit";
@@ -190,26 +190,5 @@ internal sealed class AuditLogService(
         if (pending.Count > 0)
             await repo.AddTemporaryRangeAsync(pending, ct);
         return pending.Count;
-    }
-
-    public async Task<IReadOnlyList<LegacyGoogleSyncAuditRow>> GetLegacyGoogleSyncRowsAsync(
-        CancellationToken ct = default)
-    {
-        var entries = await repo.GetLegacyGoogleSyncEntriesAsync(ct);
-        return entries
-            .Select(e => new LegacyGoogleSyncAuditRow(
-                e.Id,
-                e.Action,
-                e.OccurredAt,
-                e.Description,
-                e.ResourceId!.Value,
-                e.TargetId,
-                e.TargetType,
-                e.UserEmail,
-                e.Role,
-                e.SyncSource,
-                e.Success,
-                e.ErrorMessage))
-            .ToList();
     }
 }

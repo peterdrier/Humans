@@ -37,23 +37,9 @@ internal sealed class AuditLogEntryConfiguration : IEntityTypeConfiguration<Audi
         builder.Property(e => e.JobName)
             .HasMaxLength(100);
 
-        builder.Property(e => e.ErrorMessage)
-            .HasMaxLength(4000);
-
-        builder.Property(e => e.Role)
-            .HasMaxLength(100);
-
-        builder.Property(e => e.SyncSource)
-            .HasConversion<string>()
-            .HasMaxLength(100);
-
-        builder.Property(e => e.UserEmail)
-            .HasMaxLength(500);
-
         builder.HasIndex(e => new { e.SubjectType, e.SubjectId });
         builder.HasIndex(e => new { e.TargetType, e.TargetId });
         builder.HasIndex(e => e.OccurredAt);
         builder.HasIndex(e => e.Action);
-        builder.HasIndex(e => e.ResourceId);
     }
 }
