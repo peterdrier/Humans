@@ -47,7 +47,7 @@ There are three kinds of change.
 |---|---|---|---|
 | Plain drop, nothing worth keeping | as today | as today | any time |
 | **SQL copy**: a copy that SQL can express | button runs the SQL early | the same SQL runs at start-up, after the add and before the drop | any time |
-| **Code migration**: needs the app's own code | button | runs by itself once the app is up | only at a checkpoint |
+| **Code migration**: needs the app's own code | button | runs by itself right after the chains, before the app takes requests | only at a checkpoint |
 
 A **checkpoint** is a tagged commit that every existing database has to start on once before going further. A flatten is a checkpoint. It is the only forced stop. Peter, 29 Nov 2026: the next flatten may be a year away, so code migrations and what they read stay that long.
 
@@ -116,11 +116,11 @@ The adopter guide tells other deployments to update a QA copy of their database 
 
 Some migrations make decisions that only the app's code makes. `users.legacy-identity-emails` is the example: for each old address it validates it, matches it with our address rules, refuses an address another account has verified and leaves it for a person, refuses for an erased account, and keeps exactly one primary address. Writing that again in SQL would be a second set of email rules.
 
-The chain runs before the app is up, so this kind cannot be a chain step. For these:
+This kind needs the app's services, which a migration step does not have, so it cannot sit inside a chain. For these:
 
 - The copy code, its fallback and the old column all stay until the next checkpoint. Peter accepted this on 28 Nov 2026: keeping the copy around is the point.
 - On our deployments the button works as today.
-- On other deployments they run by themselves once the app is up, through the same code as the button. This is a setting in the settings module: on by default, off on QA and production (and off in `Testing` / `WebApplicationFactory` hosts, like `Hangfire:ServerEnabled`, so test databases are never mutated mid-assertion). Because the default is on, the setting ships one promotion before the code that obeys it, so Peter can turn it off on QA and production first. The audit entry names the job as actor. A failure is logged, the migration stays pending, the app keeps running, and a recurring job retries pending code migrations so a transient failure does not stall a checkpoint until the next reboot.
+- On other deployments they run by themselves at start-up, through the same code as the button. This is a setting in the settings module: on by default, off on QA and production (and off in `Testing` / `WebApplicationFactory` hosts, like `Hangfire:ServerEnabled`, so test databases are never mutated mid-assertion). Because the default is on, the setting ships one promotion before the code that obeys it, so Peter can turn it off on QA and production first. The audit entry names the job as actor. They run once per start, right after the chains finish and before the app takes requests. Nothing retries them in the background. Peter, 29 Nov 2026: this is a chain, each step has to work every time; a failure halts start-up on the same diagnostic page as a failing SQL copy, and the next start tries again. Rows a migration leaves for a person are not a failure.
 - `DataMigration.Apply` takes the acting admin today. It has to accept a run with no person behind it, and so do the service methods under it that take an actor (for the emails migration, `AdminMarkVerifiedAsync`). This is a change to public surface in Base.
 - `DataMigrationStatus` splits actionable `PendingRows` from `BlockedRows` (rows the migration decided to leave for a person, such as duplicate legacy emails). A code migration counts as finished for a checkpoint when `PendingRows` is empty, even if `BlockedRows` is not. Passing a checkpoint with `BlockedRows` still unresolved means dropping the legacy column afterwards permanently discards those rows; `/Debug/DataMigrations` surfaces them clearly so an admin can resolve them before upgrading past a checkpoint.
 
@@ -142,7 +142,7 @@ Read from the code on 29 Nov 2026. The final call is made when each one is conve
 | `budget.audit-log-to-audit` | code migration | which rows are pending depends on the clock and the audit retention setting, and it writes Audit's table through Audit's service |
 | `users.legacy-identity-emails` | code migration | see above |
 
-One more copy sits outside the page: the Google sync history copy (`IGoogleSyncHistoryMigrationService`), which reads six `audit_log_entries` columns that are to be dropped. It is registered like the others; per the `Audit` rule above, dropping those six columns waits for a checkpoint so `Audit`'s chain never pauses.
+One more copy sits outside the page: the Google sync history copy (`IGoogleSyncHistoryMigrationService`), which reads six `audit_log_entries` columns that are to be dropped. Peter, 29 Nov 2026: those six columns can be dropped ahead of this design, since the one other deployment does not use Google. If they are still there when this is built, the `Audit` rule above applies and the drop waits for a checkpoint.
 
 The five SQL copies were written as code and several are already done on production. Their SQL versions will be new and will not have run on our real data. Each gets a test against a database seeded with old-shape rows, and a run on a preview database, before it is retired. From then on every new copy is SQL from its first day, and the button is its first real run.
 
@@ -191,8 +191,8 @@ Notes for the flatten itself:
 ## What happens in each case
 
 - **New install.** Each copy waits for the tables it reads, then runs on empty or freshly seeded tables. The seeded governance teams mean a few steps do real work on a new database; that is expected.
-- **Updates now and then.** A SQL copy runs at the start after its retirement was pulled. Until then the fallback reads the old place. Code migrations run after any start.
-- **Updates across hundreds of PRs at once.** Every add, copy and drop runs in order in one start. Code migrations run once the app is up.
+- **Updates now and then.** A SQL copy runs at the start after its retirement was pulled. Until then the fallback reads the old place. Code migrations run at any start, after the chains.
+- **Updates across hundreds of PRs at once.** Every add, copy and drop runs in order in one start. Code migrations run after the chains.
 - **Jumps over a checkpoint.** Stopped before any change (and before taking a snapshot), serving the diagnostic page naming the tag.
 - **Us.** Button first, setting off, drop approvals unchanged (`destructive-drops-need-approval`). The start-up run later changes nothing.
 - **Rows that became pending again after we pressed.** The start-up run moves them, and logs a warning.
@@ -215,13 +215,13 @@ One branch, one PR, one commit per phase.
 
 1. **Start-up.** Proven first: applying one migration at a time without ever undoing one (including model finalization, `TransactionSuppressed`, advisory lock and type reload). Then: the multi-pass pause/copy loop, transactional copy execution, no-drop pending-check snapshot gating, and the standalone `503` diagnostic fallback host on `StartupHaltException`.
 2. **SQL copies on the page.** Registration with pending query, declared tables/columns, copy statements and reload hook. Apply runs them in one transaction, audits each returned row and calls the hook. Audit rows for copies that ran at start-up. The build check in `Humans.Web.Tests` and the shared-DB multi-section integration test.
-3. **Code migrations.** The setting first, one promotion ahead (off in `Testing`). Then headless actor support, `PendingRows` vs `BlockedRows`, the post-startup runner and recurring retry job.
+3. **Code migrations.** The setting first, one promotion ahead (off in `Testing`). Then headless actor support, `PendingRows` vs `BlockedRows`, and the run after the chains that halts on failure.
 4. **Convert the five** to SQL copies, each with its seeded test, starting with the two in PR #2775. Retire them as production reports done.
 5. **Checkpoints**, built before the next flatten, whenever that is: the stamp (written on boot and after manual Apply, exposed on `/Debug/DataMigrations` and `/api/data-migrations`), the atomic pre-snapshot check, retiring stale sentinel fallbacks, the tag and GitHub release step in the promotion skill, `docs/upgrade-checkpoints.md`, the "Updating" part of the adopter guide. The code migrations that are done retire at that flatten.
 
 Until phase 2 is on production, none of the nine current migrations is retired. That includes PR #2775.
 
-Tests kept to behaviour: a drop waits for every copy naming it when a copy's section is later by name; chained multi-round waits settle or halt on a cycle; a copy waits for a table in a later-named section; a failing multi-statement copy rolls back atomically and halts on the `503` fallback host before the drop (with caches and Hangfire stopped and `.unfinished` snapshot preserved); a copy that already ran changes nothing and a no-drop copy takes no snapshot when zero rows are pending (and takes one when pending); a late-merged drop undoes nothing; the checkpoint check's four outcomes (including Hangfire tables present on a fresh DB, multi-checkpoint tag mismatch, absent sections, and atomic retry); a code migration runs after start-up with the setting on and not with it off (or in `Testing`), retries after failure, and stamps after manual Apply.
+Tests kept to behaviour: a drop waits for every copy naming it when a copy's section is later by name; chained multi-round waits settle or halt on a cycle; a copy waits for a table in a later-named section; a failing multi-statement copy rolls back atomically and halts on the `503` fallback host before the drop (with caches and Hangfire stopped and `.unfinished` snapshot preserved); a copy that already ran changes nothing and a no-drop copy takes no snapshot when zero rows are pending (and takes one when pending); a late-merged drop undoes nothing; the checkpoint check's four outcomes (including Hangfire tables present on a fresh DB, multi-checkpoint tag mismatch, absent sections, and atomic retry); a code migration runs after the chains with the setting on and not with it off (or in `Testing`), halts start-up when it fails, and stamps after manual Apply.
 
 ## Considered and dropped
 
