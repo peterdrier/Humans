@@ -5,6 +5,7 @@ using Humans.Camps.Contracts;
 using Humans.Consent.Contracts;
 using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
+using Humans.Roles.Contracts;
 using Humans.CityPlanning.Contracts;
 using Humans.Base.Enums;
 using Microsoft.Extensions.Options;
@@ -21,6 +22,7 @@ internal sealed class DevPersonaSeeder(
     ITeamService teamService,
     ITeamWrite teamWrite,
     ITeamSeeding teamSeeding,
+    IRoleSeeding roleSeeding,
     ISystemTeamSync systemTeamSync,
     IUserService userService,
     IUserWrite userWrite,
@@ -471,6 +473,8 @@ internal sealed class DevPersonaSeeder(
 
         changed |= await EnsureSeededTeamMembershipAsync(department.Id, coordinatorUserId, TeamMemberRole.Coordinator, now);
         changed |= await EnsureSeededTeamMembershipAsync(subTeam.Id, coordinatorUserId, TeamMemberRole.Member, now);
+        // Coordinator rights come from Roles' coordinator role, not the member column.
+        await roleSeeding.SeedCoordinatorsAsync(TeamOwner.Of(department.Id), [coordinatorUserId]);
 
         if (changed)
         {
@@ -529,6 +533,7 @@ internal sealed class DevPersonaSeeder(
         }
 
         await EnsureSeededTeamMembershipAsync(team.Id, userId, TeamMemberRole.Coordinator, clock.GetCurrentInstant());
+        await roleSeeding.SeedCoordinatorsAsync(TeamOwner.Of(team.Id), [userId]);
     }
 
     /// <summary>First 100 by display name, without the ephemeral guest accounts.</summary>

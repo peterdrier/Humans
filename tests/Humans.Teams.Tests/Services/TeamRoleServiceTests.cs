@@ -34,6 +34,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     private readonly TeamService _service;
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
     private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
+    private readonly IRoleService _roles = Infrastructure.TestRoles.With();
 
     public TeamRoleServiceTests() : base(Instant.FromUtc(2026, 3, 11, 12, 0))
     {
@@ -67,6 +68,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             .With<IEmailService>()
             .With(_systemTeamSync)
             .With(_roleWrite)
+            .With(_roles)
             .With<IGoogleSyncOutboxService>(googleOutboxService)
             .With<IGoogleService>()
             .With(teamResourceService)

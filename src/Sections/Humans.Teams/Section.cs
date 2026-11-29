@@ -124,6 +124,7 @@ public sealed class Section :
 
     internal const string RetireGovernanceBodiesKey = "teams.retire-governance-bodies";
     internal const string RemoveGovernanceBodyRolesKey = "teams.remove-governance-body-roles";
+    internal const string MoveRolesKey = "teams.move-roles";
 
     IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
     [
@@ -137,7 +138,17 @@ public sealed class Section :
             "The three governance system teams' role slots, when their rows are deleted",
             RemoveGovernanceBodyRolesStatusAsync,
             (sp, actorUserId, ct) => sp.GetRequiredService<ITeamManagementService>().RemoveGovernanceBodyRolesAsync(actorUserId, ct)),
+        new(MoveRolesKey, "Teams",
+            "Move each active team's old roles and their holders to Roles, deleting each role's old rows once it lands",
+            "The old team roles pages, their fallbacks and this migration at the checkpoint; then team_role_definitions and team_role_assignments",
+            MoveRolesStatusAsync,
+            (sp, actorUserId, ct) => sp.GetRequiredService<ITeamManagementService>().MoveRolesAsync(actorUserId, ct)),
     ];
+
+    private static async Task<DataMigrationStatus> MoveRolesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+        new(["Team", "Role", "Person", "Waiting on"],
+            [.. (await sp.GetRequiredService<ITeamManagementService>().GetRoleMoveRowsAsync(ct))
+                .Select(r => (IReadOnlyList<string>)[r.Team, r.Role, r.Person, r.Note])]);
 
     private static async Task<DataMigrationStatus> RemoveGovernanceBodyRolesStatusAsync(IServiceProvider sp, CancellationToken ct)
     {

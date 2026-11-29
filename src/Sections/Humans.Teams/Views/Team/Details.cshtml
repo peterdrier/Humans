@@ -127,7 +127,11 @@
                     { "CanManage", Model.CanCurrentUserManage },
                     { "Slug", Model.Slug }
                 })
-            @await Component.InvokeAsync(Humans.Roles.Contracts.RolesCard.Component, new Humans.Roles.Contracts.RolesCardArgs(TeamOwner.Of(Model.Id)))
+            @* Roles takes no system team as an owner. *@
+            @if (!Model.IsSystemTeam)
+            {
+                @await Component.InvokeAsync(Humans.Roles.Contracts.RolesCard.Component, new Humans.Roles.Contracts.RolesCardArgs(TeamOwner.Of(Model.Id)))
+            }
             foreach (var part in TasksParts)
             {
                 @await Component.InvokeAsync(part.Card, new TeamTasksCardArgs(Model.Id))
@@ -392,7 +396,8 @@
                         </a>
                         @if (Model.CanCurrentUserManage)
                         {
-                            <a asp-controller="TeamAdmin" asp-action="Roles" asp-route-slug="@Model.Slug" class="list-group-item list-group-item-action">
+                            <a href="@(Model.RoleDefinitions.Count == 0 ? $"/Roles/{TeamOwner.Kind}/{Model.Slug}" : Url.Action("Roles", "TeamAdmin", new { slug = Model.Slug }))"
+                               class="list-group-item list-group-item-action">
                                 @Localizer["Teams_TeamDetail_ManageRoles"]
                             </a>
                         }

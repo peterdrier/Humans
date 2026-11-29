@@ -38,6 +38,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly TeamsEmails _emailMessages = TestTeamsEmails.Create();
     private readonly IHumansMetrics _metrics = Substitute.For<IHumansMetrics>();
+    private Humans.Roles.Contracts.IRoleService _roles = Infrastructure.TestRoles.With();
 
     private SystemTeamSyncJob CreateJob(IConsentService? consentService = null, ITeamResourceService? resources = null)
     {
@@ -50,6 +51,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
         consent.GetConsentReviewsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, ConsentReviewInfo>());
         services.AddSingleton(consent);
+        services.AddSingleton(_roles);
         var provider = services.BuildServiceProvider();
 
         return new SystemTeamSyncJob(
@@ -287,6 +289,33 @@ public class SystemTeamSyncJobBarrioLeadsTests
         await _auditLogService.Received(1).LogAsync(
             TeamsAuditActions.TeamMemberRemoved, "Team", team.Id, Arg.Any<string>(),
             nameof(SystemTeamSyncJob), removedId, nameof(User));
+    }
+
+    [HumansFact]
+    public async Task ReconcileCoordinatorRoles_RolesCoordinatorHolder_StaysCoordinator()
+    {
+        var kept = new TeamRoleReconciliationMembership(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            "Kept", TeamMemberRole.Coordinator, SystemTeamType.None, HasManagementRoleAssignment: false);
+        var promoted = kept with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid(), Role = TeamMemberRole.Member };
+        var otherTeam = kept with { TeamMemberId = Guid.NewGuid(), TeamId = Guid.NewGuid() };
+        _roles = Infrastructure.TestRoles.With(new Humans.Roles.Contracts.RoleInfo(
+            Guid.NewGuid(), TeamOwner.Of(kept.TeamId), "Coordinator", "coordinator", null, null, 2, [], 0,
+            Humans.Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: true, [],
+            [new(kept.UserId, 0), new(promoted.UserId, 1)]));
+        _teamService.GetActiveMembershipsForRoleReconciliationAsync(Arg.Any<CancellationToken>())
+            .Returns(new[] { kept, promoted, otherTeam });
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
+        _teamService.ApplyMemberRoleChangesAsync(
+                Arg.Any<IReadOnlyCollection<(Guid TeamMemberId, TeamMemberRole Role)>>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<Guid>());
+
+        await CreateJob().ReconcileCoordinatorRolesAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken);
+
+        await _teamService.Received(1).ApplyMemberRoleChangesAsync(
+            Arg.Is<IReadOnlyCollection<(Guid TeamMemberId, TeamMemberRole Role)>>(changes => changes.Count == 2
+                && changes.Any(c => c.TeamMemberId == promoted.TeamMemberId && c.Role == TeamMemberRole.Coordinator)
+                && changes.Any(c => c.TeamMemberId == otherTeam.TeamMemberId && c.Role == TeamMemberRole.Member)), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

@@ -106,7 +106,9 @@ public class TeamAdminControllerMembersTests
         teams.GetRoleDefinitionsAsync(team.Id, Arg.Any<CancellationToken>()).Returns(call =>
         {
             Check("definitions", call.Arg<CancellationToken>());
-            return Task.FromResult<IReadOnlyList<TeamRoleDefinitionSnapshot>>([]);
+            // One old role left: with none, the page redirects to Roles before reading profiles.
+            return Task.FromResult<IReadOnlyList<TeamRoleDefinitionSnapshot>>([new(Guid.NewGuid(), team.Id, team.Name,
+                team.Slug, "Lead", null, 1, null, [], 0, false, Humans.Teams.Contracts.RolePeriod.YearRound, true, [])]);
         });
         teams.UpdateTeamPageContentAsync(default, default, default!, default, default, default)
             .ReturnsForAnyArgs(async call =>

@@ -179,6 +179,8 @@ internal sealed class TeamController(
     [HttpGet("Roster")]
     public async Task<IActionResult> Roster(string? priority, string? status, string? period, CancellationToken ct = default)
     {
+        if ((await teamPageService.GetRosterAsync(null, null, null, ct)).Count == 0)
+            return Redirect("/Roles");
         var roster = await teamPageService.GetRosterAsync(priority, status, period, ct);
         var canSeeHiddenTeams = TeamsRoles.IsTeamsAdminBoardOrAdmin(User);
         var teamsById = await teamService.GetTeamsAsync(ct);

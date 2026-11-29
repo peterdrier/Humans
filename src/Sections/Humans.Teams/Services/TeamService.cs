@@ -1950,6 +1950,8 @@ internal sealed class TeamService(
         var team = await repo.GetByIdAsync(teamId, cancellationToken);
         if (team is null)
             return new(Refusal: $"Team {teamId} not found");
+        if (await HasMovedRolesAsync(teamId, cancellationToken))
+            return new(Refusal: MovedRolesRefusal(team));
 
         if (RoleCapacityRefusal(slotCount, priorities, estimatedHours) is { } prioritiesRefusal)
             return new(Refusal: prioritiesRefusal);
@@ -2013,6 +2015,8 @@ internal sealed class TeamService(
             return new(Refusal: prioritiesRefusal);
 
         var managementValue = isManagement ?? definition.IsManagement;
+        if (managementValue != definition.IsManagement && await HasMovedRolesAsync(definition.TeamId, cancellationToken))
+            return new(Refusal: MovedRolesRefusal(team));
 
         if (slotCount < definition.Assignments.Count
             || definition.Assignments.Any(assignment => assignment.SlotIndex >= slotCount))
@@ -2105,6 +2109,9 @@ internal sealed class TeamService(
         if (!canManage)
             return new(Refusal: "User does not have permission to manage role definitions for this team");
 
+        if (await HasMovedRolesAsync(definition.TeamId, cancellationToken))
+            return new(Refusal: MovedRolesRefusal(team));
+
         var isManagement = !definition.IsManagement;
         if (isManagement)
         {
@@ -2190,6 +2197,8 @@ internal sealed class TeamService(
             roleDefinitionId, actorUserId, cancellationToken);
         if (definition is null || team is null)
             return new(Refusal: refusal);
+        if (await HasMovedRolesAsync(definition.TeamId, cancellationToken))
+            return new(Refusal: MovedRolesRefusal(team));
 
         var (resolvedUserId, membershipRefusal) = await ResolveMembershipTargetAsync(targetUserId, cancellationToken);
         if (resolvedUserId is null)
@@ -2305,13 +2314,18 @@ internal sealed class TeamService(
         var teams = await repo.GetAllForAdminAsync(cancellationToken);
         var resourceSummaries = await TeamResourceService
             .GetTeamResourceSummariesAsync(teams.Select(t => t.Id).ToList(), cancellationToken);
+        var movedSlots = (await RoleReads.GetRolesAsync(cancellationToken))
+            .Where(r => string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal))
+            .GroupBy(r => r.Owner.Id)
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.SlotCount));
 
-        return teams.Select(team => CreateAdminTeamSummary(team, resourceSummaries)).ToList();
+        return teams.Select(team => CreateAdminTeamSummary(team, resourceSummaries, movedSlots.GetValueOrDefault(team.Id))).ToList();
     }
 
     private static AdminTeamSummary CreateAdminTeamSummary(
         Team team,
-        IReadOnlyDictionary<Guid, TeamResourceSummary> resourceSummaries)
+        IReadOnlyDictionary<Guid, TeamResourceSummary> resourceSummaries,
+        int movedRoleSlots)
     {
         var systemTeamType = team.SystemTeamType != SystemTeamType.None
             ? team.SystemTeamType.ToString()
@@ -2332,7 +2346,7 @@ internal sealed class TeamService(
             team.JoinRequests.Count,
             team.GoogleGroupEmail,
             resourceSummary.DriveResourceCount,
-            team.RoleDefinitions.Sum(role => role.SlotCount),
+            team.RoleDefinitions.Sum(role => role.SlotCount) + movedRoleSlots,
             team.CreatedAt,
             team.ParentTeamId,
             team.IsHidden);
@@ -2526,5 +2540,135 @@ internal sealed class TeamService(
                 SystemTeamType = m.Team.SystemTeamType
             })
             .ToList();
+    }
+
+    // Lazy: Roles' owner checks resolve this section's caching singleton.
+    private IRoleService RoleReads => serviceProvider.GetRequiredService<IRoleService>();
+
+    public async Task<IReadOnlyList<RoleMoveRow>> GetRoleMoveRowsAsync(CancellationToken cancellationToken = default) =>
+        [.. (await PlanRoleMovesAsync(cancellationToken)).SelectMany(move => move.Rows)];
+
+    public async Task<int> MoveRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var moved = 0;
+        foreach (var move in await PlanRoleMovesAsync(cancellationToken))
+        {
+            if (move.Blocker is not null)
+                continue;
+            if (!move.Landed
+                && await RoleWrite.ImportAsync(TeamOwner.Of(move.TeamId), move.Import, actorUserId, cancellationToken) is { } refusal)
+            {
+                logger.LogWarning("Role {RoleId} on team {TeamId} not moved to Roles: {Refusal}", move.Import.Id, move.TeamId, refusal);
+                continue;
+            }
+
+            if (await repo.FindRoleDefinitionForMutationAsync(move.Import.Id, cancellationToken) is { } definition)
+            {
+                await repo.RemoveRoleDefinitionAsync(definition, cancellationToken);
+                await auditLogService.LogAsync(
+                    TeamsAuditActions.TeamRoleDefinitionDeleted, nameof(TeamRoleDefinition), definition.Id,
+                    $"Role definition '{definition.Name}' moved to Roles from team {move.TeamName}",
+                    actorUserId, targetId: move.TeamId, targetType: nameof(Team));
+            }
+
+            moved++;
+        }
+
+        return moved;
+    }
+
+    /// <summary>Once a team has roles in Roles, its old roles take no new roles, holders or coordinator flag.</summary>
+    internal async Task<bool> HasMovedRolesAsync(Guid teamId, CancellationToken ct) =>
+        (await RoleReads.GetRolesAsync(ct)).Any(r => r.Owner == TeamOwner.Of(teamId));
+
+    private static string MovedRolesRefusal(Team team) =>
+        $"{team.Name}'s roles have moved: manage them at /Roles/{TeamOwner.Kind}/{team.Slug}";
+
+    private sealed record RoleMove(
+        Guid TeamId, string TeamName, RoleImport Import, bool Landed, string? Blocker, IReadOnlyList<RoleMoveRow> Rows);
+
+    // System and inactive teams are skipped: Roles takes neither owner.
+    private async Task<List<RoleMove>> PlanRoleMovesAsync(CancellationToken ct)
+    {
+        var teams = await LoadTeamsByIdAsync(ct);
+        var roles = (await RoleReads.GetRolesAsync(ct))
+            .Where(r => string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal))
+            .ToList();
+        var moves = new List<RoleMove>();
+        foreach (var (teamId, definitions) in await repo.GetAllRoleDefinitionsByTeamAsync(ct))
+        {
+            if (!teams.TryGetValue(teamId, out var team) || !team.IsActive || team.IsSystemTeam)
+                continue;
+
+            var owned = roles.Where(r => r.Owner.Id == teamId).ToList();
+            var bySlug = definitions.ToLookup(d => SlugHelper.GenerateSlug(d.Name.Trim()), StringComparer.Ordinal);
+            foreach (var definition in definitions.OrderBy(d => d.SortOrder).ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                var (holders, names) = await ResolveMovingHoldersAsync(definition, ct);
+                var import = new RoleImport(
+                    definition.Id, definition.Name.Trim(), definition.Description, definition.SlotCount,
+                    [.. definition.Priorities.Select(p => (Roles.Contracts.SlotPriority)(int)p)], definition.SortOrder,
+                    (Roles.Contracts.RolePeriod)(int)definition.Period, definition.EstimatedHours, definition.IsPublic,
+                    definition.IsManagement, holders);
+                var landed = owned.Any(r => r.Id == definition.Id);
+                var blocker = landed ? null : RoleMoveBlocker(definition, holders, bySlug, owned);
+                var note = blocker ?? (landed ? "Already in Roles: deletes the old rows" : string.Empty);
+                IReadOnlyList<RoleMoveRow> rows = names.Count == 0
+                    ? [new(team.Name, definition.Name, "(vacant)", note)]
+                    : [.. names.Select(name => new RoleMoveRow(team.Name, definition.Name, name, note))];
+                moves.Add(new RoleMove(teamId, team.Name, import, landed, blocker, rows));
+            }
+        }
+
+        return moves;
+    }
+
+    // Former members are not seated, nor deleted accounts; a merged-away holder is seated once, as the survivor.
+    private async Task<(List<RoleImportHolder> Holders, List<string> Names)> ResolveMovingHoldersAsync(
+        TeamRoleDefinition definition, CancellationToken ct)
+    {
+        var holders = new List<RoleImportHolder>();
+        var names = new List<string>();
+        foreach (var assignment in definition.Assignments.Where(a => a.TeamMember.LeftAt is null).OrderBy(a => a.SlotIndex))
+        {
+            var user = await UserService.GetUserInfoAsync(assignment.TeamMember.UserId, ct);
+            if (user is null || user.IsTombstone || holders.Any(h => h.UserId == user.Id))
+                continue;
+
+            holders.Add(new RoleImportHolder(user.Id, assignment.SlotIndex, assignment.AssignedAt));
+            names.Add(user.BurnerName);
+        }
+
+        return (holders, names);
+    }
+
+    private static string? RoleMoveBlocker(
+        TeamRoleDefinition definition, IReadOnlyList<RoleImportHolder> holders,
+        ILookup<string, TeamRoleDefinition> bySlug, IReadOnlyList<RoleInfo> owned)
+    {
+        var name = definition.Name.Trim();
+        var slug = SlugHelper.GenerateSlug(name);
+        if (slug.Length == 0)
+            return "The name gives no link: rename the old role";
+        if (bySlug[slug].FirstOrDefault(d => d.Id != definition.Id) is { } twin)
+            return $"Same link as old role '{twin.Name}': rename one of them";
+
+        if (owned.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)) is { } match)
+        {
+            if (match.IsCoordinator != definition.IsManagement || match.IsPublic != definition.IsPublic)
+                return $"'{match.Name}' in Roles differs on coordinator or public: fix the new role";
+            var missing = holders.Count(h => match.Holders.All(x => x.UserId != h.UserId));
+            return match.SlotCount - match.Holders.Count < missing
+                ? $"'{match.Name}' in Roles has too few free slots: fix the new role"
+                : null;
+        }
+
+        if (owned.FirstOrDefault(r => string.Equals(r.Slug, slug, StringComparison.Ordinal)
+                                      || string.Equals(r.CustomSlug, slug, StringComparison.Ordinal)) is { } clash)
+            return $"Same link as '{clash.Name}' in Roles: rename the old role or change that role's link";
+        if (definition.IsManagement && owned.FirstOrDefault(r => r.IsCoordinator) is { } coordinator)
+            return $"The team already has coordinator role '{coordinator.Name}' in Roles: reconcile on the new page";
+
+        return null;
     }
 }
