@@ -11,10 +11,14 @@ on:
   # `check-migrations` and `report` as their only checks; those two come from
   # label-db.yml / pr-surface-report.yml, which never had a base filter.
   # Preview-DB provisioning stays main-only — see preview-db.yml.
-  # ready_for_review on top of the default types: a draft PR gets no image (see
-  # PUBLISH_IMAGE below), so marking it ready has to run the build again to push one.
+  # ready_for_review on top of the default types: a draft PR runs only `build`
+  # (fast compile + unit tests) and skips integration, code-quality, Layer 2
+  # migrations, and image/preview deploys, so marking it ready has to run the
+  # full suite. converted_to_draft is included solely so the PR concurrency
+  # group cancels any in-flight ready run (avoiding a deploy racing cleanup-db);
+  # every job skips on converted_to_draft.
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   # Nightly integration test run against main (and manual trigger).
   schedule:
     - cron: '0 3 * * *'
@@ -42,7 +46,7 @@ jobs:
     #   code      whether build + tests + code-quality need to run (docs/memory-only skips)
     #   image     whether the app Docker image changed
     #   contexts  affected `context:project` pairs for Layer 1 & Layer 2 EF checks
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'converted_to_draft')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -169,13 +173,14 @@ jobs:
     # Fast single compile of Humans.Web + Humans.Integration.Tests (analyzers off)
     # that feeds both the 4 integration shards (prebuilt ~65 MB artifact, zero
     # per-shard NuGet/compile) and the ghcr.io app image in parallel with unit
-    # tests and code-quality. Nothing deploys until build + code-quality pass.
+    # tests and code-quality. Skipped on draft PRs (which run only `build`);
+    # marking ready_for_review runs it. Nothing deploys until build + code-quality pass.
     needs: detect-migration-changes
     if: >-
       !cancelled() &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (needs.detect-migration-changes.result == 'success' &&
-        ((github.event_name == 'pull_request' && needs.detect-migration-changes.outputs.code == 'true') ||
+        ((github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.detect-migration-changes.outputs.code == 'true') ||
          (github.event_name == 'push' && needs.detect-migration-changes.outputs.image == 'true'))))
     # Optional vars.BUILD_RUNS_ON (JSON array) for a dedicated/ephemeral Linux build
     # runner (never `nuc`); fork and Dependabot PRs always stay on ubuntu-latest so
@@ -544,15 +549,22 @@ jobs:
         set -euo pipefail
         dotnet tool update --global dotnet-ef --version 10.0.*
         export PATH="$HOME/.dotnet/tools:$PATH"
-        printf '%s\n' $CONTEXTS | xargs -P 4 -I {} bash -c '
-          set -euo pipefail
-          pair="$1"
+        run_ef() {
+          local pair="$1"
           dotnet ef migrations has-pending-model-changes \
             --context "${pair%%:*}" \
             --project "${pair#*:}" \
             --startup-project src/Humans.Web \
             --no-build --configuration Release
-        ' _ {}
+        }
+        export -f run_ef
+        # Run the first context serially so dotnet-ef populates BuildHost-* in
+        # src/Humans.Web/bin once before parallel workers touch the same folder.
+        read -ra pairs <<< "$CONTEXTS"
+        run_ef "${pairs[0]}"
+        if [ "${#pairs[@]}" -gt 1 ]; then
+          printf '%s\n' "${pairs[@]:1}" | xargs -P 4 -I {} bash -c 'set -euo pipefail; run_ef "$1"' _ {}
+        fi
 
     - name: Upload test results
       uses: actions/upload-artifact@v7
@@ -632,7 +644,7 @@ jobs:
     # fork PRs) run it identically instead of queuing on a missing self-hosted
     # devbox runner.
     needs: detect-migration-changes
-    if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.contexts != ''
+    if: (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) && needs.detect-migration-changes.outputs.contexts != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -686,30 +698,36 @@ jobs:
         run: |
           # Each affected context against its own empty database (nobodies-collective/Humans#858).
           # Create databases serially first — concurrent CREATE DATABASE locks template1 —
-          # then run the EF updates 4-wide against the already-created databases.
+          # then run the first EF update serially so dotnet-ef populates BuildHost-* once
+          # before running the remaining updates 4-wide.
           set -euo pipefail
-          for pair in $CONTEXTS; do
+          read -ra pairs <<< "$CONTEXTS"
+          for pair in "${pairs[@]}"; do
             ctx="${pair%%:*}"
             db="humans_$(echo "$ctx" | tr '[:upper:]' '[:lower:]')"
             psql -h 127.0.0.1 -U humans -d postgres -c "CREATE DATABASE $db"
           done
 
-          printf '%s\n' $CONTEXTS | xargs -P 4 -I {} bash -c '
-            set -euo pipefail
-            pair="$1"
-            ctx="${pair%%:*}"
-            db="humans_$(echo "$ctx" | tr "[:upper:]" "[:lower:]")"
+          apply_ef() {
+            local pair="$1"
+            local ctx="${pair%%:*}"
+            local db="humans_$(echo "$ctx" | tr '[:upper:]' '[:lower:]')"
             ConnectionStrings__DefaultConnection="Host=127.0.0.1;Port=5432;Database=$db;Username=humans;Password=humans" \
               dotnet ef database update \
                 --context "$ctx" \
                 --project "${pair#*:}" \
                 --startup-project src/Humans.Web \
                 --no-build --configuration Release
-          ' _ {}
+          }
+          export -f apply_ef
+          apply_ef "${pairs[0]}"
+          if [ "${#pairs[@]}" -gt 1 ]; then
+            printf '%s\n' "${pairs[@]:1}" | xargs -P 4 -I {} bash -c 'set -euo pipefail; apply_ef "$1"' _ {}
+          fi
 
   code-quality:
     needs: detect-migration-changes
-    if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.code == 'true'
+    if: (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) && needs.detect-migration-changes.outputs.code == 'true'
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read
