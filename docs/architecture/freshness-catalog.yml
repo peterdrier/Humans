@@ -271,6 +271,7 @@ mechanical:
       - "Directory.Build.props"
       - "tests/Directory.Build.props"
       - "tests/BannedSymbols.txt"
+      - ".editorconfig"
     update: prompt
     prompt: |
       Process the freshness:auto block with id="suppressions" in
