@@ -91,7 +91,6 @@ Development is a pure consumer and depends on more sections than any other:
 | Auth | `ISystemRoleService` for login eligibility; `ISystemRoleWrite` for persona role seeding; `RoleCatalog` for the persona list |
 | Teams | `ITeamService`, `ITeamWrite`, `ITeamSeeding`, `ISystemTeamSync` |
 | Camps | `ICampService`, `ICampSeeding`, `ICampRoleSeeding` |
-| Shifts | `IShiftSeeding`, `IShiftSignupSeeding` |
 | Settings | `ISettingsService`, `IEventSettingsSeeding` (`Contracts/` folder) - the seeded event's active state |
 | Consent | `IConsentSubmission`, `IConsentService` (`Contracts/` folder) |
 | City Planning | `CityPlanningOptions` (contracts leaf) - the dev city-planning team slug |

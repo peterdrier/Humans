@@ -438,14 +438,14 @@ Invalid rota and shift edits redisplay the team shift page without saving. Only 
 
 Everything outside the section reaches Shifts through the public types in its `Contracts/`
 folder (namespace `Humans.Shifts.Contracts`), never through `IShiftManagement` / `IShiftSignupService` (both
-declared `internal`; they serve the section's own call sites by inheriting the contract):
+declared `internal`; they serve the section's own call sites by inheriting the contract). `IShiftSeeding` and
+`IShiftSignupSeeding` sit in the same folder but are `internal`: only the section's demo story and the integration tests use them.
 
 | Contract interface | What it carries |
 |---|---|
 | `IShiftService` | Pure reads with an external caller — whether someone manages or approves shifts anywhere, department lookups, browse shifts, rota search, and one rota by id. |
 | `IShiftSignups` | Sign up, sign up a range. |
 | `IShiftView` | Per-user projections (issue #720), with signups from the rota cache. |
-| `IShiftSeeding`, `IShiftSignupSeeding` | `Humans.Development`'s dashboard seeder only. |
 
 Everything else on the two full interfaces — rota and shift CRUD, bulk generation, the
 coordinator dashboard's aggregates, the coverage heatmap, post-event stats, the
