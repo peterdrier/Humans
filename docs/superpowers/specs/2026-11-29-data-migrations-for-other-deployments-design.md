@@ -154,7 +154,8 @@ A deployment that pulls all of it in one go then runs: Google's and Governance's
 
 ## Checkpoints and flattening
 
-- A checkpoint is a tag on the production repository. There is no date for the first one; it comes with the next flatten. Commit ids from the fork do not survive promotion, so it has to be a tag.
+- A checkpoint is a tag on the production repository. There is no date for the first one; it comes with the next flatten.
+- Each checkpoint is also published as a GitHub release on the production repository, named as a checkpoint, saying: every existing database has to start on this version once before going past it. That is where people running their own deployment see it. Making the tag and the release is a step in the promotion skill. Commit ids from the fork do not survive promotion, so it has to be a tag.
 - At a checkpoint we may: flatten the chains, delete copy registrations whose drops are done, and retire code migrations.
 - The tagged commit, once its chains have finished and every code migration reports nothing pending, writes one "checkpoint passed" stamp with the tag's name into the database. The stamp is one row in the platform's part of the database; adding it there is Peter's call.
 - The first commit after a checkpoint checks every database before it changes anything:
@@ -201,7 +202,7 @@ One branch, one PR, one commit per phase.
 2. **SQL copies on the page.** Registration with pending query and copy statements. Apply runs them, audits each returned row and calls the section's reload hook. Audit rows for copies that ran at start-up. The build check.
 3. **Code migrations.** The setting first, one promotion ahead. Then a run without a person and the run after start-up.
 4. **Convert the five** to SQL copies, each with its seeded test, starting with the two in PR #2775. Retire them as production reports done.
-5. **Checkpoints**, built before the next flatten, whenever that is: the stamp, the check, the tag step in the promotion skill, `docs/upgrade-checkpoints.md`, the "Updating" part of the adopter guide. The code migrations that are done retire at that flatten.
+5. **Checkpoints**, built before the next flatten, whenever that is: the stamp, the check, the tag and GitHub release step in the promotion skill, `docs/upgrade-checkpoints.md`, the "Updating" part of the adopter guide. The code migrations that are done retire at that flatten.
 
 Until phase 2 is on production, none of the nine current migrations is retired. That includes PR #2775.
 

@@ -43,4 +43,6 @@ Other groups run Humans from this code. Their databases only change through what
 
 The design that closes this, with the one allowed exception to "nothing changes data unseen": [data migrations that reach every deployment](../superpowers/specs/2026-11-29-data-migrations-for-other-deployments-design.md).
 
+When we flatten the migrations, the last version before it is marked as a checkpoint: a GitHub release on the production repository. Every existing database has to start on that version once before going past it.
+
 If you run your own deployment: update by starting the app, never with `dotnet ef database update`; try the update on a copy of your database first; restoring is described in the [restore runbook](../database-restore-runbook.md).
