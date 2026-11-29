@@ -5,6 +5,7 @@ namespace Humans.Google.Contracts;
 /// <summary>The audit actions Google writes. Names are stored on audit rows: never rename one.</summary>
 public sealed class GoogleAuditActions : AuditActionContributor
 {
+    // No longer written (sync history lives in google_sync_log_entries); kept so old audit rows still resolve.
     public static readonly AuditActionDefinition GoogleResourceAccessGranted = new("GoogleResourceAccessGranted", AuditKept.Forever, QuickFilter: "Access Granted");
 
     public static readonly AuditActionDefinition GoogleResourceAccessRevoked = new("GoogleResourceAccessRevoked", AuditKept.Forever, QuickFilter: "Access Revoked");

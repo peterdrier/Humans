@@ -104,6 +104,7 @@
   <data name="Surveys_Admin_Index_SubmitForApproval" xml:space="preserve"><value>Enviar para aprobación</value></data>
   <data name="Surveys_Admin_Index_Send" xml:space="preserve"><value>Enviar</value></data>
   <data name="Surveys_Admin_Index_Results" xml:space="preserve"><value>Resultados</value></data>
+  <data name="Surveys_Admin_Index_PublicPill" xml:space="preserve"><value>Pública</value></data>
   <data name="Enum_SurveyStatus_Draft" xml:space="preserve"><value>Borrador</value></data>
   <data name="Enum_SurveyStatus_Open" xml:space="preserve"><value>Abierta</value></data>
   <data name="Enum_SurveyStatus_Closed" xml:space="preserve"><value>Cerrada</value></data>

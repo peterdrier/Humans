@@ -260,7 +260,9 @@ internal sealed record SurveyAdminSummary(
     int InvitedCount,
     int ResponseCount,
     Guid CreatedByUserId,
-    string? RejectionNote);
+    string? RejectionNote,
+    bool AllowAnonymous,
+    string? PublicSlug);
 
 internal sealed record SurveyPendingApprovalItem(
     Guid Id,

@@ -256,12 +256,4 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
         await ctx.SaveChangesAsync(ct);
         return rows.Count;
     }
-
-    public async Task<IReadOnlyList<AuditLogEntry>> GetLegacyGoogleSyncEntriesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.AuditLogEntries
-            .AsNoTracking()
-            .Where(e => e.ResourceId != null)
-            // arch:db-sort-ok one-time migration reads the whole set in order
-            .OrderBy(e => e.OccurredAt)
-            .ToListAsync(ct), ct);
 }

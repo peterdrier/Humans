@@ -52,7 +52,4 @@ internal interface IAuditLogRepository : IRepository
 
     /// <summary>Temporary side only, in one save. Goes with <c>ITemporaryAuditImport</c>.</summary>
     Task AddTemporaryRangeAsync(IReadOnlyList<AuditLogEntrySnapshot> entries, CancellationToken ct = default);
-
-    /// <summary>Oldest first, uncapped. Goes with the Google columns.</summary>
-    Task<IReadOnlyList<AuditLogEntry>> GetLegacyGoogleSyncEntriesAsync(CancellationToken ct = default);
 }

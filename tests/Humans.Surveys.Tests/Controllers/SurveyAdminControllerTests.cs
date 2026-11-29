@@ -1119,7 +1119,7 @@ public sealed class SurveyAdminControllerTests
         surveys.GetAdminSummariesAsync(Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>())
             .Returns(new List<SurveyAdminSummary>
             {
-                new(Guid.NewGuid(), "Mine", SurveyStatus.Draft, 0, 0, authorId, null),
+                new(Guid.NewGuid(), "Mine", SurveyStatus.Draft, 0, 0, authorId, null, false, null),
             });
         var sut = CreateController(surveys, userId: authorId);
 

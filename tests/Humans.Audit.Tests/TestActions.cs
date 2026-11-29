@@ -22,7 +22,6 @@ internal sealed class TestActions : AuditActionContributor
 
     public static readonly AuditActionDefinition RoleEnded = new("RoleEnded", AuditKept.Forever, Verb: "ended role of");
     public static readonly AuditActionDefinition WorkgroupDispositionRecorded = new("WorkgroupDispositionRecorded", AuditKept.Forever);
-    public static readonly AuditActionDefinition GoogleResourceAccessGranted = new("GoogleResourceAccessGranted", AuditKept.Forever);
     public static readonly AuditActionDefinition RoleAssigned =
         new("RoleAssigned", AuditKept.Forever, Verb: "assigned role to", DescriptionIsTail: true, QuickFilter: "Roles");
 

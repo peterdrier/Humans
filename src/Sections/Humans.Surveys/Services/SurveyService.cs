@@ -262,7 +262,9 @@ internal sealed class SurveyService(
             invited.GetValueOrDefault(s.Id),
             responses.GetValueOrDefault(s.Id),
             s.CreatedByUserId,
-            s.RejectionNote)).ToList();
+            s.RejectionNote,
+            s.AllowAnonymous,
+            s.PublicSlug)).ToList();
     }
 
     public async Task<IReadOnlyList<SurveyPendingApprovalItem>> GetPendingApprovalQueueAsync(CancellationToken ct = default)

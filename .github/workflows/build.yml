@@ -38,6 +38,9 @@ jobs:
     # needs the cheap detect job (~8s) so docs-only changes skip entirely and the
     # EF chain verify checks only affected contexts instead of all 29.
     needs: detect-migration-changes
+    # Skipped for a change that touches only documentation no build or test reads
+    # (see `Decide whether anything needs building` below). deploy needs this job,
+    # so it skips too.
     if: needs.detect-migration-changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -278,9 +281,9 @@ jobs:
     #   contexts  affected `context:project` pairs for Layer 1 & Layer 2 EF checks
     runs-on: ubuntu-latest
     outputs:
-      code: ${{ steps.filter.outputs.code }}
       contexts: ${{ steps.affected.outputs.contexts }}
       image: ${{ steps.filter.outputs.image }}
+      code: ${{ steps.code.outputs.code }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -288,22 +291,6 @@ jobs:
         with:
           list-files: shell
           filters: |
-            # Paths that affect compiled code, tests, formatting, or the Docker image.
-            # Includes docs/guide/** and docs/features/global/** because unit tests
-            # read those trees directly (GuideArchitectureTests, AgentFeatureSpecReaderTests).
-            code:
-              - 'src/**'
-              - 'tests/**'
-              - 'docs/guide/**'
-              - 'docs/features/global/**'
-              - '*.props'
-              - '*.slnx'
-              - 'global.json'
-              - '.editorconfig'
-              - 'Dockerfile'
-              - '.dockerignore'
-              - 'docker-entrypoint.sh'
-              - '.github/workflows/build.yml'
             migrations:
               - 'src/Humans.Web/Migrations/**'
               # SystemDbContext + its factory live here (not under Migrations/**);
@@ -345,6 +332,33 @@ jobs:
               - '.dockerignore'
               - 'docker-entrypoint.sh'
               - '.github/workflows/build.yml'
+
+      - uses: dorny/paths-filter@v4
+        id: changed
+        with:
+          list-files: json
+          filters: |
+            any:
+              - '**'
+
+      - name: Decide whether anything needs building
+        # `code` is false only when every changed file is documentation that neither
+        # the build nor a test reads: a root-level *.md, memory/**, or docs/** outside
+        # docs/guide and docs/features. Those two folders are read by tests, as is
+        # every *.md under src/ (embedded help, the Agent's section docs), so they
+        # build. Anything unrecognised builds, and so does an empty file list.
+        id: code
+        env:
+          FILES: ${{ steps.changed.outputs.any_files }}
+        run: |
+          files=$(jq -r '.[]' <<<"${FILES:-[]}")
+          code=true
+          if [ -n "$files" ] \
+            && ! grep -qvE '^([^/]+\.md|memory/.*|docs/.*)$' <<<"$files" \
+            && ! grep -qE '^docs/(guide|features)/|^docs/docs\.csproj$' <<<"$files"; then
+            code=false
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
       - name: Map changed files to affected DB contexts
         id: affected
