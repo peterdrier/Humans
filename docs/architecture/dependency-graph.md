@@ -145,6 +145,7 @@ graph LR
     Development --> Auth
     Development --> Budget
     Development --> Consent
+    Development --> Roles
     Development -.-> Camps
     Development -.-> CityPlanning
     Development -.-> Teams
@@ -232,7 +233,6 @@ graph LR
     Rideshare -.-> Notifications
     Roles --> Auth
     Roles --> Permissions
-    Roles -.-> Teams
     Scanner --> Calendar
     Scanner --> Consent
     Scanner --> EarlyEntry
@@ -245,6 +245,7 @@ graph LR
     Shifts --> EarlyEntry
     Shifts --> Google
     Shifts --> Permissions
+    Shifts --> Roles
     Shifts --> Settings
     Shifts --> Teams
     Shifts -.-> Camps
