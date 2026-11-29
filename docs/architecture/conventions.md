@@ -106,7 +106,7 @@ Non-production stub implementations are preferred over scattered environment che
 ## Versioning
 
 
-The build stamps no version number: assemblies carry the SDK default `1.0.0` and there is no `Version` / `FileVersion` / `AssemblyVersion` in `Directory.Build.props`. The only build identity the app carries is the commit hash, the `+<hash>` suffix on `InformationalVersion`, which the `SourceRevisionId` MSBuild target sets for `Humans.Web` alone (Coolify and `deploy-qa.sh` pass it in as `-p:SourceRevisionId`).
+The build stamps no version number: assemblies carry the SDK default `1.0.0` and there is no `Version` / `FileVersion` / `AssemblyVersion` in `Directory.Build.props`. The only build identity the app carries is the commit hash, the `+<hash>` suffix on `InformationalVersion`, which the `SourceRevisionId` MSBuild target sets for `Humans.Web` alone (the CI build that publishes the image passes it in as `-p:SourceRevisionId`, as does a Coolify source build).
 
 No tag-derived version tool (e.g. MinVer): nothing reads a version number, and a build-time version stamp forces full recompiles and breaks hot reload (`CS7038`).
 

@@ -63,7 +63,7 @@ COPY src/ src/
 # Restore packages
 RUN dotnet restore src/Humans.Web/Humans.Web.csproj
 
-# Coolify passes SOURCE_COMMIT as a build arg; deploy-qa.sh sets it from the host repo
+# A Coolify source build passes SOURCE_COMMIT as a build arg
 ARG SOURCE_COMMIT=""
 RUN dotnet publish src/Humans.Web/Humans.Web.csproj -c Release -o /app/publish \
         -p:TreatWarningsAsErrors=false \

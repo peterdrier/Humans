@@ -27,8 +27,10 @@
     Check the PR's <strong>Actions</strong> tab for the <code>preview-db</code> run.
   </li>
   <li>
-    <strong>PR not deployed, or the URL is wrong.</strong> If Coolify has never deployed an
-    app for this PR, there's nothing to boot at all. Check the PR number in the URL
+    <strong>PR not deployed yet, or the URL is wrong.</strong> A preview is deployed by the
+    <code>deploy</code> job of the <code>Build and Test</code> workflow, after the tests pass
+    and the image is pushed. A draft PR, a fork PR, or a PR that changes nothing in the app
+    image gets no preview. Check the PR number in the URL
     (<code>https://&lt;pr_id&gt;.n.burn.camp</code>) and that the PR is actually open.
   </li>
   <li>
