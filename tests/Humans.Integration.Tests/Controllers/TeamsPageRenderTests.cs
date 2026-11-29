@@ -37,7 +37,7 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var response = await Client.GetAsync("/Teams/Roster", ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location?.AbsolutePath.Should().Be("/Roles");
+        response.Headers.Location?.OriginalString.Should().Be("/Roles");
     }
 
     [HumansFact(Timeout = 180000)]
