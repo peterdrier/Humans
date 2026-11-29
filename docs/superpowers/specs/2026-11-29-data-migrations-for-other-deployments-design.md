@@ -1,6 +1,6 @@
 # Data migrations that reach every deployment: design
 
-**Status: proposed, nothing built.** Worked out by Peter and Claude on 28 and 29 Nov 2026. Peter's review of this file is the approval step. The section "Rules this changes" lists what only Peter can allow.
+**Status: proposed, nothing built.** Worked out by Peter and Claude on 28 and 29 Nov 2026. Peter's review of this file is the approval step. How we handle database changes today, and why, is in [`docs/architecture/database-changes.md`](../../architecture/database-changes.md).
 
 ## Problem
 
@@ -22,7 +22,7 @@ About a dozen migrations went through all three steps between 22 October and 21 
 Two more facts shape the design:
 
 - Each section has its own migration chain. Start-up runs one section's whole chain, then the next section's, in name order. A move from section A to section B needs "add in B, copy, drop in A", and nothing today ties B's chain to A's.
-- The chains keep growing, so we flatten them now and then (last on 9 August 2026, next planned for the end of December). A flatten replaces each chain with one new baseline.
+- The chains keep growing, so we flatten them now and then (last on 9 August 2026; the next may be a year away). A flatten replaces each chain with one new baseline.
 
 ## What we want
 
@@ -38,10 +38,10 @@ There are three kinds of change.
 | Kind | Us | Every other deployment | When it can be retired |
 |---|---|---|---|
 | Plain drop, nothing worth keeping | as today | as today | any time |
-| **SQL copy**: a copy that SQL can express | button runs the SQL early | the same SQL runs at start-up, placed between the add and the drop | any time |
+| **SQL copy**: a copy that SQL can express | button runs the SQL early | the same SQL runs at start-up, after the add and before the drop | any time |
 | **Code migration**: needs the app's own code | button | runs by itself once the app is up | only at a checkpoint |
 
-A **checkpoint** is a tagged commit that every existing database has to start on once before going further. A flatten is a checkpoint. It is the only forced stop.
+A **checkpoint** is a tagged commit that every existing database has to start on once before going further. A flatten is a checkpoint. It is the only forced stop. Peter, 29 Nov 2026: the next flatten may be a year away, so code migrations and what they read stay that long.
 
 ## SQL copies
 
@@ -58,42 +58,37 @@ The page works as today: it shows the pending rows and an Apply button. Apply ru
 
 ### Retiring one
 
-The retirement PR deletes the page entry and the fallback read, as today. It also generates one empty migration in the same section with `dotnet ef migrations add`. That migration is a **marker** and nothing else:
+The retirement PR deletes the page entry and the fallback read, as today. The registration stays, and from then on start-up runs the statements by itself. No extra migration is generated for this (Peter, 29 Nov 2026: an empty migration per copy would double the migration files).
 
-- It gives the copy its place in the section's chain, after the add.
-- The section's own history table records it, so that table is the record that the copy ran. No extra table.
-- The generated file is committed as generated. The copy statement stays in its own file and is tied to the marker's id.
+The registration says two things about order:
 
-At start-up, when a section's chain reaches a marker, the runner runs the copy statements and then applies the marker, in that order. If the app stops between the two, the statements run again next time and change nothing.
+- **After.** For each section the statements read or write, the migration that must be applied first. Without this a new install fails: Governance runs before Teams by name, so a Governance copy would read a `teams` table that does not exist yet.
+- **Before.** The drop of the old place, added by the drop PR. A drop here means anything that removes what the copy reads: a dropped column, a dropped table, or deleted rows (EF generates a row delete when seed rows are removed from the model).
 
-Three things keep the marker honest:
+How start-up uses them:
 
-- A build check: every marker and every waiting step named in a registration exists, and the marker's `Up` is empty.
-- `/ef-regen` must not fold a marker into another migration or change its id. The check above fails if it does.
-- `dotnet ef database update` applies a marker without its copy. The adopter guide says updates happen by starting the app, never by that command.
+- Sections run in name order, as today. A section that reaches a drop named by a copy pauses just before it.
+- When the other sections have run, each retired copy whose "after" migrations are applied runs once. Then the paused sections continue and apply their drops.
+- A copy whose drop is already recorded in the old section's history is skipped for good. That history is the record; there is no extra table.
+- A copy that has no drop yet, or never gets one, runs at every start and changes nothing after the first time.
 
-On our deployments the marker runs the statement once and it returns no lines, because the button already did the work. If it does return lines on a database we believed was done, that is logged as a warning.
+On our deployments the statements return no rows, because the button already did the work. If they do return rows on a database we believed was done, that is logged as a warning.
 
-### Waiting across sections
+Because a copy runs against the tables as they are at the end of the chains (except the paused section), a later PR that reshapes a table a copy reads or writes updates the statements in the same PR. A build check fails when a migration removes, renames or reshapes something a registered copy names without the copy being updated or the drop being listed.
 
-One rule, used in both directions: a step in one section's chain can wait for a named migration in another section's chain.
+`dotnet ef database update` would apply a drop without its copy. The adopter guide says updates happen by starting the app, never by that command.
 
-- **The drop waits for the copy.** The drop PR generates the drop in the old section as today, and adds one line to the copy's registration: this drop waits for that marker. A drop here means anything that removes what the copy reads: a dropped column, a dropped table, or deleted rows (EF generates a row delete when seed rows are removed from the model).
-- **The copy waits for what it reads.** The registration names, for each other section the statement reads, the migration that last shaped the tables it reads. Without this a new install fails: Governance runs before Teams by name, so a Governance copy would read a `teams` table that does not exist yet.
-
-Start-up keeps running sections in name order. When a section's chain reaches a step that waits for a migration not applied yet, that section pauses just before it, the other sections run, and the paused section continues afterwards. This repeats until every chain is finished. If nothing can move, start-up stops and names the steps that are stuck; the integration tests already run the real start-up on one empty database on every code PR, so that is caught before merge.
-
-A build check fails when a migration removes, renames or reshapes a column, table or seed rows that a copy reads without being listed as waiting for it.
-
-**The open technical risk.** Today the runner tells EF "apply everything". Pausing means "apply up to here", and when EF is given a stopping point it undoes every applied migration above that point. On a database that already applied a later migration (a marker or drop merged late, with an older id), that would run other migrations backwards. So the runner needs its own way to apply one migration at a time that never undoes anything. This is built and proven first, before anything else in the plan, with the test "a late-merged step below an applied migration undoes nothing". If it cannot be made safe, the simpler alternative below is the fallback.
+**The open technical risk.** Today the runner tells EF "apply everything". Pausing means "apply up to here", and when EF is given a stopping point it undoes every applied migration above that point. On a database that already applied a later migration (a drop merged late, with an older id), that would run other migrations backwards. So the runner needs its own way to apply one migration at a time that never undoes anything. This is built and proven first, before anything else in the plan, with the test "a late-merged drop below an applied migration undoes nothing". If it cannot be made safe, the simpler alternative below is the fallback.
 
 ### Audit
 
-Rows returned by a copy that ran at start-up are written to the audit log right after its marker is applied, with the job named as actor, not held until the end: a later chain that fails must not lose them. Audit's own chain is small and rarely changes; a copy waits for it like for any other section it needs.
+Rows returned by a copy that ran at start-up are written to the audit log right after the statements run, with the job named as actor.
 
 ### When the statement fails
 
-Start-up stops there, before the drop, the same way it stops today when a schema migration fails. The marker is a pending migration, so the pre-change snapshot has already been taken. The deployment needs a fix from us. There is no safe way around it by hand.
+Start-up stops there, before the drop. Peter, 29 Nov 2026: if going on would break somebody's data, stopping is right. The pre-change snapshot has already been taken, because the drop is a pending migration. The deployment needs a fix from us.
+
+Instead of not starting at all, the app comes up serving one page that says what stopped and which step, so the people who maintain that deployment see it. The same goes for a database that skipped a checkpoint. The adopter guide tells other deployments to update a QA copy of their database first; that is their test.
 
 ## Code migrations
 
@@ -127,7 +122,7 @@ Read from the code on 29 Nov 2026. The final call is made when each one is conve
 
 One more copy sits outside the page: the Google sync history copy (`IGoogleSyncHistoryMigrationService`), which reads six audit columns that are to be dropped. It is registered like the others before those columns go.
 
-The five SQL copies were written as code and several are already done on production. Their SQL versions will be new and will not have run on our real data. Each gets a test against a database seeded with old-shape rows, and a run on a preview database, before its marker is merged. From then on every new copy is SQL from its first day, and the button is its first real run.
+The five SQL copies were written as code and several are already done on production. Their SQL versions will be new and will not have run on our real data. Each gets a test against a database seeded with old-shape rows, and a run on a preview database, before it is retired. From then on every new copy is SQL from its first day, and the button is its first real run.
 
 ## First case: the governance bodies (PR #2775)
 
@@ -142,17 +137,17 @@ On a deployment where nobody pressed Apply, #2775 as it stands leaves the three 
 Under this design the same work becomes:
 
 1. Both migrations are converted to SQL copies while still on the page. Production already reports them done, so the button shows nothing pending for us.
-2. #2775 becomes the first retirement through markers: one marker in Governance for the links copy, one in Teams for the deactivation. The Governance copy waits for the Teams and Google migrations that created what it reads.
-3. The row-delete migration in Teams waits for the Governance marker.
+2. #2775 becomes the first retirement the new way: the page entries and fallback code go, the two registrations stay. The links copy runs after the Teams and Google migrations that created what it reads.
+3. The row-delete migration in Teams is named as the links copy's "before".
 
-A deployment that pulls all of it in one go then runs: Google's chain; Governance up to its marker, where it pauses; Teams up to the row delete, where it pauses; the links copy and its marker; the deactivation and its marker; the row delete. This is the first test of the start-up changes, including a new install, where the seeded teams have no Google links and the copy writes three empty rows.
+A deployment that pulls all of it in one go then runs: Google's and Governance's chains; Teams up to the row delete, where it pauses; the deactivation and the links copy; the row delete. This is the first test of the start-up changes, including a new install, where the seeded teams have no Google links and the copy writes three empty rows.
 
 #2775 stays unmerged until phases 1 and 2 are in.
 
 ## Checkpoints and flattening
 
-- A checkpoint is a tag on the production repository. Commit ids from the fork do not survive promotion, so it has to be a tag.
-- At a checkpoint we may: flatten the chains, delete markers and their copy statements, and retire code migrations.
+- A checkpoint is a tag on the production repository. There is no date for the first one; it comes with the next flatten. Commit ids from the fork do not survive promotion, so it has to be a tag.
+- At a checkpoint we may: flatten the chains, delete copy registrations whose drops are done, and retire code migrations.
 - The tagged commit, once its chains have finished and every code migration reports nothing pending, writes one "checkpoint passed" stamp with the tag's name into the database. The stamp is one row in the platform's part of the database; adding it there is Peter's call.
 - The first commit after a checkpoint checks every database before it changes anything:
   - no tables at all: a new install, gets the new baselines;
@@ -175,8 +170,8 @@ Notes for the flatten itself:
 - **Updates now and then.** A SQL copy runs at the start after its retirement was pulled. Until then the fallback reads the old place. Code migrations run after any start.
 - **Updates across hundreds of PRs at once.** Every add, copy and drop runs in order in one start. Code migrations run once the app is up.
 - **Jumps over a checkpoint.** Stopped before any change, told which tag.
-- **Us.** Button first, setting off, drop approvals unchanged (`destructive-drops-need-approval`). The marker later changes nothing.
-- **Rows that became pending again after we pressed.** The marker moves them, and logs a warning.
+- **Us.** Button first, setting off, drop approvals unchanged (`destructive-drops-need-approval`). The start-up run later changes nothing.
+- **Rows that became pending again after we pressed.** The start-up run moves them, and logs a warning.
 - **Rollback.** Restore the snapshot. Never across a checkpoint.
 
 ## A simpler alternative
@@ -184,46 +179,45 @@ Notes for the flatten itself:
 The third review of this design asked why not this instead:
 
 - Nothing a copy reads is dropped before a checkpoint.
-- Every copy stays as code, as it is today. No SQL versions, no markers, no waiting between sections, no change to how start-up applies migrations.
+- Every copy stays as code, as it is today. No SQL versions, no pausing, no change to how start-up applies migrations.
 - On our deployments the button, as today. On every other deployment the copies run by themselves once the app is up.
 - At the checkpoint the stamp proves every copy finished. After it, the copy code, the fallback reads and the old columns all go at once.
 
-What it keeps: Peter's button, automatic everywhere else, any jump works except over a checkpoint, and other deployments run exactly the code we ran on our data. It also needs only one rule change (`no-data-backfills`) plus the checkpoint stop.
+What it keeps: Peter's button, automatic everywhere else, any jump works except over a checkpoint, and other deployments run exactly the code we ran on our data. 
 
-What it costs: old columns, old rows and fallback reads stay for up to a year, where today they go within weeks. The row delete after PR #2775 would wait for the December flatten. And the copy does not happen during start-up, in order, as part of the chain, which is what Peter asked for.
+What it costs: old columns, old rows and fallback reads stay until the next flatten, which may be a year away, where today they go within weeks. The row delete after PR #2775 would wait that long. And the copy does not happen during start-up, in order, as part of the chain, which is what Peter asked for.
 
 What the SQL design buys over it is exactly that: drops within weeks, and the copy finished before the app serves its first page.
 
 ## Rules this changes
 
-Each of these needs Peter's yes. The atoms are updated in the PRs that build the matching part.
+Peter's answers of 29 Nov 2026 are noted. The atoms are updated in the PRs that build the matching part.
 
-- `no-data-backfills`: data changes would run with nobody watching, at start-up for retired SQL copies and after start-up for code migrations on deployments that leave the setting on. The review and confirm page still comes first on ours.
-- "Never touch another section's tables": a copy's statement lives in the new owner's section and reads the old place in another section's table. Some also read a third section's living table. Proposed as a named exception for copy statements only.
-- `no-hand-edited-migrations`: untouched in letter. An empty generated migration used as a marker is a new pattern and is written into the atom.
+- `no-data-backfills`: **allowed.** This is the exception: data changes run with nobody watching on other deployments. On ours the review and confirm page still comes first, so for us the automatic run should never do anything.
+- "Never touch another section's tables": **allowed for copies.** A copy moves data from one section's table to another's, so it has to touch both. Peter: these exist only for migrations and stand outside the other rules. The hard rules file is his to edit if he wants it written there.
+- `no-startup-guards`: **allowed** where going on would break data: a failing copy, and a database that skipped a checkpoint. Both show the page that says what is wrong.
+- `no-hand-edited-migrations`: untouched. No migration file is written or edited for a copy.
 - The agent hook `.claude/block-data-migration-hook.sh` only looks at migration files, so it would not see copy statements. It is widened to cover them, with the registration path as the allowed place.
-- `no-manual-db-writes` bans a migration that exists only to rewrite history. The marker is an empty migration that exists only to mark a place, so the atom gets the marker as a named pattern.
-- `no-startup-guards`: two stops. A copy statement that fails, and a database that skipped a checkpoint.
 - `removed-section-migrations`: a section a copy reads from waits for a checkpoint.
 
 ## Plan
 
 One branch, one PR, one commit per phase.
 
-1. **Start-up.** A step can wait for a migration in another section. A marker runs its copy statement before it is applied. Proven first: applying one migration at a time without ever undoing one.
-2. **SQL copies on the page.** Registration with pending query and copy statement. Apply runs the statement, audits each returned line and reloads the section's cache. Audit lines for copies that ran at start-up. The build check for drops.
+1. **Start-up.** Proven first: applying one migration at a time without ever undoing one. Then: a section pauses before a drop a copy names, copies run once their "after" migrations are applied, and the page that says what stopped.
+2. **SQL copies on the page.** Registration with pending query and copy statements. Apply runs them, audits each returned row and calls the section's reload hook. Audit rows for copies that ran at start-up. The build check.
 3. **Code migrations.** The setting first, one promotion ahead. Then a run without a person and the run after start-up.
-4. **Checkpoints.** The stamp, the check, the tag step in the promotion skill, `docs/upgrade-checkpoints.md`, the "Updating" part of the adopter guide.
-5. **Convert the five** to SQL copies, each with its seeded test, starting with the two in PR #2775. Retire them through markers as production reports done.
-6. **First checkpoint at the end-of-December flatten.** The code migrations that are done retire there.
+4. **Convert the five** to SQL copies, each with its seeded test, starting with the two in PR #2775. Retire them as production reports done.
+5. **Checkpoints**, built before the next flatten, whenever that is: the stamp, the check, the tag step in the promotion skill, `docs/upgrade-checkpoints.md`, the "Updating" part of the adopter guide. The code migrations that are done retire at that flatten.
 
 Until phase 2 is on production, none of the nine current migrations is retired. That includes PR #2775.
 
-Tests kept to behaviour: a drop waits for a marker in a later-named section; a copy waits for a migration in a later-named section; a failing copy stops before the drop; a copy that already ran changes nothing; a late-merged step undoes nothing; the checkpoint check's four outcomes; a code migration runs after start-up with the setting on and not with it off.
+Tests kept to behaviour: a drop waits for its copy when the copy's section is later by name; a copy waits for a table in a later-named section; a failing copy stops before the drop; a copy that already ran changes nothing; a late-merged drop undoes nothing; the checkpoint check's four outcomes; a code migration runs after start-up with the setting on and not with it off.
 
 ## Considered and dropped
 
 - **Running the code copies by themselves, with a tag to stop at for each retirement.** Peter does not want "X before Y" stops. (With the yearly checkpoint as the only stop it becomes the simpler alternative above.)
 - **Writing the SQL only at retirement.** A second copy that never runs on our data.
 - **One chain for all sections, sorted by timestamp.** Breaks a new install on today's history (Finance's and Holded's old migrations create the same tables and only work in name order), and EF would undo migrations that were merged late.
-- **A separate log table for copy steps.** The marker uses the section's own migration history.
+- **A separate log table for copy steps.** The drop in the old section's own migration history is the record.
+- **An empty generated migration to mark each copy's place.** Doubles the migration files.
