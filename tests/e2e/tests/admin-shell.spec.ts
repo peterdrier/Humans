@@ -146,9 +146,9 @@ const sidebarMatrix: SidebarExpectation[] = [
 ];
 
 // Groups a persona can also reach through QA data rather than its role: program managers
-// (Grants, Pre-approvals), team coordinators (Shifts) and camp leads (Barrios). Left out of the
+// (Grants, Pre-Approvals), team coordinators (Shifts) and camp leads (Barrios). Left out of the
 // exact comparison so a persona added to a program or team on QA doesn't fail the matrix.
-const DATA_DEPENDENT_GROUPS = ['Barrios', 'Grants', 'Pre-approvals', 'Shifts'];
+const DATA_DEPENDENT_GROUPS = ['Barrios', 'Grants', 'Pre-Approvals', 'Shifts'];
 
 test.describe('Admin shell — sidebar visibility matrix', () => {
   for (const role of sidebarMatrix) {
