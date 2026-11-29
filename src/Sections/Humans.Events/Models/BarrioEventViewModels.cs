@@ -18,7 +18,6 @@ internal sealed class CampEventRowViewModel
 
 internal sealed class CampEventFormViewModel : EventProposalFormViewModel
 {
-    public Guid CampId { get; set; }
     public string CampName { get; set; } = string.Empty;
     public string CampSlug { get; set; } = string.Empty;
 
