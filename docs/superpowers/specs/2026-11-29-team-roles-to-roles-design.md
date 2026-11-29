@@ -1,6 +1,6 @@
 # Moving team roles into Roles — design
 
-Status: design agreed with Peter 2026-11-29. Nothing here is built. Revised 2026-11-29 after review, then cut back on Peter's instruction: nothing new in Permissions, no new permissions, no new hooks.
+Status: design agreed with Peter 2026-11-29. Nothing here is built. Revised 2026-11-29 after review (cut back on Peter's instruction: nothing new in Permissions, no new permissions, no new hooks; then tightened against the codebase for card visibility, Step 2 read/UI sites, dev seeding, migration edge cases, and PR #2805 retirement).
 
 ## Problem
 
@@ -31,8 +31,8 @@ Old roles carry no narrow grants: a role either is the management role (everythi
 
 ### 1. Roles stops depending on Teams
 
-- Roles gets its own `RolePeriod` and `SlotPriority` in its contracts. The copies in `Teams.Contracts` stay for now: the old role snapshot there uses both, and `Teams.Contracts` cannot reference Roles (Roles → Auth → `Teams.Contracts` would be a circle). The move maps one to the other. Tasks and Backdoor keep using the `Teams.Contracts` `SlotPriority` for task priority; this design does not touch them.
-- `ITeamRolesPart`, `TeamRolesCardArgs` and `TeamRolesCardViewComponent` go. Roles publishes one public roles card that takes an `Owner`; the team page invokes it by type for `TeamOwner.Of(id)` (Teams already references Roles).
+- Roles gets its own `RolePeriod` and `SlotPriority` in its contracts, and `Humans.Roles/Section.cs` registers their `EnumBadgeMap` rows (the map keys on runtime enum type, so without this `<status-badge>` in Roles falls back to `bg-secondary` with warnings). `SharedResource`'s `Enum_RolePeriod_*` and `Enum_SlotPriority_*` keys stay: lookup is by enum type name, not namespace. The copies in `Teams.Contracts` stay for now: the old role snapshot there uses both, and `Teams.Contracts` cannot reference Roles (Roles → Auth → `Teams.Contracts` would be a circle). The move maps one to the other. Tasks and Backdoor keep using the `Teams.Contracts` `SlotPriority` for task priority; this design does not touch them.
+- `ITeamRolesPart`, `TeamRolesCardArgs` and `TeamRolesCardViewComponent` go. `RolesCardViewComponent` stays `internal` (it injects `internal IRoleManagementService`, so making the component class `public` would fail `CS0051` or force new surface on `IRoleService`; `SectionViewComponentFeatureProvider` already discovers internal section view components). `Humans.Roles.Contracts` publishes `RolesCard` (`Component` returning `typeof(RolesCardViewComponent)`) and `RolesCardArgs(Owner Owner)`; the team page invokes `Component.InvokeAsync(RolesCard.Component, new RolesCardArgs(TeamOwner.Of(id)))` (Teams already references Roles).
 - Roles drops its `Teams.Contracts` project reference.
 
 ### 2. The move: `teams.move-roles`
@@ -40,23 +40,27 @@ Old roles carry no narrow grants: a role either is the management role (everythi
 Owned by Teams, registered through `ISectionDataMigrations`.
 
 - **Reads** Teams' own role tables.
-- **Writes** through one new `IRoleWrite` method (approved by Peter): an import taking the owner, the role's id and fields, and its holders by user id and slot. Roles creates the role, seats the holders and audits each.
-- **Mapping:** fields copy one for one. The new role keeps the old role's id, so its audit history stays joinable. `IsManagement` → `IsCoordinator`. Every role gets an empty permission list. Slot numbers, slot priorities and vacant slots are kept.
+- **Writes** through one new `IRoleWrite` method (approved by Peter): an import taking the owner, the role's id and fields, its holders by user id and slot, and a nullable/system actor (ready for PR #2805's headless startup runs without a second contract change). Roles persists the role and all its holders in a single `RolesDbContext` save and audits each.
+- **Mapping:** fields copy one for one. The new role keeps the old role's id, so its audit history stays joinable. `IsManagement` → `IsCoordinator`. Every role gets an empty permission list. For newly created roles, slot numbers, slot priorities and vacant slots are kept.
 - **A role moves once.** After a role and its holders have landed in Roles, Apply deletes that role's rows from the old tables. The old tables then hold only what is still to move. Later edits on the new pages are never undone by a second Apply, and "done" stays done.
-- **A role already recreated by hand** (same owner, same name ignoring case) gets its missing holders in free slots, then the old rows are deleted.
-- **Review screen** lists every (team, role, person) row to move. A row that cannot move yet stays in the list with the reason, and Apply skips it:
-  - the role's name gives no link, or the same link as another role on the team ("Shift lead" / "Shift-lead"): rename it in the old page
-  - a hand-made role with the same name has too few free slots, or differs on being the coordinator role: fix the new role
-- A holder whose account is tombstoned is not seated; the role still moves.
+- **A role already recreated by hand** (same owner, same name ignoring case) gets its missing holders (excluding anyone already seated on that role) placed into any free slots, then the old rows are deleted. Because already-seated holders don't require extra free slots, a crash between the Roles save and the Teams delete is safely idempotent on retry.
+- **Review screen** lists every `(team, role, person)` row to move, plus one row (e.g. `(vacant)`) for roles with zero filled slots so empty roles are reviewed and counted toward Done. A row that cannot move yet stays in the list with the reason, and Apply skips it:
+  - the role's name gives no link, or the same link as another old role on the team ("Shift lead" / "Shift-lead"), or collides with an existing hand-made role's `Slug` or `CustomSlug` under a different name: rename the old role (or change the hand-made role's slug)
+  - a hand-made role with the same name has too few free slots for the missing holders, or differs on being the coordinator role: fix the new role
+  - the team already has a hand-made coordinator role under a different name than the old management role: reconcile on the new page
+- **Stale and merged holders:** assignments whose `TeamMember.LeftAt != null` (possible on a previously deactivated/reactivated team since `GetAllRoleDefinitionsByTeamAsync` does not filter `LeftAt` and deactivation leaves assignments behind) are skipped rather than seating a former member. Archived/merged holder user ids are resolved via `IUserService.GetUserInfoAsync` and deduplicated per role so two merged accounts don't collide on `(RoleId, UserId)`. A holder whose account is tombstoned is not seated; the role still moves.
 - Roles on system teams and inactive teams are not moved and not listed: Roles takes neither owner. They stay in the old tables until the drop PR, which lists them.
-- **Done** means nothing is left in the list.
+- **Done** means nothing is left in the list (once PR #2805 Phase 3 splits `BlockedRows` from `PendingRows`, skipped rows move to `BlockedRows`).
 
 **What must change in the same release**, because moved roles leave the old tables. None of it needs new public surface:
 
-- The system-team sync sets `TeamMember.Role` to Coordinator when the person holds an old management assignment or sits in the team's coordinator role in Roles (read through `IRoleService`). Without this the sync would demote every moved coordinator.
+- The system-team sync sets `TeamMember.Role` to Coordinator when the person holds an old management assignment or sits in the team's coordinator role in Roles (read through `IRoleService`, filtered to `Owner.Kind == TeamOwner.Kind && IsCoordinator`). Without this the sync would demote every moved coordinator.
 - Teams' temporary permission source counts old management-role holders only, not the column. Moved coordinators get their rights from Roles' own source, so removing one on the new page removes the rights at once.
-- Shifts' `WorkloadService` adds role hours from `IRoleService` to the hours from the old roles still left (new Shifts → Roles project reference).
-- The team page takes a sub-team lead's role name from the coordinator role in Roles, falling back to the old management role.
+- **`DevPersonaSeeder`**: currently grants the dev Coordinator persona status only via `TeamMember.Role = Coordinator` (no old management role and no Roles coordinator role), so dropping the column from Teams' permission source would immediately strip its permissions in dev and PR previews. Update it in Step 2 so the dev Coordinator persona holds a coordinator role in Roles (avoid seeding an old management role, which would re-populate `teams.move-roles` on dev boot).
+- Shifts' `WorkloadService` adds role hours from `IRoleService` (filtered to `Owner.Kind == TeamOwner.Kind` and active teams in `allTeams`) to the hours from the old roles still left (new Shifts → Roles project reference).
+- The team page takes a sub-team lead's role name from the coordinator role in Roles (preserving the `IsPublic` guard so a private coordinator role name doesn't leak), falling back to the old management role.
+- `/Teams/Summary` (`AdminTeamSummary.RoleSlotCount`) sums role slots from `IRoleService` plus remaining old `RoleDefinitions`, so the column does not drop to `0` after Apply.
+- **Prevent split-brain writes on the old pages after Apply:** once a team has no old roles left, the Team Management sidebar's "Manage Roles" link points to `/Roles/Team/{slug}` instead of `/Teams/{slug}/Roles`, and `/Teams/{slug}/Roles` redirects there (preventing coordinators from creating new old roles after Apply). `/Teams/Roster` redirects to `/Roles` once no unmoved old roles remain.
 
 Known lag: after a coordinator is added or removed on the new page, the things that read the column (badges, contact-field visibility, the Coordinators system team) follow at the next sync run. Permissions follow at once.
 
@@ -68,9 +72,10 @@ Nothing is retired before the #2805 design is built: until then "production repo
 
 Once that holds and production's `/api/data-migrations` reports `teams.move-roles` done:
 
-- Delete from Teams: `/Teams/{slug}/Roles/*`, the old roster card, role CRUD in `TeamService` / `TeamRepository`, the temporary permission source, `RoleDefinitions`, `ManagementRoleHolderUserIds`, the role snapshots and `RolePeriod` in `Teams.Contracts`.
-- The sync, Shifts' workload report and the team page read Roles only.
-- At the checkpoint: delete the migration, the `IRoleWrite` import and the old role entities.
+- Delete from Teams: `/Teams/Roster` (and the Roster button on `/Teams`), the old roster card, old-role creation and assignment CRUD, the temporary permission source, `RoleDefinitions`, `ManagementRoleHolderUserIds`, the role snapshots and `RolePeriod` in `Teams.Contracts` (keep `Enum_RolePeriod_*` and `Enum_SlotPriority_*` in `SharedResource`, which Roles uses).
+- Keep a rename/delete path for any remaining unmoved old roles until the checkpoint (invisible on migrated teams because `/Teams/{slug}/Roles` redirects when empty), so another deployment that upgrades past Step 3 and hits a blocked old-table slug collision still has a way to rename it before the checkpoint drop. Also keep the repository read `teams.remove-governance-body-roles` relies on until that migration retires at the checkpoint.
+- The sync, Shifts' workload report, `/Teams/Summary` and the team page read Roles only.
+- At the checkpoint: delete `/Teams/{slug}/Roles/*`, the migration, the `IRoleWrite` import and the old role entities.
 
 ### 4. Drop
 
@@ -94,8 +99,8 @@ Steps 1 and 2 can share a PR or split.
 
 | What | Where | Why |
 |---|---|---|
-| Import method on `IRoleWrite` (approved) | Roles | The move; temporary |
-| Public roles card taking an `Owner` | Roles | Replaces the Teams-named slot |
+| Import method on `IRoleWrite` (approved) | Roles | The move; temporary; nullable/system actor for #2805 |
+| `RolesCard` (`Component` + `RolesCardArgs(Owner)`) | Roles contracts | Replaces `ITeamRolesPart` while keeping `RolesCardViewComponent` and `IRoleManagementService` internal |
 | `RolePeriod`, `SlotPriority` | Roles contracts | Roles' own copies |
 | Shifts → Roles project reference | Shifts | Role hours in the workload report |
 
@@ -115,4 +120,4 @@ No open questions. Not in scope: Camps as an owner kind. Nothing above assumes T
 - Sub-team managers: a manager becomes the holder of the sub-team's coordinator role; top-level-only permissions don't count there, matching today. The Coordinators system team counts top-level teams only. Confirm nothing else tells "manager" from "coordinator".
 - Checked in review: no authority hangs on a role name; outside Teams only Shifts' workload report reads old roles; only the audit log holds old role ids.
 - GDPR: export and erasure for roles already live in Roles; Teams' role export lines go at retirement.
-- Demo story: `TeamsDemoStory` seeds old roles today and Roles has no demo story. After step 2 a demo database should show roles on the new pages.
+- Demo story: `TeamsDemoStory` seeds old roles today and Roles has no demo story. Leaving old-role seeding in `TeamsDemoStory` keeps `teams.move-roles` non-empty on demo DBs and breaks when old-role creation retires in Step 3; after Step 1 Roles also cannot reference `TeamsDemo.StoryKey`. Decide during Step 2 whether `RolesDemoStory` orders after an owner-supplied key or `TeamsDemoStory` seeds into Roles.
