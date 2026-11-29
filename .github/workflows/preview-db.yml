@@ -1,9 +1,9 @@
 name: Preview Database
 on:
   pull_request:
-    types: [opened, reopened, synchronize, closed]
+    types: [opened, reopened, synchronize, ready_for_review, closed]
     branches: [main]
-  # Manual path for fork PRs a maintainer deploys by hand (CONTRIBUTING.md).
+  # Manual path: re-create a preview database by hand (CONTRIBUTING.md).
   workflow_dispatch:
     inputs:
       pr_number:
@@ -11,11 +11,13 @@ on:
         required: true
 
 jobs:
-  # Clone only for PRs whose branch lives in this repo (collaborators) or on
-  # manual dispatch. Fork PRs get no preview (AGENTS.md). Cleanup stays
-  # unguarded: it runs no PR code and must still drop clones made before this guard.
+  # Clone only for ready-for-review PRs whose branch lives in this repo
+  # (collaborators) or on manual dispatch. Fork PRs get no preview (AGENTS.md),
+  # and a draft gets no image from build.yml, so no database either: marking it
+  # ready clones one. Cleanup stays unguarded: it runs no PR code and must still
+  # drop clones made before these guards.
   clone-db:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed')
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed' && !github.event.pull_request.draft)
     runs-on: [self-hosted, nuc]
     steps:
       - name: Check the PR is open
@@ -93,3 +95,22 @@ jobs:
       - name: Remove preview uploads
         run: |
           rm -rf /opt/docker/human/uploads-pr-${{ github.event.pull_request.number }}/
+
+      # The preview that build.yml's deploy job opened. 404 = this PR never had one
+      # (a draft, or a PR that changed no image path). Fork PRs get no secrets.
+      - name: Remove Coolify preview
+        if: vars.COOLIFY_APP_UUID != '' && vars.COOLIFY_PREVIEWS_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          status=$(curl -sS -o "$RUNNER_TEMP/coolify-response" -w '%{http_code}' -X DELETE \
+            "${COOLIFY_API_URL%/}/api/v1/applications/$APP_UUID/previews/$PR_NUMBER" \
+            -H "Authorization: Bearer $COOLIFY_API_TOKEN")
+          cat "$RUNNER_TEMP/coolify-response"; echo
+          case "$status" in
+            200|404) ;;
+            *) echo "::error::Coolify answered $status removing the preview for PR $PR_NUMBER"; exit 1 ;;
+          esac

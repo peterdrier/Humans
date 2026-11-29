@@ -43,6 +43,10 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      # What the deploy job hands Coolify: `true` only once the image is on ghcr.io.
+      published: ${{ steps.push.outcome == 'success' }}
+      image_tag: ${{ steps.publish.outputs.image_tag }}
     env:
       # Push the app image to ghcr.io only when an image-affecting path changed, and
       # never for a fork PR (no write token, untrusted code) or a draft PR.
@@ -129,16 +133,20 @@ jobs:
       # nothing recompiles. Not --no-build: the Razor SDK drops the sections'
       # .cshtml files from publish only during a build, and without that every
       # section's Views/_ViewImports.cshtml collides (NETSDK1152).
+      id: publish
       if: env.PUBLISH_IMAGE == 'true'
       run: |
         dotnet publish src/Humans.Web/Humans.Web.csproj --no-restore --configuration Release           -p:SourceRevisionId="$SHORT_SHA" --output "$RUNNER_TEMP/publish"
         image="ghcr.io/${GITHUB_REPOSITORY,,}"
         if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-          tags="$image:pr-${{ github.event.pull_request.number }}"
+          tag="pr-${{ github.event.pull_request.number }}"
+          tags="$image:$tag"
         else
-          tags="$image:latest,$image:sha-$SHORT_SHA"
+          tag="sha-$SHORT_SHA"
+          tags="$image:latest,$image:$tag"
         fi
         echo "IMAGE_TAGS=$tags" >> "$GITHUB_ENV"
+        echo "image_tag=$tag" >> "$GITHUB_OUTPUT"
 
     - name: Set up Buildx
       if: env.PUBLISH_IMAGE == 'true'
@@ -165,6 +173,7 @@ jobs:
         cache-to: type=gha,mode=max,scope=runtime-base
 
     - name: Build and push image
+      id: push
       if: env.PUBLISH_IMAGE == 'true'
       uses: docker/build-push-action@v7
       with:
@@ -189,6 +198,56 @@ jobs:
         name: test-results
         path: '**/test-results.trx'
         retention-days: 5
+
+  deploy:
+    # Tells Coolify to run the image the build job just pushed: a push to main
+    # moves the app to `sha-<short>`, a pull request opens or updates its preview
+    # on `pr-<N>`. Everything that differs between repos is a variable or a secret:
+    #   vars.COOLIFY_APP_UUID          unset = no deploy at all (forks, a repo not cut over yet)
+    #   vars.COOLIFY_RUNS_ON           runner labels as a JSON array, for a Coolify the
+    #                                  internet cannot reach; unset = ubuntu-latest
+    #   vars.COOLIFY_PREVIEWS_ENABLED  'true' = pull requests get previews
+    #   secrets.COOLIFY_API_URL / COOLIFY_API_TOKEN (token: write + deploy + delete)
+    # May land on a self-hosted runner, so: no checkout, nothing from the PR is
+    # executed, and a fork PR never gets here. Nor does a stacked PR: preview-db.yml
+    # clones a database only for PRs into main.
+    needs: build
+    if: >-
+      vars.COOLIFY_APP_UUID != '' && needs.build.outputs.published == 'true' &&
+      (github.event_name == 'push' ||
+       (vars.COOLIFY_PREVIEWS_ENABLED == 'true' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.base.ref == github.event.repository.default_branch &&
+        !github.event.pull_request.draft))
+    runs-on: ${{ fromJSON(vars.COOLIFY_RUNS_ON || '["ubuntu-latest"]') }}
+    permissions: {}
+    steps:
+      - name: Deploy the image through Coolify
+        env:
+          COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          api="${COOLIFY_API_URL%/}/api/v1"
+          auth="Authorization: Bearer $COOLIFY_API_TOKEN"
+          # force=true: a second push reuses the tag `pr-<N>`, and without it Coolify
+          # drops a deploy that matches one still queued. Coolify pulls the tag on
+          # every Docker Image deploy, so a moved tag is picked up either way.
+          if [ -n "$PR_NUMBER" ]; then
+            query="uuid=$APP_UUID&pull_request_id=$PR_NUMBER&docker_tag=$IMAGE_TAG&force=true"
+          else
+            curl --fail-with-body -sS -o /dev/null -X PATCH "$api/applications/$APP_UUID" \
+              -H "$auth" -H 'Content-Type: application/json' \
+              -d "{\"docker_registry_image_tag\":\"$IMAGE_TAG\"}"
+            query="uuid=$APP_UUID&force=true"
+          fi
+          response=$(curl --fail-with-body -sS -X POST "$api/deploy?$query" -H "$auth")
+          echo "$response"
+          # Coolify answers 200 even when it queued nothing (unknown preview, missing permission).
+          grep -q '"deployment_uuid"' <<<"$response" || { echo "::error::Coolify queued no deployment for $IMAGE_TAG"; exit 1; }
 
   detect-migration-changes:
     # Maps the run's changed files to the affected `context:project` pairs.
