@@ -70,12 +70,15 @@ RUN dotnet publish src/Humans.Web/Humans.Web.csproj -c Release -o /app/publish \
         -p:SourceRevisionId="${SOURCE_COMMIT}"
 
 # CI image (.github/workflows/build.yml): the app is already built, tested and published
-# on the runner, and arrives as the named build context `publish`:
-#   docker buildx build --target prebuilt --build-context publish=<publish dir> .
+# on the runner, partitioned into dependency and app contexts so ghcr.io and Coolify
+# reuse the larger third-party/native layer across commits:
+#   docker buildx build --target prebuilt \
+#     --build-context publish-deps=<deps dir> --build-context publish-app=<app dir> .
 # BuildKit builds only the stages a target needs, so the sdk stage never runs here.
 FROM runtime-base AS prebuilt
-# Pre-owned by appuser: a separate chown -R would duplicate the entire layer.
-COPY --from=publish --chown=appuser:appuser / .
+# Pre-owned by appuser: a separate chown -R would duplicate each layer.
+COPY --from=publish-deps --chown=appuser:appuser / .
+COPY --from=publish-app --chown=appuser:appuser / .
 USER appuser
 
 # Default stage, kept last: plain `docker build .` and `docker compose up --build`
