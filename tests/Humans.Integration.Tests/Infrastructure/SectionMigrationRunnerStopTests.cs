@@ -44,6 +44,19 @@ public sealed class SectionMigrationRunnerStopTests(HumansTestDatabase database)
         (await TablesAsync(connectionString)).Should().Equal("chain_applied", "chain_late", "chain_newest");
     }
 
+    [HumansFact]
+    public async Task ApplyAsync_AlreadyApplied_DoesNothing()
+    {
+        var connectionString = await database.CreateEmptyDatabaseAsync(
+            "apply_twice", TestContext.Current.CancellationToken);
+        await MigrateAsync(connectionString, stopBefore: LatePlain);
+        await using var db = CreateContext(connectionString);
+
+        await SectionMigrationRunner.ApplyAsync(db, Created, TestContext.Current.CancellationToken);
+
+        (await HistoryAsync(connectionString)).Should().Equal(Created);
+    }
+
     /// <summary>
     /// A database that has <see cref="Created"/> and <see cref="AlreadyApplied"/> but neither migration between them:
     /// what a deployment looks like when two older-dated migrations merge after it last updated.

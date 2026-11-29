@@ -155,6 +155,13 @@ internal static class SectionMigrationRunner
         {
             using (await history.AcquireDatabaseLockAsync(ct))
             {
+                // Another instance may have applied it while this one waited for the lock.
+                var applied = await history.GetAppliedMigrationsAsync(ct);
+                if (applied.Any(row => string.Equals(row.MigrationId, migrationId, StringComparison.Ordinal)))
+                {
+                    return;
+                }
+
                 await executor.ExecuteNonQueryAsync(commands, connection, ct);
                 await db.Database.ExecuteSqlRawAsync(recordApplied, ct);
             }

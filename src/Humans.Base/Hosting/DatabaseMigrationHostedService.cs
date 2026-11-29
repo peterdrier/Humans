@@ -195,19 +195,11 @@ internal sealed class DatabaseMigrationHostedService(
         // Warning level, like the migration breadcrumbs: on our own deployments the button ran first, so rows moved
         // here mean a database we believed done was not.
         logger.LogWarning("Data copy {Key} ran at start-up: {Rows} row(s) changed", copy.Key, changes.Count);
-        try
+        foreach (var change in changes)
         {
-            foreach (var change in changes)
-            {
-                await audit().LogAsync(
-                    change.Action, change.SubjectType, change.SubjectId, change.Description, jobName: copy.Key,
-                    change.TargetId, change.TargetType);
-            }
-        }
-        catch (Exception ex)
-        {
-            throw new StartupHaltException(
-                $"The data copy {copy.Key} moved its rows, but its audit entries could not be written: {ex.Message}", ex);
+            await audit().LogAsync(
+                change.Action, change.SubjectType, change.SubjectId, change.Description, jobName: copy.Key,
+                change.TargetId, change.TargetType);
         }
     }
 
