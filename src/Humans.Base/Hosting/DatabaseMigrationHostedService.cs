@@ -92,6 +92,13 @@ internal sealed class DatabaseMigrationHostedService(
         var waiting = copies.ToList();
         var changed = false;
 
+        // A section that fails on its second migration never reports its first, so the hook is the only early signal.
+        async Task BeforeChangeAsync(CancellationToken token)
+        {
+            await beforeChange(token);
+            changed = true;
+        }
+
         bool IsApplied(MigrationStep step) =>
             applied.TryGetValue(step.Section, out var ids) && ids.Contains(step.Migration, StringComparer.Ordinal);
 
@@ -109,7 +116,7 @@ internal sealed class DatabaseMigrationHostedService(
                         .Select(copy => copy.Before!.Migration)
                         .ToHashSet(StringComparer.Ordinal);
                     var result = await SectionMigrationRunner.MigrateAsync(
-                        context, section.SentinelTable, logger, beforeChange, ct, held);
+                        context, section.SentinelTable, logger, BeforeChangeAsync, ct, held);
 
                     applied[name] = result.Applied;
                     if (result.AppliedNow > 0)
@@ -135,7 +142,7 @@ internal sealed class DatabaseMigrationHostedService(
                             continue;
                         }
 
-                        changed |= await RunCopyAsync(sections[0].Context, copy, logger, beforeChange, audit, ct);
+                        changed |= await RunCopyAsync(sections[0].Context, copy, logger, BeforeChangeAsync, audit, ct);
                     }
 
                     waiting.Remove(copy);
@@ -151,7 +158,7 @@ internal sealed class DatabaseMigrationHostedService(
         catch (Exception ex) when (changed && ex is not StartupHaltException)
         {
             throw new StartupHaltException(
-                $"Updating the database failed part-way, after some changes were made: {ex.Message}", ex);
+                $"Updating the database failed part-way, and some changes may have been made: {ex.Message}", ex);
         }
     }
 

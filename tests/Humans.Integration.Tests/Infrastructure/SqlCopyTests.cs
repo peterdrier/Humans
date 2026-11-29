@@ -109,6 +109,24 @@ public sealed class SqlCopyTests(HumansTestDatabase database)
     }
 
     [HumansFact]
+    public async Task RunChainsAsync_MigrationFails_Halts()
+    {
+        var connectionString = await CreateDatabaseWithOldRowAsync("migration_fails");
+        await ExecuteAsync(connectionString, "DROP TABLE late_old");
+        await using var late = CreateContext<LateChainDbContext>(connectionString);
+
+        var run = () => DatabaseMigrationHostedService.RunChainsAsync(
+            [(new SectionDbContextRegistration(typeof(LateChainDbContext), "late_old"), late)],
+            [],
+            NullLogger.Instance,
+            _ => Task.CompletedTask,
+            () => _audit,
+            TestContext.Current.CancellationToken);
+
+        (await run.Should().ThrowAsync<StartupHaltException>()).Which.Message.Should().Contain("late_old");
+    }
+
+    [HumansFact]
     public async Task RunChainsAsync_CopyWaitsOnItsOwnDrop_Halts()
     {
         var connectionString = await database.CreateEmptyDatabaseAsync(
