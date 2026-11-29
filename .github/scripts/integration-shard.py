@@ -13,13 +13,20 @@ import sys
 shard, total = int(sys.argv[1]), int(sys.argv[2])
 root = pathlib.Path(__file__).resolve().parents[2] / "tests" / "Humans.Integration.Tests"
 
+# Outliers whose wall-clock cost is far larger than their [HumansFact] count.
+# DemoWorldTests has 1 test that runs ~118s (equivalent to ~55 ordinary tests);
+# without an override it lands on top of a full shard and creates an ~80s tail.
+CLASS_WEIGHTS = {
+    "DemoWorldTests": 55,
+}
+
 classes = []
 for path in sorted(root.rglob("*.cs")):
     if {"bin", "obj"} & set(path.parts):
         continue
     tests = len(re.findall(r"\[Humans(?:Fact|Theory)", path.read_text(encoding="utf-8")))
     if tests:
-        classes.append((tests, path.stem))
+        classes.append((CLASS_WEIGHTS.get(path.stem, tests), path.stem))
 
 loads = [0] * total
 shards = [[] for _ in range(total)]
