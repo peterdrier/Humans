@@ -1,8 +1,10 @@
 using System.Data.Common;
+using System.Globalization;
 using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Base.Hosting;
 
@@ -13,7 +15,39 @@ internal sealed record SqlCopyChange(
 /// <summary>Runs a <see cref="SqlCopy"/>'s SQL on a section context's connection. All sections share one database.</summary>
 internal static class SqlCopyRunner
 {
-    public static async Task<bool> HasPendingAsync(DbContext db, SqlCopy copy, CancellationToken ct)
+    public static async Task<bool> HasPendingAsync(DbContext db, SqlCopy copy, CancellationToken ct) =>
+        (await ReadPendingAsync(db, copy, firstRowOnly: true, ct)).Pending > 0;
+
+    /// <summary>Every pending row, for the data migrations page.</summary>
+    public static Task<DataMigrationStatus> ReadPendingAsync(
+        IServiceProvider services, SqlCopy copy, CancellationToken ct) =>
+        ReadPendingAsync(DatabaseOf(services), copy, firstRowOnly: false, ct);
+
+    /// <summary>The button: the copy for the acting admin, one audit entry per changed row, then the section's reload.</summary>
+    public static async Task<int> ApplyAsync(
+        IServiceProvider services, SqlCopy copy, Guid actorUserId, CancellationToken ct)
+    {
+        var changes = await RunAsync(DatabaseOf(services), copy, ct);
+        var audit = services.GetRequiredService<IAuditLogService>();
+        foreach (var change in changes)
+        {
+            await audit.LogAsync(change.Action, change.SubjectType, change.SubjectId, change.Description, actorUserId);
+        }
+
+        if (copy.Reload is not null)
+        {
+            await copy.Reload(services, ct);
+        }
+
+        return changes.Count;
+    }
+
+    private static DbContext DatabaseOf(IServiceProvider services) =>
+        (DbContext)services.GetRequiredService(
+            services.GetServices<SectionDbContextRegistration>().First().ContextType);
+
+    private static async Task<DataMigrationStatus> ReadPendingAsync(
+        DbContext db, SqlCopy copy, bool firstRowOnly, CancellationToken ct)
     {
         await db.Database.OpenConnectionAsync(ct);
         try
@@ -25,7 +59,16 @@ internal static class SqlCopyRunner
                 var reader = await command.ExecuteReaderAsync(ct);
                 await using (reader.ConfigureAwait(false))
                 {
-                    return await reader.ReadAsync(ct);
+                    var columns = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToList();
+                    var rows = new List<IReadOnlyList<string>>();
+                    while ((rows.Count == 0 || !firstRowOnly) && await reader.ReadAsync(ct))
+                    {
+                        rows.Add([.. columns.Select((_, column) => reader.IsDBNull(column)
+                            ? ""
+                            : Convert.ToString(reader.GetValue(column), CultureInfo.InvariantCulture) ?? "")]);
+                    }
+
+                    return new DataMigrationStatus(columns, rows);
                 }
             }
         }

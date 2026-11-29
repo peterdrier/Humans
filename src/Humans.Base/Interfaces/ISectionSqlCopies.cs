@@ -1,4 +1,5 @@
 using Humans.Audit.Contracts;
+using Humans.Base.Hosting;
 
 namespace Humans.Base.Interfaces;
 
@@ -20,7 +21,11 @@ public interface ISectionSqlCopies : ISectionContribution
 /// <param name="Key">Stable, published id, section-first: <c>camps.registration-info-from-city-planning</c>.</param>
 /// <param name="Section">The owning section's name.</param>
 /// <param name="Title">What the copy does, for the operator.</param>
-/// <param name="PendingSql">One query returning a row per row still to move. No rows means nothing to do.</param>
+/// <param name="Retires">What the retirement PR deletes once the copy reports done.</param>
+/// <param name="PendingSql">
+/// One query returning a row per row still to move, with the columns the operator should see. No rows means nothing
+/// to do.
+/// </param>
 /// <param name="Statements">
 /// The copy, in order, run in one transaction. No parameters: time and new ids come from the database. Each changes
 /// nothing for rows already moved, and returns one row per change with the columns <c>action</c>,
@@ -32,6 +37,7 @@ public sealed record SqlCopy(
     string Key,
     string Section,
     string Title,
+    string Retires,
     string PendingSql,
     IReadOnlyList<string> Statements,
     IReadOnlyList<AuditActionDefinition> Actions,
@@ -51,6 +57,21 @@ public sealed record SqlCopy(
     /// has merged: from then on start-up runs it.
     /// </summary>
     public bool Retired { get; init; }
+
+    /// <summary>
+    /// Runs after a button press, for the section to reload what it caches: the statements do not go through its
+    /// services. Not run at start-up, where nothing is cached yet.
+    /// </summary>
+    public Func<IServiceProvider, CancellationToken, Task>? Reload { get; init; }
+
+    /// <summary>
+    /// The copy as an entry on the data migrations page: its pending rows, and an Apply that runs the statements for
+    /// the acting admin, writes one audit entry per changed row and calls <see cref="Reload"/>.
+    /// </summary>
+    public DataMigration AsDataMigration() => new(
+        Key, Section, Title, Retires,
+        (services, ct) => SqlCopyRunner.ReadPendingAsync(services, this, ct),
+        (services, actorUserId, ct) => SqlCopyRunner.ApplyAsync(services, this, actorUserId, ct));
 }
 
 /// <summary>One migration in one section's chain.</summary>
