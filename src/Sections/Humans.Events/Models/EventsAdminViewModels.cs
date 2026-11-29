@@ -33,27 +33,8 @@ internal sealed class GuideSettingsViewModel
     [BindRequired]
     public int MaxPrintSlots { get; set; } = 100;
 
-    public List<EventSettingsOptionViewModel> AvailableEventSettings { get; set; } = [];
+    public IReadOnlyList<EventSettingsInfo> AvailableEventSettings { get; set; } = [];
     public string? TimeZoneId { get; set; }
-}
-
-internal sealed class EventSettingsOptionViewModel
-{
-    public Guid Id { get; set; }
-    public string EventName { get; set; } = string.Empty;
-
-    internal static List<EventSettingsOptionViewModel> From(IReadOnlyList<EventSettingsInfo> options) =>
-        options.Select(e => new EventSettingsOptionViewModel { Id = e.Id, EventName = e.EventName }).ToList();
-}
-
-internal sealed class EventCategoryRowViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string Slug { get; set; } = string.Empty;
-    public bool IsSensitive { get; set; }
-    public bool IsActive { get; set; }
-    public int EventCount { get; set; }
 }
 
 internal sealed class EventCategoryFormViewModel
@@ -80,15 +61,6 @@ internal sealed class EventCategoryFormViewModel
     [Display(Name = "Display Order")]
     [BindRequired]
     public int DisplayOrder { get; set; }
-}
-
-internal sealed class GuideVenueRowViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string? LocationDescription { get; set; }
-    public bool IsActive { get; set; }
-    public int EventCount { get; set; }
 }
 
 internal sealed class GuideVenueFormViewModel

@@ -52,10 +52,6 @@ internal sealed partial class LegalDocumentSyncService(
                     updatedDocuments.Add(document);
                 }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
             catch (GitHubApiException ex) when (ex.IsTransient)
             {
                 // The next run self-heals. Neither logs nor the job's aggregate may carry GitHub's HTML error page.
@@ -74,7 +70,7 @@ internal sealed partial class LegalDocumentSyncService(
                     "GitHub API error syncing document {DocumentName} ({DocumentId}): {StatusCode} — not transient, check GitHub token/config",
                     document.Name, document.Id, ex.StatusCode);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 failures?.Add(ex);
                 logger.LogError(ex, "Error syncing document {DocumentName} ({DocumentId})",

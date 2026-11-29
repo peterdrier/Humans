@@ -26,7 +26,7 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
         var ct = HttpContext.RequestAborted;
         if (!ModelState.IsValid)
         {
-            model.AvailableEventSettings = EventSettingsOptionViewModel.From(guide.GetEventSettingsOptions());
+            model.AvailableEventSettings = guide.GetEventSettingsOptions();
             return View("Settings", model);
         }
 
@@ -34,7 +34,7 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
         if (eventSettings == null)
         {
             ModelState.AddModelError(nameof(model.EventSettingsId), "Selected event edition not found.");
-            model.AvailableEventSettings = EventSettingsOptionViewModel.From(guide.GetEventSettingsOptions());
+            model.AvailableEventSettings = guide.GetEventSettingsOptions();
             return View("Settings", model);
         }
 
@@ -48,7 +48,7 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
         if (!saved)
         {
             ModelState.AddModelError(nameof(model.EventSettingsId), "Selected event edition not found.");
-            model.AvailableEventSettings = EventSettingsOptionViewModel.From(guide.GetEventSettingsOptions());
+            model.AvailableEventSettings = guide.GetEventSettingsOptions();
             return View("Settings", model);
         }
 
@@ -64,15 +64,7 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
         var rows = categories
             .OrderBy(c => c.DisplayOrder)
             .ThenBy(c => c.Name, StringComparer.Ordinal)
-            .Select(c => new EventCategoryRowViewModel
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Slug = c.Slug,
-                IsSensitive = c.IsSensitive,
-                IsActive = c.IsActive,
-                EventCount = c.EventCount
-            }).ToList();
+            .ToList();
 
         return View(rows);
     }
@@ -217,14 +209,7 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
         var rows = venues
             .OrderBy(v => v.DisplayOrder)
             .ThenBy(v => v.Name, StringComparer.Ordinal)
-            .Select(v => new GuideVenueRowViewModel
-            {
-                Id = v.Id,
-                Name = v.Name,
-                LocationDescription = v.LocationDescription,
-                IsActive = v.IsActive,
-                EventCount = v.EventCount
-            }).ToList();
+            .ToList();
 
         return View(rows);
     }

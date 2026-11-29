@@ -923,11 +923,7 @@ internal sealed class CampController(
             else
                 SetSuccess(campsLocalizer["Camps_Flash_HumanAdded"].Value);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "AddMember failed for camp {CampSlug}, user {UserId}.", slug, userId);
             SetError(campsLocalizer["Camps_Flash_HumanAddFailed"].Value);
@@ -982,11 +978,7 @@ internal sealed class CampController(
             outcome = await _campService.AddMemberWithRoleAsync(
                 camp.Id, roleDefinitionId, userId, user.Id, ct, eventSettingsId);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "AssignRoleByUser failed for camp {CampSlug}, user {UserId}.", slug, userId);
             SetError(campsLocalizer["Camps_Flash_RoleAssignFailed"].Value);

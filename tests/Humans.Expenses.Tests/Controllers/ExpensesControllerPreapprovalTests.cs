@@ -316,11 +316,11 @@ public sealed class ExpensesControllerPreapprovalTests
             ExpenseMutation.Withdraw => () => controller.Withdraw(report.Id),
             ExpenseMutation.Iban => () => controller.Iban(report.Id, new ExpenseIbanViewModel()),
             ExpenseMutation.Endorse => () => controller.Endorse(report.Id, new EndorseInputModel()),
-            ExpenseMutation.CoordinatorReject => () => controller.CoordinatorReject(report.Id, new CoordinatorRejectInputModel()),
-            ExpenseMutation.DeclineLine => () => controller.DeclineLine(report.Id, lineId, new DeclineLineInputModel()),
+            ExpenseMutation.CoordinatorReject => () => controller.CoordinatorReject(report.Id, new ReasonInputModel()),
+            ExpenseMutation.DeclineLine => () => controller.DeclineLine(report.Id, lineId, new ReasonInputModel()),
             ExpenseMutation.UndoDeclineLine => () => controller.UndoDeclineLine(report.Id, lineId),
             ExpenseMutation.Approve => () => controller.Approve(report.Id, new ApproveInputModel()),
-            ExpenseMutation.Reject => () => controller.Reject(report.Id, new FinanceRejectInputModel()),
+            ExpenseMutation.Reject => () => controller.Reject(report.Id, new ReasonInputModel()),
             ExpenseMutation.HoldedRetry => () => controller.HoldedRetry(report.Id),
             _ => () => controller.New(new ExpenseNewViewModel()),
         };
@@ -606,7 +606,7 @@ public sealed class ExpensesControllerPreapprovalTests
 
         var result = undo
             ? await controller.UndoDeclineLine(report.Id, lineId)
-            : await controller.DeclineLine(report.Id, lineId, new DeclineLineInputModel { Reason = "Missing invoice" });
+            : await controller.DeclineLine(report.Id, lineId, new ReasonInputModel { Reason = "Missing invoice" });
 
         var decisions = _review.ReceivedCalls().Where(call =>
             call.GetMethodInfo().Name.Contains("DeclineLine", StringComparison.Ordinal)).ToList();
@@ -648,7 +648,7 @@ public sealed class ExpensesControllerPreapprovalTests
 
         var result = string.Equals(action, "Endorse", StringComparison.Ordinal)
             ? await controller.Endorse(report.Id, new EndorseInputModel())
-            : await controller.CoordinatorReject(report.Id, new CoordinatorRejectInputModel { Reason = "Missing invoice" });
+            : await controller.CoordinatorReject(report.Id, new ReasonInputModel { Reason = "Missing invoice" });
 
         if (!permitted)
         {

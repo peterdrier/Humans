@@ -52,13 +52,7 @@ internal sealed class EmailController(
     public async Task<IActionResult> BackfillDailyCountsPreview()
     {
         var preview = await outboxService.PreviewDailySendCountBackfillAsync(HttpContext.RequestAborted);
-        return View(new BackfillDailyCountsViewModel
-        {
-            RowsToAdd = preview.RowsToAdd,
-            EarliestDate = preview.EarliestDate,
-            LatestDate = preview.LatestDate,
-            Sample = preview.Sample.ToList(),
-        });
+        return View(preview);
     }
 
     [HttpPost("EmailOutbox/BackfillDailyCounts")]

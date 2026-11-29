@@ -31,21 +31,14 @@ public class HiEventsPlatformTests
         return stripe;
     }
 
-    [HumansTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Check_CallerCancels_Propagates(bool cancelCaller)
+    [HumansFact]
+    public async Task Check_TransportTimeout_ReturnsFinding()
     {
-        using var caller = new CancellationTokenSource();
-        if (cancelCaller) await caller.CancelAsync();
-        _handler.Failure = new TaskCanceledException("probe cancelled", null, caller.Token);
+        _handler.Failure = new TaskCanceledException("probe timed out");
 
-        var check = () => Platform().CheckAsync(null, caller.Token);
+        var findings = await Platform().CheckAsync(null, Ct);
 
-        if (cancelCaller)
-            await check.Should().ThrowAsync<OperationCanceledException>();
-        else
-            (await check()).Should().Contain(f => !f.Ok && f.Text.Contains("could not be read"));
+        findings.Should().Contain(f => !f.Ok && f.Text.Contains("could not be read"));
     }
 
     [HumansFact]

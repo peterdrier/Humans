@@ -217,11 +217,7 @@ internal sealed class ExternalLoginService(
                 activeTarget.Id);
             return new ExternalLoginCompletionResult(ExternalLoginOutcome.SignedIn, activeTarget.Id);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex,
                 "Error during lockout-relink for {Provider}; falling through to lockedout redirect",
@@ -272,11 +268,7 @@ internal sealed class ExternalLoginService(
                 existingByEmail.Id,
                 string.Join(", ", linkResult.Errors.Select(e => e.Description)));
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex,
                 "Error linking {Provider} to existing user {UserId}, falling through to create new account",
@@ -385,11 +377,7 @@ internal sealed class ExternalLoginService(
         {
             await userService.EnsureStubProfileAsync(userId, ct: ct, actorUserId: actorUserId);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex,
                 "Could not ensure profile for user {UserId}; sign-in continues and a later OAuth login will retry",
@@ -413,10 +401,6 @@ internal sealed class ExternalLoginService(
                 claimEmailVerified: attempt.EmailVerified,
                 ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
         catch (OAuthReconcileConcurrencyException race)
         {
             // Verified-email partial unique index caught a concurrent insert (rare race). Log; sign-in continues.
@@ -426,7 +410,7 @@ internal sealed class ExternalLoginService(
                 "sign-in continues — investigate via /Profile/Admin/EmailProblems.",
                 userId, attempt.Login.LoginProvider, attempt.Login.ProviderKey, attempt.Email);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex,
                 "OAuth reconcile failed for user {UserId} {Provider} sub={Sub}; sign-in continues",

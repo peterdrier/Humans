@@ -48,32 +48,19 @@ internal sealed class ContainerController(
         var placements = await containerService.GetPlacementsByYearAsync(year, ct);
         var isPlacementOpen = await cityPlanningService.IsContainerPlacementOpenAsync(year, ct);
 
-        var vm = BuildIndexViewModel(camp, year, isPlacementOpen, canPlace, sortedContainers, placements);
-        return View(vm);
-    }
-
-    private static ContainerIndexViewModel BuildIndexViewModel(
-        CampInfo camp,
-        int currentYear,
-        bool isPlacementOpen,
-        bool canPlace,
-        IReadOnlyList<ContainerDto> containers,
-        IReadOnlyList<ContainerPlacementDto> placements)
-    {
-        var displayName = camp.Active?.Name ?? camp.Slug;
-        var containerIds = containers.Select(c => c.Id).ToHashSet();
-        var placementsByContainerId = placements
-            .Where(p => containerIds.Contains(p.ContainerId))
-            .ToDictionary(p => p.ContainerId);
-        return new ContainerIndexViewModel
+        var containerIds = sortedContainers.Select(c => c.Id).ToHashSet();
+        var vm = new ContainerIndexViewModel
         {
             CampSlug = camp.Slug,
-            CampName = displayName,
-            CurrentYear = currentYear,
+            CampName = camp.Active?.Name ?? camp.Slug,
+            CurrentYear = year,
             IsLeadButPhaseClosed = !canPlace && !isPlacementOpen,
-            Containers = containers.ToList(),
-            PlacementsByContainerId = placementsByContainerId,
+            Containers = sortedContainers,
+            PlacementsByContainerId = placements
+                .Where(p => containerIds.Contains(p.ContainerId))
+                .ToDictionary(p => p.ContainerId),
         };
+        return View(vm);
     }
 
     [HttpPost("Create")]

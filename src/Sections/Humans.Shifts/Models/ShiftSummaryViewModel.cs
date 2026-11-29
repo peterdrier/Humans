@@ -13,7 +13,6 @@ internal sealed class ShiftSummaryViewModel
     public string? TeamSlug { get; init; }
 
     public string? RotaName { get; init; }
-    public Guid? RotaId { get; init; }
 
     public required IReadOnlyList<ShiftSummaryHumanRow> Humans { get; init; }
 

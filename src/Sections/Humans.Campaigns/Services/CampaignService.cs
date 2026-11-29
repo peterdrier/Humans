@@ -526,11 +526,7 @@ internal sealed class CampaignService(
                     BuildCampaignCodeRequest(campaign, user, user.Email!, code.Code)),
                     ct);
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogError(ex,
                     "Failed to enqueue campaign code email for user {UserId} grant {GrantId} in campaign {CampaignId}",
@@ -569,11 +565,7 @@ internal sealed class CampaignService(
                     actionLabel: NoticeResources.GetString("Campaigns_Notification_MyCodes", culture),
                     cancellationToken: ct);
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogError(ex, "Failed to dispatch CampaignReceived notifications for campaign {CampaignId} in {Culture}",
                     campaignId, recipients.Key);
@@ -609,11 +601,7 @@ internal sealed class CampaignService(
                     user, recipientEmail, grant.CodeString, grant.CampaignId)),
                 ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to resend campaign code email for grant {GrantId}", grantId);
             throw;

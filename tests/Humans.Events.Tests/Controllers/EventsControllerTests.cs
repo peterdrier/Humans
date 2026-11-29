@@ -1283,7 +1283,7 @@ public class EventsControllerTests
         var inputModel = (EventProposalFormViewModel)model;
         inputModel.Title.Should().Be("Entered title");
         inputModel.Description.Should().Be("Entered description");
-        if (model is CampEventFormViewModel campModel) campModel.CampId.Should().Be(camp.Id);
+        if (model is CampEventFormViewModel campModel) campModel.CampSlug.Should().Be(camp.Slug);
         var view = result.Should().BeOfType<ViewResult>().Which;
         view.Model.Should().BeSameAs(model);
         view.ViewName.Should().Be(barrio ? "BarrioEventForm" : "IndividualEventForm");

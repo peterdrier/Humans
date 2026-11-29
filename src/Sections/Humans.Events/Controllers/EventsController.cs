@@ -404,9 +404,9 @@ internal sealed class EventsController(
             ? await guide.GetActiveVenuesAsync(ct)
             : [];
 
-        model.Categories = categories.OrderBy(c => c.DisplayOrder).Select(c => new CategoryOptionViewModel { Id = c.Id, Name = c.Name }).ToList();
+        model.Categories = categories.OrderBy(c => c.DisplayOrder).ToList();
         if (model is IndividualEventFormViewModel individual)
-            individual.Venues = venues.OrderBy(v => v.DisplayOrder).Select(v => new VenueOptionViewModel { Id = v.Id, Name = v.Name }).ToList();
+            individual.Venues = venues.OrderBy(v => v.DisplayOrder).ToList();
         model.TimeZoneId = burn.TimeZoneId;
 
         model.EventDays = BuildEventDayOptions(burn);
@@ -455,7 +455,6 @@ internal sealed class EventsController(
 
         if (!ModelState.IsValid)
         {
-            model.CampId = camp.Id;
             model.CampName = ResolveCampDisplayName(camp, eventSettings.Id);
             model.CampSlug = slug;
             await PopulateDropdownsAsync(model, eventSettings, ct);
@@ -492,7 +491,6 @@ internal sealed class EventsController(
                 return RedirectToAction(nameof(MySubmissions));
             }
             ModelState.AddModelError(result.Field ?? string.Empty, localizer[errorKey].Value);
-            model.CampId = camp.Id;
             model.CampName = ResolveCampDisplayName(camp, eventSettings.Id);
             model.CampSlug = slug;
             await PopulateDropdownsAsync(model, eventSettings, ct);
@@ -563,7 +561,6 @@ internal sealed class EventsController(
         if (!ModelState.IsValid)
         {
             model.Id = eventId;
-            model.CampId = camp.Id;
             model.CampName = ResolveCampDisplayName(camp, eventSettings.Id);
             model.CampSlug = slug;
             await PopulateDropdownsAsync(model, eventSettings, ct);
@@ -580,7 +577,6 @@ internal sealed class EventsController(
             logger.LogWarning("Event resubmission refused for event {EventId}, category {CategoryId}: {ErrorKey}", eventId, model.CategoryId, errorKey);
             ModelState.AddModelError(result.Field ?? string.Empty, localizer[errorKey].Value);
             model.Id = eventId;
-            model.CampId = camp.Id;
             model.CampName = ResolveCampDisplayName(camp, eventSettings.Id);
             model.CampSlug = slug;
             await PopulateDropdownsAsync(model, eventSettings, ct);
@@ -733,7 +729,6 @@ internal sealed class EventsController(
     {
         var model = new CampEventFormViewModel
         {
-            CampId = camp.Id,
             CampName = ResolveCampDisplayName(camp, burn.Id),
             CampSlug = slug,
             TimeZoneId = burn.TimeZoneId

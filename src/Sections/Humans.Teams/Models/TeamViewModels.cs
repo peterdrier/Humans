@@ -30,7 +30,6 @@ internal sealed class TeamSummaryViewModel
     public bool IsSystemTeam { get; set; }
     public bool IsHidden { get; set; }
     public bool RequiresApproval { get; set; }
-    public bool IsPublicPage { get; set; }
     public bool IsCurrentUserMember { get; set; }
     public bool IsCurrentUserCoordinator { get; set; }
     public string? ParentTeamName { get; set; }
@@ -59,9 +58,7 @@ internal sealed class TeamDetailViewModel
     public List<TeamResourceLinkViewModel> Resources { get; set; } = [];
     public List<TeamRoleDefinitionViewModel> RoleDefinitions { get; set; } = [];
 
-    public bool IsPublicPage { get; set; }
     public bool ShowCoordinatorsOnPublicPage { get; set; }
-    public string? PageContent { get; set; }
     public string? PageContentHtml { get; set; }
     public List<CallToAction>? CallsToAction { get; set; }
     public DateTime? PageContentUpdatedAt { get; set; }
@@ -279,9 +276,7 @@ internal sealed class TeamRoleDefinitionViewModel
 
     public HashSet<Guid> AssignedUserIds { get; set; } = [];
 
-    public static TeamRoleDefinitionViewModel FromSnapshot(
-        TeamRoleDefinitionSnapshot d,
-        IReadOnlyCollection<TeamMemberViewModel> teamMembers)
+    public static TeamRoleDefinitionViewModel FromSnapshot(TeamRoleDefinitionSnapshot d)
     {
         var slots = new List<TeamRoleSlotViewModel>();
         var assignedUserIds = new HashSet<Guid>();
@@ -341,7 +336,6 @@ internal sealed class RoleManagementViewModel
     public bool CanManage { get; set; }
     public bool CanToggleManagement { get; set; }
     public List<TeamRoleDefinitionViewModel> RoleDefinitions { get; set; } = [];
-    public List<TeamMemberViewModel> TeamMembers { get; set; } = [];
 
     /// <summary>
     /// Burner names resolved by the controller: an exception to the no-copied-display-name rule, because option text
@@ -442,7 +436,6 @@ internal sealed class AdminTeamViewModel
     public SystemTeamType? SystemTeamType { get; set; }
     public int MemberCount { get; set; }
     public int PendingRequestCount { get; set; }
-    public bool HasMailGroup { get; set; }
     public string? GoogleGroupEmail { get; set; }
     public int DriveResourceCount { get; set; }
     public int RoleSlotCount { get; set; }

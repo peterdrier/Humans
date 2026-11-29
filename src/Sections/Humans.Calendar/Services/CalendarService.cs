@@ -136,11 +136,7 @@ internal sealed class CalendarService(
         {
             return await CreateEventAsync(dto, createdByUserId, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to create calendar event");
             return CalendarEventMutationResult.Failed("Calendar_SaveFailed");
@@ -233,11 +229,7 @@ internal sealed class CalendarService(
         {
             return await UpdateEventAsync(id, dto, updatedByUserId, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to update calendar event {EventId}", id);
             return CalendarEventMutationResult.Failed("Calendar_SaveFailed");

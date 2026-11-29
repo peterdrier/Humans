@@ -236,14 +236,14 @@ internal sealed class EventsModerationController(
     {
         var categories = (await guide.GetActiveCategoriesAsync(ct))
             .OrderBy(c => c.DisplayOrder)
-            .Select(c => new CategoryOptionViewModel { Id = c.Id, Name = c.Name }).ToList();
+            .ToList();
         // Keep the event's current category selectable even if it has since been
         // deactivated — otherwise editing an unrelated field would silently drop it.
         if (model.CategoryId != Guid.Empty && categories.All(c => c.Id != model.CategoryId))
         {
             var current = await guide.GetCategoryAsync(model.CategoryId, ct);
             if (current != null)
-                categories.Add(new CategoryOptionViewModel { Id = current.Id, Name = current.Name });
+                categories.Add(current);
         }
         model.Categories = categories;
 
@@ -251,12 +251,12 @@ internal sealed class EventsModerationController(
         {
             var venues = (await guide.GetActiveVenuesAsync(ct))
                 .OrderBy(v => v.DisplayOrder)
-                .Select(v => new VenueOptionViewModel { Id = v.Id, Name = v.Name }).ToList();
+                .ToList();
             if (model.VenueId is { } venueId && venueId != Guid.Empty && venues.All(v => v.Id != venueId))
             {
                 var current = await guide.GetVenueAsync(venueId, ct);
                 if (current != null)
-                    venues.Add(new VenueOptionViewModel { Id = current.Id, Name = current.Name });
+                    venues.Add(current);
             }
             model.Venues = venues;
         }
