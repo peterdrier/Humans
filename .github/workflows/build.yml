@@ -11,8 +11,10 @@ on:
   # `check-migrations` and `report` as their only checks; those two come from
   # label-db.yml / pr-surface-report.yml, which never had a base filter.
   # Preview-DB provisioning stays main-only — see preview-db.yml.
-  # ready_for_review on top of the default types: a draft PR gets no image (see
-  # PUBLISH_IMAGE below), so marking it ready has to run the build again to push one.
+  # ready_for_review on top of the default types: a draft PR runs only `build`
+  # (fast compile + unit tests) and skips integration, code-quality, Layer 2
+  # migrations, and image/preview deploys, so marking it ready has to run the
+  # full suite.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   # Nightly integration test run against main (and manual trigger).
@@ -169,13 +171,14 @@ jobs:
     # Fast single compile of Humans.Web + Humans.Integration.Tests (analyzers off)
     # that feeds both the 4 integration shards (prebuilt ~65 MB artifact, zero
     # per-shard NuGet/compile) and the ghcr.io app image in parallel with unit
-    # tests and code-quality. Nothing deploys until build + code-quality pass.
+    # tests and code-quality. Skipped on draft PRs (which run only `build`);
+    # marking ready_for_review runs it. Nothing deploys until build + code-quality pass.
     needs: detect-migration-changes
     if: >-
       !cancelled() &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (needs.detect-migration-changes.result == 'success' &&
-        ((github.event_name == 'pull_request' && needs.detect-migration-changes.outputs.code == 'true') ||
+        ((github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.detect-migration-changes.outputs.code == 'true') ||
          (github.event_name == 'push' && needs.detect-migration-changes.outputs.image == 'true'))))
     # Optional vars.BUILD_RUNS_ON (JSON array) for a dedicated/ephemeral Linux build
     # runner (never `nuc`); fork and Dependabot PRs always stay on ubuntu-latest so
@@ -632,7 +635,7 @@ jobs:
     # fork PRs) run it identically instead of queuing on a missing self-hosted
     # devbox runner.
     needs: detect-migration-changes
-    if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.contexts != ''
+    if: (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) && needs.detect-migration-changes.outputs.contexts != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -709,7 +712,7 @@ jobs:
 
   code-quality:
     needs: detect-migration-changes
-    if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.code == 'true'
+    if: (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) && needs.detect-migration-changes.outputs.code == 'true'
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read
