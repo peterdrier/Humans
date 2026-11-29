@@ -42,6 +42,7 @@ public sealed class SqlCopyTests(HumansTestDatabase database)
         "early.move-from-late", "Early", "Move the old rows", "The late_old table",
         """SELECT o."Id" FROM late_old o WHERE NOT EXISTS (SELECT 1 FROM early_new n WHERE n."Id" = o."Id")""",
         [MoveStatement],
+        ["late_old", "early_new"],
         [Moved],
         [NewExists, OldExists])
     {
@@ -59,6 +60,7 @@ public sealed class SqlCopyTests(HumansTestDatabase database)
             RETURNING 'TestCopyMoved' AS action, 'Thing' AS subject_type, "Id" AS subject_id, 'Filled' AS description
             """,
         ],
+        ["early_new"],
         [Moved],
         [NewExists])
     {

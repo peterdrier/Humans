@@ -59,7 +59,7 @@ The move PR registers the copy in the section that owns the new place, with:
 
 - its key, as today (`camps.registration-info-from-city-planning`);
 - a query that lists the pending rows, for the page;
-- the tables and columns the statements read and write, declared explicitly for the build check;
+- the tables the statements read and write, declared explicitly for the build check;
 - the copy statements, in order. They take no parameters: time and new ids come from the database. They must change nothing for rows already moved. Each returns one row per change with the columns an audit entry needs (`action`, `subject_type`, `subject_id`, `description`), and the registration lists the audit actions they may return;
 - a hook that runs after a button press, in which the section reloads its own cached data. The statements do not go through the section's services, and there is no shared way to reload a section's cache.
 
@@ -86,10 +86,10 @@ How start-up uses them:
 
 On our deployments the statements return no rows, because the button already did the work. If they do return rows on a database we believed was done, that is logged as a warning.
 
-Because a copy runs against the tables as they are once its "after" migrations have run (and before its paused "before" drop), a later PR that reshapes a table a copy reads or writes updates the statements and bumps that section's "after" migration id in the same PR. An architecture test in `Humans.Web.Tests` enforces this against each registration's declared tables and columns:
+Because a copy runs against the tables as they are once its "after" migrations have run (and before its paused "before" drop), a later PR that reshapes a table a copy reads or writes updates the statements and bumps that section's "after" migration id in the same PR. An architecture test in `Humans.Web.Tests` enforces this against each registration's declared tables (`SqlCopyRegistrationTests`, built):
 
-- every table referenced in the copy's SQL must appear in its declared table/column list, and every "after" / "before" migration id must exist;
-- any migration with `DropTable`, `DropColumn`, `RenameTable`, `RenameColumn`, `AlterColumn`, `DeleteData` or `UpdateData` targeting a declared table or column (and not ordered before the copy's "after") fails the build unless it is listed in "before" or the copy is updated with it.
+- every table referenced in the copy's SQL must appear in its declared tables, and every "after" / "before" migration id must exist;
+- any migration with `DropTable`, `DropColumn`, `RenameTable`, `RenameColumn`, `AlterColumn`, `DeleteData`, `UpdateData` or `CreateTable` targeting a declared table (and not at or before the copy's "after" in that section) fails the build unless it is listed in "before" or the copy is updated with it.
 
 `dotnet ef database update` would apply a drop without its copy. The adopter guide says updates happen by starting the app, never by that command. Because `build.yml`'s `verify-migrations-apply` and `SectionMigrationRunnerTests` run each context against its own isolated empty database (and `dotnet ef` skips copies), `Humans.Integration.Tests` also runs the full multi-section start-up against one shared empty Postgres database on every code PR.
 
@@ -207,7 +207,7 @@ Peter's answers of 29 Nov 2026 are noted. The atoms are updated in the PRs that 
 - "Never touch another section's tables": **allowed for copies.** A copy moves data from one section's table to another's, so it has to touch both. Peter: these exist only for migrations and stand outside the other rules. The hard rules file is his to edit if he wants it written there.
 - `no-startup-guards`: **allowed** where going on would break data: a failing SQL copy or code migration, and a database that skipped a checkpoint. Both halt before caches or Hangfire start and show the diagnostic page.
 - `no-hand-edited-migrations`: untouched. No migration file is written or edited for a copy.
-- The agent hook `.claude/block-data-migration-hook.sh` only looks at migration files, so it would not see copy statements. It is widened to block raw-SQL DML (`ExecuteSql*`/`SqlQuery*` carrying `UPDATE`/`INSERT`/`DELETE`) outside repositories and the SQL-copy registration path.
+- The agent hook `.claude/block-data-migration-hook.sh` only looks at migration files, so it would not see copy statements. It is widened (built) to block raw-SQL DML (`ExecuteSql*`/`SqlQuery*` carrying `UPDATE`/`INSERT`/`DELETE`) outside repositories and the SQL-copy registration path.
 - `removed-section-migrations`: a section a copy reads from waits for a checkpoint.
 
 ## Plan

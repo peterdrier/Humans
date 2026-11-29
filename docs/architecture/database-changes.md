@@ -20,7 +20,7 @@ It is slower than it needs to be for a careful human. That is the point. Do not 
 **2. The rows (moving or fixing data).**
 
 - Never by hand, in any environment: [`no-manual-db-writes`](../../memory/process/no-manual-db-writes.md).
-- Never by a script that runs unseen. The section registers a data migration, and `/Debug/DataMigrations` shows every row it would change before an admin presses Apply. Each run is written to the audit log. Details: [Debug.md](../../src/Sections/Humans.Debug/Docs/Debug.md#data-migrations).
+- Never by a script that runs unseen, with one exception described under [Other deployments](#other-deployments). The section registers a data migration, and `/Debug/DataMigrations` shows every row it would change before an admin presses Apply. Each run is written to the audit log. Details: [Debug.md](../../src/Sections/Humans.Debug/Docs/Debug.md#data-migrations).
 
 **3. Removing something (a column, a table, rows, stored files).**
 
@@ -33,15 +33,22 @@ It is slower than it needs to be for a careful human. That is the point. Do not 
 
 This takes three PRs, each proven before the next:
 
-1. **Move.** Add the new place. Register the data migration that copies into it. Code reads the new place and falls back to the old one.
-2. **Retire.** Once production reports the copy done (`GET /api/data-migrations`), delete the copy code and the fallback.
-3. **Drop.** Remove the old place, under the rules for removing something.
+1. **Move.** Add the new place. Register the copy into it. Code reads the new place and falls back to the old one.
+2. **Retire.** Once production reports the copy done (`GET /api/data-migrations`), delete the fallback. A SQL copy stays registered and is marked `Retired`; a code migration is not retired before a checkpoint (below).
+3. **Drop.** Remove the old place, under the rules for removing something. The SQL copy names that migration as its `Before`.
+
+Write the copy as a **SQL copy** whenever plain SQL can express it: a `SqlCopy` registered by the section that owns the new place (`ISectionSqlCopies`). It carries a query for the rows still to move, the statements that move them, the tables they touch, the migrations it runs after and the drop it runs before. Only when the move needs the app's own code is it a **code migration** (`ISectionDataMigrations`).
 
 ## Other deployments
 
-Other groups run Humans from this code. Their databases only change through what start-up does by itself, so "production reports done" says nothing about them. Until the design below is built, retiring a copy or dropping its old place can hide or lose their data, and no data migration is retired.
+Other groups run Humans from this code. Nobody presses our button on their database, so "production reports done" says nothing about them. Their databases change only through what start-up does by itself:
 
-The design that closes this, with the one allowed exception to "nothing changes data unseen": [data migrations that reach every deployment](../superpowers/specs/2026-11-29-data-migrations-for-other-deployments-design.md).
+- Start-up applies each section's migrations one at a time and **holds a drop that a retired SQL copy names as its `Before`** until that copy has run.
+- It then runs the copy: the same statements our button ran, in one transaction, with one audit entry per changed row. This is the one allowed exception to "nothing changes data unseen" ([`no-data-backfills`](../../memory/process/no-data-backfills.md)). On our own deployments the button already ran it, so it finds nothing to do.
+- If a migration or a copy fails, or the chain cannot move, start-up **stops** and the app serves a page saying what is wrong, the one exception to [`no-startup-guards`](../../memory/architecture/no-startup-guards.md). It never retries in the background. The snapshot taken before the first change is what you restore.
+- A build check (`SqlCopyRegistrationTests`) fails when a later migration changes a table a copy touches without the copy being moved along with it, and an agent hook blocks raw data SQL written anywhere but a repository or a copy.
+
+Not built yet: code migrations running at start-up, and checkpoints. Until they are, no code migration is retired and nothing it reads is dropped. The design: [data migrations that reach every deployment](../superpowers/specs/2026-11-29-data-migrations-for-other-deployments-design.md).
 
 When we flatten the migrations, the last version before it is marked as a checkpoint: a GitHub release on the production repository. Every existing database has to start on that version once before going past it.
 
