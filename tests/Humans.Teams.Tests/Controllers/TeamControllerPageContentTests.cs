@@ -62,7 +62,7 @@ public class TeamControllerPageContentTests
         var teams = Substitute.For<ITeamManagementService>();
         AdminTeamSummary Row(string name, Guid? parentId = null, bool hidden = false, bool system = false) =>
             new(Guid.NewGuid(), name, name, true, false, system,
-                system ? nameof(SystemTeamType.Volunteers) : null, 0, 0, false, null, 0, 0,
+                system ? nameof(SystemTeamType.Volunteers) : null, 0, 0, null, 0, 0,
                 Instant.FromUtc(2026, 1, 1, 0, 0), parentId, hidden);
         var alpha = Row("Alpha");
         var zulu = Row("Zulu");
@@ -871,7 +871,7 @@ public class TeamControllerPageContentTests
     {
         var team = new TeamPageTeamSummary(
             Guid.NewGuid(), "Test", "Test", null, "test", true, false, false,
-            SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), true, false,
+            SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), false,
             null, [], null, null, null);
         var coordinator = new TeamPageMemberSummary(Guid.NewGuid(), "Coordinator", TeamMemberRole.Coordinator);
         var zeta = new TeamPageMemberSummary(Guid.NewGuid(), "zeta", TeamMemberRole.Member);
@@ -916,7 +916,7 @@ public class TeamControllerPageContentTests
             """;
         var team = new TeamPageTeamSummary(
             Guid.NewGuid(), "Test", "Test", null, "test", true, false, false,
-            SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), true, false,
+            SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), false,
             markdown, [], Instant.FromUtc(2026, 1, 1, 0, 0), Guid.NewGuid(), null);
         var page = new TeamPageDetailResult(
             team, [], [], [], [], false, false, false, false, false, false, false,
