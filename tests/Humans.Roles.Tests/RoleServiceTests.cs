@@ -26,6 +26,7 @@ public sealed class RoleServiceTests
     private static readonly Guid Power = Guid.NewGuid();
     private static readonly Guid Art = Guid.NewGuid();
     private static readonly Guid Old = Guid.NewGuid();
+    private static readonly Guid SystemOwner = Guid.NewGuid();
 
     private static readonly OwnerNode[] Tree =
     [
@@ -34,6 +35,7 @@ public sealed class RoleServiceTests
         new(Power, Production, IsActive: true, IsSystem: false),
         new(Art, null, IsActive: true, IsSystem: false),
         new(Old, null, IsActive: false, IsSystem: false),
+        new(SystemOwner, null, IsActive: true, IsSystem: true),
     ];
 
     private static readonly Permission ShiftsManage = new(
@@ -490,8 +492,23 @@ public sealed class RoleServiceTests
 
         var refusal = await _service.ImportAsync(Owner(Cantina), import, _actor, Ct);
 
-        refusal.Should().NotBeNull();
+        var expectedFragment = mismatch switch
+        {
+            "slots" => "free slot",
+            "coordinator" => "coordinator",
+            _ => "public visibility",
+        };
+        refusal.Should().Contain(expectedFragment);
         handMade.Assignments.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ImportAsync_MissingOwner_RefusesWithReason()
+    {
+        var refusal = await _service.ImportAsync(Owner(Guid.NewGuid()), Import(Guid.NewGuid(), "Bar lead"), _actor, Ct);
+
+        refusal.Should().Contain("does not exist");
+        _repository.Roles.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -499,7 +516,16 @@ public sealed class RoleServiceTests
     {
         var refusal = await _service.ImportAsync(Owner(Old), Import(Guid.NewGuid(), "Bar lead"), _actor, Ct);
 
-        refusal.Should().NotBeNull();
+        refusal.Should().Contain("inactive");
+        _repository.Roles.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ImportAsync_SystemOwner_RefusesWithReason()
+    {
+        var refusal = await _service.ImportAsync(Owner(SystemOwner), Import(Guid.NewGuid(), "Bar lead"), _actor, Ct);
+
+        refusal.Should().Contain("system owner");
         _repository.Roles.Should().BeEmpty();
     }
 

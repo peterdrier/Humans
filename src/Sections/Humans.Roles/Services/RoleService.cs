@@ -312,8 +312,12 @@ internal sealed class RoleService(
         if (roles.Any(r => r.Id == import.Id))
             return null;
 
-        if (!(await GetTreeAsync(owner.Kind, ct)).TryGetValue(owner.Id, out var node) || !node.IsActive || node.IsSystem)
-            return "The owner takes no roles: it is missing, inactive or a system team.";
+        if (!(await GetTreeAsync(owner.Kind, ct)).TryGetValue(owner.Id, out var node))
+            return $"Owner {owner.Kind}/{owner.Id} does not exist.";
+        if (!node.IsActive)
+            return $"Owner {owner.Kind}/{owner.Id} is inactive.";
+        if (node.IsSystem)
+            return $"Owner {owner.Kind}/{owner.Id} is a system owner.";
         if (import.Holders.Select(h => h.UserId).Distinct().Count() != import.Holders.Count)
             return "A person is listed twice.";
 
@@ -339,8 +343,10 @@ internal sealed class RoleService(
         }
         else
         {
-            if (match.IsCoordinator != import.IsCoordinator || match.IsPublic != import.IsPublic)
-                return $"The role '{match.Name}' made here differs on coordinator or public.";
+            if (match.IsCoordinator != import.IsCoordinator)
+                return $"The role '{match.Name}' made here differs on coordinator.";
+            if (match.IsPublic != import.IsPublic)
+                return $"The role '{match.Name}' made here differs on public visibility.";
 
             var missing = import.Holders.Where(h => match.Assignments.All(a => a.UserId != h.UserId)).ToList();
             var taken = match.Assignments.Select(a => a.Slot).ToHashSet();

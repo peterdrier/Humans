@@ -5,7 +5,9 @@ using Npgsql;
 
 namespace Humans.Roles.Data;
 
-internal sealed class RoleRepository(IDbContextFactory<RolesDbContext> factory) : SectionRepository<RolesDbContext>(factory), IRoleRepository
+internal sealed class RoleRepository(
+    IDbContextFactory<RolesDbContext> factory,
+    ILogger<RoleRepository> logger) : SectionRepository<RolesDbContext>(factory), IRoleRepository
 {
     public async Task<IReadOnlyList<Role>> GetAllAsync(CancellationToken ct = default) =>
         await RunAsync(db => db.Roles.AsNoTracking().Include(r => r.Assignments).ToListAsync(ct), ct);
@@ -34,8 +36,9 @@ internal sealed class RoleRepository(IDbContextFactory<RolesDbContext> factory) 
             await db.SaveChangesAsync(ct);
             return true;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg)
         {
+            logger.LogWarning("Saving role {RoleId} hit unique constraint {Constraint}: {Reason}", role.Id, pg.ConstraintName, pg.MessageText);
             return false;
         }
     }
@@ -55,8 +58,10 @@ internal sealed class RoleRepository(IDbContextFactory<RolesDbContext> factory) 
             await db.SaveChangesAsync(ct);
             return true;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg)
         {
+            logger.LogWarning("Assigning user {UserId} to role {RoleId} hit unique constraint {Constraint}: {Reason}",
+                assignment.UserId, assignment.RoleId, pg.ConstraintName, pg.MessageText);
             return false;
         }
     }

@@ -200,7 +200,10 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         var admin = SeedUser("Admin");
         AuthDb.SystemRoles.Add(new SystemRole
         {
-            Id = Guid.NewGuid(), UserId = admin.Id, RoleName = RoleNames.Admin, ValidFrom = Clock.GetCurrentInstant() - Duration.FromDays(1),
+            Id = Guid.NewGuid(),
+            UserId = admin.Id,
+            RoleName = RoleNames.Admin,
+            ValidFrom = Clock.GetCurrentInstant() - Duration.FromDays(1),
             CreatedAt = Clock.GetCurrentInstant(),
         });
         await SaveAllAsync(Ct);

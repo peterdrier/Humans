@@ -24,10 +24,21 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [
         ("/Teams", "My Teams"),                    // MyTeams_Title, on the directory's nav strip
         ("/Teams/My", "My Teams"),                 // MyTeams_Title
-        ("/Teams/Roster", "Team Roster"),          // Roster_Title
         ("/Teams/Summary", "Teams Summary"),       // Shell-era literal, not a carved key
         ("/Teams/Create", "Create Team"),          // AdminCreateTeam_Title
     ];
+
+    [HumansFact(Timeout = 120000)]
+    public async Task Roster_NoOldRoles_RedirectsToRoles()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+
+        var response = await Client.GetAsync("/Teams/Roster", ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Found);
+        response.Headers.Location?.AbsolutePath.Should().Be("/Roles");
+    }
 
     [HumansFact(Timeout = 180000)]
     public async Task TeamsPages_Render_NoRawKeys()

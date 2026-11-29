@@ -2655,8 +2655,10 @@ internal sealed class TeamService(
 
         if (owned.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)) is { } match)
         {
-            if (match.IsCoordinator != definition.IsManagement || match.IsPublic != definition.IsPublic)
-                return $"'{match.Name}' in Roles differs on coordinator or public: fix the new role";
+            if (match.IsCoordinator != definition.IsManagement)
+                return $"'{match.Name}' in Roles differs on coordinator: fix the new role";
+            if (match.IsPublic != definition.IsPublic)
+                return $"'{match.Name}' in Roles differs on public visibility: fix the new role";
             var missing = holders.Count(h => match.Holders.All(x => x.UserId != h.UserId));
             return match.SlotCount - match.Holders.Count < missing
                 ? $"'{match.Name}' in Roles has too few free slots: fix the new role"
