@@ -17,23 +17,26 @@
 
 ## Namespaces
 
-Types live under `Humans.Base.<folder>`, folder-mirrored (`Humans.Base.Authorization.PolicyNames`, `Humans.Base.Extensions.DateTimeDisplayExtensions`). The section cores that moved down whole keep their section namespace: `Users/` is `Humans.Users.Contracts`, `AuditLog/` and `Gdpr/` likewise. The assembly Razor binds by name is `Humans.Base`, which is what `@addTagHelper *, Humans.Base` names.
+Types live under `Humans.Base.<folder>`, folder-mirrored (`Humans.Base.Authorization.PolicyNames`, `Humans.Base.Extensions.DateTimeDisplayExtensions`). The section cores that moved down whole keep their section namespace: `Users/` is `Humans.Users.Contracts`, `Audit/`, `Gdpr/` and `Issues/` likewise. The assembly Razor binds by name is `Humans.Base`, which is what `@addTagHelper *, Humans.Base` names.
 
 ## What it holds
 
 | Folder | Holds |
 |---|---|
-| `Interfaces/` | The role markers (`IApplicationService`, `IRepository` under `Repositories/`, `IOrchestrator`, `IFanout`, `IInvalidator`, `ISection`, `IRecurringJob`); the contribution seams (`ISectionContribution` and every `ISection*` seam, `IUserPart`, with their slot name classes `ChromeSlots` and `UserPartSlots`); `ISectionCatalog`; `IEntityNameContributor`; `IFileStorage`; the stats and metering seams the Shell implements |
+| `Interfaces/` | The role markers (`IApplicationService`, `IRepository` under `Repositories/`, `IOrchestrator`, `IFanout`, `IInvalidator`, `ISection`, `IRecurringJob`); `SectionBase`, the base of every section's `Section`; the contribution seams (`ISectionContribution` and every `ISection*` seam, `IUserPart`, `ISearchContributor`, `IRetentionPeriodContributor`, with their slot name classes `ChromeSlots` and `UserPartSlots`); `ISectionCatalog`; `IEntityNameContributor`; `IFileStorage`; `IOrgTimeZone`; the stats and metering seams the Shell implements |
 | `Attributes/` | The architecture attributes the analyzers key on: `GrandfatheredAttribute`, `DontFixAttribute`, `SurfaceBudgetAttribute`, `ExternalWriteAttribute`, `ExpiresOnAttribute`, `ViewComponentSlotAttribute`, plus `AllowBeforeActiveMembershipAttribute` and `MarkdownContentAttribute` |
 | `Caching/` | `TrackedCache<TKey, TValue>`, the primitive every section caching decorator inherits or composes, and `CacheKeys` |
-| `Data/`, `Hosting/` | The per-section persistence seam: `AddSectionDbContext<TContext>` and `SectionDbContextRegistration`, `SectionMigrationsHistory.TableFor<TContext>()`, `SectionMigrationRunner` and `DatabaseMigrationHostedService`, the query-monitoring interceptor, `PolledGaugeService` |
+| `Data/`, `Hosting/` | The per-section persistence seam: `SectionRepository<TContext>`, `AddSectionDbContext<TContext>` and `SectionDbContextRegistration`, `SectionDesignTimeDbContextFactory`, `SectionMigrationsHistory.TableFor<TContext>()`, `SectionMigrationRunner` and `DatabaseMigrationHostedService`, the query-monitoring interceptor, `PolledGaugeService` |
 | `Users/` | The Users core: the `User` and `UserEmail` entities (their tables and EF mapping stay in `Humans.Users`), `UserInfo`, `IUserService`, `IUserEmailService` and the enums they name. Naming `User` or `UserEmail` outside the base and Users is HUM0039 |
-| `AuditLog/` | The audit write face: `IAuditLogService` (`LogAsync` only), `AuditActionDefinition`, `IAuditActionContributor`, `AuditSubjectTypes`. Audit reads live in the AuditLog section |
+| `Audit/` | The audit write face: `IAuditLogService` (`LogAsync` only), `AuditActionDefinition`, `IAuditActionContributor`, `AuditSubjectTypes`. Audit reads live in the Audit section |
 | `Gdpr/` | `IUserDataContributor` and `UserDataSlice`, the GDPR contributor seam |
-| `Authorization/` | `PolicyNames` (the cross-section policies), `RoleChecks`, `IDescribedRequirement` |
+| `Issues/` | `IIssueQueueOwner`, a section's declaration that it owns an issue queue |
+| `Demo/` | The demo-story seam: `IDemoStory`, `DemoCast`, `DemoRegistration`, `NoDemoStoryAttribute` |
+| `Authorization/` | `PolicyNames` (the cross-section policies), `RoleChecks`, `IDescribedRequirement`, `Owner` |
 | `Configuration/` | `ConfigurationRegistry`, the inventory `ISectionConfiguration` contributions feed |
-| `Controllers/` | `HumansControllerBase` |
-| `Services/` | The GitHub content sources behind the guide and community KB — the one place Octokit is used. Both use the internal `GitHubMarkdownReader` for file/folder/tree reads, caller cancellation, missing-list results and truncated-tree reporting. Repository settings, tokens, product headers and the community source’s folder-only restriction stay with each source. |
+| `Controllers/` | `HumansControllerBase`, `ApiControllerBase` |
+| `Http/` | `ApiClientBase`, the send path shared by integrations that call their vendor's HTTP API directly |
+| `Services/` | The GitHub content sources behind the guide and community FAQ — the one place Octokit is used. Both use the internal `GitHubMarkdownReader` for file/folder/tree reads, caller cancellation, missing-list results and truncated-tree reporting. Repository settings, tokens, product headers and the community source’s folder-only restriction stay with each source. |
 | `Csv/`, `Logging/`, `Metering/`, `Threading/`, `Diagnostics/`, `Helpers/`, `Extensions/`, `Constants/`, `Enums/` | Section-agnostic utilities: the single CSV seam, Serilog enrichers and the in-memory sink, meters, display extensions, reserved ids |
 
 ## The shared view layer
@@ -43,7 +46,7 @@ The base builds with `Microsoft.NET.Sdk.Razor` + `AddRazorSupportForMvc` to host
 - **Localization:** `SharedResource` and its satellite resx files in every supported culture. The member-facing section-help widget's tooltip, close label, tabs and feature header use it; contributed help content and access-matrix rows stay owned by their sections.
 - **Tag helpers** (`TagHelpers/`): `AuthorizeView`, `EmptyState`, `MarkdownEditor`, `Nonce`, `PageHeader`, `StatusBadge`.
 - **View components** (`ViewComponents/`): the section-agnostic ones — `Human`, `HumanSearch`, `TempDataAlerts`, `AccessMatrix`, `Breadcrumb` — and the composers that render section contributions: `SectionNav`, `ChromeSlot`, `ThingsToDo`, `UserParts`, `AdminSectionName` and `AdminNavComposition` (see [`Shell.md`](../../Humans.Web/Docs/Shell.md) for the seam catalog).
-- **Shared partials** (`Views/Shared/`): `_Table`, `_Pager`, `_StatTile`, `_DashboardActionCard`, `_EmailComposer`, `_EmailPreviewModal`, `_MarkdownHelp`, `_TabbedMarkdownDocuments`, `_ValidationScriptsPartial`, `_VolunteerSearchScript`, `_GitHubFolderPathScript`. The chrome (`_Layout`, `_AdminLayout`, `_LoginPartial`, `_LanguageChooser`, `_AuthorizationPill`, `_VersionInfo`) is the Shell's.
+- **Shared partials** (`Views/Shared/`): `_Table`, `_Pager`, `_StatTile`, `_DashboardActionCard`, `_EmailComposer`, `_EmailPreviewModal`, `_MarkdownHelp`, `_TabbedMarkdownDocuments`, `_ValidationScriptsPartial`, `_VolunteerSearchScript`, `_GitHubFolderPathScript`. The chrome (`_Layout`, `_AdminLayout`, `_LoginPartial`, `_LanguageChooser`, `_AuthorizationPill`, `_VersionInfo`, `_HighContrast`) is the Shell's.
 - **View models** (`Models/`): the generic table models (`Models/Tables/`), `PagerViewModel`, `PagedListViewModel`, the help and access-matrix models, the human-search picker models.
 
 ### Behavioural notes

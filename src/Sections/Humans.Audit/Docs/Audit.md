@@ -16,7 +16,7 @@ System audit trail in two sides: who did what, when, to which entity. Used by ev
 - **For:** the Board can see what people, admins and automation did to members' records and the association's data, after the fact, without trusting anyone's memory.
 - **Good looks like:** every privileged or automated change leaves one row, written after the change saves; nothing can edit or delete a permanent row, and a temporary row goes only by age or erasure; any page can show the history of the thing it shows without reading audit itself; every shown entry names people, never ids.
 - **Deliberate choices:** best-effort writes (an audit hiccup never fails the business step); no cache; database-side filtering because the table never stops growing; no retention or pruning on the permanent side, under GDPR Art. 30 and 17(3)(b); two tables rather than a flag, so the delete-refusing triggers keep guarding every permanent row.
-- **Out of scope:** field-level change history (Budget keeps its own), Google sync history (Google's own log), deciding anything from audit rows.
+- **Out of scope:** Google sync history (Google's own log), deciding anything from audit rows.
 
 ## Concepts
 
@@ -48,9 +48,9 @@ Append-only per design-rules.md, *Append-only entities*. Enforced by the Postgre
 | TargetType | string? (100) | Type of the target |
 | JobName | string? (100) | The background job that wrote the entry; null for human actors. Older job entries carry the job name as a description prefix instead. |
 
-**Retired columns.** `ResourceId`, `Success`, `ErrorMessage`, `Role`, `SyncSource` and `UserEmail` were the Google-sync wing. Google's own `google_sync_log_entries` replaced them in nobodies-collective/Humans#1083, and nothing reads or writes them any more: they are off `AuditLogEntrySnapshot` and `AuditEntry`, and the entity keeps them only so the historical rows stay readable until the data move retires them. `ILegacyGoogleSyncAuditReader` (`Contracts/` folder, implemented by `AuditLogService`) is the one read left over them — it feeds Google's `/Google/Admin/SyncHistoryMigration` screen, which copies the history into `google_sync_log_entries` and changes nothing here. The column drop, and this reader, are their own PR under `destructive-drops-need-approval`.
+**Dropped columns.** `ResourceId`, `Success`, `ErrorMessage`, `Role`, `SyncSource` and `UserEmail` were the Google-sync wing, replaced by Google's `google_sync_log_entries` in nobodies-collective/Humans#1083. Google copied the old rows across, and the columns were then dropped; the old audit rows themselves stay.
 
-**Indexes:** `(SubjectType, SubjectId)`, `(TargetType, TargetId)`, `OccurredAt`, `Action`, `ResourceId`.
+**Indexes:** `(SubjectType, SubjectId)`, `(TargetType, TargetId)`, `OccurredAt`, `Action`.
 
 ### TemporaryAuditLogEntry
 
@@ -60,7 +60,7 @@ The temporary side. Same columns, lengths and indexes as `AuditLogEntry` (withou
 
 **Reads:** every repository read runs over both tables as one `UNION ALL` query, so filters, order and paging run in the database. Each row comes back as an `AuditLogEntrySnapshot` carrying the side it is stored on, which `AuditEntry.Kept` passes to the views.
 
-Note: `BudgetChange` is a separate per-section append-only log owned by Budget — it is **not** an audit action and does not write to `audit_log_entries`.
+Note: Budget's field-level changes are the `BudgetChanged` action on the temporary side; its retired `budget_audit_logs` table is read only by the temporary import.
 
 ## Routing
 
@@ -69,6 +69,7 @@ All Audit Log routes are owned by `AuditController` (`[Route("Audit")]`).
 | Route | Action | Auth policy |
 |-------|--------|------------|
 | `GET /Audit` | `AuditController.Index` | `BoardOrAdmin` |
+| `GET /Audit/Actions` | `AuditController.Actions` | `BoardOrAdmin` |
 
 Drive-activity checks belong to [Monitor](../../Humans.Monitor/Docs/Monitor.md).
 Per-resource and per-human sync audits belong to
@@ -80,7 +81,7 @@ Per-resource and per-human sync audits belong to
 | `GET /Google/Resource/{id}` | `GoogleController.Resource`, `BoardOrAdmin` |
 | `GET /Google/Human/{id}` | `GoogleController.Human`, `UsersPolicies.Read` |
 
-`AuditController` injects the internal `AuditViewerService` — no controller touches `IAuditLogService` or any repository directly. AuditLog owns no Admin routes and contributes no admin dashboard card; its only `/Admin` presence is the "Audit log" nav entry and the "Audit events" tile.
+`AuditController` injects the internal `AuditViewerService` — no controller touches `IAuditLogService` or any repository directly. AuditLog owns no Admin routes and contributes no admin dashboard card; its only `/Admin` presence is the "Audit log" nav entry and the "Audit entries" tile.
 
 ## Actors & Roles
 
@@ -108,16 +109,16 @@ No one reads audit entries anonymously. The `/Audit` dashboard is gated to Board
 - Audit save failures are swallowed after a log at Error inside `AuditLogService.PersistAsync`. The audit `LogAsync` overloads do not throw back to the caller.
 - `ActorUserId` is nullable — system jobs (Hangfire recurring jobs) write audit entries with no actor; the job-overload `LogAsync(..., string jobName, ...)` stores the job name in `JobName`, and the actor renders as "System (job name)".
 - `AuditLogService` implements `IUserDataContributor`, exposing every entry where the user is actor, subject, or target to the GDPR export orchestrator.
-- Per-user reads chain-follow merge tombstones via `UserInfo.AllUserIds` of the record `IUserService.GetUserInfoAsync(userId)` returned (the survivor's own id plus `MergedUserIds`; never the requested id) so audit entries written under a now-merged source id surface for the fold target, and a read through a merged-away id shows the survivor's rows too. Applies to `GetByUserAsync`, the per-entity history filter when entity is a User, and `ContributeForUserAsync` (GDPR). Audit entries are append-only (`design-rules.md`, *Append-only entities*) and stay attributed to the source User row by design, `AnonymizeForMergeAsync` does NOT rewrite `ActorUserId` / `EntityId` / `RelatedEntityId` columns.
+- Per-user reads chain-follow merge tombstones via `UserInfo.AllUserIds` of the record `IUserService.GetUserInfoAsync(userId)` returned (the survivor's own id plus `MergedUserIds`; never the requested id) so audit entries written under a now-merged source id surface for the fold target, and a read through a merged-away id shows the survivor's rows too. Applies to `GetByUserAsync`, the per-entity history filter when entity is a User, and `ContributeForUserAsync` (GDPR). Audit entries are append-only (`design-rules.md`, *Append-only entities*) and stay attributed to the source User row by design, `AnonymizeForMergeAsync` does NOT rewrite `ActorUserId` / `SubjectId` / `TargetId` columns.
 
 ### `<vc:audit-log>` — the render path for other sections
 
-A section that wants to *show* audit history emits `<vc:audit-log>` with a predicate; it never reads audit itself. The component owns the read (`IAuditViewerService`) and the render; it propagates a cancelled host request instead of logging it as a failed empty history. `include-related="true"` lets each entity id also match rows that name it as their related entity, so one component shows everything logged about, say, a Store order: its lines, payments and invoice.
+A section that wants to *show* audit history emits `<vc:audit-log>` with a predicate; it never reads audit itself. The component owns the read (`IAuditViewerService`) and the render; it propagates a cancelled host request instead of logging it as a failed empty history. `include-targets="true"` lets each subject id also match rows that name it as their target, so one component shows everything logged about, say, a Store order: its lines, payments and invoice.
 
-- **Predicates** (first match wins): `entity-ids` (several ids of one `entity-type`, one query each, merged newest-first, capped at `limit`); otherwise `entity-type` / `entity-id` / `user-id` / `actions`. `since` drops anything older, applied after the read.
+- **Predicates** (first match wins): `subject-ids` (several ids, one query each, merged newest-first, capped at `limit`); otherwise `subject-type` / `subject-id` / `user-id` / `actions`. `since` drops anything older, applied after the read.
 - **Layouts** (`layout`): `line` (default) is the narrative one-line-per-entry list; `table` is When · Actor · Action · Person · Description · Team, subsettable via `columns`. The Google sync grid is Google's own internal `GoogleSyncLogViewComponent`, not a layout here.
 - **Chrome:** `title`, `empty-text`, `column-labels` and `show-card`. A localized host page supplies the chrome; AuditResource supplies entry labels, action badges and narrative verbs in all supported cultures, keyed by action name, and a definition without entries renders its English verb and its name split into words. `column-labels` is **keyed, not positional** (`when:Fecha,actor:Remitente`): an unsupplied or unknown key falls back to the English column name, and reordering `columns` can never silently mis-header the table.
-- Every consuming assembly needs `@addTagHelper *, Humans.Audit` in its `_ViewImports.cshtml`. Missing it is silent: the element ships as inert literal markup with a green build and no runtime error. Pinned by `AuditLogPageRenderTests` (`Humans.Integration.Tests`, a PR check).
+- Every consuming assembly needs `@addTagHelper *, Humans.Audit` in its `_ViewImports.cshtml`. Missing it is silent: the element ships as inert literal markup with a green build and no runtime error. Pinned by `AuditPageRenderTests` (`Humans.Integration.Tests`, a PR check).
 
 ## Negative Access Rules
 
@@ -158,11 +159,13 @@ No other cross-section writes from this section outward. Audit is a sink.
 
 `AuditViewerService` wraps the section's own `IAuditLogReader` raw queries with actor, person and team name resolution, taken from `IEnumerable<IEntityNameContributor>` (`Humans.Base`). Its one project reference is `Humans.Base`, which also carries `IUserService` for merge-tombstone chain-following.
 
-**Two homes, one namespace.** The append path every section calls — `IAuditLogService` (writes only) and `AuditActionDefinition` / `IAuditActionContributor` / `AuditActionContributor` — lives in `src/Humans.Base/Audit/`, so writers need no reference to this section. The section's `Contracts/` folder keeps every read: `IAuditViewerService` / `AuditEntry` (Agent, Issues, Expenses, Users, Shifts), `ILegacyGoogleSyncAuditReader` (Google) and the temporary `ITemporaryAuditImport` (Budget). All use namespace `Humans.Audit.Contracts`.
+**Two homes, one namespace.** The append path every section calls — `IAuditLogService` (writes only) and `AuditActionDefinition` / `IAuditActionContributor` / `AuditActionContributor` — lives in `src/Humans.Base/Audit/`, so writers need no reference to this section. The section's `Contracts/` folder keeps every read: `IAuditViewerService` / `AuditEntry` (Agent, Issues, Expenses, Users, Shifts) and the temporary `ITemporaryAuditImport` (Budget). All use namespace `Humans.Audit.Contracts`.
+
+User-history reads recognize `User`, `Profile` and `WorkspaceAccount` subjects as people, matching the rendering resolver. Both the agent history and user-filtered component include these direct entries as well as target entries; the component also includes actions taken by the user. Explicit subject-type filters remain exact.
 
 **Section-internal reads: `IAuditLogReader`.** `internal interface IAuditLogReader` (`Services/IAuditLogReader.cs`) holds the raw-snapshot reads, over the internal `AuditLogEntrySnapshot`, whose only caller is `AuditViewerService` — `GetFilteredAsync`, `GetByUserAsync` and `GetFilteredEntriesAsync`. `AuditLogService` implements it alongside `IAuditLogService`; `Section.Register` maps both to the same scoped instance. Nothing outside this assembly can name it, which is the point: those reads stay off the public surface.
 
-**`<vc:audit-log>` binding.** The component is public in `Humans.Audit.ViewComponents`; its views are at `Views/Shared/Components/Audit/`. Every consuming assembly — `Humans.Calendar`, `Humans.Expenses`, `Humans.Store`, `Humans.Teams`, `Humans.Tickets`, `Humans.Users` — needs both a `ProjectReference` and `@addTagHelper *, Humans.Audit` in its `_ViewImports.cshtml`; a missing directive ships inert literal markup with a green build. Note the reference can be IL-invisible: Razor resolves `@addTagHelper` at compile time and the generated tag helper names no type from this assembly, so a consumer that only *renders* audit shows no `Humans.Audit` entry in `GetReferencedAssemblies()`. Seeded-marker render assertions guard the binding (`Humans.Integration.Tests`, a PR check): `AuditLogPageRenderTests` on `/Users/Admin/{id}`, `/Debug/WidgetGallery` and `/Profile/{id}`, `StoreControllerTests` on `/Store/Order/{id}`, plus a source scan asserting every `<vc:audit-log>` call site sits under a `_ViewImports` chain that binds it.
+**`<vc:audit-log>` binding.** The component is public in `Humans.Audit.ViewComponents`; its views are at `Views/Shared/Components/AuditLog/`. Every consuming assembly — `Humans.Budget`, `Humans.Calendar`, `Humans.Expenses`, `Humans.Store`, `Humans.Teams`, `Humans.Tickets`, `Humans.Users` — needs both a `ProjectReference` and `@addTagHelper *, Humans.Audit` in its `_ViewImports.cshtml`; a missing directive ships inert literal markup with a green build. Note the reference can be IL-invisible: Razor resolves `@addTagHelper` at compile time and the generated tag helper names no type from this assembly, so a consumer that only *renders* audit shows no `Humans.Audit` entry in `GetReferencedAssemblies()`. Seeded-marker render assertions guard the binding (`Humans.Integration.Tests`, a PR check): `AuditPageRenderTests` on `/Users/Admin/{id}`, `/Debug/WidgetGallery` and `/Profile/{id}`, `StoreControllerTests` on `/Store/Order/{id}`, plus a source scan asserting every `<vc:audit-log>` call site sits under a `_ViewImports` chain that binds it.
 
 - `AuditLogService` (`internal sealed`, `Humans.Audit.Services`) depends only on abstractions — no `DbContext`, no `IMemoryCache`. Its cross-section surface is `IAuditLogService`'s two `LogAsync` overloads; cross-section reads go through `IAuditViewerService`.
 - `IAuditLogRepository` (impl `src/Sections/Humans.Audit/Data/AuditLogRepository.cs`, `internal sealed`) is the only file that touches `DbContext.AuditLogEntries` — confirmed by source: no other repository references the `AuditLogEntries` DbSet. Uses `IDbContextFactory<AuditLogDbContext>` with short-lived contexts per call.
@@ -182,4 +185,4 @@ No other cross-section writes from this section outward. Audit is a sink.
 - Do **not** add a `Kept` column or flag to one table instead of the second table: the triggers guard the permanent side precisely because no temporary row ever shares its table.
 - Do **not** attempt to log inside an outer transaction expecting rollback — audit commits independently via its own `DbContext`.
 - Do **not** read `audit_log_entries` from outside this section. New admin dashboards go through `IAuditViewerService`; a new raw-snapshot read belongs on the internal `IAuditLogReader`, and only a read another section genuinely cannot get from the view component earns a place on `IAuditLogService`.
-- Do **not** confuse `audit_log_entries` with `budget_audit_logs` — the Budget section owns its own append-only field-level log (`BudgetChange`), rendered at `/Budget/Admin/Changes`. That is a separate table, separate service, and not part of this section.
+- Do **not** read `budget_audit_logs` as live history: Budget's changes are `BudgetChanged` entries on the temporary side, rendered at `/Budget/Admin/Changes` through `<vc:audit-log>`.

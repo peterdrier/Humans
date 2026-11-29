@@ -26,9 +26,6 @@ internal sealed class ApplicationConfiguration : IEntityTypeConfiguration<Member
         builder.Property(a => a.Language)
             .HasMaxLength(10);
 
-        builder.Property(a => a.ReviewNotes)
-            .HasMaxLength(4000);
-
         builder.Property(a => a.MembershipTier)
             .IsRequired()
             .HasConversion<string>();

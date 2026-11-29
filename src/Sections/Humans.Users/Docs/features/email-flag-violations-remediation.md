@@ -95,7 +95,7 @@ New audit action: `UsersAuditActions.UserEmailPrimaryCleared` (`UserEmailGoogleC
 | Route | Method | Auth | Purpose |
 |-------|--------|------|---------|
 | `/Profile/Me/Emails/ClearPrimary` | POST | self-or-admin | Self-path Clear Primary flag (only surfaced in UI on N>1 violation) |
-| `/Profile/{id}/Admin/Emails/ClearPrimary` | POST | self-or-admin | Admin-path Clear Primary flag (always surfaced on flagged rows) |
+| `/Profile/{id}/Admin/Emails/ClearPrimary` | POST | self-or-admin | Admin-path Clear Primary flag (only surfaced in UI on N>1 violation) |
 | `/Google/EmailFlagViolations` | GET | admin-only | Site-wide invariant violation scan |
 
 ## Cross-Section Dependencies

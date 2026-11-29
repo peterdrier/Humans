@@ -1,7 +1,5 @@
 # Section Doctor
 
-Design record: `docs/superpowers/specs/2026-08-17-section-doctor-design.md`.
-
 **Only Peter edits this skill** — this file, `threads/`, the scripts and the two `doctor-*` agent
 definitions. A run never edits them. This file is instructions, not a record: no shas, no dates,
 no accounts of past runs; a rule stands on its own or it is not here.

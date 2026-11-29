@@ -11,7 +11,7 @@
                  data-bs-toggle="modal" data-bs-target="#lightboxModal-@c.Id" />
             @if (c.Images.Count > 1)
             {
-                <span class="badge bg-dark position-absolute bottom-0 end-0" style="font-size:9px;">@c.Images.Count</span>
+                <span class="badge bg-dark position-absolute bottom-0 end-0" style="font-size:0.5625rem;">@c.Images.Count</span>
             }
         }
         else
@@ -24,7 +24,7 @@
             @c.Name
             @if (Model.IsPlaced)
             {
-                <span class="badge bg-success fw-normal" style="font-size:10px;">@Localizer["Containers_MapPlaced"]</span>
+                <span class="badge bg-success fw-normal" style="font-size:0.625rem;">@Localizer["Containers_MapPlaced"]</span>
             }
         </div>
         @if (!string.IsNullOrEmpty(c.Description))

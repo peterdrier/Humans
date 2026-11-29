@@ -35,7 +35,7 @@ As a **signed-in human** I want to **review my previous agent conversations** so
 As an **Admin** I want to **see all agent conversations and unanswered turns** so that **I can spot-check quality and feed corrections back into docs**.
 
 **Acceptance:**
-- `/Agent/Conversations` adapts to the role: regular users see only their own (a fixed most-recent window, no paging); Admins and Board members see all conversations with a Human column, filters for unanswered-only, handoffs-only, and per-user, and Older/Newer paging (zero-based `page` query param, preserving the active filters).
+- `/Agent/Conversations` adapts to the role: regular users see only their own (a fixed most-recent window, no paging); Admins and Board members see all conversations with a Human column, filters for unanswered-only and per-user, and Older/Newer paging (zero-based `page` query param, preserving the active filters).
 - `/Agent/Conversations/{id}` shows additional Admin and Board-only details (token counts, tool invocations, "Show what would be sent to Anthropic" link).
 - `/Settings#agent` (Admin only; Board cannot save) exposes `Enabled`, `Model` and caps, posting to `/Agent/Admin/Settings`.
 
@@ -51,7 +51,7 @@ As an **Admin** I want to **see usage, spend, unanswered turns, and Anthropic ba
 **Acceptance:**
 - `/Agent/Admin/Status` (Board or Admin, read-only) renders read-only panels: system state, usage (24h / 7d / 30d — conversations, messages, unique users, prompt/output/cached tokens, cache-hit ratio, avg + P95 turn duration), spend (24h / 7d / 30d / MTD, broken into input / output / cache-read USD), Anthropic balance, unanswered turns (last 7d count + per-outcome breakdown linking to `/Agent/Conversations?unansweredOnly=true`), top-fetched-docs (last 7d), top-users (last 7d, with daily/hourly remaining capacity), retention-job last-run + delete count.
 - Spend USD is estimated from `AgentMessage` token counts × hard-coded per-model rates (Anthropic published; one model at a time). Cache-write folds into Input at the standard input rate — called out in the panel footer.
-- Anthropic balance reads via an opt-in admin API key (`Anthropic__AdminApiKey`). When unset, the panel shows "balance unavailable — see Anthropic Console" with a link; never an error. Anthropic does not currently publish a balance endpoint, so the panel surfaces "balance unavailable" until they do — the wiring is in place to populate it when the endpoint ships.
+- The Anthropic balance panel always shows "balance unavailable" with a link to the Anthropic Console, never an error: Anthropic publishes no balance endpoint. The optional `Anthropic__AdminApiKey` only selects the stated reason (key not configured, or no endpoint).
 - No form posts on the page. Settings stays the actions surface.
 
 ## Data Model
@@ -62,7 +62,7 @@ Reference: `src/Sections/Humans.Agent/Domain/Agent*.cs`. Key entities: `AgentCon
 ## Workflows
 
 ### Turn workflow
-`User submits` → `enabled gate` → `rate-limit check` → `distress check` → `prompt assembly` → `Anthropic streaming call (with cached prefix)` → `[tool loop, max 3; cap hit triggers one final tool-withheld call so the model synthesizes an answer; a max_tokens cutoff mid tool-call JSON continues the loop rather than dropping the call]` → `empty-reply fallback if the loop still produced no prose` → `persist messages (turn-wide token totals across all loop iterations)` → `stream finalizer`. If the turn throws or the client disconnects at any point after the user message is persisted, a fallback assistant message (`Outcome = "error"`) is written and the accumulated usage is billed, so no user message is ever left without a reply (nobodies-collective/Humans#963, #990).
+`User submits` → `enabled gate` → `rate-limit check` → `distress check` → `prompt assembly` → `Anthropic streaming call (with cached prefix)` → `[tool loop, max 3; cap hit triggers one final tool-withheld call so the model synthesizes an answer; a max_tokens cutoff mid tool-call JSON continues the loop rather than dropping the call]` → `empty-reply fallback if the loop still produced no prose` → `persist messages (turn-wide token totals across all loop iterations)` → `stream finalizer`. If the turn throws or the client disconnects at any point after the user message is persisted, a fallback assistant message (`Outcome = "failed"`) is written and the accumulated usage is billed, so no user message is ever left without a reply (nobodies-collective/Humans#963, #990).
 
 ### Handoff workflow (draft only)
 Tool call `handoff` with `{title, category, description}` → dispatcher returns a marker without DB writes → `AgentService.ParseHandoffArgs` decodes the args → `AgentService` yields an `AgentHandoff` SSE frame → client opens the Issues modal pre-filled → user submits via `POST /Issues`. The agent never writes Issue rows itself.

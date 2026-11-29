@@ -160,17 +160,17 @@
                                     <form asp-action="UpdateLineItem" asp-route-id="@item.Id" method="post" class="row g-2 p-2 align-items-end">
                                         @Html.AntiForgeryToken()
                                         <div class="col-md-2">
-                                            <label class="form-label form-label-sm">@Localizer["Budget_Description"]</label>
-                                            <input type="text" name="description" class="form-control form-control-sm" value="@item.Description" required />
+                                            <label for="budgetcat-description-@item.Id.ToString("N")" class="form-label form-label-sm">@Localizer["Budget_Description"]</label>
+                                            <input id="budgetcat-description-@item.Id.ToString("N")" type="text" name="description" class="form-control form-control-sm" value="@item.Description" required />
                                         </div>
                                         <div class="col-md-2">
-                                            <label class="form-label form-label-sm">@Localizer["Budget_ColAmount"] @Localizer["Budget_IncludingVat"]</label>
+                                            <label for="budgetcat-amount-@item.Id.ToString("N")" class="form-label form-label-sm">@Localizer["Budget_ColAmount"] @Localizer["Budget_IncludingVat"]</label>
                                             <input type="hidden" name="__Invariant" value="amount" />
-                                            <input type="number" name="amount" class="form-control form-control-sm" step="0.01" value="@item.Amount.ToString(CultureInfo.InvariantCulture)" required />
+                                            <input id="budgetcat-amount-@item.Id.ToString("N")" type="number" name="amount" class="form-control form-control-sm" step="0.01" value="@item.Amount.ToString(CultureInfo.InvariantCulture)" required />
                                         </div>
                                         <div class="col-md-1">
-                                            <label class="form-label form-label-sm">@Localizer["Budget_Vat"] %</label>
-                                            <select name="vatRate" class="form-select form-select-sm">
+                                            <label for="budgetcat-vat-rate-@item.Id.ToString("N")" class="form-label form-label-sm">@Localizer["Budget_Vat"] %</label>
+                                            <select id="budgetcat-vat-rate-@item.Id.ToString("N")" name="vatRate" class="form-select form-select-sm">
                                                 @foreach (var rate in new[] { 0, 10, 21 })
                                                 {
                                                     if (item.VatRate == rate)
@@ -185,8 +185,8 @@
                                             </select>
                                         </div>
                                         <div class="col-md-2">
-                                            <label class="form-label form-label-sm">@Localizer["Budget_ResponsibleTeam"]</label>
-                                            <select name="responsibleTeamId" class="form-select form-select-sm">
+                                            <label for="budgetcat-responsible-team-id-@item.Id.ToString("N")" class="form-label form-label-sm">@Localizer["Budget_ResponsibleTeam"]</label>
+                                            <select id="budgetcat-responsible-team-id-@item.Id.ToString("N")" name="responsibleTeamId" class="form-select form-select-sm">
                                                 <option value="">@Localizer["Budget_None"]</option>
                                                 @foreach (var team in Model.Teams)
                                                 {
@@ -202,12 +202,12 @@
                                             </select>
                                         </div>
                                         <div class="col-md-2">
-                                            <label class="form-label form-label-sm">@Localizer["Budget_Notes"]</label>
-                                            <input type="text" name="notes" class="form-control form-control-sm" value="@item.Notes" />
+                                            <label for="budgetcat-notes-@item.Id.ToString("N")" class="form-label form-label-sm">@Localizer["Budget_Notes"]</label>
+                                            <input id="budgetcat-notes-@item.Id.ToString("N")" type="text" name="notes" class="form-control form-control-sm" value="@item.Notes" />
                                         </div>
                                         <div class="col-md-2">
-                                            <label class="form-label form-label-sm">@Localizer["Budget_ExpectedDate"]</label>
-                                            <input type="date" name="expectedDate" class="form-control form-control-sm" value="@item.ExpectedDate.ToInvariantDate()" />
+                                            <label for="budgetcat-expected-date-@item.Id.ToString("N")" class="form-label form-label-sm">@Localizer["Budget_ExpectedDate"]</label>
+                                            <input id="budgetcat-expected-date-@item.Id.ToString("N")" type="date" name="expectedDate" class="form-control form-control-sm" value="@item.ExpectedDate.ToInvariantDate()" />
                                         </div>
                                         <div class="col-md-1">
                                             <button type="submit" class="btn btn-primary btn-sm w-100">@Localizer["Budget_Save"]</button>
@@ -242,25 +242,25 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="budgetCategoryId" value="@category.Id" />
                 <div class="col-md-2">
-                    <label class="form-label form-label-sm">@Localizer["Budget_Description"]</label>
-                    <input type="text" name="description" class="form-control form-control-sm" required />
+                    <label for="budgetcat-description-new" class="form-label form-label-sm">@Localizer["Budget_Description"]</label>
+                    <input id="budgetcat-description-new" type="text" name="description" class="form-control form-control-sm" required />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label form-label-sm">@Localizer["Budget_ColAmount"] @Localizer["Budget_IncludingVat"]</label>
+                    <label for="budgetcat-amount-new" class="form-label form-label-sm">@Localizer["Budget_ColAmount"] @Localizer["Budget_IncludingVat"]</label>
                     <input type="hidden" name="__Invariant" value="amount" />
-                    <input type="number" name="amount" class="form-control form-control-sm" step="0.01" value="0" required />
+                    <input id="budgetcat-amount-new" type="number" name="amount" class="form-control form-control-sm" step="0.01" value="0" required />
                 </div>
                 <div class="col-md-1">
-                    <label class="form-label form-label-sm">@Localizer["Budget_Vat"] %</label>
-                    <select name="vatRate" class="form-select form-select-sm">
+                    <label for="budgetcat-vat-rate-new" class="form-label form-label-sm">@Localizer["Budget_Vat"] %</label>
+                    <select id="budgetcat-vat-rate-new" name="vatRate" class="form-select form-select-sm">
                         <option value="0" selected>0%</option>
                         <option value="10">10%</option>
                         <option value="21">21%</option>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label form-label-sm">@Localizer["Budget_ResponsibleTeam"]</label>
-                    <select name="responsibleTeamId" class="form-select form-select-sm">
+                    <label for="budgetcat-responsible-team-id-new" class="form-label form-label-sm">@Localizer["Budget_ResponsibleTeam"]</label>
+                    <select id="budgetcat-responsible-team-id-new" name="responsibleTeamId" class="form-select form-select-sm">
                         <option value="">@Localizer["Budget_None"]</option>
                         @foreach (var team in Model.Teams)
                         {
@@ -276,12 +276,12 @@
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label form-label-sm">@Localizer["Budget_Notes"]</label>
-                    <input type="text" name="notes" class="form-control form-control-sm" />
+                    <label for="budgetcat-notes-new" class="form-label form-label-sm">@Localizer["Budget_Notes"]</label>
+                    <input id="budgetcat-notes-new" type="text" name="notes" class="form-control form-control-sm" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label form-label-sm">@Localizer["Budget_ExpectedDate"]</label>
-                    <input type="date" name="expectedDate" class="form-control form-control-sm" />
+                    <label for="budgetcat-expected-date-new" class="form-label form-label-sm">@Localizer["Budget_ExpectedDate"]</label>
+                    <input id="budgetcat-expected-date-new" type="date" name="expectedDate" class="form-control form-control-sm" />
                 </div>
                 <div class="col-md-1">
                     <button type="submit" class="btn btn-primary btn-sm w-100">

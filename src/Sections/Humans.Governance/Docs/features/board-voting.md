@@ -61,7 +61,7 @@ Board voting only applies to tier applications (Colaborador and Asociado). Volun
 - On approve:
   - Application.Status → Approved
   - Application.TermExpiresAt set (Dec 31 of appropriate odd year)
-  - Membership tier row granted (`governance_membership_tiers`) in the same save as the decision, history and Board-vote removal; a failed grant preserves the pending application and votes
+  - Membership tier row granted (`governance_membership_tiers`) in the same save as the decision and Board-vote removal; a failed grant preserves the pending application and votes
   - Colaboradores/Asociados body's group and files synced
   - Approval email attempted best-effort, including recipient lookup; email failure does not skip the in-app notice.
 - On reject:
@@ -236,7 +236,7 @@ Admin finalizes decision
 6. **Meeting date required** — audit trail requirement
 7. **Decision note required for rejection** — applicant deserves to know why
 8. **Individual votes deleted on finalization** — GDPR data minimization
-9. **Approval triggers immediate tier enrollment** — added to system team, term starts
+9. **Approval triggers immediate tier enrollment** — on the body's roster, its Google group and files synced, term starts
 10. **Terms aligned to odd-year cycles** — Dec 31 of next appropriate odd year
 
 ## Related Features

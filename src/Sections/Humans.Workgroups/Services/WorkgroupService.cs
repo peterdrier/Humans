@@ -1455,11 +1455,7 @@ internal sealed class WorkgroupService(
         {
             people = await users.GetUserInfosAsync(recipientUserIds, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to resolve workgroup {Source} notification recipients for {WorkgroupId}", source, w.Id);
             return 0;
@@ -1487,11 +1483,7 @@ internal sealed class WorkgroupService(
                     actionUrl: PageUrl(w), sourceKey: w.Id.ToString(), cancellationToken: ct);
                 dispatched += ids.Count;
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogError(ex, "Failed to send workgroup {Source} notification in {Language} for {WorkgroupId}",
                     source, group.Key, w.Id);
@@ -1509,11 +1501,7 @@ internal sealed class WorkgroupService(
                 NotificationPriority.Normal, title, RoleNames.Board, body,
                 actionUrl: "/Workgroups/Admin", cancellationToken: ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to send workgroup {Source} notification to the Board for {WorkgroupId}", source, w.Id);
         }
@@ -1536,11 +1524,7 @@ internal sealed class WorkgroupService(
         {
             infos = await users.GetUserInfosAsync(ids, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to resolve recipients for the workgroup {Kind} notice on {WorkgroupSlug}",
                 kind, w.Slug);
@@ -1576,11 +1560,7 @@ internal sealed class WorkgroupService(
             var boardUserIds = await roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, ct);
             await EmailAsync(boardUserIds, kind, w, detail, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to resolve the Board for the workgroup {Kind} notice on {WorkgroupSlug}",
                 kind, w.Slug);

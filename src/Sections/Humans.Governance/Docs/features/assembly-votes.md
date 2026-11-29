@@ -43,7 +43,7 @@ Sources: Ley Orgánica 1/2002 reguladora del Derecho de Asociación; the associa
 
 **As a** Board member **I want to** draft a vote with its official text, options and closing time **so that** it is ready to open at the assembly.
 
-- Fields: title and official text per culture (Markdown, sanitized), a required `OfficialCulture` whose text is the binding one (others are labelled as translations), optional information link, `Kind` (YesNo or RankedChoice), options for RankedChoice (stable key + per-culture label, authored order), `RequiredMajority`, `IndicativeAudience` (None / Colaboradores / AllMembers), `BallotDisclosure`, `ClosesAt` (Instant, shown in Europe/Madrid), optional `AssemblyDate` (LocalDate, for the acta).
+- Fields: title and official text per culture (Markdown, sanitized), a required `OfficialCulture` whose text is the binding one (others are labelled as translations), optional information link, `Kind` (YesNo or RankedChoice), options for RankedChoice (stable key + per-culture label, authored order), `RequiredMajority`, `IndicativeAudience` (None / Colaboradores / AllMembers), `BallotDisclosure`, `ClosesAt` (Instant, shown in the org time zone), optional `AssemblyDate` (LocalDate, for the acta).
 - YesNo votes have fixed options Yes / No / Abstain. RankedChoice votes have at least two authored options and an Abstain flag on the ballot.
 - Draft is editable and deletable. Opening locks everything except `ClosesAt`.
 - A draft is rejected unless every posted enum (`Kind`, `RequiredMajority`, `IndicativeAudience`, `BallotDisclosure`) is a defined value, and a ballot POST that carries no choice at all is rejected rather than read as the enum's zero value.
@@ -91,7 +91,7 @@ While Open, the vote page shows to every logged-in member: roster size (official
 
 **As an** Admin **I want to** see the live tally in an emergency **so that** I can make a call at the assembly, and **as a** member **I want to** know when that happened.
 
-- `Peek` (AdminOnly) renders the current tally exactly as the results page would. Every peek writes audit `AssemblyVotePeeked` and a `vote_peeks` row (who, when), and only while the vote is still accepting ballots — Open *and* before the announced deadline, tested under the row lock against the peek's own instant. A vote that closes mid-request, or whose deadline passes, makes it an ordinary results read, and the peek list published on that page must not accuse an Admin of an early look.
+- `Peek` (AdminOnly) renders the current tally exactly as the results page would. Every peek writes audit `AssemblyVotePeeked` and a `governance_assembly_vote_peeks` row (who, when), and only while the vote is still accepting ballots — Open *and* before the announced deadline, tested under the row lock against the peek's own instant. A vote that closes mid-request, or whose deadline passes, makes it an ordinary results read, and the peek list published on that page must not accuse an Admin of an early look.
 - The results page after close lists every peek (who, when). Members can see whether anyone looked early.
 
 ### US-V7: Results
@@ -103,7 +103,7 @@ Closed results are visible to every logged-in member, roster or not; Volunteers 
 - YesNo: for / against / abstain counts, turnout, `RequiredMajority`, and the verdict (Passed / Failed / Tie). A tie is not resolved by the system: the page states that under statutes Art. 10.2 the President's casting vote decides and the Secretary records it in the acta. That notice is printed for the official block only — Art. 10.2 attaches to the binding result, and an advisory tie has no casting vote to record. Official and indicative tallies are shown as two separate blocks, indicative clearly marked.
 - RankedChoice (instant-runoff): a rounds table. Each round shows the first-preference count per continuing option, the count of exhausted ballots, and the option eliminated. An option wins when it holds more than 50% of the continuing (non-exhausted) ballots in that round. Elimination picks the fewest votes; ties for elimination break by fewest votes in the previous round, then by authored option order (disclosed on the page). A final-round tie is reported as a tie with no winner, with the same Art. 10.2 note: the President's casting vote decides, recorded in the acta. With around 120 Asociados this is unlikely, so no in-system resolution is built.
 - Abstain ballots count toward turnout and are shown, but are not continuing ballots.
-- The results page includes the official text — headed "as adopted" only when the official verdict is Passed, since a failed or tied motion adopted nothing — and an **acta block**: a plain-text summary (title, assembly date, roster size, ballots, result per option — named by its authored label in the vote's official culture, never its storage key — verdict, method, closing time in Europe/Madrid like every other closing time the electorate saw, who closed it) the Secretary pastes into the minutes. A CSV of the rounds/tallies is downloadable, and its round cells match the page: an option already eliminated is blank in later rounds, never a zero, since a round counts only the options still standing. No PDF.
+- The results page includes the official text — headed "as adopted" only when the official verdict is Passed, since a failed or tied motion adopted nothing — and an **acta block**: a plain-text summary (title, assembly date, roster size, ballots, result per option — named by its authored label in the vote's official culture, never its storage key — verdict, method, closing time in the org time zone like every other closing time the electorate saw, who closed it) the Secretary pastes into the minutes. A CSV of the rounds/tallies is downloadable, and its round cells match the page: an option already eliminated is blank in later rounds, never a zero, since a round counts only the options still standing. No PDF.
 - Individual ballots after close: Board and Admin can list every ballot (name, current choice, revision count) at `/Governance/Votes/Admin/{id}/Ballots`; each view writes audit `AssemblyBallotsViewed`. If `BallotDisclosure = RosterSeesNames` (default off), the same list (without history) is on the results page for roster members only; other members still see numbers only.
 
 ### US-V8: The Board can see what happened
@@ -127,7 +127,7 @@ What *is* reusable from Surveys: the select-per-option ranked ballot markup (`Vi
 
 ## Data model
 
-All tables in `GovernanceDbContext`, prefix `assembly_`.
+All tables in `GovernanceDbContext`, prefix `governance_assembly_`.
 
 ### AssemblyVote
 
@@ -275,7 +275,7 @@ All member-facing routes are localized (all supported cultures). Admin routes ar
 | `GET /Governance/Votes/Admin/{id}/Peek` | AdminOnly | live tally, audited |
 | `GET /Governance/Votes/Admin/{id}/Ballots` | BoardOrAdmin, vote Closed | per-member ballots, audited |
 
-Navigation: a `ISectionNav` entry ("Votes", `Nav_*` SharedResource key, visible to every member); an open vote adds a `ThingsToDo` entry ("Cast your vote", done when a ballot exists) and a member-dashboard card via the existing Governance seams (`ISectionThingsToDo`, `ISectionMemberDashboard`); admin entry under Governance in `ISectionAdminNav`.
+Navigation: no top-nav entry; `/Governance` lists open votes in its "Needs a decision" card. An open vote adds a `ThingsToDo` entry ("Cast your vote", done when a ballot exists) and a member-dashboard card via the existing Governance seams (`ISectionThingsToDo`, `ISectionMemberDashboard`); admin entry under Governance in `ISectionAdminNav`.
 
 ## Actors & roles
 

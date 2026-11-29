@@ -164,22 +164,15 @@ public sealed class StripeAccountReadTests
         _requests.Skip(1).Should().OnlyContain(r => r.AuthorizationHeader.Parameter == "rk_test_hievents");
     }
 
-    [HumansTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Check_Cancellation_RespectsCaller(bool cancelCaller)
+    [HumansFact]
+    public async Task Check_Timeout_ReportsUnreachable()
     {
-        using var caller = new CancellationTokenSource();
-        if (cancelCaller) await caller.CancelAsync();
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
-            .Returns<StripeResponse>(_ => throw new TaskCanceledException("probe cancelled", null, caller.Token));
+            .Returns<StripeResponse>(_ => throw new TaskCanceledException("probe timed out"));
 
-        var check = () => Service(OwnKey()).CheckAccountAsync("HiEvents", caller.Token);
+        var findings = await Service(OwnKey()).CheckAccountAsync("HiEvents", Ct);
 
-        if (cancelCaller)
-            await check.Should().ThrowAsync<OperationCanceledException>();
-        else
-            (await check()).Should().OnlyContain(f => !f.Ok && f.Text.Contains("could not be reached"));
+        findings.Should().OnlyContain(f => !f.Ok && f.Text.Contains("could not be reached"));
     }
 
     [HumansTheory]

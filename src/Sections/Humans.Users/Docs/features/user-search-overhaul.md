@@ -40,7 +40,7 @@ The `Guid.TryParse` fast-path is why full-ID always worked.
 
 All **profile information** searchable; **board/admin and private info excluded**.
 
-- Match the **resolved** display name (BurnerName → DisplayName fallback).
+- Match the **resolved** display name (`UserInfo.BurnerName`, read only from the `users` row).
 - **Accent- + case-insensitive**, **token-split** matching everywhere.
 - Legal `FirstName`/`LastName` matchable **only in admin/coordinator-gated windows** — never in
   public `/Search` (prevents real-name → burner deanonymization).

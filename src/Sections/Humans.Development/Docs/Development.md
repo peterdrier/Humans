@@ -61,7 +61,7 @@ Every route 404s when the dev-auth gate is closed. `/dev/login/*` additionally d
 - **Nothing in this section is reachable in Production.** Three independent mechanisms, deliberately not one: the seeders are not registered (`Section.Register` returns early), `DevLoginController` is removed from MVC's controller feature by Shell's `DevLoginControllerExclusionProvider`, and both controllers' own `IsDevAuthEnabled()` / `IsDevSeedEnabled()` guards return `NotFound()`.
 - **`Section.Register` fails closed.** `ISection.Register` takes no `IHostEnvironment`, so it reads `HostDefaults.EnvironmentKey` from the configuration Shell hands it. An environment name it cannot read registers *nothing* - the failure lands as dev login 404ing in the test host, not as dev seeders reaching Production. Pinned by `DevelopmentArchitectureTests.Register_ProductionOrUnknownEnvironment_BindsNothing`.
 - **Dev login never yields an Admin session outside a dev host.** A "dev host" is `Development`, the in-process `Testing` integration host, or any host that sets `DevAuth:AllowAdmin` - QA runs `Staging` with `DevAuth:Enabled` on and real Google Workspace data, so an anonymous URL that mints Admin there is a live privilege escalation. Both doors are shut: the `admin` persona (matched by its slug, `PascalToKebab(RoleNames.Admin)`, before any seeding runs) and impersonation of any human with an active `RoleNames.Admin` assignment (`ISystemRoleService.IsUserAdminAsync`). `_DevLoginPanel` renders `DevLoginController.PersonasFor(env, config, catalog)` so the button and the route share one predicate. Covered by `DevLoginControllerTests`.
-- **Per-PR previews are the exception, and only the entrypoint can name them.** A preview container runs the same `Staging` environment name as QA, so the discriminator lives where the difference is already known: `docker-entrypoint.sh` derives `PR_ID` from Coolify's container name/FQDN, points the connection string at `humans_pr_{N}`, and defaults `DevAuth__AllowAdmin=true` **inside that same block** - the flag means "this container is on a throwaway PR database", so it must follow the switch actually happening, not `PR_ID` alone. A container that could not switch (no `DB_PASSWORD`, or a hand-supplied connection string) is still on the inherited QA connection, and anonymous Admin over QA data is exactly the escalation this invariant closes. QA's `deploy-qa.sh` never sets the flag. It is only a *default*, so a deploy that wants a preview without Admin can set it to `false`.
+- **Per-PR previews are the exception, and only the entrypoint can name them.** A preview container runs the same `Staging` environment name as QA, so the discriminator lives where the difference is already known: `docker-entrypoint.sh` derives `PR_ID` from Coolify's container name/FQDN, points the connection string at `humans_pr_{N}`, and defaults `DevAuth__AllowAdmin=true` **inside that same block** - the flag means "this container is on a throwaway PR database", so it must follow the switch actually happening, not `PR_ID` alone. A container that could not switch (no `DB_PASSWORD`, or a hand-supplied connection string) is still on the inherited QA connection, and anonymous Admin over QA data is exactly the escalation this invariant closes. QA never sets the flag. It is only a *default*, so a deploy that wants a preview without Admin can set it to `false`.
 - **Every write to another section goes through that section's service.** The section's only repository is the demo ledger's; every seeder and story takes only application-service dependencies for other sections' data.
 - **Persona seeding is idempotent and repairs.** `EnsurePersonaAsync` returns the existing user when there is one, and `EnsureActiveAsync` runs on *every* sign-in: it submits any missing required consents through the canonical consent path and lifts a consent suspension, because personas hold governance roles and the nightly `SuspendNonCompliantMembersJob` suspends them otherwise (nobodies-collective/Humans#867).
 - **Every persona except `guest` is marked fake** (`IUserWrite.MarkFakeAsync`) on creation and every sign-in, which keeps them out of Consent's review queue. Guests stay unmarked so onboarding can be tested end to end.
@@ -87,12 +87,10 @@ Development is a pure consumer and depends on more sections than any other:
 
 | Section | Surface used |
 |---------|--------------|
-| Users / Profiles | `IUserSignInService`, `IAccountProvisioningService.CreateAccountAsync`, `IUserService`, `IUserWrite`, `IUserEmailService`, `IProfileEditorService`, `IContactFieldService`, `IHumanLifecycleService` |
+| Users / Profiles | `IUserSignInService`, `IAccountProvisioningService.CreateAccountAsync`, `IUserService`, `IUserWrite`, `IUserEmailService`, `IProfileEditorService`, `IContactFieldService`, `IHumanLifecycleService`, `IAccountDeletionService` (demo cast retirement) |
 | Auth | `ISystemRoleService` for login eligibility; `ISystemRoleWrite` for persona role seeding; `RoleCatalog` for the persona list |
 | Teams | `ITeamService`, `ITeamWrite`, `ITeamSeeding`, `ISystemTeamSync` |
 | Camps | `ICampService`, `ICampSeeding`, `ICampRoleSeeding` |
-| Shifts | `IShiftSeeding`, `IShiftSignupSeeding` |
-| Settings | `ISettingsService`, `IEventSettingsSeeding` (`Contracts/` folder) - the seeded event's active state |
 | Consent | `IConsentSubmission`, `IConsentService` (`Contracts/` folder) |
 | City Planning | `CityPlanningOptions` (contracts leaf) - the dev city-planning team slug |
 | Budget | `IBudgetDemoSeeder` (`Contracts/` folder) |
@@ -101,7 +99,7 @@ Nothing depends on Development in the other direction. Shell reaches it twice an
 
 ## Architecture
 
-**Owning services:** None - two controllers over three internal fixture seeders.
+**Owning services:** None - controllers over the internal fixture seeders and the demo world runner.
 **Owned tables:** `demo_ledger` (outside Production only).
 **Status:** Own project at `src/Sections/Humans.Development`, with `DevelopmentDbContext` registered outside Production only.
 

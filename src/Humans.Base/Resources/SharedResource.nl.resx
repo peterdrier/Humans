@@ -1011,17 +1011,11 @@
   <data name="Todo_Profile_Title" xml:space="preserve">
     <value>Maak je profiel compleet</value>
   </data>
-  <data name="Todo_Profile_Done" xml:space="preserve">
-    <value>Je profiel is compleet.</value>
-  </data>
   <data name="Todo_Profile_Action" xml:space="preserve">
     <value>Profiel bewerken</value>
   </data>
   <data name="Todo_Consents_Title" xml:space="preserve">
     <value>Overeenkomsten accepteren</value>
-  </data>
-  <data name="Todo_Consents_Done" xml:space="preserve">
-    <value>Alle overeenkomsten zijn up-to-date.</value>
   </data>
   <data name="Todo_Consents_Pending" xml:space="preserve">
     <value>Voor {0} van de {1} documenten is je toestemming nodig.</value>
@@ -1031,9 +1025,6 @@
   </data>
   <data name="Todo_ShiftInfo_Title" xml:space="preserve">
     <value>Stel je dienstvoorkeuren in</value>
-  </data>
-  <data name="Todo_ShiftInfo_Done" xml:space="preserve">
-    <value>Je dienstvoorkeuren zijn ingesteld.</value>
   </data>
   <data name="Todo_ShiftInfo_Pending" xml:space="preserve">
     <value>Vul je dienstinformatie in, zodat coördinatoren je vaardigheden en voorkeuren kennen.</value>
@@ -1462,7 +1453,6 @@
   <data name="Nav_Votes" xml:space="preserve"><value>Stemmingen</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Breng je stem uit</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>"{0}" staat open voor stemming.</value><comment>{0} = vote title</comment></data>
-  <data name="Todo_AssemblyVote_Done" xml:space="preserve"><value>Je stembiljet voor "{0}" is vastgelegd. Je kunt het wijzigen totdat de stemming sluit.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Stemmen</value></data>
 
   <!-- Settings tab label: a SharedResource key because SettingsTabsViewComponent cannot see a contributing section's own resource set -->
@@ -1537,4 +1527,26 @@
   <data name="Nav_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Taken</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Naar hoofdinhoud springen</value></data>
+  <data name="Nav_Accessibility" xml:space="preserve"><value>Toegankelijkheid</value></data>
+  <data name="A11y_Title" xml:space="preserve"><value>Toegankelijkheidsverklaring</value></data>
+  <data name="A11y_Intro" xml:space="preserve"><value>Nobodies Collective wil dat iedereen Humans kan gebruiken, ongeacht hun mogelijkheden en het apparaat dat ze gebruiken.</value></data>
+  <data name="A11y_StatusHeading" xml:space="preserve"><value>Nalevingsstatus</value></data>
+  <data name="A11y_Status" xml:space="preserve"><value>We streven naar de Richtlijnen voor Toegankelijkheid van Webcontent (WCAG) 2.2 op niveau AA. Humans voldoet daar gedeeltelijk aan: de meeste pagina's voldoen aan de standaard, en de tekortkomingen die we kennen staan hieronder.</value></data>
+  <data name="A11y_MeasuresHeading" xml:space="preserve"><value>Wat we hebben gedaan</value></data>
+  <data name="A11y_Measure_Contrast" xml:space="preserve"><value>Tekst en formuliervelden voldoen aan de contrastverhoudingen van WCAG AA.</value></data>
+  <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>Een zwart-witte hoog-contrastmodus, in je accountmenu. Die kan de contrastinstelling van je apparaat volgen.</value></data>
+  <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Elke pagina werkt met een toetsenbord, begint met een link om naar de hoofdinhoud te springen en toont een duidelijke rand rond het element met focus.</value></data>
+  <data name="A11y_Measure_Labels" xml:space="preserve"><value>Formuliervelden, knoppen en pictogrammen hebben namen die schermlezers voorlezen, en foutmeldingen zijn aan hun velden gekoppeld.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Pagina's werken bij 200% zoom, en de meeste tekst volgt ook de tekstgrootte van je browser.</value></data>
+  <data name="A11y_Measure_Motion" xml:space="preserve"><value>Animaties stoppen wanneer je apparaat om minder beweging vraagt.</value></data>
+  <data name="A11y_LimitsHeading" xml:space="preserve"><value>Bekende beperkingen</value></data>
+  <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>We controleren pagina's met een automatisch hulpmiddel en met het toetsenbord, maar we hebben ze nog niet getest met schermlezers zoals NVDA of VoiceOver.</value></data>
+  <data name="A11y_Limit_Maps" xml:space="preserve"><value>De stadsplanningskaarten zijn visueel en zijn niet volledig te gebruiken met een toetsenbord of schermlezer. Neem contact op en we helpen je met alles wat je eruit nodig hebt.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Inhoud die leden toevoegen, zoals afbeeldingen en beschrijvingen van evenementen, heeft niet altijd een tekstalternatief.</value></data>
+  <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Sommige stappen gebeuren bij andere diensten die we niet beheren, zoals inloggen met Google, betalingen en ticketwinkels.</value></data>
+  <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Feedback</value></data>
+  <data name="A11y_Feedback" xml:space="preserve"><value>Als iets op Humans je in de weg zit, laat het ons weten:</value></data>
+  <data name="A11y_MethodHeading" xml:space="preserve"><value>Hoe we het hebben gecontroleerd</value></data>
+  <data name="A11y_Method" xml:space="preserve"><value>Humans is gebouwd met HTML, CSS, JavaScript en WAI-ARIA. We hebben het zelf beoordeeld, met de toegankelijkheidscontrole axe op elke pagina en met tests via het toetsenbord.</value></data>
+  <data name="A11y_Reviewed" xml:space="preserve"><value>Deze verklaring is voor het laatst bekeken op {0}.</value></data>
 </root>

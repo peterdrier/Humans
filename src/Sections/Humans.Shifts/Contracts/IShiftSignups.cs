@@ -32,7 +32,7 @@ public interface IShiftSignups
 /// <summary>
 /// The verbs <c>Humans.Development</c>'s seeder adds for a realistic status spread and its reset path.
 /// </summary>
-public interface IShiftSignupSeeding : IShiftSignups
+internal interface IShiftSignupSeeding : IShiftSignups
 {
     Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId);
 

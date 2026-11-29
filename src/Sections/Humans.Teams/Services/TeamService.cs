@@ -2328,7 +2328,6 @@ internal sealed class TeamService(
             systemTeamType,
             team.Members.Count,
             team.JoinRequests.Count,
-            resourceSummary.HasMailGroup,
             team.GoogleGroupEmail,
             resourceSummary.DriveResourceCount,
             team.RoleDefinitions.Sum(role => role.SlotCount),

@@ -17,16 +17,29 @@ internal static class OnboardingShiftsStepBuilder
         string selectedPriority)
     {
         var normalizedPriority = NormalizePriority(selectedPriority);
-        var stats = ComputeStats(allShifts);
+        var critical = allShifts.Where(u => u.Rota.Priority == ShiftPriority.Essential).ToList();
+        var hasAnyCritical = critical.Count > 0;
+        int? criticalFilledPercent = null;
+        if (hasAnyCritical)
+        {
+            var totalSlots = critical.Sum(u => u.Shift.MaxVolunteers);
+            var confirmed = critical.Sum(u => u.ConfirmedCount);
+            criticalFilledPercent = totalSlots > 0
+                ? (int)Math.Round(100.0 * confirmed / totalSlots)
+                : 0;
+        }
+
+        var important = allShifts.Where(u => u.Rota.Priority == ShiftPriority.Important).ToList();
+        var importantOpenCount = important.Count(u => u.RemainingSlots > 0);
         var earlyEntry = allShifts.Where(s => s.Shift.IsEarlyEntry).ToList();
 
         return new ShiftsStepViewModel
         {
             SelectedPriority = normalizedPriority,
-            CriticalFilledPercent = stats.CriticalFilledPercent,
-            HasAnyCritical = stats.HasAnyCritical,
-            ImportantOpenCount = stats.ImportantOpenCount,
-            HasAnyImportant = stats.HasAnyImportant,
+            CriticalFilledPercent = criticalFilledPercent,
+            HasAnyCritical = hasAnyCritical,
+            ImportantOpenCount = importantOpenCount,
+            HasAnyImportant = important.Count > 0,
             EventSettings = eventSettings,
             Shifts = FilterByPriority(allShifts, normalizedPriority).ToList(),
             ViewerUserId = viewerUserId,
@@ -58,33 +71,4 @@ internal static class OnboardingShiftsStepBuilder
             _ => all,
         };
 
-    private sealed record StatsSnapshot(
-        int? CriticalFilledPercent,
-        bool HasAnyCritical,
-        int ImportantOpenCount,
-        bool HasAnyImportant);
-
-    private static StatsSnapshot ComputeStats(IReadOnlyList<UrgentShiftInfo> all)
-    {
-        var critical = all.Where(u => u.Rota.Priority == ShiftPriority.Essential).ToList();
-        var hasAnyCritical = critical.Count > 0;
-        int? criticalFilledPercent = null;
-        if (hasAnyCritical)
-        {
-            var totalSlots = critical.Sum(u => u.Shift.MaxVolunteers);
-            var confirmed = critical.Sum(u => u.ConfirmedCount);
-            criticalFilledPercent = totalSlots > 0
-                ? (int)Math.Round(100.0 * confirmed / totalSlots)
-                : 0;
-        }
-
-        var important = all.Where(u => u.Rota.Priority == ShiftPriority.Important).ToList();
-        var importantOpenCount = important.Count(u => u.RemainingSlots > 0);
-
-        return new StatsSnapshot(
-            criticalFilledPercent,
-            hasAnyCritical,
-            importantOpenCount,
-            HasAnyImportant: important.Count > 0);
-    }
 }

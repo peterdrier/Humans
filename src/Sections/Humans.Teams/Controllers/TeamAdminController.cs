@@ -284,13 +284,6 @@ internal sealed class TeamAdminController(
 
         var canToggleManagement = (await AuthorizationService.AuthorizeAsync(User, TeamsPolicies.Manage)).Succeeded;
 
-        var teamMembers = members.Select(m => new TeamMemberViewModel
-        {
-            UserId = m.UserId,
-            JoinedAt = m.JoinedAt.ToDateTimeUtc(),
-            IsCoordinator = m.Role == TeamMemberRole.Coordinator
-        }).ToList();
-
         var memberOptions = members
             .Select(m => new TeamMemberDropdownItem
             {
@@ -309,8 +302,7 @@ internal sealed class TeamAdminController(
             IsChildTeam = team.ParentTeamId.HasValue,
             CanManage = true,
             CanToggleManagement = canToggleManagement,
-            RoleDefinitions = definitions.Select(d => TeamRoleDefinitionViewModel.FromSnapshot(d, teamMembers)).ToList(),
-            TeamMembers = teamMembers,
+            RoleDefinitions = definitions.Select(d => TeamRoleDefinitionViewModel.FromSnapshot(d)).ToList(),
             MemberOptions = memberOptions
         };
 

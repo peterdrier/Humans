@@ -14,7 +14,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 Good looks like: a signature can never be altered or lost, a member is never asked to sign something they already signed (including under a merged account), and a new document version reaches the right people the night it is published.
 
-Deliberate choices: Spanish is the binding text and the only one hashed; completing consents never gates app access and provisions nothing (the system-team sync reconciles membership); the Coordinator's verdict is an annotation, not a gate.
+Deliberate choices: Spanish is the binding text and the only one hashed; completing consents never gates app access and provisions nothing (the system-team sync reconciles membership); the Consent Admin's verdict is an annotation, not a gate.
 
 Out of scope: deciding who is a member (Governance), suspending for missing consents (Users), the sign-up rejection workflow the queue's Reject triggers (Onboarding), sending mail (Email).
 
@@ -25,7 +25,7 @@ Bulk cache warmups publish through the shared mutation guard. A refresh, deletio
 - A **Legal Document** is a named, team-scoped document (e.g., "Privacy Policy", "Volunteer Agreement"). Documents on the Volunteers system team apply to every active human. Each document points at a folder in the configured GitHub repository and is synced from there by `LegalDocumentSyncService` / `SyncLegalDocumentsJob`.
 - A **Document Version** is a specific revision of a legal document with an `EffectiveFrom` instant and a multi-language `Content` dictionary keyed by language code (Spanish `"es"` is canonical/legally binding). When the GitHub commit SHA for the canonical file changes, the sync produces a new version; if `RequiresReConsent` is true, affected users are re-notified.
 - A **Consent Record** is an append-only audit entry linking a user to a specific document version with timestamp, IP, user-agent, content hash, and an `ExplicitConsent` flag. Consent records can never be updated or deleted — only new records can be inserted.
-- **Consent Check** is an audit/annotation track Consent owns in `consent_reviews` (`ConsentReviewInfo.Status`; Users decomposition commit 12 moved it off `user_profiles`). After a human signs all required documents, the status flips to `Pending` and the human appears in the Consent Admin review queue. Fake accounts (Users' `UserInfo.IsFake`: the gate terminal, dev personas) never appear in it. CC actions (Clear / Flag / Reject) maintain the annotation but do NOT gate admission to the Volunteers team — admission is automatic once profile + consents are complete.
+- **Consent Check** is an audit/annotation track Consent owns in `consent_reviews` (`ConsentReviewInfo.Status`). After a human signs all required documents, the status flips to `Pending` and the human appears in the Consent Admin review queue. Fake accounts (Users' `UserInfo.IsFake`: the gate terminal, dev personas) never appear in it. CC actions (Clear / Flag / Reject) maintain the annotation but do NOT gate admission to the Volunteers team — admission is automatic once profile + consents are complete.
 - The **Statutes** page (`/Legal`) is a separate, anonymous read of the association's statutes pulled directly from GitHub by `LegalDocumentService` (with in-memory caching) — it does not go through the `consent_legal_documents` table.
 
 ## Data Model
@@ -104,7 +104,7 @@ Per-user reads on `consent_records` chain-follow merge tombstones via `UserInfo.
 | Status | `ConsentCheckStatus`? (string, 20) | Pending / Cleared / Flagged; null until all required consents are signed |
 | CheckedAt | Instant? | Last clear/flag |
 | CheckedByUserId | Guid? | Reviewer |
-| Notes | string? (4000) | Coordinator notes; erased on Art. 17 |
+| Notes | string? (4000) | Consent Admin notes; erased on Art. 17 |
 | IsApproved | bool | True on Cleared, false on Flagged or Reject. An audit annotation; Volunteers admission never reads it |
 | RejectionReason | string? (4000) | Erased on Art. 17 |
 | RejectedAt | Instant? | Set by Reject; a rejected review cannot be cleared or rejected again |
@@ -137,7 +137,7 @@ Five controllers serve this section.
 | `/Consent/Submit` | POST | Record consent; lands on the posted `ReturnUrl` when it is local (the onboarding widget's consent step), else `/Consent` |
 | `/Consent/MyData` | GET | My Data page shell: Gdpr's export/deletion actions, the pending-deletion status (read from `UserInfo`) and the member's signed documents (consent history). Carries `[AllowBeforeActiveMembership]` so non-Active members reach it |
 
-**Review queue routes** (the Consent Admin's desk; the policy is Shell's, in `AuthorizationPolicyExtensions`):
+**Review queue routes** (the Consent Admin's desk; both policies are registered by Consent's `Section`, `ISectionPolicies`):
 
 | Route | Method | Action |
 |-------|--------|--------|
@@ -286,7 +286,7 @@ GitHub document discovery, metadata/raw content, commit-summary and prefix-conte
 - **Teams:** `ITeamService` — `LegalDocumentSyncService` stitches team names in memory; legal documents are team-scoped (Volunteers team = global).
 - **Email:** Consent owns its templates — `ConsentEmails` (internal) builds each `EmailMessage` from Consent's own `Consent_Email_*` keys in `ConsentResource`, rendered in the recipient's culture via `CultureScope`; `ConsentEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists them at `/Email/EmailPreview`. Email supplies transport only — `IEmailService.SendAsync` (`memory/architecture/email-templates-live-in-sender.md`, peterdrier/Humans#1651).
 - **AuditLog:** `IAuditLogService` records legal-document administration and version publication through its existing write contract.
-- **Notifications:** `Humans.Notifications.Contracts.INotificationEmitter` (in-app fan-out from `LegalDocumentSyncService`). Consent resolves no notifications itself: once all required consents are complete, `ConsentService` calls `IHumanLifecycleService.RestoreConsentSuspensionAsync`, and Users resolves its own `AccessSuspended` notifications there. Its sources are declared in `ConsentNotificationSources` (`src/Sections/Humans.Consent/ConsentNotificationSources.cs`), one `NotificationSourceDefinition` each: `ReConsentRequired` (actionable, to the active members of the document's team: required doc updated); `LegalDocumentPublished` (actionable, to the active members of the document's team: new required doc published); `ConsentReviewNeeded` (actionable, to consentCoordinator role: retired, purged nightly).
+- **Notifications:** `Humans.Notifications.Contracts.INotificationEmitter` (in-app fan-out from `LegalDocumentSyncService`). Consent resolves no notifications itself: once all required consents are complete, `ConsentService` calls `IHumanLifecycleService.RestoreConsentSuspensionAsync`, and Users resolves its own `AccessSuspended` notifications there. Its sources are declared in `ConsentNotificationSources` (`src/Sections/Humans.Consent/ConsentNotificationSources.cs`), one `NotificationSourceDefinition` each: `ReConsentRequired` (actionable, to the active members of the document's team: required doc updated); `LegalDocumentPublished` (actionable, to the active members of the document's team: new required doc published); `ConsentReviewNeeded` (retired: replaced by the review-queue meter, declared so stored rows still filter and purge).
 - **Home dashboard:** the Section contributes the pending-consents alert (`PendingConsentsAlertViewComponent`, member dashboard) and the "consents" Things to do entry, both from `ConsentService.GetConsentProgressAsync`. `ConsentMetricsService` publishes `humans.legal_documents_active`, `humans.pending_consents` and `humans.consent_deadline_approaching`.
 - **Notification meters:** `ConsentNotificationMeters` (`INotificationMeterContributor`) pushes the review-queue count, read live like the queue's nav pill: "Consent reviews pending" to Admin and Consent Admin, "Onboarding profiles pending" to Board.
 - **Human Lifecycle:** `IHumanLifecycleService.RestoreConsentSuspensionAsync` — `ConsentService` lifts a consent suspension once all required consents are complete; that call also resolves the `AccessSuspended` notification, inside Users. `ConsentService` does not depend on `ISystemTeamSync` — a consent submit provisions no system-team membership; the scheduled `SystemTeamSyncJob` reconciles Volunteers/Coordinators on name + consents.
@@ -303,9 +303,9 @@ GitHub document discovery, metadata/raw content, commit-summary and prefix-conte
 
 A delayed per-key or bulk consent load cannot republish its old result after an intervening cache eviction or refresh.
 
-**Owning services:** `LegalDocumentService` (Statutes page), `LegalDocumentSyncService` (document-side — sole writer for `consent_legal_documents`/`consent_document_versions`, owning both the admin write surface `IAdminLegalDocumentService` and the GitHub-sync write surface `ILegalDocumentSyncManagement`; nobodies-collective/Humans#751), `ConsentService` (consent-side), `LegalDocumentSyncRunner` (the GitHub sync + re-consent fan-out body), `ConsentReviewQueueService` (the Coordinator's review queue: list, detail, clear, bulk clear, flag) — all in `Humans.Consent.Services`, `internal sealed`. `SyncLegalDocumentsJob` (`Humans.Consent/Jobs/`) is `internal sealed` too: the section registers and schedules it in `Section.cs`.
+**Owning services:** `LegalDocumentService` (Statutes page), `LegalDocumentSyncService` (document-side — sole writer for `consent_legal_documents`/`consent_document_versions`, owning both the admin write surface `IAdminLegalDocumentService` and the GitHub-sync write surface `ILegalDocumentSyncManagement`; nobodies-collective/Humans#751), `ConsentService` (consent-side), `LegalDocumentSyncRunner` (the GitHub sync + re-consent fan-out body), `ConsentReviewQueueService` (the Consent Admin's review queue: list, detail, clear, bulk clear, flag) — all in `Humans.Consent.Services`, `internal sealed`. `SyncLegalDocumentsJob` (`Humans.Consent/Jobs/`) is `internal sealed` too: the section registers and schedules it in `Section.cs`.
 **Owned tables:** `consent_legal_documents`, `consent_document_versions`, `consent_records`, `consent_reviews`, `consent_reminders`
-**Status:** Own project — `src/Sections/Humans.Consent` + `src/Sections/Humans.Consent/Contracts`. Owns `LegalDbContext` and its migrations; entities, repositories, services, controllers, views and `ConsentResource` are all internal to the assembly. The context keeps the name `LegalDbContext` and the `legal_*` table names.
+**Status:** Own project — `src/Sections/Humans.Consent` + `src/Sections/Humans.Consent/Contracts`. Owns `LegalDbContext` and its migrations; entities, repositories, services, controllers, views and `ConsentResource` are all internal to the assembly. The context keeps the name `LegalDbContext`; its tables carry the `consent_` prefix.
 
 - Services live in `Humans.Consent/Services/` and take no `DbContext`, `IDbContextFactory<>` or store type in their constructors.
 - `ILegalDocumentRepository` (impl `LegalDocumentRepository` in `Humans.Consent/Data/`) is the only code path that touches `consent_legal_documents` and `consent_document_versions` via `DbContext`.
@@ -335,8 +335,8 @@ A delayed per-key or bulk consent load cannot republish its old result after an 
 
 `Section` also declares this queue’s Area-label resource key and page-path aliases; Issues discovers both with the queue.
 
-Consent owns the `Legal` issue queue: it implements `IIssueQueueOwner` (Issues' `Contracts/`
-folder) on its `Section` entry point, declaring the queue key and the roles that handle
+Consent owns the `Legal` issue queue: it implements `IIssueQueueOwner` (`Humans.Issues.Contracts`, in
+`Humans.Base`) on its `Section` entry point, declaring the queue key and the roles that handle
 issues filed against it — `ConsentAdmin`, plus `Admin`, which handles every queue.
 Issues discovers the declaration through DI and holds no list of sections; dropping the
 seam sends this section's stored issues to the Admin-only queue. The key is `Legal`, not
@@ -344,10 +344,10 @@ seam sends this section's stored issues to the Admin-only queue. The key is `Leg
 the old string, so the queue keeps its name (and `/Debug/Sections` lists it as an
 unmatched annotation, which is the rename showing rather than hiding).
 
-Re-consent reminders select active-assignment users with unsigned required consents whose grace deadlines fall within `ConsentReminderDaysBeforeSuspension`, including overdue deadlines. The configured lead time controls eligibility as well as email wording. The reminder cooldown and successful-send timestamp remain unchanged; suspension still uses only expired deadlines.
+Consent owns the consent-deadline audience: `ConsentService.GetUsersPastConsentDeadlineAsync` returns users with an active role assignment (`ISystemRoleService`) missing a current Volunteers-required version whose `EffectiveFrom` plus grace period falls on or before now plus the `expiringWithin` horizon (null means zero; negative throws). Users' suspension and the deadline metric pass no horizon. Re-consent reminders pass `ConsentReminderDaysBeforeSuspension`, so they select deadlines within that lead time, including overdue ones. The configured lead time controls eligibility as well as email wording. The reminder cooldown and successful-send timestamp remain unchanged; suspension still uses only expired deadlines.
 
 `LegalDocumentSyncService` owns GitHub-folder normalization, create-with-initial-sync, edit/archive and version-summary updates. Team guards, option snapshot, regex behavior, refusals, audit/fan-out order, cache invalidation after uncertain writes and cancellation are unchanged. Bulk publication and document reads retain their owners.
 
-`ConsentService` owns dashboard/review composition, consent counts and version sets, bulk merge-chain/maps, required-document rows and pending document names. It reuses the existing repositories, legal-document service, Users contract, membership-calculator resolution, clock and logger. The contributor reuses its chain lookup. Archived-id resolution, overlapping-input handling, canonical Spanish review refusal, effective-version selection, ordering and cancellation are unchanged. `ConsentService` retains signing, cache eviction, post-commit suspension cleanup, review forwarding and GDPR retention; no contract, DI registration or cache topology changes.
+`ConsentService` owns dashboard/review composition, consent counts and version sets, bulk merge-chain/maps, required-document rows and pending document names. It reuses the existing repositories, legal-document service, Users, Teams and role-assignment contracts, clock and logger. The contributor reuses its chain lookup. Archived-id resolution, overlapping-input handling, canonical Spanish review refusal, effective-version selection, ordering and cancellation are unchanged. `ConsentService` retains signing, cache eviction, post-commit suspension cleanup, review forwarding and GDPR retention; no contract, DI registration or cache topology changes.
 
 - Legal-document management exposes only consumed reads: required versions, active required documents and individual versions. Scheduled sync keeps its own active-document repository read; single-document publication goes through the existing actor-attributed admin operation.

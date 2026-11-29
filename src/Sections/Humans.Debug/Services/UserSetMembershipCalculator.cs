@@ -62,18 +62,15 @@ internal sealed record UserSetMembership(IReadOnlyDictionary<int, int> CountsByM
 
     public int TotalUsers => CountsByMask.Values.Sum();
 
-    public int ProfilesCount => Marginal(ProfileBit);
-    public int TicketsCount => Marginal(TicketBit);
-    public int ShiftsCount => Marginal(ShiftBit);
-    public int MarketingOptInsCount => Marginal(MarketingBit);
+    public int ProfilesCount => Intersection(ProfileBit);
+    public int TicketsCount => Intersection(TicketBit);
+    public int ShiftsCount => Intersection(ShiftBit);
+    public int MarketingOptInsCount => Intersection(MarketingBit);
 
     public int ProfileTicketIntersection => Intersection(ProfileBit | TicketBit);
     public int ProfileShiftIntersection => Intersection(ProfileBit | ShiftBit);
     public int TicketShiftIntersection => Intersection(TicketBit | ShiftBit);
     public int ProfileTicketShiftIntersection => Intersection(ProfileBit | TicketBit | ShiftBit);
-
-    private int Marginal(int bit) =>
-        CountsByMask.Where(kv => (kv.Key & bit) != 0).Sum(kv => kv.Value);
 
     private int Intersection(int mask) =>
         CountsByMask.Where(kv => (kv.Key & mask) == mask).Sum(kv => kv.Value);

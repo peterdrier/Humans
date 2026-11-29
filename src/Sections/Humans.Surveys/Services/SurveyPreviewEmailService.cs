@@ -45,11 +45,7 @@ internal sealed class SurveyPreviewEmailService(
         {
             await emailService.SendAsync(message, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(
                 ex,
@@ -92,7 +88,7 @@ internal sealed class SurveyPreviewEmailService(
         var token = previewTokens.Create(surveyId, culture);
         return (emailMessages.SurveyInvitation(
             user.Id,
-            email, name, title, token, culture, customSubject, customMessage), null);
+            email, name, title, token, culture, customSubject, customMessage, survey.PublicSlug), null);
     }
 }
 

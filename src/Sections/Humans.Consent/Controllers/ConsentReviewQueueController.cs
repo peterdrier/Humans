@@ -124,11 +124,7 @@ internal sealed class ConsentReviewQueueController(
             var cleared = await reviewQueue.BulkClearAsync(selectedUserIds, currentUser.Id, ct);
             SetBulkClearResultMessage(cleared, selectedUserIds.Count);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(
                 ex,

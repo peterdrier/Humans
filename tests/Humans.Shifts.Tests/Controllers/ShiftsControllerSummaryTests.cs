@@ -101,7 +101,7 @@ public class ShiftsControllerSummaryTests
         var campY = Guid.NewGuid();
         var campZ = Guid.NewGuid();
         var summary = new ShiftSummary(
-            ShiftSummaryScope.Global, null, null, null, null,
+            ShiftSummaryScope.Global, null, null, null,
             Humans:
             [
                 new ShiftSummaryHumanRow(Guid.NewGuid(), "Low", campX, "X", 5, 1),

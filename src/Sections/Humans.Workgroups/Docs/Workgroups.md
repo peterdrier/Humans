@@ -326,7 +326,7 @@ Settings and Register an existing group on first setup or after clearing the que
 
 - Registration is administrative recognition only (Board Resolution clause 4). No
   transition happens automatically; every lifecycle step is a `BoardOrAdmin` action
-  (`WorkgroupService.Lifecycle`).
+  (`WorkgroupService`).
 - **Joining is a request; a coordinator decides.** `JoinAsync` writes a pending row and
   notifies the coordinators; nothing else changes. `ApproveMemberAsync` and `AddMemberAsync`
   are the only ways a person becomes a member (`AdmitAsync`): their controller requires a current
@@ -366,10 +366,10 @@ Settings and Register an existing group on first setup or after clearing the que
 - The 14-day application clock and the 30-day update clock are notices only — see the daily
   rhythm below. Nothing auto-registers or auto-closes, and nothing tracks whether a group
   has gone quiet: ending a group is the Board's decision on its own reading of the register.
-- Every lifecycle transition writes a system log entry and an `AuditLogEntry`
-  (`relatedEntityId`/`Type` = the workgroup) via `AuditAsync`. Membership decisions
-  (approve, decline, add) carry the subject as `relatedEntityId`/`Type = User`, so the
-  person's GDPR export finds the rows that name them.
+- Every lifecycle transition writes a system log entry and an audit entry (subject = the
+  workgroup) via `AuditAsync`. Membership decisions (approve, decline, add) carry the person
+  as the audit target (`targetId`/`targetType = User`), so the person's GDPR export finds the
+  rows that name them.
 - A document's comment window may only be set on a Published document with at least one
   category, and must end before the document is Delivered (`OpenCommentsAsync`). Each
   category has to fit the 100 characters a comment's own `Category` column holds, or the
@@ -453,7 +453,7 @@ Caller cancellation still propagates.
 - HideComment: audited, so the Board can review moderation even though the row shows
   "hidden by the group" to everyone else.
 - Erasure of a group's only coordinator on an Active group notifies the Board role that
-  the group has no coordinator (`WorkgroupService.Gdpr`).
+  the group has no coordinator (`WorkgroupService`).
 - The daily rhythm job (below) — every action it takes writes an audit entry (attributed to
   the job, not a human) and a notification; it writes no log entries.
 - SetBudget: system log entry (`BudgetSet`, attributed to the actor), audit entry.
@@ -487,7 +487,7 @@ should end is the Board's decision, taken on the register in front of them.
 
 ## Cross-Section Dependencies
 
-- **Audit actions:** declared on `WorkgroupsAuditActions` (`src/Sections/Humans.Workgroups/WorkgroupsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `WorkgroupRegistered`, `WorkgroupReferred`, `WorkgroupRefused`, `WorkgroupWithdrawn`, `WorkgroupClosed`, `WorkgroupReactivated`, `WorkgroupCoordinatorsChanged`, `WorkgroupDispositionRecorded`, `WorkgroupRegisteredExisting`, `WorkgroupBudgetSet`, `WorkgroupApplicationOverdue`, `WorkgroupUpdateDueNotified`, `WorkgroupLogEntryDeleted`, `WorkgroupLogEntryUpdated`, `WorkgroupMeetingUpdated`, `WorkgroupMeetingDeleted`, `WorkgroupCommentHidden`, `WorkgroupsRootFolderUpdated`, `WorkgroupMembershipApproved`, `WorkgroupMembershipDeclined`, `WorkgroupMemberAdded`.
+- **Audit actions:** declared on `WorkgroupsAuditActions` (`src/Sections/Humans.Workgroups/WorkgroupsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `WorkgroupRegistered`, `WorkgroupReferred`, `WorkgroupRefused`, `WorkgroupWithdrawn`, `WorkgroupClosed`, `WorkgroupReactivated`, `WorkgroupCoordinatorsChanged`, `WorkgroupDispositionRecorded`, `WorkgroupRegisteredExisting`, `WorkgroupBudgetSet`, `WorkgroupGoogleGroupSet`, `WorkgroupApplicationOverdue`, `WorkgroupUpdateDueNotified`, `WorkgroupLogEntryDeleted`, `WorkgroupLogEntryUpdated`, `WorkgroupMeetingUpdated`, `WorkgroupMeetingDeleted`, `WorkgroupCommentHidden`, `WorkgroupsRootFolderUpdated`, `WorkgroupMembershipApproved`, `WorkgroupMembershipDeclined`, `WorkgroupMemberAdded`.
 - **Notifications:** `INotificationEmitter` for known-recipient sends directly, `INotificationService.SendToRoleAsync` for shared Board broadcasts (and `INotificationAutoResolve` where a source resolves). Its sources are declared in `WorkgroupsNotificationSources` (`src/Sections/Humans.Workgroups/WorkgroupsNotificationSources.cs`), one `NotificationSourceDefinition` each: `WorkgroupRegistrationPending` (actionable, to board role: a working group applies, or its application goes overdue); `WorkgroupRegistrationDecided` (informational, to the group's coordinators: registration decided (registered, refused, withdrawn, ended, reactivated)); `WorkgroupReportingDue` (informational, to the group's coordinators: thirty days without an update or meeting); `WorkgroupDocumentActivity` (informational (actionable to board when a document is delivered for disposition), to group members, comment authors, or Board role: document published, comment opened/answered, or delivered for disposition); `WorkgroupDispositionRecorded` (informational, to the group's current members: board records its written disposition on a delivered document); `WorkgroupMembershipRequested` (informational, to the group's coordinators: someone asks to join a working group); `WorkgroupMembershipDecided` (informational, to the requester or added person: join request approved or declined, or a coordinator adds the person directly).
 - **Users**: `IUserService` — names, approved-profile check, and canonical `UserInfo.Email` for lifecycle notices from the same recipient snapshot as name and language.
 - **Governance**: `IGovernanceService.GetMembershipTiersAsync` — roster tier badges and the budget-visibility tier check.
@@ -585,10 +585,10 @@ picker labels and roster profile badges load a member dictionary.
 - **Log ordering** — the details timeline orders log entries by occurrence date, then creation time, both descending. The snapshot does not impose log display order; rhythm calculations select their latest qualifying activity explicitly.
 - **Display stitching** — `IUserService.GetUserInfosAsync` for burner names; `IGovernanceService.GetMembershipTiersAsync` (in `WorkgroupsController`) for tiers.
 - **Cross-section calls** — `IUserService`,
-  `ISystemRoleService`, `ISettingsService`, `IGoogleSyncService`, `IGoogleSyncWrite`,
+  `ISystemRoleService`, `ISettingsService`, `IGoogleSyncService`, `IGoogleSyncWrite`, `IGoogleGroupSync`,
   `INotificationService`, `INotificationEmitter`, `IEmailService`, `IAuditLogService`,
   `ISurveyAnalysisRead`, `IClock`, `IFinanceWrite`, `IHoldedService`.
-  `ITeamService` is used by `WorkgroupsController` and `WorkgroupDriveAccessSource`, not by `WorkgroupService`.
+  `WorkgroupDriveAccessSource` reads the root's Board readers through `ISystemRoleService`.
   `IGovernanceService` is used by `WorkgroupsController` only.
 - **Email** — Workgroups owns the working-group notice: `WorkgroupsEmails` (internal)
   builds the `EmailMessage` for each `WorkgroupNoticeKind` from Workgroups' own

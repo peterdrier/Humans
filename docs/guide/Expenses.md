@@ -45,7 +45,7 @@ Your IBAN has to be saved before you can submit, since that's how you get paid. 
 
 ### Submit and track
 
-Once every purchase item has a receipt and your IBAN is set, submit. You can withdraw a report from its detail page once it's submitted, whether it's still waiting, coordinator-endorsed or already approved. A draft has no withdraw; just edit it or leave it. If a reviewer rejects a report it comes back to you as a draft: you can edit, replace or remove individual items and resubmit, there's no need to start over. A reviewer can also **decline** a single item with a reason — it stays on the report with the reason shown, but doesn't count toward your total; replace its file or remove the item to clear the decline. Withdrawn is final. A report moves through these stages:
+Once every purchase item has a receipt and your IBAN is set, submit. You can withdraw a report from its detail page once it's submitted, while it's still waiting or coordinator-endorsed; once approved it can no longer be withdrawn. A draft has no withdraw; just edit it or leave it. If a reviewer rejects a report it comes back to you as a draft: you can edit, replace or remove individual items and resubmit, there's no need to start over. A reviewer can also **decline** a single item with a reason — it stays on the report with the reason shown, but doesn't count toward your total; replace its file or remove the item to clear the decline. Withdrawn is final. A report moves through these stages:
 
 - **Draft** — you're still building it
 - **Submitted** — waiting for a coordinator's sign-off (if its category has one) or for Finance

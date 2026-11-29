@@ -1,5 +1,4 @@
 using Humans.Email.Services;
-using NodaTime;
 
 namespace Humans.Email.Models;
 
@@ -14,14 +13,6 @@ internal sealed class EmailOutboxViewModel
     public List<EmailOutboxMessageDto> Messages { get; set; } = [];
     public List<DailySendCountRow> DailyCounts { get; set; } = [];
     public List<TemplateSendCountRow> TopTemplates { get; set; } = [];
-}
-
-internal sealed class BackfillDailyCountsViewModel
-{
-    public int RowsToAdd { get; set; }
-    public LocalDate? EarliestDate { get; set; }
-    public LocalDate? LatestDate { get; set; }
-    public List<DailyTemplateSendCountRow> Sample { get; set; } = [];
 }
 
 internal sealed class EmailPreviewViewModel

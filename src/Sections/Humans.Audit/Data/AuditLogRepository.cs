@@ -147,7 +147,8 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
         await using var ctx = await CreateDbContextAsync(ct);
         return await ToSnapshotsAsync(Rows(ctx)
             .Where(e =>
-                (e.SubjectType == AuditSubjectTypes.User && userIds.Contains(e.SubjectId)) ||
+                ((e.SubjectType == AuditSubjectTypes.User || e.SubjectType == "Profile" || e.SubjectType == "WorkspaceAccount")
+                    && userIds.Contains(e.SubjectId)) ||
                 (e.TargetId.HasValue && userIds.Contains(e.TargetId.Value)))
             // arch:db-sort-ok top-N audit selector
             .OrderByDescending(e => e.OccurredAt)
@@ -179,7 +180,8 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
             query = query.Where(e =>
                 (e.ActorUserId.HasValue && userIds.Contains(e.ActorUserId.Value)) ||
                 (e.TargetId.HasValue && userIds.Contains(e.TargetId.Value)) ||
-                (e.SubjectType == AuditSubjectTypes.User && userIds.Contains(e.SubjectId)));
+                ((e.SubjectType == AuditSubjectTypes.User || e.SubjectType == "Profile" || e.SubjectType == "WorkspaceAccount")
+                    && userIds.Contains(e.SubjectId)));
 
         if (actions is { Count: > 0 })
             query = query.Where(e => actions.Contains(e.Action));
@@ -254,12 +256,4 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
         await ctx.SaveChangesAsync(ct);
         return rows.Count;
     }
-
-    public async Task<IReadOnlyList<AuditLogEntry>> GetLegacyGoogleSyncEntriesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.AuditLogEntries
-            .AsNoTracking()
-            .Where(e => e.ResourceId != null)
-            // arch:db-sort-ok one-time migration reads the whole set in order
-            .OrderBy(e => e.OccurredAt)
-            .ToListAsync(ct), ct);
 }

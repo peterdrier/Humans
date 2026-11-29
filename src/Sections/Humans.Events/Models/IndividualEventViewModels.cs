@@ -1,3 +1,4 @@
+using Humans.Events.Services.Dtos;
 using Humans.Events.Domain;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
@@ -93,7 +94,7 @@ internal abstract class EventProposalFormViewModel
     [Display(Name = "Recurrence Days")]
     public string? RecurrenceDays { get; set; }
 
-    public List<CategoryOptionViewModel> Categories { get; set; } = [];
+    public List<EventCategoryView> Categories { get; set; } = [];
     public List<EventDayOptionViewModel> EventDays { get; set; } = [];
     public string? TimeZoneId { get; set; }
 
@@ -116,7 +117,7 @@ internal sealed class IndividualEventFormViewModel : EventProposalFormViewModel
     [BindRequired]
     public bool IsAllDay { get; set; }
 
-    public List<VenueOptionViewModel> Venues { get; set; } = [];
+    public List<EventVenueView> Venues { get; set; } = [];
 }
 
 internal sealed class ScheduleViewModel
@@ -150,18 +151,12 @@ internal sealed class ScheduleItemViewModel
     public bool HasConflict { get; set; }
 }
 
-internal sealed class VenueOptionViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-}
-
 internal sealed class BrowseViewModel
 {
     public string? TimeZoneId { get; set; }
     public List<BrowseDayGroup> DayGroups { get; set; } = [];
-    public List<CategoryOptionViewModel> Categories { get; set; } = [];
-    public List<VenueOptionViewModel> Venues { get; set; } = [];
+    public List<EventCategoryView> Categories { get; set; } = [];
+    public List<EventVenueView> Venues { get; set; } = [];
     public List<EventDayOptionViewModel> Days { get; set; } = [];
 
     // Round-tripped via the query string.

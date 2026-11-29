@@ -3,7 +3,6 @@
   src/Sections/Humans.Camps/Services/CachingCampService.cs
   src/Sections/Humans.Events/Services/CachingEventService.cs
   src/Sections/Humans.Rideshare/Services/CachingRideshareService.cs
-  src/Sections/Humans.Shifts/Services/CachingShiftViewService.cs
 -->
 <!-- freshness:flag-on-change
   The at-most-one-Active invariant, and "Settings mints event ids" — re-read both when the section's code changes.
@@ -191,14 +190,13 @@ too wide to keep in step by hand. Derive it from the call sites.
 | Direction | Section | Through |
 |---|---|---|
 | in | every section that renders a date, a phase or an early-entry window | `ISettingsService.GetActiveEventSettings` / `GetEventSettingsByIdAsync` / `GetAllEventSettingsAsync`. Not enumerated — see above |
-| in | Development | `IEventSettingsSeeding`, from the dashboard seeder |
 | in | Workgroups | `ISettingsService.GetValueAsync` — legacy root-folder fallback until its admin saves section-owned `workgroup_settings`; no new writes. `ISettingsService.GetTimeZoneIdAsync` — the default zone of the meeting form |
 | in | Budget | `ISettingsService.GetRetentionDaysAsync` — which `budget_audit_logs` rows its temporary copy into Audit still takes |
 | in | Email | `ISettingsService` (`IsEmailSendingPaused`) |
 | in | Monitor | `ISettingsService` (`DriveActivityMonitor:LastRunAt`) |
-| in (seam) | Camps, Events, Rideshare, Shifts | implement `IEventSettingsChangeListener`: Shifts' `CachingShiftViewService` (flushes every `ShiftUserView` and forwards the id to its dashboard aggregates), Events' `CachingEventService` (its guide settings carry the timezone), Camps' `CachingCampService` (open seasons derive from events), Rideshare's `CachingRideshareService` (clears its cache). Settings names no consumer and references no consuming section |
+| in (seam) | Camps, Events, Rideshare | implement `IEventSettingsChangeListener`: Events' `CachingEventService` (its guide settings carry the timezone), Camps' `CachingCampService` (open seasons derive from events), Rideshare's `CachingRideshareService` (clears its cache). Settings names no consumer and references no consuming section |
 | in (seam) | sections with settings | implement `ISectionSettings` to contribute a `/Settings` tab |
-| out (seam) | AuditLog (temporary side), CityPlanning (polygon history), Gate (scans), Google (sync log), Holded (API calls) | `IRetentionPeriodContributor` (Base): the retention job's fan-out. Settings names no contributor |
+| out (seam) | Audit (temporary side), CityPlanning (polygon history), Gate (scans), Google (sync log), Holded (API calls) | `IRetentionPeriodContributor` (Base): the retention job's fan-out. Settings names no contributor |
 
 - **Audit actions:** declared on `SettingsAuditActions` (`src/Sections/Humans.Settings/SettingsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `EventSettingsUpdated`, `RetentionPeriodChanged`, `RetentionPeriodDeleted`.
 

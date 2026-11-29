@@ -137,7 +137,7 @@ These Google pages render the internal `GoogleSyncLogViewComponent` over its `go
 ### Per-User Audit View (MemberDetail page)
 
 Displays the 50 most recent audit entries affecting a user, queried by:
-- `SubjectType = 'User' AND SubjectId = @userId` (direct entries)
+- `SubjectType IN ('User', 'Profile', 'WorkspaceAccount') AND SubjectId = @userId` (direct entries, including consent reviews and linked Workspace account actions)
 - `TargetId = @userId` (target entries, e.g., team membership changes)
 
 Each entry renders structurally as: `[timestamp] — [actor] [verb] [person] in [team] — [description]`. The verb and self-verb come from the action's definition; the self-form is used when actor == subject to avoid dangling prepositions. `IAuditViewerService` resolves the page, batch-loading actor/person/team display names inside the section and returning `AuditEntry` records; the shared `AuditLogViewComponent` then composes HTML around `AuditEntry.RenderStructured`, which produces the field bundle (actor/subject as clickable `<human-link>` data, verb, description tail). Unmapped actions fall back to `[actor] · [ActionName] · [subject] — [description]` so attribution is never lost.
@@ -148,7 +148,7 @@ Agent dispatcher tool that returns the calling user's audit history as plain tex
 
 ## Authorization
 
-The global audit log (`/Audit`, `AuditController.Index`) is visible only to Board and Admin. Per-resource and per-human sync views are `GoogleController`'s; per-user history is `<vc:audit-log>` on host pages and inherits the host page's policy. The Finance audit log (`/Budget/Admin/Changes`) is restricted to FinanceAdmin and Admin.
+The global audit log (`/Audit`, `AuditController.Index`) is visible only to Board and Admin. Per-resource and per-human sync views are `GoogleController`'s; per-user history is `<vc:audit-log>` on host pages and inherits the host page's policy. Budget's change history (`/Budget/Admin/Changes`, `<vc:audit-log>` over `BudgetChanged`) is visible to FinanceAdmin, Board and Admin.
 
 ## Related Features
 

@@ -104,6 +104,7 @@
   <data name="Surveys_Admin_Index_SubmitForApproval" xml:space="preserve"><value>Soumettre pour approbation</value></data>
   <data name="Surveys_Admin_Index_Send" xml:space="preserve"><value>Envoyer</value></data>
   <data name="Surveys_Admin_Index_Results" xml:space="preserve"><value>Résultats</value></data>
+  <data name="Surveys_Admin_Index_PublicPill" xml:space="preserve"><value>Public</value></data>
   <data name="Enum_SurveyStatus_Draft" xml:space="preserve"><value>Brouillon</value></data>
   <data name="Enum_SurveyStatus_Open" xml:space="preserve"><value>Ouvert</value></data>
   <data name="Enum_SurveyStatus_Closed" xml:space="preserve"><value>Fermé</value></data>
@@ -325,6 +326,7 @@
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
 {3}
 &lt;p&gt;&lt;a href="{2}"&gt;Ouvrir le sondage&lt;/a&gt;&lt;/p&gt;
+{4}
 &lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Surveys_Email_SurveyInvitation_DefaultMessage" xml:space="preserve"><value>Vous êtes invité à compléter le sondage &lt;strong&gt;{0}&lt;/strong&gt;. Cela ne prend que quelques minutes.</value></data>
   <data name="Surveys_Email_SurveyReminder_Subject" xml:space="preserve"><value>Rappel : {0}</value></data>
@@ -332,7 +334,10 @@
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
 &lt;p&gt;Petit rappel : le sondage &lt;strong&gt;{1}&lt;/strong&gt; attend toujours votre réponse.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}"&gt;Ouvrir le sondage&lt;/a&gt;&lt;/p&gt;
+{3}
 &lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Ce lien vous est personnel — merci de ne pas le transférer.</value></data>
+  <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Pour partager ce sondage avec d'autres personnes, envoyez-leur plutôt ce lien : &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Toutes les personnes à qui ce sondage est envoyé (choisies à l'envoi)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Sondage créé.</value></data>
   <data name="Surveys_Saved" xml:space="preserve"><value>Sondage enregistré.</value></data>
@@ -423,4 +428,7 @@
   <data name="Surveys_Validation_CommentOptionUnknown" xml:space="preserve"><value>Un commentaire ne peut être demandé que sur les options de la question elle-même.</value></data>
   <data name="Surveys_Admin_Results_Comments" xml:space="preserve"><value>Commentaires</value></data>
   <data name="Surveys_Answer_Required" xml:space="preserve"><value>(requis)</value></data>
+  <data name="Surveys_Todo_Title" xml:space="preserve"><value>Répondre à une enquête</value></data>
+  <data name="Surveys_Todo_Pending" xml:space="preserve"><value>« {0} » attend tes réponses.</value><comment>{0} = survey title</comment></data>
+  <data name="Surveys_Todo_Action" xml:space="preserve"><value>Répondre</value></data>
 </root>

@@ -32,7 +32,6 @@ internal sealed record AdminTeamSummary(
     string? SystemTeamType,
     int MemberCount,
     int PendingRequestCount,
-    bool HasMailGroup,
     string? GoogleGroupEmail,
     int DriveResourceCount,
     int RoleSlotCount,

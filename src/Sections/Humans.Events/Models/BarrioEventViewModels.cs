@@ -18,7 +18,6 @@ internal sealed class CampEventRowViewModel
 
 internal sealed class CampEventFormViewModel : EventProposalFormViewModel
 {
-    public Guid CampId { get; set; }
     public string CampName { get; set; } = string.Empty;
     public string CampSlug { get; set; } = string.Empty;
 
@@ -32,12 +31,6 @@ internal sealed class CampEventFormViewModel : EventProposalFormViewModel
     [Range(1, 100, ErrorMessage = "Validation_Range")]
     [Display(Name = "Priority Rank")]
     public int? PriorityRank { get; set; }
-}
-
-internal sealed class CategoryOptionViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
 }
 
 internal sealed class EventDayOptionViewModel

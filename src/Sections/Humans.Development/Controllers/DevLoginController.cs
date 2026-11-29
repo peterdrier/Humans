@@ -24,9 +24,6 @@ internal sealed class DevLoginController(
     RoleCatalog catalog,
     ILogger<DevLoginController> logger) : Controller
 {
-    // Rendered by Views/Shared/_DevLoginPanel.cshtml, which Shell's /Account/Login pulls in by name.
-    internal static IReadOnlyList<DevPersonaInfo> AllPersonas(RoleCatalog catalog) => BuildPersonaList(catalog);
-
     /// <summary>
     /// Drops Admin unless <see cref="AdminSignInAllowed"/>. The panel calls this so the buttons and the route share
     /// one predicate.
@@ -184,7 +181,8 @@ internal sealed class DevLoginController(
     private static bool IsAdminPersona(DevPersonaInfo persona) =>
         string.Equals(persona.Slug, DevPersonaSeeder.PascalToKebab(RoleNames.Admin), StringComparison.OrdinalIgnoreCase);
 
-    private static List<DevPersonaInfo> BuildPersonaList(RoleCatalog catalog)
+    // Rendered by Views/Shared/_DevLoginPanel.cshtml, which Shell's /Account/Login pulls in by name.
+    internal static IReadOnlyList<DevPersonaInfo> AllPersonas(RoleCatalog catalog)
     {
         var list = new List<DevPersonaInfo>
         {

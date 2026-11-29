@@ -109,4 +109,4 @@ No new gates. Pies inherit `/Shifts`'s existing `[Authorize]` and the runtime br
 
 - [Shift Management](shift-management.md) — pies derive from rotas/shifts/signups owned by Shift Management.
 - [Teams](../../../Humans.Teams/Docs/features/Teams-feature.md) — `IsPromotedToDirectory` is set in Team admin.
-- Section invariants: [`src/Sections/Humans.Shifts/Docs/Shifts.md`](../Shifts.md#department-coverage-pies).
+- Section invariants: [`src/Sections/Humans.Shifts/Docs/Shifts.md`](../Shifts.md#invariants).

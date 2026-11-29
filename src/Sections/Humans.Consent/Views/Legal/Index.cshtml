@@ -4,6 +4,8 @@
     ViewData["Title"] = Model.CurrentDocumentName;
 }
 
+<h1 class="visually-hidden">@Model.CurrentDocumentName</h1>
+
 <ul class="nav nav-pills justify-content-center mb-4">
     @foreach (var doc in Model.AllDocuments)
     {

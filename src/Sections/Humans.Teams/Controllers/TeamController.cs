@@ -74,7 +74,6 @@ internal sealed class TeamController(
         IsSystemTeam = team.IsSystemTeam,
         IsHidden = team.IsHidden,
         RequiresApproval = team.RequiresApproval,
-        IsPublicPage = team.IsPublicPage,
         IsCurrentUserMember = team.IsCurrentUserMember,
         IsCurrentUserCoordinator = team.IsCurrentUserCoordinator,
         ParentTeamName = team.ParentTeamName,
@@ -121,9 +120,7 @@ internal sealed class TeamController(
             IsSystemTeam = team.IsSystemTeam,
             SystemTeamType = team.SystemTeamType != SystemTeamType.None ? team.SystemTeamType : null,
             CreatedAt = team.CreatedAt.ToDateTimeUtc(),
-            IsPublicPage = team.IsPublicPage,
             ShowCoordinatorsOnPublicPage = team.ShowCoordinatorsOnPublicPage,
-            PageContent = team.PageContent,
             PageContentHtml = pageContentHtml,
             CallsToAction = team.CallsToAction,
             PageContentUpdatedAt = team.PageContentUpdatedAt?.ToDateTimeUtc(),
@@ -131,7 +128,7 @@ internal sealed class TeamController(
             IsAuthenticated = teamPage.IsAuthenticated,
             CanEditPageContent = teamPage.CanCurrentUserManage,
             RoleDefinitions = teamPage.RoleDefinitions
-                .Select(role => TeamRoleDefinitionViewModel.FromSnapshot(role, members))
+                .Select(role => TeamRoleDefinitionViewModel.FromSnapshot(role))
                 .ToList(),
             Resources = teamPage.Resources.OrderBy(r => r.ProvisionedAt).Select(MapTeamResource).ToList(),
             Members = members,
@@ -453,7 +450,6 @@ internal sealed class TeamController(
             SystemTeamType = Enum.TryParse<SystemTeamType>(summary.SystemTeamType, out var stt) ? stt : null,
             MemberCount = summary.MemberCount,
             PendingRequestCount = summary.PendingRequestCount,
-            HasMailGroup = summary.HasMailGroup,
             GoogleGroupEmail = summary.GoogleGroupEmail,
             DriveResourceCount = summary.DriveResourceCount,
             RoleSlotCount = summary.RoleSlotCount,

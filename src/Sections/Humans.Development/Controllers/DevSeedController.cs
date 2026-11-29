@@ -121,8 +121,7 @@ internal sealed class DevSeedController(
         try
         {
             var seeder = serviceProvider.GetRequiredService<DevelopmentCampRoleSeeder>();
-            var result = await seeder.SeedAsync(user.Id, cancellationToken);
-            SetSuccess(result.SuccessMessage);
+            SetSuccess(await seeder.SeedAsync(user.Id, cancellationToken));
         }
         catch (Exception ex)
         {

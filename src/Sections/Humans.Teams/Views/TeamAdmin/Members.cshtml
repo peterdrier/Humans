@@ -178,7 +178,7 @@
             <form asp-action="AddMember" asp-route-slug="@Model.TeamSlug" method="post" class="row g-2 align-items-end">
                 @Html.AntiForgeryToken()
                 <div class="col-md-8">
-                    <label class="form-label">@Localizer["Teams_TeamAdmin_SearchHumans"]</label>
+                    <label for="human-search-team-add-member" class="form-label">@Localizer["Teams_TeamAdmin_SearchHumans"]</label>
                     <vc:human-search field-name="UserId"
                                      instance-key="team-add-member"
                                      placeholder="@Localizer["Teams_TeamAdmin_SearchPlaceholder"].Value"

@@ -76,7 +76,7 @@ pages and data.
 | Section | Through |
 |---|---|
 | Google | `IGoogleDriveActivityClient`, `ITeamResourceService` |
-| AuditLog | `IAuditLogService` (append path, declared in `src/Humans.Base/Audit/IAuditLogService.cs`) |
+| Audit | `IAuditLogService` (append path, declared in `src/Humans.Base/Audit/IAuditLogService.cs`) |
 | Settings | `ISettingsService` |
 | Users | `IUserService` |
 

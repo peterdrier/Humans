@@ -19,7 +19,7 @@
 
 ## Business Context
 
-Two new coordinator roles add structured safety and facilitation gates to the onboarding pipeline. The **Consent Admin** performs safety checks on new humans; the review is an audit annotation and does not gate Volunteer access. The **Shifts Admin** serves as a facilitation contact for onboarding humans and can assist with the review process. Both roles authorize the onboarding-review tools after the user has passed the `UserState == Active` access gate.
+New coordinator roles add structured safety and facilitation gates to the onboarding pipeline. The **Consent Admin** performs safety checks on new humans; the review is an audit annotation and does not gate Volunteer access. The **Shifts Admin** serves as a facilitation contact for onboarding humans; it has no access to the consent review queue. Both roles authorize the onboarding-review tools after the user has passed the `UserState == Active` access gate.
 
 The consent check is purely a **Volunteer-level safety gate**. It is independent of tier applications — it does not evaluate whether someone should be a Colaborador or Asociado.
 
@@ -72,17 +72,16 @@ These roles complement the existing Board and Admin roles. Coordinators handle d
 - Flagged humans can be cleared later or escalated
 - This check is about Volunteer safety — it does NOT evaluate tier applications
 
-### US-17.3: Shifts Admin Views Onboarding Queue
+### US-17.3: Shifts Admin Assists Onboarding
 
 **As a** Shifts Admin
-**I want to** see the onboarding review queue
-**So that** I can follow up with new humans and assist them
+**I want to** be a contact for new humans
+**So that** I can help them with onboarding questions
 
 **Acceptance Criteria:**
-- Can view the onboarding review queue (read-only)
-- Can see profile details of humans in the queue
-- Cannot clear or flag consent checks (read-only access)
-- Can contact humans to help with onboarding questions
+- Cannot open the consent review queue (`ReviewQueueAccess` is ConsentAdmin, Board and Admin)
+- Cannot clear or flag consent checks
+- Handles issues filed against the Onboarding queue, beside ConsentAdmin and UsersAdmin
 
 ## Data Model
 
@@ -173,7 +172,7 @@ Note: The review queue does NOT show tier application information. Consent check
 
 1. **Consent check = Volunteer safety gate** — does not evaluate tier applications
 2. **ConsentAdmin is the primary reviewer** — Board and Admin can also clear/flag as backup
-3. **ShiftsAdmin is read-only** — cannot clear or flag, only view and assist
+3. **ShiftsAdmin is outside the review** — no queue access, cannot clear or flag; assists humans directly
 4. **Clearing is an audit annotation** — sets `ConsentCheckStatus = Cleared` (and `IsApproved = true`) for the CC record only; it triggers no team provisioning and no access change. Volunteers admission (name + consents) is reconciled separately by `SystemTeamSyncJob`.
 5. **Flagging is annotation-only** — sets `ConsentCheckStatus = Flagged`; it does NOT block Volunteer admission or app access. Reject (sets `RejectedAt`) is the kick-out lever, not Flag.
 6. **Coordinators do not bypass MembershipRequiredFilter** — like everyone else, they need `UserState == Active`; the role authorizes coordinator pages only after that gate passes.

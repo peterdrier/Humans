@@ -13,10 +13,10 @@
     <textarea id="containerDescription-@idSuffix" name="Description" class="form-control" rows="3" maxlength="2000" placeholder="@Localizer["Containers_DescPlaceholder"]">@c?.Description</textarea>
 </div>
 <div class="mb-4">
-    <label class="form-label">@Localizer["Containers_FieldImages"]</label>
+    <div class="form-label" id="container-images-label-@idSuffix">@Localizer["Containers_FieldImages"]</div>
     @if (c is not null && c.Images.Count > 0)
     {
-        <div class="d-flex flex-wrap gap-3 mb-2">
+        <div role="group" aria-labelledby="container-images-label-@idSuffix" class="d-flex flex-wrap gap-3 mb-2">
             @foreach (var img in c.Images.OrderBy(image => image.SortOrder))
             {
                 <div class="text-center">

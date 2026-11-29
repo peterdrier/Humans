@@ -12,7 +12,7 @@ internal sealed class EventGuideSettingsTabViewComponent(IEventManagement guide)
     {
         var ct = ViewComponentContext.ViewContext?.HttpContext?.RequestAborted ?? default;
         var existing = await guide.GetGuideSettingsAsync(ct);
-        var eventSettingsOptions = EventSettingsOptionViewModel.From(guide.GetEventSettingsOptions());
+        var eventSettingsOptions = guide.GetEventSettingsOptions();
 
         if (existing == null)
         {

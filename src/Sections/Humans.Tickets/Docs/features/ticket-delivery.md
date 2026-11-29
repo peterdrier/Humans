@@ -22,6 +22,7 @@ so every named person gets their own ticket by email, and can open it in Humans 
 | `ticket_resale_sold` | the holder of a resold ticket | System | at the sale; says the refund follows in the evening batch (H11) |
 | `ticket_resale_unsold` | the holder whose offer is still open at sales close, unless the event was cancelled | System | once; no refund, the ticket still admits them (H12) |
 | `ticket_issued` again | the holder of a renamed ticket | System | after a team rename, with fresh ids (H14) |
+| `ticket_event_cancelled` | the buyer of each order of a cancelled event | System (urgent) | at the cancellation: the tickets are void, the refund amount (or that it is paid by hand), and a line about any donation |
 
 - **Ticket email:** one card per ticket (the holder's, then any child riding on it): event, holder name, ticket kind, the QR code of the ticket's `Barcode` (the code the gate scans),
   the barcode as text, a link to `/Tickets/Buy/Mine`, and the ticket rules (named ticket matching photo ID, no

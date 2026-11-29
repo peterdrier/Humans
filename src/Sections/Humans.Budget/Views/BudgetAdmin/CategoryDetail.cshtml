@@ -66,17 +66,17 @@
             <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateCategory" asp-route-id="@Model.Id" method="post" class="row g-3 align-items-end">
                 @Html.AntiForgeryToken()
                 <div class="col-md-4">
-                    <label class="form-label">Name</label>
-                    <input type="text" name="name" class="form-control" value="@Model.Name" required />
+                    <label for="budgetcat-name-edit" class="form-label">Name</label>
+                    <input id="budgetcat-name-edit" type="text" name="name" class="form-control" value="@Model.Name" required />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Allocated Amount (&euro;, incl. VAT/IVA)</label>
+                    <label for="budgetcat-allocated-amount-edit" class="form-label">Allocated Amount (&euro;, incl. VAT/IVA)</label>
                     <input type="hidden" name="__Invariant" value="allocatedAmount" />
-                    <input type="number" name="allocatedAmount" class="form-control" step="0.01" value="@Model.AllocatedAmount.ToString(CultureInfo.InvariantCulture)" required />
+                    <input id="budgetcat-allocated-amount-edit" type="number" name="allocatedAmount" class="form-control" step="0.01" value="@Model.AllocatedAmount.ToString(CultureInfo.InvariantCulture)" required />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Expenditure Type</label>
-                    <select name="expenditureType" class="form-select">
+                    <label for="budgetcat-expenditure-type-edit" class="form-label">Expenditure Type</label>
+                    <select id="budgetcat-expenditure-type-edit" name="expenditureType" class="form-select">
                         @if (Model.ExpenditureType == ExpenditureType.OpEx)
                         {
                             <option value="@ExpenditureType.OpEx" selected>OpEx</option>
@@ -178,17 +178,17 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="budgetCategoryId" value="@Model.Id" />
                                     <div class="col-md-2">
-                                        <label class="form-label form-label-sm">Description</label>
-                                        <input type="text" name="description" class="form-control form-control-sm" value="@item.Description" required />
+                                        <label for="budgetcat-description-@item.Id.ToString("N")" class="form-label form-label-sm">Description</label>
+                                        <input id="budgetcat-description-@item.Id.ToString("N")" type="text" name="description" class="form-control form-control-sm" value="@item.Description" required />
                                     </div>
                                     <div class="col-md-2">
-                                        <label class="form-label form-label-sm">Amount (&euro;, incl. VAT/IVA)</label>
+                                        <label for="budgetcat-amount-@item.Id.ToString("N")" class="form-label form-label-sm">Amount (&euro;, incl. VAT/IVA)</label>
                                         <input type="hidden" name="__Invariant" value="amount" />
-                                        <input type="number" name="amount" class="form-control form-control-sm" step="0.01" value="@item.Amount.ToString(CultureInfo.InvariantCulture)" required />
+                                        <input id="budgetcat-amount-@item.Id.ToString("N")" type="number" name="amount" class="form-control form-control-sm" step="0.01" value="@item.Amount.ToString(CultureInfo.InvariantCulture)" required />
                                     </div>
                                     <div class="col-md-1">
-                                        <label class="form-label form-label-sm">VAT %</label>
-                                        <select name="vatRate" class="form-select form-select-sm">
+                                        <label for="budgetcat-vat-rate-@item.Id.ToString("N")" class="form-label form-label-sm">VAT %</label>
+                                        <select id="budgetcat-vat-rate-@item.Id.ToString("N")" name="vatRate" class="form-select form-select-sm">
                                             @foreach (var rate in new[] { 0, 10, 21 })
                                             {
                                                 if (item.VatRate == rate)
@@ -203,8 +203,8 @@
                                         </select>
                                     </div>
                                     <div class="col-md-2">
-                                        <label class="form-label form-label-sm">Responsible Team</label>
-                                        <select name="responsibleTeamId" class="form-select form-select-sm">
+                                        <label for="budgetcat-responsible-team-id-@item.Id.ToString("N")" class="form-label form-label-sm">Responsible Team</label>
+                                        <select id="budgetcat-responsible-team-id-@item.Id.ToString("N")" name="responsibleTeamId" class="form-select form-select-sm">
                                             <option value="">None</option>
                                             @foreach (var team in teams)
                                             {
@@ -222,12 +222,12 @@
                                         </select>
                                     </div>
                                     <div class="col-md-2">
-                                        <label class="form-label form-label-sm">Notes</label>
-                                        <input type="text" name="notes" class="form-control form-control-sm" value="@item.Notes" />
+                                        <label for="budgetcat-notes-@item.Id.ToString("N")" class="form-label form-label-sm">Notes</label>
+                                        <input id="budgetcat-notes-@item.Id.ToString("N")" type="text" name="notes" class="form-control form-control-sm" value="@item.Notes" />
                                     </div>
                                     <div class="col-md-2">
-                                        <label class="form-label form-label-sm">Expected Date</label>
-                                        <input type="date" name="expectedDate" class="form-control form-control-sm" value="@item.ExpectedDate.ToInvariantDate()" />
+                                        <label for="budgetcat-expected-date-@item.Id.ToString("N")" class="form-label form-label-sm">Expected Date</label>
+                                        <input id="budgetcat-expected-date-@item.Id.ToString("N")" type="date" name="expectedDate" class="form-control form-control-sm" value="@item.ExpectedDate.ToInvariantDate()" />
                                     </div>
                                     <div class="col-md-1">
                                         <button type="submit" class="btn btn-primary btn-sm w-100">Save</button>
@@ -252,25 +252,25 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="budgetCategoryId" value="@Model.Id" />
             <div class="col-md-2">
-                <label class="form-label form-label-sm">Description</label>
-                <input type="text" name="description" class="form-control form-control-sm" required />
+                <label for="budgetcat-description-new" class="form-label form-label-sm">Description</label>
+                <input id="budgetcat-description-new" type="text" name="description" class="form-control form-control-sm" required />
             </div>
             <div class="col-md-2">
-                <label class="form-label form-label-sm">Amount (&euro;, incl. VAT/IVA)</label>
+                <label for="budgetcat-amount-new" class="form-label form-label-sm">Amount (&euro;, incl. VAT/IVA)</label>
                 <input type="hidden" name="__Invariant" value="amount" />
-                <input type="number" name="amount" class="form-control form-control-sm" step="0.01" value="0" required />
+                <input id="budgetcat-amount-new" type="number" name="amount" class="form-control form-control-sm" step="0.01" value="0" required />
             </div>
             <div class="col-md-1">
-                <label class="form-label form-label-sm">VAT %</label>
-                <select name="vatRate" class="form-select form-select-sm">
+                <label for="budgetcat-vat-rate-new" class="form-label form-label-sm">VAT %</label>
+                <select id="budgetcat-vat-rate-new" name="vatRate" class="form-select form-select-sm">
                     <option value="0" selected>0%</option>
                     <option value="10">10%</option>
                     <option value="21">21%</option>
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label form-label-sm">Responsible Team</label>
-                <select name="responsibleTeamId" class="form-select form-select-sm">
+                <label for="budgetcat-responsible-team-id-new" class="form-label form-label-sm">Responsible Team</label>
+                <select id="budgetcat-responsible-team-id-new" name="responsibleTeamId" class="form-select form-select-sm">
                     <option value="">None</option>
                     @foreach (var team in teams)
                     {
@@ -288,12 +288,12 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label form-label-sm">Notes</label>
-                <input type="text" name="notes" class="form-control form-control-sm" />
+                <label for="budgetcat-notes-new" class="form-label form-label-sm">Notes</label>
+                <input id="budgetcat-notes-new" type="text" name="notes" class="form-control form-control-sm" />
             </div>
             <div class="col-md-2">
-                <label class="form-label form-label-sm">Expected Date</label>
-                <input type="date" name="expectedDate" class="form-control form-control-sm" />
+                <label for="budgetcat-expected-date-new" class="form-label form-label-sm">Expected Date</label>
+                <input id="budgetcat-expected-date-new" type="date" name="expectedDate" class="form-control form-control-sm" />
             </div>
             <div class="col-md-1">
                 <button type="submit" class="btn btn-primary btn-sm w-100">

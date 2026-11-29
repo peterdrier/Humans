@@ -275,6 +275,7 @@ public class EndpointAuthorizationTests
             "HomeController.Error",
             "AboutController.Index",
             "AboutController.Logos",
+            "AboutController.Accessibility",
             "GuestAccountController.CommunicationPreferences",
             "GuestAccountController.UpdatePreference",
             "TeamController.Index",

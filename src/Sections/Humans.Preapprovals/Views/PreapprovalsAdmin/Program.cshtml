@@ -201,7 +201,7 @@ else if (!canCommit)
 else
 {
     <div class="mb-2">
-        <label class="small text-muted me-2">Status</label>
+        <label for="pre-status-filter" class="small text-muted me-2">Status</label>
         <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="pre-status-filter">
             <option value="">All</option>
             @foreach (var s in Enum.GetValues<GrantStatus>().Where(s => s != GrantStatus.Applied))

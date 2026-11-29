@@ -26,30 +26,5 @@ internal sealed class VolunteerTrackingPageViewModel
     /// <summary>Defaults to no departments so the partial renders safely when there is no active event.</summary>
     public VolunteerTrackingExportFormViewModel ExportForm { get; init; } = new();
 
-    public VolunteerTrackingPageViewModel() { }
-
-    public VolunteerTrackingPageViewModel(
-        int buildStartOffset,
-        LocalDate gateOpeningDate,
-        LocalDate today,
-        IReadOnlyList<VolunteerHeatmapRow> mainCohort,
-        IReadOnlyList<VolunteerCohortRow> unbookedCohort,
-        IReadOnlyDictionary<Guid, string> displayNameByUserId,
-        bool hideNoGaps,
-        bool hideCampSetup,
-        bool hideUnbookedSection)
-    {
-        HasActiveEvent = true;
-        BuildStartOffset = buildStartOffset;
-        GateOpeningDate = gateOpeningDate;
-        Today = today;
-        MainCohort = mainCohort;
-        UnbookedCohort = unbookedCohort;
-        DisplayNameByUserId = displayNameByUserId;
-        HideNoGaps = hideNoGaps;
-        HideCampSetup = hideCampSetup;
-        HideUnbookedSection = hideUnbookedSection;
-    }
-
     internal static VolunteerTrackingPageViewModel Empty { get; } = new();
 }

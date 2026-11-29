@@ -35,6 +35,8 @@
   src/Sections/Humans.Preapprovals/Services/PreapprovalService.cs
   src/Sections/Humans.Grants/Services/GrantService.cs
   src/Sections/Humans.Calendar/Services/CalendarFeedTokenService.cs
+  src/Sections/Humans.Tickets/Services/Checkout/TicketCheckoutService.cs
+  src/Sections/Humans.Backdoor/Services/BackdoorConnectionService.cs
 -->
 <!-- freshness:flag-on-change
   Contributor list, JSON section names/shapes, or fan-out orchestration may have shifted; per-section table must stay in sync with each contributor's slice.
@@ -98,7 +100,7 @@ The contributor named in that column is the type **registered** as
 `IUserDataContributor`, and whether that is a cached section's decorator or its inner
 service is the registering section's own call: `CachingEventService`,
 `CachingRideshareService`, `CachingWorkgroupService`, `CachingTeamService`, `CachingCampService`,
-`CachingRoleService` and `CachingTicketQueryService` bind the decorator, while Consent and Auth have decorators and
+`CachingRoleService`, `CachingShiftService` and `CachingTicketQueryService` bind the decorator, while Consent and Auth have decorators and
 bind the inner service. Whichever is registered
 is the type that carries `ErasureDeclaration`.
 
@@ -158,9 +160,9 @@ archived account and the survivor.
 
 | Section | Contributor | Shape |
 |---------|-------------|-------|
-| `Account` | `UserService` | Single object with user identity, display name, preferred language, lifecycle state, deletion request/scheduled/post-event-hold instants, created/last-login instants. |
+| `Account` | `UserService` | Single object with user identity, display name, preferred language, lifecycle state, deletion request/scheduled/post-event-hold instants, created/last-sign-in instants (`LastSignInAt`), high-contrast setting, contact source. |
 | `UserEmails` | `UserService` | Array of `{ Email, IsVerified, IsOAuth, IsNotificationTarget, VerificationSentAt, CreatedAt, UpdatedAt, Visibility }` (`IsOAuth` is true when a provider is linked; the Workspace identity is the `WorkspaceIdentity` slice). |
-| `Profile` | `UserService` | Single object with burner name, legal name, birthday (month/day only), city/country, lat/lng, bio, pronouns, contribution interests, board notes, suspension state, emergency contact, medical conditions, created/updated instants. Tier, consent review and food answers are the `MembershipTier`, `ConsentReview` and `DietaryProfile` slices. |
+| `Profile` | `UserService` | Single object with burner name, legal name, birthday (month/day only), city/country, lat/lng, bio, pronouns, contribution interests, board notes, suspension state, no-prior-burn-experience flag, custom-picture flag, emergency contact, medical conditions, created/updated instants. Tier, consent review and food answers are the `MembershipTier`, `ConsentReview` and `DietaryProfile` slices. |
 | `MergedProfiles` | `UserService` | Array of `{ UserId, Profile }` for archived profiles in the transitive merge chain. Reuses the current profile shape, including retained medical data; requests under an archived ID resolve to the survivor first. |
 | `ContactFields` | `UserService` | Array of `{ FieldType, Label, Value, Visibility }`. |
 | `VolunteerHistory` | `UserService` | Array of `{ Date, EventName, Description, CreatedAt }`. |
@@ -170,30 +172,37 @@ archived account and the survivor.
 | `EventParticipations` | `EventParticipationService` (Tickets) | Array of `{ Year, Status, Source, DeclaredAt, CheckedInAt }` covering every event-year the user has a participation record for (Ticketed / Attended / NoShow / NotAttending); requests under an archived ID resolve to the survivor. Retained on erasure. |
 | `Applications` | `ApplicationDecisionService` | Array of tier application records with `StateHistory` inline. |
 | `MembershipTier` | `MembershipTierService` | Single object `{ Tier, GrantedAt, ExpiresAt, GrantedByApplicationId }`; null for a Volunteer. Retained on erasure (register of members). |
+| `BoardPosition` | `GovernanceBoardSeats` | Single object `{ Position }` — the human's Board seat; null when they hold none. Erased in full. |
 | `Consents` | `ConsentService` | Array of `{ DocumentName, DocumentVersion, ExplicitConsent, ConsentedAt, IpAddress, UserAgent }`. |
 | `ConsentReminder` | `ConsentReminderService` | Array of `{ UserId, LastSentAt }` — when the re-consent reminder email last went to each id in the merge chain (survivor first); null when none. Erased in full. |
 | `ConsentReview` | `ConsentReviewService` | Array of `{ UserId, Status, CheckedAt, Notes, IsApproved, RejectionReason, RejectedAt }` — the Consent Admin's review rows for every id in the merge chain (survivor first); null when none. Erasure keeps status, dates, approval and reviewer ids and erases the notes and the rejection reason. |
 | `TeamMemberships` | `CachingTeamService` | Array of `{ TeamName, Role, JoinedAt, LeftAt, TeamRoles[] }`. |
 | `TeamJoinRequests` | `CachingTeamService` | Array of `{ TeamName, Status, Message, ReviewNotes, RequestedAt, ResolvedAt, StateHistory[] }` (`StateHistory` entries are `{ Status, ChangedAt, Notes }`). |
 | `TeamEarlyEntry` | `CachingTeamService` | Array of `{ EventSettingsId, TeamName, ProjectName, EntryDate, GrantedAt }` — the user's team early-entry grants. |
-| `RoleAssignments` | `SystemRoleService` | Array of `{ RoleName, ValidFrom, ValidTo }`. |
-| `ShiftSignups` | `ShiftSignupService` | Array of `{ EventName, Department, RotaName, DayOffset, IsAllDay, Status, Enrolled, StatusReason, CreatedAt, UpdatedAt, ReviewedAt }`. |
-| `VolunteerEventProfiles` | `ShiftSignupService` | Array of `{ Skills, Quirks, Languages, CreatedAt, UpdatedAt }` per-event profile records (dietary data is exported in `DietaryProfile`, medical in `Profile`). |
-| `GeneralAvailability` | `ShiftSignupService` | Array of `{ EventName, AvailableDayOffsets, UpdatedAt }`. |
-| `ShiftTagPreferences` | `ShiftSignupService` | Array of `{ TagName }`. |
+| `SystemRoles` | `SystemRoleService` | Array of `{ RoleName, ValidFrom, ValidTo }`. |
+| `ShiftSignups` | `CachingShiftService` | Array of `{ EventName, Department, RotaName, DayOffset, IsAllDay, Status, Enrolled, StatusReason, CreatedAt, UpdatedAt, ReviewedAt }`. |
+| `VolunteerEventProfiles` | `CachingShiftService` | Array of `{ Skills, Quirks, Languages, CreatedAt, UpdatedAt }` per-event profile records (dietary data is exported in `DietaryProfile`, medical in `Profile`). |
+| `GeneralAvailability` | `CachingShiftService` | Array of `{ EventName, AvailableDayOffsets, UpdatedAt }`. |
+| `ShiftTagPreferences` | `CachingShiftService` | Array of `{ TagName }`. |
+| `VolunteerBuildStatuses` | `CachingShiftService` | Array of `{ EventSettingsId, EventName, BarrioSetupStartDate, Notes, SetAt, DayOffs: [{ DayOffset, Reason, MarkedAt }] }` — the human's build-period status per event. Erased in full. |
 | `Events` | `CachingEventService` (delegates to `EventService`) | Single object with `{ SubmittedEvents: [{ Id, CampId, GuideSharedVenueId, CategoryId, Title, Description, LocationNote, Host, StartAt, DurationMinutes, IsRecurring, RecurrenceDays, PriorityRank, Status, SubmittedAt, LastUpdatedAt }], Favourites: [{ GuideEventId, DayOffset, CreatedAt }], Preference: { ExcludedCategorySlugs, UpdatedAt }, AdditionalPreferences: [{ UserId, ExcludedCategorySlugs, UpdatedAt }] }` — the events the human submitted, their favourites and category-exclusion preference; `Preference` is null when no preference row exists, and `AdditionalPreferences` holds preferences of archived accounts merged into this one. |
 | `Issues` | `IssuesService` | Array of `{ Title, Description, Category, Section, Status, PageUrl, UserAgent, AdditionalContext, CreatedAt, ResolvedAt, Comments: [{ Content, IsFromUser, CreatedAt }] }` — issues filed by the user including their comments. |
 | `IssueComments` | `IssuesService` | Array of `{ IssueId, Content, CreatedAt }` — the user's comments on other people's issues. |
 | `Notifications` | `NotificationInboxService` | Array of `{ Title, Body, ActionUrl, Priority, Source, CreatedAt, ReadAt, ResolvedAt }`. |
 | `TicketOrders` | `CachingTicketQueryService` | Array of `{ BuyerName, BuyerEmail, TotalAmount, Currency, PaymentStatus, DiscountCode, PurchasedAt }`. |
 | `TicketAttendeeMatches` | `CachingTicketQueryService` | Array of `{ AttendeeName, AttendeeEmail, TicketTypeName, Price, Status }`. |
+| `TicketCheckoutOrders` | `TicketCheckoutService` | Array of `{ Id, PaidFor, BuyerName, BuyerEmail, State, Total, Currency, CreatedAt, PaidAt, Refunded, TicketRulesAccepted, Lines }` — orders bought through the in-house checkout. Partly retained on erasure (accounting record). |
+| `TicketCheckoutTickets` | `TicketCheckoutService` | Array of `{ Id, OrderId, Kind, HolderName, HolderEmail, Barcode, PricePaid, WaveName, ClassLabel, State, IssuedAt, VoidedAt, VoidReason }`. Partly retained on erasure (accounting record). |
+| `TicketResaleOffers` | `TicketCheckoutService` | Array of `{ Id, TicketId, State, OfferedAt, RefundOwed, SoldAt, WithdrawnAt, InvitedEmails, UnsoldNotifiedAt }`. Partly retained on erasure (accounting record). |
+| `TicketCompanionRequests` | `TicketCheckoutService` | Array of `{ Id, TicketId, AskedForCompanion, Note, State, RequestedAt, DecidedAt, DecisionNote }`. Partly retained on erasure (accounting record). |
 | `CampaignGrants` | `CampaignService` | Array of `{ CampaignTitle, Code, AssignedAt, RedeemedAt, EmailStatus }`. |
 | `CampRoleAssignments` | `CachingCampService` | Array of `{ CampSlug, SeasonYear, RoleName, AssignedAt, AssignedByUserId }`. |
 | `CampMemberships` | `CachingCampService` | Array of `{ Id, CampSeasonId, CampSlug, SeasonYear, Status, RequestedAt, ConfirmedAt, ConfirmedByUserId, RemovedAt, RemovedByUserId, HasEarlyEntry }` — the human's camp member rows. Erased in full. |
 | `AccountMergeRequests` | `AccountMergeService` | Array of `{ Status, Role, CreatedAt, ResolvedAt }` (Role is "Target" or "Source"), covering every account in the resolved merge chain without duplicate requests. |
 | `Audit` | `AuditLogService` | Array of `{ Action, SubjectType, OccurredAt, Role }` (Role is "Actor", "Subject" or "Target"). |
+| `AuditTemporary` | `AuditLogService` | Array of `{ Action, SubjectType, Description, OccurredAt, Role }` — temporary-side audit entries (`Description` is null where the person is the actor). Erased in full. |
 | `BudgetChanges` | `BudgetService` | Array of `{ EntityType, FieldName, Description, OccurredAt }`. |
-| `AgentConversations` | `AgentService` | Array of `{ Id, StartedAt, LastMessageAt, Locale, MessageCount, Messages: [{ Role, Content, CreatedAt, Model, RefusalReason, HandedOffToFeedbackId }] }` — the user's AI assistant conversations with full message history. |
+| `AgentConversations` | `AgentService` | Array of `{ Id, StartedAt, LastMessageAt, Locale, MessageCount, Messages: [{ Role, Content, CreatedAt, Model, Outcome, HandedOffToFeedbackId }] }` — the user's AI assistant conversations with full message history. |
 | `ExpenseReports` | `ExpenseReportService` | Array of `{ Id, Status, Note, PayeeName, PayeeIban (masked), Total, MaxAmount, SubmittedAt, CoordinatorEndorsedAt, ApprovedAt, LastRejectionReason, LastRejectedAt, CreatedAt, Lines: [{ Id, Description, Amount, LineType, ParentLineId, SortOrder, Declined, DeclinedReason, DeclinedAt, Attachment? }] }` — the user's expense reports including line items and attachment metadata; null when the user has no reports. |
 | `Preapprovals` | `PreapprovalService` | Array of `{ Program, Label, MaxAmount, Status, ApplicationNote, RequestedAmount, DecidedAt, ExpenseReportId, CreatedAt }` — the human's own pre-approval grants. Decided grants are retained after erasure (fiscal basis); pending applications are deleted. |
 | `PreapprovalDecisions` | `PreapprovalService` | Single object `{ ProgramsCreated[], ManagerOf[], ManagersAdded[], GrantsDecided[] }` — programs the human created, managed or added managers to, and grants they decided; null when they did none of these. Retained; manager rows are deleted. |
@@ -201,20 +210,22 @@ archived account and the survivor.
 | `GrantDecisions` | `GrantService` | Single object `{ ProgramsCreated[], ManagerOf[], ManagersNamed[], GrantsIssued[], GrantsRevoked[] }` — programs the human created or manages, managers they named (`{ Program, AddedAt }`), and grants they issued or revoked; null when none. Retained as the record of who decided (bare id, no longer resolves to a person once anonymized); manager rows are deleted. |
 | `ExpenseAuditLog` | `ExpenseReportService` | Single object `{ Entries: [{ Action, SubjectType, SubjectId, Description, OccurredAt }] }` covering all expense-related audit entries (submit, endorse, approve, reject, IBAN set/remove/reveal, etc.); null when the user has no expense audit entries. |
 | `PaymentDetails` | `Finance.PaymentDetailsService` | Single object `{ Iban (masked) }` — the bank account the member is reimbursed to; null when none is on record. Erased in full. |
-| `DietaryProfile` | `Cantina.DietaryProfileService` | Single object `{ DietaryPreference, Allergies, AllergyOtherText, Intolerances, IntoleranceOtherText }` — the member's food answers; null when none. Never carries medical conditions. Erased in full. |
+| `DietaryProfile` | `Cantina.DietaryProfileService` | Single object `{ DietaryPreference, DeclinedToAnswer, Allergies, AllergyOtherText, Intolerances, IntoleranceOtherText }` — the member's food answers; null when none. Never carries medical conditions. Erased in full. |
 | `HoldedCreditorAccount` | `Finance.Service` | Single object `{ SupplierAccountNum, HoldedContactId, Source }` — the requested account's Holded creditor account binding; null when no binding exists. |
 | `AdditionalHoldedCreditorAccounts` | `Finance.Service` | Array of `{ UserId, SupplierAccountNum, HoldedContactId, Source }` — bindings held by archived accounts merged into this one; null when there are none. Erased in full. |
+| `HoldedCreditorContacts` | `Finance.Service` | Array of `{ Id, Name, TradeName, SupplierAccountNum, Email, Phone, Mobile, Iban (masked), TaxCode, Address }` — the mirrored Holded contacts behind the human's creditor accounts; null when none. Retained (fiscal record). |
 | `SepaPayouts` | `Finance.Service` | Array of `{ GeneratedAt, FileName, SupplierAccountNum, HoldedContactId, CreditorName, Iban (masked), Amount, BookedAt, HoldedBankMovementId, ReconciledAt, WithdrawnAt }` — every SEPA credit transfer paid to the user, oldest first; empty when they have never been paid. Retained after erasure on the fiscal basis. |
 | `CreditorLedger` | `Finance.Service` | Array of `{ AccountNum, Date, EntryNumber, Line, Type, Description, Debit, Credit, RunningBalance }` — the mirrored Holded journal lines of the member's creditor account(s); null when there are none, and withheld for an account another member is also bound to until an admin resolves the collision. Retained after erasure on the fiscal basis (the lines carry no user id, so they stop being linkable once the binding is erased). |
 | `StripePayments` | `Stripe.StripeMirrorService` | Array of `{ Account, Id, Type, Created, Amount, Currency, Description, CustomerName, CustomerEmail }` — every mirrored Stripe balance transaction whose buyer email is one of the member's verified addresses, oldest first; omitted when none match. Retained after erasure on the fiscal basis. |
 | `SurveyResponses` | `SurveyService` | Array of `{ Survey, SubmittedAt, Culture, Answers[] }` where each answer has `{ Question, SelectedLabels, GridSelections, GridSelectionLabels, RankedBallot, RankedBallotLabels, TextValue, RatingValue }`. |
 | `AuthoredSurveys` | `SurveyService` | Array of `{ Survey, Status, RejectionNote, CreatedAt, QuestionCount }` — surveys the human wrote, Drafts nobody else can see included, since authoring is open to any approved human. Retained after erasure with the authorship link dropped and the rejection note deleted. |
 | `SurveyInvitations` | `SurveyService` | Array of `{ Survey, InvitedAt, SentAt, EmailStatus, ReminderSentAt, Started, Completed }` — the invitation ledger, oldest first. Most responses are not identified, so for someone who was only invited, or who answered under completion tracking, this is the only survey record of theirs. Erased in full: the rows are deleted. |
-| `GateScans` | `GateService` | Array of `{ OccurredAt, Verdict, Role, LaneId }` — the user's own gate activity, as guest or as scanner (`Role` is "Guest" or "Scanner"). Data-minimized: no barcode, no other person's identifiers. |
+| `GateScans` | `GateService` | Array of `{ OccurredAt, Verdict, Role, LaneId, UndoneAt }` — the user's own gate activity, as guest or as scanner (`Role` is "Guest" or "Scanner"). Data-minimized: no barcode, no other person's identifiers. |
 | `GoogleSyncLog` | `GoogleSyncLogService` | Array of `{ Action, OccurredAt, Description, ResourceName, UserEmail, Role, Source, Success, ErrorMessage }` — every Workspace sync row attributed to the human, merge tombstones followed. |
 | `EmailOutbox` | `EmailOutboxService` | Array of `{ RecipientEmail, RecipientName, Subject, HtmlBody, TemplateName, Status, CreatedAt, SentAt }` — the same per-user outbox history the human reads at `/Email/Outbox`. |
 | `EmailOutboxMergedAccounts` | `EmailOutboxService` | Same shape as `EmailOutbox` — rows still keyed to archived accounts merged into this one (merges before peterdrier/Humans#1999), read from the chain Gdpr passes in; only present for a merged account. Erased in full. |
-| `BackdoorApiKeys` | `BackdoorApiKeyService` | Array of `{ Label, DisplayPrefix, CreatedAt, LastUsedAt, RevokedAt }` — the machine-API keys allocated to the human; null when they hold none. The stored hash is never exported: it is the credential itself. |
+| `BackdoorApiKeys` | `BackdoorApiKeyService` | Array of `{ Label, DisplayPrefix, CreatedAt, ExpiresAt, LastUsedAt, RevokedAt }` — the machine-API keys allocated to the human; null when they hold none. The stored hash is never exported: it is the credential itself. |
+| `BackdoorConnections` | `BackdoorConnectionService` | Array of `{ Client, Status, CreatedAt }` — the human's connected API clients; null when none. Erased in full. |
 | `RideshareTrips` | `CachingRideshareService` | Array of `{ Id, Year, EventSettingsId, Direction, MemberPlaceLabel, MemberLatitude, MemberLongitude, Waypoints[], DepartureDate, ExpectedDurationDays, OvernightPlan, VehicleType, SeatsOffered, LuggageCapacity, CapacityNote, Restrictions, WillingToDetour, CostSharing, CostNote, LinkedTripId, Status, CreatedAt, UpdatedAt }` — the human's ride offers, oldest first. |
 | `RideshareRequests` | `CachingRideshareService` | Array of `{ Id, Year, EventSettingsId, Direction, PickupPlaceLabel, PickupLatitude, PickupLongitude, DesiredDate, PartySize, LuggageLoad, CanContributeToFuel, Notes, Status, CreatedAt, UpdatedAt }` — the human's ride requests, oldest first. |
 | `RideshareInterests` | `CachingRideshareService` | Array of `{ Id, TripId, RequestId, Seats, Message, Status, CreatedAt, RespondedAt }` — interests the human expressed (as rider, or as driver answering a request), oldest first. |
@@ -222,7 +233,7 @@ archived account and the survivor.
 | `WorkgroupMemberships` | `CachingWorkgroupService` | Array of `{ Workgroup, Role, Pending, JoinedAt, LeftAt }` — pending join requests included. Erased in full. |
 | `WorkgroupLogEntries` | `CachingWorkgroupService` | Array of `{ Workgroup, Kind, OccurredOn, Title, Body, CreatedAt }` — the group's written record of how it worked. Retained, authorship dropped. |
 | `CalendarFeedToken` | `CalendarFeedTokenService` | `{ HasFeed }` — whether the human has ever minted a personal iCal feed. The token itself is never exported: it is a live credential and an export file gets forwarded; the human reads their URL off `/Calendar`, the one place it is shown. Erased in full: the row is deleted. |
-| `WorkgroupMeetings` | `CachingWorkgroupService` | Array of `{ Workgroup, Title, StartUtc, EndUtc, Location, IsPublic, Minutes, CreatedAt }`. Retained, creator attribution dropped. |
+| `WorkgroupMeetings` | `CachingWorkgroupService` | Array of `{ Workgroup, Title, Description, StartUtc, EndUtc, RecurrenceRule, RecurrenceTimezone, Location, IsPublic, Minutes, CreatedAt }`. Retained, creator attribution dropped. |
 | `Roles` | `CachingRoleService` | Array of `{ Owner, Role, AssignedAt }`: the roles the human holds, with owner names. Erased in full: they are unassigned everywhere. |
 | `Tasks` | `TaskService` | Array of `{ Task, State ("Requested"/"Confirmed"), Since }`: the tasks the human is on or has asked to join. Erased in full: places and requests are removed; task text is not tied to a person and stays. |
 | `WorkgroupDocuments` | `CachingWorkgroupService` | Array of `{ Workgroup, Title, Kind, Status, Authored, Edited, DispositionRecorded, CreatedAt, UpdatedAt }` — the three booleans say which attribution this row carries for this person. Retained, attributions dropped. |

@@ -75,11 +75,7 @@ internal sealed class DriveActivityMonitorService(
                     "Drive resource {GoogleId} not found when checking activity (may have been deleted)",
                     resource.GoogleId);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 hadFailures = true;
                 firstFailure ??= ex;
@@ -413,11 +409,7 @@ internal sealed class DriveActivityMonitorService(
             resolution.GoogleUserInfoByProviderKey = await LoadGoogleUserInfoAsync(cancellationToken);
             return resolution.GoogleUserInfoByProviderKey;
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             resolution.GoogleUserInfoLookupUnavailable = true;
             logger.LogWarning(

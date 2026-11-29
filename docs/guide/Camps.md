@@ -44,7 +44,7 @@ A public JSON API at `/api/camps/{year}` and `/api/camps/{year}/placement` is av
 
 Most of what the directory offers is open to anyone, signed in or not:
 
-- **Browse the directory** at [/Camps](/Camps). Cards show each camp's name, short blurb, image, vibes, and status badges. Filter by vibe, [sound zone](Glossary.md#sound-zone), kids-friendliness, and whether the camp is accepting humans. Tick **Show lead positions** to add coverage pills to each card — one per camp role (e.g. `lnt lead: 1/2`), showing how many slots are filled out of the total. The header also links the **Barrio Guide 2026** (opens in a new tab).
+- **Browse the directory** at [/Camps](/Camps). Cards show each camp's name, short blurb, image, vibes, and status badges. Filter by vibe, [sound zone](Glossary.md#sound-zone), kids-friendliness, and whether the camp is accepting humans. The header also links the **Barrio Guide 2026** (opens in a new tab).
 - **View a camp's detail page** at `/Camps/{slug}` for the long description, images, links, current season info, and leads by display name. Previous names appear unless the camp has chosen to hide them. If you're signed in and the camp is hosting approved events this year, an **Events** card lists them — tap the heart on a row to add it to your favourites.
 - **Contact a camp** via the "Contact this camp" button on the detail page. The camp's email is never exposed publicly — the button opens a facilitated form. Signing in is required so the camp knows who reached out.
 - **Register a new camp** at [/Camps/Register](/Camps/Register) when a season is open. You'll fill in the camp's identity (name, contact info, times at the event, Swiss camp flag) and season-specific details (blurb, languages, vibes, kids policy, sound zone, performance space, space requirement). On submit you become a lead of the camp and the season is created in **Pending** status, waiting on Camps Admin approval.
@@ -97,7 +97,8 @@ The Board can open the Barrios admin pages (registrations, roles, the compliance
 
 - **Review season registrations.** Pending seasons are listed on the dashboard. **Approve** moves a season to Active; **Reject** requires notes explaining why and records your user id and timestamp. Withdrawn seasons are also surfaced on the dashboard for follow-up.
 - **Reactivate seasons** that were marked Full or Withdrawn. Full seasons go back to Active; Withdrawn seasons go back to Pending for re-approval.
-- **Open and close registration** for any event from the Barrios tab in [Settings](/Settings#barrios), not the Camps admin dashboard. Opening an event adds it to the list accepting new registrations and opt-ins; closing removes it.
+- **Open and close registration** for any event from the Barrios tab in [Settings](/Settings#barrios), not the Camps admin dashboard. Opening an event adds it to the list accepting new registrations and opt-ins; closing removes it. The same tab sets each open event's registration info, shown at the top of the Register page.
+- **Check lead coverage** on the directory: tick **Show lead positions** (Camps Admin, Board and Admin only) to add coverage pills to each card, one per camp role (e.g. `lnt lead: 1/2`), showing how many slots are filled out of the total.
 - **Set name lock dates** per year, after which camp name changes are no longer allowed for that year's season.
 - **Edit any camp** (all the lead-level Edit actions above, on any camp).
 - **Export camps as CSV** from the dashboard. The export covers every camp for the current public year and includes name, slug, status, contact info, leads, and placement-relevant season data. The file is named `barrios-{year}.csv`.

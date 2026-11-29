@@ -292,7 +292,7 @@ internal sealed class ShiftManagementService(
             : [];
 
         return new ShiftSummary(
-            scope, team?.Name, team?.Slug, rota?.Name, rota?.Id,
+            scope, team?.Name, team?.Slug, rota?.Name,
             humans, camps, teamLinks, rotaLinks);
     }
 

@@ -1,9 +1,9 @@
 name: Preview Database
 on:
   pull_request:
-    types: [opened, reopened, synchronize, closed]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
     branches: [main]
-  # Manual path for fork PRs a maintainer deploys by hand (CONTRIBUTING.md).
+  # Manual path: re-create a preview database by hand (CONTRIBUTING.md).
   workflow_dispatch:
     inputs:
       pr_number:
@@ -11,11 +11,12 @@ on:
         required: true
 
 jobs:
-  # Clone only for PRs whose branch lives in this repo (collaborators) or on
-  # manual dispatch. Fork PRs get no preview (AGENTS.md). Cleanup stays
-  # unguarded: it runs no PR code and must still drop clones made before this guard.
+  # Clone only when previews are enabled (vars.COOLIFY_PREVIEWS_ENABLED == 'true')
+  # and for ready-for-review same-repo PRs or manual dispatch. Fork PRs and drafts
+  # get no preview; repos without previews (e.g. production) skip both jobs cleanly
+  # instead of queuing on a missing self-hosted runner.
   clone-db:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed')
+    if: vars.COOLIFY_PREVIEWS_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed' && !github.event.pull_request.draft))
     runs-on: [self-hosted, nuc]
     steps:
       - name: Check the PR is open
@@ -77,12 +78,29 @@ jobs:
 
           echo "Created database ${DB_NAME}"
 
-      - name: Create preview uploads directory
+      # Uploads follow the database: copied from QA whenever the database is (re)cloned, or when
+      # missing. The runner container cannot see the host's /opt/docker, so a throwaway container
+      # mounting it does the work. The folder is emptied in place, never replaced: a preview that
+      # is already running keeps its bind mount on the original folder.
+      - name: Create preview uploads (copy from QA)
+        env:
+          PR_ID: ${{ github.event.inputs.pr_number || github.event.pull_request.number }}
+          RECLONE: ${{ github.event.action != 'synchronize' || steps.decide.outputs.clone == 'true' }}
         run: |
-          mkdir -p /opt/docker/human/uploads-pr-${{ github.event.inputs.pr_number || github.event.pull_request.number }}
+          case "$PR_ID" in ''|*[!0-9]*) echo "::error::Bad PR number '$PR_ID'"; exit 1 ;; esac
+          docker run --rm -e PR_ID -e RECLONE -v /opt/docker/human:/h alpine:3.20 sh -euc '
+            d="/h/uploads-pr-$PR_ID"
+            if [ "$RECLONE" != true ] && [ -d "$d" ] && [ -n "$(ls -A "$d")" ]; then
+              echo "Keeping $d"; exit 0
+            fi
+            mkdir -p "$d"
+            find "$d" -mindepth 1 -delete
+            cp -a /h/uploads/. "$d/"
+            chown "$(stat -c %u:%g /h/uploads)" "$d"
+            echo "Copied QA uploads to $d ($(du -sh "$d" | cut -f1))"'
 
   cleanup-db:
-    if: github.event.action == 'closed'
+    if: vars.COOLIFY_PREVIEWS_ENABLED == 'true' && (github.event.action == 'closed' || github.event.action == 'converted_to_draft')
     runs-on: [self-hosted, nuc]
     steps:
       - name: Drop preview database
@@ -91,5 +109,31 @@ jobs:
           docker exec humans-db psql -U humans -c "DROP DATABASE IF EXISTS humans_pr_${{ github.event.pull_request.number }};"
 
       - name: Remove preview uploads
+        env:
+          PR_ID: ${{ github.event.pull_request.number }}
         run: |
-          rm -rf /opt/docker/human/uploads-pr-${{ github.event.pull_request.number }}/
+          docker run --rm -e PR_ID -v /opt/docker/human:/h alpine:3.20 sh -euc '
+            d="/h/uploads-pr-$PR_ID"
+            [ -d "$d" ] || { echo "No $d"; exit 0; }
+            find "$d" -mindepth 1 -delete
+            rmdir "$d"
+            echo "Removed $d"'
+
+      # The preview that build.yml's deploy job opened. 404 = this PR never had one
+      # (a draft, or a PR that changed no image path). Fork PRs get no secrets.
+      - name: Remove Coolify preview
+        if: vars.COOLIFY_APP_UUID != '' && vars.COOLIFY_PREVIEWS_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          status=$(curl -sS -o "$RUNNER_TEMP/coolify-response" -w '%{http_code}' -X DELETE \
+            "${COOLIFY_API_URL%/}/api/v1/applications/$APP_UUID/previews/$PR_NUMBER" \
+            -H "Authorization: Bearer $COOLIFY_API_TOKEN")
+          cat "$RUNNER_TEMP/coolify-response"; echo
+          case "$status" in
+            200|404) ;;
+            *) echo "::error::Coolify answered $status removing the preview for PR $PR_NUMBER"; exit 1 ;;
+          esac

@@ -13,7 +13,7 @@
 
 Teams are how humans organize around a shared purpose. A team is either a **department** (top-level, like Build or Kitchen) or a **sub-team** that lives under exactly one department. Each team can have coordinators, named role slots, and optionally a `@nobodies.team` Google Group plus a linked Shared Drive folder.
 
-A few teams are **system teams** (Volunteers, Coordinators, Board, Asociados, Colaboradors, Barrio Leads) — the app manages those automatically, so you cannot join or leave them by hand. Some teams are also **hidden**: privacy-sensitive groupings visible only to admins.
+A few teams are **system teams** (Volunteers, Coordinators, Barrio Leads) — the app manages those automatically, so you cannot join or leave them by hand. The Board, Asociados and Colaboradors groups belong to [Governance](Governance.md), not to Teams. Some teams are also **hidden**: privacy-sensitive groupings visible only to admins.
 
 ## Key pages at a glance
 
@@ -110,7 +110,7 @@ Department coordinators manage the linked Google Group membership and Shared Dri
 
 ### Grant Early Entry (if your team has it enabled)
 
-Some teams can grant **Early Entry** — letting project crews onto site ahead of the gates. If an admin has turned Early Entry on for your team, an **Early Entry** page appears at `/Teams/{slug}/EarlyEntry`. There you grant access by searching for a person by name or ticket barcode, then choosing an entry date and a project name, and you can edit or remove grants later. Coordinators (including the department coordinator above a sub-team) manage Early Entry for their own team; an Early Entry Admin can do it for any team that has it enabled. Each grant adds the person to the festival's early-entry roster. If Early Entry is later turned off for the team, existing grants are kept but stop counting.
+Some teams can grant **Early Entry** — letting project crews onto site ahead of the gates. If an admin has turned Early Entry on for your team, an **Early Entry** page appears at `/Teams/{slug}/EarlyEntry`. There you grant access by searching for a person by name or ticket barcode, then choosing the event (the active one by default), an entry date and a project name, and you can edit or remove grants later. Coordinators (including the department coordinator above a sub-team) manage Early Entry for their own team; an Early Entry Admin can do it for any team that has it enabled. Each grant for the active event adds the person to the festival's early-entry roster. If Early Entry is later turned off for the team, existing grants are kept but stop counting.
 
 ### Volunteer coordination, cross-department (2026)
 
@@ -140,9 +140,9 @@ Board members read teams but change nothing: the teams summary, each team's sett
 
 `/Teams/{id}/Edit` (Board can open it read-only; saving is TeamsAdmin and Admin) lets you change name, slug, approval mode, parent, Google Group prefix, directory promotion (for sub-teams), `IsHidden`, and the **Enable Early Entry** flag (which turns on the team's Early Entry management page). Making a department into a sub-team re-scopes its coordinators to managers and syncs them out of the Coordinators system team.
 
-### Delete a team
+### Retire a team
 
-Only **Admin** can delete (deactivate) user-created teams. System teams cannot be deleted.
+Only **Admin** can retire (Deactivate, on `/Teams/Summary`) a user-created team. It leaves the directory, its memberships end, and its Google group is emptied and kept empty. On a retired team, Admin can then **Erase members**, which deletes its membership history, role slots, join requests and early-entry grants for good. System teams cannot be retired.
 
 ### Hidden teams
 
@@ -154,7 +154,7 @@ Toggle `IsHidden` on create or edit. Hidden teams do not appear in the directory
 
 ### System team sync
 
-Admins view per-service sync mode at `/Settings#google-sync` and trigger an immediate run via POST to `/Google/SyncSystemTeams`, with results landing on `/Google/SyncResults`. The hourly Hangfire job (`teams-system-sync`) keeps Volunteers (profiles carrying the required name fields and consents, not suspended or rejected), Coordinators (department-level management role assignments), Board, Asociados, Colaboradors, and Barrio Leads (active camp leads) aligned, also reconciling `TeamMember.Role` against `IsManagement` role assignments and then reconciling Google Groups.
+Admins view per-service sync mode at `/Settings#google-sync` and trigger an immediate run via POST to `/Google/SyncSystemTeams`, with results landing on `/Google/SyncResults`. The hourly Hangfire job (`teams-system-sync`) keeps Volunteers (profiles carrying the required name fields and consents, not suspended or rejected), Coordinators (department-level management role assignments) and Barrio Leads (active camp leads) aligned, also reconciling `TeamMember.Role` against `IsManagement` role assignments and then reconciling Google Groups.
 
 ## Related sections
 
@@ -162,5 +162,5 @@ Admins view per-service sync mode at `/Settings#google-sync` and trigger an imme
 - [Shifts](Shifts.md) — rotas are owned by a department or sub-team; coordinator/manager status drives shift management.
 - [Camps](Camps.md) — camps are team-owned; team membership feeds camp planning.
 - [Google](Google.md) — how team membership maps to Google Groups and Shared Drive folders.
-- [Governance](Governance.md) — Board and tier roles feed the Board and Colaborador/Asociado system teams.
+- [Governance](Governance.md) — owns the Board, Asociados and Colaboradors groups.
 - [Glossary](Glossary.md#coordinator) — coordinator, manager, department, sub-team, system team definitions.

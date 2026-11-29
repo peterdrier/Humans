@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const source = readFileSync(resolve(__dirname, '../../../src/Sections/Humans.Shifts/Views/ShiftAdmin/Index.cshtml'), 'utf8');
 const start = source.indexOf('    function reindexSlots(container)');
 const script = source.slice(start, source.indexOf('    // A min above the cap', start));
-const initialStart = source.indexOf('<label class="form-label form-label-sm">Time Slots</label>');
+const initialStart = source.indexOf('>Time Slots</div>');
 const initialMarkup = source.slice(initialStart, source.indexOf('class="btn btn-sm btn-outline-secondary add-slot-btn"', initialStart));
 
 function slots() {

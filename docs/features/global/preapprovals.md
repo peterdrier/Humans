@@ -31,7 +31,7 @@ Design settled with Peter, 2026-10-07. Built as the `Humans.Preapprovals` sectio
 |------|---------|
 | Program | One event-scoped pool of pre-approvals. "2026 Creativity", "Oct 2026 Offsite Travel". Not `Humans.Events`, which is the event guide. |
 | Grant | One person pre-approved under a program for one amount. The row the member files an expense against. |
-| Manager | A person allowed to issue, approve and revoke grants in one program. Named per program by the Board or a finance admin. |
+| Manager | A person allowed to issue, approve and revoke grants in one program. Named per program by a finance admin or Admin. |
 | Claim deadline | The program's `ClaimBy` date. Expense reports against its grants must be **submitted** by then. Prominent everywhere; no grace. A date check at submit, nothing more: nothing runs when it passes and nothing changes state. |
 | Apply for a pre-approval | A member asking to be granted under a program. Always "apply **for a pre-approval**" in UI copy and docs; the bare noun `Application` stays reserved for Colaborador/Asociado tier applications (Peter, PR 1935). |
 
@@ -52,7 +52,7 @@ Nobody outside Preapprovals learns what a program is. Expenses sees a grant as
 (an expense report names its Holded account, not a budget category). Without it a grant's
 account has nowhere to go on the report.
 
-## Data model (`PreapprovalsDbContext`, all tables owned by `Humans.Preapprovals`, prefixed `pre_`)
+## Data model (`PreapprovalsDbContext`, all tables owned by `Humans.Preapprovals`, prefixed `preapproval_`)
 
 ### `preapproval_programs`
 
@@ -67,7 +67,7 @@ account has nowhere to go on the report.
 | HoldedAccountNumber | int | From `IFinanceService.ListExpenseAccountsAsync(activeOnly: true)` |
 | HoldedAccountId | string(64) | |
 | AcceptsApplications | bool | Public apply page open |
-| ClaimBy | LocalDate | Claim deadline. Required. Reports must be submitted on or before this date (Europe/Madrid, end of day). Editable at any time by Board / FinanceAdmin, audited with old and new value. The edit also resolves each `Open` grant holder's `pre-grant:{id}` notification and emits a new one with the new date, so the stale prompt never sits beside the replacement. Reminder markers carry the deadline they announced (see `preapproval_sent_reminders`), so the reminders run again against the new date with nothing to clear. Pushing it back needs nothing undone: an `Open` grant past the old date is simply claimable again |
+| ClaimBy | LocalDate | Claim deadline. Required. Reports must be submitted on or before this date (Europe/Madrid, end of day). Editable at any time by FinanceAdmin / Admin, audited with old and new value. The edit also resolves each `Open` grant holder's `pre-grant:{id}` notification and emits a new one with the new date, so the stale prompt never sits beside the replacement. Reminder markers carry the deadline they announced (see `preapproval_sent_reminders`), so the reminders run again against the new date with nothing to clear. Pushing it back needs nothing undone: an `Open` grant past the old date is simply claimable again |
 | Status | enum `ProgramStatus` | `Open` / `Closed`. Closed: no new grants, no applications, the apply page and form are hidden and the POST refused whatever `AcceptsApplications` says; existing `Open` grants stay claimable until `ClaimBy`. Closing freezes the numbers: nothing is zeroed or rewritten |
 | CreatedByUserId, CreatedAt, UpdatedAt | | |
 
@@ -265,7 +265,7 @@ Builds on Phase 2's `ExpenseReport.HoldedAccountNumber` / nullable category.
 |-------|-----|------|
 | `/Preapprovals/Admin` | Board, FinanceAdmin, Admin, or a manager of ≥1 program | Programs I manage: committed / ceiling / remaining, open applications count, claim deadline. |
 | `/Preapprovals/Admin/{id}` | Program manager or above | Grants table with status filter. Approve / decline (with amount on `PerGrantAmount`) / revoke. **Issue grant:** people picker (Users search, same control the Workgroups roster uses) + amount where applicable + label. **Issue many** (`FixedPerPerson` only): the same `<vc:human-search>` picker adds people one at a time to a pending list on the page (name, remove button), then one submit issues a grant at `PerPersonAmount` to each; all or nothing. No free-text name or email matching, per `person-search` ("don't roll a third"). |
-| `/Preapprovals/Admin/New`, `/Preapprovals/Admin/{id}/Edit` | Board, FinanceAdmin, Admin | Create / edit program: name, description, kind, per-person amount, ceiling, account picker (`ListExpenseAccountsAsync`), accepts applications, claim-by, status, managers (people picker). |
+| `/Preapprovals/Admin/New`, `/Preapprovals/Admin/{id}/Edit` | FinanceAdmin, Admin | Create / edit program: name, description, kind, per-person amount, ceiling, account picker (`ListExpenseAccountsAsync`), accepts applications, claim-by, status, managers (people picker). |
 
 ### Navigation
 
@@ -280,7 +280,8 @@ Builds on Phase 2's `ExpenseReport.HoldedAccountNumber` / nullable category.
 |-------|-----|
 | Member | See own grants; apply to programs accepting applications; file an expense against own `Open` grant. |
 | Program manager | Everything a member can. In **their** programs: issue, issue-many, approve, decline, revoke; view the grants table. |
-| Board, FinanceAdmin, Admin | Everything a manager can, in every program. Create and edit programs, set ceiling, account, deadline, managers; close a program. |
+| Board | Sees every program and its grants on the admin pages; changes nothing. |
+| FinanceAdmin, Admin | Everything a manager can, in every program. Create and edit programs, set ceiling, account, deadline, managers; close a program. |
 
 Negative cases to verify:
 

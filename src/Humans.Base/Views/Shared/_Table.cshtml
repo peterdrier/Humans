@@ -116,6 +116,10 @@
                                 <a href="@SortHref(col)">@col.Header</a>@(isActive ? (Model.SortDesc ? " ▼" : " ▲") : null)
                             </th>
                         }
+                        else if (string.IsNullOrEmpty(col.Header))
+                        {
+                            <td class="@col.HeaderCssClass"></td>
+                        }
                         else
                         {
                             <th scope="col" class="@col.HeaderCssClass">@col.Header</th>

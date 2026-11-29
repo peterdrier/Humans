@@ -70,11 +70,7 @@ internal sealed class UserService(
         {
             await repo.SetLastSignInAsync(userId, clock.GetCurrentInstant(), ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to record login for user {UserId}; sign-in continues", userId);
         }

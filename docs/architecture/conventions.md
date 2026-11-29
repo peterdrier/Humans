@@ -106,7 +106,7 @@ Non-production stub implementations are preferred over scattered environment che
 ## Versioning
 
 
-The build stamps no version number: assemblies carry the SDK default `1.0.0` and there is no `Version` / `FileVersion` / `AssemblyVersion` in `Directory.Build.props`. The only build identity the app carries is the commit hash, the `+<hash>` suffix on `InformationalVersion`, which the `SourceRevisionId` MSBuild target sets for `Humans.Web` alone (Coolify and `deploy-qa.sh` pass it in as `-p:SourceRevisionId`).
+The build stamps no version number: assemblies carry the SDK default `1.0.0` and there is no `Version` / `FileVersion` / `AssemblyVersion` in `Directory.Build.props`. The only build identity the app carries is the commit hash, the `+<hash>` suffix on `InformationalVersion`, which the `SourceRevisionId` MSBuild target sets for `Humans.Web` alone (the CI build that publishes the image passes it in as `-p:SourceRevisionId`, as does a Coolify source build).
 
 No tag-derived version tool (e.g. MinVer): nothing reads a version number, and a build-time version stamp forces full recompiles and breaks hot reload (`CS7038`).
 
@@ -213,6 +213,7 @@ All pages are server-rendered with Razor. The following use `fetch()` for the sp
 | `Humans.Email/Views/CommunicationPreferences/Index.cshtml` | Per-preference toggle POST without reload | Progressive enhancement |
 | `Humans.Email/Views/GuestAccount/CommunicationPreferences.cshtml` | Same toggles on the tokenless guest page | Progressive enhancement |
 | `Humans.Agent/Views/Shared/Components/HelpWidget/Default.cshtml` (`<vc:help-widget>`) | In-place issue submit without leaving the page | Progressive enhancement |
+| `Humans.Calendar/Views/Calendar/_CalendarTimeZonePicker.cshtml` | Saves the picked display time zone (POST `/api/timezone`), then reloads | Utility behavior |
 | `Humans.Agent/wwwroot/js/agent/widget.js` | Streamed answer from `/Agent/Ask` (SSE) | Progressive enhancement |
 | `Humans.CityPlanning/wwwroot/js/city-planning/**` | Barrio, container and overview maps read and write `/api/city-planning/*` | Interactive map |
 | `Humans.Rideshare/wwwroot/js/rideshare/board.js` (`Views/Rideshare/Index.cshtml`) | Rideshare board map reads its GeoJSON feed from `RideshareApi` | Interactive map |
@@ -232,7 +233,7 @@ Editing the picker's visible text immediately clears its hidden selected user id
 <!-- wheat: docs/superpowers/specs/2026-06-10-table-component-design.md -->
 Every list table renders through `TableModel.For(rows).Column(...).Build()` (`Humans.Base.Models.Tables`) + `<partial name="_Table" model="table" />` (`Humans.Base/Views/Shared/_Table.cshtml`) — never a hand-authored `<table>`. One column model drives sorting, filtering, and formatting instead of each view re-inventing them.
 
-- **Formats** (`CellFormat`): `Text` (default, null → em-dash), `Date`/`DateTime` (via the date-formatting home above; `Date` also takes a NodaTime `LocalDate`), `Currency`/`Number` (`N2`/`#,##0.##`, no currency symbol — Peter's call), `EnumBadge` (via `EnumBadgeMap`, unmapped values fall back to `bg-secondary`), `BoolIcon`, `Template` (escape hatch for `<vc:>`/`asp-*` cells).
+- **Formats** (`CellFormat`): `Text` (default, null → em-dash), `Date`/`DateTime` (via the date-formatting home above; `Date` also takes a NodaTime `LocalDate`), `Currency`/`Number` (`N2`/`#,##0.##`, no currency symbol — Peter's call), `EnumBadge` (via `EnumBadgeMap`, unmapped values fall back to `bg-secondary`), `BoolIcon`, `Human` (a `<vc:human>` cell, via `.Human(...)`), `Template` (escape hatch for `<vc:>`/`asp-*` cells).
 - **`EnumBadgeMap`** is the single enum→badge-color registry — views never inline a `switch` for badge color. A section in its own project pushes its enum rows in via `Section.Register` (`Humans.Base` cannot name a moved section's enum — see `memory/architecture/base-ui-registries-are-section-populated.md`); un-moved sections' enums are hardcoded in the map's literal. Outside tables, render an enum status with `<status-badge value="@x.Status" />` (Widget Gallery) — it reads `EnumBadgeMap` and the enum's localized display, so no view or helper owns a badge colour.
 - Clickable rows navigate only on an unmodified primary click on ordinary row content. Nested links and controls keep their own actions; modified or already-handled clicks never navigate the row.
 - **Client mode** (default) sorts/filters in-browser via the `site.js` `data-sortable-table` engine. Sorting moves only the table body’s own rows, preserving nested tables. Auto sorting treats a column as numeric only when every nonblank normalized value is a complete finite number; mixed columns and labels beginning with digits use text ordering. Auto-populated dropdowns retain every distinct nonblank label except the empty-value em dash, including labels such as `constructor`; **server mode** (`.ServerMode(...)`) emits sort-link/filter-form query params for controller-driven paging — same column declarations either way.
