@@ -37,6 +37,16 @@
         {
             <status-badge value="@item.Status" localizer="@Localizer" />
         }
+        @{ var pill = item.AllowAnonymous ? Localizer["Surveys_Admin_Index_AnonPill"] : Localizer["Surveys_Admin_Index_LinkPill"]; }
+        @if (item.PublicSlug is { } slug)
+        {
+            var url = Url.Action("Public", "Survey", new { slug }, Context.Request.Scheme);
+            <a href="@url" class="badge bg-info text-decoration-none ms-1" title="@url">@pill</a>
+        }
+        else if (item.AllowAnonymous)
+        {
+            <span class="badge bg-info ms-1">@pill</span>
+        }
     </text>;
     Func<SurveyAdminSummary, IHtmlContent> actionsCell = @<text>
         @* No role gate: the service scopes this list to the viewer's own

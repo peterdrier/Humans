@@ -104,6 +104,8 @@
   <data name="Surveys_Admin_Index_SubmitForApproval" xml:space="preserve"><value>Zur Genehmigung einreichen</value></data>
   <data name="Surveys_Admin_Index_Send" xml:space="preserve"><value>Senden</value></data>
   <data name="Surveys_Admin_Index_Results" xml:space="preserve"><value>Ergebnisse</value></data>
+  <data name="Surveys_Admin_Index_AnonPill" xml:space="preserve"><value>Anonym</value></data>
+  <data name="Surveys_Admin_Index_LinkPill" xml:space="preserve"><value>Link</value></data>
   <data name="Enum_SurveyStatus_Draft" xml:space="preserve"><value>Entwurf</value></data>
   <data name="Enum_SurveyStatus_Open" xml:space="preserve"><value>Offen</value></data>
   <data name="Enum_SurveyStatus_Closed" xml:space="preserve"><value>Geschlossen</value></data>

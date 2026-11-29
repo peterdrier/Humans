@@ -159,7 +159,9 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
   Surveys Admin/Admin only: open/close, send invitations, post-close ranked-option availability,
   export on surveys they don't own, and approve-and-send or reject-with-note a `PendingApproval`
   submission. Surveys Admin, Board and Admin: the official link, the Send page, results and preview on
-  surveys they don't own, and the approval queue at `/Survey/Admin/Queue`. Per-survey ownership and the approval gate are enforced by `SurveyAuthorizationHandler`
+  surveys they don't own, and the approval queue at `/Survey/Admin/Queue`. Index rows carry a pill beside the status:
+  "Anon" when anonymous responses are allowed, "Link" otherwise; when a public slug is set the pill links to the
+  absolute `/Survey/{slug}` URL, and with no slug a non-anonymous survey shows no pill. Per-survey ownership and the approval gate are enforced by `SurveyAuthorizationHandler`
   (design-rules.md, *Authorization*), never by view filtering; `SurveyService` re-checks ownership on every edit path
   (`UpdateAsync`, translation pre-fill, ranked availability), so an edit the handler refuses is refused
   whoever the caller is.
