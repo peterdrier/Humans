@@ -19,6 +19,7 @@ internal sealed class SurveysEmails(
     /// Survey invitation — operational (System category, always-send).
     /// <paramref name="answerToken"/> is the invite token; the URL is built here.
     /// Blank custom copy retains the standard localized wording.
+    /// <paramref name="publicSlug"/>, when the survey has one, adds the shareable link.
     /// </summary>
     public EmailMessage SurveyInvitation(
         Guid userId,
@@ -28,7 +29,8 @@ internal sealed class SurveysEmails(
         string answerToken,
         string? culture = null,
         string? customSubject = null,
-        string? customMessage = null)
+        string? customMessage = null,
+        string? publicSlug = null)
         => Localized(culture, () =>
         {
             var subject = string.IsNullOrWhiteSpace(customSubject)
@@ -44,15 +46,17 @@ internal sealed class SurveysEmails(
                     Encode(userName),
                     Encode(surveyTitle),
                     AnswerUrl(answerToken),
-                    messageHtml],
+                    messageHtml,
+                    PersonalLinkNotice(publicSlug)],
                 "survey_invitation", MessageCategory.System);
         });
 
     /// <summary>Survey reminder — single nudge for an unfinished invitation (System category).</summary>
-    public EmailMessage SurveyReminder(Guid userId, string userEmail, string userName, string surveyTitle, string answerToken, string? culture = null)
+    public EmailMessage SurveyReminder(Guid userId, string userEmail, string userName, string surveyTitle, string answerToken, string? culture = null, string? publicSlug = null)
         => Localized(culture, () => new EmailMessage(userEmail, userName, userId,
             localizer["Surveys_Email_SurveyReminder_Subject", surveyTitle],
-            localizer["Surveys_Email_SurveyReminder_Body", Encode(userName), Encode(surveyTitle), AnswerUrl(answerToken)],
+            localizer["Surveys_Email_SurveyReminder_Body", Encode(userName), Encode(surveyTitle), AnswerUrl(answerToken),
+                PersonalLinkNotice(publicSlug)],
             "survey_reminder", MessageCategory.System));
 
     /// <summary>
@@ -61,6 +65,21 @@ internal sealed class SurveysEmails(
     /// </summary>
     private string AnswerUrl(string token)
         => $"{_settings.BaseUrl.TrimEnd('/')}/Survey/Answer?t={Uri.EscapeDataString(token)}";
+
+    /// <summary>
+    /// The answer link identifies its invitee, so a forwarded one answers as them. A survey with
+    /// a public slug also offers the link that is safe to pass on.
+    /// </summary>
+    private string PersonalLinkNotice(string? publicSlug)
+    {
+        var notice = localizer["Surveys_Email_PersonalLink"].Value;
+        if (!string.IsNullOrWhiteSpace(publicSlug))
+        {
+            var shareUrl = $"{_settings.BaseUrl.TrimEnd('/')}/Survey/{Uri.EscapeDataString(publicSlug)}";
+            notice += " " + localizer["Surveys_Email_ShareLink", shareUrl];
+        }
+        return $"<p><small>{notice}</small></p>";
+    }
 
     private static string Encode(string text) => WebUtility.HtmlEncode(text);
 

@@ -57,7 +57,6 @@ public sealed class TasksThingsToDoTests
         entry.Description.Should().Contain("Production").And.Contain("3");
         entry.Text.Should().Be("Task requests waiting");
         entry.ActionText.Should().NotBeNullOrEmpty();
-        entry.IsDone.Should().BeFalse();
     }
 
     [HumansFact]

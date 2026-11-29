@@ -1011,17 +1011,11 @@
   <data name="Todo_Profile_Title" xml:space="preserve">
     <value>Profil vervollständigen</value>
   </data>
-  <data name="Todo_Profile_Done" xml:space="preserve">
-    <value>Ihr Profil ist vollständig.</value>
-  </data>
   <data name="Todo_Profile_Action" xml:space="preserve">
     <value>Profil bearbeiten</value>
   </data>
   <data name="Todo_Consents_Title" xml:space="preserve">
     <value>Vereinbarungen akzeptieren</value>
-  </data>
-  <data name="Todo_Consents_Done" xml:space="preserve">
-    <value>Alle Vereinbarungen sind aktuell.</value>
   </data>
   <data name="Todo_Consents_Pending" xml:space="preserve">
     <value>{0} von {1} Dokumenten benötigen Ihre Einwilligung.</value>
@@ -1031,9 +1025,6 @@
   </data>
   <data name="Todo_ShiftInfo_Title" xml:space="preserve">
     <value>Schichtpräferenzen festlegen</value>
-  </data>
-  <data name="Todo_ShiftInfo_Done" xml:space="preserve">
-    <value>Ihre Schichtpräferenzen sind festgelegt.</value>
   </data>
   <data name="Todo_ShiftInfo_Pending" xml:space="preserve">
     <value>Füllen Sie Ihre Schichtinformationen aus, damit Koordinatoren Ihre Fähigkeiten und Präferenzen kennen.</value>
@@ -1462,7 +1453,6 @@
   <data name="Nav_Votes" xml:space="preserve"><value>Abstimmungen</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Stimme abgeben</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>„{0}“ ist zur Abstimmung geöffnet.</value><comment>{0} = vote title</comment></data>
-  <data name="Todo_AssemblyVote_Done" xml:space="preserve"><value>Deine Stimme zu „{0}“ ist erfasst. Du kannst sie bis zum Ende der Abstimmung ändern.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Abstimmen</value></data>
 
   <!-- Settings tab label: a SharedResource key because SettingsTabsViewComponent cannot see a contributing section's own resource set -->
