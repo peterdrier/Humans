@@ -50,7 +50,6 @@ internal static class GovernanceBodyCopies
                 FROM closed
                 """,
             ],
-            ["teams", "team_members"],
             [TeamsAuditActions.TeamMemberRemoved],
             [Baseline])
         {
@@ -86,22 +85,14 @@ internal static class GovernanceBodyCopies
                 FROM gone
                 """,
                 $"""
-                WITH picked AS (
-                    SELECT d."Id", d."Name" AS role, t."Id" AS team_id, t."Name" AS team
-                    FROM team_role_definitions d
-                    JOIN teams t ON t."Id" = d."TeamId"
-                    WHERE d."TeamId" IN ({Ids})),
-                gone AS (
-                    DELETE FROM team_role_definitions d USING picked p WHERE d."Id" = p."Id"
-                    RETURNING p."Id", p.role, p.team_id, p.team)
-                SELECT '{TeamsAuditActions.TeamRoleDefinitionDeleted.Name}' AS action,
-                    '{nameof(TeamRoleDefinition)}' AS subject_type, "Id" AS subject_id,
-                    'Role definition ''' || role || ''' deleted from team ' || team || ' before the team was deleted' AS description,
-                    '{nameof(Team)}' AS target_type, team_id AS target_id
-                FROM gone
+                DELETE FROM team_role_definitions d USING teams t
+                WHERE t."Id" = d."TeamId" AND d."TeamId" IN ({Ids})
+                RETURNING '{TeamsAuditActions.TeamRoleDefinitionDeleted.Name}' AS action,
+                    '{nameof(TeamRoleDefinition)}' AS subject_type, d."Id" AS subject_id,
+                    'Role definition ''' || d."Name" || ''' deleted from team ' || t."Name" || ' before the team was deleted' AS description,
+                    '{nameof(Team)}' AS target_type, t."Id" AS target_id
                 """,
             ],
-            ["teams", "team_members", "team_role_assignments", "team_role_definitions"],
             [TeamsAuditActions.TeamRoleUnassigned, TeamsAuditActions.TeamRoleDefinitionDeleted],
             [Baseline])
         {

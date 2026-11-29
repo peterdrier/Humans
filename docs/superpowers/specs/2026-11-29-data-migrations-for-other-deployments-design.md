@@ -59,7 +59,6 @@ The move PR registers the copy in the section that owns the new place, with:
 
 - its key, as today (`camps.registration-info-from-city-planning`);
 - a query that lists the pending rows, for the page;
-- the tables the statements read and write, declared explicitly for the build check;
 - the copy statements, in order. They take no parameters: time and new ids come from the database. They must change nothing for rows already moved. Each returns one row per change with the columns an audit entry needs (`action`, `subject_type`, `subject_id`, `description`), and the registration lists the audit actions they may return;
 - a hook that runs after a button press, in which the section reloads its own cached data. The statements do not go through the section's services, and there is no shared way to reload a section's cache.
 
@@ -86,9 +85,9 @@ How start-up uses them:
 
 On our deployments the statements return no rows, because the button already did the work. If they do return rows on a database we believed was done, that is logged as a warning.
 
-Because a copy runs against the tables as they are once its "after" migrations have run (and before its paused "before" drop), a later PR that reshapes a table a copy reads or writes updates the statements and bumps that section's "after" migration id in the same PR. An architecture test in `Humans.Web.Tests` enforces this against each registration's declared tables (`SqlCopyRegistrationTests`, built):
+Because a copy runs against the tables as they are once its "after" migrations have run (and before its paused "before" drop), a later PR that reshapes a table a copy reads or writes updates the statements and bumps that section's "after" migration id in the same PR. An architecture test in `Humans.Web.Tests` enforces this against the tables each registration's SQL names (`SqlCopyRegistrationTests`, built):
 
-- every table referenced in the copy's SQL must appear in its declared tables, and every "after" / "before" migration id must exist;
+- every "after" / "before" migration id must exist;
 - any migration with `DropTable`, `DropColumn`, `RenameTable`, `RenameColumn`, `AlterColumn`, `DeleteData`, `UpdateData` or `CreateTable` targeting a declared table (and not at or before the copy's "after" in that section) fails the build unless it is listed in "before" or the copy is updated with it.
 
 `dotnet ef database update` would apply a drop without its copy. The adopter guide says updates happen by starting the app, never by that command. Because `build.yml`'s `verify-migrations-apply` and `SectionMigrationRunnerTests` run each context against its own isolated empty database (and `dotnet ef` skips copies), `Humans.Integration.Tests` also runs the full multi-section start-up against one shared empty Postgres database on every code PR.

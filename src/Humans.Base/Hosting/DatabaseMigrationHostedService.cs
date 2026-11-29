@@ -87,27 +87,23 @@ internal sealed class DatabaseMigrationHostedService(
         Func<IAuditLogService> audit,
         CancellationToken ct)
     {
-        var applied = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var applied = new HashSet<MigrationStep>();
         var unfinished = sections.ToList();
         var waiting = copies.ToList();
         var changed = false;
 
-        // A section that fails on its second migration never reports its first, so the hook is the only early signal.
+        // A section that fails on its second migration never reports its first, so the hook is the only signal.
         async Task BeforeChangeAsync(CancellationToken token)
         {
             await beforeChange(token);
             changed = true;
         }
 
-        bool IsApplied(MigrationStep step) =>
-            applied.TryGetValue(step.Section, out var ids) && ids.Contains(step.Migration, StringComparer.Ordinal);
-
         try
         {
-            while (unfinished.Count > 0 || waiting.Count > 0)
+            int left;
+            do
             {
-                var moved = false;
-
                 foreach (var (section, context) in unfinished.ToList())
                 {
                     var name = SectionMigrationsHistory.NameFor(context.GetType());
@@ -118,42 +114,39 @@ internal sealed class DatabaseMigrationHostedService(
                     var result = await SectionMigrationRunner.MigrateAsync(
                         context, section.SentinelTable, logger, BeforeChangeAsync, ct, held);
 
-                    applied[name] = result.Applied;
-                    if (result.AppliedNow > 0)
-                    {
-                        moved = changed = true;
-                    }
-
-                    if (result.StoppedBefore is null)
+                    applied.UnionWith(result.Applied.Select(migration => new MigrationStep(name, migration)));
+                    if (!result.Stopped)
                     {
                         unfinished.Remove((section, context));
                     }
                 }
 
+                left = waiting.Count;
                 foreach (var copy in waiting.ToList())
                 {
                     // The drop is in: what the copy reads is gone, so it never runs again.
-                    var dropped = copy.Before is { } before && IsApplied(before);
+                    var dropped = copy.Before is { } before && applied.Contains(before);
                     if (!dropped)
                     {
-                        if (!copy.After.All(IsApplied)
+                        if (!copy.After.All(applied.Contains)
                             || waiting.Any(other => string.Equals(other.Key, copy.AfterCopy, StringComparison.Ordinal)))
                         {
                             continue;
                         }
 
-                        changed |= await RunCopyAsync(sections[0].Context, copy, logger, BeforeChangeAsync, audit, ct);
+                        await RunCopyAsync(sections[0].Context, copy, logger, BeforeChangeAsync, audit, ct);
                     }
 
                     waiting.Remove(copy);
-                    moved = true;
                 }
 
-                if (!moved && (unfinished.Count > 0 || waiting.Count > 0))
+                // A section only stops for a waiting copy, so a round that finishes no copy can never move again.
+                if (left > 0 && waiting.Count == left)
                 {
-                    throw new StartupHaltException(DescribeStuck(waiting, IsApplied));
+                    throw new StartupHaltException(DescribeStuck(waiting, applied));
                 }
             }
+            while (waiting.Count < left);
         }
         catch (Exception ex) when (changed && ex is not StartupHaltException)
         {
@@ -162,8 +155,8 @@ internal sealed class DatabaseMigrationHostedService(
         }
     }
 
-    /// <summary>Runs one ready copy if it has rows to move, and writes its audit entries. True when it changed rows.</summary>
-    private static async Task<bool> RunCopyAsync(
+    /// <summary>Runs one ready copy if it has rows to move, and writes its audit entries.</summary>
+    private static async Task RunCopyAsync(
         DbContext db,
         SqlCopy copy,
         ILogger logger,
@@ -184,7 +177,7 @@ internal sealed class DatabaseMigrationHostedService(
 
         if (!pending)
         {
-            return false;
+            return;
         }
 
         await beforeChange(ct);
@@ -216,15 +209,13 @@ internal sealed class DatabaseMigrationHostedService(
             throw new StartupHaltException(
                 $"The data copy {copy.Key} moved its rows, but its audit entries could not be written: {ex.Message}", ex);
         }
-
-        return true;
     }
 
     /// <summary>What each waiting copy is waiting for, for the halt page.</summary>
-    private static string DescribeStuck(IReadOnlyList<SqlCopy> waiting, Func<MigrationStep, bool> isApplied)
+    private static string DescribeStuck(IReadOnlyList<SqlCopy> waiting, HashSet<MigrationStep> applied)
     {
         var reasons = waiting.Select(copy =>
-            copy.After.FirstOrDefault(step => !isApplied(step)) is { } missing
+            copy.After.FirstOrDefault(step => !applied.Contains(step)) is { } missing
                 ? $"The data copy {copy.Key} waits for migration {missing.Migration} in {missing.Section}, which cannot be applied yet."
                 : $"The data copy {copy.Key} waits for the data copy {copy.AfterCopy}.");
         return "Updating the database is stuck. " + string.Join(" ", reasons);

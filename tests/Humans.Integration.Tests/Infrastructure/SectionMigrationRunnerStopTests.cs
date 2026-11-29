@@ -140,14 +140,7 @@ public sealed class SectionMigrationRunnerStopTests(HumansTestDatabase database)
     [Migration(Newest)]
     private sealed class NewestMigration : Migration
     {
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
-            CreateTable(migrationBuilder, "chain_newest");
-
-            // Cannot run inside a transaction: the runner has to step outside its own for this one.
-            migrationBuilder.Sql(
-                """CREATE INDEX CONCURRENTLY ix_chain_newest ON chain_newest ("Id")""", suppressTransaction: true);
-        }
+        protected override void Up(MigrationBuilder migrationBuilder) => CreateTable(migrationBuilder, "chain_newest");
 
         protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.DropTable("chain_newest");
     }

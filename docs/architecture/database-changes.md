@@ -37,7 +37,7 @@ This takes three PRs, each proven before the next:
 2. **Retire.** Once production reports the copy done (`GET /api/data-migrations`), delete the fallback. A SQL copy stays registered and is marked `Retired`; a code migration is not retired before a checkpoint (below).
 3. **Drop.** Remove the old place, under the rules for removing something. The SQL copy names that migration as its `Before`.
 
-Write the copy as a **SQL copy** whenever plain SQL can express it: a `SqlCopy` registered by the section that owns the new place (`ISectionSqlCopies`). It carries a query for the rows still to move, the statements that move them, the tables they touch, the migrations it runs after and the drop it runs before. Only when the move needs the app's own code is it a **code migration** (`ISectionDataMigrations`).
+Write the copy as a **SQL copy** whenever plain SQL can express it: a `SqlCopy` registered by the section that owns the new place (`ISectionSqlCopies`). It carries a query for the rows still to move, the statements that move them, the migrations it runs after and the drop it runs before. Only when the move needs the app's own code is it a **code migration** (`ISectionDataMigrations`).
 
 ## Other deployments
 

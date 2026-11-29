@@ -34,10 +34,8 @@ internal static class SectionMigrationRunner
 {
     /// <summary>What one <see cref="MigrateAsync"/> call left behind.</summary>
     /// <param name="Applied">Every migration now recorded as applied.</param>
-    /// <param name="AppliedNow">How many of those this call applied.</param>
-    /// <param name="StoppedBefore">The held migration the call stopped in front of, or null when nothing is pending.</param>
-    internal sealed record SectionMigrationResult(
-        IReadOnlyList<string> Applied, int AppliedNow, string? StoppedBefore);
+    /// <param name="Stopped">True when the call stopped in front of a held migration.</param>
+    internal sealed record SectionMigrationResult(IReadOnlyList<string> Applied, bool Stopped);
 
     /// <summary>
     /// Brings one section context up to date, choosing between the three baseline branches
@@ -126,7 +124,7 @@ internal static class SectionMigrationRunner
                     contextName, applied.Count + toApply.Count);
             }
 
-            return new SectionMigrationResult([.. applied, .. toApply], toApply.Count, stoppedBefore);
+            return new SectionMigrationResult([.. applied, .. toApply], stoppedBefore is not null);
         }
         catch (Exception ex)
         {
@@ -152,26 +150,16 @@ internal static class SectionMigrationRunner
         var executor = db.GetService<IMigrationCommandExecutor>();
         var connection = db.GetService<IRelationalConnection>();
 
-        if (commands.Any(command => command.TransactionSuppressed))
+        var transaction = await db.Database.BeginTransactionAsync(ct);
+        await using (transaction.ConfigureAwait(false))
         {
-            // A command that cannot run in a transaction: EF's executor commits around it, and the history row
-            // follows by itself, as in EF's own path.
-            await executor.ExecuteNonQueryAsync(commands, connection, ct);
-            await db.Database.ExecuteSqlRawAsync(recordApplied, ct);
-        }
-        else
-        {
-            var transaction = await db.Database.BeginTransactionAsync(ct);
-            await using (transaction.ConfigureAwait(false))
+            using (await history.AcquireDatabaseLockAsync(ct))
             {
-                using (await history.AcquireDatabaseLockAsync(ct))
-                {
-                    await executor.ExecuteNonQueryAsync(commands, connection, ct);
-                    await db.Database.ExecuteSqlRawAsync(recordApplied, ct);
-                }
-
-                await transaction.CommitAsync(ct);
+                await executor.ExecuteNonQueryAsync(commands, connection, ct);
+                await db.Database.ExecuteSqlRawAsync(recordApplied, ct);
             }
+
+            await transaction.CommitAsync(ct);
         }
 
         // As Npgsql's own migrator does: a new extension, enum or range type is unknown to open connections until reload.

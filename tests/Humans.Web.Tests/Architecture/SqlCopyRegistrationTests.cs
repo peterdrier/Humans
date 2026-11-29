@@ -65,11 +65,6 @@ public class SqlCopyRegistrationTests
             .Should().ContainSingle().Which.Should().Contain("new.first, which is not registered");
 
     [HumansFact]
-    public void Violations_UndeclaredTable_Reports() =>
-        Violations([Copy() with { PendingSql = "SELECT 1 FROM old_things JOIN elsewhere e ON true" }], [], Chains)
-            .Should().ContainSingle().Which.Should().Contain("reads or writes elsewhere");
-
-    [HumansFact]
     public void Violations_TableChangedAfterTheCopy_Reports() =>
         Violations(
                 [Copy()],
@@ -96,7 +91,6 @@ public class SqlCopyRegistrationTests
         "new.move", "New", "Move", "old_things",
         "WITH left_over AS (SELECT id FROM old_things) SELECT id FROM left_over",
         ["INSERT INTO new_things SELECT id FROM old_things RETURNING 'Moved' AS action"],
-        ["old_things", "new_things"],
         [new AuditActionDefinition("Moved", AuditKept.Forever)],
         [new MigrationStep("New", "1_Create"), new MigrationStep("Old", "1_Create")])
     {
@@ -122,16 +116,12 @@ public class SqlCopyRegistrationTests
             if (copy.AfterCopy is { } first && !copies.Any(c => string.Equals(c.Key, first, StringComparison.Ordinal)))
                 found.Add($"{copy.Key} runs after copy {first}, which is not registered.");
 
-            var declared = copy.Tables.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            found.AddRange(TablesIn([copy.PendingSql, .. copy.Statements])
-                .Where(table => !declared.Contains(table))
-                .Select(table => $"{copy.Key} reads or writes {table} without declaring it in Tables."));
-
+            var tables = TablesIn([copy.PendingSql, .. copy.Statements]);
             found.AddRange(chains
-                .Where(step => step.Tables.Any(declared.Contains) && RunsUnseenBy(copy, step))
+                .Where(step => step.Tables.Any(tables.Contains) && RunsUnseenBy(copy, step))
                 .Select(step =>
                     $"{copy.Key}: migration {step.Section}/{step.Migration} changes "
-                    + $"{string.Join(", ", step.Tables.Where(declared.Contains))} after the copy's place in the chain. "
+                    + $"{string.Join(", ", step.Tables.Where(tables.Contains))} after the copy's place in the chain. "
                     + "Check the statements still work, then name that migration in After."));
         }
 
@@ -156,14 +146,15 @@ public class SqlCopyRegistrationTests
         string.Equals(chain.Section, step.Section, StringComparison.Ordinal)
         && string.Equals(chain.Migration, step.Migration, StringComparison.Ordinal);
 
-    private static IEnumerable<string> TablesIn(IEnumerable<string> sql)
+    /// <summary>Every table the SQL names after FROM, JOIN, UPDATE, INTO or USING.</summary>
+    private static HashSet<string> TablesIn(IEnumerable<string> sql)
     {
         var text = TextLiteral.Replace(string.Join('\n', sql), "''");
         var subqueries = NamedSubquery.Matches(text).Select(m => m.Groups["name"].Value)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         return TableInSql.Matches(text).Select(m => m.Groups["table"].Value)
             .Where(table => !subqueries.Contains(table))
-            .Distinct(StringComparer.OrdinalIgnoreCase);
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Every shipped migration, read from the compiled migration classes.</summary>

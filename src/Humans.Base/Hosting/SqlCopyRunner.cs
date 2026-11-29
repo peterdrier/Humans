@@ -17,12 +17,12 @@ internal sealed record SqlCopyChange(
 internal static class SqlCopyRunner
 {
     public static async Task<bool> HasPendingAsync(DbContext db, SqlCopy copy, CancellationToken ct) =>
-        (await ReadPendingAsync(db, copy, firstRowOnly: true, ct)).Pending > 0;
+        (await ReadPendingAsync(db, copy, ct)).Pending > 0;
 
     /// <summary>Every pending row, for the data migrations page.</summary>
     public static Task<DataMigrationStatus> ReadPendingAsync(
         IServiceProvider services, SqlCopy copy, CancellationToken ct) =>
-        ReadPendingAsync(DatabaseOf(services), copy, firstRowOnly: false, ct);
+        ReadPendingAsync(DatabaseOf(services), copy, ct);
 
     /// <summary>The button: the copy for the acting admin, one audit entry per changed row, then the section's reload.</summary>
     public static async Task<int> ApplyAsync(
@@ -50,7 +50,7 @@ internal static class SqlCopyRunner
             services.GetServices<SectionDbContextRegistration>().First().ContextType);
 
     private static async Task<DataMigrationStatus> ReadPendingAsync(
-        DbContext db, SqlCopy copy, bool firstRowOnly, CancellationToken ct)
+        DbContext db, SqlCopy copy, CancellationToken ct)
     {
         await db.Database.OpenConnectionAsync(ct);
         try
@@ -64,7 +64,7 @@ internal static class SqlCopyRunner
                 {
                     var columns = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToList();
                     var rows = new List<IReadOnlyList<string>>();
-                    while ((rows.Count == 0 || !firstRowOnly) && await reader.ReadAsync(ct))
+                    while (await reader.ReadAsync(ct))
                     {
                         rows.Add([.. columns.Select((_, column) => reader.IsDBNull(column)
                             ? ""

@@ -56,7 +56,6 @@ internal static class GovernanceBodyLinksCopy
             JOIN {Bodies} ON b.body = n."Body"
             """,
         ],
-        ["governance_body_links", "governance_body_files", "teams", "google_resources"],
         [GovernanceAuditActions.GovernanceBodyLinksCopied],
         [
             new MigrationStep("Governance", "20261119160403_GovernanceBodyLinks"),

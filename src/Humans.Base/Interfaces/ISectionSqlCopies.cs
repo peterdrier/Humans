@@ -32,10 +32,6 @@ public interface ISectionSqlCopies : ISectionContribution
 /// <c>subject_type</c>, <c>subject_id</c> and <c>description</c>, and optionally <c>target_type</c> and
 /// <c>target_id</c>, which become its audit entries.
 /// </param>
-/// <param name="Tables">
-/// Every table the pending query and the statements read or write. The build fails when a later migration drops,
-/// renames or rewrites one of them without the copy being moved along with it.
-/// </param>
 /// <param name="Actions">Every audit action the statements return, matched on <c>action</c> by name.</param>
 /// <param name="After">For each section the statements read or write, the migration that must be applied first.</param>
 public sealed record SqlCopy(
@@ -45,7 +41,6 @@ public sealed record SqlCopy(
     string Retires,
     string PendingSql,
     IReadOnlyList<string> Statements,
-    IReadOnlyList<string> Tables,
     IReadOnlyList<AuditActionDefinition> Actions,
     IReadOnlyList<MigrationStep> After)
 {
