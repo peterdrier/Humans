@@ -104,8 +104,7 @@
   <data name="Surveys_Admin_Index_SubmitForApproval" xml:space="preserve"><value>Envia per aprovació</value></data>
   <data name="Surveys_Admin_Index_Send" xml:space="preserve"><value>Envia</value></data>
   <data name="Surveys_Admin_Index_Results" xml:space="preserve"><value>Resultats</value></data>
-  <data name="Surveys_Admin_Index_AnonPill" xml:space="preserve"><value>Anòn.</value></data>
-  <data name="Surveys_Admin_Index_LinkPill" xml:space="preserve"><value>Enllaç</value></data>
+  <data name="Surveys_Admin_Index_PublicPill" xml:space="preserve"><value>Pública</value></data>
   <data name="Enum_SurveyStatus_Draft" xml:space="preserve"><value>Esborrany</value></data>
   <data name="Enum_SurveyStatus_Open" xml:space="preserve"><value>Oberta</value></data>
   <data name="Enum_SurveyStatus_Closed" xml:space="preserve"><value>Tancada</value></data>
