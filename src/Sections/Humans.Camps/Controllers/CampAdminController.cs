@@ -366,11 +366,7 @@ internal sealed class CampAdminController(
             SetSuccess($"Created camp role '{form.Name}'.");
             return RedirectToAction(nameof(Roles));
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "CreateRole failed.");
             ModelState.AddModelError(string.Empty, "Failed to create role definition.");
@@ -433,11 +429,7 @@ internal sealed class CampAdminController(
 
             throw new System.Diagnostics.UnreachableException($"Unexpected camp role update status '{result.Status}'.");
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "EditRole failed for {RoleId}.", id);
             ModelState.AddModelError(string.Empty, "Failed to update role definition.");
@@ -459,11 +451,7 @@ internal sealed class CampAdminController(
             if (!ok) return NotFound();
             SetSuccess("Camp role deactivated.");
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "DeactivateRole failed for {RoleId}.", id);
             SetError("Failed to deactivate camp role.");
@@ -485,11 +473,7 @@ internal sealed class CampAdminController(
             if (!ok) return NotFound();
             SetSuccess("Camp role reactivated.");
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "ReactivateRole failed for {RoleId}.", id);
             SetError("Failed to reactivate camp role.");
@@ -510,11 +494,7 @@ internal sealed class CampAdminController(
             var definitionsCreated = await campRoleService.SeedSystemRolesAsync(user.Id, ct);
             SetSuccess($"System roles: {definitionsCreated} created.");
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "SeedSystemRoles failed.");
             SetError("Failed to seed system roles.");
