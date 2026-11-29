@@ -1011,17 +1011,11 @@
   <data name="Todo_Profile_Title" xml:space="preserve">
     <value>Completa tu perfil</value>
   </data>
-  <data name="Todo_Profile_Done" xml:space="preserve">
-    <value>Tu perfil está completo.</value>
-  </data>
   <data name="Todo_Profile_Action" xml:space="preserve">
     <value>Editar perfil</value>
   </data>
   <data name="Todo_Consents_Title" xml:space="preserve">
     <value>Aceptar acuerdos</value>
-  </data>
-  <data name="Todo_Consents_Done" xml:space="preserve">
-    <value>Todos los acuerdos están al día.</value>
   </data>
   <data name="Todo_Consents_Pending" xml:space="preserve">
     <value>{0} de {1} documentos necesitan tu consentimiento.</value>
@@ -1031,9 +1025,6 @@
   </data>
   <data name="Todo_ShiftInfo_Title" xml:space="preserve">
     <value>Configura tus preferencias de turno</value>
-  </data>
-  <data name="Todo_ShiftInfo_Done" xml:space="preserve">
-    <value>Tus preferencias de turno están configuradas.</value>
   </data>
   <data name="Todo_ShiftInfo_Pending" xml:space="preserve">
     <value>Completa tu información de turno para que los coordinadores conozcan tus habilidades y preferencias.</value>
@@ -1462,7 +1453,6 @@
   <data name="Nav_Votes" xml:space="preserve"><value>Votaciones</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Emite tu voto</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>«{0}» está abierta a votación.</value><comment>{0} = vote title</comment></data>
-  <data name="Todo_AssemblyVote_Done" xml:space="preserve"><value>Tu voto en «{0}» está registrado. Puedes cambiarlo hasta que se cierre la votación.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Votar</value></data>
 
   <!-- Settings tab label: a SharedResource key because SettingsTabsViewComponent cannot see a contributing section's own resource set -->

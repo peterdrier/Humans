@@ -52,7 +52,6 @@ public class ThingsToDoMedicalPromptTests
         medical.Controller.Should().Be("Profile");
         medical.Action.Should().Be("Medical");
         medical.Description.Should().Be("Todo_Medical_Pending");
-        medical.IsDone.Should().BeFalse();
     }
 
     [HumansFact]
