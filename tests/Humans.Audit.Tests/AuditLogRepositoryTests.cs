@@ -160,6 +160,25 @@ public class AuditLogRepositoryTests
             (temporary.Id, AuditKept.RetentionPeriod), (permanent.Id, AuditKept.Forever));
     }
 
+    [HumansTheory]
+    [InlineData("Profile")]
+    [InlineData("WorkspaceAccount")]
+    public async Task UserHistory_PersonSubject_IncludesEntry(string subjectType)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var userId = Guid.NewGuid();
+        var entry = MakeEntry(TestActions.VolunteerApproved, subjectType, userId);
+        var unrelated = MakeEntry(TestActions.VolunteerApproved, subjectType, Guid.NewGuid());
+        await _sut.AddAsync(entry, ct);
+        await _sut.AddAsync(unrelated, ct);
+
+        var history = await _sut.GetByUserIdsAsync([userId], 10, ct);
+        var filtered = await _sut.GetFilteredEntriesAsync(null, null, [userId], null, 10, ct: ct);
+
+        history.Select(e => e.Id).Should().Equal(entry.Id);
+        filtered.Select(e => e.Id).Should().Equal(entry.Id);
+    }
+
     [HumansFact]
     public async Task DeleteTemporaryBeforeAsync_OldPermanentRow_Kept()
     {
