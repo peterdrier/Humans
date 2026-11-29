@@ -1,6 +1,14 @@
 # Data migrations that reach every deployment: design
 
-**Status: proposed, nothing built.** Worked out by Peter and Claude on 28 and 29 Nov 2026. Peter's review of this file is the approval step. How we handle database changes today, and why, is in [`docs/architecture/database-changes.md`](../../architecture/database-changes.md).
+**Status: direction chosen by Peter on 29 Nov 2026, nothing built, open for review.** Worked out by Peter and Claude on 28 and 29 Nov 2026. How we handle database changes today, and why, is in [`docs/architecture/database-changes.md`](../../architecture/database-changes.md).
+
+Words used here:
+
+- **Section**: one part of the app that owns its own tables and its own list of migrations (its **chain**).
+- **Data migration**: code that copies or fixes rows, shown on `/Debug/DataMigrations` for an admin to review and apply. Not an EF migration.
+- **Drop**: an EF migration that removes a column, a table or rows.
+- **Flatten**: replacing every section's chain with one fresh baseline migration.
+- **Other deployment**: anyone running this code on their own database.
 
 ## Problem
 
@@ -78,7 +86,7 @@ Because a copy runs against the tables as they are at the end of the chains (exc
 
 `dotnet ef database update` would apply a drop without its copy. The adopter guide says updates happen by starting the app, never by that command.
 
-**The open technical risk.** Today the runner tells EF "apply everything". Pausing means "apply up to here", and when EF is given a stopping point it undoes every applied migration above that point. On a database that already applied a later migration (a drop merged late, with an older id), that would run other migrations backwards. So the runner needs its own way to apply one migration at a time that never undoes anything. This is built and proven first, before anything else in the plan, with the test "a late-merged drop below an applied migration undoes nothing". If it cannot be made safe, the simpler alternative below is the fallback.
+**The open technical risk.** Today the runner tells EF "apply everything". Pausing means "apply up to here", and when EF is given a stopping point it undoes every applied migration above that point. On a database that already applied a later migration (a drop merged late, with an older id), that would run other migrations backwards. So the runner needs its own way to apply one migration at a time that never undoes anything. This is built and proven first, before anything else in the plan, with the test "a late-merged drop below an applied migration undoes nothing". If it cannot be made safe, the fallback is the first entry under "Considered and dropped".
 
 ### Audit
 
@@ -174,21 +182,6 @@ Notes for the flatten itself:
 - **Rows that became pending again after we pressed.** The start-up run moves them, and logs a warning.
 - **Rollback.** Restore the snapshot. Never across a checkpoint.
 
-## A simpler alternative
-
-The third review of this design asked why not this instead:
-
-- Nothing a copy reads is dropped before a checkpoint.
-- Every copy stays as code, as it is today. No SQL versions, no pausing, no change to how start-up applies migrations.
-- On our deployments the button, as today. On every other deployment the copies run by themselves once the app is up.
-- At the checkpoint the stamp proves every copy finished. After it, the copy code, the fallback reads and the old columns all go at once.
-
-What it keeps: Peter's button, automatic everywhere else, any jump works except over a checkpoint, and other deployments run exactly the code we ran on our data. 
-
-What it costs: old columns, old rows and fallback reads stay until the next flatten, which may be a year away, where today they go within weeks. The row delete after PR #2775 would wait that long. And the copy does not happen during start-up, in order, as part of the chain, which is what Peter asked for.
-
-What the SQL design buys over it is exactly that: drops within weeks, and the copy finished before the app serves its first page.
-
 ## Rules this changes
 
 Peter's answers of 29 Nov 2026 are noted. The atoms are updated in the PRs that build the matching part.
@@ -216,7 +209,8 @@ Tests kept to behaviour: a drop waits for its copy when the copy's section is la
 
 ## Considered and dropped
 
-- **Running the code copies by themselves, with a tag to stop at for each retirement.** Peter does not want "X before Y" stops. (With the yearly checkpoint as the only stop it becomes the simpler alternative above.)
+- **Drop nothing before a flatten; every copy stays code and runs by itself after start-up.** Much less to build: no SQL versions, no pausing, no change to how start-up applies migrations, and other deployments run exactly the code we ran. But every old column, row and fallback read stays until the next flatten, which may be a year away. Peter chose SQL copies on 29 Nov 2026. This stays the fallback if applying one migration at a time cannot be made safe.
+- **Running the code copies by themselves, with a tag to stop at for each retirement.** Peter does not want "X before Y" stops.
 - **Writing the SQL only at retirement.** A second copy that never runs on our data.
 - **One chain for all sections, sorted by timestamp.** Breaks a new install on today's history (Finance's and Holded's old migrations create the same tables and only work in name order), and EF would undo migrations that were merged late.
 - **A separate log table for copy steps.** The drop in the old section's own migration history is the record.
