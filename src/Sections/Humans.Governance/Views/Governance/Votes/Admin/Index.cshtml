@@ -23,7 +23,7 @@
                         <th>Closes at (@orgZone.Id)</th>
                         <th>Closed at</th>
                         <th>Roster / Ballots</th>
-                        <th></th>
+                        <td></td>
                     </tr>
                 </thead>
                 <tbody>
@@ -93,8 +93,8 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="VoteId" value="@vote.Id" />
                                         <div class="col-auto">
-                                            <label class="form-label small mb-0">New closing time (@orgZone.Id)</label>
-                                            <input type="datetime-local" name="NewClosesAt" class="form-control form-control-sm" required />
+                                            <label for="voteadmin-new-closes-at-@vote.Id" class="form-label small mb-0">New closing time (@orgZone.Id)</label>
+                                            <input id="voteadmin-new-closes-at-@vote.Id" type="datetime-local" name="NewClosesAt" class="form-control form-control-sm" required />
                                         </div>
                                         <div class="col-auto">
                                             <button type="submit" class="btn btn-outline-primary btn-sm">Extend</button>
@@ -108,8 +108,8 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="VoteId" value="@vote.Id" />
                                         <div class="col">
-                                            <label class="form-label small mb-0">Cancellation reason (required, kept on the record)</label>
-                                            <textarea name="Reason" class="form-control form-control-sm" rows="2" required></textarea>
+                                            <label for="voteadmin-reason-@vote.Id" class="form-label small mb-0">Cancellation reason (required, kept on the record)</label>
+                                            <textarea id="voteadmin-reason-@vote.Id" name="Reason" class="form-control form-control-sm" rows="2" required></textarea>
                                         </div>
                                         <div class="col-auto">
                                             <button type="submit" class="btn btn-outline-danger btn-sm"

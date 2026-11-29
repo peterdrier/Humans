@@ -45,7 +45,7 @@
             {
                 Model.OfficialText.TryGetValue(culture, out var value);
                 <div class="mb-2">
-                    <label class="form-label small fw-semibold mb-1">@culture.ToDisplayLanguageName()</label>
+                    <label for="official-text-@culture" class="form-label small fw-semibold mb-1">@culture.ToDisplayLanguageName()</label>
                     <markdown-editor name="OfficialText[@culture]" id="official-text-@culture" value="@value" rows="4" />
                 </div>
             }

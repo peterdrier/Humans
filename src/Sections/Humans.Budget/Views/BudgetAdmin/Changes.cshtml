@@ -19,8 +19,8 @@
         <div class="card-body">
             <form method="get" asp-action="Changes" class="row g-2 align-items-end">
                 <div class="col-auto">
-                    <label class="form-label">Filter by Year</label>
-                    <select name="yearId" class="form-select js-auto-submit">
+                    <label for="budgetchanges-year-id" class="form-label">Filter by Year</label>
+                    <select id="budgetchanges-year-id" name="yearId" class="form-select js-auto-submit">
                         <option value="">All Years</option>
                         @foreach (var y in years.OrderByDescending(y => y.Year, StringComparer.Ordinal))
                         {

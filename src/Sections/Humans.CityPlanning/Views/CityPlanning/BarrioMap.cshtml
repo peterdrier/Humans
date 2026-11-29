@@ -109,7 +109,7 @@
             @if (isMapAdmin && seasonsWithout.Any())
             {
                 <div id="add-barrio-container" class="d-flex gap-2 align-items-center">
-                    <select id="add-barrio-select" class="form-select form-select-sm city-map-add-select">
+                    <select id="add-barrio-select" class="form-select form-select-sm city-map-add-select" aria-label="@Localizer["CityPlanning_AddABarrioOption"]">
                         <option value="">@Localizer["CityPlanning_AddABarrioOption"]</option>
                         @foreach (var s in seasonsWithout)
                         {

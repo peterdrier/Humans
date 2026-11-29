@@ -12,6 +12,8 @@
     };
 }
 
+<h1 class="visually-hidden">@ViewData["Title"]</h1>
+
 <div class="mb-4">
     <form authorize-policy="@FinancePolicies.Manage" asp-action="SyncNow" method="post" class="d-inline js-sync-form">
         @Html.AntiForgeryToken()

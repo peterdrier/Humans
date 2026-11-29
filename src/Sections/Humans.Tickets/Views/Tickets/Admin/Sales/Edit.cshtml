@@ -112,7 +112,7 @@
         <div class="card-body">
             <p class="form-text mt-0">Each wave sells until the end of its last day. After the last wave ends, its price holds until sales close.</p>
             <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>Name</th><th style="width:12rem">Last day</th><th style="width:10rem">Price</th><th style="width:3rem"></th></tr></thead>
+                <thead><tr><th>Name</th><th style="width:12rem">Last day</th><th style="width:10rem">Price</th><td style="width:3rem"></td></tr></thead>
                 <tbody data-rows="waves">
                     @foreach (var w in waves)
                     {
@@ -156,7 +156,7 @@
                 <p class="text-muted mb-0">There are no grant programs yet. Create one in Grants first.</p>
             }
             <table class="table table-sm align-middle mb-0 @(Model.Programs.Count == 0 && priceRules.Count == 0 ? "d-none" : "")">
-                <thead><tr><th>Grant program</th><th>Price</th><th style="width:9rem">Amount</th><th>Shown to the buyer as</th><th style="width:3rem"></th></tr></thead>
+                <thead><tr><th>Grant program</th><th>Price</th><th style="width:9rem">Amount</th><th>Shown to the buyer as</th><td style="width:3rem"></td></tr></thead>
                 <tbody data-rows="rules">
                     @foreach (var r in priceRules)
                     {

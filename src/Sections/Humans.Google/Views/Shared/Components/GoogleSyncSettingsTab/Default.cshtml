@@ -17,8 +17,8 @@
                     <form method="post" asp-controller="Google" asp-action="UpdateSyncSetting">
                         <input type="hidden" name="serviceType" value="@setting.ServiceType" />
                         <div class="mb-3">
-                            <label class="form-label">Sync Mode</label>
-                            <select name="mode" class="form-select">
+                            <label for="gsync-mode-@setting.ServiceType" class="form-label">Sync Mode</label>
+                            <select id="gsync-mode-@setting.ServiceType" name="mode" class="form-select">
                                 <option value="None" selected="@(setting.CurrentMode == SyncMode.None ? "selected" : null)">None — Jobs skip this service</option>
                                 <option value="AddOnly" selected="@(setting.CurrentMode == SyncMode.AddOnly ? "selected" : null)">Add Only — Jobs add missing humans</option>
                                 <option value="AddAndRemove" selected="@(setting.CurrentMode == SyncMode.AddAndRemove ? "selected" : null)">Add & Remove — Jobs add + remove</option>
