@@ -325,6 +325,7 @@
 &lt;p&gt;Hallo {0},&lt;/p&gt;
 {3}
 &lt;p&gt;&lt;a href="{2}"&gt;Umfrage öffnen&lt;/a&gt;&lt;/p&gt;
+{4}
 &lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Surveys_Email_SurveyInvitation_DefaultMessage" xml:space="preserve"><value>du bist eingeladen, die Umfrage &lt;strong&gt;{0}&lt;/strong&gt; auszufüllen. Es dauert nur ein paar Minuten.</value></data>
   <data name="Surveys_Email_SurveyReminder_Subject" xml:space="preserve"><value>Erinnerung: {0}</value></data>
@@ -332,7 +333,10 @@
 &lt;p&gt;Hallo {0},&lt;/p&gt;
 &lt;p&gt;nur eine Erinnerung, dass die Umfrage &lt;strong&gt;{1}&lt;/strong&gt; noch auf deine Antwort wartet.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}"&gt;Umfrage öffnen&lt;/a&gt;&lt;/p&gt;
+{3}
 &lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Dieser Link ist persönlich – bitte leite ihn nicht weiter.</value></data>
+  <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Um die Umfrage mit anderen zu teilen, schick ihnen stattdessen diesen Link: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Alle, an die diese Umfrage gesendet wird (beim Versand festgelegt)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Umfrage erstellt.</value></data>
   <data name="Surveys_Saved" xml:space="preserve"><value>Umfrage gespeichert.</value></data>

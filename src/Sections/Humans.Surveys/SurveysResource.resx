@@ -320,14 +320,18 @@
 &lt;p&gt;Hi {0},&lt;/p&gt;
 {3}
 &lt;p&gt;&lt;a href="{2}"&gt;Open the survey&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = encoded invitation message HTML</comment></data>
+{4}
+&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = encoded invitation message HTML, {4} = personal-link notice HTML</comment></data>
   <data name="Surveys_Email_SurveyInvitation_DefaultMessage" xml:space="preserve"><value>You're invited to complete the survey &lt;strong&gt;{0}&lt;/strong&gt;. It only takes a few minutes.</value><comment>{0} = HTML-encoded survey title</comment></data>
   <data name="Surveys_Email_SurveyReminder_Subject" xml:space="preserve"><value>Reminder: {0}</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Email_SurveyReminder_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Hi {0},&lt;/p&gt;
 &lt;p&gt;Just a reminder that the survey &lt;strong&gt;{1}&lt;/strong&gt; is still waiting for your response.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}"&gt;Open the survey&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = survey title, {2} = answer URL</comment></data>
+{3}
+&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = personal-link notice HTML</comment></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>This link is personal to you — please don't forward it.</value></data>
+  <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>To share this survey with others, send them this link instead: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Everyone this survey is sent to (chosen when you send it)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Survey created.</value></data>
   <data name="Surveys_Saved" xml:space="preserve"><value>Survey saved.</value></data>
