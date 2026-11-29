@@ -1,6 +1,6 @@
 # Moving team roles into Roles — design
 
-Status: draft for Peter's review. Nothing here is built. Revised 2026-11-29 after review, then cut back on Peter's instruction: nothing new in Permissions, no new permissions, no new hooks.
+Status: design agreed with Peter 2026-11-29. Nothing here is built. Revised 2026-11-29 after review, then cut back on Peter's instruction: nothing new in Permissions, no new permissions, no new hooks.
 
 ## Problem
 
@@ -42,7 +42,7 @@ Owned by Teams, registered through `ISectionDataMigrations`.
 - **Reads** Teams' own role tables.
 - **Writes** through one new `IRoleWrite` method (approved by Peter): an import taking the owner, the role's id and fields, and its holders by user id and slot. Roles creates the role, seats the holders and audits each.
 - **Mapping:** fields copy one for one. The new role keeps the old role's id, so its audit history stays joinable. `IsManagement` → `IsCoordinator`. Every role gets an empty permission list. Slot numbers, slot priorities and vacant slots are kept.
-- **A role moves once.** After a role and its holders have landed in Roles, Apply deletes that role's rows from the old tables (open question 1). The old tables then hold only what is still to move. Later edits on the new pages are never undone by a second Apply, and "done" stays done.
+- **A role moves once.** After a role and its holders have landed in Roles, Apply deletes that role's rows from the old tables. The old tables then hold only what is still to move. Later edits on the new pages are never undone by a second Apply, and "done" stays done.
 - **A role already recreated by hand** (same owner, same name ignoring case) gets its missing holders in free slots, then the old rows are deleted.
 - **Review screen** lists every (team, role, person) row to move. A row that cannot move yet stays in the list with the reason, and Apply skips it:
   - the role's name gives no link, or the same link as another role on the team ("Shift lead" / "Shift-lead"): rename it in the old page
@@ -99,12 +99,15 @@ Steps 1 and 2 can share a PR or split.
 | `RolePeriod`, `SlotPriority` | Roles contracts | Roles' own copies |
 | Shifts → Roles project reference | Shifts | Role hours in the workload report |
 
-## Open questions
+## Decided
 
-1. **Apply deletes old role rows once they have landed in Roles.** Recommended. The other way keeps both copies, and then removing someone on the new page does not remove their rights, a rename on the new page makes Apply create a duplicate, and production never stays "done". Nothing is lost: the role and its holders are in Roles by then, and the audit log keeps the old history.
-2. **Roles' own copies of the two enums now** (recommended, Roles is free of Teams in step 1), or leave them in `Teams.Contracts` until the old roles retire and keep Roles' reference until then.
+Peter, 2026-11-29:
 
-Not in scope: Camps as an owner kind. Nothing above assumes Team.
+1. Apply deletes a role's old rows once the role has landed in Roles.
+2. Roles gets its own copies of `RolePeriod` and `SlotPriority` now.
+3. Nothing new in Permissions, no new permissions, no new hooks; the coordinator flag stays.
+
+No open questions. Not in scope: Camps as an owner kind. Nothing above assumes Team.
 
 ## Things to check while building
 
