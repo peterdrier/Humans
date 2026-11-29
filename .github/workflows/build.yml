@@ -15,11 +15,14 @@ on:
   # PUBLISH_IMAGE below), so marking it ready has to run the build again to push one.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  # Nightly integration test run against main (and manual trigger).
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
 
 # Cancel superseded runs on the same PR — agent-driven PRs push in bursts and
-# the stale runs just burn runner time and queue depth. Pushes to main are
-# never cancelled and never coalesced: each gets a unique group via run_id,
-# because every main commit deploys to QA.
+# the stale runs just burn runner time and queue depth. Pushes to main and
+# nightly runs are never cancelled: each gets a unique group via run_id.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -34,15 +37,148 @@ env:
   # from-scratch baseline apply iterate only the affected pairs.
 
 jobs:
-  build:
-    # needs the cheap detect job (~8s) so docs-only changes skip entirely and the
-    # EF chain verify checks only affected contexts instead of all 29.
-    needs: detect-migration-changes
-    # Skipped for a change that touches only documentation no build or test reads
-    # (see `Decide whether anything needs building` below). deploy needs this job,
-    # so it skips too.
-    if: needs.detect-migration-changes.outputs.code == 'true'
+  detect-migration-changes:
+    # Maps the run's changed files to what downstream jobs need to run:
+    #   code      whether build + tests + code-quality need to run (docs/memory-only skips)
+    #   image     whether the app Docker image changed
+    #   contexts  affected `context:project` pairs for Layer 1 & Layer 2 EF checks
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      contexts: ${{ steps.affected.outputs.contexts }}
+      image: ${{ steps.filter.outputs.image }}
+      code: ${{ steps.code.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          list-files: shell
+          filters: |
+            migrations:
+              - 'src/Humans.Web/Migrations/**'
+              # SystemDbContext + its factory live here (not under Migrations/**);
+              # a DbSet added there must trigger the System checks.
+              - 'src/Humans.Web/Data/**'
+              # Shared leaf: enums here are EF-mapped by section configurations
+              # (e.g. Teams maps SystemTeamType with HasConversion<string> and
+              # seeds rows via HasData keyed on the member names), so a rename
+              # is real model drift in any context -> maps to ALL pairs below.
+              - 'src/Humans.Base/**'
+              # A G5 section owns its migrations, DbContext, EF configurations and
+              # entities (nobodies-collective/Humans#866). Globbed, not listed per
+              # section, so a section that moves is covered without a workflow edit —
+              # Store's Data/Migrations/** had been unwatched since the pilot.
+              - 'src/Sections/*/Data/**'
+              - 'src/Sections/*/Domain/**'
+              # Contracts leaves and Contracts/ folders hold EF-mapped types too:
+              # Users' entities sit public on its leaf (#866, G5 lane 2 — User :
+              # IdentityUser<Guid> is named by Base), and any contracts enum
+              # consumed by its section's entities with HasConversion<string> +
+              # HasData is model-relevant. Each maps to its owning section's pair below.
+              - 'src/Sections/*.Contracts/**'
+              - 'src/Sections/*/Contracts/**'
+              # Central package manifest: an EF Core / Npgsql / Identity /
+              # DataProtection bump can change model-building conventions or
+              # framework-owned schema, which is snapshot drift no source path
+              # reflects -> maps to ALL pairs. Over-triggers on non-EF bumps,
+              # but the file only changes when package versions do.
+              - 'Directory.Packages.props'
+              - '.github/workflows/build.yml'
+            # Paths that can change the app image; app-build pushes one to
+            # ghcr.io only when this matches.
+            image:
+              - 'src/**'
+              - 'Directory.Build.props'
+              - 'Directory.Packages.props'
+              - 'global.json'
+              - 'Dockerfile'
+              - '.dockerignore'
+              - 'docker-entrypoint.sh'
+              - '.github/workflows/build.yml'
+
+      - uses: dorny/paths-filter@v4
+        id: changed
+        with:
+          list-files: json
+          filters: |
+            any:
+              - '**'
+
+      - name: Decide whether anything needs building
+        # `code` is false only when every changed file is documentation that neither
+        # the build nor a test reads: a root-level *.md, memory/**, or docs/** outside
+        # docs/guide and docs/features. Those two folders are read by tests, as is
+        # every *.md under src/ (embedded help, the Agent's section docs), so they
+        # build. Anything unrecognised builds, and so does an empty file list.
+        id: code
+        env:
+          FILES: ${{ steps.changed.outputs.any_files }}
+        run: |
+          files=$(jq -r '.[]' <<<"${FILES:-[]}")
+          code=true
+          if [ -n "$files" ] \
+            && ! grep -qvE '^([^/]+\.md|memory/.*|docs/.*)$' <<<"$files" \
+            && ! grep -qE '^docs/(guide|features)/|^docs/docs\.csproj$' <<<"$files"; then
+            code=false
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Map changed files to affected DB contexts
+        id: affected
+        if: steps.filter.outputs.migrations == 'true'
+        run: |
+          # Every context has a design-time factory beside it, Data/<Context>Factory.cs,
+          # in its own project; the pair list is derived from the Data/*DbContext.cs
+          # files so no hand-kept inventory can drift, and a context missing its
+          # factory fails here instead of silently dropping out of the EF checks.
+          pairs=""
+          for ctx in src/Sections/*/Data/*DbContext.cs src/Humans.Web/Data/*DbContext.cs; do
+            if [ ! -f "${ctx%.cs}Factory.cs" ]; then
+              echo "::error file=$ctx::$(basename "$ctx" .cs) has no design-time factory beside it (${ctx%.cs}Factory.cs)"
+              exit 1
+            fi
+            pairs="$pairs $(basename "$ctx" .cs):${ctx%/Data/*}"
+          done
+          echo "Known contexts:$pairs"
+          # Changed file -> owning project dir -> pair. A .Contracts leaf maps to
+          # its owning section; the shared leaf (Humans.Base) and this
+          # workflow can affect any context -> all pairs.
+          all=false
+          declare -A hit
+          for f in ${{ steps.filter.outputs.migrations_files }}; do
+            case "$f" in
+              src/Humans.Base/*|Directory.Packages.props|.github/workflows/build.yml) all=true ;;
+              src/Sections/*) proj="$(echo "$f" | cut -d/ -f3)"; hit["src/Sections/${proj%.Contracts}"]=1 ;;
+              src/Humans.Web/*) hit[src/Humans.Web]=1 ;;
+            esac
+          done
+          contexts=""
+          for pair in $pairs; do
+            if [ "$all" = true ] || [ -n "${hit[${pair#*:}]:-}" ]; then
+              contexts="$contexts $pair"
+            fi
+          done
+          echo "Affected contexts:${contexts:- (none)}"
+          echo "contexts=$contexts" >> "$GITHUB_OUTPUT"
+
+  app-build:
+    # Fast single compile of Humans.Web + Humans.Integration.Tests (analyzers off)
+    # that feeds both the 4 integration shards (prebuilt ~65 MB artifact, zero
+    # per-shard NuGet/compile) and the ghcr.io app image in parallel with unit
+    # tests and code-quality. Nothing deploys until build + code-quality pass.
+    needs: detect-migration-changes
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+       (needs.detect-migration-changes.result == 'success' &&
+        ((github.event_name == 'pull_request' && needs.detect-migration-changes.outputs.code == 'true') ||
+         (github.event_name == 'push' && needs.detect-migration-changes.outputs.image == 'true'))))
+    # Optional vars.BUILD_RUNS_ON (JSON array) for a fast self-hosted Linux runner;
+    # fork PRs always stay on ubuntu-latest so untrusted code never hits self-hosted.
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read
       packages: write
@@ -54,8 +190,8 @@ jobs:
       # Push the app image to ghcr.io only when an image-affecting path changed:
       # always on push to main, and on PRs only when previews are enabled for a
       # ready, same-repo PR targeting the default branch (no unused pr-<N> images
-      # on repos without previews, stacked PRs, drafts, or forks).
-      PUBLISH_IMAGE: ${{ needs.detect-migration-changes.outputs.image == 'true' && (github.event_name != 'pull_request' || (vars.COOLIFY_PREVIEWS_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch && !github.event.pull_request.draft)) }}
+      # on repos without previews, stacked PRs, drafts, forks, or nightly runs).
+      PUBLISH_IMAGE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.image == 'true' && (github.event_name != 'pull_request' || (vars.COOLIFY_PREVIEWS_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch && !github.event.pull_request.draft)) }}
 
     steps:
     - uses: actions/checkout@v7
@@ -72,74 +208,34 @@ jobs:
         key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
         restore-keys: nuget-${{ runner.os }}-
 
-    - name: Restore dependencies
-      run: dotnet restore Humans.slnx
+    - name: Restore app and integration tests
+      run: dotnet restore tests/Humans.Integration.Tests/Humans.Integration.Tests.csproj
 
-    - name: Build
+    - name: Build app and integration tests
       # Stamps the pushed commit rather than HEAD: on a pull_request run HEAD is
       # GitHub's synthetic merge commit, and /api/version has to report the sha
-      # that was pushed. Analyzers are off here to keep build+test+publish off
-      # the critical path; code-quality runs the full analyzer build in parallel
-      # and gates both merge and deploy.
+      # that was pushed. HUMANS_INTEGRATION_TESTS=1 enables IsTestProject so
+      # VSTest host assets are emitted for the downstream shards.
       env:
         HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        HUMANS_INTEGRATION_TESTS: '1'
       run: |
         echo "HEAD_SHA=$HEAD_SHA" >> "$GITHUB_ENV"
         echo "SHORT_SHA=${HEAD_SHA::7}" >> "$GITHUB_ENV"
-        dotnet build Humans.slnx --no-restore --configuration Release \
+        dotnet build tests/Humans.Integration.Tests/Humans.Integration.Tests.csproj \
+          --no-restore --configuration Release \
           -p:SourceRevisionId="${HEAD_SHA::7}" \
           -p:RunAnalyzersDuringBuild=false
 
-    - name: Setup Node for browser module tests
-      uses: actions/setup-node@v7
+    - name: Upload integration test binaries
+      if: github.event_name != 'push'
+      uses: actions/upload-artifact@v7
       with:
-        node-version: '24'
+        name: integration-tests-bin
+        path: tests/Humans.Integration.Tests/bin/Release/net10.0
+        retention-days: 1
+        if-no-files-found: error
 
-    - name: Test section browser modules
-      run: node --test 'tests/Humans.*.Tests/Browser/*.test.*'
-
-    - name: Test
-      # --blame-hang-timeout 2m is the CI hang guard: if the test host stalls
-      # for 2+ minutes we dump and fail the run rather than burning the whole
-      # job budget on a silent hang. See nobodies-collective/Humans#586 — PR
-      # peterdrier/Humans#306 shipped a DI cycle that silently stalled the
-      # test host for 8+ minutes before this guard existed.
-      # The filter names Humans.Integration.Tests in full, not a bare "Integration":
-      # that assembly needs Docker/Testcontainers, which is noisy on ubuntu-latest
-      # (3e91df5c7). A bare substring also matched Humans.GoogleIntegration.Tests once
-      # that section got its own test project, silently skipping 248 unit and
-      # architecture tests — including the ones guarding the section boundary —
-      # and it matched test METHOD names too, which is how
-      # Humans.Monitor.Tests.IGoogleDriveActivityClient_LivesOnGoogleIntegrationsLeaf
-      # was being skipped from an unrelated assembly.
-      run: dotnet test Humans.slnx --no-build --configuration Release --verbosity quiet --blame-hang-timeout 2m --logger "trx;LogFileName=test-results.trx" --logger "console;verbosity=minimal" --filter "FullyQualifiedName!~Humans.Integration.Tests"
-
-    - name: Verify EF migration chain is linear
-      # Catches migration forks (two migrations claiming the same parent) and
-      # snapshot drift (a *ModelSnapshot.cs out of sync with its DbContext
-      # model). Exits non-zero if a snapshot doesn't match the live model —
-      # which is exactly what happens when two branches each add a migration
-      # off the same tip and one merges before the other. Runs affected contexts
-      # in parallel (4-wide) so a Humans.Base / package bump checks all 29 in ~30s
-      # instead of ~110s sequentially.
-      if: needs.detect-migration-changes.outputs.contexts != ''
-      env:
-        CONTEXTS: ${{ needs.detect-migration-changes.outputs.contexts }}
-      run: |
-        set -euo pipefail
-        dotnet tool install --global dotnet-ef --version 10.0.*
-        printf '%s\n' $CONTEXTS | xargs -P 4 -I {} bash -c '
-          set -euo pipefail
-          pair="$1"
-          dotnet ef migrations has-pending-model-changes \
-            --context "${pair%%:*}" \
-            --project "${pair#*:}" \
-            --startup-project src/Humans.Web \
-            --no-build --configuration Release
-        ' _ {}
-
-    # App image -> ghcr.io. Runs only after every check above passed, from the
-    # binaries those checks ran against.
     - name: Publish app for the image
       # Same properties as the Build step, so every project is up to date and
       # nothing recompiles. Not --no-build: the Razor SDK drops the sections'
@@ -240,6 +336,188 @@ jobs:
           org.opencontainers.image.revision=${{ env.HEAD_SHA }}
           org.opencontainers.image.licenses=AGPL-3.0
 
+  integration:
+    # Runs the opt-in Humans.Integration.Tests suite from the prebuilt binaries
+    # produced by app-build (zero per-shard NuGet cache download or compile).
+    # Runs on GitHub-hosted ubuntu-latest where Docker is available for
+    # Testcontainers Postgres; boots the app in-process so it never waits on QA
+    # or a preview.
+    name: integration (${{ matrix.shard }}/4)
+    needs: app-build
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      # A red shard must not hide what the others found.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Download integration test binaries
+        uses: actions/download-artifact@v8
+        with:
+          name: integration-tests-bin
+          path: tests/Humans.Integration.Tests/bin/Release/net10.0
+
+      - name: Run Humans.Integration.Tests
+        env:
+          # The suite is opt-in (IntegrationTestGate); this is the opt-in.
+          HUMANS_INTEGRATION_TESTS: '1'
+        run: |
+          dotnet test tests/Humans.Integration.Tests/bin/Release/net10.0/Humans.Integration.Tests.dll \
+            --filter "$(python3 .github/scripts/integration-shard.py ${{ matrix.shard }} 4)" \
+            --verbosity quiet \
+            --blame-hang-timeout 5m \
+            --logger "trx;LogFileName=integration-results.trx" \
+            --logger "console;verbosity=normal" \
+            --results-directory TestResults
+
+      # A red run's console log is mostly page HTML quoted by assertion messages, and the
+      # raw log is too big to read whole; this prints one compact block per failed test,
+      # last, where a tail of the log reaches it.
+      - name: Summarize failures
+        if: failure()
+        shell: python3 {0}
+        run: |
+          import glob, xml.etree.ElementTree as ET
+          ns = {'t': 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          for path in glob.glob('TestResults/**/*.trx', recursive=True):
+              for r in ET.parse(path).getroot().iterfind('.//t:UnitTestResult', ns):
+                  if r.get('outcome') != 'Failed':
+                      continue
+                  msg = (r.findtext('.//t:ErrorInfo/t:Message', '', ns) or '').strip().splitlines()
+                  stack = (r.findtext('.//t:ErrorInfo/t:StackTrace', '', ns) or '').splitlines()
+                  print(f"FAILED {r.get('testName')}")
+                  for line in (msg if len(msg) <= 4 else msg[:2] + ['...'] + msg[-2:]):
+                      print('   ', line.strip()[:400])
+                  for line in [l.strip() for l in stack if ' in /' in l][:4]:
+                      print('   ', line[:400])
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-results-${{ matrix.shard }}
+          path: TestResults
+          if-no-files-found: warn
+
+  # A red night is owned work: the issue is what the nightly issue drain picks up.
+  open-issue:
+    needs: [app-build, integration]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the nightly-red issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'Nightly integration tests are red'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create nightly-red --repo "$GITHUB_REPOSITORY" --color B60205 \
+            --description "A nightly test run failed" --force
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --label nightly-red --state open \
+            --search "in:title \"$TITLE\"" --json number --jq '.[0].number')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Still red: $RUN_URL"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label nightly-red --body "$(cat <<BODY
+          The nightly run failed: $RUN_URL
+
+          Each failed test is listed at the end of its job log, in the "Summarize failures" step. To reproduce, start Docker and run \`HUMANS_INTEGRATION_TESTS=1 dotnet test tests/Humans.Integration.Tests -v quiet\`.
+
+          Fix the code or the test at its source. Never skip, disable or weaken a test to get green. Close this issue with the PR that makes the run pass.
+          BODY
+          )"
+          fi
+
+  build:
+    # needs the cheap detect job (~8s) so docs-only changes skip entirely and the
+    # EF chain verify checks only affected contexts instead of all 29.
+    needs: detect-migration-changes
+    # Skipped on nightly integration runs and for changes touching only
+    # documentation no build or test reads.
+    if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.code == 'true'
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v6
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
+        restore-keys: nuget-${{ runner.os }}-
+
+    - name: Restore dependencies
+      run: dotnet restore Humans.slnx
+
+    - name: Build
+      # Analyzers are off here to keep build+test off the critical path;
+      # code-quality runs the full analyzer build in parallel and gates both
+      # merge and deploy.
+      run: dotnet build Humans.slnx --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false
+
+    - name: Setup Node for browser module tests
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+
+    - name: Test section browser modules
+      run: node --test 'tests/Humans.*.Tests/Browser/*.test.*'
+
+    - name: Test
+      # --blame-hang-timeout 2m is the CI hang guard: if the test host stalls
+      # for 2+ minutes we dump and fail the run rather than burning the whole
+      # job budget on a silent hang. See nobodies-collective/Humans#586 — PR
+      # peterdrier/Humans#306 shipped a DI cycle that silently stalled the
+      # test host for 8+ minutes before this guard existed.
+      # The filter names Humans.Integration.Tests in full, not a bare "Integration":
+      # that assembly needs Docker/Testcontainers and runs in the `integration`
+      # shards above. A bare substring also matched Humans.GoogleIntegration.Tests
+      # and test method names containing "Integration".
+      run: dotnet test Humans.slnx --no-build --configuration Release --verbosity quiet --blame-hang-timeout 2m --logger "trx;LogFileName=test-results.trx" --logger "console;verbosity=minimal" --filter "FullyQualifiedName!~Humans.Integration.Tests"
+
+    - name: Verify EF migration chain is linear
+      # Catches migration forks (two migrations claiming the same parent) and
+      # snapshot drift (a *ModelSnapshot.cs out of sync with its DbContext
+      # model). Runs affected contexts 4-wide so a Humans.Base / package bump
+      # checks all 29 in ~45s instead of ~110s sequentially.
+      if: needs.detect-migration-changes.outputs.contexts != ''
+      env:
+        CONTEXTS: ${{ needs.detect-migration-changes.outputs.contexts }}
+      run: |
+        set -euo pipefail
+        dotnet tool update --global dotnet-ef --version 10.0.*
+        export PATH="$HOME/.dotnet/tools:$PATH"
+        printf '%s\n' $CONTEXTS | xargs -P 4 -I {} bash -c '
+          set -euo pipefail
+          pair="$1"
+          dotnet ef migrations has-pending-model-changes \
+            --context "${pair%%:*}" \
+            --project "${pair#*:}" \
+            --startup-project src/Humans.Web \
+            --no-build --configuration Release
+        ' _ {}
+
     - name: Upload test results
       uses: actions/upload-artifact@v7
       if: always()
@@ -249,9 +527,10 @@ jobs:
         retention-days: 5
 
   deploy:
-    # Tells Coolify to run the image the build job just pushed: a push to main
-    # moves the app to `sha-<short>`, a pull request opens or updates its preview
-    # on `pr-<N>`. Everything that differs between repos is a variable or a secret:
+    # Tells Coolify to run the image app-build pushed once unit tests and
+    # code-quality pass: a push to main moves the app to `sha-<short>`, a pull
+    # request opens or updates its preview on `pr-<N>`. Everything that differs
+    # between repos is a variable or a secret:
     #   vars.COOLIFY_APP_UUID          unset = no deploy at all (forks, a repo not cut over yet)
     #   vars.COOLIFY_RUNS_ON           runner labels as a JSON array, for a Coolify the
     #                                  internet cannot reach; unset = ubuntu-latest
@@ -260,9 +539,9 @@ jobs:
     # May land on a self-hosted runner, so: no checkout, nothing from the PR is
     # executed, and a fork PR never gets here. Nor does a stacked PR: preview-db.yml
     # clones a database only for PRs into main.
-    needs: [build, code-quality]
+    needs: [app-build, build, code-quality]
     if: >-
-      vars.COOLIFY_APP_UUID != '' && needs.build.outputs.published == 'true' &&
+      vars.COOLIFY_APP_UUID != '' && needs.app-build.outputs.published == 'true' &&
       (github.event_name == 'push' ||
        (vars.COOLIFY_PREVIEWS_ENABLED == 'true' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
@@ -278,7 +557,7 @@ jobs:
           COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
-          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+          IMAGE_TAG: ${{ needs.app-build.outputs.image_tag }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
@@ -309,130 +588,6 @@ jobs:
           # Coolify answers 200 even when it queued nothing (unknown preview, missing permission).
           grep -q '"deployment_uuid"' <<<"$response" || { echo "::error::Coolify queued no deployment for $IMAGE_TAG"; exit 1; }
 
-  detect-migration-changes:
-    # Maps the run's changed files to what downstream jobs need to run:
-    #   code      whether build + tests + code-quality need to run (docs/memory-only skips)
-    #   image     whether the app Docker image changed
-    #   contexts  affected `context:project` pairs for Layer 1 & Layer 2 EF checks
-    runs-on: ubuntu-latest
-    outputs:
-      contexts: ${{ steps.affected.outputs.contexts }}
-      image: ${{ steps.filter.outputs.image }}
-      code: ${{ steps.code.outputs.code }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
-        id: filter
-        with:
-          list-files: shell
-          filters: |
-            migrations:
-              - 'src/Humans.Web/Migrations/**'
-              # SystemDbContext + its factory live here (not under Migrations/**);
-              # a DbSet added there must trigger the System checks.
-              - 'src/Humans.Web/Data/**'
-              # Shared leaf: enums here are EF-mapped by section configurations
-              # (e.g. Teams maps SystemTeamType with HasConversion<string> and
-              # seeds rows via HasData keyed on the member names), so a rename
-              # is real model drift in any context -> maps to ALL pairs below.
-              - 'src/Humans.Base/**'
-              # A G5 section owns its migrations, DbContext, EF configurations and
-              # entities (nobodies-collective/Humans#866). Globbed, not listed per
-              # section, so a section that moves is covered without a workflow edit —
-              # Store's Data/Migrations/** had been unwatched since the pilot.
-              - 'src/Sections/*/Data/**'
-              - 'src/Sections/*/Domain/**'
-              # Contracts leaves and Contracts/ folders hold EF-mapped types too:
-              # Users' entities sit public on its leaf (#866, G5 lane 2 — User :
-              # IdentityUser<Guid> is named by Base), and any contracts enum
-              # consumed by its section's entities with HasConversion<string> +
-              # HasData is model-relevant. Each maps to its owning section's pair below.
-              - 'src/Sections/*.Contracts/**'
-              - 'src/Sections/*/Contracts/**'
-              # Central package manifest: an EF Core / Npgsql / Identity /
-              # DataProtection bump can change model-building conventions or
-              # framework-owned schema, which is snapshot drift no source path
-              # reflects -> maps to ALL pairs. Over-triggers on non-EF bumps,
-              # but the file only changes when package versions do.
-              - 'Directory.Packages.props'
-              - '.github/workflows/build.yml'
-            # Paths that can change the app image; the build job pushes one to
-            # ghcr.io only when this matches.
-            image:
-              - 'src/**'
-              - 'Directory.Build.props'
-              - 'Directory.Packages.props'
-              - 'global.json'
-              - 'Dockerfile'
-              - '.dockerignore'
-              - 'docker-entrypoint.sh'
-              - '.github/workflows/build.yml'
-
-      - uses: dorny/paths-filter@v4
-        id: changed
-        with:
-          list-files: json
-          filters: |
-            any:
-              - '**'
-
-      - name: Decide whether anything needs building
-        # `code` is false only when every changed file is documentation that neither
-        # the build nor a test reads: a root-level *.md, memory/**, or docs/** outside
-        # docs/guide and docs/features. Those two folders are read by tests, as is
-        # every *.md under src/ (embedded help, the Agent's section docs), so they
-        # build. Anything unrecognised builds, and so does an empty file list.
-        id: code
-        env:
-          FILES: ${{ steps.changed.outputs.any_files }}
-        run: |
-          files=$(jq -r '.[]' <<<"${FILES:-[]}")
-          code=true
-          if [ -n "$files" ] \
-            && ! grep -qvE '^([^/]+\.md|memory/.*|docs/.*)$' <<<"$files" \
-            && ! grep -qE '^docs/(guide|features)/|^docs/docs\.csproj$' <<<"$files"; then
-            code=false
-          fi
-          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
-
-      - name: Map changed files to affected DB contexts
-        id: affected
-        if: steps.filter.outputs.migrations == 'true'
-        run: |
-          # Every context has a design-time factory beside it, Data/<Context>Factory.cs,
-          # in its own project; the pair list is derived from the Data/*DbContext.cs
-          # files so no hand-kept inventory can drift, and a context missing its
-          # factory fails here instead of silently dropping out of the EF checks.
-          pairs=""
-          for ctx in src/Sections/*/Data/*DbContext.cs src/Humans.Web/Data/*DbContext.cs; do
-            if [ ! -f "${ctx%.cs}Factory.cs" ]; then
-              echo "::error file=$ctx::$(basename "$ctx" .cs) has no design-time factory beside it (${ctx%.cs}Factory.cs)"
-              exit 1
-            fi
-            pairs="$pairs $(basename "$ctx" .cs):${ctx%/Data/*}"
-          done
-          echo "Known contexts:$pairs"
-          # Changed file -> owning project dir -> pair. A .Contracts leaf maps to
-          # its owning section; the shared leaf (Humans.Base) and this
-          # workflow can affect any context -> all pairs.
-          all=false
-          declare -A hit
-          for f in ${{ steps.filter.outputs.migrations_files }}; do
-            case "$f" in
-              src/Humans.Base/*|Directory.Packages.props|.github/workflows/build.yml) all=true ;;
-              src/Sections/*) proj="$(echo "$f" | cut -d/ -f3)"; hit["src/Sections/${proj%.Contracts}"]=1 ;;
-              src/Humans.Web/*) hit[src/Humans.Web]=1 ;;
-            esac
-          done
-          contexts=""
-          for pair in $pairs; do
-            if [ "$all" = true ] || [ -n "${hit[${pair#*:}]:-}" ]; then
-              contexts="$contexts $pair"
-            fi
-          done
-          echo "Affected contexts:${contexts:- (none)}"
-          echo "contexts=$contexts" >> "$GITHUB_OUTPUT"
-
   verify-migrations-apply:
     # Layer 2 EF migration check (nobodies-collective/Humans#590): apply every
     # affected migration chain from scratch against a real Postgres and assert
@@ -441,7 +596,7 @@ jobs:
     # fork PRs) run it identically instead of queuing on a missing self-hosted
     # devbox runner.
     needs: detect-migration-changes
-    if: needs.detect-migration-changes.outputs.contexts != ''
+    if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.contexts != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -486,7 +641,7 @@ jobs:
         run: dotnet build src/Humans.Web --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false
 
       - name: Install dotnet-ef
-        run: dotnet tool install --global dotnet-ef --version 10.0.*
+        run: dotnet tool update --global dotnet-ef --version 10.0.*
 
       - name: Apply per-section baselines from scratch
         env:
@@ -518,8 +673,10 @@ jobs:
 
   code-quality:
     needs: detect-migration-changes
-    if: needs.detect-migration-changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.code == 'true'
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    permissions:
+      contents: read
 
     steps:
     - uses: actions/checkout@v7
