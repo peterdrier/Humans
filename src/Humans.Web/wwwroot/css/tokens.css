@@ -122,7 +122,7 @@ body {
   background-image: var(--h-grain);
   background-repeat: repeat;
   background-size: 256px 256px;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
