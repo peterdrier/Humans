@@ -286,11 +286,40 @@ internal sealed class SurveyService(
         if (survey?.Status != SurveyStatus.Open) return null;
 
         var invitation = (await repo.GetInvitationsAsync(surveyId, ct))
-            .FirstOrDefault(candidate =>
-                candidate.UserId == userId
-                && candidate.SentAt is not null
-                && !candidate.Completed);
-        if (invitation is not null)
+            .FirstOrDefault(candidate => candidate.UserId == userId && !candidate.Completed);
+        return LinkFor(survey, invitation);
+    }
+
+    public async Task<IReadOnlyList<SurveyToAnswer>> GetUnansweredAsync(
+        Guid userId, string culture, CancellationToken ct = default)
+    {
+        var pending = (await repo.GetInvitationsForUserAsync(userId, ct))
+            .Where(invitation => !invitation.Completed)
+            .ToList();
+        if (pending.Count == 0) return [];
+
+        var now = clock.GetCurrentInstant();
+        var surveys = (await repo.GetAllSummariesAsync(ct)).ToDictionary(s => s.Id);
+        var result = new List<SurveyToAnswer>();
+        foreach (var invitation in pending)
+        {
+            if (!surveys.TryGetValue(invitation.SurveyId, out var survey)
+                || !SurveyWizardFlow.IsAnswerable(survey.Status, survey.OpensAt, survey.ClosesAt, now)
+                || LinkFor(survey, invitation) is not { } link)
+            {
+                continue;
+            }
+
+            result.Add(new SurveyToAnswer(survey.Id, survey.Title.Resolve(culture, survey.DefaultCulture), link));
+        }
+
+        return result;
+    }
+
+    /// <summary>The personal token for an emailed, incomplete invitation; otherwise the public slug, if any.</summary>
+    private SurveyOfficialLink? LinkFor(Survey survey, SurveyInvitation? invitation)
+    {
+        if (invitation is { SentAt: not null, Completed: false })
         {
             return new SurveyOfficialLink(tokenProvider.Create(invitation.Id), null);
         }

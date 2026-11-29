@@ -427,4 +427,7 @@
   <data name="Surveys_Validation_CommentOptionUnknown" xml:space="preserve"><value>Un commentaire ne peut être demandé que sur les options de la question elle-même.</value></data>
   <data name="Surveys_Admin_Results_Comments" xml:space="preserve"><value>Commentaires</value></data>
   <data name="Surveys_Answer_Required" xml:space="preserve"><value>(requis)</value></data>
+  <data name="Surveys_Todo_Title" xml:space="preserve"><value>Répondre à une enquête</value></data>
+  <data name="Surveys_Todo_Pending" xml:space="preserve"><value>« {0} » attend tes réponses.</value><comment>{0} = survey title</comment></data>
+  <data name="Surveys_Todo_Action" xml:space="preserve"><value>Répondre</value></data>
 </root>

@@ -422,4 +422,7 @@
   <data name="Surveys_Validation_CommentOptionUnknown" xml:space="preserve"><value>A comment can only be asked for on the question’s own options.</value></data>
   <data name="Surveys_Admin_Results_Comments" xml:space="preserve"><value>Comments</value></data>
   <data name="Surveys_Answer_Required" xml:space="preserve"><value>(required)</value></data>
+  <data name="Surveys_Todo_Title" xml:space="preserve"><value>Answer a survey</value></data>
+  <data name="Surveys_Todo_Pending" xml:space="preserve"><value>“{0}” is waiting for your answers.</value><comment>{0} = survey title</comment></data>
+  <data name="Surveys_Todo_Action" xml:space="preserve"><value>Answer</value></data>
 </root>

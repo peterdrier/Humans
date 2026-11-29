@@ -244,22 +244,18 @@ public sealed class Section :
 
         var progress = await services.GetRequiredService<IConsentService>()
             .GetConsentProgressAsync(userId, ct);
-        if (progress.RequiredCount == 0)
+        if (progress.PendingCount == 0)
         {
             return [];
         }
 
         var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
-        var complete = progress.PendingCount == 0;
         return
         [
             new ThingsToDoEntry("consents", localizer["Todo_Consents_Title"].Value,
                 "fa-solid fa-file-signature", Controller: "Consent", Action: "Index", Weight: 20)
             {
-                Description = complete
-                    ? localizer["Todo_Consents_Done"].Value
-                    : localizer["Todo_Consents_Pending", progress.PendingCount, progress.RequiredCount],
-                IsDone = complete,
+                Description = localizer["Todo_Consents_Pending", progress.PendingCount, progress.RequiredCount],
                 ActionText = localizer["Todo_Consents_Action"].Value,
             },
         ];
