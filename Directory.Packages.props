@@ -39,7 +39,7 @@
     <PackageVersion Include="NodaTime" Version="3.3.7" />
     <PackageVersion Include="NodaTime.Serialization.SystemTextJson" Version="1.4.0" />
     <!-- State Machine -->
-    <PackageVersion Include="Stateless" Version="5.20.1" />
+    <PackageVersion Include="Stateless" Version="5.21.0" />
     <!-- Background Jobs.
          Hangfire.Core and Hangfire.AspNetCore must move in lockstep: AspNetCore
          pulls Hangfire.NetCore, which constrains Hangfire.Core to an *exact*
