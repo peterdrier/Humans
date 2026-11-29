@@ -14,10 +14,10 @@ shard, total = int(sys.argv[1]), int(sys.argv[2])
 root = pathlib.Path(__file__).resolve().parents[2] / "tests" / "Humans.Integration.Tests"
 
 # Outliers whose wall-clock cost is far larger than their [HumansFact] count.
-# DemoWorldTests has 1 test that runs ~118s (equivalent to ~55 ordinary tests);
-# without an override it lands on top of a full shard and creates an ~80s tail.
+# DemoWorldTests has 1 test that runs ~118s; weight 35 keeps its shard in line
+# with the other three (weight 1 created an ~80s tail; 55 finished ~90s early).
 CLASS_WEIGHTS = {
-    "DemoWorldTests": 55,
+    "DemoWorldTests": 35,
 }
 
 classes = []

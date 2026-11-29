@@ -78,14 +78,17 @@ jobs:
     - name: Build
       # Stamps the pushed commit rather than HEAD: on a pull_request run HEAD is
       # GitHub's synthetic merge commit, and /api/version has to report the sha
-      # that was pushed. This is the only compile — the image below is published
-      # from these binaries.
+      # that was pushed. Analyzers are off here to keep build+test+publish off
+      # the critical path; code-quality runs the full analyzer build in parallel
+      # and gates both merge and deploy.
       env:
         HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       run: |
         echo "HEAD_SHA=$HEAD_SHA" >> "$GITHUB_ENV"
         echo "SHORT_SHA=${HEAD_SHA::7}" >> "$GITHUB_ENV"
-        dotnet build Humans.slnx --no-restore --configuration Release -p:SourceRevisionId="${HEAD_SHA::7}"
+        dotnet build Humans.slnx --no-restore --configuration Release \
+          -p:SourceRevisionId="${HEAD_SHA::7}" \
+          -p:RunAnalyzersDuringBuild=false
 
     - name: Setup Node for browser module tests
       uses: actions/setup-node@v7
@@ -142,11 +145,41 @@ jobs:
       # nothing recompiles. Not --no-build: the Razor SDK drops the sections'
       # .cshtml files from publish only during a build, and without that every
       # section's Views/_ViewImports.cshtml collides (NETSDK1152).
+      # Partitioned into deps (third-party/native libs, ~weekly churn) and app
+      # (Humans.* + wwwroot + culture satellites, per-commit churn) so ghcr.io
+      # and Coolify reuse the larger dependency layer across commits.
       id: publish
       if: env.PUBLISH_IMAGE == 'true'
       run: |
+        set -euo pipefail
+        pub="$RUNNER_TEMP/publish"
+        deps_dir="$RUNNER_TEMP/publish-deps"
+        app_dir="$RUNNER_TEMP/publish-app"
+        rm -rf "$pub" "$deps_dir" "$app_dir"
         dotnet publish src/Humans.Web/Humans.Web.csproj --no-restore --configuration Release \
-          -p:SourceRevisionId="$SHORT_SHA" --output "$RUNNER_TEMP/publish"
+          -p:SourceRevisionId="$SHORT_SHA" \
+          -p:RunAnalyzersDuringBuild=false \
+          --output "$pub"
+
+        mkdir -p "$deps_dir" "$app_dir"
+        shopt -s dotglob nullglob
+        for item in \
+          "$pub"/Humans.* \
+          "$pub"/wwwroot \
+          "$pub"/appsettings*.json \
+          "$pub"/ca \
+          "$pub"/de \
+          "$pub"/es \
+          "$pub"/fr \
+          "$pub"/it \
+          "$pub"/nl; do
+          mv "$item" "$app_dir/"
+        done
+        mv "$pub"/* "$deps_dir/"
+        # Pin mtime on the dependency layer so unchanged NuGet/native files
+        # produce an identical OCI layer digest across commits.
+        find "$deps_dir" -exec touch -d '2026-01-01T00:00:00Z' {} +
+
         image="ghcr.io/${GITHUB_REPOSITORY,,}"
         if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
           tag="pr-${{ github.event.pull_request.number }}"
@@ -190,7 +223,9 @@ jobs:
       with:
         context: .
         target: prebuilt
-        build-contexts: publish=${{ runner.temp }}/publish
+        build-contexts: |
+          publish-deps=${{ runner.temp }}/publish-deps
+          publish-app=${{ runner.temp }}/publish-app
         platforms: linux/amd64
         push: true
         # Reuse the cached runtime-base layers from ghcr.io so apt-get never
@@ -225,7 +260,7 @@ jobs:
     # May land on a self-hosted runner, so: no checkout, nothing from the PR is
     # executed, and a fork PR never gets here. Nor does a stacked PR: preview-db.yml
     # clones a database only for PRs into main.
-    needs: build
+    needs: [build, code-quality]
     if: >-
       vars.COOLIFY_APP_UUID != '' && needs.build.outputs.published == 'true' &&
       (github.event_name == 'push' ||
@@ -447,7 +482,7 @@ jobs:
         # `dotnet ef database update --no-build` only needs the startup project
         # and the migration projects built; Humans.Web's transitive closure
         # covers every section project and skips the test projects.
-        # Analyzers off: the build job already enforces them on the same commit.
+        # Analyzers off: the code-quality job already enforces them on the same commit.
         run: dotnet build src/Humans.Web --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false
 
       - name: Install dotnet-ef
@@ -504,12 +539,15 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore Humans.slnx
 
+    - name: Build with analyzers
+      # Owns the full Roslyn analyzer pass (Roslynator, Meziantou, VSTHRD,
+      # Humans.Analyzers, EnforceCodeStyleInBuild, TreatWarningsAsErrors) so the
+      # build job can compile fast with RunAnalyzersDuringBuild=false.
+      run: dotnet build Humans.slnx --no-restore --configuration Release
+
     - name: Check formatting
       # Whitespace only. The style and analyzer passes `dotnet format` would
-      # also run are already enforced by the build job: EnforceCodeStyleInBuild
-      # + TreatWarningsAsErrors surface every warning-or-higher rule as a build
-      # error there, and the full three-pass format check spent ~200s per run
-      # re-running the same analysis for no additional signal.
+      # also run are already enforced by the Build with analyzers step above.
       run: dotnet format whitespace Humans.slnx --verify-no-changes --no-restore
 
     - name: Forbid RS0030 suppressions in test code
