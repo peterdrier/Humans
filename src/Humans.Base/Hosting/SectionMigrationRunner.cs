@@ -32,6 +32,13 @@ namespace Humans.Base.Hosting;
 /// </remarks>
 internal static class SectionMigrationRunner
 {
+    /// <summary>What one <see cref="MigrateAsync"/> call left behind.</summary>
+    /// <param name="Applied">Every migration now recorded as applied.</param>
+    /// <param name="AppliedNow">How many of those this call applied.</param>
+    /// <param name="StoppedBefore">The held migration the call stopped in front of, or null when nothing is pending.</param>
+    internal sealed record SectionMigrationResult(
+        IReadOnlyList<string> Applied, int AppliedNow, string? StoppedBefore);
+
     /// <summary>
     /// Brings one section context up to date, choosing between the three baseline branches
     /// described on the class, and applies whatever migrations remain after that decision.
@@ -44,17 +51,17 @@ internal static class SectionMigrationRunner
     /// Invoked immediately before anything writes to the schema, including the bookkeeping that creates the history
     /// table. Idempotent across contexts: one snapshot per boot.
     /// </param>
-    /// <param name="stopBefore">
-    /// A pending migration to stop in front of: it and every pending migration after it stay unapplied. Nothing already
-    /// applied is undone, wherever it sits in the chain.
+    /// <param name="held">
+    /// Migrations to stop in front of: the first pending one found here, and every pending migration after it, stay
+    /// unapplied. Nothing already applied is undone, wherever it sits in the chain.
     /// </param>
-    public static async Task MigrateAsync(
+    public static async Task<SectionMigrationResult> MigrateAsync(
         DbContext db,
         string sentinelTable,
         ILogger logger,
         Func<CancellationToken, Task> beforeSchemaChange,
         CancellationToken ct,
-        string? stopBefore = null)
+        IReadOnlySet<string>? held = null)
     {
         var contextName = db.GetType().Name;
         try
@@ -90,12 +97,13 @@ internal static class SectionMigrationRunner
                 "{Context}: {AppliedCount} applied migrations, {PendingCount} pending",
                 contextName, applied.Count, pending.Count);
 
+            var stoppedBefore = held is null ? null : pending.FirstOrDefault(held.Contains);
             var toApply = pending
-                .TakeWhile(migration => !string.Equals(migration, stopBefore, StringComparison.Ordinal))
+                .TakeWhile(migration => !string.Equals(migration, stoppedBefore, StringComparison.Ordinal))
                 .ToList();
-            if (toApply.Count < pending.Count)
+            if (stoppedBefore is not null)
             {
-                logger.LogWarning("{Context}: stopping before migration: {Migration}", contextName, stopBefore);
+                logger.LogWarning("{Context}: stopping before migration: {Migration}", contextName, stoppedBefore);
             }
 
             if (toApply.Count > 0)
@@ -117,6 +125,8 @@ internal static class SectionMigrationRunner
                     "{Context}: migrations complete - {AppliedCount} total applied",
                     contextName, applied.Count + toApply.Count);
             }
+
+            return new SectionMigrationResult([.. applied, .. toApply], toApply.Count, stoppedBefore);
         }
         catch (Exception ex)
         {

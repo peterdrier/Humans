@@ -60,18 +60,18 @@ The move PR registers the copy in the section that owns the new place, with:
 - its key, as today (`camps.registration-info-from-city-planning`);
 - a query that lists the pending rows, for the page;
 - the tables and columns the statements read and write, declared explicitly for the build check;
-- the copy statements, in order. They take no parameters: time and new ids come from the database. They must change nothing for rows already moved. Each returns one row per change with the columns an audit entry needs (action, subject type and id, target, description);
+- the copy statements, in order. They take no parameters: time and new ids come from the database. They must change nothing for rows already moved. Each returns one row per change with the columns an audit entry needs (`action`, `subject_type`, `subject_id`, `description`), and the registration lists the audit actions they may return;
 - a hook that runs after a button press, in which the section reloads its own cached data. The statements do not go through the section's services, and there is no shared way to reload a section's cache.
 
 The page works as today: it shows the pending rows and an Apply button. Apply runs all of the copy's statements inside one Postgres transaction, writes one audit entry per returned row with the admin as actor, and calls the hook.
 
 ### Retiring one
 
-The retirement PR deletes the page entry and the fallback read, as today. The registration stays, and from then on start-up runs the statements by itself. No extra migration is generated for this (Peter, 29 Nov 2026: an empty migration per copy would double the migration files).
+The retirement PR deletes the fallback read, as today, and marks the registration as retired, which takes it off the page. The registration stays, and from then on start-up runs the statements by itself. No extra migration is generated for this (Peter, 29 Nov 2026: an empty migration per copy would double the migration files).
 
 The registration says two things about order:
 
-- **After.** For each section the statements read or write, the migration that must be applied first. Without this a new install fails: Governance runs before Teams by name, so a Governance copy would read a `teams` table that does not exist yet.
+- **After.** For each section the statements read or write, the migration that must be applied first, named by section and migration id (`Teams`, `20261120101500_...`). Without this a new install fails: Governance runs before Teams by name, so a Governance copy would read a `teams` table that does not exist yet.
 - **Before.** The drop of the old place, added by the drop PR. A drop here means anything that removes what the copy reads: a dropped column, a dropped table, or deleted rows (EF generates a row delete when seed rows are removed from the model). Several copies can name the same drop; the drop waits until every one of them has run.
 
 How start-up uses them:
@@ -82,7 +82,7 @@ How start-up uses them:
   3. Any drop whose copies have all run is now unblocked for the next pass.
 - If a full pass makes no progress, start-up halts on the diagnostic page below naming the stuck migrations and copies.
 - A copy whose drop is already recorded in the old section's history is skipped for good. That history is the record; there is no extra table.
-- A copy that has no drop yet, or never gets one, runs its pending query first on each start. If zero rows are pending it does nothing (no write, no snapshot). If rows are pending, start-up takes the pre-change snapshot first (if not already taken this boot, recording pending copy keys in the snapshot's `.migrations` frontier so a failing retry carries the rollback snapshot forward) and then runs the copy in one transaction. That keeps retirement PRs protected by a snapshot before their drop PR ships, and keeps steady-state restarts read-only.
+- Every copy runs its pending query first, with or without a drop. If zero rows are pending it does nothing (no write, no snapshot). If rows are pending, start-up takes the pre-change snapshot first (if not already taken this boot, recording pending copy keys in the snapshot's `.migrations` frontier so a failing retry carries the rollback snapshot forward) and then runs the copy in one transaction. That keeps retirement PRs protected by a snapshot before their drop PR ships, and keeps steady-state restarts read-only.
 
 On our deployments the statements return no rows, because the button already did the work. If they do return rows on a database we believed was done, that is logged as a warning.
 

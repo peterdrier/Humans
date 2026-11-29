@@ -62,7 +62,7 @@ public sealed class SectionMigrationRunnerStopTests(HumansTestDatabase database)
         await using var db = CreateContext(connectionString);
         await SectionMigrationRunner.MigrateAsync(
             db, "chain_created", NullLogger.Instance, _ => Task.CompletedTask, TestContext.Current.CancellationToken,
-            stopBefore);
+            stopBefore is null ? null : new HashSet<string>(StringComparer.Ordinal) { stopBefore });
     }
 
     private static ChainDbContext CreateContext(string connectionString) =>
