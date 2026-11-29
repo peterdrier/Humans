@@ -7,13 +7,11 @@ test.describe('Shifts (25-shift-management)', () => {
     await page.goto('/Shifts');
 
     // Page loads — may show shifts or "browsing closed" info alert.
-    // Both Shifts pages are tab-based and render no visible h1/h2: the only h2 in
-    // the DOM is inside the collapsed help panel (SectionHelpContent "How Shifts
-    // Work"), which is hidden, so `locator('h1, h2').first()` could never pass.
-    // Assert the tab that identifies the page instead.
-    const browseTab = page.getByRole('tab', { name: 'Browse Volunteer Options' });
-    await expect(browseTab, 'needs an active event with Shift Browsing Open on the target host').toBeVisible();
-    await expect(browseTab).toHaveAttribute('aria-selected', 'true');
+    // Both Shifts pages share a page-nav strip whose current link carries
+    // aria-current="page"; the h1 is visually hidden, so assert the strip instead.
+    const browseLink = page.getByRole('main').getByRole('link', { name: 'Browse Volunteer Options' });
+    await expect(browseLink, 'needs an active event with Shift Browsing Open on the target host').toBeVisible();
+    await expect(browseLink).toHaveAttribute('aria-current', 'page');
     expect(page.url()).not.toContain('/Error');
   });
 
@@ -21,10 +19,10 @@ test.describe('Shifts (25-shift-management)', () => {
     await loginAs(page, 'volunteer');
     await page.goto('/Shifts/Mine');
 
-    // See above — assert the selected tab, not a heading.
-    const mineTab = page.getByRole('tab', { name: /^My Shifts\b/ });
-    await expect(mineTab).toBeVisible();
-    await expect(mineTab).toHaveAttribute('aria-selected', 'true');
+    // See above — assert the current page-nav link, not a heading.
+    const mineLink = page.getByRole('main').getByRole('link', { name: /^My Shifts\b/ });
+    await expect(mineLink).toBeVisible();
+    await expect(mineLink).toHaveAttribute('aria-current', 'page');
   });
 
   // The shift knobs are edited on the Settings admin page and POSTed here (AdminOnly). The
