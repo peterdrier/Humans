@@ -442,4 +442,7 @@
   <data name="Surveys_Validation_CommentOptionUnknown" xml:space="preserve"><value>Een opmerking kan alleen worden gevraagd bij de eigen opties van de vraag.</value></data>
   <data name="Surveys_Admin_Results_Comments" xml:space="preserve"><value>Opmerkingen</value></data>
   <data name="Surveys_Answer_Required" xml:space="preserve"><value>(verplicht)</value></data>
+  <data name="Surveys_Todo_Title" xml:space="preserve"><value>Vul een enquête in</value></data>
+  <data name="Surveys_Todo_Pending" xml:space="preserve"><value>“{0}” wacht op je antwoorden.</value><comment>{0} = survey title</comment></data>
+  <data name="Surveys_Todo_Action" xml:space="preserve"><value>Invullen</value></data>
 </root>

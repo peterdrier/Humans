@@ -19,9 +19,6 @@ public sealed record ThingsToDoEntry(
     /// <summary>The second line, under the title.</summary>
     public string? Description { get; init; }
 
-    /// <summary>A done entry renders struck through and without its action.</summary>
-    public bool IsDone { get; init; }
-
     /// <summary>Label on the action button; no label, no button.</summary>
     public string? ActionText { get; init; }
 
@@ -31,7 +28,8 @@ public sealed record ThingsToDoEntry(
 
 /// <summary>
 /// The things-to-do entries a section contributes for the signed-in member. Returning
-/// nothing is the normal case — an entry appears only when that section wants action.
+/// nothing is the normal case — an entry appears only while that section wants action,
+/// and is gone once the member has done it.
 /// </summary>
 public interface ISectionThingsToDo : ISectionContribution
 {

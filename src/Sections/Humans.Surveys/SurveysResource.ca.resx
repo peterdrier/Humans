@@ -428,4 +428,7 @@
   <data name="Surveys_Validation_CommentOptionUnknown" xml:space="preserve"><value>Només es pot demanar un comentari sobre les opcions de la mateixa pregunta.</value></data>
   <data name="Surveys_Admin_Results_Comments" xml:space="preserve"><value>Comentaris</value></data>
   <data name="Surveys_Answer_Required" xml:space="preserve"><value>(obligatori)</value></data>
+  <data name="Surveys_Todo_Title" xml:space="preserve"><value>Respon una enquesta</value></data>
+  <data name="Surveys_Todo_Pending" xml:space="preserve"><value>«{0}» espera les teves respostes.</value><comment>{0} = survey title</comment></data>
+  <data name="Surveys_Todo_Action" xml:space="preserve"><value>Respon</value></data>
 </root>

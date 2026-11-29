@@ -299,12 +299,12 @@ public sealed class Section :
         IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
     {
         if (user.GetUserId() is not { } userId
-            || !await HasSignupsAsync(services, userId, ct))
+            || !await HasSignupsAsync(services, userId, ct)
+            || !await NeedsShiftInfoAsync(services, userId, ct))
         {
             return [];
         }
 
-        var needsShiftInfo = await NeedsShiftInfoAsync(services, userId, ct);
         var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
 
         return
@@ -312,10 +312,7 @@ public sealed class Section :
             new ThingsToDoEntry("shift-info", localizer["Todo_ShiftInfo_Title"].Value,
                 "fa-solid fa-calendar-check", Controller: "ShiftProfile", Action: "ShiftInfo", Weight: 40)
             {
-                Description = needsShiftInfo
-                    ? localizer["Todo_ShiftInfo_Pending"].Value
-                    : localizer["Todo_ShiftInfo_Done"].Value,
-                IsDone = !needsShiftInfo,
+                Description = localizer["Todo_ShiftInfo_Pending"].Value,
                 ActionText = localizer["Todo_ShiftInfo_Action"].Value,
             }
         ];
