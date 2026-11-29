@@ -45,11 +45,7 @@ internal sealed class SurveyPreviewEmailService(
         {
             await emailService.SendAsync(message, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(
                 ex,
