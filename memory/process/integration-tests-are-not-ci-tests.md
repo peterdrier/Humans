@@ -1,11 +1,11 @@
 ---
 name: "`Humans.Integration.Tests` runs on PRs and nightly, and a red run is owned"
-description: `Humans.Integration.Tests` is opt-in (`HUMANS_INTEGRATION_TESTS=1`) and stays out of a default `dotnet test`, but `integration-tests.yml` runs it on every code PR and nightly. A red run is work, never noise - fix the code or the test.
+description: `Humans.Integration.Tests` is opt-in (`HUMANS_INTEGRATION_TESTS=1`) and stays out of a default `dotnet test`, but `build.yml` runs it on every code PR and nightly. A red run is work, never noise - fix the code or the test.
 ---
 
 # `Humans.Integration.Tests` runs on PRs and nightly, and a red run is owned
 
-**Rule:** `tests/Humans.Integration.Tests/` boots the whole app in-process against a throwaway Postgres container. It needs Docker and nothing deployed. `integration-tests.yml` runs it, split across parallel jobs, on every PR that touches code and once a night on main. When it is red, someone fixes it: the session that opened the PR, or for a nightly run the `nightly-red` issue the workflow opens. `e2e-qa.yml` (Playwright against QA) is nightly only, and opens the same kind of issue.
+**Rule:** `tests/Humans.Integration.Tests/` boots the whole app in-process against a throwaway Postgres container. It needs Docker and nothing deployed. `build.yml` builds it once (`app-build`) and fans out across four parallel `integration` shards on every PR that touches code and once a night on main. When it is red, someone fixes it: the session that opened the PR, or for a nightly run the `nightly-red` issue the workflow opens. `e2e-qa.yml` (Playwright against QA) is nightly only, and opens the same kind of issue.
 
 **Still opt-in locally:** unless `HUMANS_INTEGRATION_TESTS=1`, the csproj sets `IsTestProject=false`, so `dotnet test Humans.slnx` builds the project and runs nothing; `build.yml` filters it out as well. That keeps the default gate fast and Docker-free. It is not a statement that the suite does not matter.
 
