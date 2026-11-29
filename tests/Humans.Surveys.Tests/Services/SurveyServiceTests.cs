@@ -6314,6 +6314,22 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
+    public async Task GetAdminSummariesAsync_PublicSurvey_CarriesLinkSettings()
+    {
+        var survey = SurveyWith(SurveyStatus.Open, null, null);
+        survey.AllowAnonymous = true;
+        survey.PublicSlug = "budget";
+        _repo.GetAllSummariesAsync(Arg.Any<CancellationToken>()).Returns(new List<Survey> { survey });
+        _repo.GetInvitedCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int>());
+        _repo.GetResponseCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int>());
+
+        var result = await CreateService().GetAdminSummariesAsync(
+            new SurveyViewer(Guid.NewGuid(), SeesEverySurvey: true, ManagesEverySurvey: true), TestContext.Current.CancellationToken);
+
+        result.Should().ContainSingle(s => s.AllowAnonymous && s.PublicSlug == "budget");
+    }
+
+    [HumansFact]
     public async Task GetPendingApprovalQueueAsync_MixedStatuses_ReturnsPendingOnly()
     {
         var authorA = Guid.NewGuid();
