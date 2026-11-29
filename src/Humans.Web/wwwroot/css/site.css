@@ -2908,12 +2908,12 @@ body.city-map-fullscreen main {
 }
 
 .city-map-panel-label {
-    font-size: 10px;
+    font-size: 0.625rem;
     letter-spacing: .05em;
 }
 
 .city-map-legend {
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 1.4;
 }
 
