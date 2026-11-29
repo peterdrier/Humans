@@ -110,9 +110,6 @@ internal sealed class IssueDetailViewModel
     public string AreaLabel { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
-    public string? PageUrl { get; set; }
-    public string? UserAgent { get; set; }
-    public string? AdditionalContext { get; set; }
     public string? ScreenshotUrl { get; set; }
 
     public Guid ReporterUserId { get; set; }

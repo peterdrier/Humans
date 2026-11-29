@@ -37,11 +37,7 @@ internal sealed class StripeController(
                 default: SetError("No Stripe mirror key is configured."); break;
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Stripe sweep failed");
             SetError("Sync failed.");

@@ -137,7 +137,7 @@ These Google pages render the internal `GoogleSyncLogViewComponent` over its `go
 ### Per-User Audit View (MemberDetail page)
 
 Displays the 50 most recent audit entries affecting a user, queried by:
-- `SubjectType = 'User' AND SubjectId = @userId` (direct entries)
+- `SubjectType IN ('User', 'Profile', 'WorkspaceAccount') AND SubjectId = @userId` (direct entries, including consent reviews and linked Workspace account actions)
 - `TargetId = @userId` (target entries, e.g., team membership changes)
 
 Each entry renders structurally as: `[timestamp] — [actor] [verb] [person] in [team] — [description]`. The verb and self-verb come from the action's definition; the self-form is used when actor == subject to avoid dangling prepositions. `IAuditViewerService` resolves the page, batch-loading actor/person/team display names inside the section and returning `AuditEntry` records; the shared `AuditLogViewComponent` then composes HTML around `AuditEntry.RenderStructured`, which produces the field bundle (actor/subject as clickable `<human-link>` data, verb, description tail). Unmapped actions fall back to `[actor] · [ActionName] · [subject] — [description]` so attribution is never lost.

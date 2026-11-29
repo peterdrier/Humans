@@ -223,11 +223,7 @@ internal sealed class StoreWebhookRegistrationService(
                 stripe.WebhookCleanupGitHubRepository,
                 client.PullRequest, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             if (ex is ApiException or HttpRequestException)
                 logger.LogWarning(

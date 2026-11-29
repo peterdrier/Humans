@@ -132,7 +132,7 @@ internal static class FormatGalleryModelBuilder
             if (samples.TryGetValue(valueType, out var value))
                 sample = patternInterface.GetMethod("Format")!.Invoke(pattern, [value]) as string ?? "(null)";
 
-            cards.Add(new PatternCard(field.Name, FriendlyType(valueType), patternText, sample));
+            cards.Add(new PatternCard(field.Name, valueType.Name, patternText, sample));
         }
 
         return cards;
@@ -212,9 +212,8 @@ internal static class FormatGalleryModelBuilder
     private static string DescribeInput(MethodInfo method)
     {
         var ps = method.GetParameters();
-        var first = FriendlyType(ps[0].ParameterType);
+        var first = ps[0].ParameterType.Name;
         return ps.Length > 1 && ps[1].ParameterType == typeof(DateTimeZone) ? $"{first} + tz" : first;
     }
 
-    private static string FriendlyType(Type type) => type.Name;
 }

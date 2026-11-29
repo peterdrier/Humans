@@ -72,17 +72,18 @@ internal sealed class VolunteerTrackingController(
             ? []
             : await shiftManagementService.GetDepartmentsWithRotasAsync(activeEvent.Id, ct);
 
-        var model = new VolunteerTrackingPageViewModel(
-            data.BuildStartOffset,
-            data.GateOpeningDate,
-            data.Today,
-            mainSorted,
-            unbookedSorted,
-            nameByUserId,
-            hideNoGaps,
-            hideCampSetup,
-            hideUnbookedSection)
+        var model = new VolunteerTrackingPageViewModel
         {
+            HasActiveEvent = true,
+            BuildStartOffset = data.BuildStartOffset,
+            GateOpeningDate = data.GateOpeningDate,
+            Today = data.Today,
+            MainCohort = mainSorted,
+            UnbookedCohort = unbookedSorted,
+            DisplayNameByUserId = nameByUserId,
+            HideNoGaps = hideNoGaps,
+            HideCampSetup = hideCampSetup,
+            HideUnbookedSection = hideUnbookedSection,
             ExportForm = new VolunteerTrackingExportFormViewModel
             {
                 Departments = departments.OrderBy(d => d.TeamName, StringComparer.Ordinal).ToList(),

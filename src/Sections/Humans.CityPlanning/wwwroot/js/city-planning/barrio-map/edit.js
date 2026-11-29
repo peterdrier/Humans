@@ -281,8 +281,8 @@ export async function loadHistory(campSeasonId, canEdit = false) {
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
                         <div class="fw-semibold small">${Humans.escapeHtml(h.modifiedByDisplayName)}</div>
-                        <div class="text-muted" style="font-size:12px">${Humans.escapeHtml(h.modifiedAt)} &middot; ${Math.round(h.areaSqm).toLocaleString()} m²</div>
-                        <div class="text-secondary" style="font-size:12px">${Humans.escapeHtml(h.note)}</div>
+                        <div class="text-muted" style="font-size:0.75rem">${Humans.escapeHtml(h.modifiedAt)} &middot; ${Math.round(h.areaSqm).toLocaleString()} m²</div>
+                        <div class="text-secondary" style="font-size:0.75rem">${Humans.escapeHtml(h.note)}</div>
                     </div>
                     <div class="d-flex gap-1 flex-shrink-0">
                         <button class="btn btn-outline-secondary btn-sm py-0 preview-btn" data-id="${h.id}" data-geojson="${encodeURIComponent(h.geoJson)}">${Humans.escapeHtml(CONFIG.PREVIEW)}</button>

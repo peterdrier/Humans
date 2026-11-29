@@ -40,7 +40,6 @@ public class ApplicationTests
 
         application.Status.Should().Be(ApplicationStatus.Approved);
         application.DecisionNote.Should().Be("Welcome!");
-        application.ReviewNotes.Should().BeNull();
         application.ResolvedAt.Should().NotBeNull();
     }
 

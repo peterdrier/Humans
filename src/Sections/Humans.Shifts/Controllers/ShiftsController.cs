@@ -114,7 +114,6 @@ internal sealed class ShiftsController(
             TeamName = summary.TeamName,
             TeamSlug = summary.TeamSlug,
             RotaName = summary.RotaName,
-            RotaId = summary.RotaId,
             Humans = summary.Humans
                 .OrderByDescending(h => h.Hours)
                 .ThenBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)

@@ -42,7 +42,6 @@
          Email (added-to-team notice). All are leaves, so no edge cycles back. -->
     <ProjectReference Include="..\Humans.Camps.Contracts\Humans.Camps.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Email.Contracts\Humans.Email.Contracts.csproj" />
-    <ProjectReference Include="..\Humans.Governance.Contracts\Humans.Governance.Contracts.csproj" />
     <!-- SystemTeamSyncJob's Consent Coordinator review read (IConsentService). Consent reaches only Teams.Contracts, so no cycle. -->
     <ProjectReference Include="..\Humans.Consent\Humans.Consent.csproj" />
   </ItemGroup>

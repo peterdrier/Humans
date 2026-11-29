@@ -283,7 +283,6 @@ graph LR
     Teams --> Settings
     Teams -.-> Camps
     Teams -.-> Email
-    Teams -.-> Governance
     Teams -.-> Notifications
     Teams -.-> Tickets
     TicketTailor --> Tickets
@@ -327,7 +326,6 @@ graph LR
     Workgroups -.-> Finance
     Workgroups -.-> Governance
     Workgroups -.-> Notifications
-    Workgroups -.-> Teams
 ```
 
 <!-- END GENERATED -->

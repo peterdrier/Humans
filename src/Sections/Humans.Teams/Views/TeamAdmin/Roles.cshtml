@@ -51,25 +51,25 @@
                     @Html.AntiForgeryToken()
                     <div class="row g-3 mb-3">
                         <div class="col-md-3">
-                            <label class="form-label">Name</label>
-                            <input type="text" class="form-control" name="Name" value="@role.Name" required />
+                            <label for="teamrole-name-@role.Id" class="form-label">Name</label>
+                            <input id="teamrole-name-@role.Id" type="text" class="form-control" name="Name" value="@role.Name" required />
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Slot Count</label>
-                            <input type="number" class="form-control slot-count-input" name="SlotCount" value="@role.SlotCount" min="1" required
+                            <label for="teamrole-slot-count-@role.Id" class="form-label">Slot Count</label>
+                            <input id="teamrole-slot-count-@role.Id" type="number" class="form-control slot-count-input" name="SlotCount" value="@role.SlotCount" min="1" required
                                    data-role-id="@role.Id" />
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Est. hours/yr</label>
-                            <input type="number" class="form-control" name="EstimatedHours" value="@role.EstimatedHours" min="0" />
+                            <label for="teamrole-estimated-hours-@role.Id" class="form-label">Est. hours/yr</label>
+                            <input id="teamrole-estimated-hours-@role.Id" type="number" class="form-control" name="EstimatedHours" value="@role.EstimatedHours" min="0" />
                         </div>
                         <div class="col-md-1">
-                            <label class="form-label">Sort</label>
-                            <input type="number" class="form-control" name="SortOrder" value="@role.SortOrder" required />
+                            <label for="teamrole-sort-order-@role.Id" class="form-label">Sort</label>
+                            <input id="teamrole-sort-order-@role.Id" type="number" class="form-control" name="SortOrder" value="@role.SortOrder" required />
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Period</label>
-                            <select name="Period" class="form-select">
+                            <label for="teamrole-period-@role.Id" class="form-label">Period</label>
+                            <select id="teamrole-period-@role.Id" name="Period" class="form-select">
                                 <option value="YearRound" selected="@(role.Period == RolePeriod.YearRound ? "selected" : null)">Year-round</option>
                                 <option value="Build" selected="@(role.Period == RolePeriod.Build ? "selected" : null)">Set-up</option>
                                 <option value="Event" selected="@(role.Period == RolePeriod.Event ? "selected" : null)">Event</option>
@@ -81,14 +81,14 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Slot Priorities</label>
-                        <div class="d-flex flex-wrap gap-2 priorities-container" data-role-id="@role.Id">
+                        <div class="form-label" id="priorities-label-@role.Id">Slot Priorities</div>
+                        <div class="d-flex flex-wrap gap-2 priorities-container" role="group" aria-labelledby="priorities-label-@role.Id" data-role-id="@role.Id">
                             @for (var i = 0; i < role.SlotCount; i++)
                             {
                                 var currentPriority = i < role.Slots.Count ? role.Slots[i].Priority.ToString() : "None";
                                 <div class="input-group input-group-sm" style="max-width: 200px;">
                                     <span class="input-group-text">@(i + 1)</span>
-                                    <select name="Priorities" class="form-select form-select-sm">
+                                    <select name="Priorities" class="form-select form-select-sm" aria-label="Slot @(i + 1) priority">
                                         @foreach (var opt in priorityOptions)
                                         {
                                             <option value="@opt" selected="@(string.Equals(opt, currentPriority, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">
@@ -149,7 +149,7 @@
                         <div class="form-text">When unchecked, this role is hidden from volunteer-facing views.</div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Description</label>
+                        <label for="role-description-@role.Id" class="form-label">Description</label>
                         <markdown-editor name="Description" id="role-description-@role.Id" value="@role.Description" rows="3" maxlength="2000" />
                     </div>
                 </form>
@@ -226,25 +226,25 @@ else
             @Html.AntiForgeryToken()
             <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label">Name</label>
-                    <input type="text" class="form-control" name="Name" required />
+                    <label for="teamrole-name-new" class="form-label">Name</label>
+                    <input id="teamrole-name-new" type="text" class="form-control" name="Name" required />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Slot Count</label>
-                    <input type="number" class="form-control slot-count-input" name="SlotCount" value="1" min="1" required
+                    <label for="teamrole-slot-count-new" class="form-label">Slot Count</label>
+                    <input id="teamrole-slot-count-new" type="number" class="form-control slot-count-input" name="SlotCount" value="1" min="1" required
                            data-role-id="new" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Est. hours/yr</label>
-                    <input type="number" class="form-control" name="EstimatedHours" min="0" />
+                    <label for="teamrole-estimated-hours-new" class="form-label">Est. hours/yr</label>
+                    <input id="teamrole-estimated-hours-new" type="number" class="form-control" name="EstimatedHours" min="0" />
                 </div>
                 <div class="col-md-1">
-                    <label class="form-label">Sort</label>
-                    <input type="number" class="form-control" name="SortOrder" value="0" required />
+                    <label for="teamrole-sort-order-new" class="form-label">Sort</label>
+                    <input id="teamrole-sort-order-new" type="number" class="form-control" name="SortOrder" value="0" required />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Period</label>
-                    <select name="Period" class="form-select">
+                    <label for="teamrole-period-new" class="form-label">Period</label>
+                    <select id="teamrole-period-new" name="Period" class="form-select">
                         <option value="YearRound" selected>Year-round</option>
                         <option value="Build">Set-up</option>
                         <option value="Event">Event</option>
@@ -256,11 +256,11 @@ else
                 </div>
             </div>
             <div class="mt-2">
-                <label class="form-label">Slot Priorities</label>
-                <div class="d-flex flex-wrap gap-2 priorities-container" data-role-id="new">
+                <div class="form-label" id="priorities-label-new">Slot Priorities</div>
+                <div class="d-flex flex-wrap gap-2 priorities-container" role="group" aria-labelledby="priorities-label-new" data-role-id="new">
                     <div class="input-group input-group-sm" style="max-width: 200px;">
                         <span class="input-group-text">1</span>
-                        <select name="Priorities" class="form-select form-select-sm">
+                        <select name="Priorities" class="form-select form-select-sm" aria-label="Slot 1 priority">
                             @foreach (var opt in priorityOptions)
                             {
                                 <option value="@opt">@(opt == "NiceToHave" ? "Nice to Have" : opt)</option>
@@ -277,7 +277,7 @@ else
                 <div class="form-text">When unchecked, this role is hidden from volunteer-facing views.</div>
             </div>
             <div class="mt-2">
-                <label class="form-label">Description</label>
+                <label for="role-description-new" class="form-label">Description</label>
                 <markdown-editor name="Description" id="role-description-new" rows="3" maxlength="2000" />
             </div>
         </form>
@@ -310,6 +310,7 @@ document.querySelectorAll('.slot-count-input').forEach(function(input) {
             var sel = document.createElement('select');
             sel.name = 'Priorities';
             sel.className = 'form-select form-select-sm';
+            sel.setAttribute('aria-label', 'Slot ' + idx + ' priority');
             options.forEach(function(o) {
                 var opt = document.createElement('option');
                 opt.value = o;

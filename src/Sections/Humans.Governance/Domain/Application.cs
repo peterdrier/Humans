@@ -35,10 +35,6 @@ internal sealed class Application
 
     public Guid? ReviewedByUserId { get; private set; }
 
-    /// <summary>Retired: no longer written; <see cref="DecisionNote"/> holds the decision text. Kept until
-    /// peterdrier/Humans#2417 drops the column after a production check.</summary>
-    public string? ReviewNotes { get; private set; }
-
     /// <summary>Dec 31 of the cycle's odd year; set on approval.</summary>
     public LocalDate? TermExpiresAt { get; set; }
 

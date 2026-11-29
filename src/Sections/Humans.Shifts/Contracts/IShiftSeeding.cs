@@ -6,7 +6,7 @@ namespace Humans.Shifts.Contracts;
 /// <summary>
 /// The dev seeder's verbs, over input records so the boundary never names <c>EventSettings</c> or <c>Rota</c>.
 /// </summary>
-public interface IShiftSeeding
+internal interface IShiftSeeding
 {
     /// <summary>
     /// Creates the knobs row on demand. The event itself is Settings': seed it first via
@@ -22,7 +22,7 @@ public interface IShiftSeeding
 }
 
 /// <summary>The rota fields a seeded fixture sets; everything else takes its schema default.</summary>
-public sealed record CreateRotaInput(
+internal sealed record CreateRotaInput(
     Guid TeamId,
     Guid EventSettingsId,
     string Name,
@@ -31,7 +31,7 @@ public sealed record CreateRotaInput(
     RotaPeriod Period,
     bool IsVisibleToVolunteers);
 
-public sealed record CreateShiftInput(
+internal sealed record CreateShiftInput(
     Guid RotaId,
     Guid TeamId,
     string? Description,

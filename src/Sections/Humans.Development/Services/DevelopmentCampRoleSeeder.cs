@@ -17,7 +17,7 @@ internal sealed class DevelopmentCampRoleSeeder(ICampRoleSeeding campRoleSeeding
         new("Build Lead", "build-lead", SlotCount: 2, MinimumRequired: 1, SortOrder: 50),
     ];
 
-    public async Task<DevelopmentCampRoleSeedResult> SeedAsync(
+    public async Task<string> SeedAsync(
         Guid actorUserId,
         CancellationToken cancellationToken = default)
     {
@@ -40,11 +40,6 @@ internal sealed class DevelopmentCampRoleSeeder(ICampRoleSeeding campRoleSeeding
             created++;
         }
 
-        return new DevelopmentCampRoleSeedResult(created, skipped);
+        return $"Camp roles seeded: {created} created, {skipped} already existed.";
     }
-}
-
-internal sealed record DevelopmentCampRoleSeedResult(int Created, int Skipped)
-{
-    public string SuccessMessage => $"Camp roles seeded: {Created} created, {Skipped} already existed.";
 }

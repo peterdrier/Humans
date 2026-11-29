@@ -454,11 +454,7 @@ internal sealed class CachingUserService(
                 await RefreshEntryAsync(userId);
             });
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Could not finish login tracking for user {UserId}; sign-in continues", userId);
         }

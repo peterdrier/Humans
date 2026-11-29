@@ -20,7 +20,7 @@
         .remote-cursor {
             position: relative; background: rgba(255,165,0,0.85); color: white;
             margin-top: 6px; margin-left: 6px;
-            padding: 2px 7px; border-radius: 0 4px 4px 4px; font-size: 12px;
+            padding: 2px 7px; border-radius: 0 4px 4px 4px; font-size: 0.75rem;
             white-space: nowrap; pointer-events: none; width: fit-content;
         }
         .remote-cursor::after {
@@ -109,7 +109,7 @@
             @if (isMapAdmin && seasonsWithout.Any())
             {
                 <div id="add-barrio-container" class="d-flex gap-2 align-items-center">
-                    <select id="add-barrio-select" class="form-select form-select-sm city-map-add-select">
+                    <select id="add-barrio-select" class="form-select form-select-sm city-map-add-select" aria-label="@Localizer["CityPlanning_AddABarrioOption"]">
                         <option value="">@Localizer["CityPlanning_AddABarrioOption"]</option>
                         @foreach (var s in seasonsWithout)
                         {

@@ -122,8 +122,8 @@
             </div>
 
             <div class="mb-3" id="recurrence-days-section" style="display: none;">
-                <label class="form-label">@Localizer["Events_Submission_RecurrenceDays"]</label>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="form-label" id="recurrence-days-label">@Localizer["Events_Submission_RecurrenceDays"]</div>
+                <div role="group" aria-labelledby="recurrence-days-label" class="d-flex flex-wrap gap-2">
                     @foreach (var day in Model.EventDays)
                     {
                         var checkedDays = Model.RecurrenceDays?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

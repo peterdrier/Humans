@@ -68,11 +68,7 @@ internal sealed class LegalDocumentSyncRunner(
                         }
                     }
                 }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     batchFailures.Add(ex);
                     logger.LogError(ex, "Failed to complete legal document notification batch {BatchId}", batch.Key);
@@ -112,11 +108,7 @@ internal sealed class LegalDocumentSyncRunner(
                     required.AddRange(teamDocuments);
                 }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 failures.Add(ex);
                 logger.LogError(ex, "Failed to resolve team {TeamId} for legal document notification batch {BatchId}",

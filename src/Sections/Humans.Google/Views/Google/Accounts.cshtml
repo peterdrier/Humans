@@ -19,19 +19,19 @@
             <form asp-action="ProvisionAccount" method="post" class="row g-3 align-items-end">
                 @Html.AntiForgeryToken()
                 <div class="col-md-3">
-                    <label class="form-label">Email Prefix</label>
+                    <label for="gaccount-email-prefix" class="form-label">Email Prefix</label>
                     <div class="input-group">
-                        <input type="text" name="emailPrefix" class="form-control" placeholder="username" required />
+                        <input id="gaccount-email-prefix" type="text" name="emailPrefix" class="form-control" placeholder="username" required />
                         <span class="input-group-text">@@nobodies.team</span>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">First Name</label>
-                    <input type="text" name="firstName" class="form-control" required />
+                    <label for="gaccount-first-name" class="form-label">First Name</label>
+                    <input id="gaccount-first-name" type="text" name="firstName" class="form-control" required />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Last Name</label>
-                    <input type="text" name="lastName" class="form-control" required />
+                    <label for="gaccount-last-name" class="form-label">Last Name</label>
+                    <input id="gaccount-last-name" type="text" name="lastName" class="form-control" required />
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-primary w-100">

@@ -1864,7 +1864,10 @@ body.modal-open .card {
     *,
     *::before,
     *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }
 
@@ -2908,12 +2911,12 @@ body.city-map-fullscreen main {
 }
 
 .city-map-panel-label {
-    font-size: 10px;
+    font-size: 0.625rem;
     letter-spacing: .05em;
 }
 
 .city-map-legend {
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 1.4;
 }
 

@@ -1537,4 +1537,26 @@
   <data name="Nav_Roles" xml:space="preserve"><value>Rôles</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tâches</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Aller au contenu principal</value></data>
+  <data name="Nav_Accessibility" xml:space="preserve"><value>Accessibilité</value></data>
+  <data name="A11y_Title" xml:space="preserve"><value>Déclaration d'accessibilité</value></data>
+  <data name="A11y_Intro" xml:space="preserve"><value>Nobodies Collective veut que tout le monde puisse utiliser Humans, quelles que soient ses capacités et l'appareil utilisé.</value></data>
+  <data name="A11y_StatusHeading" xml:space="preserve"><value>État de conformité</value></data>
+  <data name="A11y_Status" xml:space="preserve"><value>Nous visons le respect des Règles pour l'accessibilité des contenus web (WCAG) 2.2 au niveau AA. Humans est partiellement conforme : la plupart des pages respectent la norme, et les lacunes que nous connaissons sont listées ci-dessous.</value></data>
+  <data name="A11y_MeasuresHeading" xml:space="preserve"><value>Ce que nous avons fait</value></data>
+  <data name="A11y_Measure_Contrast" xml:space="preserve"><value>Les textes et les champs de formulaire respectent les rapports de contraste WCAG AA.</value></data>
+  <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>Un mode contraste élevé en noir et blanc, dans le menu de ton compte. Il peut suivre le réglage de contraste de ton appareil.</value></data>
+  <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Chaque page fonctionne au clavier, commence par un lien pour aller au contenu principal et affiche un contour net autour de l'élément actif.</value></data>
+  <data name="A11y_Measure_Labels" xml:space="preserve"><value>Les champs de formulaire, boutons et icônes ont des noms annoncés par les lecteurs d'écran, et les messages d'erreur sont reliés à leurs champs.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Les pages fonctionnent avec un zoom à 200 %, et la plupart du texte suit aussi la taille de texte de ton navigateur.</value></data>
+  <data name="A11y_Measure_Motion" xml:space="preserve"><value>Les animations s'arrêtent quand ton appareil demande de réduire les mouvements.</value></data>
+  <data name="A11y_LimitsHeading" xml:space="preserve"><value>Limites connues</value></data>
+  <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Nous vérifions les pages avec un outil automatique et au clavier, mais nous ne les avons pas encore testées avec des lecteurs d'écran comme NVDA ou VoiceOver.</value></data>
+  <data name="A11y_Limit_Maps" xml:space="preserve"><value>Les cartes d'urbanisme sont visuelles et ne peuvent pas être entièrement utilisées au clavier ou avec un lecteur d'écran. Écris-nous et nous t'aiderons pour tout ce dont tu as besoin.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Les contenus ajoutés par les membres, comme les images et les descriptions d'événements, n'ont pas toujours d'alternative textuelle.</value></data>
+  <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Certaines étapes se passent sur d'autres services que nous ne contrôlons pas, comme la connexion Google, les paiements et les billetteries.</value></data>
+  <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Nous contacter</value></data>
+  <data name="A11y_Feedback" xml:space="preserve"><value>Si quelque chose sur Humans te bloque, dis-le-nous :</value></data>
+  <data name="A11y_MethodHeading" xml:space="preserve"><value>Comment nous avons vérifié</value></data>
+  <data name="A11y_Method" xml:space="preserve"><value>Humans est construit avec HTML, CSS, JavaScript et WAI-ARIA. Nous l'avons évalué nous-mêmes, en passant le vérificateur d'accessibilité axe sur chaque page et en testant au clavier.</value></data>
+  <data name="A11y_Reviewed" xml:space="preserve"><value>Cette déclaration a été revue pour la dernière fois le {0}.</value></data>
 </root>

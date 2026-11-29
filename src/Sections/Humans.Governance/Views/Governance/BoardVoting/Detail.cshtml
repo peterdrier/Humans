@@ -68,9 +68,9 @@
 
         @if (Model.Votes.Count > 0)
         {
-            Func<BoardVoteDetailItemViewModel, IHtmlContent> votedAtCell =
-                @<text><small>@item.VotedAt.ToDate()</small></text>;
-            Func<BoardVoteDetailItemViewModel, IHtmlContent> noteCell =
+            Func<BoardVoteRow, IHtmlContent> votedAtCell =
+                @<text><small>@item.VotedAt.ToDateTimeUtc().ToDate()</small></text>;
+            Func<BoardVoteRow, IHtmlContent> noteCell =
                 @<text><small class="text-muted">@item.Note</small></text>;
             var votesTable = TableModel.For(Model.Votes)
                 .Human(Localizer["Governance_BoardVoting_BoardMember"].Value, r => r.BoardMemberUserId)
@@ -98,8 +98,8 @@
                     <input type="hidden" name="applicationId" value="@Model.ApplicationId" />
 
                     <div class="mb-3">
-                        <label class="form-label">@Localizer["Governance_BoardVoting_YourVote"]</label>
-                        <div class="d-grid gap-2">
+                        <div class="form-label" id="your-vote-label">@Localizer["Governance_BoardVoting_YourVote"]</div>
+                        <div role="group" aria-labelledby="your-vote-label" class="d-grid gap-2">
                             @foreach (var choice in Enum.GetValues<VoteChoice>())
                             {
                                 var btnClass = choice switch

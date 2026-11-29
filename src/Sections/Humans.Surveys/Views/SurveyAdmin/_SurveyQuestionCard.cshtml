@@ -31,14 +31,14 @@
     <div class="card-body">
         <div class="row g-2 mb-2">
             <div class="col-auto">
-                <label class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_PageLabel"]</label>
-                <input type="number" min="1" name="@(prefix).PageNumber"
+                <label for="q-@(key)-pagenumber" class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_PageLabel"]</label>
+                <input type="number" min="1" id="q-@(key)-pagenumber" name="@(prefix).PageNumber"
                        class="form-control form-control-sm question-page-number"
                        style="width:5rem;" value="@(q.PageNumber <= 0 ? 1 : q.PageNumber)" />
             </div>
             <div class="col-auto">
-                <label class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_TypeLabel"]</label>
-                <select name="@(prefix).Type" class="form-select form-select-sm question-type">
+                <label for="q-@(key)-type" class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_TypeLabel"]</label>
+                <select id="q-@(key)-type" name="@(prefix).Type" class="form-select form-select-sm question-type">
                     @foreach (var t in Enum.GetValues<SurveyQuestionType>())
                     {
                         <option value="@t" selected="@(q.Type == t ? "selected" : null)">@Localizer.EnumDisplay(t)</option>
@@ -58,7 +58,7 @@
 
         <div class="information-section border-top pt-2 mt-2">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <label class="form-label small fw-semibold mb-0">@Localizer["Surveys_Admin_Builder_ImagesLabel"]</label>
+                <div class="form-label small fw-semibold mb-0">@Localizer["Surveys_Admin_Builder_ImagesLabel"]</div>
                 <span class="small text-muted">@Localizer["Surveys_Admin_Builder_ImagesHelp"]</span>
             </div>
             <div class="alert alert-warning small py-2">
@@ -83,12 +83,12 @@
         <div class="rating-section border-top pt-2 mt-2">
             <div class="row g-2">
                 <div class="col-auto">
-                    <label class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_RatingMinLabel"]</label>
-                    <input type="number" name="@(prefix).RatingMin" class="form-control form-control-sm" style="width:6rem;" value="@(q.RatingMin)" />
+                    <label for="q-@(key)-ratingmin" class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_RatingMinLabel"]</label>
+                    <input type="number" id="q-@(key)-ratingmin" name="@(prefix).RatingMin" class="form-control form-control-sm" style="width:6rem;" value="@(q.RatingMin)" />
                 </div>
                 <div class="col-auto">
-                    <label class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_RatingMaxLabel"]</label>
-                    <input type="number" name="@(prefix).RatingMax" class="form-control form-control-sm" style="width:6rem;" value="@(q.RatingMax)" />
+                    <label for="q-@(key)-ratingmax" class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_RatingMaxLabel"]</label>
+                    <input type="number" id="q-@(key)-ratingmax" name="@(prefix).RatingMax" class="form-control form-control-sm" style="width:6rem;" value="@(q.RatingMax)" />
                 </div>
             </div>
             <partial name="_SurveyLocalizedField" model="@(new SurveyLocalizedFieldModel($"{prefix}.RatingMinLabel", Localizer["Surveys_Admin_Builder_Field_MinLabel"], q.RatingMinLabel))" />
@@ -96,7 +96,7 @@
         </div>
 
         <div class="options-section border-top pt-2 mt-2">
-            <label class="form-label small fw-semibold options-label">@Localizer["Surveys_Admin_Builder_OptionsLabel"]</label>
+            <div class="form-label small fw-semibold options-label">@Localizer["Surveys_Admin_Builder_OptionsLabel"]</div>
             <div class="options-container">
                 @foreach (var (opt, i) in q.Options.Select((o, i) => (o, i)))
                 {
@@ -195,7 +195,7 @@
                     }
                 </select>
             </div>
-            <label class="form-label small fw-semibold">@Localizer["Surveys_Admin_Builder_RowsLabel"]</label>
+            <div class="form-label small fw-semibold">@Localizer["Surveys_Admin_Builder_RowsLabel"]</div>
             <div class="grid-rows-container">
                 @foreach (var (row, i) in q.GridRows.Select((row, i) => (row, i)))
                 {
@@ -210,8 +210,8 @@
 
         <div class="border-top pt-2 mt-2 showif-section">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <label class="form-label small fw-semibold mb-0">@Localizer["Surveys_Admin_Builder_VisibilityLabel"]</label>
-                <select class="form-select form-select-sm w-auto showif-mode">
+                <label class="form-label small fw-semibold mb-0" for="q-@(key)-visibility">@Localizer["Surveys_Admin_Builder_VisibilityLabel"]</label>
+                <select class="form-select form-select-sm w-auto showif-mode" id="q-@(key)-visibility">
                     <option value="always" selected="@(q.ShowIfClauses.Count == 0 ? "selected" : null)">@Localizer["Surveys_Admin_Builder_AlwaysShown"]</option>
                     <option value="conditional" selected="@(q.ShowIfClauses.Count > 0 ? "selected" : null)">@Localizer["Surveys_Admin_Builder_ConditionalShown"]</option>
                 </select>

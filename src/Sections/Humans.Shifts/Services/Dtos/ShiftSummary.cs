@@ -23,7 +23,6 @@ internal sealed record ShiftSummary(
     string? TeamName,
     string? TeamSlug,
     string? RotaName,
-    Guid? RotaId,
     IReadOnlyList<ShiftSummaryHumanRow> Humans,
     IReadOnlyList<ShiftSummaryCampRow> Camps,
     IReadOnlyList<ShiftSummaryTeamLink> TeamLinks,
