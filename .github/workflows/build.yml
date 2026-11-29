@@ -549,15 +549,22 @@ jobs:
         set -euo pipefail
         dotnet tool update --global dotnet-ef --version 10.0.*
         export PATH="$HOME/.dotnet/tools:$PATH"
-        printf '%s\n' $CONTEXTS | xargs -P 4 -I {} bash -c '
-          set -euo pipefail
-          pair="$1"
+        run_ef() {
+          local pair="$1"
           dotnet ef migrations has-pending-model-changes \
             --context "${pair%%:*}" \
             --project "${pair#*:}" \
             --startup-project src/Humans.Web \
             --no-build --configuration Release
-        ' _ {}
+        }
+        export -f run_ef
+        # Run the first context serially so dotnet-ef populates BuildHost-* in
+        # src/Humans.Web/bin once before parallel workers touch the same folder.
+        read -ra pairs <<< "$CONTEXTS"
+        run_ef "${pairs[0]}"
+        if [ "${#pairs[@]}" -gt 1 ]; then
+          printf '%s\n' "${pairs[@]:1}" | xargs -P 4 -I {} bash -c 'set -euo pipefail; run_ef "$1"' _ {}
+        fi
 
     - name: Upload test results
       uses: actions/upload-artifact@v7
@@ -691,26 +698,32 @@ jobs:
         run: |
           # Each affected context against its own empty database (nobodies-collective/Humans#858).
           # Create databases serially first — concurrent CREATE DATABASE locks template1 —
-          # then run the EF updates 4-wide against the already-created databases.
+          # then run the first EF update serially so dotnet-ef populates BuildHost-* once
+          # before running the remaining updates 4-wide.
           set -euo pipefail
-          for pair in $CONTEXTS; do
+          read -ra pairs <<< "$CONTEXTS"
+          for pair in "${pairs[@]}"; do
             ctx="${pair%%:*}"
             db="humans_$(echo "$ctx" | tr '[:upper:]' '[:lower:]')"
             psql -h 127.0.0.1 -U humans -d postgres -c "CREATE DATABASE $db"
           done
 
-          printf '%s\n' $CONTEXTS | xargs -P 4 -I {} bash -c '
-            set -euo pipefail
-            pair="$1"
-            ctx="${pair%%:*}"
-            db="humans_$(echo "$ctx" | tr "[:upper:]" "[:lower:]")"
+          apply_ef() {
+            local pair="$1"
+            local ctx="${pair%%:*}"
+            local db="humans_$(echo "$ctx" | tr '[:upper:]' '[:lower:]')"
             ConnectionStrings__DefaultConnection="Host=127.0.0.1;Port=5432;Database=$db;Username=humans;Password=humans" \
               dotnet ef database update \
                 --context "$ctx" \
                 --project "${pair#*:}" \
                 --startup-project src/Humans.Web \
                 --no-build --configuration Release
-          ' _ {}
+          }
+          export -f apply_ef
+          apply_ef "${pairs[0]}"
+          if [ "${#pairs[@]}" -gt 1 ]; then
+            printf '%s\n' "${pairs[@]:1}" | xargs -P 4 -I {} bash -c 'set -euo pipefail; apply_ef "$1"' _ {}
+          fi
 
   code-quality:
     needs: detect-migration-changes
