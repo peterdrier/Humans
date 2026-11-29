@@ -35,10 +35,10 @@ env:
 
 jobs:
   build:
-    # needs the cheap detect job (~15s) so the EF chain verify below can skip
-    # entirely — or check only the affected contexts — instead of spending
-    # ~80s spawning `dotnet ef` once per context on every run.
+    # needs the cheap detect job (~8s) so docs-only changes skip entirely and the
+    # EF chain verify checks only affected contexts instead of all 29.
     needs: detect-migration-changes
+    if: needs.detect-migration-changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -48,9 +48,11 @@ jobs:
       published: ${{ steps.push.outcome == 'success' }}
       image_tag: ${{ steps.publish.outputs.image_tag }}
     env:
-      # Push the app image to ghcr.io only when an image-affecting path changed, and
-      # never for a fork PR (no write token, untrusted code) or a draft PR.
-      PUBLISH_IMAGE: ${{ needs.detect-migration-changes.outputs.image == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
+      # Push the app image to ghcr.io only when an image-affecting path changed:
+      # always on push to main, and on PRs only when previews are enabled for a
+      # ready, same-repo PR targeting the default branch (no unused pr-<N> images
+      # on repos without previews, stacked PRs, drafts, or forks).
+      PUBLISH_IMAGE: ${{ needs.detect-migration-changes.outputs.image == 'true' && (github.event_name != 'pull_request' || (vars.COOLIFY_PREVIEWS_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch && !github.event.pull_request.draft)) }}
 
     steps:
     - uses: actions/checkout@v7
@@ -111,20 +113,24 @@ jobs:
       # snapshot drift (a *ModelSnapshot.cs out of sync with its DbContext
       # model). Exits non-zero if a snapshot doesn't match the live model —
       # which is exactly what happens when two branches each add a migration
-      # off the same tip and one merges before the other. One check per
-      # AFFECTED context since the per-section split (#858): each `dotnet ef`
-      # spawn costs ~2.5s, so checking all 29 contexts on every run cost ~80s
-      # when ~99% of runs touch no migration-relevant path at all.
+      # off the same tip and one merges before the other. Runs affected contexts
+      # in parallel (4-wide) so a Humans.Base / package bump checks all 29 in ~30s
+      # instead of ~110s sequentially.
       if: needs.detect-migration-changes.outputs.contexts != ''
+      env:
+        CONTEXTS: ${{ needs.detect-migration-changes.outputs.contexts }}
       run: |
+        set -euo pipefail
         dotnet tool install --global dotnet-ef --version 10.0.*
-        for pair in ${{ needs.detect-migration-changes.outputs.contexts }}; do
+        printf '%s\n' $CONTEXTS | xargs -P 4 -I {} bash -c '
+          set -euo pipefail
+          pair="$1"
           dotnet ef migrations has-pending-model-changes \
             --context "${pair%%:*}" \
             --project "${pair#*:}" \
             --startup-project src/Humans.Web \
             --no-build --configuration Release
-        done
+        ' _ {}
 
     # App image -> ghcr.io. Runs only after every check above passed, from the
     # binaries those checks ran against.
@@ -136,7 +142,8 @@ jobs:
       id: publish
       if: env.PUBLISH_IMAGE == 'true'
       run: |
-        dotnet publish src/Humans.Web/Humans.Web.csproj --no-restore --configuration Release           -p:SourceRevisionId="$SHORT_SHA" --output "$RUNNER_TEMP/publish"
+        dotnet publish src/Humans.Web/Humans.Web.csproj --no-restore --configuration Release \
+          -p:SourceRevisionId="$SHORT_SHA" --output "$RUNNER_TEMP/publish"
         image="ghcr.io/${GITHUB_REPOSITORY,,}"
         if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
           tag="pr-${{ github.event.pull_request.number }}"
@@ -145,6 +152,7 @@ jobs:
           tag="sha-$SHORT_SHA"
           tags="$image:latest,$image:$tag"
         fi
+        echo "IMAGE_NAME=$image" >> "$GITHUB_ENV"
         echo "IMAGE_TAGS=$tags" >> "$GITHUB_ENV"
         echo "image_tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -161,16 +169,16 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Build runtime base
-      # Its own step so the Actions cache holds the apt/PGDG layers and nothing
-      # else: caching the image build below would upload the app layer on every run.
+      # Registry cache on ghcr.io holds only the apt/PGDG layers (never the app
+      # layer) and keeps the 10 GB Actions cache free for NuGet and Reforge.
       if: env.PUBLISH_IMAGE == 'true'
       uses: docker/build-push-action@v7
       with:
         context: .
         target: runtime-base
         platforms: linux/amd64
-        cache-from: type=gha,scope=runtime-base
-        cache-to: type=gha,mode=max,scope=runtime-base
+        cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:runtime-base-cache
+        cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:runtime-base-cache,mode=max
 
     - name: Build and push image
       id: push
@@ -182,6 +190,9 @@ jobs:
         build-contexts: publish=${{ runner.temp }}/publish
         platforms: linux/amd64
         push: true
+        # Reuse the cached runtime-base layers from ghcr.io so apt-get never
+        # re-runs on app-only changes; no cache-to so the app layer stays uncached.
+        cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:runtime-base-cache
         # One plain manifest per tag; the default attestation turns each tag into
         # an index with an extra untagged manifest.
         provenance: false
@@ -261,13 +272,13 @@ jobs:
           grep -q '"deployment_uuid"' <<<"$response" || { echo "::error::Coolify queued no deployment for $IMAGE_TAG"; exit 1; }
 
   detect-migration-changes:
-    # Maps the run's changed files to the affected `context:project` pairs.
-    # An empty `contexts` output skips both EF check layers: the chain verify
-    # in the build job and the self-hosted verify-migrations-apply job. Cheap
-    # GitHub-hosted job so the heavy work stays idle on runs that don't touch
-    # migration-relevant code.
+    # Maps the run's changed files to what downstream jobs need to run:
+    #   code      whether build + tests + code-quality need to run (docs/memory-only skips)
+    #   image     whether the app Docker image changed
+    #   contexts  affected `context:project` pairs for Layer 1 & Layer 2 EF checks
     runs-on: ubuntu-latest
     outputs:
+      code: ${{ steps.filter.outputs.code }}
       contexts: ${{ steps.affected.outputs.contexts }}
       image: ${{ steps.filter.outputs.image }}
     steps:
@@ -277,6 +288,22 @@ jobs:
         with:
           list-files: shell
           filters: |
+            # Paths that affect compiled code, tests, formatting, or the Docker image.
+            # Includes docs/guide/** and docs/features/global/** because unit tests
+            # read those trees directly (GuideArchitectureTests, AgentFeatureSpecReaderTests).
+            code:
+              - 'src/**'
+              - 'tests/**'
+              - 'docs/guide/**'
+              - 'docs/features/global/**'
+              - '*.props'
+              - '*.slnx'
+              - 'global.json'
+              - '.editorconfig'
+              - 'Dockerfile'
+              - '.dockerignore'
+              - 'docker-entrypoint.sh'
+              - '.github/workflows/build.yml'
             migrations:
               - 'src/Humans.Web/Migrations/**'
               # SystemDbContext + its factory live here (not under Migrations/**);
@@ -359,24 +386,30 @@ jobs:
 
   verify-migrations-apply:
     # Layer 2 EF migration check (nobodies-collective/Humans#590): apply every
-    # migration from scratch against a real Postgres and assert exit 0. Catches
-    # failures that pass `has-pending-model-changes` (Layer 1, in the build job
-    # above) but break at apply time — FK to a column that no longer exists,
-    # index on a column with the wrong type, ordering bugs.
-    #
-    # Runner pinning: `devbox` is a custom label registered on humans-runner-1
-    # and humans-runner-2 (Linux containers running on Peter's Windows dev box
-    # via Docker). The job is intentionally NOT eligible for nuc-runner
-    # (different physical machine) or GitHub-hosted runners — keeps Layer 2
-    # work on the dev box rather than burning NUC cycles. If both devbox
-    # runners are offline the job queues until one comes back — the rest of CI
-    # is unaffected because this job only `needs:` the cheap
-    # detect-migration-changes job, not the main build/test job.
-    # Self-hosted + checkout: never run fork code here. Same-repo PRs and
-    # pushes only; a maintainer can push a fork branch to origin to get Layer 2.
+    # affected migration chain from scratch against a real Postgres and assert
+    # exit 0. Runs on GitHub-hosted ubuntu-latest with a Postgres service
+    # container so both peterdrier/Humans and nobodies-collective/Humans (plus
+    # fork PRs) run it identically instead of queuing on a missing self-hosted
+    # devbox runner.
     needs: detect-migration-changes
-    if: needs.detect-migration-changes.outputs.contexts != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: [self-hosted, devbox]
+    if: needs.detect-migration-changes.outputs.contexts != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: humans
+          POSTGRES_PASSWORD: humans
+          POSTGRES_DB: humans
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U humans -d humans"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
 
     steps:
       - uses: actions/checkout@v7
@@ -386,43 +419,12 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Start ephemeral Postgres
-        id: pg
-        run: |
-          set -euo pipefail
-          # The runner is itself a container; create a job-scoped Docker
-          # network and attach both the runner and a fresh Postgres container
-          # to it so dotnet-ef can reach Postgres by container name.
-          NETWORK="humans-mig-net-${{ github.run_id }}-${{ github.run_attempt }}"
-          PG_CONTAINER="humans-mig-pg-${{ github.run_id }}-${{ github.run_attempt }}"
-          RUNNER_CONTAINER="$(hostname)"
-
-          docker network create "$NETWORK"
-          docker network connect "$NETWORK" "$RUNNER_CONTAINER"
-
-          docker run -d \
-            --name "$PG_CONTAINER" \
-            --network "$NETWORK" \
-            -e POSTGRES_USER=humans \
-            -e POSTGRES_PASSWORD=humans \
-            -e POSTGRES_DB=humans \
-            postgres:16-alpine
-
-          for i in $(seq 1 30); do
-            if docker exec "$PG_CONTAINER" pg_isready -U humans -d humans >/dev/null 2>&1; then
-              echo "Postgres ready after ${i}s"
-              break
-            fi
-            if [ "$i" = "30" ]; then
-              echo "::error::Postgres did not become ready within 30s"
-              docker logs "$PG_CONTAINER" || true
-              exit 1
-            fi
-            sleep 1
-          done
-
-          echo "network=$NETWORK" >> "$GITHUB_OUTPUT"
-          echo "container=$PG_CONTAINER" >> "$GITHUB_OUTPUT"
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore dependencies
         run: dotnet restore src/Humans.Web
@@ -430,46 +432,44 @@ jobs:
       - name: Build (Release)
         # `dotnet ef database update --no-build` only needs the startup project
         # and the migration projects built; Humans.Web's transitive closure
-        # covers every section project and skips the ~50 test projects.
-        # Analyzers off: the GitHub-hosted build job already enforces them on
-        # the same commit. -maxcpucount:4 caps MSBuild's node count so this
-        # job doesn't peg the dev box the runners live on.
-        run: dotnet build src/Humans.Web --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false -maxcpucount:4
+        # covers every section project and skips the test projects.
+        # Analyzers off: the build job already enforces them on the same commit.
+        run: dotnet build src/Humans.Web --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false
 
       - name: Install dotnet-ef
-        run: |
-          dotnet tool install --global dotnet-ef --version 10.0.*
-          # GitHub-hosted ubuntu has the global tools dir on PATH by default;
-          # this self-hosted Linux runner does not. Persist for later steps.
-          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+        run: dotnet tool install --global dotnet-ef --version 10.0.*
 
       - name: Apply per-section baselines from scratch
+        env:
+          CONTEXTS: ${{ needs.detect-migration-changes.outputs.contexts }}
+          PGPASSWORD: humans
         run: |
-          # Each affected context against its own empty database — the real-up
-          # baselines execute for real via the CLI (nobodies-collective/Humans#858).
-          # No main-pile replay: the historical chain was deleted at peel 15.
+          # Each affected context against its own empty database (nobodies-collective/Humans#858).
+          # Create databases serially first — concurrent CREATE DATABASE locks template1 —
+          # then run the EF updates 4-wide against the already-created databases.
           set -euo pipefail
-          for pair in ${{ needs.detect-migration-changes.outputs.contexts }}; do
+          for pair in $CONTEXTS; do
             ctx="${pair%%:*}"
             db="humans_$(echo "$ctx" | tr '[:upper:]' '[:lower:]')"
-            docker exec "${{ steps.pg.outputs.container }}" \
-              psql -U humans -d postgres -c "CREATE DATABASE $db"
-            ConnectionStrings__DefaultConnection="Host=${{ steps.pg.outputs.container }};Port=5432;Database=$db;Username=humans;Password=humans" \
+            psql -h 127.0.0.1 -U humans -d postgres -c "CREATE DATABASE $db"
+          done
+
+          printf '%s\n' $CONTEXTS | xargs -P 4 -I {} bash -c '
+            set -euo pipefail
+            pair="$1"
+            ctx="${pair%%:*}"
+            db="humans_$(echo "$ctx" | tr "[:upper:]" "[:lower:]")"
+            ConnectionStrings__DefaultConnection="Host=127.0.0.1;Port=5432;Database=$db;Username=humans;Password=humans" \
               dotnet ef database update \
-                --context "${pair%%:*}" \
+                --context "$ctx" \
                 --project "${pair#*:}" \
                 --startup-project src/Humans.Web \
                 --no-build --configuration Release
-          done
-
-      - name: Tear down ephemeral Postgres
-        if: always() && steps.pg.outputs.container != ''
-        run: |
-          docker rm -f "${{ steps.pg.outputs.container }}" || true
-          docker network disconnect "${{ steps.pg.outputs.network }}" "$(hostname)" || true
-          docker network rm "${{ steps.pg.outputs.network }}" || true
+          ' _ {}
 
   code-quality:
+    needs: detect-migration-changes
+    if: needs.detect-migration-changes.outputs.code == 'true'
     runs-on: ubuntu-latest
 
     steps:
