@@ -110,8 +110,6 @@ public sealed class Section :
         services.AddScoped<IGoogleSyncLogViewer>(sp => sp.GetRequiredService<GoogleSyncLogService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<GoogleSyncLogService>());
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<GoogleSyncLogService>());
-        // Temporary: backs /Google/Admin/SyncHistoryMigration; remove with the six Google columns on audit_log.
-        services.AddScoped<IGoogleSyncHistoryMigrationService, GoogleSyncHistoryMigrationService>();
         services.AddKeyedScoped<ISyncSettingsService, SyncSettingsService>(CachingSyncSettingsService.InnerServiceKey);
         services.AddSingleton<CachingSyncSettingsService>();
         services.AddSingleton<ISyncSettingsService>(sp => sp.GetRequiredService<CachingSyncSettingsService>());
@@ -205,8 +203,7 @@ public sealed class Section :
             AdminLink<GoogleController>("Activity Log", nameof(GoogleController.ActivityLog), "fa-solid fa-scroll", PolicyNames.AdminOnly),
             AdminLink<GoogleController>("Group settings", nameof(GoogleController.GroupSettingsResults), "fa-solid fa-gears", PolicyNames.AdminOnly),
             AdminLink<GoogleController>("Email renames", nameof(GoogleController.EmailRenames), "fa-solid fa-right-left", PolicyNames.AdminOnly),
-            AdminLink<GoogleController>("Email flag violations", nameof(GoogleController.EmailFlagViolations), "fa-solid fa-triangle-exclamation", PolicyNames.AdminOnly),
-            AdminLink<GoogleSyncHistoryMigrationAdminController>("Sync history migration", nameof(GoogleSyncHistoryMigrationAdminController.Index), "fa-solid fa-arrow-right-arrow-left", PolicyNames.AdminOnly)
+            AdminLink<GoogleController>("Email flag violations", nameof(GoogleController.EmailFlagViolations), "fa-solid fa-triangle-exclamation", PolicyNames.AdminOnly)
         ])
     ];
 

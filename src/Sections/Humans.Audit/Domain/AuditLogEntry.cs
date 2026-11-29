@@ -1,5 +1,4 @@
 using NodaTime;
-using Humans.Base.Enums;
 
 namespace Humans.Audit.Domain;
 
@@ -29,19 +28,4 @@ internal sealed class AuditLogEntry
     public Guid? TargetId { get; init; }
 
     public string? TargetType { get; init; }
-
-    // Legacy Google sync columns: no new writes; read only through ILegacyGoogleSyncAuditReader.
-
-    public Guid? ResourceId { get; init; }
-
-    public bool? Success { get; init; }
-
-    public string? ErrorMessage { get; init; }
-
-    public string? Role { get; init; }
-
-    public GoogleSyncSource? SyncSource { get; init; }
-
-    /// <summary>Denormalized: kept even if the user is later anonymized.</summary>
-    public string? UserEmail { get; init; }
 }

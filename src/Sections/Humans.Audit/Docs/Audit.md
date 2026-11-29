@@ -48,9 +48,9 @@ Append-only per design-rules.md, *Append-only entities*. Enforced by the Postgre
 | TargetType | string? (100) | Type of the target |
 | JobName | string? (100) | The background job that wrote the entry; null for human actors. Older job entries carry the job name as a description prefix instead. |
 
-**Retired columns.** `ResourceId`, `Success`, `ErrorMessage`, `Role`, `SyncSource` and `UserEmail` were the Google-sync wing. Google's own `google_sync_log_entries` replaced them in nobodies-collective/Humans#1083, and nothing reads or writes them any more: they are off `AuditLogEntrySnapshot` and `AuditEntry`, and the entity keeps them only so the historical rows stay readable until the data move retires them. `ILegacyGoogleSyncAuditReader` (`Contracts/` folder, implemented by `AuditLogService`) is the one read left over them — it feeds Google's `/Google/Admin/SyncHistoryMigration` screen, which copies the history into `google_sync_log_entries` and changes nothing here. The column drop, and this reader, are their own PR under `destructive-drops-need-approval`.
+**Dropped columns.** `ResourceId`, `Success`, `ErrorMessage`, `Role`, `SyncSource` and `UserEmail` were the Google-sync wing, replaced by Google's `google_sync_log_entries` in nobodies-collective/Humans#1083. Google copied the old rows across, and the columns were then dropped; the old audit rows themselves stay.
 
-**Indexes:** `(SubjectType, SubjectId)`, `(TargetType, TargetId)`, `OccurredAt`, `Action`, `ResourceId`.
+**Indexes:** `(SubjectType, SubjectId)`, `(TargetType, TargetId)`, `OccurredAt`, `Action`.
 
 ### TemporaryAuditLogEntry
 
@@ -159,7 +159,7 @@ No other cross-section writes from this section outward. Audit is a sink.
 
 `AuditViewerService` wraps the section's own `IAuditLogReader` raw queries with actor, person and team name resolution, taken from `IEnumerable<IEntityNameContributor>` (`Humans.Base`). Its one project reference is `Humans.Base`, which also carries `IUserService` for merge-tombstone chain-following.
 
-**Two homes, one namespace.** The append path every section calls — `IAuditLogService` (writes only) and `AuditActionDefinition` / `IAuditActionContributor` / `AuditActionContributor` — lives in `src/Humans.Base/Audit/`, so writers need no reference to this section. The section's `Contracts/` folder keeps every read: `IAuditViewerService` / `AuditEntry` (Agent, Issues, Expenses, Users, Shifts), `ILegacyGoogleSyncAuditReader` (Google) and the temporary `ITemporaryAuditImport` (Budget). All use namespace `Humans.Audit.Contracts`.
+**Two homes, one namespace.** The append path every section calls — `IAuditLogService` (writes only) and `AuditActionDefinition` / `IAuditActionContributor` / `AuditActionContributor` — lives in `src/Humans.Base/Audit/`, so writers need no reference to this section. The section's `Contracts/` folder keeps every read: `IAuditViewerService` / `AuditEntry` (Agent, Issues, Expenses, Users, Shifts) and the temporary `ITemporaryAuditImport` (Budget). All use namespace `Humans.Audit.Contracts`.
 
 User-history reads recognize `User`, `Profile` and `WorkspaceAccount` subjects as people, matching the rendering resolver. Both the agent history and user-filtered component include these direct entries as well as target entries; the component also includes actions taken by the user. Explicit subject-type filters remain exact.
 
