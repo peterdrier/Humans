@@ -27,7 +27,12 @@ Short forms `peterdrier#NNN` and `nobodies-collective#NNN` are also accepted by 
 ```bash
 git fetch origin main
 git fetch upstream main
+[ "$(git rev-parse --is-shallow-repository)" = false ] || git fetch --unshallow origin
+[ "$(git rev-parse --is-shallow-repository)" = false ] || { echo "SHALLOW CLONE — STOP"; exit 1; }
+git merge-base upstream/main origin/main >/dev/null || { echo "NO MERGE BASE — STOP"; exit 1; }
 ```
+
+**A shallow clone silently truncates every step below.** Cloud containers clone with `--depth 50`, so `git log upstream/main..origin/main` stops at 50 commits with no error. That shipped incomplete commit lists and release notes (nobodies-collective/Humans#1292 listed 50 of 58). Never enumerate on a shallow clone; if the guard above fails, stop and report it.
 
 `origin` is `peterdrier/Humans` (the fork). `upstream` is `nobodies-collective/Humans` (production). Don't assume — verify with `git remote -v` if there's any chance the convention has drifted.
 
@@ -42,11 +47,15 @@ If one exists, **edit it** with `gh pr edit <num> --repo nobodies-collective/Hum
 ### 3. Enumerate the commits to promote
 
 ```bash
-git log --oneline upstream/main..origin/main
-git diff --stat upstream/main..origin/main | tail -1
+HEAD_SHA=$(git rev-parse origin/main)
+N=$(git rev-list --count upstream/main..$HEAD_SHA)
+git log --oneline upstream/main..$HEAD_SHA
+git diff --stat upstream/main..$HEAD_SHA | tail -1
 ```
 
 If empty: nothing to promote. Tell the user and stop.
+
+`HEAD_SHA` is the commit everything below is checked against (migrations, body, release notes). `N` is the commit count; the body's bullets must account for all `N` (a first-parent-only list is fine if the Summary says so and gives both counts). An `N` of exactly 50 is suspect: confirm the clone isn't shallow before going on.
 
 ### 4. Check EF migration sequencing
 
@@ -131,6 +140,8 @@ gh pr create --repo nobodies-collective/Humans \
 
 Batched promotion of QA-tested changes from `peterdrier/Humans:main` to production.
 
+Verified head: `<HEAD_SHA>` (<N> commits). Commits pushed to fork main after this SHA ride along unlisted and unchecked — re-run `/pr-prod` before merging if the PR's head differs.
+
 All issue/PR refs are qualified per `memory/process/issue-refs-qualified.md` — `peterdrier/Humans#NNN` for peter-fork PRs, `nobodies-collective/Humans#NNN` for upstream issues.
 
 ## Commits
@@ -154,9 +165,20 @@ EOF
 
 Substitute `N` with the actual commit count.
 
-### 7. Return the PR URL
+### 7. Cross-check against GitHub, then return the PR URL
 
-`gh pr create` prints the URL on success — surface it to the user. Don't merge; promotion is Peter's call.
+GitHub's count is the ground truth. After creating or editing the PR:
+
+```bash
+gh api repos/nobodies-collective/Humans/pulls/<num> --jq '.commits, .head.sha'
+```
+
+- `.commits` must equal `N`, and `.head.sha` must equal `HEAD_SHA`.
+- **Mismatch → loud error, not a footnote.** Tell the user the counts disagree and why (shallow clone, or fork main moved after step 3). Re-run from step 1 and edit the PR; don't hand over release notes built on the wrong list.
+
+The head is the live `peterdrier:main`: anything merged to the fork while the PR is open joins it without a body line, a release-note line, or the step-4 migration checks. Any later run (review round, Peter's "is it ready?") repeats this check first.
+
+Then surface the PR URL. Don't merge; promotion is Peter's call.
 
 ### 8. Discord release notes
 
@@ -176,7 +198,9 @@ Rules:
 - [ ] Every `(#NNN)` from a commit subject is rewritten as `(peterdrier/Humans#NNN)` in the body.
 - [ ] Every `issue-NNN:` prefix is rewritten as `nobodies-collective/Humans#NNN:`.
 - [ ] Every inline `#NNN` reference is qualified (`peterdrier/Humans#NNN` or `nobodies-collective/Humans#NNN`) — no bare refs anywhere in the body.
+- [ ] Clone is not shallow (step 1); `N` comes from `git rev-list --count`, not from counting a truncated log.
 - [ ] Title is `Promote QA → production (<N> commits)` with the correct count.
+- [ ] GitHub's `.commits` equals `N` and `.head.sha` equals the body's verified head (step 7).
 - [ ] No existing open PR was overlooked (step 2).
 - [ ] Migration sequencing checks (step 4) ran for every context with new migrations; **DB changes** section lists them per context in apply order, or says "None."
 - [ ] Discord release notes drafted (step 8), dated, member-features first, ≤ 2,000 characters.
