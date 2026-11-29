@@ -1,25 +1,5 @@
-# Build stage
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /src
-
-# Copy the whole source tree, then restore. This trades the restore layer's cache
-# granularity (any source edit now re-runs restore) for a Dockerfile that never
-# needs a per-project COPY line — the project count is heading from 9 to ~40 as
-# G5 (nobodies-collective/Humans#866) peels sections into their own projects.
-COPY .editorconfig Directory.Build.props Directory.Packages.props ./
-COPY src/ src/
-
-# Restore packages
-RUN dotnet restore src/Humans.Web/Humans.Web.csproj
-
-# Coolify passes SOURCE_COMMIT as a build arg; deploy-qa.sh sets it from the host repo
-ARG SOURCE_COMMIT=""
-RUN dotnet publish src/Humans.Web/Humans.Web.csproj -c Release -o /app/publish \
-        -p:TreatWarningsAsErrors=false \
-        -p:SourceRevisionId="${SOURCE_COMMIT}"
-
-# Runtime stage
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+# Everything the running app needs except the app itself, shared by both final stages below.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime-base
 WORKDIR /app
 
 # Install native dependencies for SkiaSharp + curl for healthcheck
@@ -54,13 +34,6 @@ RUN groupadd -r appuser && useradd -r -g appuser -s /sbin/nologin appuser \
     && mkdir -p /app/db-snapshots \
     && chown appuser:appuser /app /app/db-snapshots
 
-# Copy published files pre-owned by appuser (a separate chown -R would re-run on
-# every build and duplicate the entire layer)
-COPY --from=build --chown=appuser:appuser /app/publish .
-
-# Switch to non-root user
-USER appuser
-
 # Expose ports
 EXPOSE 8080
 EXPOSE 9090
@@ -75,3 +48,38 @@ COPY --chown=appuser:appuser docker-entrypoint.sh /app/docker-entrypoint.sh
 # tini as PID 1: the kernel ignores a default-action SIGABRT sent to PID 1, so a dotnet crash (a startup failure
 # rethrown from Program.cs included) ends in a glibc general protection fault, exit 139, instead of abort, exit 134.
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/docker-entrypoint.sh"]
+
+# Build stage
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Copy the whole source tree, then restore. This trades the restore layer's cache
+# granularity (any source edit now re-runs restore) for a Dockerfile that never
+# needs a per-project COPY line — the project count is heading from 9 to ~40 as
+# G5 (nobodies-collective/Humans#866) peels sections into their own projects.
+COPY .editorconfig Directory.Build.props Directory.Packages.props ./
+COPY src/ src/
+
+# Restore packages
+RUN dotnet restore src/Humans.Web/Humans.Web.csproj
+
+# Coolify passes SOURCE_COMMIT as a build arg; deploy-qa.sh sets it from the host repo
+ARG SOURCE_COMMIT=""
+RUN dotnet publish src/Humans.Web/Humans.Web.csproj -c Release -o /app/publish \
+        -p:TreatWarningsAsErrors=false \
+        -p:SourceRevisionId="${SOURCE_COMMIT}"
+
+# CI image (.github/workflows/build.yml): the app is already built, tested and published
+# on the runner, and arrives as the named build context `publish`:
+#   docker buildx build --target prebuilt --build-context publish=<publish dir> .
+# BuildKit builds only the stages a target needs, so the sdk stage never runs here.
+FROM runtime-base AS prebuilt
+# Pre-owned by appuser: a separate chown -R would duplicate the entire layer.
+COPY --from=publish --chown=appuser:appuser / .
+USER appuser
+
+# Default stage, kept last: plain `docker build .` and `docker compose up --build`
+# compile from source.
+FROM runtime-base AS runtime
+COPY --from=build --chown=appuser:appuser /app/publish .
+USER appuser

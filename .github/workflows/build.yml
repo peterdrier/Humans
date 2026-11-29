@@ -11,7 +11,10 @@ on:
   # `check-migrations` and `report` as their only checks; those two come from
   # label-db.yml / pr-surface-report.yml, which never had a base filter.
   # Preview-DB provisioning stays main-only — see preview-db.yml.
+  # ready_for_review on top of the default types: a draft PR gets no image (see
+  # PUBLISH_IMAGE below), so marking it ready has to run the build again to push one.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # Cancel superseded runs on the same PR — agent-driven PRs push in bursts and
 # the stale runs just burn runner time and queue depth. Pushes to main are
@@ -37,6 +40,13 @@ jobs:
     # ~80s spawning `dotnet ef` once per context on every run.
     needs: detect-migration-changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # Push the app image to ghcr.io only when an image-affecting path changed, and
+      # never for a fork PR (no write token, untrusted code) or a draft PR.
+      PUBLISH_IMAGE: ${{ needs.detect-migration-changes.outputs.image == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
 
     steps:
     - uses: actions/checkout@v7
@@ -57,7 +67,16 @@ jobs:
       run: dotnet restore Humans.slnx
 
     - name: Build
-      run: dotnet build Humans.slnx --no-restore --configuration Release
+      # Stamps the pushed commit rather than HEAD: on a pull_request run HEAD is
+      # GitHub's synthetic merge commit, and /api/version has to report the sha
+      # that was pushed. This is the only compile — the image below is published
+      # from these binaries.
+      env:
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: |
+        echo "HEAD_SHA=$HEAD_SHA" >> "$GITHUB_ENV"
+        echo "SHORT_SHA=${HEAD_SHA::7}" >> "$GITHUB_ENV"
+        dotnet build Humans.slnx --no-restore --configuration Release -p:SourceRevisionId="${HEAD_SHA::7}"
 
     - name: Setup Node for browser module tests
       uses: actions/setup-node@v7
@@ -103,6 +122,66 @@ jobs:
             --no-build --configuration Release
         done
 
+    # App image -> ghcr.io. Runs only after every check above passed, from the
+    # binaries those checks ran against.
+    - name: Publish app for the image
+      # Same properties as the Build step, so every project is up to date and
+      # nothing recompiles. Not --no-build: the Razor SDK drops the sections'
+      # .cshtml files from publish only during a build, and without that every
+      # section's Views/_ViewImports.cshtml collides (NETSDK1152).
+      if: env.PUBLISH_IMAGE == 'true'
+      run: |
+        dotnet publish src/Humans.Web/Humans.Web.csproj --no-restore --configuration Release           -p:SourceRevisionId="$SHORT_SHA" --output "$RUNNER_TEMP/publish"
+        image="ghcr.io/${GITHUB_REPOSITORY,,}"
+        if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+          tags="$image:pr-${{ github.event.pull_request.number }}"
+        else
+          tags="$image:latest,$image:sha-$SHORT_SHA"
+        fi
+        echo "IMAGE_TAGS=$tags" >> "$GITHUB_ENV"
+
+    - name: Set up Buildx
+      if: env.PUBLISH_IMAGE == 'true'
+      uses: docker/setup-buildx-action@v4
+
+    - name: Log in to ghcr.io
+      if: env.PUBLISH_IMAGE == 'true'
+      uses: docker/login-action@v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build runtime base
+      # Its own step so the Actions cache holds the apt/PGDG layers and nothing
+      # else: caching the image build below would upload the app layer on every run.
+      if: env.PUBLISH_IMAGE == 'true'
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        target: runtime-base
+        platforms: linux/amd64
+        cache-from: type=gha,scope=runtime-base
+        cache-to: type=gha,mode=max,scope=runtime-base
+
+    - name: Build and push image
+      if: env.PUBLISH_IMAGE == 'true'
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        target: prebuilt
+        build-contexts: publish=${{ runner.temp }}/publish
+        platforms: linux/amd64
+        push: true
+        # One plain manifest per tag; the default attestation turns each tag into
+        # an index with an extra untagged manifest.
+        provenance: false
+        tags: ${{ env.IMAGE_TAGS }}
+        labels: |
+          org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          org.opencontainers.image.revision=${{ env.HEAD_SHA }}
+          org.opencontainers.image.licenses=AGPL-3.0
+
     - name: Upload test results
       uses: actions/upload-artifact@v7
       if: always()
@@ -120,6 +199,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       contexts: ${{ steps.affected.outputs.contexts }}
+      image: ${{ steps.filter.outputs.image }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -156,6 +236,17 @@ jobs:
               # reflects -> maps to ALL pairs. Over-triggers on non-EF bumps,
               # but the file only changes when package versions do.
               - 'Directory.Packages.props'
+              - '.github/workflows/build.yml'
+            # Paths that can change the app image; the build job pushes one to
+            # ghcr.io only when this matches.
+            image:
+              - 'src/**'
+              - 'Directory.Build.props'
+              - 'Directory.Packages.props'
+              - 'global.json'
+              - 'Dockerfile'
+              - '.dockerignore'
+              - 'docker-entrypoint.sh'
               - '.github/workflows/build.yml'
 
       - name: Map changed files to affected DB contexts
