@@ -6,6 +6,7 @@ using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Users.Tests.Infrastructure;
 using NodaTime;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Humans.Users.Services;
 
@@ -30,7 +31,8 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
     }
 
     private EmailProblemsService Sut => new(
-        _userEmailService, _userService, _audit, Clock, _dns);
+        _userEmailService, _userService, _audit, Clock, _dns,
+        NullLogger<EmailProblemsService>.Instance);
 
     private static UserEmail Email(Guid userId, string address,
         bool isVerified = true, bool isPrimary = false) =>

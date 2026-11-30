@@ -93,6 +93,8 @@ internal sealed class EmailProblemsListViewModel
                 .OrderBy(r => r.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .ToList(),
             MailDomainRows = mailDomains
+                .OrderBy(r => r.Email[(r.Email.LastIndexOf('@') + 1)..], StringComparer.OrdinalIgnoreCase)
+                .ToList()
         };
     }
 }

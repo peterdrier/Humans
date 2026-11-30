@@ -13,7 +13,8 @@ internal sealed class EmailProblemsService(
     IUserManagement userService,
     IAuditLogService audit,
     IClock clock,
-    ILookupClient dns)
+    ILookupClient dns,
+    ILogger<EmailProblemsService> logger)
     : IEmailProblemsService
 {
     public async Task<EmailProblemsReport> ScanAsync(CancellationToken ct = default)
@@ -88,7 +89,6 @@ internal sealed class EmailProblemsService(
 
         return [.. addresses
             .Where(a => statuses[a.Domain] is not null)
-            .OrderBy(a => a.Domain, StringComparer.Ordinal)
             .Select(a => new EmailProblem(statuses[a.Domain]!.Value, a.UserId, null, a.EmailId, a.Email))];
     }
 
@@ -124,13 +124,15 @@ internal sealed class EmailProblemsService(
             }
             return EmailProblemKind.DomainHasNoMailServer;
         }
-        catch (DnsResponseException)
+        catch (DnsResponseException ex)
         {
+            logger.LogWarning(ex, "DNS lookup failed for mail domain {Domain}", domain);
             return EmailProblemKind.DomainLookupFailed;
         }
-        catch (ArgumentException)
+        catch (ArgumentException ex)
         {
             // Not a valid DNS name, so no such domain can exist.
+            logger.LogInformation(ex, "Mail domain {Domain} is not a valid DNS name", domain);
             return EmailProblemKind.DomainNotFound;
         }
     }
