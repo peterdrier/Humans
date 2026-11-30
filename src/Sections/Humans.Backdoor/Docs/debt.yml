@@ -1,5 +1,17 @@
 # Section debt ledger for Humans.Backdoor. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 5
-inbox: []
+next_id: 8
+inbox:
+  - added: 2026-11-30
+    id: BACKDOOR-5
+    what: "BackdoorController: the own-or-Admin rule for keys and connections (MayHandleKeysOfAsync, and again for each row's ViewerMayManage) lives only in the controller; BackdoorApiKeyService.CreateAsync/RotateAsync/RevokeAsync and BackdoorConnectionService.RevokeAsync take the actor and never check it, and the controller finds the one row by listing every row. The rule belongs in the services (health.md S1, S2). Deciding how the services learn the actor is Admin (the AdminOnly policy on the principal versus a role lookup, which can differ under impersonation) is the open part. BackdoorKeysViewModel deriving IsUsable and IsRotatable from service fields goes with it. Found by section-doctor 2026-11-30."
+    review: panel
+  - added: 2026-11-30
+    id: BACKDOOR-6
+    what: "BackdoorController.OwnerCandidatesAsync rebuilds part of the eligibility test (Admin and Board role holders narrowed to active accounts) beside IBackdoorApiKeyService; health.md says one eligibility test. The key service should name the candidates. Found by section-doctor 2026-11-30."
+    review: light
+  - added: 2026-11-30
+    id: BACKDOOR-7
+    what: "Backdoor behaviours no test pins: key erasure and merge at BackdoorApiKeyRepository (ExecuteDelete/ExecuteUpdate, which the in-memory provider cannot run, so it needs a relational test inside tests/Humans.Backdoor.Tests), connection erasure, export and merge revocation, the BackdoorConnectionApproved and BackdoorConnectionRevoked audit entries and the approval notification, and BackdoorOAuthPruneJob. BackdoorApiKeyServiceTests Erase_OwnerKeys_AreHardDeleted and Merge_EliminatedAccountKeys_MoveToSurvivor assert only the mock. Found by section-doctor 2026-11-30."
+    review: light
