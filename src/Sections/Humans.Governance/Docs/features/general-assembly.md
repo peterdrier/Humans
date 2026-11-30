@@ -3,6 +3,7 @@
   src/Sections/Humans.Governance/Controllers/GovernanceAssemblyAdminController.cs
   src/Sections/Humans.Governance/Services/AssemblyVoteService.cs
   src/Sections/Humans.Governance/Services/GitHubPullRequestSource.cs
+  src/Sections/Humans.Governance/Services/Contributors/GeneralAssemblyCalendarContributor.cs
 -->
 
 # General Assembly agenda
@@ -43,6 +44,15 @@ the sanitized Markdown renderer, and each changed file's diff with added and rem
 read with the `GitHubSettings` token (the legal repo is private) and cached 10 minutes, 1 minute after a
 failure; when GitHub cannot be read the item shows only the link. Any GitHub repo the token can read is
 shown, so the Board links only PRs members may see. At most 100 files; the link has the rest.
+
+## Calendar
+
+`GeneralAssemblyCalendarContributor` (`ICalendarFeedContributor`) puts each **announced** assembly on every
+member's personal feed and on the community calendar; an unannounced one is on neither. Title "General
+Assembly" in the reader's language, the intro as description, start at `StartsAt` and an assumed two-hour
+end (no end is stored), details link `/Governance/Assembly/{id}`, uid `general-assembly-{id}@humans.nobodies.team`.
+A meeting-link place is the item's location link; any other place is its location text. It reads
+`IAssemblyVoteService.GetAssembliesAsync`, which settles no vote.
 
 ## Admin
 

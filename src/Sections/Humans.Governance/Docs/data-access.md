@@ -196,6 +196,12 @@ No repository. Read-only assembly of the governance index view over
 `IGovernanceService`, `ILegalDocumentService`, plus `IClock`.
 No DB access, no cache.
 
+### GeneralAssemblyCalendarContributor (Scoped)
+
+No repository, no DB access, no cache. Calendar's `ICalendarFeedContributor`
+fan-out: reads `IAssemblyVoteService.GetAssembliesAsync` and returns the
+announced assemblies as `CalendarFeedItem`s. Read-only.
+
 ### GitHubPullRequestSource (Singleton, internal)
 
 No repository, no DB access. Reads GitHub pull requests linked from agenda

@@ -3,11 +3,17 @@ using NodaTime;
 
 namespace Humans.Governance.Services.Dtos;
 
-/// <summary>One General Assembly in the admin list and the vote form's assembly select.</summary>
+/// <summary>
+/// One General Assembly in the admin list, the vote form's assembly select and the calendar feed.
+/// <paramref name="Intro"/> is resolved to the current culture; <paramref name="MeetingUrl"/> as on
+/// <see cref="GeneralAssemblyAgenda"/>.
+/// </summary>
 internal sealed record GeneralAssemblyListItem(
     Guid Id,
     Instant StartsAt,
     string Location,
+    string? MeetingUrl,
+    string Intro,
     Instant? AnnouncedAt,
     int ItemCount);
 

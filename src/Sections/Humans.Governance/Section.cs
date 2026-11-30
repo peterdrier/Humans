@@ -5,6 +5,7 @@ using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
+using Humans.Calendar.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models;
@@ -17,6 +18,7 @@ using Humans.Governance.Data;
 using Humans.Governance.Domain;
 using Humans.Governance.Jobs;
 using Humans.Governance.Services;
+using Humans.Governance.Services.Contributors;
 using Humans.Governance.Services.Demo;
 using Humans.Base.Demo;
 using Humans.Governance.Services.Dtos;
@@ -108,6 +110,7 @@ public sealed class Section :
         // Singleton: the cache of linked pull requests outlives a request.
         services.AddSingleton<GitHubPullRequestSource>();
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<GitHubPullRequestSource>());
+        services.AddScoped<ICalendarFeedContributor, GeneralAssemblyCalendarContributor>();
         services.AddScoped<AssemblyVoteLapseJob>();
 
 

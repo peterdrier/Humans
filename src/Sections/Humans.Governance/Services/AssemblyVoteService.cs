@@ -1806,10 +1806,13 @@ internal sealed class AssemblyVoteService(
     public async Task<IReadOnlyList<GeneralAssemblyListItem>> GetAssembliesAsync(CancellationToken ct = default)
     {
         var votes = await repository.GetAllAsync(ct);
+        var culture = CultureInfo.CurrentUICulture.Name;
 
         return (await repository.GetAssembliesAsync(ct))
             .Select(a => new GeneralAssemblyListItem(
-                a.Id, a.StartsAt, a.Location, a.AnnouncedAt, votes.Count(v => v.GeneralAssemblyId == a.Id)))
+                a.Id, a.StartsAt, a.Location, SafeInfoUrl(a.Location),
+                a.Intro.Resolve(culture, CultureCatalog.DefaultCultureCode),
+                a.AnnouncedAt, votes.Count(v => v.GeneralAssemblyId == a.Id)))
             .ToList();
     }
 

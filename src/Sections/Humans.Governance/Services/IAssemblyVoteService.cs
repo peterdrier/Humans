@@ -131,7 +131,10 @@ internal interface IAssemblyVoteService : IApplicationService
     /// </summary>
     Task<int> RunSweepAsync(CancellationToken ct = default);
 
-    /// <summary>Every General Assembly with its agenda size, for the admin list and the vote form.</summary>
+    /// <summary>
+    /// Every General Assembly with its agenda size, for the admin list, the vote form and the calendar feed.
+    /// Read-only: it settles no lapsed vote.
+    /// </summary>
     Task<IReadOnlyList<GeneralAssemblyListItem>> GetAssembliesAsync(CancellationToken ct = default);
 
     /// <summary>
