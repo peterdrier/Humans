@@ -21,7 +21,7 @@ internal sealed class PersonalSubmissionsBlock
     public int SubmittedCount { get; set; }
     public int ApprovedCount { get; set; }
     public int PendingCount { get; set; }
-    public List<IndividualEventRowViewModel> Events { get; set; } = [];
+    public List<SubmissionEventRowViewModel> Events { get; set; } = [];
 }
 
 internal sealed class BarrioSubmissionsBlock
@@ -31,7 +31,7 @@ internal sealed class BarrioSubmissionsBlock
     public int SubmittedCount { get; set; }
     public int ApprovedCount { get; set; }
     public int PendingCount { get; set; }
-    public List<CampEventRowViewModel> Events { get; set; } = [];
+    public List<SubmissionEventRowViewModel> Events { get; set; } = [];
     public List<BulkRowError> BulkUploadErrors { get; set; } = [];
 }
 
@@ -42,13 +42,14 @@ internal sealed class BulkRowError
     public List<string> Errors { get; set; } = [];
 }
 
-internal sealed class IndividualEventRowViewModel
+internal sealed class SubmissionEventRowViewModel
 {
     public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string CategoryName { get; set; } = string.Empty;
     public DateTime StartAt { get; set; }
     public EventStatus Status { get; set; }
+    public int? PriorityRank { get; set; }
     public bool CanEdit { get; set; }
     public bool CanWithdraw { get; set; }
 }

@@ -62,7 +62,7 @@ internal sealed class EventsController(
                 SubmittedCount = summary.SubmittedCount,
                 ApprovedCount = summary.ApprovedCount,
                 PendingCount = summary.PendingCount,
-                Events = summary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new CampEventRowViewModel
+                Events = summary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
                 {
                     Id = e.Id,
                     Title = e.Title,
@@ -94,7 +94,7 @@ internal sealed class EventsController(
                 SubmittedCount = personalSummary.SubmittedCount,
                 ApprovedCount = personalSummary.ApprovedCount,
                 PendingCount = personalSummary.PendingCount,
-                Events = personalSummary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new IndividualEventRowViewModel
+                Events = personalSummary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
                 {
                     Id = e.Id,
                     Title = e.Title,
