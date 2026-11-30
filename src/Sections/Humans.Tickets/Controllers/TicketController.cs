@@ -109,12 +109,8 @@ internal sealed class TicketController(
 
         var model = new TicketCodeTrackingViewModel
         {
-            TotalCodesSent = data.TotalCodesSent,
-            CodesRedeemed = data.CodesRedeemed,
-            CodesUnused = data.CodesUnused,
-            RedemptionRate = data.RedemptionRate,
+            Data = data,
             Campaigns = data.Campaigns.OrderByDescending(c => c.CreatedAt).ToList(),
-            Codes = data.Codes,
             Search = search,
         };
 

@@ -29,26 +29,12 @@ internal sealed class TicketDashboardPageBuilder(
 
         return new TicketDashboardViewModel
         {
-            TicketsSold = stats.TicketsSold,
+            Stats = stats,
             TotalCapacity = totalCapacity,
             BreakEvenDetail = breakEven.Detail,
             BreakEvenTarget = breakEven.Target,
             Currency = currency,
-            Revenue = stats.Revenue,
-            AveragePrice = stats.GrossAveragePrice,
             TicketsRemaining = totalCapacity - stats.TicketsSold,
-            TotalStripeFees = stats.TotalStripeFees,
-            TotalApplicationFees = stats.TotalApplicationFees,
-            TotalFeeTax = stats.TotalFeeTax,
-            TotalWithheldTax = stats.TotalWithheldTax,
-            NetRevenue = stats.NetRevenue,
-            FeesByPaymentMethod = stats.FeesByPaymentMethod,
-            DailySales = stats.DailySalesPoints,
-            UnmatchedOrderCount = stats.UnmatchedOrderCount,
-            SyncStatus = stats.SyncStatus,
-            SyncError = stats.SyncError,
-            LastSyncAt = stats.LastSyncAt,
-            RecentOrders = stats.RecentOrders,
             IsConfigured = true,
         };
     }
