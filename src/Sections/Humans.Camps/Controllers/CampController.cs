@@ -417,7 +417,6 @@ internal sealed class CampController(
                 MinimumRequired = r.Definition.MinimumRequired,
                 FilledSlots = r.FilledSlots
                 .OrderBy(s => s.AssignedAt)
-                .Select(s => new CampRoleSlotViewModel(s.AssignmentId, s.UserId))
                 .ToList(),
                 EmptySlotCount = r.EmptySlotCount,
                 OverCapacity = r.OverCapacity,
