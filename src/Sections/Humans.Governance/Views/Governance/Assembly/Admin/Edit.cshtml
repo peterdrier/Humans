@@ -25,8 +25,7 @@
     var table = TableModel.For(items)
         .Column("#", i => positions[i.VoteId])
         .Template("Item", titleCell)
-        .Column("Kind", i => i.Kind == AssemblyVoteKind.RankedChoice ? "Election" : $"Yes/no, {i.RequiredMajority} majority")
-        .Column("Order field", i => i.AgendaOrder?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")
+        .Column("Kind", i => i.Kind == AssemblyVoteKind.RankedChoice ? "Election" : i.RequiredMajority == RequiredMajority.TwoThirds ? "Yes/no, two-thirds majority" : "Yes/no, simple majority")
         .Template("Status", statusCell)
         .Empty("No agenda items yet. Add the first one below.")
         .Build();
