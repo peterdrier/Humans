@@ -157,6 +157,8 @@ Paths are relative to `src/Sections/Humans.Backdoor/`.
 - **No OpenIddict EF stores.** They write the context outside a repository and carry concurrency
   tokens; the section's own stores over its own repository replace them (Peter, MCP spec).
 - **No client registration at run time.** Clients live in code.
+- **No nav link to `/Backdoor`.** The page stays unadvertised for every holder; a key is a
+  programmatic route to what the person can already do (Peter, 2026-11-22).
 
 ## Load-bearing weirdness
 
