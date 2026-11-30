@@ -827,6 +827,29 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
+    public async Task ReconcileOneAsync_InvalidMemberKey400_MarksEmailRejected()
+    {
+        var userId = Guid.NewGuid();
+        var service = CreateService(new StaticSource("team@nobodies.team", userId));
+        StubUsers((userId, "Alice", "alice@gnail.con"));
+        StubGroup("team@nobodies.team", "group-1");
+
+        _membershipClient.CreateMembershipAsync("group-1", "alice@gnail.con", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(
+                GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(400, "Invalid Input: memberKey")));
+
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+
+        diff.ErrorMessage.Should().Contain("Google rejected alice@gnail.con");
+        await _identities.Received(1).SetStatusFromSyncAsync(
+            userId,
+            Arg.Any<string>(),
+            GoogleEmailStatus.Rejected,
+            Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task ReconcileOneAsync_GenericGoogle400_KeepsEmailUnrejected()
     {
         // The 400 branch marks Rejected only when the message matches a target-rejection

@@ -670,7 +670,9 @@ internal sealed class GoogleGroupSyncService(
             // "precondition check failed" is safe HERE (group path) but NOT on Drive (sharing-policy overlap).
             || rawMessage.Contains("precondition check failed", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("error(4002)", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("membership cannot be created", StringComparison.OrdinalIgnoreCase);
+            || rawMessage.Contains("membership cannot be created", StringComparison.OrdinalIgnoreCase)
+            // Cloud Identity's answer for an address it cannot resolve, such as a misspelled domain.
+            || rawMessage.Contains("invalid input: memberkey", StringComparison.OrdinalIgnoreCase);
 
     private async Task ScheduleRetryAsync(string groupKey, string error, int retryAttempt, GoogleSyncSource syncSource)
     {
