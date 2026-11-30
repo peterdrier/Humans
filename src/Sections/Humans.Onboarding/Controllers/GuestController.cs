@@ -3,7 +3,6 @@ using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Onboarding.Services;
-using Humans.Onboarding.Models;
 using Humans.Users.Contracts;
 
 namespace Humans.Onboarding.Controllers;
@@ -28,15 +27,6 @@ internal sealed class GuestController(
             return RedirectToAction("Index", "OnboardingWidget");
         }
 
-        return View(BuildDashboardViewModel(user));
+        return View(user);
     }
-
-    private static GuestDashboardViewModel BuildDashboardViewModel(UserInfo user) => new()
-    {
-        UserId = user.Id,
-        IsDeletionPending = user.IsDeletionPending,
-        DeletionRequestedAt = user.DeletionRequestedAt?.ToDateTimeUtc(),
-        DeletionScheduledFor = user.DeletionScheduledFor?.ToDateTimeUtc(),
-        DeletionEligibleAfter = user.DeletionEligibleAfter?.ToDateTimeUtc(),
-    };
 }
