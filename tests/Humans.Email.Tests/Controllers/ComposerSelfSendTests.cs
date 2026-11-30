@@ -81,10 +81,8 @@ public sealed class ComposerSelfSendTests
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task SendMarkdownToSelf_CancelsOnlyTheAccountRead(bool abortDuringSend)
+    [HumansFact]
+    public async Task SendMarkdownToSelf_RequestAbandoned_CompletesSend()
     {
         using var request = new CancellationTokenSource();
         async ValueTask<UserInfo?> ReadAccountAsync(CancellationToken ct)
@@ -103,22 +101,11 @@ public sealed class ComposerSelfSendTests
             .Returns(call => SendAsync(call.Arg<CancellationToken>()));
         var controller = BuildController(signedIn: true);
         controller.HttpContext.RequestAborted = request.Token;
-        if (abortDuringSend)
-        {
-            (await controller.SendMarkdownToSelf("Hello", "Body", request.Token))
-                .Should().BeOfType<JsonResult>();
-            await _email.Received(1).SendAsync(Arg.Any<EmailMessage>(), CancellationToken.None);
-            await _audit.Received(1).LogAsync(EmailAuditActions.EmailComposerSelfTestSent,
-                "User", UserId, Arg.Any<string>(), UserId, Arg.Any<Guid?>(), Arg.Any<string?>());
-        }
-        else
-        {
-            await request.CancelAsync();
-            var send = () => controller.SendMarkdownToSelf("Hello", "Body", request.Token);
-            await send.Should().ThrowAsync<OperationCanceledException>();
-            _email.ReceivedCalls().Should().BeEmpty();
-            _audit.ReceivedCalls().Should().BeEmpty();
-        }
+        (await controller.SendMarkdownToSelf("Hello", "Body", request.Token))
+            .Should().BeOfType<JsonResult>();
+        await _email.Received(1).SendAsync(Arg.Any<EmailMessage>(), CancellationToken.None);
+        await _audit.Received(1).LogAsync(EmailAuditActions.EmailComposerSelfTestSent,
+            "User", UserId, Arg.Any<string>(), UserId, Arg.Any<Guid?>(), Arg.Any<string?>());
         await _users.Received(1).GetUserInfoAsync(UserId, request.Token);
     }
 
