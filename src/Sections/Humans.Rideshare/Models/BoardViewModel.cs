@@ -4,9 +4,6 @@ using NodaTime;
 
 namespace Humans.Rideshare.Models;
 
-/// <summary>One of the current human's offers that could take a rider off this board: active, same direction, travelling on the date.</summary>
-internal sealed record MyOfferOption(Guid Id, string PlaceLabel, LocalDate DepartureDate, int SeatsRemaining);
-
 internal sealed record BoardViewModel(
     string EventName,
     LocalDate Date,
@@ -15,7 +12,7 @@ internal sealed record BoardViewModel(
     Guid CurrentUserId,
     IReadOnlyList<TripView> Trips,
     IReadOnlyList<RequestView> Requests,
-    IReadOnlyList<MyOfferOption> MyActiveOffers)
+    IReadOnlyList<TripView> MyActiveOffers)
 {
     public bool HasSettings => Settings is not null;
 
@@ -25,7 +22,6 @@ internal sealed record BoardViewModel(
         var mine = joinableTrips
             .Where(t => t.UserId == currentUserId)
             .OrderBy(t => t.DepartureDate).ThenBy(t => t.CreatedAt)
-            .Select(t => new MyOfferOption(t.Id, t.MemberPlaceLabel, t.DepartureDate, t.SeatsRemaining))
             .ToList();
 
         return new BoardViewModel(
