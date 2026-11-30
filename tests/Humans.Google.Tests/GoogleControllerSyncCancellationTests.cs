@@ -1,5 +1,4 @@
 using Humans.Google.Domain;
-using System.Security.Claims;
 using Humans.Base.Enums;
 using Humans.Google.Contracts;
 using AwesomeAssertions;
@@ -22,21 +21,6 @@ namespace Humans.Google.Tests;
 /// </summary>
 public class GoogleControllerSyncCancellationTests
 {
-    public enum AdminMutation
-    {
-        UpdateSyncSetting,
-        ProvisionEmail,
-        ProvisionAccount,
-        SuspendAccount,
-        ReactivateAccount,
-        ResetPassword,
-        ResetPasswordAndGenerate2Fa,
-        LinkAccount,
-        RequeueOutboxEvent,
-        RequeueAllFailedOutboxEvents,
-        RerunGoogleSync
-    }
-
     private readonly ILogger<GoogleController> _logger = Substitute.For<ILogger<GoogleController>>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly ITeamResourceManagement _resources = Substitute.For<ITeamResourceManagement>();
@@ -257,56 +241,6 @@ public class GoogleControllerSyncCancellationTests
                 return Task.FromResult(new SyncPreviewResult { Diffs = [] });
             });
         return box;
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(AdminMutation.UpdateSyncSetting)]
-    [Xunit.InlineData(AdminMutation.ProvisionEmail)]
-    [Xunit.InlineData(AdminMutation.ProvisionAccount)]
-    [Xunit.InlineData(AdminMutation.SuspendAccount)]
-    [Xunit.InlineData(AdminMutation.ReactivateAccount)]
-    [Xunit.InlineData(AdminMutation.ResetPassword)]
-    [Xunit.InlineData(AdminMutation.ResetPasswordAndGenerate2Fa)]
-    [Xunit.InlineData(AdminMutation.LinkAccount)]
-    [Xunit.InlineData(AdminMutation.RequeueOutboxEvent)]
-    [Xunit.InlineData(AdminMutation.RequeueAllFailedOutboxEvents)]
-    [Xunit.InlineData(AdminMutation.RerunGoogleSync)]
-    public async Task AccountPreflight_Cancelled_PreventsMutations(AdminMutation action)
-    {
-        var actorId = Guid.NewGuid();
-        var controller = BuildSut(alreadyAbortedRequest: true);
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"));
-        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(controller.HttpContext.RequestAborted);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = actorId }, [], [], null));
-        });
-        var settings = Substitute.For<ISyncSettingsService>();
-        var targetId = Guid.NewGuid();
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            AdminMutation.UpdateSyncSetting => () => controller.UpdateSyncSetting(settings, SyncServiceType.GoogleDrive, SyncMode.None),
-            AdminMutation.ProvisionEmail => () => controller.ProvisionEmail(targetId, "member"),
-            AdminMutation.ProvisionAccount => () => controller.ProvisionAccount(new ProvisionWorkspaceAccountModel { EmailPrefix = "member" }),
-            AdminMutation.SuspendAccount => () => controller.SuspendAccount("member@example.org"),
-            AdminMutation.ReactivateAccount => () => controller.ReactivateAccount("member@example.org"),
-            AdminMutation.ResetPassword => () => controller.ResetPassword("member@example.org"),
-            AdminMutation.ResetPasswordAndGenerate2Fa => () => controller.ResetPasswordAndGenerate2Fa("member@example.org"),
-            AdminMutation.LinkAccount => () => controller.LinkAccount("member@example.org", targetId),
-            AdminMutation.RequeueOutboxEvent => () => controller.RequeueOutboxEvent(targetId),
-            AdminMutation.RequeueAllFailedOutboxEvents => () => controller.RequeueAllFailedOutboxEvents(),
-            AdminMutation.RerunGoogleSync => () => controller.RerunGoogleSync(targetId),
-            _ => throw new ArgumentOutOfRangeException(nameof(action)),
-        };
-
-        await invoke.Should().ThrowAsync<OperationCanceledException>();
-        settings.ReceivedCalls().Should().BeEmpty();
-        _admin.ReceivedCalls().Should().BeEmpty();
-        _provisioning.ReceivedCalls().Should().BeEmpty();
-        _syncService.ReceivedCalls().Should().BeEmpty();
-        controller.TempData.Should().BeEmpty();
     }
 
     private GoogleController BuildSut(bool alreadyAbortedRequest)

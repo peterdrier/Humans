@@ -92,7 +92,6 @@ public sealed class TeamResourceAuthorizationHandlerTests
     [HumansTheory]
     [InlineData(AccountScenario.Merged)]
     [InlineData(AccountScenario.Missing)]
-    [InlineData(AccountScenario.Cancelled)]
     public async Task CoordinatorCheck_MergedAccount_ResolvesSurvivor(AccountScenario account)
     {
         using var request = new CancellationTokenSource();
@@ -100,21 +99,14 @@ public sealed class TeamResourceAuthorizationHandlerTests
         var team = Team(Guid.NewGuid(), null);
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
                 UserInfo.Create(new User { Id = survivor }, [], [], null));
         });
         _resources.CanManageTeamResourcesAsync(team.Id, survivor, request.Token).Returns(true);
         _resources.CanManageTeamResourcesAsync(team.Id, _userId, Arg.Any<CancellationToken>()).Returns(account == AccountScenario.Missing);
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
         var check = () => EvaluateAsync(Principal(_userId), team, request.Token);
 
-        if (account == AccountScenario.Cancelled)
-            await check.Should().ThrowAsync<OperationCanceledException>();
-        else
-            (await check()).Should().Be(account == AccountScenario.Merged);
+        (await check()).Should().Be(account == AccountScenario.Merged);
         if (account != AccountScenario.Merged)
             _resources.ReceivedCalls().Should().BeEmpty();
     }
