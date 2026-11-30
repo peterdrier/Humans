@@ -102,8 +102,7 @@ internal sealed class BackdoorApiKeyService(
         if (key is null)
             return BackdoorKeyCreateResult.Failed(error!.Value);
 
-        // Eligibility is re-checked on rotation, not just at creation: an owner who has since lost every scope, or
-        // been suspended, does not get a fresh credential out of a rotate. The expiry is worked out afresh too.
+        // Re-checked so a suspended or scope-less owner cannot rotate their way to a fresh credential.
         var owner = await GetEligibleOwnerAsync(key.UserId, ct);
         if (owner is null)
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.NotEligible);

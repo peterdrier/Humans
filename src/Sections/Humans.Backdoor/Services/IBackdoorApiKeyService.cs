@@ -23,8 +23,8 @@ internal interface IBackdoorApiKeyService : IApplicationService
     Task<BackdoorKeyCreateResult> RotateAsync(
         Guid keyId, Guid actorUserId, CancellationToken ct = default);
 
-    /// <summary>Includes revoked keys, each flagged with whether its owner passes <see cref="ResolveOwnerAsync"/>'s
-    /// eligibility test. Unordered.</summary>
+    /// <summary>Every key, revoked included, unordered. Each row carries its effective expiry and whether
+    /// <see cref="IsEligibleAsync"/> admits its owner.</summary>
     Task<IReadOnlyList<BackdoorKeyRow>> ListAsync(CancellationToken ct = default);
 
     /// <summary>Whether some <see cref="BackdoorScope"/> admits this active account, so it may hold a key.</summary>

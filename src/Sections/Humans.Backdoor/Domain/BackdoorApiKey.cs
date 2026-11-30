@@ -33,7 +33,8 @@ internal sealed class BackdoorApiKey
     /// <summary>Stamped on every authenticated request, so dormant keys are visible.</summary>
     public Instant? LastUsedAt { get; set; }
 
-    /// <summary>Null for a key that never lapses (Admin and Board owners). Past it, the key authenticates nothing.</summary>
+    /// <summary>Null when made for an Admin or Board owner: no lapse while they stay one, then as if short-lived (see
+    /// BackdoorApiKeyService.EffectiveExpiry). Past it, the key authenticates nothing.</summary>
     public Instant? ExpiresAt { get; set; }
 
     public Instant? RevokedAt { get; set; }

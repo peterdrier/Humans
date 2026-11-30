@@ -1,8 +1,9 @@
 namespace Humans.Backdoor.Services;
 
 /// <summary>
-/// Who a key-authed controller serves. A person may hold a key when any scope admits them, and a key reaches only the
-/// controllers whose scope admits its owner; the rest answer 403. A new scope is a value here plus its test in
+/// Who a key-authed controller or MCP tool serves. A person may hold a key when any scope admits them, and a key or
+/// sign-in token reaches only the controllers and tools whose scope admits its owner. Another controller answers 403;
+/// another tool is left out of the list and refused. A new scope is a value here plus its test in
 /// <see cref="IBackdoorApiKeyService.AdmitsAsync"/>.
 /// </summary>
 internal enum BackdoorScope
@@ -14,7 +15,8 @@ internal enum BackdoorScope
     Tasks,
 }
 
-/// <summary>Required on every key-authed controller: <c>BackdoorApiKeyAuthFilter</c> refuses an action without one.</summary>
+/// <summary>Required on every key-authed controller and MCP tool: <c>BackdoorApiKeyAuthFilter</c> and
+/// <c>McpToolScopeGate</c> refuse anything without one.</summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 internal sealed class BackdoorScopeAttribute(BackdoorScope scope) : Attribute
 {
