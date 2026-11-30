@@ -434,6 +434,51 @@
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Invia voto</value>
   </data>
+  <data name="Governance_Votes_RankHelp" xml:space="preserve">
+    <value>Non devi mettere in ordine tutti. Chi lasci fuori conta dopo tutti quelli che hai messo in ordine.</value>
+  </data>
+  <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
+    <value>Il tuo ordine</value>
+  </data>
+  <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
+    <value>Ancora nessuno. Tocca un nome qui sotto per aggiungerlo.</value>
+  </data>
+  <data name="Governance_Votes_RankCandidates" xml:space="preserve">
+    <value>Candidature</value>
+  </data>
+  <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
+    <value>Tutti sono nel tuo ordine.</value>
+  </data>
+  <data name="Governance_Votes_RankMoveUp" xml:space="preserve">
+    <value>Sposta {0} su</value>
+  </data>
+  <data name="Governance_Votes_RankMoveDown" xml:space="preserve">
+    <value>Sposta {0} giù</value>
+  </data>
+  <data name="Governance_Votes_RankRemove" xml:space="preserve">
+    <value>Rimuovi</value>
+  </data>
+  <data name="Governance_Votes_RankRemoveLabel" xml:space="preserve">
+    <value>Rimuovi {0}</value>
+  </data>
+  <data name="Governance_Votes_RankNowNumber" xml:space="preserve">
+    <value>{0} ora è il numero {1}.</value>
+  </data>
+  <data name="Governance_Votes_RankRemoved" xml:space="preserve">
+    <value>{0} non è più nel tuo ordine.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryOrder" xml:space="preserve">
+    <value>Il tuo ordine: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryNone" xml:space="preserve">
+    <value>Non hai ancora messo in ordine nessuno.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
+    <value>Non in ordine: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
+    <value>Ti stai astenendo.</value>
+  </data>
   <data name="Governance_Votes_IndicativeBallotNotice" xml:space="preserve">
     <value>Indicativo — non conteggiato nel risultato ufficiale.</value>
   </data>

@@ -434,6 +434,51 @@
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Stimme abgeben</value>
   </data>
+  <data name="Governance_Votes_RankHelp" xml:space="preserve">
+    <value>Du musst nicht alle einordnen. Wen du weglässt, zählt hinter allen, die du eingeordnet hast.</value>
+  </data>
+  <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
+    <value>Deine Rangfolge</value>
+  </data>
+  <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
+    <value>Noch niemand. Tippe unten auf einen Namen, um ihn hinzuzufügen.</value>
+  </data>
+  <data name="Governance_Votes_RankCandidates" xml:space="preserve">
+    <value>Kandidierende</value>
+  </data>
+  <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
+    <value>Alle sind in deiner Rangfolge.</value>
+  </data>
+  <data name="Governance_Votes_RankMoveUp" xml:space="preserve">
+    <value>{0} nach oben verschieben</value>
+  </data>
+  <data name="Governance_Votes_RankMoveDown" xml:space="preserve">
+    <value>{0} nach unten verschieben</value>
+  </data>
+  <data name="Governance_Votes_RankRemove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="Governance_Votes_RankRemoveLabel" xml:space="preserve">
+    <value>{0} entfernen</value>
+  </data>
+  <data name="Governance_Votes_RankNowNumber" xml:space="preserve">
+    <value>{0} ist jetzt Nummer {1}.</value>
+  </data>
+  <data name="Governance_Votes_RankRemoved" xml:space="preserve">
+    <value>{0} ist nicht mehr in deiner Rangfolge.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryOrder" xml:space="preserve">
+    <value>Deine Rangfolge: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryNone" xml:space="preserve">
+    <value>Du hast noch niemanden eingeordnet.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
+    <value>Nicht eingeordnet: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
+    <value>Du enthältst dich.</value>
+  </data>
   <data name="Governance_Votes_IndicativeBallotNotice" xml:space="preserve">
     <value>Indikativ — zählt nicht zum offiziellen Ergebnis.</value>
   </data>
