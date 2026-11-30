@@ -24,6 +24,7 @@ public sealed class GoogleGroupSyncServiceTests
     private readonly ITeamResourceManagement _teamResourceService = Substitute.For<ITeamResourceManagement>();
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
+    private readonly InMemoryWorkspaceIdentityRepository _identityRepository = new();
     private readonly IWorkspaceIdentityManagement _identities;
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
     private readonly Dictionary<Guid, ProfileInfo> _profilesByUserId = new();
@@ -40,7 +41,7 @@ public sealed class GoogleGroupSyncServiceTests
 
     public GoogleGroupSyncServiceTests()
     {
-        _identities = WorkspaceIdentityFakes.ResolvingThrough(_userService);
+        _identities = WorkspaceIdentityFakes.ResolvingThrough(_userService, _identityRepository);
         _teamResourceService.GetActiveResourceCountsByTeamAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, int>());
         _teamResourceClient.GetServiceAccountEmailAsync(Arg.Any<CancellationToken>())
@@ -756,7 +757,7 @@ public sealed class GoogleGroupSyncServiceTests
             Arg.Any<string>(), nameof(GoogleGroupSyncService), "alice@nobodies.team", "MEMBER",
             GoogleSyncSource.ScheduledSync, success: false, errorMessage: Arg.Any<string>(),
             userId: userId, ct: Arg.Any<CancellationToken>());
-        _syncScheduler.Scheduled.Should().ContainSingle().Which.GroupKey.Should().Be("team@nobodies.team");
+        _syncScheduler.Scheduled.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -791,29 +792,29 @@ public sealed class GoogleGroupSyncServiceTests
             Arg.Any<string>(),
             GoogleEmailStatus.Rejected,
             Arg.Any<CancellationToken>());
+        _syncScheduler.Scheduled.Should().BeEmpty();
     }
 
-    [HumansFact]
-    public async Task ReconcileOneAsync_Precondition400_MarksEmailRejected()
+    [HumansTheory]
+    [Xunit.InlineData("Error(4002): Membership cannot be created since precondition check failed.")]
+    [Xunit.InlineData("Invalid Input: memberKey")]
+    public async Task Reconcile_PermanentMember400_StopsRetries(string message)
     {
-        // Cloud Identity returns 400 / Error(4002) "precondition check failed" when the target
-        // email has no Google identity: a permanent target rejection, like the 403 path.
         var userId = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
         StubUsers((userId, "Alice", "alice@external.test"));
         StubGroup("team@nobodies.team", "group-1");
+        var identities = WorkspaceIdentityFakes.Create(_userService, _identityRepository);
+        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(_ => UserInfoFixtures.FromUser(_usersByUserId[userId]));
+        _identities.SetStatusFromSyncAsync(userId, Arg.Any<string>(), GoogleEmailStatus.Rejected, Arg.Any<CancellationToken>())
+            .Returns(call => identities.SetStatusFromSyncAsync(
+                userId, call.Arg<string>(), GoogleEmailStatus.Rejected, call.Arg<CancellationToken>()));
 
         _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipMutationResult(
                 GroupMembershipMutationOutcome.Failed,
-                new GoogleClientError(400, "Error(4002): Membership cannot be created since precondition check failed.")));
-        _userService.GetByEmailOrAlternateAsync("alice@external.test", Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(new User
-            {
-                Id = userId,
-                DisplayName = "Alice",
-                CreatedAt = _clock.GetCurrentInstant()
-            }));
+                new GoogleClientError(400, message)));
 
         var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
 
@@ -824,6 +825,15 @@ public sealed class GoogleGroupSyncServiceTests
             Arg.Any<string>(),
             GoogleEmailStatus.Rejected,
             Arg.Any<CancellationToken>());
+        _identityRepository.Rows[userId].Status.Should().Be(GoogleEmailStatus.Rejected);
+        _syncScheduler.Scheduled.Should().BeEmpty();
+
+        var next = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+
+        next.Diffs.Should().ContainSingle().Which.MembersToAdd.Should().BeEmpty();
+        next.ErrorCount.Should().Be(0);
+        await _membershipClient.Received(1).CreateMembershipAsync(
+            "group-1", "alice@external.test", Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
