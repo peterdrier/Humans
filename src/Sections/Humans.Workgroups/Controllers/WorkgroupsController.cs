@@ -101,7 +101,6 @@ internal sealed class WorkgroupsController(
             Tiers = tiers,
             BoardUserIds = board.ToHashSet(),
             IsMember = workgroup.IsMember(user.Id),
-            IsCoordinator = workgroup.IsCoordinator(user.Id),
             IsPendingMember = workgroup.IsPendingMember(user.Id),
             CanAdminister = canAdminister,
             CanDoMemberWork = await MayDoMemberWorkAsync(workgroup),

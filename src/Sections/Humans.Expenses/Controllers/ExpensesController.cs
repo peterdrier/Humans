@@ -34,9 +34,6 @@ internal sealed class ExpensesController(
     IStringLocalizer<ExpensesResource> localizer) : HumansControllerBase(userService)
 {
     private readonly ExpensePageBuilder _pageBuilder = new(permissions, orgTimeZone, service, review, budgetService, finance, preapprovals, clock, localizer);
-    private readonly IUserService _userService = userService;
-
-    private LocalDate Today => _pageBuilder.Today;
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -166,7 +163,7 @@ internal sealed class ExpensesController(
             && await PreapprovalGrantQueries.GetGrantAsync(preapprovals, wanted, ct) is { } other)
             grants.Insert(0, other);
         model.Grants = grants;
-        model.Today = Today;
+        model.Today = _pageBuilder.Today;
     }
 
     [HttpGet("{id:guid}")]
@@ -177,12 +174,12 @@ internal sealed class ExpensesController(
             var (errorResult, user, report) = await RequireReportAsync(id, ExpenseReportOperation.View, HttpContext.RequestAborted);
             if (errorResult is not null) return errorResult;
 
-            var bookingLabel = (await ResolveBookingLabelsAsync([report], HttpContext.RequestAborted))[report.Id];
+            var bookingLabel = (await _pageBuilder.ResolveBookingLabelsAsync([report], HttpContext.RequestAborted))[report.Id];
             var isSubmitter = user.AllUserIds.Contains(report.SubmitterUserId);
             var canEdit = await AllowsAsync(report, ExpenseReportOperation.Edit);
             // Always the report's IBAN state, never the viewer's: an admin setting it up needs the member's answer.
             var iban = isSubmitter || canEdit
-                ? await GetIbanViewAsync(report.SubmitterUserId, HttpContext.RequestAborted)
+                ? await _pageBuilder.GetIbanViewAsync(report.SubmitterUserId, HttpContext.RequestAborted)
                 : (HasIban: false, MaskedIban: null);
 
             var isFinanceAdmin = await IsFinanceAdminAsync();
@@ -196,7 +193,7 @@ internal sealed class ExpensesController(
 
             // Reaching this page needs View, which only the submitter, the first reviewer and finance admins
             // hold, so the viewer may see who submitted. The IBAN stays behind CanSeePayee.
-            var submitterInfo = await _userService.GetUserInfoAsync(report.SubmitterUserId, HttpContext.RequestAborted);
+            var submitterInfo = await UserService.GetUserInfoAsync(report.SubmitterUserId, HttpContext.RequestAborted);
             var profileLegalName = submitterInfo?.FullName ?? string.Empty;
 
             var model = new ExpenseDetailViewModel
@@ -204,7 +201,7 @@ internal sealed class ExpensesController(
                 Report = report,
                 BookingLabel = bookingLabel,
                 PreapprovalGrant = grant,
-                Today = Today,
+                Today = _pageBuilder.Today,
                 CanEdit = canEdit,
                 CanSubmit = await AllowsAsync(report, ExpenseReportOperation.Submit),
                 CanWithdraw = await AllowsAsync(report, ExpenseReportOperation.Withdraw),
@@ -524,7 +521,7 @@ internal sealed class ExpensesController(
 
             // Always the submitter's IBAN: this page sets who gets paid, which is never the viewer when an admin
             // opens it.
-            var iban = await GetIbanViewAsync(report.SubmitterUserId, HttpContext.RequestAborted);
+            var iban = await _pageBuilder.GetIbanViewAsync(report.SubmitterUserId, HttpContext.RequestAborted);
             var model = new ExpenseIbanViewModel
             {
                 ReportId = id,
@@ -564,7 +561,7 @@ internal sealed class ExpensesController(
         else
             SetError(localizer[result.MessageKey]);
 
-        var iban = await GetIbanViewAsync(report.SubmitterUserId);
+        var iban = await _pageBuilder.GetIbanViewAsync(report.SubmitterUserId);
         model.ReportId = id;
         model.HasIban = iban.HasIban;
         model.MaskedIban = iban.MaskedIban;
@@ -852,26 +849,20 @@ internal sealed class ExpensesController(
     private async Task<bool> CanSetReportIbanAsync(ExpenseReportDto report, UserInfo user) =>
         user.AllUserIds.Contains(report.SubmitterUserId) || await AllowsAsync(report, ExpenseReportOperation.Edit);
 
-    /// <summary>The account's label (retired accounts included, so an old report still reads), or for reports that
-    /// predate the account column, their category in the booked year.</summary>
-    private Task<IReadOnlyDictionary<Guid, string>> ResolveBookingLabelsAsync(
-        IReadOnlyList<ExpenseReportDto> reports, CancellationToken ct) =>
-        _pageBuilder.ResolveBookingLabelsAsync(reports, ct);
-
     private async Task PopulateEditModelAsync(ExpenseEditViewModel model, ExpenseReportDto report)
     {
         model.Report = report;
         model.Accounts = await BuildAccountOptionsAsync(HttpContext.RequestAborted);
         // The submitter's grants, not the viewer's: an admin editing on their behalf swaps between the member's own.
         // The one the report holds stays listed in any state.
-        var submitter = await _userService.GetUserInfoAsync(report.SubmitterUserId, HttpContext.RequestAborted);
+        var submitter = await UserService.GetUserInfoAsync(report.SubmitterUserId, HttpContext.RequestAborted);
         var grants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, submitter?.AllUserIds ?? [report.SubmitterUserId], HttpContext.RequestAborted))
             .OrderBy(g => g.ClaimBy).ToList();
         if (report.PreapprovalGrantId is { } held && grants.All(g => g.Id != held)
             && await PreapprovalGrantQueries.GetGrantAsync(preapprovals, held, HttpContext.RequestAborted) is { } heldGrant)
             grants.Insert(0, heldGrant);
         model.Grants = grants;
-        model.Today = Today;
+        model.Today = _pageBuilder.Today;
     }
 
     /// <summary>Budget-category accounts first. The service refuses a cross-year rebooking, so one list serves the new
@@ -914,8 +905,5 @@ internal sealed class ExpensesController(
         else
             SetError(GetErrorMessage(result.Error) is null ? errorPrefix : $"{errorPrefix}: {GetErrorMessage(result.Error)}");
     }
-
-    private Task<(bool HasIban, string? MaskedIban)> GetIbanViewAsync(Guid userId, CancellationToken ct = default) =>
-        _pageBuilder.GetIbanViewAsync(userId, ct);
 
 }

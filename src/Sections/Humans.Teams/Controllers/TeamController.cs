@@ -247,14 +247,7 @@ internal sealed class TeamController(
             PendingRequests = (await teamService.GetPendingRequestsForUserAsync(user.Id, ct))
                 .Where(request => canSeeHiddenTeams
                     || (teamsById.TryGetValue(request.TeamId, out var team) && !team.IsHidden))
-                .Select(request => new TeamJoinRequestSummaryViewModel
-                {
-                    Id = request.Id,
-                    TeamName = request.TeamName ?? string.Empty,
-                    TeamSlug = request.TeamSlug ?? string.Empty,
-                    StatusBadgeClass = "bg-warning text-dark",
-                    RequestedAt = request.RequestedAt.ToDateTimeUtc()
-                }).ToList()
+                .ToList()
         };
 
         return View(viewModel);

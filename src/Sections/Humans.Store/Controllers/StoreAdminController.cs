@@ -49,7 +49,7 @@ internal sealed class StoreAdminController(
             .OrderByDescending(r => r.RequiresReview)
             .ThenByDescending(r => r.CreatedAt)
             .ToList();
-        return View(new PaymentsReconciliationViewModel { Report = report, Rows = rows });
+        return View(report with { Rows = rows });
     }
 
     [HttpGet("Transfers")]

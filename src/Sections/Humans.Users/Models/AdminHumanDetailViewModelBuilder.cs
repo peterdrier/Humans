@@ -38,14 +38,7 @@ internal static class AdminHumanDetailViewModelBuilder
                     Proficiency = pl.Proficiency
                 }).ToList(),
             UserEmails = userEmails
-                .OrderBy(e => e.Email, StringComparer.OrdinalIgnoreCase)
-                .Select(e => new AdminUserEmailViewModel
-                {
-                    Email = e.Email,
-                    IsVerified = e.IsVerified,
-                    IsPrimary = e.IsPrimary,
-                    Visibility = e.Visibility,
-                }).ToList(),
+                .OrderBy(e => e.Email, StringComparer.OrdinalIgnoreCase).ToList(),
         };
     }
 }

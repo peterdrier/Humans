@@ -1,39 +1,16 @@
-using NodaTime;
-
 using Humans.Base.Models;
-using Humans.Tickets.Domain;
 using Humans.Tickets.Services.Dtos;
 
 namespace Humans.Tickets.Models;
 
 internal sealed class TicketDashboardViewModel
 {
-    public int TicketsSold { get; set; }
+    public TicketDashboardStats Stats { get; init; } = new();
     public int TotalCapacity { get; set; }
-    public decimal Revenue { get; set; }
-    public decimal AveragePrice { get; set; }
     public string? BreakEvenDetail { get; set; }
     public int TicketsRemaining { get; set; }
     public int BreakEvenTarget { get; set; }
     public string Currency { get; set; } = "EUR";
-
-    public decimal TotalStripeFees { get; set; }
-    public decimal TotalApplicationFees { get; set; }
-    public decimal TotalFeeTax { get; set; }
-    public decimal TotalWithheldTax { get; set; }
-    public decimal NetRevenue { get; set; }
-
-    public List<FeeBreakdownByMethod> FeesByPaymentMethod { get; set; } = [];
-
-    public List<DailySales> DailySales { get; set; } = [];
-
-    public int UnmatchedOrderCount { get; set; }
-    public TicketSyncStatus SyncStatus { get; set; }
-    public string? SyncError { get; set; }
-    public Instant? LastSyncAt { get; set; }
-
-    public List<RecentOrder> RecentOrders { get; set; } = [];
-
     public bool IsConfigured { get; set; }
 }
 
@@ -65,23 +42,9 @@ internal sealed class TicketAttendeesViewModel() : PagedListViewModel(25)
 
 internal sealed class TicketCodeTrackingViewModel
 {
-    public int TotalCodesSent { get; set; }
-    public int CodesRedeemed { get; set; }
-    public int CodesUnused { get; set; }
-    public decimal RedemptionRate { get; set; }
+    public CodeTrackingData Data { get; init; } = new();
     public List<CampaignCodeSummaryDto> Campaigns { get; set; } = [];
-    public List<CodeDetailDto> Codes { get; set; } = [];
     public string? Search { get; set; }
-}
-
-internal sealed class TicketSalesAggregatesViewModel
-{
-    public List<WeeklySalesAggregate> WeeklySales { get; set; } = [];
-    public List<QuarterlySalesAggregate> QuarterlySales { get; set; } = [];
-    public List<MonthlySalesAggregate> MonthlySales { get; set; } = [];
-    public List<TicketTypeSalesAggregate> ByTicketType { get; set; } = [];
-    public List<DiscountCampaignAggregate> ByDiscountCampaign { get; set; } = [];
-    public string Currency { get; set; } = "EUR";
 }
 
 internal sealed class WhoHasntBoughtViewModel() : PagedListViewModel(25)

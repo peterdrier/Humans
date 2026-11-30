@@ -52,11 +52,7 @@ internal sealed class UserController(
         if (!user.IsDeletionPending)
             return RedirectToAction("Index", "Home");
 
-        var viewModel = new PendingDeletionViewModel
-        {
-            ScheduledFor = user.EffectiveDeletionDate?.ToDateTimeUtc(),
-        };
-        return View(viewModel);
+        return View(user);
     }
 
     [HttpPost("Deletion/Cancel")]

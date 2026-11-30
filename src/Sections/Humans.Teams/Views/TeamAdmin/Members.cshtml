@@ -102,9 +102,9 @@
             <span class="badge bg-warning">@Model.PendingRequests.Count</span>
         </div>
         @{
-        Func<TeamJoinRequestViewModel, IHtmlContent> pendingApplicantCell =
+        Func<TeamJoinRequestSnapshot, IHtmlContent> pendingApplicantCell =
             @<text><vc:human user-id="@item.UserId" layout="AvatarName" size="32" /></text>;
-        Func<TeamJoinRequestViewModel, IHtmlContent> pendingMessageCell = @<text>
+        Func<TeamJoinRequestSnapshot, IHtmlContent> pendingMessageCell = @<text>
             @if (!string.IsNullOrEmpty(item.Message))
             {
                 <span class="pre-wrap">@item.Message</span>
@@ -114,7 +114,7 @@
                 <span class="text-muted">@Localizer["Teams_TeamAdmin_NoMessage"]</span>
             }
         </text>;
-        Func<TeamJoinRequestViewModel, IHtmlContent> pendingActionsCell = @<text>
+        Func<TeamJoinRequestSnapshot, IHtmlContent> pendingActionsCell = @<text>
             @if (Model.CanManage)
             {
                 <div class="d-flex gap-1">
@@ -131,7 +131,7 @@
             var pendingTable = TableModel.For(Model.PendingRequests)
                 .Template(SharedLocalizer["AdminApp_Applicant"].Value, pendingApplicantCell)
                 .Template(Localizer["Teams_TeamAdmin_Message"].Value, pendingMessageCell)
-                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTime())
+                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTimeUtc().ToDateTime())
                 .Template(Localizer["Teams_MyTeams_Actions"].Value, pendingActionsCell, c => c.NoSort())
                 .Build();
         }

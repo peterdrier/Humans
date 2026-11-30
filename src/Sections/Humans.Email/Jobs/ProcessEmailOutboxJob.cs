@@ -16,11 +16,7 @@ internal sealed class ProcessEmailOutboxJob(
             await outbox.ProcessQueuedAsync(cancellationToken);
             metrics.RecordJobRun("process_email_outbox", "success");
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             metrics.RecordJobRun("process_email_outbox", "failure");
             throw;

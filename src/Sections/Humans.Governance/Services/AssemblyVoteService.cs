@@ -195,11 +195,7 @@ internal sealed class AssemblyVoteService(
             {
                 await SendRemindersAsync(now, failures, ct);
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 failures.Add(ex);
                 logger.LogError(ex, "Assembly reminder discovery failed; continuing vote closure and recovery.");
@@ -235,11 +231,7 @@ internal sealed class AssemblyVoteService(
                 {
                     await RetryOpenedEmailsAsync(vote, failures, ct);
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     failures.Add(ex);
                     logger.LogError(ex, "Assembly vote {VoteId}: opening-email retry preparation failed.", vote.Id);
@@ -880,11 +872,7 @@ internal sealed class AssemblyVoteService(
                 var people = await users.GetUserInfosAsync(userIds, ct);
                 userIds = userIds.Select(id => people.GetValueOrDefault(id)?.Id ?? id).Distinct().ToList();
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogError(ex, "Assembly vote {VoteId}: recipient lookup failed; alerting the stored roster IDs", vote.Id);
             }
@@ -964,11 +952,7 @@ internal sealed class AssemblyVoteService(
                         throw new InvalidOperationException(ex.Message, ex);
                     }
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     failures?.Add(ex);
                     logger.LogError(ex,
@@ -1115,11 +1099,7 @@ internal sealed class AssemblyVoteService(
             {
                 await SendVoteRemindersAsync(vote, failures, ct);
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 failures.Add(ex);
                 logger.LogError(ex, "Failed to prepare assembly vote {VoteId} reminders.", vote.Id);
@@ -1198,11 +1178,7 @@ internal sealed class AssemblyVoteService(
                         throw new InvalidOperationException(ex.Message, ex);
                     }
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     failures.Add(ex);
                     logger.LogError(ex,

@@ -9,21 +9,7 @@ internal sealed class TeamResourcesViewModel
     public string TeamSlug { get; set; } = string.Empty;
     public bool CanManage { get; set; }
     public string ServiceAccountEmail { get; set; } = string.Empty;
-    public List<GoogleResourceViewModel> Resources { get; set; } = [];
-}
-
-internal sealed class GoogleResourceViewModel
-{
-    public Guid Id { get; set; }
-    public string ResourceType { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string? Url { get; set; }
-    public DateTime? LastSyncedAt { get; set; }
-    public string? ErrorMessage { get; set; }
-    public DrivePermissionLevel DrivePermissionLevel { get; set; }
-    public bool IsDriveResource { get; set; }
-    public bool RestrictInheritedAccess { get; set; }
-    public bool IsDriveFolder { get; set; }
+    public IReadOnlyList<GoogleResourceSnapshot> Resources { get; set; } = [];
 }
 
 internal sealed class LinkDriveResourceModel

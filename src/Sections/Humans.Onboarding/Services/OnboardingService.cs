@@ -74,11 +74,7 @@ internal sealed class OnboardingService(
                 reason,
                 culture.Name));
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to send signup rejection email to {UserId}", userId);
         }

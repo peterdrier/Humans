@@ -47,7 +47,7 @@
                             <a asp-action="Details" asp-route-id="@app.Id" class="text-decoration-none">@Localizer["Governance_YourApplication"]</a>
                             <span class="badge bg-primary ms-2">@tierLabel</span>
                         </div>
-                        <span class="badge @app.StatusBadgeClass">@SharedLocalizer["ApplicationStatus_" + app.Status.ToString()]</span>
+                        <span class="badge @EnumBadgeMap.For(app.Status)">@SharedLocalizer["ApplicationStatus_" + app.Status.ToString()]</span>
                     </div>
                     <div class="card-body">
                         <dl class="row mb-0">
@@ -55,12 +55,12 @@
                             <dd class="col-sm-8">@tierLabel</dd>
 
                             <dt class="col-sm-4">@Localizer["Governance_Submitted"]</dt>
-                            <dd class="col-sm-8">@app.SubmittedAt.ToDate()</dd>
+                            <dd class="col-sm-8">@app.SubmittedAt.ToDateTimeUtc().ToDate()</dd>
 
                             @if (app.ResolvedAt.HasValue)
                             {
                                 <dt class="col-sm-4">@Localizer["Governance_Resolved"]</dt>
-                                <dd class="col-sm-8">@app.ResolvedAt.Value.ToDate()</dd>
+                                <dd class="col-sm-8">@app.ResolvedAt.Value.ToDateTimeUtc().ToDate()</dd>
                             }
 
                             @if (app.TermExpiresAt.HasValue)

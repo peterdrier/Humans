@@ -1,25 +1,15 @@
 using System.ComponentModel.DataAnnotations;
+using Humans.Consent.Services;
+using Humans.Teams.Contracts;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Humans.Consent.Models;
 
 internal sealed class LegalDocumentListViewModel
 {
-    public List<LegalDocumentListItemViewModel> Documents { get; set; } = [];
-    public List<TeamSelectItem> Teams { get; set; } = [];
+    public List<AdminLegalDocumentListItem> Documents { get; set; } = [];
+    public List<TeamInfo> Teams { get; set; } = [];
     public Guid? FilterTeamId { get; set; }
-}
-
-internal sealed class LegalDocumentListItemViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string TeamName { get; set; } = string.Empty;
-    public bool IsRequired { get; set; }
-    public bool IsActive { get; set; }
-    public int GracePeriodDays { get; set; }
-    public string? CurrentVersion { get; set; }
-    public DateTime? LastSyncedAt { get; set; }
 }
 
 internal sealed class LegalDocumentEditViewModel
@@ -45,26 +35,10 @@ internal sealed class LegalDocumentEditViewModel
     [MaxLength(512)]
     public string? GitHubFolderPath { get; set; }
 
-    public List<TeamSelectItem> Teams { get; set; } = [];
+    public List<TeamInfo> Teams { get; set; } = [];
 
     public string? CurrentVersion { get; set; }
     public DateTime? LastSyncedAt { get; set; }
     public int VersionCount { get; set; }
-    public List<DocumentVersionSummaryViewModel> Versions { get; set; } = [];
-}
-
-internal sealed class DocumentVersionSummaryViewModel
-{
-    public Guid Id { get; set; }
-    public string VersionNumber { get; set; } = string.Empty;
-    public DateTime EffectiveFrom { get; set; }
-    public string? ChangesSummary { get; set; }
-    public bool RequiresReConsent { get; set; }
-    public List<string> Languages { get; set; } = [];
-}
-
-internal sealed class TeamSelectItem
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
+    public List<AdminLegalDocumentVersionDetail> Versions { get; set; } = [];
 }

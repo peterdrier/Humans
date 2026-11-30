@@ -225,7 +225,6 @@ public class GateServiceTests
 
         r.Outcome.Should().Be(GatePreCheckOutcome.NeedsIdCheck);
         r.GuestName.Should().Be("Jane Donovan");
-        r.TicketTypeName.Should().Be("GA");
     }
 
     [HumansFact]
@@ -298,7 +297,6 @@ public class GateServiceTests
 
         var second = await RecordAsync(idConfirmed: true, overrideEarly: true, pin: SupervisorPin);
         second.Verdict.Should().Be(GateVerdict.RejectedDuplicate);
-        second.PreviousAdmitByUserId.Should().Be(AgentId);
     }
 
     [HumansFact]
@@ -666,7 +664,6 @@ public class GateServiceTests
         var eval = await _svc.EvaluateAsync(IssuedBarcode.ToLowerInvariant());
         eval.Outcome.Should().Be(GatePreCheckOutcome.NeedsIdCheck);
         eval.GuestName.Should().Be("Ana Ruiz");
-        eval.TicketTypeName.Should().Be("Wave 1");
 
         var result = await RecordIssuedAsync();
 

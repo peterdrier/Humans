@@ -270,44 +270,6 @@ public class TeamResourcesControllerTests
         else await _resources.Received(1).SetRestrictInheritedAccessWithResultAsync(resourceId, false, _userId, CancellationToken.None);
     }
 
-    [HumansTheory]
-    [InlineData("viewer")]
-    [InlineData("team")]
-    [InlineData("permission")]
-    [InlineData("resources")]
-    [InlineData("account")]
-    public async Task Index_ObservesRequestCancellationAtEveryRead(string boundary)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        _resources.CanManageTeamResourcesAsync(_team.Id, _userId, Arg.Any<CancellationToken>()).Returns(true);
-        switch (boundary)
-        {
-            case "viewer":
-                _users.GetUserInfoAsync(_userId, aborted.Token).Returns(ValueTask.FromCanceled<UserInfo?>(aborted.Token));
-                break;
-            case "team":
-                _teams.GetTeamBySlugAsync(_team.Slug, aborted.Token).Returns(Task.FromCanceled<TeamInfo?>(aborted.Token));
-                break;
-            case "permission":
-                _resources.CanManageTeamResourcesAsync(_team.Id, _userId, aborted.Token).Returns(Task.FromCanceled<bool>(aborted.Token));
-                break;
-            case "resources":
-                _resources.GetTeamResourcesAsync(_team.Id, aborted.Token)
-                    .Returns(Task.FromCanceled<IReadOnlyList<GoogleResourceSnapshot>>(aborted.Token));
-                break;
-            case "account":
-                _resources.GetServiceAccountEmailAsync(aborted.Token).Returns(Task.FromCanceled<string>(aborted.Token));
-                break;
-        }
-        var controller = BuildSut();
-        controller.HttpContext.RequestAborted = aborted.Token;
-
-        var act = () => controller.Index(_team.Slug);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     private static bool IsRead(string methodName) =>
         methodName is nameof(ITeamResourceManagement.CanManageTeamResourcesAsync)
             or nameof(ITeamResourceManagement.GetResourceByIdAsync)

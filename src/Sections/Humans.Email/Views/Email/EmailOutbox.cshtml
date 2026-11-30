@@ -2,6 +2,7 @@
 @using Humans.Email.Services
 @model Humans.Email.Models.EmailOutboxViewModel
 @{
+    var stats = Model.Stats;
     ViewData["Title"] = "Email Outbox";
 }
 @functions {
@@ -15,7 +16,7 @@
 
 <page-header title="Email Outbox">
     <page-header-subtitle>
-        @if (Model.IsPaused)
+        @if (stats.IsPaused)
         {
             <span class="text-warning fw-semibold"><i class="fa-solid fa-circle-pause me-1"></i>Sending paused</span>
         }
@@ -30,16 +31,16 @@
 
 
 <div class="stats" style="--stats-cols: 5">
-    <partial name="_StatTile" model='new StatTileViewModel("Total Messages", FormatApproxCount(Model.TotalMessageCount))' />
-    <partial name="_StatTile" model='new StatTileViewModel("Queued", Model.QueuedCount.ToString())' />
-    <partial name="_StatTile" model='new StatTileViewModel("Sent (24h)", Model.SentLast24HoursCount.ToString())' />
-    <partial name="_StatTile" model='new StatTileViewModel("Failed", Model.FailedCount.ToString(), Severity: Model.FailedCount > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Total Messages", FormatApproxCount(stats.TotalCount))' />
+    <partial name="_StatTile" model='new StatTileViewModel("Queued", stats.QueuedCount.ToString())' />
+    <partial name="_StatTile" model='new StatTileViewModel("Sent (24h)", stats.SentLast24HoursCount.ToString())' />
+    <partial name="_StatTile" model='new StatTileViewModel("Failed", stats.FailedCount.ToString(), Severity: stats.FailedCount > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Messages per run", Model.OutboxBatchSize.ToString())' />
 </div>
 
 <div class="card">
     <div class="card-header">Recent Messages (last 50)</div>
-    @if (!Model.Messages.Any())
+    @if (!stats.RecentMessages.Any())
     {
         <div class="card-body"><empty-state class="mb-0">No messages in the outbox.</empty-state></div>
     }
@@ -92,7 +93,7 @@
                 <span class="text-danger" title="@item.LastError">@item.LastError[..Math.Min(80, item.LastError.Length)]@(item.LastError.Length > 80 ? "…" : "")</span>
             }
         </text>;
-        var outboxTable = TableModel.For(Model.Messages)
+        var outboxTable = TableModel.For(stats.RecentMessages)
             .Template("Name", recipientCell)
             .Column("Template", r => r.TemplateName, o => o.Code().Css("small"))
             .Column("Email Address", r => r.RecipientEmail, c => c.Css("small"))

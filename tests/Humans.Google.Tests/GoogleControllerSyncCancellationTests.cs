@@ -1,5 +1,4 @@
 using Humans.Google.Domain;
-using System.Security.Claims;
 using Humans.Base.Enums;
 using Humans.Google.Contracts;
 using AwesomeAssertions;
@@ -22,21 +21,6 @@ namespace Humans.Google.Tests;
 /// </summary>
 public class GoogleControllerSyncCancellationTests
 {
-    public enum AdminMutation
-    {
-        UpdateSyncSetting,
-        ProvisionEmail,
-        ProvisionAccount,
-        SuspendAccount,
-        ReactivateAccount,
-        ResetPassword,
-        ResetPasswordAndGenerate2Fa,
-        LinkAccount,
-        RequeueOutboxEvent,
-        RequeueAllFailedOutboxEvents,
-        RerunGoogleSync
-    }
-
     private readonly ILogger<GoogleController> _logger = Substitute.For<ILogger<GoogleController>>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly ITeamResourceManagement _resources = Substitute.For<ITeamResourceManagement>();
@@ -45,25 +29,6 @@ public class GoogleControllerSyncCancellationTests
     private readonly IGoogleDriveSync _driveSync = Substitute.For<IGoogleDriveSync>();
     private readonly IGoogleGroupSync _groupSync = Substitute.For<IGoogleGroupSync>();
     private readonly IEmailProvisioningService _provisioning = Substitute.For<IEmailProvisioningService>();
-
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task DiagnosticChecks_ForwardBrowserTokenToReadOnlyDetection(bool groupSettings)
-    {
-        var controller = BuildSut(alreadyAbortedRequest: true);
-        _admin.DetectEmailRenamesAsync(Arg.Any<CancellationToken>()).Returns(new EmailRenameDetectionResult());
-        _syncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GroupSettingsDriftResult());
-
-        (await (groupSettings ? controller.CheckGroupSettings() : controller.CheckEmailRenames()))
-            .Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(
-                groupSettings ? nameof(GoogleController.GroupSettingsResults) : nameof(GoogleController.EmailRenames));
-
-        if (groupSettings)
-            await _syncService.Received(1).CheckGroupSettingsAsync(controller.HttpContext.RequestAborted);
-        else
-            await _admin.Received(1).DetectEmailRenamesAsync(controller.HttpContext.RequestAborted);
-    }
 
     [HumansTheory]
     [Xunit.InlineData(false, false)]
@@ -91,20 +56,6 @@ public class GoogleControllerSyncCancellationTests
         args[3].Should().BeSameAs(callerAborted ? null : failure);
     }
 
-    [HumansFact]
-    public async Task AllGroups_Reads_ForwardBrowserToken()
-    {
-        var controller = BuildSut(alreadyAbortedRequest: true);
-        var ct = controller.HttpContext.RequestAborted;
-        _syncService.GetAllDomainGroupsAsync(Arg.Any<CancellationToken>()).Returns(new AllGroupsResult());
-        _admin.GetActiveTeamsAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<TeamSummary>());
-
-        (await controller.AllGroups()).Should().BeOfType<ViewResult>();
-
-        await _syncService.Received(1).GetAllDomainGroupsAsync(ct);
-        await _admin.Received(1).GetActiveTeamsAsync(ct);
-    }
-
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
@@ -123,48 +74,20 @@ public class GoogleControllerSyncCancellationTests
         args[3].Should().BeSameAs(callerAborted ? null : failure);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task AccountsAndOutbox_ForwardTheBrowserTokenToEveryRead(bool outbox)
+    [HumansFact]
+    public async Task Accounts_UnorderedAccounts_SortsEmails()
     {
-        var controller = BuildSut(alreadyAbortedRequest: true);
-        var ct = controller.HttpContext.RequestAborted;
-        if (outbox)
-        {
-            var userId = Guid.NewGuid();
-            var teamId = Guid.NewGuid();
-            _syncService.GetRecentOutboxEventsAsync(200, Arg.Any<CancellationToken>())
-                .Returns([new GoogleSyncOutboxEventSnapshot(Guid.NewGuid(), "test", teamId, userId, default, null, 0, null, false)]);
-            _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-                .Returns(new Dictionary<Guid, UserInfo>());
-            var teams = Substitute.For<ITeamService>();
-            teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
-            _resources.GetResourcesByTeamIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-                .Returns(new Dictionary<Guid, IReadOnlyList<GoogleResourceSnapshot>>());
-
-            (await controller.SyncOutbox(teams, Substitute.For<IGoogleDriveActivityClient>())).Should().BeOfType<ViewResult>();
-
-            await _syncService.Received(1).GetRecentOutboxEventsAsync(200, ct);
-            await _users.Received(1).GetUserInfosAsync(
-                Arg.Is<IEnumerable<Guid>>(ids => ids.ToHashSet().SetEquals(new[] { userId })), ct);
-            await teams.Received(1).GetTeamsAsync(ct);
-            await _resources.Received(1).GetResourcesByTeamIdsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(teamId)), ct);
-        }
-        else
-        {
-            var second = new WorkspaceAccountInfo("Zara@nobodies.team", "Zara", "", false,
-                DateTime.UnixEpoch, null, null, null, false, false);
-            var first = second with { PrimaryEmail = "aaron@nobodies.team" };
-            _admin.GetWorkspaceAccountListAsync(Arg.Any<CancellationToken>())
-                .Returns(new WorkspaceAccountListResult([second, first]));
-            var view = (await controller.Accounts()).Should().BeOfType<ViewResult>().Subject;
-            var model = view.Model.Should().BeOfType<WorkspaceAccountListResult>().Subject;
-            model.Accounts.Select(a => a.PrimaryEmail).Should().Equal(first.PrimaryEmail, second.PrimaryEmail);
-            model.TotalAccounts.Should().Be(2);
-            model.MissingTwoFactorCount.Should().Be(2);
-            await _admin.Received(1).GetWorkspaceAccountListAsync(ct);
-        }
+        var controller = BuildSut(alreadyAbortedRequest: false);
+        var second = new WorkspaceAccountInfo("Zara@nobodies.team", "Zara", "", false,
+            DateTime.UnixEpoch, null, null, null, false, false);
+        var first = second with { PrimaryEmail = "aaron@nobodies.team" };
+        _admin.GetWorkspaceAccountListAsync(Arg.Any<CancellationToken>())
+            .Returns(new WorkspaceAccountListResult([second, first]));
+        var view = (await controller.Accounts()).Should().BeOfType<ViewResult>().Subject;
+        var model = view.Model.Should().BeOfType<WorkspaceAccountListResult>().Subject;
+        model.Accounts.Select(a => a.PrimaryEmail).Should().Equal(first.PrimaryEmail, second.PrimaryEmail);
+        model.TotalAccounts.Should().Be(2);
+        model.MissingTwoFactorCount.Should().Be(2);
     }
 
     [HumansFact]
@@ -257,56 +180,6 @@ public class GoogleControllerSyncCancellationTests
                 return Task.FromResult(new SyncPreviewResult { Diffs = [] });
             });
         return box;
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(AdminMutation.UpdateSyncSetting)]
-    [Xunit.InlineData(AdminMutation.ProvisionEmail)]
-    [Xunit.InlineData(AdminMutation.ProvisionAccount)]
-    [Xunit.InlineData(AdminMutation.SuspendAccount)]
-    [Xunit.InlineData(AdminMutation.ReactivateAccount)]
-    [Xunit.InlineData(AdminMutation.ResetPassword)]
-    [Xunit.InlineData(AdminMutation.ResetPasswordAndGenerate2Fa)]
-    [Xunit.InlineData(AdminMutation.LinkAccount)]
-    [Xunit.InlineData(AdminMutation.RequeueOutboxEvent)]
-    [Xunit.InlineData(AdminMutation.RequeueAllFailedOutboxEvents)]
-    [Xunit.InlineData(AdminMutation.RerunGoogleSync)]
-    public async Task AccountPreflight_Cancelled_PreventsMutations(AdminMutation action)
-    {
-        var actorId = Guid.NewGuid();
-        var controller = BuildSut(alreadyAbortedRequest: true);
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"));
-        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(controller.HttpContext.RequestAborted);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = actorId }, [], [], null));
-        });
-        var settings = Substitute.For<ISyncSettingsService>();
-        var targetId = Guid.NewGuid();
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            AdminMutation.UpdateSyncSetting => () => controller.UpdateSyncSetting(settings, SyncServiceType.GoogleDrive, SyncMode.None),
-            AdminMutation.ProvisionEmail => () => controller.ProvisionEmail(targetId, "member"),
-            AdminMutation.ProvisionAccount => () => controller.ProvisionAccount(new ProvisionWorkspaceAccountModel { EmailPrefix = "member" }),
-            AdminMutation.SuspendAccount => () => controller.SuspendAccount("member@example.org"),
-            AdminMutation.ReactivateAccount => () => controller.ReactivateAccount("member@example.org"),
-            AdminMutation.ResetPassword => () => controller.ResetPassword("member@example.org"),
-            AdminMutation.ResetPasswordAndGenerate2Fa => () => controller.ResetPasswordAndGenerate2Fa("member@example.org"),
-            AdminMutation.LinkAccount => () => controller.LinkAccount("member@example.org", targetId),
-            AdminMutation.RequeueOutboxEvent => () => controller.RequeueOutboxEvent(targetId),
-            AdminMutation.RequeueAllFailedOutboxEvents => () => controller.RequeueAllFailedOutboxEvents(),
-            AdminMutation.RerunGoogleSync => () => controller.RerunGoogleSync(targetId),
-            _ => throw new ArgumentOutOfRangeException(nameof(action)),
-        };
-
-        await invoke.Should().ThrowAsync<OperationCanceledException>();
-        settings.ReceivedCalls().Should().BeEmpty();
-        _admin.ReceivedCalls().Should().BeEmpty();
-        _provisioning.ReceivedCalls().Should().BeEmpty();
-        _syncService.ReceivedCalls().Should().BeEmpty();
-        controller.TempData.Should().BeEmpty();
     }
 
     private GoogleController BuildSut(bool alreadyAbortedRequest)

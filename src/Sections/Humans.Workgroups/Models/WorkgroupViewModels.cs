@@ -103,8 +103,6 @@ internal sealed class WorkgroupPageViewModel
 
     public required bool IsMember { get; init; }
 
-    public required bool IsCoordinator { get; init; }
-
     public required bool IsPendingMember { get; init; }
 
     public required bool CanAdminister { get; init; }

@@ -618,13 +618,12 @@ internal sealed class SurveyAdminController(
         return true;
     }
 
-    private async Task<IReadOnlyList<SurveyTeamOption>> LoadTeamsAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<TeamInfo>> LoadTeamsAsync(CancellationToken ct)
     {
         var teams = await teamService.GetTeamsAsync(ct);
         return teams.Values
             .Where(t => t.IsActive)
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(t => new SurveyTeamOption(t.Id, t.Name))
             .ToList();
     }
 

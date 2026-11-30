@@ -1,4 +1,5 @@
 using Humans.Base.Interfaces;
+using Humans.Auth.Contracts;
 using Humans.Base.Models;
 
 namespace Humans.Auth.Models;
@@ -10,17 +11,7 @@ internal sealed class AdminSystemRoleListViewModel() : PagedListViewModel(50)
     public bool ShowInactive { get; set; }
 }
 
-internal sealed class AdminSystemRoleViewModel
-{
-    public Guid Id { get; set; }
-    public Guid UserId { get; set; }
-    public string UserEmail { get; set; } = string.Empty;
-    public string RoleName { get; set; } = string.Empty;
-    public DateTime ValidFrom { get; set; }
-    public DateTime? ValidTo { get; set; }
-    public string? Notes { get; set; }
-    public bool IsActive { get; set; }
-}
+internal sealed record AdminSystemRoleViewModel(SystemRoleSummarySnapshot Assignment, bool IsActive);
 
 internal sealed class CreateSystemRoleViewModel
 {

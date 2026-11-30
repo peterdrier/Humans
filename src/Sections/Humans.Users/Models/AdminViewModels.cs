@@ -31,18 +31,10 @@ internal sealed class AdminHumanDetailViewModel
     public string? AdminNotes { get; set; }
     public MembershipTier MembershipTier { get; set; }
     public string? PreferredLanguage { get; set; }
-    public List<AdminUserEmailViewModel> UserEmails { get; set; } = [];
+    public IReadOnlyList<UserEmailRowSnapshot> UserEmails { get; set; } = [];
 
     public int ConsentCount { get; set; }
     public IReadOnlyList<ProfileLanguageDisplayViewModel> Languages { get; set; } = [];
-}
-
-internal sealed class AdminUserEmailViewModel
-{
-    public string Email { get; set; } = string.Empty;
-    public bool IsVerified { get; set; }
-    public bool IsPrimary { get; set; }
-    public ContactFieldVisibility? Visibility { get; set; }
 }
 
 internal sealed class AccountMergeQueueViewModel

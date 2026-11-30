@@ -105,7 +105,7 @@ internal sealed class TeamMemberViewModel
 internal sealed class MyTeamsViewModel
 {
     public List<MyTeamMembershipViewModel> Memberships { get; set; } = [];
-    public List<TeamJoinRequestSummaryViewModel> PendingRequests { get; set; } = [];
+    public IReadOnlyList<TeamJoinRequestSnapshot> PendingRequests { get; set; } = [];
 }
 
 internal sealed class MyTeamMembershipViewModel
@@ -119,15 +119,6 @@ internal sealed class MyTeamMembershipViewModel
     public int PendingRequestCount { get; set; }
 }
 
-internal sealed class TeamJoinRequestSummaryViewModel
-{
-    public Guid Id { get; set; }
-    public string TeamName { get; set; } = string.Empty;
-    public string TeamSlug { get; set; } = string.Empty;
-    public string StatusBadgeClass { get; set; } = "bg-secondary";
-    public DateTime RequestedAt { get; set; }
-}
-
 internal sealed class JoinTeamViewModel
 {
     public Guid TeamId { get; set; }
@@ -137,14 +128,6 @@ internal sealed class JoinTeamViewModel
 
     [StringLength(2000, ErrorMessage = "Validation_MaxLength")]
     public string? Message { get; set; }
-}
-
-internal sealed class TeamJoinRequestViewModel
-{
-    public Guid Id { get; set; }
-    public Guid UserId { get; set; }
-    public string? Message { get; set; }
-    public DateTime RequestedAt { get; set; }
 }
 
 internal sealed class CreateTeamViewModel : TeamFormViewModelBase;
@@ -221,7 +204,7 @@ internal sealed class TeamMembersViewModel
     /// </summary>
     public List<Guid> AllMemberUserIds { get; set; } = [];
 
-    public List<TeamJoinRequestViewModel> PendingRequests { get; set; } = [];
+    public IReadOnlyList<TeamJoinRequestSnapshot> PendingRequests { get; set; } = [];
     public bool CanManageRoles { get; set; }
     public bool CanProvisionEmails { get; set; }
 

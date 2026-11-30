@@ -15,5 +15,3 @@ internal sealed record CalendarMonthViewModel(
     /// <summary>No token yet: the card offers a create button, since rendering the page must not mint one.</summary>
     public bool CanCreateICal { get; init; }
 }
-
-internal sealed record TeamOption(Guid Id, string Name);

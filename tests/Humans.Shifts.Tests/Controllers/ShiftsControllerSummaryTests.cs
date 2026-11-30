@@ -126,8 +126,8 @@ public class ShiftsControllerSummaryTests
         var model = view.Model.Should().BeOfType<ShiftSummaryViewModel>().Subject;
 
         // Real camps by hours desc (Y, X, Z), campless last regardless of its hours.
-        model.Camps.Select(c => c.CampId).Should().Equal(campY, campX, campZ, null);
-        model.Humans.Select(h => h.Name).Should().Equal("High", "Low");
+        model.Summary.Camps.Select(c => c.CampId).Should().Equal(campY, campX, campZ, null);
+        model.Summary.Humans.Select(h => h.Name).Should().Equal("High", "Low");
     }
 
     private ShiftsController BuildSut(Guid userId)
