@@ -135,7 +135,7 @@ internal sealed class GovernanceAssemblyAdminController(
         switch (result)
         {
             case AssemblyVoteActionResult.Ok:
-                SetSuccess($"Announced. The agenda email was queued for {recipients} member(s); anyone already sent this exact text is skipped.");
+                SetSuccess($"Announced. The audience is {recipients} member(s); those already sent this exact text are not mailed again.");
                 break;
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
