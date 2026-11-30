@@ -9,7 +9,7 @@ and `AssemblyVoteRepository` inject
 `IDbContextFactory<GovernanceDbContext>` directly. Owns
 `Applications`, `MembershipTiers` (`governance_membership_tiers`), `ApplicationStateHistories`, `BoardVotes`,
 `AssemblyVotes`, `AssemblyVoteOptions`, `AssemblyVoteRosterEntries`,
-`AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `GovernanceBodyLinks` (`governance_body_links`),
+`AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `GeneralAssemblies` (`governance_general_assemblies`), `GovernanceBodyLinks` (`governance_body_links`),
 `GovernanceBodyFiles` (`governance_body_files`), `GovernanceBoardPositions` (`governance_board_positions`).
 
 All four repositories (`GovernanceBodyRepository` included) are registered **Singleton** in `Section.cs`; they hold no state
@@ -141,6 +141,7 @@ Repositories: `IAssemblyVoteRepository`, plus the section's `IApplicationReposit
 | AssemblyBallots | R/W |
 | AssemblyBallotHistories | R (append-only — the repository exposes no update or delete) |
 | AssemblyVotePeeks | R/W (insert only) |
+| GeneralAssemblies | R/W (`GetAssembliesAsync`, `AddAssemblyAsync`, `UpdateAssemblyAsync` — which also moves its Draft votes' `AssemblyDate` in the same save — and `DeleteAssemblyAsync`, refused while any vote points at it) |
 
 No cache, no caching decorator — one vote at a time and ~120 voters.
 

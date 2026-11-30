@@ -1,0 +1,58 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Governance/Domain/GeneralAssembly.cs
+  src/Sections/Humans.Governance/Controllers/GovernanceAssemblyAdminController.cs
+  src/Sections/Humans.Governance/Services/AssemblyVoteService.cs
+-->
+
+# General Assembly agenda
+
+The Board builds the agenda for a General Assembly in Humans, members read it on `/Governance`, and one
+press emails it to the association in each person's language.
+
+## Model
+
+- `GeneralAssembly` (`governance_general_assemblies`): start (`Instant`, shown in the org time zone), place
+  (free text), a per-culture Markdown intro, `AnnouncedAt`. No title and no user ids; the audit log holds
+  who created, edited and announced it.
+- **An agenda item is a draft `AssemblyVote`** with `GeneralAssemblyId` and `AgendaOrder` set. Nothing is
+  copied when voting starts: the Admin opens the same row from Assembly Votes. Saving a vote on an
+  agenda sets its `AssemblyDate` from the assembly's start, and editing the assembly moves its drafts'
+  dates with it.
+- Supporting documents and the legal-repo pull request go as Markdown links in the official text, plus
+  the vote's information link.
+- An election is one RankedChoice item saved with no options until the candidates are known; it cannot
+  open with fewer than two.
+
+## Who sees what
+
+| Viewer | Before announcement | After |
+|---|---|---|
+| Member | nothing (404, no home card) | `/Governance/Assembly/{id}` and the home card |
+| Board, Admin | both, marked "not announced yet" | both |
+
+Items show title, text, kind and majority line, information link and status; opened or closed items link
+to their vote page. `/Governance/Votes` and the vote page keep hiding drafts.
+
+## Admin
+
+`/Governance/Assembly/Admin` (BoardOrAdmin, English only): list, create and edit with **Save & translate
+blanks**, the agenda table, and "Add item", which opens the vote draft form with the assembly and next
+position filled in. An assembly is deleted only once it has no items. Edits stay allowed after the
+announcement.
+
+## Announce (AdminOnly)
+
+- Audience: Asociados and Board (default), plus Colaboradores, or all members — the `IndicativeAudience`
+  values, resolved by the same roster code that freezes an opened vote's electorate. Nothing is persisted.
+- Stamps `AnnouncedAt` once, then emails each recipient in their language (`MessageCategory.System`): date,
+  time, place, intro, numbered items each with "Yes/no vote, simple majority", "Yes/no vote, two-thirds
+  majority" or "Election", and the agenda link.
+- The delivery id hashes assembly, user and the rendered subject and body. Pressing again mails only
+  people who did not get this exact text; a corrected agenda goes to everyone.
+- One `GeneralAssemblyAnnounced` audit entry per press, with the audience and recipient count. A failed
+  send is logged and skipped, like the vote-opened email.
+
+## Not built
+
+Quorum, proxies, minutes, attendance, an "open all" button, new roles, multi-seat counting, changes to
+the ranking screen.
