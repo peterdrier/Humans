@@ -43,4 +43,18 @@ internal sealed class GovernanceAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition AssemblyVoteRosterMerged = new("AssemblyVoteRosterMerged", AuditKept.Forever);
 
     public static readonly AuditActionDefinition AssemblyVoteRemindersSent = new("AssemblyVoteRemindersSent", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition AssemblyVoteDrafted = new("AssemblyVoteDrafted", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition AssemblyVoteDraftEdited = new("AssemblyVoteDraftEdited", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition AssemblyVoteDraftDeleted = new("AssemblyVoteDraftDeleted", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition GeneralAssemblyCreated = new("GeneralAssemblyCreated", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition GeneralAssemblyEdited = new("GeneralAssemblyEdited", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition GeneralAssemblyDeleted = new("GeneralAssemblyDeleted", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition GeneralAssemblyAnnounced = new("GeneralAssemblyAnnounced", AuditKept.Forever);
 }

@@ -20,6 +20,7 @@ internal sealed class GovernanceController(
     IGovernanceIndexService governanceIndexService,
     GovernanceBoardSeats boardSeats,
     GovernanceBodyLinksService bodyLinks,
+    IAssemblyVoteService voteService,
     IAuthorizationService authorization,
     IStringLocalizer<GovernanceResource> localizer) : HumansControllerBase(userService)
 {
@@ -33,6 +34,7 @@ internal sealed class GovernanceController(
         var data = await governanceIndexService.GetIndexDataAsync(user.Id, ct);
         var boardInfos = await UserService.GetUserInfosAsync(data.BoardMemberIds, ct);
         var positions = await boardSeats.GetPositionsAsync(ct);
+        var nextAssembly = await voteService.GetNextAgendaAsync(RoleChecks.IsAdminOrBoard(User), ct);
 
         var viewModel = new GovernanceIndexViewModel
         {
@@ -56,10 +58,19 @@ internal sealed class GovernanceController(
             BoardPositions = positions,
             OpenVotes = data.OpenVotes.OrderBy(v => v.ClosesAt).ToList(),
             UnvotedApplicationCount = data.UnvotedApplicationCount,
-            YourAccess = [.. data.YourAccess.OrderBy(a => a.Body)]
+            YourAccess = [.. data.YourAccess.OrderBy(a => a.Body)],
+            NextAssembly = nextAssembly
         };
 
         return View(viewModel);
+    }
+
+    /// <summary>Members see the agenda once it is announced; Board and Admin always do.</summary>
+    [HttpGet("Assembly/{assemblyId:guid}")]
+    public async Task<IActionResult> Assembly(Guid assemblyId, CancellationToken ct)
+    {
+        var agenda = await voteService.GetAgendaAsync(assemblyId, RoleChecks.IsAdminOrBoard(User), ct);
+        return agenda is null ? NotFound() : View(agenda);
     }
 
     [HttpGet("{body:regex(^(Asociados|Colaboradores|Board)$)}")]

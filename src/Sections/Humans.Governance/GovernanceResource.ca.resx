@@ -832,4 +832,28 @@
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Un altre òrgan ja fa servir aquest grup.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Aquesta carpeta o fitxer de Drive ja és a la llista.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Aquesta carpeta o fitxer de Drive ja no és a la llista.</value></data>
+  <data name="Governance_Assembly_Title" xml:space="preserve"><value>Assemblea General</value></data>
+  <data name="Governance_Assembly_NotAnnounced" xml:space="preserve"><value>Encara no anunciada</value></data>
+  <data name="Governance_Assembly_FullAgenda" xml:space="preserve"><value>Ordre del dia complet</value></data>
+  <data name="Governance_Assembly_Date" xml:space="preserve"><value>Data</value></data>
+  <data name="Governance_Assembly_Time" xml:space="preserve"><value>Hora</value></data>
+  <data name="Governance_Assembly_Place" xml:space="preserve"><value>Lloc</value></data>
+  <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>Uneix-te a la reunió</value></data>
+  <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Llegeix aquí el canvi proposat</value></data>
+  <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Fitxers modificats</value></data>
+  <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub no mostra diferències per a aquest fitxer.</value></data>
+  <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Ordre del dia</value></data>
+  <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>L'ordre del dia encara no té punts.</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Votació sí/no, majoria simple</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_TwoThirds" xml:space="preserve"><value>Votació sí/no, majoria de dos terços</value></data>
+  <data name="Governance_Assembly_Kind_RankedChoice" xml:space="preserve"><value>Elecció</value></data>
+  <data name="Governance_Email_GeneralAssembly_Subject" xml:space="preserve"><value>Assemblea General el {0}</value></data>
+  <data name="Governance_Email_GeneralAssembly_Body" xml:space="preserve"><value>&lt;h2&gt;Assemblea General&lt;/h2&gt;
+&lt;p&gt;Hola {0},&lt;/p&gt;
+&lt;p&gt;L'Assemblea General de Nobodies Collective es reuneix el &lt;strong&gt;{1}&lt;/strong&gt; a &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;h3&gt;Ordre del dia&lt;/h3&gt;
+{4}
+&lt;p&gt;&lt;a href="{5}"&gt;Llegeix l'ordre del dia complet&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Gràcies,&lt;br/&gt;El Nobodies Collective&lt;/p&gt;</value></data>
 </root>

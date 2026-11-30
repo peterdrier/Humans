@@ -184,6 +184,7 @@ graph LR
     Google -.-> Teams
     Google -.-> Users
     Governance --> Auth
+    Governance --> Calendar
     Governance --> Consent
     Governance --> Google
     Governance --> Onboarding

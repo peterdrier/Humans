@@ -832,4 +832,28 @@
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Un autre organe utilise déjà ce groupe.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Ce dossier ou fichier Drive est déjà dans la liste.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Ce dossier ou fichier Drive n'est plus dans la liste.</value></data>
+  <data name="Governance_Assembly_Title" xml:space="preserve"><value>Assemblée générale</value></data>
+  <data name="Governance_Assembly_NotAnnounced" xml:space="preserve"><value>Pas encore annoncée</value></data>
+  <data name="Governance_Assembly_FullAgenda" xml:space="preserve"><value>Ordre du jour complet</value></data>
+  <data name="Governance_Assembly_Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Governance_Assembly_Time" xml:space="preserve"><value>Heure</value></data>
+  <data name="Governance_Assembly_Place" xml:space="preserve"><value>Lieu</value></data>
+  <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>Rejoindre la réunion</value></data>
+  <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Lire ici la modification proposée</value></data>
+  <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Fichiers modifiés</value></data>
+  <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub n’affiche pas de différences pour ce fichier.</value></data>
+  <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Ordre du jour</value></data>
+  <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>L'ordre du jour n'a pas encore de points.</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Vote oui/non, majorité simple</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_TwoThirds" xml:space="preserve"><value>Vote oui/non, majorité des deux tiers</value></data>
+  <data name="Governance_Assembly_Kind_RankedChoice" xml:space="preserve"><value>Élection</value></data>
+  <data name="Governance_Email_GeneralAssembly_Subject" xml:space="preserve"><value>Assemblée générale du {0}</value></data>
+  <data name="Governance_Email_GeneralAssembly_Body" xml:space="preserve"><value>&lt;h2&gt;Assemblée générale&lt;/h2&gt;
+&lt;p&gt;Bonjour {0},&lt;/p&gt;
+&lt;p&gt;L'Assemblée générale de Nobodies Collective se réunit le &lt;strong&gt;{1}&lt;/strong&gt; à &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;h3&gt;Ordre du jour&lt;/h3&gt;
+{4}
+&lt;p&gt;&lt;a href="{5}"&gt;Lire l'ordre du jour complet&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
 </root>

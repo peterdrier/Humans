@@ -185,7 +185,9 @@ A binding vote of the association. Full design in [`features/assembly-votes.md`]
 | IndicativeAudience | IndicativeAudience | None / Colaboradores / AllMembers, stored as string |
 | BallotDisclosure | BallotDisclosure | BoardOnly / RosterSeesNames, stored as string |
 | Status | AssemblyVoteStatus | Draft / Open / Closed / Cancelled, stored as string |
-| AssemblyDate | LocalDate? | The assembly this vote belongs to, for the acta |
+| AssemblyDate | LocalDate? | The assembly this vote belongs to, for the acta; set from the General Assembly's start (org zone) when the vote is on an agenda |
+| GeneralAssemblyId | Guid? | FK to `governance_general_assemblies` (Restrict): the agenda this vote is an item of |
+| AgendaOrder | int? | Position on that agenda; unordered items follow, oldest first |
 | ClosesAt | Instant | Announced closing time; extendable while Open |
 | OpenedAt / OpenedByUserId | Instant? / Guid? | Who opened it and when — **FK only**, no nav |
 | ClosedAt / ClosedByUserId | Instant? / Guid? | Null `ClosedByUserId` on a lapse means the job closed it |
@@ -194,6 +196,21 @@ A binding vote of the association. Full design in [`features/assembly-votes.md`]
 | CreatedByUserId / CreatedAt / UpdatedAt | Guid / Instant / Instant | |
 
 **Aggregate-local nav:** `AssemblyVote.Options`.
+
+### GeneralAssembly (`governance_general_assemblies`)
+
+A General Assembly meeting. Its agenda items are the `AssemblyVote` rows pointing at it, so nothing is copied when voting starts. Full design in [`features/general-assembly.md`](features/general-assembly.md).
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| Id | Guid | PK |
+| StartsAt | Instant | Shown in the org time zone |
+| Location | string (500) | Place or meeting link. An absolute http(s) value (`SafeInfoUrl`) renders as the meeting link; anything else as written |
+| Intro | jsonb culture → text | `GovernanceLocalizedText`, Markdown: call times, how to join |
+| AnnouncedAt | Instant? | Members see the agenda only from this moment |
+| CreatedAt / UpdatedAt | Instant | |
+
+No title (the page shows "General Assembly" and the date) and no user ids: the audit log holds who created, edited and announced it.
 
 ### AssemblyVoteOption
 
@@ -296,6 +313,8 @@ These controllers serve this section.
 | `GovernanceApplicationsController` | `GET /Governance/Applications` — user's own applications | `GET /Governance/Applications/Create`, `POST /Governance/Applications/Create` — submit | `GET /Governance/Applications/Details/{id}`, `POST /Governance/Applications/Withdraw/{id}` | `GET /Governance/Applications/Admin` — admin list (BoardOrAdmin; `?userId=` lists one person's applications in every status, the link Users' admin detail page carries) | `GET /Governance/Applications/Admin/{id}` — admin detail (BoardOrAdmin) | `GET /Governance/Applications/Admin/TermExpiry`, `POST /Governance/Applications/Admin/TermExpiry/Fix` — the temporary term-expiry repair page (AdminOnly) |
 | `GovernanceBoardVotingController` | `GET /Governance/BoardVoting` — voting dashboard (BoardOrAdmin) | `GET /Governance/BoardVoting/{id}` — voting detail (BoardOrAdmin) | `POST /Governance/BoardVoting/Vote` — cast vote (BoardOnly) | `POST /Governance/BoardVoting/Finalize` — approve/reject (AdminOnly) |
 | `GovernanceVotesController` | `GET /Governance/Votes` — every vote, Open first (authenticated) | `GET /Governance/Votes/{id}` — text, stats, and the ballot form for roster members | `POST /Governance/Votes/{id}/Ballot` — cast or change | `GET /Governance/Votes/{id}/Results` and `.../Results.csv` — the stored result (Closed only) |
+| `GovernanceController` (agenda) | `GET /Governance/Assembly/{id}` — the assembly and its agenda, drafts included, read-only (authenticated; 404 for members until announced) |
+| `GovernanceAssemblyAdminController` | `GET /Governance/Assembly/Admin` — every assembly (BoardOrAdmin) | `GET/POST .../Admin/Create`, `.../Admin/{id}/Edit`, `POST .../Admin/{id}/Delete` — editing, delete only with no items (BoardOrAdmin) | `POST .../Admin/{id}/Announce` — announce and email (AdminOnly) |
 | `GovernanceVotesAdminController` | `GET /Governance/Votes/Admin` — all votes, all states (BoardOrAdmin) | `GET/POST /Governance/Votes/Admin/Create`, `.../Admin/{id}/Edit`, `POST .../Admin/{id}/Delete` — drafting (BoardOrAdmin) | `POST .../Admin/{id}/{Open,Stop,Extend,Cancel}` and `GET .../Admin/{id}/Peek` — lifecycle (AdminOnly) | `GET .../Admin/{id}/Ballots` — per-member ballots, Closed only, audited (BoardOrAdmin) |
 
 The member dashboard's Applications tile links to `/Governance/Applications` and uses the section's **My Applications** label; the generic Governance navigation label consistently links to `/Governance`.
@@ -311,10 +330,10 @@ The Consent Admin review queue (`GET /Consent/ReviewQueue`, `POST /Consent/Revie
 | Any authenticated human | View own governance status (tier, active applications), and every body's member list. Submit a Colaborador or Asociado application. See **every** assembly vote, its official text and its live participation stats, and the results of any closed vote — roster or not |
 | Roster member (official) | Cast and change a ballot until the vote closes; see their own ballot history |
 | Roster member (indicative) | The same, with the ballot labelled indicative and excluded from the official result |
-| Board | Draft, edit and delete assembly-vote drafts; see every vote and its stats; list every individual ballot after close (audited). **Cannot** open, stop, extend, cancel or peek. View all pending applications and role assignments. Cast individual votes on applications. View Board voting detail. Views role assignments; cannot assign or end them |
+| Board | Create, edit and delete General Assemblies and see their agendas before announcement. Draft, edit and delete assembly-vote drafts; see every vote and its stats; list every individual ballot after close (audited). **Cannot** open, stop, extend, cancel or peek. View all pending applications and role assignments. Cast individual votes on applications. View Board voting detail. Views role assignments; cannot assign or end them |
 | UsersAdmin | Manage role assignments (every role except Admin). View admin profile pages. (Cannot vote, cannot finalize.) |
 | Automation (`governance-assembly-vote-lapse`) | Close a lapsed vote and audit it under the job actor; send the T-24h reminder. Nothing else |
-| Admin | Open, stop, extend and cancel an assembly vote, and peek at the embargoed tally (every peek recorded and published on the results page). Reach the Finalize endpoint to approve/reject (AdminOnly policy). The Finalize UI form is rendered only for Admin (`CanFinalize = isAdmin`). Assign and revoke the Admin role. All Board capabilities. Sole finalizer for tier applications |
+| Admin | Announce a General Assembly. Open, stop, extend and cancel an assembly vote, and peek at the embargoed tally (every peek recorded and published on the results page). Reach the Finalize endpoint to approve/reject (AdminOnly policy). The Finalize UI form is rendered only for Admin (`CanFinalize = isAdmin`). Assign and revoke the Admin role. All Board capabilities. Sole finalizer for tier applications |
 
 ## Invariants
 
@@ -358,7 +377,11 @@ Approval and rejection share the same ordered eligibility check (application exi
 - **Vote list display ordering** belongs to the controllers: members see Open first then latest closing; admins see latest closing first. Member task entries use latest closing first. The service supplies permitted rows without display ordering.
 - Member vote reads carry authored option positions without sorting. Ranked ballot forms, result columns and peek columns order by those positions; ballot label lookups are keyed. Counting independently applies authored order for its tie-breaks.
 - Draft reads also carry option positions without sorting; the draft form's `FromDraft` mapping orders rows before they can be edited or posted back.
-- **A Draft is invisible to members.** `GetVotesForMemberAsync` omits it and `GetVoteForMemberAsync` answers null for it, so knowing a draft's id is not a way to read its official text before the Board opens it.
+- **A Draft is hidden from the vote pages.** `GetVotesForMemberAsync` omits it and `GetVoteForMemberAsync` answers null for it. Its text reaches members only as an item on an **announced** General Assembly agenda (`GetAgendaAsync` / `GetNextAgendaAsync`), read-only and never with a ballot form; an unannounced agenda answers null to anyone but Board and Admin.
+- **A ranked draft may be saved with no options** (an election before candidates are known); `OpenAsync` refuses a RankedChoice vote with fewer than two.
+- **A General Assembly can be deleted only while no vote points at it** — its items are the votes themselves.
+- **Announcing** stamps `AnnouncedAt` once, then emails the chosen audience (the open-time roster rules, nothing persisted) in each person's language. The delivery id hashes assembly, user and the rendered subject and body, so a re-press reaches only those who lack this exact text. One `GeneralAssemblyAnnounced` audit entry per press.
+- Assembly create/edit/delete and vote-draft create/edit/delete each write an audit entry; the audit log is their history.
 - Assembly-vote draft Create/Edit require explicit kind, majority, indicative audience, ballot disclosure and binding-culture choices. Missing fields or binding errors display field errors before mapping or saving; they cannot lower a majority, switch the binding text or delete ranked options through defaults. Explicit zero-valued choices remain valid; rejected forms write no audit entry.
 - **A ranked draft is publishable only when every option carries a label in the vote's official culture** — a keyed-but-unlabelled option would open as a blank line on a binding ballot.
 - **Only roster rows with `IsOfficial = true`** contribute to the official result. Indicative ballots are tallied separately and never merged.
@@ -390,6 +413,7 @@ The Board-voting dashboard controller orders member columns by display name with
 - A human with a pending (Submitted) application **cannot** submit another, of any tier, until the first is resolved. Concurrent submissions share a short in-process gate; only one is inserted, and the other returns `AlreadyPending`.
 - Non-roster members **cannot** cast or change a ballot, and **cannot** see any individual ballot.
 - Board **cannot** open, stop, extend, cancel or peek an assembly vote — all AdminOnly.
+- Board **cannot** announce a General Assembly — AdminOnly. Members **cannot** read an agenda before it is announced (404).
 - Nothing **can** bypass the embargo: no export, no Backdoor endpoint, and no Debug page returns ballot content for an Open vote.
 - Indicative ballots **cannot** appear in the official tally, the acta block, or the verdict.
 - Nothing **can** reopen a Closed or Cancelled vote.
@@ -451,6 +475,8 @@ The Board-voting dashboard controller orders member columns by display name with
 - **Auth:** `ISystemRoleService.GetActiveUserIdsInRoleAsync` — used by `ApplicationDecisionService.GetBoardVotingDashboardAsync` (behind `ApplicationDecisionService`) to enumerate Board member IDs for vote grid headers, by `GovernanceIndexService` for the Governance page's Board list and count, and by `AssemblyVoteService` (behind `AssemblyVoteService`) to put the active Board role holders on the official roster.
 - **Email:** Governance owns its templates — `GovernanceEmails` (internal) builds each `EmailMessage` from Governance's own `Governance_Email_*` keys in `GovernanceResource`, rendered in the recipient's culture via `CultureScope`; `GovernanceEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists them at `/Email/EmailPreview`. Email supplies transport only — `IEmailService.SendAsync` (`memory/architecture/email-templates-live-in-sender.md`, peterdrier/Humans#1651).
 - **Assembly votes** additionally use: `IUserService` (names, preferred language, active state and canonical notification address from the same snapshot); `ITeamService` for Volunteers-team membership when `IndicativeAudience = AllMembers`; `IEmailService.SendAsync` with the `GovernanceEmails` messages (`AssemblyVoteOpened`, `AssemblyVoteReminder`, `AssemblyVoteCancelled`); `INotificationEmitter` + `INotificationAutoResolve` with `GovernanceNotificationSources.AssemblyVoteOpened`; `IAuditLogService`; `IGoogleTranslationService` for the draft-only translate-blanks assist; and `IUserDataContributor` / `ErasureDeclaration` for GDPR. **Nothing new on `Humans.Governance.Contracts`** — no other section reads votes, and the roster is derived from Governance's own data.
+- **Calendar:** `GeneralAssemblyCalendarContributor` implements Calendar's `ICalendarFeedContributor` (registered in `Section.Register`, as Workgroups does): every announced General Assembly on each member's personal feed and on the community calendar, from `IAssemblyVoteService.GetAssembliesAsync`. See [`features/general-assembly.md`](features/general-assembly.md#calendar).
+- **GitHub (outbound):** `GitHubPullRequestSource` reads the pull request an agenda item's information link names (`https://github.com/{owner}/{repo}/pull/{n}`: title, description and up to 100 changed files with their patches) through Octokit, authenticated with the `GitHubSettings` token the legal-repo reads use. Read-only. Cached in its own `TrackedCache` (`Governance.GitHubPullRequests`): 10 minutes after a read, 1 minute after a failure, so a page load inside that window never calls GitHub. A refusal, timeout or unreachable GitHub is logged and the item shows only its link.
 
 ## Architecture
 

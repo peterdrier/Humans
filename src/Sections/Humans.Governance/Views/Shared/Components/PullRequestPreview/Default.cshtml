@@ -1,0 +1,31 @@
+@model GitHubPullRequestPreview
+@{
+    // Bootstrap's subtle backgrounds mark the diff; the +/- prefix stays, so colour is never the only cue.
+    static string LineClass(string line) =>
+        line.StartsWith('+') ? "bg-success-subtle" : line.StartsWith('-') ? "bg-danger-subtle" : line.StartsWith("@@", StringComparison.Ordinal) ? "text-muted" : "";
+}
+
+@* Untrusted GitHub text: the title and diff are HTML-encoded by Razor, the description goes through the sanitizer. *@
+<details class="mt-3 border rounded">
+    <summary class="px-3 py-2">@Localizer["Governance_Assembly_PullRequest_Show"]</summary>
+    <div class="px-3 pb-3">
+        <h3 class="h6 mt-2">@Model.Title</h3>
+        @if (!string.IsNullOrWhiteSpace(Model.Body))
+        {
+            <div class="small">@Html.SanitizedMarkdown(Model.Body)</div>
+        }
+        <h4 class="h6 mt-3">@Localizer["Governance_Assembly_PullRequest_Files"]</h4>
+        @foreach (var file in Model.Files)
+        {
+            <p class="small fw-semibold mb-1 mt-3"><code>@file.FileName</code></p>
+            @if (file.Patch is { } patch)
+            {
+                <pre class="small border rounded mb-0"><code>@foreach (var line in patch.Split('\n')){<span class="d-block px-2 @LineClass(line)">@(line.Length == 0 ? " " : line)</span>}</code></pre>
+            }
+            else
+            {
+                <p class="small text-muted mb-0">@Localizer["Governance_Assembly_PullRequest_NoDiff"]</p>
+            }
+        }
+    </div>
+</details>

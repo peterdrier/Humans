@@ -832,4 +832,28 @@
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Ein anderes Gremium nutzt diese Gruppe bereits.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Dieser Drive-Ordner oder diese Datei steht schon auf der Liste.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Dieser Drive-Ordner oder diese Datei steht nicht mehr auf der Liste.</value></data>
+  <data name="Governance_Assembly_Title" xml:space="preserve"><value>Generalversammlung</value></data>
+  <data name="Governance_Assembly_NotAnnounced" xml:space="preserve"><value>Noch nicht angekündigt</value></data>
+  <data name="Governance_Assembly_FullAgenda" xml:space="preserve"><value>Vollständige Tagesordnung</value></data>
+  <data name="Governance_Assembly_Date" xml:space="preserve"><value>Datum</value></data>
+  <data name="Governance_Assembly_Time" xml:space="preserve"><value>Uhrzeit</value></data>
+  <data name="Governance_Assembly_Place" xml:space="preserve"><value>Ort</value></data>
+  <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>An der Sitzung teilnehmen</value></data>
+  <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Die vorgeschlagene Änderung hier lesen</value></data>
+  <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Geänderte Dateien</value></data>
+  <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub zeigt für diese Datei keine Änderungen an.</value></data>
+  <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Tagesordnung</value></data>
+  <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>Die Tagesordnung hat noch keine Punkte.</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Ja/Nein-Abstimmung, einfache Mehrheit</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_TwoThirds" xml:space="preserve"><value>Ja/Nein-Abstimmung, Zweidrittelmehrheit</value></data>
+  <data name="Governance_Assembly_Kind_RankedChoice" xml:space="preserve"><value>Wahl</value></data>
+  <data name="Governance_Email_GeneralAssembly_Subject" xml:space="preserve"><value>Generalversammlung am {0}</value></data>
+  <data name="Governance_Email_GeneralAssembly_Body" xml:space="preserve"><value>&lt;h2&gt;Generalversammlung&lt;/h2&gt;
+&lt;p&gt;Hallo {0},&lt;/p&gt;
+&lt;p&gt;Die Generalversammlung des Nobodies Collective tagt am &lt;strong&gt;{1}&lt;/strong&gt; in &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;h3&gt;Tagesordnung&lt;/h3&gt;
+{4}
+&lt;p&gt;&lt;a href="{5}"&gt;Vollständige Tagesordnung lesen&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
 </root>

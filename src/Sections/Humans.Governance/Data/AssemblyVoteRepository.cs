@@ -530,6 +530,47 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         return rostered;
     }
 
+    public async Task<IReadOnlyList<GeneralAssembly>> GetAssembliesAsync(CancellationToken ct = default) =>
+        await WithContextAsync(async ctx => await ctx.GeneralAssemblies
+            .AsNoTracking()
+            .ToListAsync(ct), ct);
+
+    public async Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default) =>
+        await InsertAsync(assembly, ct);
+
+    public async Task<bool> UpdateAssemblyAsync(
+        GeneralAssembly assembly, LocalDate assemblyDate, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+
+        await using var ctx = await CreateDbContextAsync(ct);
+        if (!await ctx.GeneralAssemblies.AnyAsync(a => a.Id == assembly.Id, ct)) return false;
+
+        ctx.GeneralAssemblies.Update(assembly);
+
+        var drafts = await ctx.AssemblyVotes
+            .Where(v => v.GeneralAssemblyId == assembly.Id && v.Status == AssemblyVoteStatus.Draft)
+            .ToListAsync(ct);
+        foreach (var draft in drafts)
+            draft.AssemblyDate = assemblyDate;
+
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<bool> DeleteAssemblyAsync(Guid assemblyId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+
+        var assembly = await ctx.GeneralAssemblies.FirstOrDefaultAsync(a => a.Id == assemblyId, ct);
+        if (assembly is null || await ctx.AssemblyVotes.AnyAsync(v => v.GeneralAssemblyId == assemblyId, ct))
+            return false;
+
+        ctx.GeneralAssemblies.Remove(assembly);
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
     private async Task<T> WithContextAsync<T>(
         Func<GovernanceDbContext, Task<T>> action,
         CancellationToken ct) =>

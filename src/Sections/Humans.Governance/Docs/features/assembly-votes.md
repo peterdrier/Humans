@@ -43,9 +43,10 @@ Sources: Ley Orgánica 1/2002 reguladora del Derecho de Asociación; the associa
 
 **As a** Board member **I want to** draft a vote with its official text, options and closing time **so that** it is ready to open at the assembly.
 
-- Fields: title and official text per culture (Markdown, sanitized), a required `OfficialCulture` whose text is the binding one (others are labelled as translations), optional information link, `Kind` (YesNo or RankedChoice), options for RankedChoice (stable key + per-culture label, authored order), `RequiredMajority`, `IndicativeAudience` (None / Colaboradores / AllMembers), `BallotDisclosure`, `ClosesAt` (Instant, shown in the org time zone), optional `AssemblyDate` (LocalDate, for the acta).
-- YesNo votes have fixed options Yes / No / Abstain. RankedChoice votes have at least two authored options and an Abstain flag on the ballot.
+- Fields: title and official text per culture (Markdown, sanitized), a required `OfficialCulture` whose text is the binding one (others are labelled as translations), optional information link, `Kind` (YesNo or RankedChoice), options for RankedChoice (stable key + per-culture label, authored order), `RequiredMajority`, `IndicativeAudience` (None / Colaboradores / AllMembers), `BallotDisclosure`, `ClosesAt` (Instant, shown in the org time zone), optional `AssemblyDate` (LocalDate, for the acta), and optionally a General Assembly plus agenda position — then `AssemblyDate` follows the assembly's start in the org zone (see [`general-assembly.md`](general-assembly.md)).
+- YesNo votes have fixed options Yes / No / Abstain. RankedChoice votes open with at least two authored options and an Abstain flag on the ballot; a ranked draft may be saved with none (an election before the candidates are known), and Open refuses it until it has two.
 - Draft is editable and deletable. Opening locks everything except `ClosesAt`.
+- Creating, editing and deleting a draft each write an audit entry (`AssemblyVoteDrafted`, `AssemblyVoteDraftEdited`, `AssemblyVoteDraftDeleted`).
 - A draft is rejected unless every posted enum (`Kind`, `RequiredMajority`, `IndicativeAudience`, `BallotDisclosure`) is a defined value, and a ballot POST that carries no choice at all is rejected rather than read as the enum's zero value.
 - **Save & translate blanks** machine-fills the cultures the author left empty from the vote's `OfficialCulture`, via `IGoogleTranslationService` (the same assist Surveys authoring uses). Blanks only — authored text in any culture is never overwritten — and draft-only, because translating a motion the electorate is already reading would change what some members see mid-vote. The official-culture text stays the binding one; the fills are an authoring aid the Board reviews before opening. The write is refused when the draft was edited while the translations were being fetched — the round-trip is long enough for the Board to rewrite the motion, and a draft edited into a draft would otherwise be overwritten by the translator's older snapshot.
 
@@ -249,7 +250,7 @@ Draft ──open (Admin)──▶ Open ──ClosesAt reached / Stop (Admin)─�
   └─delete (Board)       └─cancel (Admin, reason)──▶ Cancelled
 ```
 
-- Draft: Board/Admin edit or delete. No roster, no ballots, and invisible to members.
+- Draft: Board/Admin edit or delete. No roster, no ballots, and absent from the vote pages; members read its text only as an item on an announced General Assembly agenda, read-only.
 - Open: roster frozen, content locked, ballots accepted from roster members, `ClosesAt` extendable, stats visible, tally embargoed except audited peek.
 - Closed: result computed and stored once; ballots read-only; results visible per `BallotDisclosure`.
 - Cancelled: ballots retained for the record, no result, roster emailed. Not disclosable — the Board's per-ballot list is for Closed votes only. The results page 404s for a cancelled vote (results exist only for a Closed vote with a stored result); the cancellation and its reason are shown on the vote's own page.

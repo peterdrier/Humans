@@ -117,6 +117,15 @@ internal sealed class AssemblyVoteDraftFormViewModel
     /// <summary>RankedChoice options only; ignored for a YesNo vote (fixed Yes/No/Abstain).</summary>
     public List<AssemblyVoteDraftOptionFormRow> Options { get; set; } = [];
 
+    /// <summary>The General Assembly whose agenda this vote is an item of; null for a standalone vote.</summary>
+    public Guid? GeneralAssemblyId { get; set; }
+
+    public int? AgendaOrder { get; set; }
+
+    /// <summary>The assembly select's options; filled by the controller, never posted.</summary>
+    [BindNever]
+    public IReadOnlyList<GeneralAssemblyListItem> Assemblies { get; set; } = [];
+
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
 
     /// <summary>Builds the service DTO from the posted form. Authored order is the row order posted.</summary>
@@ -135,7 +144,9 @@ internal sealed class AssemblyVoteDraftFormViewModel
             LocalDateTime.FromDateTime(ClosesAt).InZoneLeniently(orgZone).ToInstant(),
             Options
                 .Select((row, order) => new AssemblyVoteDraftOption(row.Key, order, row.Label))
-                .ToList());
+                .ToList(),
+            GeneralAssemblyId,
+            AgendaOrder);
     }
 
     /// <summary>Rehydrates the form from a stored draft, for the Edit GET.</summary>
@@ -163,7 +174,9 @@ internal sealed class AssemblyVoteDraftFormViewModel
                     Key = o.Key,
                     Label = new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase)
                 })
-                .ToList()
+                .ToList(),
+            GeneralAssemblyId = draft.GeneralAssemblyId,
+            AgendaOrder = draft.AgendaOrder
         };
     }
 }

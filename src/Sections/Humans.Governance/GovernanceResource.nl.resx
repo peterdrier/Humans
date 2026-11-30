@@ -832,4 +832,28 @@
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Een ander orgaan gebruikt deze groep al.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Deze Drive-map of dit bestand staat al op de lijst.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Die Drive-map of dat bestand staat niet meer op de lijst.</value></data>
+  <data name="Governance_Assembly_Title" xml:space="preserve"><value>Algemene vergadering</value></data>
+  <data name="Governance_Assembly_NotAnnounced" xml:space="preserve"><value>Nog niet aangekondigd</value></data>
+  <data name="Governance_Assembly_FullAgenda" xml:space="preserve"><value>Volledige agenda</value></data>
+  <data name="Governance_Assembly_Date" xml:space="preserve"><value>Datum</value></data>
+  <data name="Governance_Assembly_Time" xml:space="preserve"><value>Tijd</value></data>
+  <data name="Governance_Assembly_Place" xml:space="preserve"><value>Plaats</value></data>
+  <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>Deelnemen aan de vergadering</value></data>
+  <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Lees hier de voorgestelde wijziging</value></data>
+  <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Gewijzigde bestanden</value></data>
+  <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub toont geen verschillen voor dit bestand.</value></data>
+  <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Agenda</value></data>
+  <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>De agenda heeft nog geen punten.</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Ja/nee-stemming, gewone meerderheid</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_TwoThirds" xml:space="preserve"><value>Ja/nee-stemming, tweederdemeerderheid</value></data>
+  <data name="Governance_Assembly_Kind_RankedChoice" xml:space="preserve"><value>Verkiezing</value></data>
+  <data name="Governance_Email_GeneralAssembly_Subject" xml:space="preserve"><value>Algemene vergadering op {0}</value></data>
+  <data name="Governance_Email_GeneralAssembly_Body" xml:space="preserve"><value>&lt;h2&gt;Algemene vergadering&lt;/h2&gt;
+&lt;p&gt;Hoi {0},&lt;/p&gt;
+&lt;p&gt;De algemene vergadering van Nobodies Collective komt samen op &lt;strong&gt;{1}&lt;/strong&gt; in &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;h3&gt;Agenda&lt;/h3&gt;
+{4}
+&lt;p&gt;&lt;a href="{5}"&gt;Lees de volledige agenda&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value></data>
 </root>

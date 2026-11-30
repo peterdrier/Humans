@@ -207,6 +207,9 @@ namespace Humans.Governance.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("AgendaOrder")
+                        .HasColumnType("integer");
+
                     b.Property<LocalDate?>("AssemblyDate")
                         .HasColumnType("date");
 
@@ -232,6 +235,9 @@ namespace Humans.Governance.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("GeneralAssemblyId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("IndicativeAudience")
@@ -288,6 +294,8 @@ namespace Humans.Governance.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GeneralAssemblyId");
 
                     b.HasIndex("Status");
 
@@ -422,6 +430,40 @@ namespace Humans.Governance.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("governance_board_votes", (string)null);
+                });
+
+            modelBuilder.Entity("Humans.Governance.Domain.GeneralAssembly", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant?>("AnnouncedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Intro")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'{}'::jsonb");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Instant>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("governance_general_assemblies", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Governance.Domain.GovernanceBoardPosition", b =>
@@ -566,6 +608,14 @@ namespace Humans.Governance.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Ballot");
+                });
+
+            modelBuilder.Entity("Humans.Governance.Domain.AssemblyVote", b =>
+                {
+                    b.HasOne("Humans.Governance.Domain.GeneralAssembly", null)
+                        .WithMany()
+                        .HasForeignKey("GeneralAssemblyId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Humans.Governance.Domain.AssemblyVoteOption", b =>

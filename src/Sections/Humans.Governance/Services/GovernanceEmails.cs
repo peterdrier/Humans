@@ -4,6 +4,7 @@ using System.Net;
 using Humans.Base.Configuration;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
+using Humans.Governance.Domain;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -63,6 +64,34 @@ internal sealed class GovernanceEmails(
             localizer["Governance_Email_AssemblyVoteCancelled_Subject", voteTitle],
             localizer["Governance_Email_AssemblyVoteCancelled_Body", Encode(userName), Encode(voteTitle), localizer["Governance_Email_ReasonLine", Encode(reason)]],
             "assembly_vote_cancelled", MessageCategory.System));
+
+    /// <summary>
+    /// The General Assembly call: when and where, the intro (Markdown), and the numbered agenda with
+    /// each item's ballot line.
+    /// </summary>
+    public EmailMessage GeneralAssemblyAnnounced(
+        Guid userId, string toEmail, string userName, LocalDateTime startsAt, string location, string intro,
+        IReadOnlyList<(string Title, AssemblyVoteKind Kind, RequiredMajority Majority)> items, string agendaUrl,
+        string? culture = null)
+        => Localized(culture, () => new EmailMessage(
+            toEmail, userName, userId,
+            localizer["Governance_Email_GeneralAssembly_Subject", startsAt.Date.ToDate()],
+            localizer["Governance_Email_GeneralAssembly_Body", Encode(userName), Encode(startsAt.ToDateTime()),
+                PlaceHtml(location), SanitizedMarkdownRenderer.Render(intro), AgendaList(items), AbsoluteUrl(agendaUrl)],
+            "general_assembly_announced", MessageCategory.System));
+
+    /// <summary>The meeting link itself when the place is one, so the call is one click away.</summary>
+    private static string PlaceHtml(string location) =>
+        AssemblyVoteService.SafeInfoUrl(location) is { } url
+            ? $"<a href=\"{Encode(url)}\">{Encode(url)}</a>"
+            : Encode(location);
+
+    private string AgendaList(IReadOnlyList<(string Title, AssemblyVoteKind Kind, RequiredMajority Majority)> items) =>
+        items.Count == 0
+            ? ""
+            : "<ol>" + string.Concat(items.Select(i =>
+                $"<li><strong>{Encode(i.Title)}</strong><br/>{Encode(L(AssemblyVotePresentation.AgendaKindKey(i.Kind, i.Majority)))}</li>"))
+              + "</ol>";
 
     /// <summary>Optional rejection reason — omitted entirely rather than rendered empty.</summary>
     private string ReasonLine(string? reason) =>

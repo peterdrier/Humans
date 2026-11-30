@@ -23,5 +23,8 @@
 | `GovernanceVotesAdminController.Extend` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `GovernanceVotesAdminController.Cancel` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `GovernanceVotesAdminController.Peek` | Action | `Admin` | `PolicyNames.AdminOnly` (reads the embargoed tally; every call writes an audit entry and a peek row published on the results page) |
+| `GovernanceController.Assembly` | Action | authenticated (class) | — (the service answers null, so 404, to anyone but Board and Admin until the assembly is announced) |
+| `GovernanceAssemblyAdminController` | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` (assembly list, create, edit, delete) |
+| `GovernanceAssemblyAdminController.Announce` | Action | `Admin` | `PolicyNames.AdminOnly` (it emails the association; after it, Board edits to the agenda are visible to members at once, by design, and audited) |
 
 No standalone `BoardController` — board-only actions live under `GovernanceBoardVotingController` above.

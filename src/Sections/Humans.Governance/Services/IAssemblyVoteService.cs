@@ -130,4 +130,54 @@ internal interface IAssemblyVoteService : IApplicationService
     /// reminder to roster members who have not voted. Returns how many votes it closed.
     /// </summary>
     Task<int> RunSweepAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Every General Assembly with its agenda size, for the admin list, the vote form and the calendar feed.
+    /// Read-only: it settles no lapsed vote.
+    /// </summary>
+    Task<IReadOnlyList<GeneralAssemblyListItem>> GetAssembliesAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// The assembly and its agenda items in order, drafts included and read-only. Null when it does
+    /// not exist, or for a member before it is announced; Board and Admin always see it.
+    /// </summary>
+    Task<GeneralAssemblyAgenda?> GetAgendaAsync(
+        Guid assemblyId, bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+
+    /// <summary>
+    /// The soonest assembly still to start that the viewer may see (see <see cref="GetAgendaAsync"/>);
+    /// null when there is none.
+    /// </summary>
+    Task<GeneralAssemblyAgenda?> GetNextAgendaAsync(bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+
+    /// <summary>The authored content of an assembly, for the edit form.</summary>
+    Task<GeneralAssemblyDraft?> GetAssemblyDraftAsync(Guid assemblyId, CancellationToken ct = default);
+
+    /// <summary>Creates an assembly, audited. Null when the draft is rejected as invalid.</summary>
+    Task<Guid?> CreateAssemblyAsync(
+        GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Replaces an assembly's content, audited, and moves its draft items' acta date with it.
+    /// Allowed after the announcement too.
+    /// </summary>
+    Task<AssemblyVoteActionResult> UpdateAssemblyAsync(
+        Guid assemblyId, GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>Deletes an assembly whose agenda is empty, audited; <c>WrongState</c> while it has items.</summary>
+    Task<AssemblyVoteActionResult> DeleteAssemblyAsync(
+        Guid assemblyId, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>Machine-translates the intro's blank cultures; authored text is never overwritten.</summary>
+    /// <returns>How many blanks were filled.</returns>
+    Task<int> PreFillAssemblyTranslationsAsync(
+        Guid assemblyId, IReadOnlyList<string> targetCultures, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Publishes the agenda to members (first press only) and emails it to the Asociados and Board plus
+    /// <paramref name="audience"/>, each in their language, then audits the send. A repeat press
+    /// re-mails only those who have not had this exact text.
+    /// </summary>
+    Task<(AssemblyVoteActionResult Result, int Recipients)> AnnounceAsync(
+        Guid assemblyId, Domain.IndicativeAudience audience, Guid actorUserId, CancellationToken ct = default);
 }

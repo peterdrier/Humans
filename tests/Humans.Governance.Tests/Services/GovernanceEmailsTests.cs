@@ -5,6 +5,7 @@ using Humans.Base.Extensions;
 using System.Reflection;
 using AwesomeAssertions;
 using Humans.Email.Contracts;
+using Humans.Governance.Domain;
 using Humans.Governance.Services;
 using Humans.Governance.Tests.Infrastructure;
 using NodaTime;
@@ -129,7 +130,21 @@ public sealed class GovernanceEmailsTests
         if (type == typeof(MembershipTier)) return MembershipTier.Colaborador;
         if (type == typeof(LocalDateTime)) return ClosesAt;
         if (type == typeof(LocalDate)) return ClosesAt.Date;
+        if (type == typeof(IReadOnlyList<(string Title, AssemblyVoteKind Kind, RequiredMajority Majority)>))
+            return new List<(string, AssemblyVoteKind, RequiredMajority)> { ("sample", AssemblyVoteKind.YesNo, RequiredMajority.Simple) };
         throw new NotSupportedException(
             $"GovernanceEmails.{parameter.Member.Name} takes a {type.Name}; teach this test how to sample one.");
+    }
+
+    [HumansTheory]
+    [InlineData("https://meet.example/ga", "<a href=\"https://meet.example/ga\">https://meet.example/ga</a>")]
+    [InlineData("Espacio <Nobodies>", "Espacio &lt;Nobodies&gt;")]
+    [InlineData("javascript:alert(1)", "javascript:alert(1)")]
+    public void GeneralAssemblyAnnounced_Place_LinksOnlyHttpUrls(string place, string expected)
+    {
+        var message = Create().GeneralAssemblyAnnounced(
+            Guid.NewGuid(), "a@x.com", "Alice", ClosesAt, place, "", [], "/Governance/Assembly/x", "en");
+
+        message.HtmlBody.Should().Contain($" at {expected}</p>");
     }
 }

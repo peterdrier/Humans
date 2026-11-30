@@ -34,6 +34,12 @@
          Acyclic: Humans.Onboarding names only Humans.Governance.Contracts. -->
     <ProjectReference Include="..\Humans.Onboarding\Humans.Onboarding.csproj" />
     <ProjectReference Include="..\Humans.Google\Humans.Google.csproj" />
+    <!--
+      Calendar's contributor fan-out inverts the dependency arrow: ICalendarFeedContributor
+      lives in Humans.Calendar/Contracts, so implementers reference the section itself, as
+      Workgroups, Shifts and Events do.
+    -->
+    <ProjectReference Include="..\Humans.Calendar\Humans.Calendar.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -123,6 +123,23 @@
                     <span asp-validation-for="ClosesAt" class="text-danger small"></span>
                 </div>
             </div>
+            <div class="row g-3 mt-1">
+                <div class="col-md-6">
+                    <label asp-for="GeneralAssemblyId" class="form-label small">General Assembly (optional)</label>
+                    <select asp-for="GeneralAssemblyId" class="form-select form-select-sm">
+                        <option value="">Not on an agenda</option>
+                        @foreach (var assembly in Model.Assemblies)
+                        {
+                            <option value="@assembly.Id">@assembly.StartsAt.ToDateTime(OrgTimeZone.Zone), @assembly.Location</option>
+                        }
+                    </select>
+                    <div class="form-text">Makes this draft an agenda item, shown to members once the assembly is announced. Its assembly date then follows the assembly.</div>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="AgendaOrder" class="form-label small">Agenda order</label>
+                    <input asp-for="AgendaOrder" type="number" min="1" class="form-control form-control-sm" />
+                </div>
+            </div>
         </div>
     </div>
 
@@ -133,8 +150,9 @@
         </div>
         <div class="card-body">
             <p class="text-muted small">
-                At least two options, authored order is the order the rows are posted in. Each
-                option needs a stable key (used in stored ballots) and a label per culture.
+                A ranked vote needs at least two options before it can open. Until the candidates are
+                known, save the draft with none. Authored order is the order the rows are posted in.
+                Each option needs a stable key (used in stored ballots) and a label per culture.
                 Ignored for a YesNo vote.
             </p>
             <div id="optionRows">
