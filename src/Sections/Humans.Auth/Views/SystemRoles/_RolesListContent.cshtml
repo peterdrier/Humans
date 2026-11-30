@@ -42,17 +42,17 @@
         @{
             Func<AdminSystemRoleViewModel, IHtmlContent> userCell =
                 @<text>
-                    <vc:human user-id="@item.UserId" link="Admin" />
+                    <vc:human user-id="@item.Assignment.UserId" link="Admin" />
                     <br />
-                    <small class="text-muted">@item.UserEmail</small>
+                    <small class="text-muted">@(item.Assignment.UserEmail ?? string.Empty)</small>
                 </text>;
             Func<AdminSystemRoleViewModel, IHtmlContent> roleCell =
-                @<text><strong>@item.RoleName</strong></text>;
+                @<text><strong>@item.Assignment.RoleName</strong></text>;
             Func<AdminSystemRoleViewModel, IHtmlContent> validToCell =
                 @<text>
-                    @if (item.ValidTo.HasValue)
+                    @if (item.Assignment.ValidTo.HasValue)
                     {
-                        @item.ValidTo.Value.ToDate()
+                        @item.Assignment.ValidTo.Value.ToDateTimeUtc().ToDate()
                     }
                     else
                     {
@@ -73,9 +73,9 @@
             Func<AdminSystemRoleViewModel, IHtmlContent> actionCell =
                 @<text>
                     @* Board seats end on /Governance/Board. *@
-                    @if (item.IsActive && !Humans.Auth.Authorization.SystemRoleRules.IsAddedInGovernance(item.RoleName))
+                    @if (item.IsActive && !Humans.Auth.Authorization.SystemRoleRules.IsAddedInGovernance(item.Assignment.RoleName))
                     {
-                        <form asp-controller="SystemRoles" asp-action="RevokeRole" asp-route-id="@item.UserId" asp-route-roleId="@item.Id" method="post" class="d-inline" authorize-policy="@Humans.Users.Contracts.UsersPolicies.Manage"
+                        <form asp-controller="SystemRoles" asp-action="RevokeRole" asp-route-id="@item.Assignment.UserId" asp-route-roleId="@item.Assignment.Id" method="post" class="d-inline" authorize-policy="@Humans.Users.Contracts.UsersPolicies.Manage"
                               data-confirm="@Localizer["Auth_Roles_EndConfirm"].Value">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Auth_Roles_End"]</button>
@@ -85,7 +85,7 @@
             var rolesTable = TableModel.For(Model.SystemRoles)
                 .Template(Localizer["Auth_Roles_User"].Value, userCell)
                 .Template(SharedLocalizer["MyTeams_Role"].Value, roleCell)
-                .Column(Localizer["Auth_Roles_ValidFrom"].Value, ra => ra.ValidFrom.ToDate(), c => c.Css("text-nowrap"))
+                .Column(Localizer["Auth_Roles_ValidFrom"].Value, ra => ra.Assignment.ValidFrom.ToDateTimeUtc().ToDate(), c => c.Css("text-nowrap"))
                 .Template(Localizer["Auth_Roles_ValidTo"].Value, validToCell)
                 .Template(SharedLocalizer["Common_Status"].Value, statusCell, c => c.NoSort())
                 .Template("", actionCell, c => c.NoSort().End())
