@@ -178,9 +178,8 @@ public class StorePricesViewTests
             orphan ? [new StripeOrphanPayment("pi_orphan", Guid.NewGuid(), "Camp", 100m, now)] : []);
         report.IsReconciled.Should().Be(expectedSuccess);
         report.RecordedFailedCount.Should().Be(status == (int)StripeReconciliationStatus.RecordedFailed ? 1 : 0);
-        var model = new PaymentsReconciliationViewModel { Report = report, Rows = [] };
 
-        var html = await RenderAsync("Payments", model, viewPath: "/Views/StoreAdmin/Payments.cshtml");
+        var html = await RenderAsync("Payments", report, viewPath: "/Views/StoreAdmin/Payments.cshtml");
 
         html.Contains("Stripe and the ledger are reconciled.", StringComparison.Ordinal).Should().Be(expectedSuccess);
     }
