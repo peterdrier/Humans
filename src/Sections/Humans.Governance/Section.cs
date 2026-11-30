@@ -17,6 +17,8 @@ using Humans.Governance.Data;
 using Humans.Governance.Domain;
 using Humans.Governance.Jobs;
 using Humans.Governance.Services;
+using Humans.Governance.Services.Demo;
+using Humans.Base.Demo;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.ViewComponents;
 using Humans.Issues.Contracts;
@@ -28,8 +30,6 @@ using Microsoft.Extensions.Localization;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Governance.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Governance;
 
@@ -104,6 +104,7 @@ public sealed class Section :
         services.AddScoped<IAssemblyVoteService>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<AssemblyVoteService>());
+        services.AddDemoStory<GovernanceDemoStory>(configuration);
         services.AddScoped<AssemblyVoteLapseJob>();
 
 
