@@ -184,4 +184,4 @@ Paths are relative to `src/Sections/Humans.Backdoor/`.
 |---|---|---|---|
 | section-doctor | 2026-09-03 | First doctoring: unclamped `?limit=` reaching SQL, a dead project reference, and the untested feedback controller | peterdrier/Humans#1586 |
 | section-doctor | 2026-09-29 | Filter wiring pinned on every machine controller; drift from the finance, store and notifications additions cleared | peterdrier/Humans#1860 |
-| section-doctor | 2026-11-30 | Store order history answered key callers with a cookie redirect; target rebuilt for MCP, sign-in and the Tasks scope | pending |
+| section-doctor | 2026-11-30 | Store order history answered key callers with a cookie redirect; target rebuilt for MCP, sign-in and the Tasks scope | peterdrier/Humans#2823 |
