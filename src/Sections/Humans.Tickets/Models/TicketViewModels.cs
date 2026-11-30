@@ -74,16 +74,6 @@ internal sealed class TicketCodeTrackingViewModel
     public string? Search { get; set; }
 }
 
-internal sealed class TicketSalesAggregatesViewModel
-{
-    public List<WeeklySalesAggregate> WeeklySales { get; set; } = [];
-    public List<QuarterlySalesAggregate> QuarterlySales { get; set; } = [];
-    public List<MonthlySalesAggregate> MonthlySales { get; set; } = [];
-    public List<TicketTypeSalesAggregate> ByTicketType { get; set; } = [];
-    public List<DiscountCampaignAggregate> ByDiscountCampaign { get; set; } = [];
-    public string Currency { get; set; } = "EUR";
-}
-
 internal sealed class WhoHasntBoughtViewModel() : PagedListViewModel(25)
 {
     public List<WhoHasntBoughtRowDto> Humans { get; set; } = [];

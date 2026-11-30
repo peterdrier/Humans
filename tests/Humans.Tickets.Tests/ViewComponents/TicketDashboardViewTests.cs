@@ -87,7 +87,7 @@ public class TicketDashboardViewTests
                 Codes = [new CodeDetailDto { Code = expected }],
             },
             "WhoHasntBought" => new WhoHasntBoughtViewModel { Humans = [new WhoHasntBoughtRowDto { Email = expected }] },
-            "SalesAggregates" => new TicketSalesAggregatesViewModel
+            "SalesAggregates" => new TicketSalesAggregates
             {
                 WeeklySales = [new WeeklySalesAggregate { WeekLabel = "Example week" }],
                 QuarterlySales = [new QuarterlySalesAggregate { QuarterLabel = "Example quarter" }],
@@ -195,7 +195,7 @@ public class TicketDashboardViewTests
         Assert.Contains(taxable, attendees);
         Assert.Contains(vip, attendees);
 
-        var aggregates = await RenderAsync("SalesAggregates", new TicketSalesAggregatesViewModel
+        var aggregates = await RenderAsync("SalesAggregates", new TicketSalesAggregates
         {
             WeeklySales = [new WeeklySalesAggregate
             {

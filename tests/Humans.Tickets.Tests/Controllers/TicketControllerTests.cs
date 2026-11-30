@@ -144,7 +144,7 @@ public class TicketControllerTests
         var result = await controller.SalesAggregates();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should()
-            .BeOfType<TicketSalesAggregatesViewModel>().Subject;
+            .BeOfType<TicketSalesAggregates>().Subject;
         model.WeeklySales.Select(week => week.WeekLabel).Should().Equal("Earlier", "Later");
         model.QuarterlySales.Select(quarter => (quarter.Year, quarter.Quarter)).Should().Equal((2025, 4), (2026, 1), (2026, 2));
         model.MonthlySales.Select(month => month.MonthLabel).Should().Equal("2025-12", "2026-01", "2026-02");
