@@ -41,11 +41,11 @@ public class TeamsSearchResultViewComponentTests
             .Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
     }
 
-    private TeamsSearchResultViewComponent CreateComponent(CancellationToken ct = default) => new(_teams)
+    private TeamsSearchResultViewComponent CreateComponent() => new(_teams)
     {
         ViewComponentContext = new ViewComponentContext
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = ct } },
+            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
         },
     };
 

@@ -29,8 +29,7 @@ public sealed class TeamMessageButtonsViewComponentTests
     {
         Merged,
         Missing,
-        Self,
-        Cancelled
+        Self
     }
 
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
