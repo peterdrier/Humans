@@ -376,6 +376,7 @@
   <data name="Governance_Assembly_Date" xml:space="preserve"><value>Date</value></data>
   <data name="Governance_Assembly_Time" xml:space="preserve"><value>Time</value></data>
   <data name="Governance_Assembly_Place" xml:space="preserve"><value>Place</value></data>
+  <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>Join the meeting</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Agenda</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>The agenda has no items yet.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Yes/no vote, simple majority</value></data>
@@ -389,5 +390,5 @@
 &lt;h3&gt;Agenda&lt;/h3&gt;
 {4}
 &lt;p&gt;&lt;a href="{5}"&gt;Read the full agenda&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} name, {1} date and time, {2} place, {3} intro HTML, {4} agenda list HTML, {5} agenda URL</comment></data>
+&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} name, {1} date and time, {2} place HTML (the meeting link when the place is one), {3} intro HTML, {4} agenda list HTML, {5} agenda URL</comment></data>
 </root>

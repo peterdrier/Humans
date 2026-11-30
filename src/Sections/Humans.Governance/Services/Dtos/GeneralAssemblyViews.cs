@@ -13,12 +13,14 @@ internal sealed record GeneralAssemblyListItem(
 
 /// <summary>
 /// An assembly and its agenda, resolved to the viewer's culture. Items include drafts, read-only:
-/// the agenda is the published motions, not the ballots.
+/// the agenda is the published motions, not the ballots. <paramref name="MeetingUrl"/> is
+/// <paramref name="Location"/> when that is a safe http(s) link, else null.
 /// </summary>
 internal sealed record GeneralAssemblyAgenda(
     Guid Id,
     Instant StartsAt,
     string Location,
+    string? MeetingUrl,
     string Intro,
     Instant? AnnouncedAt,
     IReadOnlyList<GeneralAssemblyAgendaItem> Items);

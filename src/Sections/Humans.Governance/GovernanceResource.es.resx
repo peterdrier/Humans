@@ -838,6 +838,7 @@
   <data name="Governance_Assembly_Date" xml:space="preserve"><value>Fecha</value></data>
   <data name="Governance_Assembly_Time" xml:space="preserve"><value>Hora</value></data>
   <data name="Governance_Assembly_Place" xml:space="preserve"><value>Lugar</value></data>
+  <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>Unirse a la reunión</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Orden del día</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>El orden del día aún no tiene puntos.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Votación sí/no, mayoría simple</value></data>

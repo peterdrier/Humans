@@ -7,8 +7,9 @@ using NodaTime;
 namespace Humans.Governance.Services.Demo;
 
 /// <summary>
-/// A General Assembly sixteen days out with three agenda items in order: a Board election with no
-/// candidates yet, a budget motion (simple majority) and a statutes amendment (two-thirds).
+/// A General Assembly sixteen days out on a video call (its place is the meeting link), with three
+/// agenda items in order: a Board election with no candidates yet, a budget motion (simple majority)
+/// and a statutes amendment (two-thirds).
 /// Left unannounced: announcing emails the host's real Asociados and Board, so an Admin presses
 /// Announce when they want to see the member view and the email.
 /// </summary>
@@ -32,10 +33,10 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
             AssemblyKey,
             async (id, token) => await votes.GetAssemblyDraftAsync(id, token) is not null,
             async (_, token) => await votes.CreateAssemblyAsync(
-                new GeneralAssemblyDraft(startsAt, "Online (video call)", new Dictionary<string, string>(StringComparer.Ordinal)
+                new GeneralAssemblyDraft(startsAt, "https://meet.example.org/nobodies-general-assembly", new Dictionary<string, string>(StringComparer.Ordinal)
                 {
-                    ["en"] = "Doors open at 17:45. The call link is sent to Asociados the day before.",
-                    ["es"] = "Se abre a las 17:45. El enlace de la llamada se envía a los Asociados el día anterior.",
+                    ["en"] = "The call opens at 17:45. First call at 18:00, second call at 18:30.",
+                    ["es"] = "La llamada se abre a las 17:45. Primera convocatoria a las 18:00, segunda a las 18:30.",
                 }),
                 world.ActorUserId, token)
                 ?? throw new InvalidOperationException("Could not make the demo General Assembly."),

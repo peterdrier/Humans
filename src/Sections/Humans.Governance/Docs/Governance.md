@@ -205,7 +205,7 @@ A General Assembly meeting. Its agenda items are the `AssemblyVote` rows pointin
 |----------|------|---------|
 | Id | Guid | PK |
 | StartsAt | Instant | Shown in the org time zone |
-| Location | string (500) | Free text, shown as written |
+| Location | string (500) | Place or meeting link. An absolute http(s) value (`SafeInfoUrl`) renders as the meeting link; anything else as written |
 | Intro | jsonb culture → text | `GovernanceLocalizedText`, Markdown: call times, how to join |
 | AnnouncedAt | Instant? | Members see the agenda only from this moment |
 | CreatedAt / UpdatedAt | Instant | |

@@ -77,8 +77,14 @@ internal sealed class GovernanceEmails(
             toEmail, userName, userId,
             localizer["Governance_Email_GeneralAssembly_Subject", startsAt.Date.ToDate()],
             localizer["Governance_Email_GeneralAssembly_Body", Encode(userName), Encode(startsAt.ToDateTime()),
-                Encode(location), SanitizedMarkdownRenderer.Render(intro), AgendaList(items), AbsoluteUrl(agendaUrl)],
+                PlaceHtml(location), SanitizedMarkdownRenderer.Render(intro), AgendaList(items), AbsoluteUrl(agendaUrl)],
             "general_assembly_announced", MessageCategory.System));
+
+    /// <summary>The meeting link itself when the place is one, so the call is one click away.</summary>
+    private static string PlaceHtml(string location) =>
+        AssemblyVoteService.SafeInfoUrl(location) is { } url
+            ? $"<a href=\"{Encode(url)}\">{Encode(url)}</a>"
+            : Encode(location);
 
     private string AgendaList(IReadOnlyList<(string Title, AssemblyVoteKind Kind, RequiredMajority Majority)> items) =>
         items.Count == 0

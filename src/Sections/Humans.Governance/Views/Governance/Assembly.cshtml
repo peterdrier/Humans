@@ -27,7 +27,16 @@
             <dt class="col-sm-2 fw-normal text-muted">@Localizer["Governance_Assembly_Time"]</dt>
             <dd class="col-sm-10">@Model.StartsAt.ToTime(orgZone)</dd>
             <dt class="col-sm-2 fw-normal text-muted">@Localizer["Governance_Assembly_Place"]</dt>
-            <dd class="col-sm-10 mb-0">@Model.Location</dd>
+            <dd class="col-sm-10 mb-0">
+                @if (Model.MeetingUrl is { } meetingUrl)
+                {
+                    <a href="@meetingUrl" target="_blank" rel="noopener noreferrer">@Localizer["Governance_Assembly_JoinMeeting"]</a>
+                }
+                else
+                {
+                    @Model.Location
+                }
+            </dd>
         </dl>
         @if (!string.IsNullOrWhiteSpace(Model.Intro))
         {

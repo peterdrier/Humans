@@ -135,4 +135,16 @@ public sealed class GovernanceEmailsTests
         throw new NotSupportedException(
             $"GovernanceEmails.{parameter.Member.Name} takes a {type.Name}; teach this test how to sample one.");
     }
+
+    [HumansTheory]
+    [InlineData("https://meet.example/ga", "<a href=\"https://meet.example/ga\">https://meet.example/ga</a>")]
+    [InlineData("Espacio <Nobodies>", "Espacio &lt;Nobodies&gt;")]
+    [InlineData("javascript:alert(1)", "javascript:alert(1)")]
+    public void GeneralAssemblyAnnounced_Place_LinksOnlyHttpUrls(string place, string expected)
+    {
+        var message = Create().GeneralAssemblyAnnounced(
+            Guid.NewGuid(), "a@x.com", "Alice", ClosesAt, place, "", [], "/Governance/Assembly/x", "en");
+
+        message.HtmlBody.Should().Contain($" at {expected}</p>");
+    }
 }

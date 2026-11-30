@@ -2019,6 +2019,7 @@ internal sealed class AssemblyVoteService(
             assembly.Id,
             assembly.StartsAt,
             assembly.Location,
+            SafeInfoUrl(assembly.Location),
             assembly.Intro.Resolve(culture, CultureCatalog.DefaultCultureCode),
             assembly.AnnouncedAt,
             items);

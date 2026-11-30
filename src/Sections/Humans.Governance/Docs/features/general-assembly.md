@@ -12,7 +12,10 @@ press emails it to the association in each person's language.
 ## Model
 
 - `GeneralAssembly` (`governance_general_assemblies`): start (`Instant`, shown in the org time zone), place
-  (free text), a per-culture Markdown intro, `AnnouncedAt`. No title and no user ids; the audit log holds
+  (free text, or the meeting link), a per-culture Markdown intro, `AnnouncedAt`. A place that passes the
+  vote information link's check (absolute http or https) is the meeting link: the agenda page and the
+  home card show it as "Join the meeting" and the announcement email links it; anything else shows as
+  written. No title and no user ids; the audit log holds
   who created, edited and announced it.
 - **An agenda item is a draft `AssemblyVote`** with `GeneralAssemblyId` and `AgendaOrder` set. Nothing is
   copied when voting starts: the Admin opens the same row from Assembly Votes. Saving a vote on an

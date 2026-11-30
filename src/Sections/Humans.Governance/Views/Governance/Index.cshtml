@@ -55,7 +55,15 @@
                 </div>
                 <div class="card-body">
                     <p class="mb-2">
-                        <strong>@assembly.StartsAt.ToDate(orgZone)</strong> · @assembly.StartsAt.ToTime(orgZone) · @assembly.Location
+                        <strong>@assembly.StartsAt.ToDate(orgZone)</strong> · @assembly.StartsAt.ToTime(orgZone) ·
+                        @if (assembly.MeetingUrl is { } meetingUrl)
+                        {
+                            <a href="@meetingUrl" target="_blank" rel="noopener noreferrer">@Localizer["Governance_Assembly_JoinMeeting"]</a>
+                        }
+                        else
+                        {
+                            @assembly.Location
+                        }
                     </p>
                     @if (assembly.Items.Count == 0)
                     {

@@ -74,10 +74,10 @@
                     <input asp-for="StartsAt" type="datetime-local" class="form-control form-control-sm" required />
                 </div>
                 <div class="col-md-8">
-                    <label asp-for="Location" class="form-label small">Place</label>
+                    <label asp-for="Location" class="form-label small">Place or meeting link</label>
                     <input asp-for="Location" type="text" class="form-control form-control-sm" maxlength="500" required
-                           placeholder="Address, or Online" />
-                    <div class="form-text">Shown as written to every member, in every language.</div>
+                           placeholder="Address, or https://… meeting link" />
+                    <div class="form-text">An http(s) link shows to members as a "Join the meeting" link; anything else is shown as written, in every language.</div>
                 </div>
             </div>
         </div>

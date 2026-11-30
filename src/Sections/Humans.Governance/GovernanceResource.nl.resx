@@ -838,6 +838,7 @@
   <data name="Governance_Assembly_Date" xml:space="preserve"><value>Datum</value></data>
   <data name="Governance_Assembly_Time" xml:space="preserve"><value>Tijd</value></data>
   <data name="Governance_Assembly_Place" xml:space="preserve"><value>Plaats</value></data>
+  <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>Deelnemen aan de vergadering</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Agenda</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>De agenda heeft nog geen punten.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Ja/nee-stemming, gewone meerderheid</value></data>
