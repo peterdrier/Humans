@@ -186,6 +186,22 @@ internal interface IAssemblyVoteRepository : IRepository
     /// </summary>
     Task<IReadOnlyList<Guid>> ReassignVoteActorsToUserAsync(
         Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
+
+    /// <summary>Every General Assembly. A few rows a year, so callers filter in memory.</summary>
+    Task<IReadOnlyList<GeneralAssembly>> GetAssembliesAsync(CancellationToken ct = default);
+
+    Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default);
+
+    /// <summary>
+    /// Saves the assembly and copies <paramref name="assemblyDate"/> onto its draft agenda items in
+    /// one unit of work, so an item's acta date never drifts from its assembly. Opened items keep
+    /// theirs: content is locked at open. False when the assembly no longer exists.
+    /// </summary>
+    Task<bool> UpdateAssemblyAsync(
+        GeneralAssembly assembly, LocalDate assemblyDate, CancellationToken ct = default);
+
+    /// <summary>Deletes an assembly with an empty agenda. False when it is missing or still has items.</summary>
+    Task<bool> DeleteAssemblyAsync(Guid assemblyId, CancellationToken ct = default);
 }
 
 /// <summary>
