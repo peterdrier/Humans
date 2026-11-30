@@ -105,6 +105,9 @@ public sealed class Section :
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddDemoStory<GovernanceDemoStory>(configuration);
+        // Singleton: the cache of linked pull requests outlives a request.
+        services.AddSingleton<GitHubPullRequestSource>();
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<GitHubPullRequestSource>());
         services.AddScoped<AssemblyVoteLapseJob>();
 
 

@@ -839,6 +839,9 @@
   <data name="Governance_Assembly_Time" xml:space="preserve"><value>Tijd</value></data>
   <data name="Governance_Assembly_Place" xml:space="preserve"><value>Plaats</value></data>
   <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>Deelnemen aan de vergadering</value></data>
+  <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Lees hier de voorgestelde wijziging</value></data>
+  <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Gewijzigde bestanden</value></data>
+  <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub toont geen verschillen voor dit bestand.</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Agenda</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>De agenda heeft nog geen punten.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Ja/nee-stemming, gewone meerderheid</value></data>

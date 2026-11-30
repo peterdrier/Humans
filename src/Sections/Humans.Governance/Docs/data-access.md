@@ -196,6 +196,14 @@ No repository. Read-only assembly of the governance index view over
 `IGovernanceService`, `ILegalDocumentService`, plus `IClock`.
 No DB access, no cache.
 
+### GitHubPullRequestSource (Singleton, internal)
+
+No repository, no DB access. Reads GitHub pull requests linked from agenda
+items through Octokit (`PullRequest.Get`, `PullRequest.Files`), with the
+`GitHubSettings` token. Its own `TrackedCache` (`Governance.GitHubPullRequests`,
+on `/Debug/CacheStats`) keeps each read 10 minutes and a failure 1 minute.
+Called only by `PullRequestPreviewViewComponent`.
+
 ### GovernanceEmails (Scoped, internal)
 
 No repository. Pure builder — reads `GovernanceResource` (via

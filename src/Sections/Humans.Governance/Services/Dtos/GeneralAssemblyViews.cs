@@ -43,3 +43,15 @@ internal sealed record GeneralAssemblyDraft(
     Instant StartsAt,
     string Location,
     IReadOnlyDictionary<string, string> Intro);
+
+/// <summary>
+/// A GitHub pull request linked from an agenda item. Untrusted text: <paramref name="Body"/> renders only through
+/// the sanitized Markdown renderer, everything else HTML-encoded.
+/// </summary>
+internal sealed record GitHubPullRequestPreview(
+    string Title,
+    string Body,
+    IReadOnlyList<GitHubPullRequestFile> Files);
+
+/// <summary>One changed file; <paramref name="Patch"/> is null when GitHub sends no diff (binary or too large).</summary>
+internal sealed record GitHubPullRequestFile(string FileName, string? Patch);

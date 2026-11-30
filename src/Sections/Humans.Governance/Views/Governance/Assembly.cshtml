@@ -77,6 +77,7 @@
                             @if (!string.IsNullOrEmpty(item.InfoUrl))
                             {
                                 <p class="mb-0"><a href="@item.InfoUrl" target="_blank" rel="noopener noreferrer">@Localizer["Governance_Votes_MoreInfo"]</a></p>
+                                @await Component.InvokeAsync(typeof(Humans.Governance.ViewComponents.PullRequestPreviewViewComponent), new { url = item.InfoUrl })
                             }
                         </div>
                     </li>

@@ -2,6 +2,7 @@
   src/Sections/Humans.Governance/Domain/GeneralAssembly.cs
   src/Sections/Humans.Governance/Controllers/GovernanceAssemblyAdminController.cs
   src/Sections/Humans.Governance/Services/AssemblyVoteService.cs
+  src/Sections/Humans.Governance/Services/GitHubPullRequestSource.cs
 -->
 
 # General Assembly agenda
@@ -35,6 +36,13 @@ press emails it to the association in each person's language.
 
 Items show title, text, kind and majority line, information link and status; opened or closed items link
 to their vote page. `/Governance/Votes` and the vote page keep hiding drafts.
+
+When the information link is a GitHub pull request (`https://github.com/{owner}/{repo}/pull/{n}`), the
+item also carries a folded "Read the proposed change here" section: the PR title, its description through
+the sanitized Markdown renderer, and each changed file's diff with added and removed lines marked. It is
+read with the `GitHubSettings` token (the legal repo is private) and cached 10 minutes, 1 minute after a
+failure; when GitHub cannot be read the item shows only the link. Any GitHub repo the token can read is
+shown, so the Board links only PRs members may see. At most 100 files; the link has the rest.
 
 ## Admin
 
