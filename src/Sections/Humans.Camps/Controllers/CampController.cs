@@ -1079,14 +1079,7 @@ internal sealed class CampController(
             return;
         }
 
-        model.Images = editData.Images
-            .Select(image => new CampImageViewModel
-            {
-                Id = image.Id,
-                Url = image.Url,
-                SortOrder = image.SortOrder
-            })
-            .ToList();
+        model.Images = editData.Images;
         model.HasEarlyEntryCapacity = editData.HasEarlyEntryCapacity;
         PopulateEditMembers(model, season);
     }
@@ -1123,21 +1116,8 @@ internal sealed class CampController(
             SpaceRequirement = editData.SpaceRequirement,
             SoundZone = editData.SoundZone,
             ElectricalGrid = editData.ElectricalGrid,
-            Images = editData.Images
-                .Select(image => new CampImageViewModel
-                {
-                    Id = image.Id,
-                    Url = image.Url,
-                    SortOrder = image.SortOrder
-                }).ToList(),
+            Images = editData.Images,
             ExistingHistoricalNames = editData.HistoricalNames
-                .Select(h => new CampHistoricalNameViewModel
-                {
-                    Id = h.Id,
-                    Name = h.Name,
-                    Year = h.Year,
-                    Source = h.Source
-                }).ToList()
         };
 
     private static CampDetailViewModel MapCampDetailViewModel(
