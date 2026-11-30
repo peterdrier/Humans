@@ -152,7 +152,7 @@ public class BackdoorStoreControllerTests
 
         var result = await _sut.OrderHistory(2026, Xunit.TestContext.Current.CancellationToken);
 
-        result.Should().BeOfType<ForbidResult>();
+        result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
         await _store.DidNotReceive().GetOrderHistoryAsync(Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 }

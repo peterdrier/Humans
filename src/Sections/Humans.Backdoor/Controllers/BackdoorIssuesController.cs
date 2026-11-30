@@ -29,7 +29,7 @@ internal sealed class BackdoorIssuesController(
     private const int MaxLimit = 1000;
 
     /// <summary>The key owner, as recorded on everything this controller writes.</summary>
-    private Guid ActorUserId => GetCurrentUserId() ?? Guid.Empty;
+    private Guid ActorUserId => GetCurrentUserId()!.Value;
 
     /// <summary>
     /// Passed on every call, so the key reaches exactly the issues its owner reaches in the browser: an id outside

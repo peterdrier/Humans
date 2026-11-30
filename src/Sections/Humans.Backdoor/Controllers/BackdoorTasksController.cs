@@ -41,8 +41,7 @@ internal sealed class BackdoorTasksController(
             return BadRequest(ModelState);
         if (model.Tasks.Any(t => t is null))
             return BadRequest(new { error = "Every entry in tasks must be an object." });
-        if (GetCurrentUserId() is not { } actorUserId)
-            return Unauthorized();
+        var actorUserId = GetCurrentUserId()!.Value;
 
         var ct = HttpContext.RequestAborted;
         var (teamIds, denied, unknown) = await ResolveManagedTeamsAsync(model, actorUserId, ct);

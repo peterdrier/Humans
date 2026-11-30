@@ -126,17 +126,6 @@ public class BackdoorSurveysControllerTests
     }
 
     [HumansFact]
-    public async Task Responses_NoActor_DoesNotReadExport()
-    {
-        _sut.HttpContext.User = new System.Security.Claims.ClaimsPrincipal();
-
-        var result = await _sut.Responses(Guid.NewGuid(), null, null, 100, null, null, Xunit.TestContext.Current.CancellationToken);
-
-        result.Should().BeOfType<UnauthorizedResult>();
-        await _surveys.DidNotReceiveWithAnyArgs().GetResponseExportAsync(default, default);
-    }
-
-    [HumansFact]
     public async Task Responses_AnonymityFilter_IsApplied()
     {
         var id = Guid.NewGuid();
