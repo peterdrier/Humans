@@ -1579,11 +1579,7 @@ internal sealed class TeamService(
             var language = person?.PreferredLanguage;
             return (person?.Id ?? userId, CultureInfo.GetCultureInfo(language.IsSupportedCultureCode() ? language! : "en"));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to resolve notification language for user {UserId}; using English", userId);
             return (userId, CultureInfo.GetCultureInfo("en"));

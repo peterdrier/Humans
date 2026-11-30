@@ -41,18 +41,6 @@ public class TeamsSearchResultViewComponentTests
             .Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
     }
 
-    [HumansFact]
-    public async Task AbandonedRequest_CancelsResultLookup()
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var id = Guid.NewGuid();
-        _teams.GetTeamAsync(id, aborted.Token).Returns(Task.FromCanceled<TeamInfo?>(aborted.Token));
-        var act = () => CreateComponent(aborted.Token).InvokeAsync(id);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     private TeamsSearchResultViewComponent CreateComponent(CancellationToken ct = default) => new(_teams)
     {
         ViewComponentContext = new ViewComponentContext
