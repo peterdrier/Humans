@@ -14,8 +14,9 @@ namespace Humans.Governance.Controllers;
 
 /// <summary>
 /// General Assemblies and their agendas. Editing is <see cref="PolicyNames.BoardOrAdmin"/>;
-/// announcing changes what the electorate sees, so it is <see cref="PolicyNames.AdminOnly"/>
-/// like opening a vote. Admin routes are localization-exempt.
+/// announcing emails the association, so it is <see cref="PolicyNames.AdminOnly"/>. Once
+/// announced, Board edits to the agenda show to members at once, by design: the agenda stays
+/// editable and every edit is audited. Admin routes are localization-exempt.
 /// </summary>
 [Authorize(Policy = PolicyNames.BoardOrAdmin)]
 [Route("Governance/Assembly/Admin")]
