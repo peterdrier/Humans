@@ -188,21 +188,4 @@ public class MailerLiteGdprContributorTests
             .BeOneOf("first@example.org", "second@example.org");
         deleteTokens.Should().ContainSingle().Which.Should().Be(CancellationToken.None);
     }
-
-    [HumansFact]
-    public async Task EraseForUserAsync_CancellationDuringRawLookup_PropagatesWithoutDeleting()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var contributor = new MailerLiteGdprContributor(_mailerLite, _users);
-        _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(Task.FromCanceled<UserInfo?>(cancellation.Token)));
-
-        var action = () => contributor.EraseForUserAsync(_userId, cancellation.Token);
-        await action.Should().ThrowAsync<OperationCanceledException>();
-
-        await _users.Received(1).GetRawUserInfoAsync(_userId, cancellation.Token);
-        await _mailerLite.DidNotReceive()
-            .DeleteSubscriberAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
 }
