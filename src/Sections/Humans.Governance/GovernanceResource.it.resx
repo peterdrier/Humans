@@ -832,4 +832,24 @@
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Un altro organo usa già questo gruppo.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Questa cartella o file di Drive è già nell'elenco.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Quella cartella o file di Drive non è più nell'elenco.</value></data>
+  <data name="Governance_Assembly_Title" xml:space="preserve"><value>Assemblea generale</value></data>
+  <data name="Governance_Assembly_NotAnnounced" xml:space="preserve"><value>Non ancora annunciata</value></data>
+  <data name="Governance_Assembly_FullAgenda" xml:space="preserve"><value>Ordine del giorno completo</value></data>
+  <data name="Governance_Assembly_Date" xml:space="preserve"><value>Data</value></data>
+  <data name="Governance_Assembly_Time" xml:space="preserve"><value>Ora</value></data>
+  <data name="Governance_Assembly_Place" xml:space="preserve"><value>Luogo</value></data>
+  <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Ordine del giorno</value></data>
+  <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>L'ordine del giorno non ha ancora punti.</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Votazione sì/no, maggioranza semplice</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_TwoThirds" xml:space="preserve"><value>Votazione sì/no, maggioranza dei due terzi</value></data>
+  <data name="Governance_Assembly_Kind_RankedChoice" xml:space="preserve"><value>Elezione</value></data>
+  <data name="Governance_Email_GeneralAssembly_Subject" xml:space="preserve"><value>Assemblea generale del {0}</value></data>
+  <data name="Governance_Email_GeneralAssembly_Body" xml:space="preserve"><value>&lt;h2&gt;Assemblea generale&lt;/h2&gt;
+&lt;p&gt;Ciao {0},&lt;/p&gt;
+&lt;p&gt;L'Assemblea generale di Nobodies Collective si riunisce il &lt;strong&gt;{1}&lt;/strong&gt; presso &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;h3&gt;Ordine del giorno&lt;/h3&gt;
+{4}
+&lt;p&gt;&lt;a href="{5}"&gt;Leggi l'ordine del giorno completo&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value></data>
 </root>

@@ -94,6 +94,10 @@ internal sealed record AssemblyBallotDisclosureRow(
     int Revision);
 
 /// <summary>Authored content for a draft vote, as submitted by the Board.</summary>
+/// <remarks>
+/// With <paramref name="GeneralAssemblyId"/> set, the saved <c>AssemblyDate</c> comes from that
+/// assembly and <paramref name="AssemblyDate"/> is ignored.
+/// </remarks>
 internal sealed record AssemblyVoteDraft(
     IReadOnlyDictionary<string, string> Title,
     IReadOnlyDictionary<string, string> OfficialText,
@@ -105,7 +109,9 @@ internal sealed record AssemblyVoteDraft(
     BallotDisclosure BallotDisclosure,
     LocalDate? AssemblyDate,
     Instant ClosesAt,
-    IReadOnlyList<AssemblyVoteDraftOption> Options);
+    IReadOnlyList<AssemblyVoteDraftOption> Options,
+    Guid? GeneralAssemblyId = null,
+    int? AgendaOrder = null);
 
 /// <summary>One authored option on a draft.</summary>
 internal sealed record AssemblyVoteDraftOption(

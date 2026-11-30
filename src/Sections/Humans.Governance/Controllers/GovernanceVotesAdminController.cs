@@ -31,11 +31,10 @@ internal sealed class GovernanceVotesAdminController(
         return View("~/Views/Governance/Votes/Admin/Index.cshtml", votes.OrderByDescending(v => v.ClosesAt).ToList());
     }
 
+    /// <summary>The assembly's "Add item" link preselects it and the next agenda position.</summary>
     [HttpGet("Create")]
-    public IActionResult Create()
-    {
-        return View("~/Views/Governance/Votes/Admin/Create.cshtml", new AssemblyVoteDraftFormViewModel());
-    }
+    public Task<IActionResult> Create(Guid? assemblyId, int? agendaOrder, CancellationToken ct) =>
+        FormAsync(CreateView, new AssemblyVoteDraftFormViewModel { GeneralAssemblyId = assemblyId, AgendaOrder = agendaOrder }, ct);
 
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
@@ -46,13 +45,13 @@ internal sealed class GovernanceVotesAdminController(
         if (actor is null) return Challenge();
 
         if (!ModelState.IsValid)
-            return View("~/Views/Governance/Votes/Admin/Create.cshtml", model);
+            return await FormAsync(CreateView, model, ct);
 
         var voteId = await voteService.CreateDraftAsync(model.ToDraft(orgTimeZone.Zone), actor.Id, ct);
         if (voteId is null)
         {
             SetError("That draft was rejected — check the required fields and options.");
-            return View("~/Views/Governance/Votes/Admin/Create.cshtml", model);
+            return await FormAsync(CreateView, model, ct);
         }
 
         // The draft is saved at this point — a translation failure must not re-render the form
@@ -64,7 +63,7 @@ internal sealed class GovernanceVotesAdminController(
         }
 
         SetSuccess("Draft created.");
-        return RedirectToAction(nameof(Index));
+        return BackToList(model);
     }
 
     [HttpGet("{voteId:guid}/Edit")]
@@ -73,7 +72,7 @@ internal sealed class GovernanceVotesAdminController(
         var draft = await voteService.GetDraftAsync(voteId, ct);
         if (draft is null) return NotFound();
 
-        return View("~/Views/Governance/Votes/Admin/Edit.cshtml", AssemblyVoteDraftFormViewModel.FromDraft(voteId, draft, orgTimeZone.Zone));
+        return await FormAsync(EditView, AssemblyVoteDraftFormViewModel.FromDraft(voteId, draft, orgTimeZone.Zone), ct);
     }
 
     [HttpPost("{voteId:guid}/Edit")]
@@ -85,7 +84,7 @@ internal sealed class GovernanceVotesAdminController(
         if (actor is null) return Challenge();
 
         if (!ModelState.IsValid)
-            return RedisplayEdit(voteId, model, "That draft was rejected — check the required fields and options.");
+            return await RedisplayEditAsync(voteId, model, "That draft was rejected — check the required fields and options.", ct);
 
         var result = await voteService.UpdateDraftAsync(voteId, model.ToDraft(orgTimeZone.Zone), actor.Id, ct);
         if (result == AssemblyVoteActionResult.Ok && IsTranslate(submitAction))
@@ -95,13 +94,18 @@ internal sealed class GovernanceVotesAdminController(
             return RedirectToAction(nameof(Edit), new { voteId });
         }
 
-        return result switch
+        switch (result)
         {
-            AssemblyVoteActionResult.Ok => Success("Draft updated.", nameof(Index)),
-            AssemblyVoteActionResult.NotFound => NotFound(),
-            AssemblyVoteActionResult.WrongState => RedisplayEdit(voteId, model, "This vote is no longer a draft — content is locked once it opens."),
-            _ => RedisplayEdit(voteId, model, "That draft was rejected — check the required fields and options.")
-        };
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess("Draft updated.");
+                return BackToList(model);
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            case AssemblyVoteActionResult.WrongState:
+                return await RedisplayEditAsync(voteId, model, "This vote is no longer a draft — content is locked once it opens.", ct);
+            default:
+                return await RedisplayEditAsync(voteId, model, "That draft was rejected — check the required fields and options.", ct);
+        }
     }
 
     [HttpPost("{voteId:guid}/Delete")]
@@ -287,10 +291,26 @@ internal sealed class GovernanceVotesAdminController(
         return RedirectToAction(action);
     }
 
-    private IActionResult RedisplayEdit(Guid voteId, AssemblyVoteDraftFormViewModel model, string message)
+    private Task<IActionResult> RedisplayEditAsync(
+        Guid voteId, AssemblyVoteDraftFormViewModel model, string message, CancellationToken ct)
     {
         SetError(message);
         model.VoteId = voteId;
-        return View("~/Views/Governance/Votes/Admin/Edit.cshtml", model);
+        return FormAsync(EditView, model, ct);
     }
+
+    private const string CreateView = "~/Views/Governance/Votes/Admin/Create.cshtml";
+    private const string EditView = "~/Views/Governance/Votes/Admin/Edit.cshtml";
+
+    private async Task<IActionResult> FormAsync(string view, AssemblyVoteDraftFormViewModel model, CancellationToken ct)
+    {
+        model.Assemblies = [.. (await voteService.GetAssembliesAsync(ct)).OrderByDescending(a => a.StartsAt)];
+        return View(view, model);
+    }
+
+    /// <summary>An agenda item goes back to its assembly's page, where it was added from.</summary>
+    private IActionResult BackToList(AssemblyVoteDraftFormViewModel model) =>
+        model.GeneralAssemblyId is { } assemblyId
+            ? RedirectToAction("Edit", "GovernanceAssemblyAdmin", new { assemblyId })
+            : RedirectToAction(nameof(Index));
 }

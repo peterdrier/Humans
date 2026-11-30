@@ -328,6 +328,10 @@ internal sealed class AssemblyVoteService(
         var now = clock.GetCurrentInstant();
         if (vote.ClosesAt <= now) return AssemblyVoteActionResult.Invalid;
 
+        // A ranked draft may be saved empty while its candidates are unknown; a ballot needs two.
+        if (vote.Kind == AssemblyVoteKind.RankedChoice && vote.Options.Count < 2)
+            return AssemblyVoteActionResult.Invalid;
+
         var roster = await BuildRosterAsync(vote, ct);
         if (roster.Count == 0) return AssemblyVoteActionResult.Invalid;
 
@@ -587,13 +591,17 @@ internal sealed class AssemblyVoteService(
             vote.Options
                 .Select(o => new AssemblyVoteDraftOption(
                     o.Key, o.Order, o.Label.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)))
-                .ToList());
+                .ToList(),
+            vote.GeneralAssemblyId,
+            vote.AgendaOrder);
     }
 
     public async Task<Guid?> CreateDraftAsync(
         AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default)
     {
         if (!IsDraftValid(draft)) return null;
+        var (assemblyFound, assemblyDate) = await ResolveAssemblyDateAsync(draft, ct);
+        if (!assemblyFound) return null;
 
         var now = clock.GetCurrentInstant();
         var vote = new AssemblyVote
@@ -603,13 +611,18 @@ internal sealed class AssemblyVoteService(
             CreatedAt = now
         };
 
-        ApplyDraft(vote, draft, now);
+        ApplyDraft(vote, draft, assemblyDate, now);
         foreach (var option in OptionsFor(vote.Id, draft))
         {
             vote.Options.Add(option);
         }
 
         await repository.AddAsync(vote, ct);
+
+        await audit.LogAsync(
+            GovernanceAuditActions.AssemblyVoteDrafted, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
+            $"Drafted assembly vote {vote.Id}: {vote.Title.Resolve(vote.OfficialCulture, vote.OfficialCulture)}",
+            actorUserId);
         return vote.Id;
     }
 
@@ -622,14 +635,20 @@ internal sealed class AssemblyVoteService(
         // Content is immutable once the electorate has been told what it is voting on.
         if (vote.Status != AssemblyVoteStatus.Draft) return AssemblyVoteActionResult.WrongState;
         if (!IsDraftValid(draft)) return AssemblyVoteActionResult.Invalid;
+        var (assemblyFound, assemblyDate) = await ResolveAssemblyDateAsync(draft, ct);
+        if (!assemblyFound) return AssemblyVoteActionResult.Invalid;
 
-        ApplyDraft(vote, draft, clock.GetCurrentInstant());
+        ApplyDraft(vote, draft, assemblyDate, clock.GetCurrentInstant());
 
         // Refused means the vote opened between the read above and this write, and content is
         // immutable from that moment — the same answer the status check above would have given.
         if (!await repository.ReplaceOptionsAsync(vote, OptionsFor(vote.Id, draft), ct))
             return AssemblyVoteActionResult.WrongState;
 
+        await audit.LogAsync(
+            GovernanceAuditActions.AssemblyVoteDraftEdited, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
+            $"Edited draft assembly vote {vote.Id}: {vote.Title.Resolve(vote.OfficialCulture, vote.OfficialCulture)}",
+            actorUserId);
         return AssemblyVoteActionResult.Ok;
     }
 
@@ -692,8 +711,7 @@ internal sealed class AssemblyVoteService(
         // opened, or somebody edited it. Nothing was stored, so nothing was filled.
         if (!await repository.UpdateAsync(vote, AssemblyVoteStatus.Draft, readAt, ct)) return 0;
 
-        // Not audited, like the rest of draft authoring: a draft has no legal effect and the
-        // Board can still rewrite every word. Open audits the content the electorate gets.
+        // Not audited: it only fills blanks the Board reviews, and the Board's next save is.
         logger.LogInformation(
             "Assembly vote {VoteId}: pre-filled {Count} missing translations from {Source} for {ActorUserId}",
             vote.Id, filled, source, actorUserId);
@@ -718,12 +736,17 @@ internal sealed class AssemblyVoteService(
         // vote is never deleted — the same answer the status check above would have given.
         if (!await repository.DeleteAsync(voteId, ct)) return AssemblyVoteActionResult.WrongState;
 
+        await audit.LogAsync(
+            GovernanceAuditActions.AssemblyVoteDraftDeleted, GovernanceAuditSubjectTypes.AssemblyVote, voteId,
+            $"Deleted draft assembly vote {voteId}: {vote.Title.Resolve(vote.OfficialCulture, vote.OfficialCulture)}",
+            actorUserId);
         return AssemblyVoteActionResult.Ok;
     }
 
     /// <summary>
-    /// A draft is publishable when it has a title and binding text in its official culture,
-    /// a future closing time, and — for a ranked vote — at least two distinctly-keyed options,
+    /// A draft is saveable when it has a title and binding text in its official culture,
+    /// a future closing time, and — for a ranked vote — either no options yet (an election whose
+    /// candidates are announced later; Open refuses it) or at least two distinctly-keyed options,
     /// each labelled in the official culture. The label is what a voter reads on the ballot;
     /// a keyed-but-unlabelled option would open as a blank line on a binding vote.
     /// </summary>
@@ -751,6 +774,7 @@ internal sealed class AssemblyVoteService(
         // A 2/3 threshold has no defined meaning under instant runoff, and the acta would claim a
         // threshold the count never applied. Qualified majorities are asked as YesNo questions.
         if (draft.RequiredMajority != RequiredMajority.Simple) return false;
+        if (draft.Options.Count == 0) return true;
 
         return draft.Options.Count >= 2
                && draft.Options.All(o => !string.IsNullOrWhiteSpace(o.Key)
@@ -769,7 +793,7 @@ internal sealed class AssemblyVoteService(
             && uri.Scheme is "http" or "https" ? trimmed : null;
     }
 
-    private static void ApplyDraft(AssemblyVote vote, AssemblyVoteDraft draft, Instant now)
+    private static void ApplyDraft(AssemblyVote vote, AssemblyVoteDraft draft, LocalDate? assemblyDate, Instant now)
     {
         vote.Title = new GovernanceLocalizedText(draft.Title.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase));
         vote.OfficialText = new GovernanceLocalizedText(
@@ -780,7 +804,9 @@ internal sealed class AssemblyVoteService(
         vote.RequiredMajority = draft.RequiredMajority;
         vote.IndicativeAudience = draft.IndicativeAudience;
         vote.BallotDisclosure = draft.BallotDisclosure;
-        vote.AssemblyDate = draft.AssemblyDate;
+        vote.AssemblyDate = assemblyDate;
+        vote.GeneralAssemblyId = draft.GeneralAssemblyId;
+        vote.AgendaOrder = draft.AgendaOrder;
         vote.ClosesAt = draft.ClosesAt;
         vote.UpdatedAt = now;
     }
@@ -1771,4 +1797,292 @@ internal sealed class AssemblyVoteService(
         // row the close already stamped, and a vote cancelled out from under it gets nothing.
         await repository.UpdateAsync(vote, AssemblyVoteStatus.Closed, ct: ct);
     }
+
+    // General Assemblies: an agenda item is a draft vote pointing at its assembly, so the agenda
+    // and the votes opened from it are the same rows.
+
+    internal const int MaxLocationLength = 500; // governance_general_assemblies.Location
+
+    public async Task<IReadOnlyList<GeneralAssemblyListItem>> GetAssembliesAsync(CancellationToken ct = default)
+    {
+        var votes = await repository.GetAllAsync(ct);
+
+        return (await repository.GetAssembliesAsync(ct))
+            .Select(a => new GeneralAssemblyListItem(
+                a.Id, a.StartsAt, a.Location, a.AnnouncedAt, votes.Count(v => v.GeneralAssemblyId == a.Id)))
+            .ToList();
+    }
+
+    public async Task<GeneralAssemblyAgenda?> GetAgendaAsync(
+        Guid assemblyId, bool viewerIsBoardOrAdmin, CancellationToken ct = default)
+    {
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        return assembly is null ? null : await AgendaForAsync(assembly, viewerIsBoardOrAdmin, ct);
+    }
+
+    public async Task<GeneralAssemblyAgenda?> GetNextAgendaAsync(
+        bool viewerIsBoardOrAdmin, CancellationToken ct = default)
+    {
+        var now = clock.GetCurrentInstant();
+        var next = (await repository.GetAssembliesAsync(ct))
+            .Where(a => a.StartsAt > now && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
+            .MinBy(a => a.StartsAt);
+
+        return next is null ? null : await AgendaForAsync(next, viewerIsBoardOrAdmin, ct);
+    }
+
+    public async Task<GeneralAssemblyDraft?> GetAssemblyDraftAsync(Guid assemblyId, CancellationToken ct = default)
+    {
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        return assembly is null
+            ? null
+            : new GeneralAssemblyDraft(
+                assembly.StartsAt,
+                assembly.Location,
+                new Dictionary<string, string>(assembly.Intro.Values, StringComparer.OrdinalIgnoreCase));
+    }
+
+    public async Task<Guid?> CreateAssemblyAsync(
+        GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default)
+    {
+        if (!IsAssemblyDraftValid(draft)) return null;
+
+        var now = clock.GetCurrentInstant();
+        var assembly = new GeneralAssembly { Id = Guid.NewGuid(), CreatedAt = now };
+        ApplyAssemblyDraft(assembly, draft, now);
+
+        await repository.AddAssemblyAsync(assembly, ct);
+
+        await audit.LogAsync(
+            GovernanceAuditActions.GeneralAssemblyCreated, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
+            $"Created the General Assembly of {assembly.StartsAt.ToIso8601()} at {assembly.Location}.", actorUserId);
+        return assembly.Id;
+    }
+
+    public async Task<AssemblyVoteActionResult> UpdateAssemblyAsync(
+        Guid assemblyId, GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default)
+    {
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        if (assembly is null) return AssemblyVoteActionResult.NotFound;
+        if (!IsAssemblyDraftValid(draft)) return AssemblyVoteActionResult.Invalid;
+
+        ApplyAssemblyDraft(assembly, draft, clock.GetCurrentInstant());
+        if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ct))
+            return AssemblyVoteActionResult.NotFound;
+
+        await audit.LogAsync(
+            GovernanceAuditActions.GeneralAssemblyEdited, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
+            $"Edited the General Assembly of {assembly.StartsAt.ToIso8601()} at {assembly.Location}.", actorUserId);
+        return AssemblyVoteActionResult.Ok;
+    }
+
+    public async Task<AssemblyVoteActionResult> DeleteAssemblyAsync(
+        Guid assemblyId, Guid actorUserId, CancellationToken ct = default)
+    {
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        if (assembly is null) return AssemblyVoteActionResult.NotFound;
+
+        // Refused while any vote still sits on the agenda: those are the items, not copies of them.
+        if (!await repository.DeleteAssemblyAsync(assemblyId, ct)) return AssemblyVoteActionResult.WrongState;
+
+        await audit.LogAsync(
+            GovernanceAuditActions.GeneralAssemblyDeleted, GovernanceAuditSubjectTypes.GeneralAssembly, assemblyId,
+            $"Deleted the General Assembly of {assembly.StartsAt.ToIso8601()} at {assembly.Location}.", actorUserId);
+        return AssemblyVoteActionResult.Ok;
+    }
+
+    public async Task<int> PreFillAssemblyTranslationsAsync(
+        Guid assemblyId, IReadOnlyList<string> targetCultures, Guid actorUserId, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(targetCultures);
+
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        if (assembly is null) return 0;
+
+        var intro = new Dictionary<string, string>(assembly.Intro.Values, StringComparer.OrdinalIgnoreCase);
+        var source = new[] { CultureCatalog.DefaultCultureCode }
+            .Concat(CultureCatalog.SupportedCultureCodes)
+            .FirstOrDefault(c => HasText(intro, c));
+        if (source is null) return 0;
+
+        var filled = 0;
+        foreach (var target in targetCultures.Where(t => !HasText(intro, t)))
+        {
+            // Blanks only: the Board's own wording in any culture outranks a machine's.
+            var translated = await translation.TranslateAsync([intro[source]], source, target, ct);
+            intro[target] = translated[0];
+            filled++;
+        }
+
+        if (filled == 0) return 0;
+
+        assembly.Intro = new GovernanceLocalizedText(intro);
+        assembly.UpdatedAt = clock.GetCurrentInstant();
+        if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ct)) return 0;
+
+        logger.LogInformation(
+            "General assembly {AssemblyId}: pre-filled {Count} missing intro translations from {Source} for {ActorUserId}",
+            assembly.Id, filled, source, actorUserId);
+        return filled;
+
+        static bool HasText(Dictionary<string, string> values, string culture) =>
+            values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
+    }
+
+    public async Task<(AssemblyVoteActionResult Result, int Recipients)> AnnounceAsync(
+        Guid assemblyId, IndicativeAudience audience, Guid actorUserId, CancellationToken ct = default)
+    {
+        if (!Enum.IsDefined(audience)) return (AssemblyVoteActionResult.Invalid, 0);
+
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        if (assembly is null) return (AssemblyVoteActionResult.NotFound, 0);
+
+        // Stamped before the mail goes out, so the agenda link in it already opens for members.
+        if (assembly.AnnouncedAt is null)
+        {
+            assembly.AnnouncedAt = clock.GetCurrentInstant();
+            if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ct))
+                return (AssemblyVoteActionResult.NotFound, 0);
+        }
+
+        var items = AgendaVotes(await repository.GetAllAsync(ct), assembly.Id);
+
+        // The same electorate an opened vote would freeze, from a transient vote that carries only
+        // the audience: nothing is persisted.
+        var roster = await BuildRosterAsync(new AssemblyVote { Id = assembly.Id, IndicativeAudience = audience }, ct);
+        var startsAt = assembly.StartsAt.InZone(orgTimeZone.Zone).LocalDateTime;
+
+        var recipients = 0;
+        foreach (var (_, _, info, address, language) in await RecipientsAsync(roster, ct))
+        {
+            try
+            {
+                var message = messages.GeneralAssemblyAnnounced(
+                    info.Id,
+                    address,
+                    info.BurnerName,
+                    startsAt,
+                    assembly.Location,
+                    assembly.Intro.Resolve(language, CultureCatalog.DefaultCultureCode),
+                    [.. items.Select(v => (EmailTitle(v, language), v.Kind, v.RequiredMajority))],
+                    AgendaUrl(assembly.Id),
+                    language);
+
+                // Not the request's token: AnnouncedAt is already committed, and a closed tab must
+                // not leave half the association uninformed.
+                await email.SendAsync(WithContentDeliveryId(message, assembly.Id, info.Id), CancellationToken.None);
+                recipients++;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex,
+                    "Failed to send the General Assembly announcement {AssemblyId} to user {UserId}.",
+                    assembly.Id, info.Id);
+            }
+        }
+
+        await audit.LogAsync(
+            GovernanceAuditActions.GeneralAssemblyAnnounced, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
+            $"Announced the General Assembly of {assembly.StartsAt.ToIso8601()} to {AudienceName(audience)}: "
+            + $"{recipients} recipient(s), {items.Count} agenda item(s). Recipients already sent this exact text are not mailed again.",
+            actorUserId);
+
+        return (AssemblyVoteActionResult.Ok, recipients);
+    }
+
+    private async Task<GeneralAssembly?> FindAssemblyAsync(Guid assemblyId, CancellationToken ct) =>
+        (await repository.GetAssembliesAsync(ct)).FirstOrDefault(a => a.Id == assemblyId);
+
+    private async Task<GeneralAssemblyAgenda?> AgendaForAsync(
+        GeneralAssembly assembly, bool viewerIsBoardOrAdmin, CancellationToken ct)
+    {
+        // Until the announcement the agenda is the Board's working draft.
+        if (assembly.AnnouncedAt is null && !viewerIsBoardOrAdmin) return null;
+
+        var culture = CultureInfo.CurrentUICulture.Name;
+        var items = AgendaVotes(await SettleAllAsync(ct), assembly.Id)
+            .Select(v => new GeneralAssemblyAgendaItem(
+                v.Id,
+                v.AgendaOrder,
+                Resolve(v.Title, v.OfficialCulture),
+                Resolve(v.OfficialText, v.OfficialCulture),
+                v.OfficialCulture,
+                IsTranslation: v.OfficialText.HasCulture(culture)
+                               && !culture.Equals(v.OfficialCulture, StringComparison.OrdinalIgnoreCase),
+                v.Kind,
+                v.RequiredMajority,
+                SafeInfoUrl(v.InfoUrl),
+                v.Status))
+            .ToList();
+
+        return new GeneralAssemblyAgenda(
+            assembly.Id,
+            assembly.StartsAt,
+            assembly.Location,
+            assembly.Intro.Resolve(culture, CultureCatalog.DefaultCultureCode),
+            assembly.AnnouncedAt,
+            items);
+    }
+
+    private static List<AssemblyVote> AgendaVotes(IEnumerable<AssemblyVote> votes, Guid assemblyId) =>
+        votes
+            .Where(v => v.GeneralAssemblyId == assemblyId)
+            .OrderBy(v => v.AgendaOrder ?? int.MaxValue)
+            .ThenBy(v => v.CreatedAt)
+            .ToList();
+
+    /// <summary>
+    /// The acta date a vote is saved with: its assembly's start in the org zone, else what was typed.
+    /// <c>Found</c> is false when the draft names an assembly that does not exist.
+    /// </summary>
+    private async Task<(bool Found, LocalDate? Date)> ResolveAssemblyDateAsync(
+        AssemblyVoteDraft draft, CancellationToken ct)
+    {
+        if (draft.GeneralAssemblyId is not { } assemblyId) return (true, draft.AssemblyDate);
+
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        return assembly is null ? (false, null) : (true, AssemblyDateOf(assembly));
+    }
+
+    private LocalDate AssemblyDateOf(GeneralAssembly assembly) =>
+        assembly.StartsAt.InZone(orgTimeZone.Zone).Date;
+
+    private static bool IsAssemblyDraftValid(GeneralAssemblyDraft draft) =>
+        !string.IsNullOrWhiteSpace(draft.Location)
+        && Fits(draft.Location.Trim(), MaxLocationLength)
+        && draft.Intro.Keys.All(c => Fits(c, MaxCultureLength));
+
+    private static void ApplyAssemblyDraft(GeneralAssembly assembly, GeneralAssemblyDraft draft, Instant now)
+    {
+        assembly.StartsAt = draft.StartsAt;
+        assembly.Location = draft.Location.Trim();
+        assembly.Intro = new GovernanceLocalizedText(
+            draft.Intro
+                .Where(kv => !string.IsNullOrWhiteSpace(kv.Value))
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase));
+        assembly.UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Keyed on the rendered text: pressing Announce again re-sends only to members who did not
+    /// get this exact email, and a corrected agenda reaches everybody.
+    /// </summary>
+    private static EmailMessage WithContentDeliveryId(EmailMessage message, Guid assemblyId, Guid userId)
+    {
+        var key = string.Create(CultureInfo.InvariantCulture,
+            $"{message.TemplateName}:{assemblyId:N}:{userId:N}:{message.Subject}\n{message.HtmlBody}");
+        return message with
+        {
+            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16))
+        };
+    }
+
+    private static string AudienceName(IndicativeAudience audience) => audience switch
+    {
+        IndicativeAudience.Colaboradores => "Asociados, Board and Colaboradores",
+        IndicativeAudience.AllMembers => "all members",
+        _ => "Asociados and Board"
+    };
+
+    private static string AgendaUrl(Guid assemblyId) => $"/Governance/Assembly/{assemblyId}";
 }

@@ -9,6 +9,12 @@ namespace Humans.Governance.Services;
 
 internal static class AssemblyVotePresentation
 {
+    /// <summary>The resx key of an agenda item's ballot line, shared by the agenda page and its email.</summary>
+    internal static string AgendaKindKey(AssemblyVoteKind kind, RequiredMajority majority) =>
+        kind == AssemblyVoteKind.RankedChoice
+            ? "Governance_Assembly_Kind_RankedChoice"
+            : $"Governance_Assembly_Kind_YesNo_{majority}";
+
     /// <summary>
     /// The acta block: a plain-text summary the Secretary pastes into the minutes. Deliberately
     /// unlocalized and unstyled — it goes into a Spanish legal document, and the numbers are

@@ -5,6 +5,7 @@ using Humans.Base.Extensions;
 using System.Reflection;
 using AwesomeAssertions;
 using Humans.Email.Contracts;
+using Humans.Governance.Domain;
 using Humans.Governance.Services;
 using Humans.Governance.Tests.Infrastructure;
 using NodaTime;
@@ -129,6 +130,8 @@ public sealed class GovernanceEmailsTests
         if (type == typeof(MembershipTier)) return MembershipTier.Colaborador;
         if (type == typeof(LocalDateTime)) return ClosesAt;
         if (type == typeof(LocalDate)) return ClosesAt.Date;
+        if (type == typeof(IReadOnlyList<(string Title, AssemblyVoteKind Kind, RequiredMajority Majority)>))
+            return new List<(string, AssemblyVoteKind, RequiredMajority)> { ("sample", AssemblyVoteKind.YesNo, RequiredMajority.Simple) };
         throw new NotSupportedException(
             $"GovernanceEmails.{parameter.Member.Name} takes a {type.Name}; teach this test how to sample one.");
     }

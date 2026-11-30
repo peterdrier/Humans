@@ -144,7 +144,10 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         {
             var result = await run();
             if (account == AccountScenario.Missing) result.Should().BeOfType<ChallengeResult>();
-            else votes.ReceivedCalls().Should().ContainSingle().Which.GetArguments().OfType<Guid>().Last().Should().Be(actorId);
+            // A rejected draft re-renders the form, whose assembly select is an actor-free read.
+            else votes.ReceivedCalls()
+                .Where(c => !string.Equals(c.GetMethodInfo().Name, nameof(IAssemblyVoteService.GetAssembliesAsync), StringComparison.Ordinal))
+                .Should().ContainSingle().Which.GetArguments().OfType<Guid>().Last().Should().Be(actorId);
         }
         if (account != AccountScenario.Merged) votes.ReceivedCalls().Should().BeEmpty();
     }

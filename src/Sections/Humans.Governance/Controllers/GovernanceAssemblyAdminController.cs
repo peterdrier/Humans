@@ -1,0 +1,177 @@
+using Humans.Base.Authorization;
+using Humans.Base.Controllers;
+using Humans.Base.Extensions;
+using Humans.Base.Interfaces;
+using Humans.Governance.Domain;
+using Humans.Governance.Models;
+using Humans.Governance.Services;
+using Humans.Governance.Services.Dtos;
+using Humans.Users.Contracts;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Humans.Governance.Controllers;
+
+/// <summary>
+/// General Assemblies and their agendas. Editing is <see cref="PolicyNames.BoardOrAdmin"/>;
+/// announcing changes what the electorate sees, so it is <see cref="PolicyNames.AdminOnly"/>
+/// like opening a vote. Admin routes are localization-exempt.
+/// </summary>
+[Authorize(Policy = PolicyNames.BoardOrAdmin)]
+[Route("Governance/Assembly/Admin")]
+internal sealed class GovernanceAssemblyAdminController(
+    IUserService userService,
+    IAssemblyVoteService voteService,
+    IOrgTimeZone orgTimeZone,
+    ILogger<GovernanceAssemblyAdminController> logger) : HumansControllerBase(userService)
+{
+    private const string IndexView = "~/Views/Governance/Assembly/Admin/Index.cshtml";
+    private const string EditView = "~/Views/Governance/Assembly/Admin/Edit.cshtml";
+    private const string TranslateAction = "save-translate";
+
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var assemblies = await voteService.GetAssembliesAsync(ct);
+        return View(IndexView, assemblies.OrderByDescending(a => a.StartsAt).ToList());
+    }
+
+    [HttpGet("Create")]
+    public IActionResult Create() => View(EditView, new GeneralAssemblyFormViewModel());
+
+    [HttpPost("Create")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(GeneralAssemblyFormViewModel model, string? submitAction, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var assemblyId = ModelState.IsValid
+            ? await voteService.CreateAssemblyAsync(model.ToDraft(orgTimeZone.Zone), actor.Id, ct)
+            : null;
+        if (assemblyId is null)
+        {
+            SetError("That assembly was rejected — it needs a start time and a place.");
+            return View(EditView, model);
+        }
+
+        // Saved already, so a translation failure reports rather than re-rendering as unsaved.
+        if (IsTranslate(submitAction))
+            await TranslateAsync(assemblyId.Value, actor.Id, "Assembly created", ct);
+        else
+            SetSuccess("Assembly created. Add its agenda items below.");
+
+        return RedirectToAction(nameof(Edit), new { assemblyId = assemblyId.Value });
+    }
+
+    [HttpGet("{assemblyId:guid}/Edit")]
+    public async Task<IActionResult> Edit(Guid assemblyId, CancellationToken ct)
+    {
+        var draft = await voteService.GetAssemblyDraftAsync(assemblyId, ct);
+        if (draft is null) return NotFound();
+
+        return await EditFormAsync(GeneralAssemblyFormViewModel.FromDraft(assemblyId, draft, orgTimeZone.Zone), ct);
+    }
+
+    [HttpPost("{assemblyId:guid}/Edit")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(
+        Guid assemblyId, GeneralAssemblyFormViewModel model, string? submitAction, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        model.AssemblyId = assemblyId;
+        var result = ModelState.IsValid
+            ? await voteService.UpdateAssemblyAsync(assemblyId, model.ToDraft(orgTimeZone.Zone), actor.Id, ct)
+            : AssemblyVoteActionResult.Invalid;
+
+        switch (result)
+        {
+            case AssemblyVoteActionResult.Ok when IsTranslate(submitAction):
+                await TranslateAsync(assemblyId, actor.Id, "Assembly updated", ct);
+                return RedirectToAction(nameof(Edit), new { assemblyId });
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess("Assembly updated.");
+                return RedirectToAction(nameof(Edit), new { assemblyId });
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            default:
+                SetError("That assembly was rejected — it needs a start time and a place.");
+                return await EditFormAsync(model, ct);
+        }
+    }
+
+    [HttpPost("{assemblyId:guid}/Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid assemblyId, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        switch (await voteService.DeleteAssemblyAsync(assemblyId, actor.Id, ct))
+        {
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess("Assembly deleted.");
+                return RedirectToAction(nameof(Index));
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            default:
+                SetError("Remove or move its agenda items first.");
+                return RedirectToAction(nameof(Edit), new { assemblyId });
+        }
+    }
+
+    [HttpPost("{assemblyId:guid}/Announce")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> Announce(Guid assemblyId, IndicativeAudience audience, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var (result, recipients) = await voteService.AnnounceAsync(assemblyId, audience, actor.Id, ct);
+        switch (result)
+        {
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess($"Announced. The agenda email was queued for {recipients} member(s); anyone already sent this exact text is skipped.");
+                break;
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            default:
+                SetError("Pick who to email.");
+                break;
+        }
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
+    private static bool IsTranslate(string? submitAction) =>
+        string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
+
+    /// <summary>Fills blank intro cultures and flashes what happened. Never throws: the assembly is already saved.</summary>
+    private async Task TranslateAsync(Guid assemblyId, Guid actorId, string saved, CancellationToken ct)
+    {
+        try
+        {
+            var filled = await voteService.PreFillAssemblyTranslationsAsync(
+                assemblyId, CultureCatalog.SupportedCultureCodes, actorId, ct);
+            SetSuccess(filled > 0
+                ? $"{saved}; {filled} missing translation(s) pre-filled — review them before announcing."
+                : $"{saved} — no missing translations to fill.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "General assembly {AssemblyId}: translation pre-fill failed", assemblyId);
+            SetError($"{saved}, but translation failed: {ex.Message}");
+        }
+    }
+
+    private async Task<IActionResult> EditFormAsync(GeneralAssemblyFormViewModel model, CancellationToken ct)
+    {
+        model.Agenda = model.AssemblyId is { } id
+            ? await voteService.GetAgendaAsync(id, viewerIsBoardOrAdmin: true, ct)
+            : null;
+        return View(EditView, model);
+    }
+}

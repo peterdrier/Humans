@@ -370,4 +370,24 @@
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Another body already uses this group.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>This Drive folder or file is already on the list.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>That Drive folder or file is no longer on the list.</value></data>
+  <data name="Governance_Assembly_Title" xml:space="preserve"><value>General Assembly</value></data>
+  <data name="Governance_Assembly_NotAnnounced" xml:space="preserve"><value>Not announced yet</value></data>
+  <data name="Governance_Assembly_FullAgenda" xml:space="preserve"><value>Full agenda</value></data>
+  <data name="Governance_Assembly_Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Governance_Assembly_Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Governance_Assembly_Place" xml:space="preserve"><value>Place</value></data>
+  <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Agenda</value></data>
+  <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>The agenda has no items yet.</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Yes/no vote, simple majority</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_TwoThirds" xml:space="preserve"><value>Yes/no vote, two-thirds majority</value></data>
+  <data name="Governance_Assembly_Kind_RankedChoice" xml:space="preserve"><value>Election</value></data>
+  <data name="Governance_Email_GeneralAssembly_Subject" xml:space="preserve"><value>General Assembly on {0}</value></data>
+  <data name="Governance_Email_GeneralAssembly_Body" xml:space="preserve"><value>&lt;h2&gt;General Assembly&lt;/h2&gt;
+&lt;p&gt;Hi {0},&lt;/p&gt;
+&lt;p&gt;The General Assembly of Nobodies Collective meets on &lt;strong&gt;{1}&lt;/strong&gt; at &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;h3&gt;Agenda&lt;/h3&gt;
+{4}
+&lt;p&gt;&lt;a href="{5}"&gt;Read the full agenda&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} name, {1} date and time, {2} place, {3} intro HTML, {4} agenda list HTML, {5} agenda URL</comment></data>
 </root>
