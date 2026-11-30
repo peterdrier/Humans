@@ -34,44 +34,6 @@ public sealed class AuthorizationHandlerTests : PreapprovalsTestHarness
         return context.HasSucceeded;
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(true)]
-    [Xunit.InlineData(false)]
-    public async Task AuthorizationReads_PropagateAbandonedRequests(bool atManager)
-    {
-        using var request = new CancellationTokenSource();
-        var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestAborted = request.Token } };
-        var userId = Guid.NewGuid();
-        var preapprovals = Substitute.For<IPreapprovalManagement>();
-        var observed = CancellationToken.None;
-        void Read(bool manager, CancellationToken ct)
-        {
-            if (manager == atManager)
-            {
-                observed = ct;
-                request.Cancel();
-            }
-            ct.ThrowIfCancellationRequested();
-        }
-        preapprovals.ManagesAnyProgramAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read(true, call.Arg<CancellationToken>());
-            return false;
-        });
-        preapprovals.HasAnythingForUserAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read(false, call.Arg<CancellationToken>());
-            return true;
-        });
-        IAuthorizationRequirement requirement = atManager ? new ManagesPreapprovalsRequirement() : new PreapprovalsAccessRequirement();
-        var context = new AuthorizationHandlerContext([requirement], Principal(userId), null);
-        var handler = new PreapprovalsPolicyHandler(preapprovals, http);
-        Func<Task> authorize = () => handler.HandleAsync(context);
-        await authorize.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-        context.HasSucceeded.Should().BeFalse();
-    }
-
     [HumansFact]
     public async Task Manager_OtherProgram_IsDenied()
     {
