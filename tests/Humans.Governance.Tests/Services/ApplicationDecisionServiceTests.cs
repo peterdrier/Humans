@@ -1805,7 +1805,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var history = admin
             ? page.Model.Should().BeOfType<AdminApplicationDetailViewModel>().Which.History
             : page.Model.Should().BeOfType<ApplicationDetailViewModel>().Which.History;
-        history.Select(row => row.ChangedAt).Should().Equal(now.ToDateTimeUtc(), app.SubmittedAt.ToDateTimeUtc());
+        history.Select(row => row.ChangedAt.ToDateTimeUtc()).Should().Equal(now.ToDateTimeUtc(), app.SubmittedAt.ToDateTimeUtc());
     }
 
     [HumansTheory]
