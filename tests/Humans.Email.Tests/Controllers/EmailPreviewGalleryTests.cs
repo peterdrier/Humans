@@ -77,8 +77,8 @@ public sealed class EmailPreviewGalleryTests
         {
             var sample = items.Should().ContainSingle(i => i.Id == "assembly-vote-opened").Subject;
             sample.Name.Should().Be("Sample assembly-vote-opened");
-            sample.Subject.Should().Be("Subject assembly-vote-opened");
-            sample.Body.Should().Be("[wrapped]<p>Contributed</p>", $"the gallery wraps contributed bodies too ({culture})");
+            sample.Message.Subject.Should().Be("Subject assembly-vote-opened");
+            sample.Message.HtmlBody.Should().Be("[wrapped]<p>Contributed</p>", $"the gallery wraps contributed bodies too ({culture})");
         }
     }
 
