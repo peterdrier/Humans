@@ -33,6 +33,7 @@ public sealed class BoardReadsEverythingTests : IDisposable
         "GovernanceApplicationsController",
         "GovernanceBoardVotingController",
         "GovernanceVotesAdminController",
+        "GovernanceAssemblyAdminController",
         "WorkgroupsAdminController",
         "WorkgroupsController.RequestStatus",
         "AdminLegalDocumentsController",
