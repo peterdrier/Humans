@@ -43,26 +43,7 @@ internal sealed class TeamResourcesController(
             TeamSlug = team.Slug,
             CanManage = canManage,
             ServiceAccountEmail = serviceAccountEmail,
-            Resources = resources.OrderBy(r => r.ProvisionedAt).Select(r => new GoogleResourceViewModel
-            {
-                Id = r.Id,
-                ResourceType = r.ResourceType switch
-                {
-                    GoogleResourceType.DriveFolder => "Drive Folder",
-                    GoogleResourceType.SharedDrive => "Shared Drive",
-                    GoogleResourceType.Group => "Google Group",
-                    GoogleResourceType.DriveFile => "Drive File",
-                    _ => r.ResourceType.ToString()
-                },
-                Name = r.Name,
-                Url = r.Url,
-                LastSyncedAt = r.LastSyncedAt?.ToDateTimeUtc(),
-                ErrorMessage = r.ErrorMessage,
-                DrivePermissionLevel = r.DrivePermissionLevel,
-                IsDriveResource = r.ResourceType is GoogleResourceType.DriveFolder or GoogleResourceType.DriveFile or GoogleResourceType.SharedDrive,
-                RestrictInheritedAccess = r.RestrictInheritedAccess,
-                IsDriveFolder = r.ResourceType is GoogleResourceType.DriveFolder
-            }).ToList()
+            Resources = resources.OrderBy(r => r.ProvisionedAt).ToList()
         };
 
         return View(viewModel);
