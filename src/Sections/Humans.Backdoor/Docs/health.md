@@ -87,15 +87,15 @@ Paths are relative to `src/Sections/Humans.Backdoor/`.
   (`Data/Configurations/BackdoorApiKeyConfiguration.cs:17`). A key sent with an `Authorization`
   header is refused (`Authentication/BackdoorApiKeyHandler.cs:35`).
 - The database never holds a plaintext key: only the hash and a 12-character prefix are stored
-  (`Services/BackdoorApiKeyService.cs:225`), and resolution looks up by hash
-  (`Services/BackdoorApiKeyService.cs:153`).
+  (`Services/BackdoorApiKeyService.cs:224`), and resolution looks up by hash
+  (`Services/BackdoorApiKeyService.cs:152`).
 - A credential works only for an `Active` account that some scope admits — the one test at
-  `Services/BackdoorApiKeyService.cs:192`, applied at key creation
-  (`Services/BackdoorApiKeyService.cs:54`), rotation (`Services/BackdoorApiKeyService.cs:107`),
-  every key request (`Services/BackdoorApiKeyService.cs:156`), every MCP request
+  `Services/BackdoorApiKeyService.cs:191`, applied at key creation
+  (`Services/BackdoorApiKeyService.cs:54`), rotation (`Services/BackdoorApiKeyService.cs:106`),
+  every key request (`Services/BackdoorApiKeyService.cs:155`), every MCP request
   (`Section.cs:172`), the approval page (`Controllers/BackdoorOAuthController.cs:33`) and the
   approval itself (`Services/BackdoorConnectionService.cs:34`). Failing it refuses, never revokes.
-- A key past its effective expiry authenticates nothing (`Services/BackdoorApiKeyService.cs:167`);
+- A key past its effective expiry authenticates nothing (`Services/BackdoorApiKeyService.cs:166`);
   a never-expiring key lapses a month after creation once its owner leaves Admin and Board
   (`Services/BackdoorApiKeyService.cs:217`).
 - A REST controller serves a person only when its declared scope admits them; no declared scope is
@@ -108,7 +108,7 @@ Paths are relative to `src/Sections/Humans.Backdoor/`.
   (`Data/BackdoorApiKeyRepository.cs:49`).
 - Key create and revoke each write one audit entry naming the key and its owner
   (`Services/BackdoorApiKeyService.cs:65`, `Services/BackdoorApiKeyService.cs:78`); a rotate
-  writes a revoke then a create (`Services/BackdoorApiKeyService.cs:116`).
+  writes a revoke then a create (`Services/BackdoorApiKeyService.cs:115`).
 - Only the owner or a full Admin creates, rotates or revokes a key or revokes a connection
   (`Controllers/BackdoorController.cs:133`).
 - The approval page turns a Deny, or any second `decision` value, into a refusal
@@ -176,7 +176,7 @@ Paths are relative to `src/Sections/Humans.Backdoor/`.
   IBAN scrub.
 - **A finance refusal is a 403, an issue refusal a 404.** Issues hides an id outside the owner's
   queue; the finance-wide routes already disclose that the registers exist.
-- **The migrations-history table is `__EFMigrationsHistory_Backdoor`.**
+- **The migrations-history table is the section's own**, named per context by `SectionMigrationsHistory.TableFor` in Base.
 
 ## History
 
@@ -184,3 +184,4 @@ Paths are relative to `src/Sections/Humans.Backdoor/`.
 |---|---|---|---|
 | section-doctor | 2026-09-03 | First doctoring: unclamped `?limit=` reaching SQL, a dead project reference, and the untested feedback controller | peterdrier/Humans#1586 |
 | section-doctor | 2026-09-29 | Filter wiring pinned on every machine controller; drift from the finance, store and notifications additions cleared | peterdrier/Humans#1860 |
+| section-doctor | 2026-11-30 | Store order history answered key callers with a cookie redirect; target rebuilt for MCP, sign-in and the Tasks scope | pending |
