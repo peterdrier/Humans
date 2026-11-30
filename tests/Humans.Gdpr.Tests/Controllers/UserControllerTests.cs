@@ -104,12 +104,12 @@ public class UserControllerTests
             u.DeletionScheduledFor = now + Duration.FromDays(30);
             u.DeletionEligibleAfter = holdDays is { } days ? now + Duration.FromDays(days) : null;
         }));
-        var expected = (now + Duration.FromDays(Math.Max(30, holdDays ?? 0))).ToDateTimeUtc();
+        var expected = now + Duration.FromDays(Math.Max(30, holdDays ?? 0));
 
         var result = await Create(UserState.DeletePending).Deletion();
 
         result.Should().BeOfType<ViewResult>().Which.Model
-            .Should().BeOfType<PendingDeletionViewModel>().Which.ScheduledFor.Should().Be(expected);
+            .Should().BeOfType<UserInfo>().Which.EffectiveDeletionDate.Should().Be(expected);
     }
 
     [HumansFact]
