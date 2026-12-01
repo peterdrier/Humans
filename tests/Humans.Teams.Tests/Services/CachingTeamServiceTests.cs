@@ -387,7 +387,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         before.Should().HaveCount(1);
 
         // New membership written outside the decorator: clearing simulates the
-        // real path where mutation methods call InvalidateTeamsCache().
+        // real path where mutation methods clear the read model.
         var team2 = SeedTeam("Beta");
         SeedTeamMember(team2.Id, user.Id, TeamMemberRole.Coordinator);
         await SaveAllAsync(TestContext.Current.CancellationToken);
