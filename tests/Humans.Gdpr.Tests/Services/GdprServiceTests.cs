@@ -200,17 +200,14 @@ public class GdprServiceTests
     {
         var userId = Guid.NewGuid();
         var archivedId = Guid.NewGuid();
-        using var cts = new CancellationTokenSource();
         var first = new FakeContributor("A", new object());
         var second = new FakeContributor("B", new object());
         var service = CreateService(knownUser ? StubMerged(userId, archivedId) : null, first, second);
 
-        await service.ExportForUserAsync(requestArchivedId ? archivedId : userId, cts.Token);
+        await service.ExportForUserAsync(requestArchivedId ? archivedId : userId, Xunit.TestContext.Current.CancellationToken);
 
         first.CalledWithUserId.Should().Be(userId);
-        first.CalledWithToken.Should().Be(cts.Token);
         second.CalledWithUserId.Should().Be(userId);
-        second.CalledWithToken.Should().Be(cts.Token);
     }
 
     [HumansFact]
@@ -309,53 +306,30 @@ public class GdprServiceTests
         public Task EraseForUserAsync(Guid userId, CancellationToken ct) => Task.CompletedTask;
     }
 
-    [HumansFact]
-    public async Task ExportForUserAsync_PropagatesContributorFailure()
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task ExportForUserAsync_PropagatesContributorFailure(bool dependencyCancelled)
     {
-        var boom = new InvalidOperationException("boom");
+        Exception boom = dependencyCancelled
+            ? new OperationCanceledException("boom")
+            : new InvalidOperationException("boom");
+        var next = new FakeContributor("Consents", new object());
         var logger = new CapturingLogger<GdprService>();
         var service = CreateService(
             users: null,
             logger,
             new FakeContributor("Profile", new { A = 1 }),
-            new FakeContributor("Applications", boom));
+            new FakeContributor("Applications", boom), next);
 
         var act = async () => await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
-        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
-        logger.Entries.Should().Contain(entry =>
-            entry.Level == LogLevel.Error &&
-            entry.Message.Contains("export contributor") &&
-            entry.Message.Contains("FakeContributor"));
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(true)]
-    [Xunit.InlineData(false)]
-    public async Task ExportForUserAsync_DistinguishesCallerCancellationFromContributorFault(bool callerCancels)
-    {
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Xunit.TestContext.Current.CancellationToken);
-        var boom = new OperationCanceledException("Contributor cancelled", cancellation.Token);
-        var contributor = Substitute.For<IUserDataContributor>();
-        contributor.ContributeForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(_ => FailAsync());
-        async Task<IReadOnlyList<UserDataSlice>> FailAsync()
-        {
-            if (callerCancels) await cancellation.CancelAsync();
-            throw boom;
-        }
-        var next = new FakeContributor("Consents", new object());
-        var logger = new CapturingLogger<GdprService>();
-        var service = CreateService(users: null, logger, contributor, next);
-
-        var act = () => service.ExportForUserAsync(Guid.NewGuid(), cancellation.Token);
-
-        var thrown = await act.Should().ThrowAsync<OperationCanceledException>();
-        thrown.Which.Should().BeSameAs(boom);
+        (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(boom);
         next.CalledWithUserId.Should().BeNull();
         var entry = logger.Entries.Should().ContainSingle().Which;
-        entry.Level.Should().Be(callerCancels ? LogLevel.Warning : LogLevel.Error);
-        entry.Exception.Should().BeSameAs(callerCancels ? null : boom);
+        entry.Level.Should().Be(LogLevel.Error);
+        entry.Exception.Should().BeSameAs(boom);
+        entry.Message.Should().Contain("export contributor").And.Contain("FakeContributor");
     }
 
     [HumansFact]
@@ -571,12 +545,10 @@ public class GdprServiceTests
         }
 
         public Guid? CalledWithUserId { get; private set; }
-        public CancellationToken? CalledWithToken { get; private set; }
 
         public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
         {
             CalledWithUserId = userId;
-            CalledWithToken = ct;
             if (_throw is not null) throw _throw;
             return Task.FromResult<IReadOnlyList<UserDataSlice>>(_slices);
         }

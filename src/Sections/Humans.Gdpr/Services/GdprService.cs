@@ -31,15 +31,7 @@ internal sealed class GdprService(
                     .. await contributor.ContributeForIdentityChainAsync(resolvedUserId, allUserIds, ct),
                 ];
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                logger.LogWarning(
-                    "GDPR export cancelled during contributor {Contributor} for user {UserId}",
-                    contributor.GetType().Name,
-                    userId);
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 // Never swallow: omitting a category silently is worse than failing.
                 logger.LogError(
