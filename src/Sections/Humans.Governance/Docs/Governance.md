@@ -3,7 +3,7 @@
   src/Sections/Humans.Governance.Contracts/**
 -->
 <!-- freshness:flag-on-change
-  Application state machine, Board voting flow, term-expiry calculation, BoardVote deletion-on-finalize, and the assembly-vote lifecycle (roster snapshot at open, embargo + audited peek, recorded-ballot history, IRV counting) — review when Governance service/entities/controllers change.
+  Application state machine, Board voting flow, term-expiry calculation, BoardVote deletion-on-finalize, and the assembly-vote lifecycle (roster snapshot at open, embargo + audited peek, recorded-ballot history, ranked-pairs counting chained along the agenda) — review when Governance service/entities/controllers change.
 -->
 
 # Governance — Section Invariants
@@ -188,6 +188,7 @@ A binding vote of the association. Full design in [`features/assembly-votes.md`]
 | AssemblyDate | LocalDate? | The assembly this vote belongs to, for the acta; set from the General Assembly's start (org zone) when the vote is on an agenda |
 | GeneralAssemblyId | Guid? | FK to `governance_general_assemblies` (Restrict): the agenda this vote is an item of |
 | AgendaOrder | int? | Position on that agenda; unordered items follow, oldest first |
+| Seats | int? | How many people a RankedChoice vote elects; null means one. Immutable once Open |
 | ClosesAt | Instant | Announced closing time; extendable while Open |
 | OpenedAt / OpenedByUserId | Instant? / Guid? | Who opened it and when — **FK only**, no nav |
 | ClosedAt / ClosedByUserId | Instant? / Guid? | Null `ClosedByUserId` on a lapse means the job closed it |
@@ -214,7 +215,7 @@ No title (the page shows "General Assembly" and the date) and no user ids: the a
 
 ### AssemblyVoteOption
 
-One authored RankedChoice option: a stable `Key`, the authored `Order` (the documented last tie-break), and a per-culture `Label`. YesNo votes author no options — Yes / No / Abstain are fixed.
+One authored RankedChoice option: a stable `Key` (the same key in two items of one assembly is the same person, for the chain), the authored `Order`, and a per-culture `Label`. YesNo votes author no options — Yes / No / Abstain are fixed.
 
 **Table:** `governance_assembly_vote_options` — no unique index on `Key`; duplicate keys within a vote are rejected by `IsDraftValid`, per [`unique-constraints-ids-only`](../../../../memory/architecture/unique-constraints-ids-only.md).
 
@@ -375,7 +376,7 @@ Approval and rejection share the same ordered eligibility check (application exi
 - Member vote lists, details, ballots and results resolve the signed-in account through Users before calling the vote service. Missing accounts receive Challenge; cancelled identity reads stop before service calls. Merged sessions use the surviving ID for ballot audit and notification resolution while frozen-roster eligibility still follows all account IDs, preferring an existing ballot over an unused row.
 - **Assembly votes — the roster** is written exactly once, at open, from Governance's own `governance_applications` (active Approved Asociado / Colaborador terms), the active Board role holders via `ISystemRoleService.GetActiveUserIdsInRoleAsync` (official — Board members are de facto Asociados whatever their profile tier says), and the Volunteers team for `AllMembers`. It is **never recomputed**. A person appearing in more than one source gets one row, official if any source is official.
 - **Vote list display ordering** belongs to the controllers: members see Open first then latest closing; admins see latest closing first. Member task entries use latest closing first. The service supplies permitted rows without display ordering.
-- Member vote reads carry authored option positions without sorting. Ranked ballot forms, result columns and peek columns order by those positions; ballot label lookups are keyed. Counting independently applies authored order for its tie-breaks.
+- Member vote reads carry authored option positions without sorting. Ranked ballot forms, result columns and peek columns order by those positions; ballot label lookups are keyed. Counting lists candidates in authored order, which never breaks a tie.
 - Draft reads also carry option positions without sorting; the draft form's `FromDraft` mapping orders rows before they can be edited or posted back.
 - **A Draft is hidden from the vote pages.** `GetVotesForMemberAsync` omits it and `GetVoteForMemberAsync` answers null for it. Its text reaches members only as an item on an **announced** General Assembly agenda (`GetAgendaAsync` / `GetNextAgendaAsync`), read-only and never with a ballot form; an unannounced agenda answers null to anyone but Board and Admin.
 - **A ranked draft may be saved with no options** (an election before candidates are known); `OpenAsync` refuses a RankedChoice vote with fewer than two.
@@ -396,9 +397,10 @@ Approval and rejection share the same ordered eligibility check (application exi
 - **Individual ballots are disclosed for a Closed vote only.** A Cancelled vote's ballots are retained as an abandoned record with no result; `GetBallotsForBoardAsync` answers null for it. The results and Board ballot views order disclosed rows official-first, then by display name using the current culture; the service returns the permitted rows without display ordering.
 - **Closed and Cancelled are terminal.**
 - **YesNo verdict:** Simple passes when `Yes > No`, fails when `Yes < No`, and is `Tie` when equal; TwoThirds passes when `Yes >= ceil(2/3 × (Yes + No))`. Abstain is excluded from both bases. With zero ballots cast, Simple is a Tie and TwoThirds Failed.
-- **IRV:** the majority base in each round is the ballots that still rank a continuing option; ballots that rank none (or Abstain) are exhausted. Elimination takes the fewest votes, breaking ties by fewest votes in the previous round and then by authored option order.
-- The IRV counter derives its continuing options and authored-order tie-break lookup from one ordered key sequence; callers need not order options before counting.
-- **Ties are reported, never resolved.** Statutes Art. 10.2 gives the President of the Board the casting vote and the Secretary records it in the acta; the system prints that rule and stops.
+- **Ranked votes count by ranked pairs**, one seat at a time (`AssemblyVoteCounting`, Governance's own code; never Surveys'). At close the result stores each audience's pair counts only. Who is elected is worked out on every read by one pure function, `ElectInChain` → `Elect`, which the results page, acta, Results.csv and Peek all call. Rules and the chain: [`features/assembly-votes.md`](features/assembly-votes.md#ranked-pairs).
+- **The chain:** within one General Assembly the RankedChoice items, in agenda order, form a chain: someone elected in an earlier item (same option key) is left out of a later one. A Cancelled earlier item is skipped; an Open or Draft one leaves the later item naming nobody; a tied one splits the later outcome into one branch per way the tie could fall.
+- **Ties are reported, never resolved.** A YesNo tie prints statutes Art. 10.2 (the President of the Board's casting vote, recorded by the Secretary in the acta) and stops. A ranked count reports tied seats and the people level for them; Art. 10.2 is never printed for an election.
+- Results stored by the former instant-runoff count still deserialize and render (rounds and winner); in a chain they leave out only their stored winner.
 - `governance_application_state_history` is retired: no new rows; GDPR erasure still nulls `Notes` on old rows until the table is dropped.
 
 The Board-voting dashboard controller orders member columns by display name with ordinal case-insensitive comparison. The decision service returns the member data without presentation ordering.
@@ -439,7 +441,7 @@ The Board-voting dashboard controller orders member columns by display name with
 - **Membership tier GDPR:** `MembershipTierService` exports the `MembershipTier` slice (tier, granted, term end, granting application; null when no row exists). Art. 17 retains it — the register of members (LO 1/2002 Art. 14; GDPR Art. 17(3)(b)) — and it holds no free text. Account merge: the survivor's tier wins, otherwise the source's recorded tier moves with its granting application and term dates. An explicit Volunteer row remains authoritative. Tier merging runs before application reassignment; the source row is removed and retries preserve the result.
 - `TermExpiryCalculator` owns term-card state and the inclusive 90-day renewal threshold shared with `TermRenewalReminderJob`. The card uses the latest non-null approved expiry for the current tier; expiry today is still active, and an expiry 90 days away is already in the reminder window. Any Submitted application supplies the pending flag independently of expiry, including an older pending application retained when accounts merge.
 - Expired and expiring term cards keep their expiry warning while an application is pending, but show the pending message instead of a renewal link that application creation would refuse.
-- Term-card expiry uses a direct maximum; instant-runoff elimination's final tie-break uses the minimum authored-order index. Equal keys retain source order, and the existing prior-round tie-break and level deciding-round rules still apply.
+- Term-card expiry uses a direct maximum.
 - The member-dashboard term card passes `HttpContext.RequestAborted` through its profile, membership, and application reads, so a disconnected browser cancels all of its advisory rendering work.
 - The Board voting grid links row content to the application detail. Applicant profile links retain their own destination, including modified clicks that open another tab without navigating the grid.
 - After an application is submitted, withdrawn, approved, rejected or moved by a merge, `ApplicationDecisionService` clears the voting-badge cache because every unvoted count may change. A Board-vote upsert evicts only that voter's count.
