@@ -53,6 +53,9 @@ internal sealed class AssemblyVote
     /// <summary>Position on the assembly's agenda, ascending.</summary>
     public int? AgendaOrder { get; set; }
 
+    /// <summary>How many people a RankedChoice vote elects; null means one. Immutable once Open.</summary>
+    public int? Seats { get; set; }
+
     /// <summary>
     /// The announced closing time. Extendable while Open; a vote whose
     /// <c>ClosesAt</c> has passed is Closed for every purpose, whether or not the

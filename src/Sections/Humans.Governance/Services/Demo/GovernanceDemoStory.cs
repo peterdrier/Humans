@@ -7,9 +7,10 @@ using NodaTime;
 namespace Humans.Governance.Services.Demo;
 
 /// <summary>
-/// A General Assembly sixteen days out on a video call (its place is the meeting link), with three
-/// agenda items in order: a Board election with no candidates yet, a budget motion (simple majority)
-/// and a statutes amendment (two-thirds).
+/// A General Assembly sixteen days out on a video call (its place is the meeting link), with four
+/// agenda items in order: the Secretary election (1 seat), the Vocales election (2 seats; two of its
+/// four candidates also stand for Secretary, so the chain matters), a budget motion (simple majority)
+/// and a statutes amendment (two-thirds). The candidates are made up.
 /// Left unannounced: announcing emails the host's real Asociados and Board, so an Admin presses
 /// Announce when they want to see the member view and the email.
 /// </summary>
@@ -49,17 +50,17 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
             await world.EnsureAsync(
                 ItemKeyPrefix + item.Slug,
                 async (id, token) => await votes.GetDraftAsync(id, token) is not null,
-                async (_, token) => await votes.CreateDraftAsync(
+                async (_, token) => (await votes.CreateDraftAsync(
                     new AssemblyVoteDraft(
                         item.Title, item.Text, "en", null, item.Kind, item.Majority,
                         IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
-                        startsAt.Plus(Duration.FromHours(3)), [], assemblyId, order),
-                    world.ActorUserId, token)
+                        startsAt.Plus(Duration.FromHours(3)), item.Options, assemblyId, order, item.Seats),
+                    world.ActorUserId, token)).VoteId
                     ?? throw new InvalidOperationException($"Could not make the demo agenda item '{item.Slug}'."),
                 ct);
         }
 
-        world.Report("governance: one General Assembly with three agenda items, not announced. Announce it from Admin > General Assemblies to email the real Asociados and Board.");
+        world.Report("governance: one General Assembly with four agenda items, not announced. Announce it from Admin > General Assemblies to email the real Asociados and Board.");
     }
 
     public async Task RetireAsync(IDemoWorld world, CancellationToken ct)
@@ -85,10 +86,16 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
 
     private static IEnumerable<AgendaItemSpec> Items() =>
     [
-        new("election", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
-            Text("Election of the Board: 1 Secretary and 2 Vocales", "Elección de la Junta: 1 Secretaría y 2 Vocales"),
-            Text("The Asociados elect a Secretary and two Vocales. Candidates are announced before voting opens.",
-                "Los Asociados eligen una Secretaría y dos Vocales. Las candidaturas se anuncian antes de abrir la votación.")),
+        new("secretary", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
+            Text("Election of the Secretary", "Elección de la Secretaría"),
+            Text("The Asociados elect the Secretary of the Board. Rank the candidates you support.",
+                "Los Asociados eligen la Secretaría de la Junta. Ordena las candidaturas que apoyas."),
+            Candidates("ana", "ben", "carla"), Seats: 1),
+        new("vocales", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
+            Text("Election of two Vocales", "Elección de dos Vocales"),
+            Text("The Asociados elect two Vocales. Whoever is elected Secretary cannot also take a Vocal seat.",
+                "Los Asociados eligen dos Vocales. Quien salga elegido Secretaría no puede ocupar también una vocalía."),
+            Candidates("ben", "carla", "dani", "eli"), Seats: 2),
         new("budget", AssemblyVoteKind.YesNo, RequiredMajority.Simple,
             Text("Approval of the budget", "Aprobación del presupuesto"),
             Text("The Board proposes the budget for the coming year. See the linked spreadsheet.",
@@ -102,10 +109,28 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
     private static Dictionary<string, string> Text(string en, string es) =>
         new(StringComparer.OrdinalIgnoreCase) { ["en"] = en, ["es"] = es };
 
+    /// <summary>Same key in two items = same person: the chain leaves an earlier winner out.</summary>
+    private static IReadOnlyList<AssemblyVoteDraftOption> Candidates(params string[] keys) =>
+        [.. keys.Select((key, i) => new AssemblyVoteDraftOption(key, i, Text(Names[key], Names[key])))];
+
+    private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
+    {
+        ["ana"] = "Ana Ruiz",
+        ["ben"] = "Ben Okafor",
+        ["carla"] = "Carla Vidal",
+        ["dani"] = "Dani Moreau",
+        ["eli"] = "Eli Sanz",
+    };
+
     private sealed record AgendaItemSpec(
         string Slug,
         AssemblyVoteKind Kind,
         RequiredMajority Majority,
         Dictionary<string, string> Title,
-        Dictionary<string, string> Text);
+        Dictionary<string, string> Text,
+        IReadOnlyList<AssemblyVoteDraftOption>? Options = null,
+        int? Seats = null)
+    {
+        public IReadOnlyList<AssemblyVoteDraftOption> Options { get; } = Options ?? [];
+    }
 }

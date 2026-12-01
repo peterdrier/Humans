@@ -8,6 +8,7 @@ using Humans.Base.ViewComponents;
 using Humans.Governance.Models;
 using Humans.Governance.Domain;
 using Humans.Governance.Data;
+using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.Contracts;
 using Humans.Governance.ViewComponents;
@@ -85,6 +86,79 @@ public sealed class GovernanceViewTests
         }
         await users.DidNotReceive().GetUserInfoAsync(Guid.Empty, Arg.Any<CancellationToken>());
     }
+
+    [HumansFact]
+    public async Task Results_LevelElection_ShowsTiedSeatNotCastingVote()
+    {
+        using var culture = new CultureScope("en");
+        string[] keys = ["ana", "ben"];
+        AssemblyVoteCounting.CountableBallot[] ballots =
+            [new(AssemblyBallotChoice.Ranked, ["ana", "ben"]), new(AssemblyBallotChoice.Ranked, ["ben", "ana"]),
+             new(AssemblyBallotChoice.Abstain, null)];
+        var audience = new AssemblyVoteAudienceResult(3, 3, null, null, null, AssemblyVoteVerdict.Tie, [],
+            AssemblyVoteCounting.CountPairs(ballots, keys), 1, AssemblyVoteCounting.CountSupport(ballots, keys));
+        var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem(new ChainTitle("Secretary", "Secretary"), audience, keys, 1));
+        var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)),
+            new AssemblyElections(election, null));
+
+        var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, Substitute.For<IUserService>());
+
+        html.Should().Contain(Text("Governance_Votes_HowCountedHeading"))
+            .And.Contain(Encode(Text("Governance_Votes_PairLevel", "Ana", "Ben", 1, 1)))
+            .And.Contain(Encode(Text("Governance_Votes_BallotTotals", 3, 1)))
+            .And.Contain(Encode(Text("Governance_Votes_SupportMajority", "Ana", 2, 0)))
+            .And.Contain(Encode(Text("Governance_Votes_SeatsTied", 1, "Ana, Ben")))
+            .And.Contain(Encode(Text("Governance_Votes_TieBreakEveryOrder", 2)))
+            .And.NotContain(Encode(Text("Governance_Votes_TieNotice")));
+    }
+
+    [HumansFact]
+    public async Task Results_ElectionPassed_HeadsTextAsVotedOn()
+    {
+        using var culture = new CultureScope("en");
+        string[] keys = ["ana", "ben"];
+        AssemblyVoteCounting.CountableBallot[] ballots = [new(AssemblyBallotChoice.Ranked, ["ana", "ben"])];
+        var audience = new AssemblyVoteAudienceResult(1, 1, null, null, null, AssemblyVoteVerdict.Passed, [],
+            AssemblyVoteCounting.CountPairs(ballots, keys), 0, AssemblyVoteCounting.CountSupport(ballots, keys));
+        var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem(new ChainTitle("Secretary", "Secretary"), audience, keys, 1));
+        var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)),
+            new AssemblyElections(election, null));
+
+        var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, Substitute.For<IUserService>());
+
+        html.Should().Contain(Text("Governance_Votes_OfficialTextVotedHeading"))
+            .And.NotContain(Text("Governance_Votes_OfficialTextAdoptedHeading"));
+    }
+
+    [HumansFact]
+    public async Task Results_StoredInstantRunoff_StillRenders()
+    {
+        using var culture = new CultureScope("en");
+        var round = new InstantRunoffRound(1, new Dictionary<string, int>(StringComparer.Ordinal) { ["ana"] = 2, ["ben"] = 1 }, 0, null, "ana");
+        var audience = new AssemblyVoteAudienceResult(3, 3, null, [round], "ana", AssemblyVoteVerdict.Passed, []);
+        var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.InstantRunoff, Instant.FromUtc(2026, 1, 1, 12, 0)), null);
+
+        var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, Substitute.For<IUserService>());
+
+        html.Should().Contain(Text("Governance_Votes_RoundsHeading"))
+            .And.Contain(Encode(Text("Governance_Votes_WinnerLabel", "Ana")))
+            .And.NotContain(Text("Governance_Votes_HowCountedHeading"));
+    }
+
+    private static AssemblyVoteResultsView RankedResults(AssemblyVoteResult result, AssemblyElections? elections)
+    {
+        var at = result.ComputedAt;
+        var vote = new AssemblyVoteDetail(Guid.NewGuid(), "Secretary", "Official text", "en", false, null,
+            AssemblyVoteKind.RankedChoice, RequiredMajority.Simple, AssemblyVoteStatus.Closed, at, at, null,
+            false, false, false, [new("ana", "Ana", 0), new("ben", "Ben", 1)], null,
+            new AssemblyVoteParticipation(3, 3, 0, 0, 0, 0, null));
+        return new AssemblyVoteResultsView(vote, result, [], null, "Recorded acta", elections);
+    }
+
+    private static string Text(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture,
+        new ResourceManager(typeof(GovernanceResource)).GetString(key, CultureInfo.CurrentUICulture)!, args);
+
+    private static string Encode(string text) => HtmlEncoder.Default.Encode(text);
 
     private static async Task<string> RenderAsync(string viewPath, object model, IUserService users)
     {

@@ -90,7 +90,7 @@
                             <option value="@v">@v</option>
                         }
                     </select>
-                    <div class="form-text">TwoThirds applies to YesNo only — a ranked vote is counted by instant runoff.</div>
+                    <div class="form-text">TwoThirds applies to YesNo only — a ranked vote is counted by ranked pairs.</div>
                 </div>
                 <div class="col-md-3">
                     <label asp-for="IndicativeAudience" class="form-label small">Indicative audience</label>
@@ -150,6 +150,27 @@
             <button type="button" id="addOptionBtn" class="btn btn-outline-primary btn-sm">Add option</button>
         </div>
         <div class="card-body">
+            <div class="mb-3" style="max-width:12rem;">
+                <label asp-for="Seats" class="form-label small">Seats</label>
+                <input asp-for="Seats" type="number" min="1" class="form-control form-control-sm" placeholder="1" />
+                <div class="form-text">How many people this vote elects.</div>
+            </div>
+            @{
+                var keys = Model.Options.Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
+            }
+            @foreach (var item in Model.OtherAgendaItems.Where(i => i.Kind == AssemblyVoteKind.RankedChoice))
+            {
+                var shared = item.Options.Where(o => keys.Contains(o.Key)).Select(o => o.Label).ToList();
+                @* Only an earlier item's winners are left out here; Open refuses a blank or shared order. *@
+                var place = item.AgendaOrder is { } other && Model.AgendaOrder is { } own && other != own
+                    ? (other < own ? "earlier in the chain" : "later in the chain")
+                    : "order unclear, give each ranked item its own agenda order";
+                @if (shared.Count > 0)
+                {
+                    @* Same key = same person: a mistyped key would let someone win twice. *@
+                    <p class="small mb-1">Also standing in “@item.Title” (@place): @string.Join(", ", shared)</p>
+                }
+            }
             <p class="text-muted small">
                 A ranked vote needs at least two options before it can open. Until the candidates are
                 known, save the draft with none. Authored order is the order the rows are posted in.

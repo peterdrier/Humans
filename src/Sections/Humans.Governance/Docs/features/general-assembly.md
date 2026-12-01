@@ -25,8 +25,19 @@ press emails it to the association in each person's language.
   dates with it.
 - Supporting documents and the legal-repo pull request go as Markdown links in the official text, plus
   the vote's information link.
-- An election is one RankedChoice item saved with no options until the candidates are known; it cannot
-  open with fewer than two.
+- An election is one RankedChoice item per office, each with its `Seats` (Secretary 1, Vocales 2),
+  saved with no options until the candidates are known; it cannot open with fewer than two.
+- **The ranked items form a chain in agenda order:** someone elected in an earlier ranked item (same
+  option key) is left out of every later one, so order the offices as they should be filled. The later
+  item names nobody while an earlier one is still open, and shows each possible outcome while an earlier
+  one has a tied seat. The statutes list the offices as President, Vice President, Secretary,
+  Treasurer, then Vocales (Art. 11.1), but the chain follows the agenda order, not that list. Each
+  ranked item opens only with its own agenda number and after every earlier ranked draft has opened,
+  and once a ranked item has opened no ranked item can be placed before it. Each
+  office needs more votes for than against (Art. 11.2), so a seat can stay vacant. Rules:
+  [`assembly-votes.md`](assembly-votes.md#ranked-pairs).
+- The demo story builds one unannounced assembly with Secretary (1 seat), Vocales (2 seats; two of its
+  four made-up candidates also stand for Secretary), a budget motion and a statutes amendment.
 
 ## Who sees what
 
