@@ -37,7 +37,8 @@ press emails it to the association in each person's language.
   office needs more votes for than against (Art. 11.2), so a seat can stay vacant. Rules:
   [`assembly-votes.md`](assembly-votes.md#ranked-pairs).
 - The demo story builds one unannounced assembly with Secretary (1 seat), Vocales (2 seats; two of its
-  four made-up candidates also stand for Secretary), a budget motion and a statutes amendment.
+  four made-up candidates also stand for Secretary), a budget motion and a statutes amendment. Each
+  candidate is linked to a demo cast member, the same member under the same key in both elections.
 
 ## Who sees what
 
