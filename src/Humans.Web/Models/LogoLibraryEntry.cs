@@ -33,10 +33,7 @@ public sealed record LogoLibraryEntry
 public sealed record LogoRunStats
 {
     public double? Minutes { get; init; }
-    public long? InputTokens { get; init; }
     public long? OutputTokens { get; init; }
-    public long? CacheReadTokens { get; init; }
-    public long? CacheWriteTokens { get; init; }
     public decimal? CostUsd { get; init; }
 }
 
