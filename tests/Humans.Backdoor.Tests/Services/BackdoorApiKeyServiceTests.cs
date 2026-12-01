@@ -1,3 +1,4 @@
+using Humans.Testing;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using AwesomeAssertions;
@@ -249,7 +250,7 @@ public class BackdoorApiKeyServiceTests
     }
 
     [HumansFact]
-    public async Task Create_PlainMember_Refused()
+    public async Task Create_NamelessMember_Refused()
     {
         MakeEligible(_owner, admin: false, board: false);
 
@@ -258,6 +259,23 @@ public class BackdoorApiKeyServiceTests
         result.Succeeded.Should().BeFalse();
         result.PlaintextKey.Should().BeNull();
         await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!);
+    }
+
+    [HumansFact]
+    public async Task Issue_NamedMember_KeyExpires()
+    {
+        _roles.GetActiveForUserAsync(_owner, Arg.Any<CancellationToken>()).Returns([]);
+        _users.GetUserInfoAsync(_owner, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
+            UserInfo.Create(
+                new User { Id = _owner, State = UserState.Active, PreferredLanguage = "en", BurnerName = "Sparkle", FirstName = "Ana", LastName = "Ruiz" },
+                [], [], UserFixtures.Profile())));
+        BackdoorApiKey? stored = null;
+        await _repository.AddAsync(Arg.Do<BackdoorApiKey>(k => stored = k), Arg.Any<CancellationToken>());
+
+        var result = await _sut.CreateAsync(_owner, "my agent", Principal(_owner));
+
+        result.Succeeded.Should().BeTrue();
+        stored!.ExpiresAt.Should().Be(Now + BackdoorApiKeyService.ShortKeyLifetime);
     }
 
     [HumansFact]

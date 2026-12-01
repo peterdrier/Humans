@@ -170,6 +170,7 @@ Four controllers serve this section. The MVC URL surface is dual-routed under `/
 | Route | Controller | Purpose |
 |-------|------------|---------|
 | `/Camps` | `CampController` | Public directory |
+| MCP `camps` | `Mcp/CampsTool.cs` | Any signed-in member: the camps whose season for a year (default the public year) is public, as the directory shows them, with no contact email or phone |
 | `/Camps/{slug}` | `CampController` | Camp detail (current season, leads, images, history; signed-in users also see the Events-owned hosted-events card) |
 | `/Camps/{slug}/Season/{eventSettingsId}` | `CampController` | Detail of the camp's season for that event |
 | `/Camps/{slug}/Contact` | `CampController` | Facilitated message to camp leads |

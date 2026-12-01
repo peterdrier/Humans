@@ -190,7 +190,7 @@ Resolve/dismiss share one actor-and-result path, and their bulk variants share o
 
 The section has no key-authed route of its own. Its machine read surface is `INotificationInboxRead`
 (`Humans.Notifications.Contracts`), served by Backdoor at `GET /api/backdoor/notifications` for the key's owner; see
-[`features/notification-api.md`](features/notification-api.md).
+[`features/notification-api.md`](features/notification-api.md). The MCP tool `notifications` (`Mcp/NotificationsTool.cs`, any signed-in member) reads the same snapshot for its caller only: a count per source, the newest items, the meters. It marks nothing read.
 The read snapshot carries meter priority without sorting either collection. Backdoor owns newest-first row and highest-priority-first meter ordering in its JSON projection.
 
 ### Touch-and-clean guidance

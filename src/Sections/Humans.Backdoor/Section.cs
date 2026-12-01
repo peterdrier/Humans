@@ -93,6 +93,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
         // Stateless: nothing is kept between calls, so every call is signed in and scoped afresh.
         return services.AddMcpServer()
             .WithHttpTransport(options => options.Stateless = true)
+            .AddAuthorizationFilters()
             .WithTools<HelloTool>();
     }
 

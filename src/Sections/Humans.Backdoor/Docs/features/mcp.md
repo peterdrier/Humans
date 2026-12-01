@@ -17,8 +17,8 @@ Peter's rules for it (2026-11-26): nobody gets more through MCP than they have i
 **Nobody else gets in:**
 - No key or token → 401. A browser cookie alone → 401: the endpoint never accepts the cookie, so a page in a signed-in browser cannot drive it.
 - A key or token whose owner no scope admits any more (role gone, suspended, expired key) → refused on the next call, even though the client still holds it.
-- A tool that declares no scope is neither listed nor callable, for anyone.
-- A tool whose scope does not admit the caller is not listed, and calling it by name is refused.
+- A tool that declares no rule (no scope and no `[Authorize]`) is neither listed nor callable, for anyone.
+- A tool whose rule does not admit the caller is not listed, and calling it by name is refused.
 
 ## How it works
 
@@ -32,7 +32,9 @@ The REST controllers are `[AllowAnonymous]` and carry the filter, so the onboard
 
 - Official C# SDK, `ModelContextProtocol.AspNetCore`, stateless HTTP transport (nothing held between calls). Mapped at `/mcp` through Backdoor's `ISectionEndpoints`.
 - The endpoint's policy names only the Backdoor schemes (the key, and the sign-in token below), never the cookie, and requires that some scope admits the person. No CORS policy.
-- Tools are hand-written classes in Backdoor, each carrying `[BackdoorScope]`, calling the same section interfaces the REST routes call. Two request filters enforce scope on every `tools/list` and `tools/call`: a tool with no scope is hidden and refused, a tool whose scope does not admit the caller is hidden and refused.
+- Backdoor's own tools carry `[BackdoorScope]`. Other sections own their tools (a `Mcp/` folder registered from their `Section.cs`) and carry the standard `[Authorize]` rule, which the SDK's authorization filters enforce for the MCP caller, never the browser cookie. Two request filters run on every `tools/list` and `tools/call`: a tool with neither rule is hidden and refused, a tool whose rule does not admit the caller is hidden and refused.
+- A section tool holds no permission check of its own: it calls the same service the page calls, and that service decides what the caller may see. Tools give burner names, never emails or other contact details.
+- Tools return JSON as text, with no output schema: the schema roughly tripled the tool list's size, and the list sits in every connected agent's context. `McpToolBudgetTests` caps the list at 800 tokens for a plain member and 1,000 for everything.
 - `hello` (scope Admin and Board) returns a greeting, which server answered (its address, environment and version, so production and staging can't be mixed up), and the caller's id, name, active roles, and which way they came in.
 
 ### "Sign in with Humans" (OAuth)
@@ -62,9 +64,21 @@ GDPR: export lists a person's connections; erasure deletes them; an account merg
 - Keys: `backdoor_api_keys`, columns in [`Backdoor.md`](../Backdoor.md).
 - Sign-in: applications come from code; authorizations (`backdoor_oauth_connections`) and tokens (`backdoor_oauth_tokens`) in Backdoor tables, carrying the person's id as subject. Columns in [`Backdoor.md`](../Backdoor.md).
 
-## Not in v0.1
+### Tools
 
-- Tools beyond `hello`. Each later tool comes with its scope, its page's own rule, a `Backdoor.md` row and a test that the wrong person is refused.
+| Tool | Section | Who | Returns |
+|---|---|---|---|
+| `hello` | Backdoor | Admin and Board | Who you are and which server answered |
+| `notifications` | Notifications | any member | Your unread notifications as the bell shows them: a count per source, the newest items, your to-do counters. Marks nothing read |
+| `my_calendar` | Calendar | any member | Your own calendar feed for the next 1 to 90 days, repeating items included |
+| `camps` | Camps | any member | The camps published for a year: name, blurb, vibes, whether they take members. No contacts |
+| `issues`, `issue` | Issues | any member | The issues your Issues pages show you (your reports, plus your queue if you handle issues); one issue with its conversation and history |
+
+All are read-only.
+
+## Not yet
+
+- Write tools. Each comes with the page's own rule, the made-through-Backdoor mark below, and a test that the wrong person is refused.
 - Marking audit entries as made through Backdoor. `hello` writes nothing; the flag comes with the first write tool.
 - Keys or connections narrower than their owner (for example read only).
 - A per-key or per-connection rate limit. Calls share the per-IP limit, so the Claude apps share Anthropic's addresses' budget.
