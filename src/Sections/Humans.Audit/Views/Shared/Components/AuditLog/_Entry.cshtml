@@ -2,7 +2,6 @@
 @model Humans.Audit.Contracts.AuditEntry
 
 @{
-    var render = Model.RenderStructured();
     var actorIsPerson = Model.ActorUserId.HasValue && Model.PersonUserId.HasValue
         && Model.ActorUserId.Value == Model.PersonUserId.Value;
 }
@@ -14,7 +13,7 @@
         <span class="badge text-bg-light border" title="@Localizer["Audit_TemporaryHint"]">@Localizer["Audit_Temporary"]</span>
     }
     <span class="text-muted">—</span>
-    @if (render.Verb != null)
+    @if (Model.Action.Verb != null)
     {
         @if (Model.ActorUserId.HasValue)
         {
@@ -42,7 +41,7 @@
         }
 
         @* Tail descriptions (ShiftSignup*); sentence-style (Team*, Role*, Member*) would be redundant. *@
-        @if (render.ShouldRenderDescriptionTail)
+        @if (!string.IsNullOrWhiteSpace(Model.Description) && Model.Action.DescriptionIsTail)
         {
             <span class="text-muted">— @Model.Description</span>
         }
