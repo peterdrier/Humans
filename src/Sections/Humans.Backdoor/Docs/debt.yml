@@ -11,7 +11,3 @@ inbox:
     id: BACKDOOR-6
     what: "BackdoorController.OwnerCandidatesAsync rebuilds part of the eligibility test (Admin and Board role holders narrowed to active accounts) beside IBackdoorApiKeyService; health.md says one eligibility test. The key service should name the candidates. Found by section-doctor 2026-11-30."
     review: light
-  - added: 2026-11-30
-    id: BACKDOOR-7
-    what: "Backdoor behaviours no test pins: key erasure and merge at BackdoorApiKeyRepository (ExecuteDelete/ExecuteUpdate, which the in-memory provider cannot run, so it needs a relational test inside tests/Humans.Backdoor.Tests), connection erasure, export and merge revocation, the BackdoorConnectionApproved and BackdoorConnectionRevoked audit entries and the approval notification, and BackdoorOAuthPruneJob. BackdoorApiKeyServiceTests Erase_OwnerKeys_AreHardDeleted and Merge_EliminatedAccountKeys_MoveToSurvivor assert only the mock. Found by section-doctor 2026-11-30."
-    review: light

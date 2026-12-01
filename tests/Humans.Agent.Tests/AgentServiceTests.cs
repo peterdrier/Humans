@@ -584,10 +584,7 @@ public class AgentServiceTests
         var row = rows.Should().ContainSingle(
             "only the handoff conversation is a handoff").Subject;
         row.Id.Should().Be(handoffConversationId);
-        // Same predicate the API uses for HandoffCount.
-        row.Messages.Count(m => m.HandedOffToFeedbackId != null
-                || m.FetchedDocs.Contains(AgentToolNames.Handoff, StringComparer.Ordinal))
-            .Should().BeGreaterThan(0, "the saved assistant message must carry the handoff marker");
+        row.HandoffCount.Should().Be(1, "the saved assistant message must carry the handoff marker");
     }
 
     [HumansFact]
@@ -622,13 +619,10 @@ public class AgentServiceTests
             Xunit.TestContext.Current.CancellationToken);
         rows.Should().BeEmpty("a failed handoff dispatch never showed the user the Issues modal");
 
-        // Same predicate the API uses for HandoffCount — must stay at zero.
         var all = await svc.ListConversationsWithMessagesAsync(
             unansweredOnly: false, handoffsOnly: false, userId: null, take: 50, skip: 0,
             Xunit.TestContext.Current.CancellationToken);
-        all.Should().ContainSingle().Which.Messages
-            .Count(m => m.HandedOffToFeedbackId != null
-                || m.FetchedDocs.Contains(AgentToolNames.Handoff, StringComparer.Ordinal))
+        all.Should().ContainSingle().Which.HandoffCount
             .Should().Be(0, "failed handoff attempts must not carry the handoff marker");
     }
 
@@ -1168,8 +1162,9 @@ public class AgentServiceTests
 
         var row = rows.Should().ContainSingle("only the limit-reached conversation is unanswered").Subject;
         row.UserId.Should().Be(userId);
-        row.Messages.Should().Contain(m => m.Outcome == AgentTurnOutcome.LimitReached,
-            "the API's UnansweredCount projects from Outcome");
+        row.Messages.Should().Contain(m => m.Outcome == AgentTurnOutcome.LimitReached);
+        row.UnansweredCount.Should().Be(1,
+            "the capped turn records an unanswered outcome");
     }
 
     private static async Task<Guid> StartConversationAsync(
