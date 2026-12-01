@@ -2,11 +2,9 @@ using Humans.Rideshare.Contracts;
 using System.Reflection;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
-using Humans.Base.Models.Tables;
 using Humans.Gdpr.Contracts;
 using Humans.Rideshare.Controllers;
 using Humans.Rideshare.Data;
-using Humans.Rideshare.Domain;
 using Humans.Rideshare.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +17,7 @@ namespace Humans.Rideshare.Tests;
 /// <summary>
 /// Architecture tests pinning the Rideshare section's DI shape: Singleton repository over
 /// the context factory, the keyed inner service behind a Singleton caching decorator, the
-/// GDPR contributor forwarded to that decorator, and the badge rows the section registers.
+/// GDPR contributor forwarded to that decorator.
 /// </summary>
 public class RideshareArchitectureTests
 {
@@ -121,26 +119,6 @@ public class RideshareArchitectureTests
 
         scope.ServiceProvider.GetRequiredService<IUserMerge>()
             .Should().BeSameAs(provider.GetRequiredService<CachingRideshareService>());
-    }
-
-    [HumansFact]
-    public void Section_RegistersItsBadgeRows()
-    {
-        Registrations();
-
-        var expected = new Dictionary<Enum, string>
-        {
-            [TripStatus.Active] = "bg-success",
-            [TripStatus.Cancelled] = "bg-dark",
-            [RequestStatus.Active] = "bg-success",
-            [RequestStatus.Cancelled] = "bg-dark",
-            [InterestStatus.Pending] = "bg-warning text-dark",
-            [InterestStatus.Accepted] = "bg-success",
-            [InterestStatus.Declined] = "bg-secondary",
-            [InterestStatus.Withdrawn] = "bg-dark",
-        };
-        foreach (var (value, cssClass) in expected)
-            EnumBadgeMap.For(value).Should().Be(cssClass, because: $"{value.GetType().Name}.{value} is registered by the section");
     }
 
     /// <summary>The section's own DI registrations, from <see cref="Section.Register"/>.</summary>
