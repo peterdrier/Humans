@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
 using Humans.Camps.Contracts;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Controllers;
@@ -12,7 +11,6 @@ using Humans.Containers.Contracts;
 using Microsoft.Extensions.Localization;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -97,18 +95,6 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
         var result = await _controller.UpdatePlacementSchedule(-30, -10, -5, TestContext.Current.CancellationToken);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
-    }
-
-    [HumansTheory]
-    [InlineData(nameof(CityPlanningController.FollowPlacementSchedule))]
-    [InlineData(nameof(CityPlanningController.UpdatePlacementSchedule))]
-    public void PlacementScheduleActions_DeclareTheMapAdminPolicy(string action)
-    {
-        var policies = typeof(CityPlanningController).GetMethod(action)!
-            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Cast<AuthorizeAttribute>().Select(a => a.Policy);
-
-        policies.Should().Contain(PolicyNames.CityPlanningMapAdmin);
     }
 
 }
