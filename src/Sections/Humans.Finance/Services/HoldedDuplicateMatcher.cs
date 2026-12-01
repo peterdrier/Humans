@@ -52,22 +52,15 @@ internal static class HoldedDuplicateMatcher
         string.Equals(doc.Description, booking.Description, StringComparison.Ordinal)
         && doc.Total == booking.BookedAmount;
 
-    /// <summary><paramref name="contactsByUser"/> widens the search to every contact the member holds. Lines whose
-    /// kept document is not in <paramref name="docs"/> are skipped: nothing to keep, nothing duplicated.</summary>
-    internal static IReadOnlyList<Match> Find(
-        IReadOnlyList<ExpenseHoldedBooking> bookings,
-        IReadOnlyList<HoldedPurchaseDocInfo> docs,
-        IReadOnlyDictionary<Guid, IReadOnlySet<string>> contactsByUser) =>
-        Find(bookings, docs, contactsByUser, Matches);
-
-    /// <summary>With <paramref name="isDuplicate"/> in place of the list-level rule: once notes are known, a candidate
-    /// goes to the line whose notes it carries, not the first line with the same description and total.</summary>
+    /// <summary>Widens the search to every contact the member holds and skips lines whose kept document is absent.
+    /// A supplied predicate verifies notes before deletion; otherwise the list-level rule applies.</summary>
     internal static IReadOnlyList<Match> Find(
         IReadOnlyList<ExpenseHoldedBooking> bookings,
         IReadOnlyList<HoldedPurchaseDocInfo> docs,
         IReadOnlyDictionary<Guid, IReadOnlySet<string>> contactsByUser,
-        Func<ExpenseHoldedBooking, HoldedPurchaseDocInfo, bool> isDuplicate)
+        Func<ExpenseHoldedBooking, HoldedPurchaseDocInfo, bool>? isDuplicate = null)
     {
+        isDuplicate ??= Matches;
         var docById = docs.GroupBy(d => d.Id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var keptIds = bookings.Select(b => b.HoldedDocId).ToHashSet(StringComparer.Ordinal);
