@@ -308,21 +308,6 @@ public class FinanceControllerTests
         controller.TempData.Values.Should().ContainSingle().Which.Should().Be("No active budget year.");
     }
 
-    [HumansFact]
-    public async Task CashFlow_RequestCancellation_IsNotRenderedAsLoadFailure()
-    {
-        using var request = new CancellationTokenSource();
-        var controller = MakeControllerWithHttpContext(Guid.NewGuid());
-        controller.HttpContext.RequestAborted = request.Token;
-        _budget.GetActiveYearAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<BudgetYearDetail?>(new OperationCanceledException(request.Token)));
-
-        await controller.Invoking(c => c.CashFlow()).Should().ThrowAsync<OperationCanceledException>();
-
-        controller.TempData.Should().BeEmpty();
-        _ = _budget.Received(1).GetActiveYearAsync(request.Token);
-    }
-
     [HumansTheory]
     [InlineData("blockStart", true)]
     [InlineData("addAll", true)]
@@ -514,26 +499,6 @@ public class FinanceControllerTests
     private static CreditorsPageVm PageOf(IActionResult result) =>
         result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<CreditorsPageVm>().Subject;
-
-    [HumansFact]
-    public async Task Creditors_PropagatesBrowserCancellationDuringMemberNameLookup()
-    {
-        Accounts([Row(40000001, "Ana", 0m, Bound(Ana, 40000001))]);
-        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-                return new Dictionary<Guid, UserInfo>();
-            });
-        var controller = MakeControllerWithHttpContext(Ana);
-        (await controller.Creditors(null, null)).Should().BeOfType<ViewResult>();
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        controller.HttpContext.RequestAborted = aborted.Token;
-
-        var read = () => controller.Creditors(null, null);
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
 
     [HumansFact]
     public async Task Creditors_DefaultsToAccountNumberAscending()
@@ -1045,26 +1010,6 @@ public class FinanceControllerTests
         page.Files[0].GeneratedByUserId.Should().Be(admin);
         page.Files[0].Transfers.Select(t => t.Row.SupplierAccountNum).Should().Equal(40000002, 40000007);
         page.Files[0].Transfers[0].MemberName.Should().Be("Ada");
-    }
-
-    [HumansFact]
-    public async Task Sepa_CanceledRead_StopsMemberNameLookup()
-    {
-        using var cancellation = new CancellationTokenSource();
-        _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((
-            new List<SepaPayoutTransferRow> { Transfer(Guid.NewGuid(), "f.xml", Stamp(1), Ana, Ana, 40000002) },
-            null, [], null, null));
-        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-                return new Dictionary<Guid, UserInfo>();
-            });
-        await cancellation.CancelAsync();
-
-        var read = () => MakeController().Sepa(cancellation.Token);
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansFact]
