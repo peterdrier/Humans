@@ -5,6 +5,7 @@ using Humans.Backdoor.Data;
 using Humans.Backdoor.Domain;
 using Humans.Backdoor.Services;
 using Humans.Base.Authorization;
+using Humans.Base.Constants;
 using Humans.Permissions.Contracts;
 using Humans.Tasks.Contracts;
 using Humans.Users.Contracts;
@@ -40,6 +41,24 @@ public class BackdoorApiKeyServiceTests
             NullLogger<BackdoorApiKeyService>.Instance);
         MakeEligible(_actor);
         _permissions.GetOwnersAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
+    }
+
+    [HumansFact]
+    public async Task GetOwnerCandidates_SuspendedAdmin_IsExcluded()
+    {
+        var suspended = Guid.NewGuid();
+        var board = Guid.NewGuid();
+        MakeEligible(_owner);
+        MakeEligible(board, admin: false, board: true);
+        MakeEligible(suspended, state: UserState.AdminSuspended);
+        _roles.GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>())
+            .Returns([_owner, suspended]);
+        _roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>())
+            .Returns([board, _owner]);
+
+        var candidates = await _sut.GetOwnerCandidatesAsync(Xunit.TestContext.Current.CancellationToken);
+
+        candidates.Should().BeEquivalentTo([_owner, board]);
     }
 
     [HumansFact]

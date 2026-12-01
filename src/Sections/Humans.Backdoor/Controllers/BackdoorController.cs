@@ -1,9 +1,7 @@
-using Humans.Auth.Contracts;
 using Humans.Backdoor.Models;
 using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Services;
 using Humans.Base.Authorization;
-using Humans.Base.Constants;
 using Humans.Base.Controllers;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -23,7 +21,6 @@ namespace Humans.Backdoor.Controllers;
 internal sealed class BackdoorController(
     IBackdoorApiKeyService keys,
     IBackdoorConnectionService connections,
-    ISystemRoleService roles,
     IUserService users,
     IAuthorizationService authorization,
     IStringLocalizer<BackdoorResource> localizer) : HumansControllerBase(users)
@@ -180,18 +177,10 @@ internal sealed class BackdoorController(
     /// <summary>Admin creates keys for Admin and Board members; anyone else a scope admits makes their own key.</summary>
     private async Task<IReadOnlyList<BackdoorKeyCandidate>> OwnerCandidatesAsync(CancellationToken ct)
     {
-        var eligibleIds = new HashSet<Guid>(await roles.GetActiveUserIdsInRoleAsync(RoleNames.Admin, ct));
-        eligibleIds.UnionWith(await roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, ct));
+        var eligibleIds = await keys.GetOwnerCandidatesAsync(ct);
+        var infos = await UserService.GetUserInfosAsync(eligibleIds, ct);
 
-        var infos = await UserService.GetUserInfosAsync([.. eligibleIds], ct);
-
-        // A role assignment outlives a suspension, so the role sets alone name accounts the service refuses. Narrowing
-        // by state matches the account-state half of the test IBackdoorApiKeyService applies at creation.
-        var eligibleOwnerIds = eligibleIds
-            .Where(id => infos.GetValueOrDefault(id)?.State == UserState.Active)
-            .ToHashSet();
-
-        return [.. eligibleOwnerIds
+        return [.. eligibleIds
             .Select(id => new BackdoorKeyCandidate(id, infos[id].BurnerName))
             .OrderBy(c => c.DisplayName, StringComparer.CurrentCulture)];
     }

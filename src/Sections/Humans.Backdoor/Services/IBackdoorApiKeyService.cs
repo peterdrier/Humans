@@ -27,6 +27,9 @@ internal interface IBackdoorApiKeyService : IApplicationService
     /// <see cref="IsEligibleAsync"/> admits its owner.</summary>
     Task<IReadOnlyList<BackdoorKeyRow>> ListAsync(CancellationToken ct = default);
 
+    /// <summary>Active Admin and Board accounts offered as owners when an Admin creates a key, unordered.</summary>
+    Task<IReadOnlyList<Guid>> GetOwnerCandidatesAsync(CancellationToken ct = default);
+
     /// <summary>Whether some <see cref="BackdoorScope"/> admits this active account, so it may hold a key.</summary>
     Task<bool> IsEligibleAsync(Guid userId, CancellationToken ct = default);
 

@@ -1,11 +1,10 @@
 using AwesomeAssertions;
-using Humans.Auth.Contracts;
 using Humans.Backdoor.Controllers;
 using Humans.Backdoor.Models;
 using Humans.Backdoor.Services;
-using Humans.Base.Constants;
 using Humans.Users.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,13 +17,11 @@ using NSubstitute;
 namespace Humans.Backdoor.Tests.Controllers;
 
 /// <summary>
-/// The section's one page, at <c>/Backdoor</c>. Covers what it decides on its own: which
-/// humans the owner dropdown offers, and whether a listed key actually works.
+/// The section's one page, at <c>/Backdoor</c>: key visibility and management permissions.
 /// </summary>
 public class BackdoorControllerTests
 {
     private readonly IBackdoorApiKeyService _keys = Substitute.For<IBackdoorApiKeyService>();
-    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IAuthorizationService _auth = Substitute.For<IAuthorizationService>();
     private readonly BackdoorController _sut;
@@ -35,10 +32,7 @@ public class BackdoorControllerTests
     public BackdoorControllerTests()
     {
         _keys.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _roles.GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>())
-            .Returns([_activeAdmin, _suspendedAdmin]);
-        _roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>())
-            .Returns([]);
+        _keys.GetOwnerCandidatesAsync(Arg.Any<CancellationToken>()).Returns([_activeAdmin]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>
@@ -50,7 +44,7 @@ public class BackdoorControllerTests
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci => new ValueTask<UserInfo?>(Info(ci.Arg<Guid>(), UserState.Active)));
 
-        _sut = new BackdoorController(_keys, Substitute.For<IBackdoorConnectionService>(), _roles, _users, _auth, Substitute.For<IStringLocalizer<BackdoorResource>>())
+        _sut = new BackdoorController(_keys, Substitute.For<IBackdoorConnectionService>(), _users, _auth, Substitute.For<IStringLocalizer<BackdoorResource>>())
         {
             TempData = new TempDataDictionary(
                 new DefaultHttpContext(), Substitute.For<ITempDataProvider>()),
@@ -150,17 +144,6 @@ public class BackdoorControllerTests
         var stranded = model.Keys.Single(k => k.Id == strandedKey);
         stranded.IsRevoked.Should().BeFalse();
         stranded.IsUsable.Should().BeFalse();
-    }
-
-    [HumansFact]
-    public async Task Index_SuspendedAdmin_NotInOwnerDropdown()
-    {
-        var model = await IndexModelAsync();
-
-        // A suspension leaves the Admin assignment standing, so the role set still names them
-        // — but IsEligibleAsync would refuse the key, and the dropdown must not offer it.
-        model.EligibleUsers.Select(u => u.UserId).Should().ContainSingle()
-            .Which.Should().Be(_activeAdmin);
     }
 
     private async Task<BackdoorKeysViewModel> IndexModelAsync()

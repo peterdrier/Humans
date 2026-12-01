@@ -138,6 +138,21 @@ internal sealed class BackdoorApiKeyService(
         })];
     }
 
+    public async Task<IReadOnlyList<Guid>> GetOwnerCandidatesAsync(CancellationToken ct = default)
+    {
+        var ids = new HashSet<Guid>(await roles.GetActiveUserIdsInRoleAsync(RoleNames.Admin, ct));
+        ids.UnionWith(await roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, ct));
+
+        List<Guid> candidates = [];
+        foreach (var id in ids)
+        {
+            var owner = await GetEligibleOwnerAsync(id, ct);
+            if (owner is not null && await IsAdminOrBoardAsync(owner, ct))
+                candidates.Add(id);
+        }
+        return candidates;
+    }
+
     public async Task<bool> IsEligibleAsync(Guid userId, CancellationToken ct = default) =>
         await GetEligibleOwnerAsync(userId, ct) is not null;
 
