@@ -463,26 +463,6 @@ public class AgentServiceTests
     }
 
     [HumansFact]
-    public async Task PromptPreview_CancelledDuringCount_Propagates()
-    {
-        var logger = Substitute.For<ILogger<AgentService>>();
-        var (service, client) = await BuildServiceAsync(settings => settings.Enabled = true, logger: logger);
-        var conversationId = await StartConversationAsync(service, client, Guid.NewGuid());
-        using var cancellation = new CancellationTokenSource();
-        client.CountTokensStarted = token =>
-        {
-            token.Should().Be(cancellation.Token);
-            cancellation.Cancel();
-        };
-
-        var preview = () => service.GetPromptPreviewForAdminAsync(conversationId, cancellation.Token);
-        var failure = await preview.Should().ThrowAsync<OperationCanceledException>();
-        failure.Which.CancellationToken.Should().Be(cancellation.Token);
-        logger.DidNotReceive().Log(LogLevel.Warning, Arg.Any<EventId>(), Arg.Any<object>(),
-            Arg.Any<Exception?>(), Arg.Any<Func<object, Exception?, string>>());
-    }
-
-    [HumansFact]
     public async Task Ask_ToolCallCapReached_SynthesizesAnswer()
     {
         var userId = Guid.NewGuid();

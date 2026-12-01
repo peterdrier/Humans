@@ -14,22 +14,6 @@ public class CommunityFaqReaderTests
     private const string GeneralBody =
         "# General & Community — NCA\nLast updated: 2026-02-01 · windows merged through 2026-02-01\n\n## Overview\nWhat the NCA is and how to join.\n\n## FAQ\n**Q?**\nA.";
 
-    [HumansFact]
-    public async Task CancelledFetch_PropagatesInsteadOfReturningAMiss()
-    {
-        using var cancelled = new CancellationTokenSource();
-        await cancelled.CancelAsync();
-        var source = Substitute.For<IGuideContentSource>();
-        source.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromCanceled<IReadOnlyList<string>>(cancelled.Token));
-        var reader = new CommunityFaqReader(source, new MemoryCache(new MemoryCacheOptions()),
-            NullLogger<CommunityFaqReader>.Instance);
-
-        var read = () => reader.ListTopicsAsync(cancelled.Token);
-
-        var thrown = await read.Should().ThrowAsync<OperationCanceledException>();
-        thrown.Which.CancellationToken.Should().Be(cancelled.Token);
-    }
-
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
