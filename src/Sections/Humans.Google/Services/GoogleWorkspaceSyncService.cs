@@ -119,8 +119,8 @@ internal sealed class GoogleWorkspaceSyncService(
     }
 
     /// <summary>
-    /// A Drive target rejection marks the owner's identity <see cref="GoogleEmailStatus.Rejected"/>, so retries stop
-    /// until an admin clears it. Mirrors <c>GoogleGroupSyncService.HandleGroupAddFailureAsync</c>.
+    /// A Drive target rejection marks the owner's identity <see cref="GoogleEmailStatus.Rejected"/>, so Drive stops
+    /// adding the address until it is re-selected. Only Drive reads the mark; Groups never do.
     /// </summary>
     private async Task HandleDriveAddFailureAsync(
         TeamGoogleResource resource,
@@ -176,7 +176,7 @@ internal sealed class GoogleWorkspaceSyncService(
                 ErrorMessage: "No eligible Google email for provisioning");
         }
         // An old outbox event must not restore access excluded by reconciliation.
-        if (GoogleSyncMemberHydration.AccessBlocker(user!, target) is { } blocker)
+        if (GoogleSyncMemberHydration.AccessBlocker(user!) is { } blocker)
         {
             logger.LogDebug("Skipping AddUserToTeamResources for user {UserId}: {Blocker}", userId, blocker);
             return new GoogleResourceGrantResult(GoogleResourceGrantOutcome.Failed, user!.Id, target.Email,
@@ -221,6 +221,10 @@ internal sealed class GoogleWorkspaceSyncService(
                     await RequestGoogleGroupSyncAsync(resource, groupEmail, cancellationToken, syncSource);
                     continue;
                 }
+
+                // Drive refused this address before; its groups above still sync.
+                if (target.Status == GoogleEmailStatus.Rejected)
+                    continue;
 
                 var level = await ResolvePermissionLevelForUserAsync(
                     resource.GoogleId, userId, cancellationToken);
@@ -801,15 +805,6 @@ internal sealed class GoogleWorkspaceSyncService(
 
     private async Task<int> EnqueueUserSyncEventsAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var identity = await workspaceIdentities.GetWorkspaceIdentityAsync(userId, cancellationToken);
-
-        // AddUserToTeamResourcesAsync would skip every event for a Rejected identity, so enqueue none.
-        if (identity?.Status == GoogleEmailStatus.Rejected)
-        {
-            logger.LogDebug("EnqueueUserSyncAsync skipped for user {UserId} — Google identity is Rejected", userId);
-            return 0;
-        }
-
         var now = clock.GetCurrentInstant();
         var memberships = await teamService.GetUserTeamMembershipsAsync(userId, cancellationToken);
         var events = memberships

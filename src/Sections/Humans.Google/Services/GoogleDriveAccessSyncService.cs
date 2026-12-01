@@ -293,7 +293,8 @@ internal sealed class GoogleDriveAccessSyncService(
             var mode = await syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, ct);
             if (mode != SyncMode.None)
             {
-                errors.AddRange(await ApplyChangesAsync(claim, plan, mode, syncSource, passStart, ct));
+                var refused = expectedMembers.Values.Where(m => m.Refused).Select(m => m.UserId).ToHashSet();
+                errors.AddRange(await ApplyChangesAsync(claim, plan, refused, mode, syncSource, passStart, ct));
 
                 // A failed source may have claimed this folder too; its members would read as
                 // extra or over-privileged, so hold removals and demotions until it answers.
@@ -324,18 +325,23 @@ internal sealed class GoogleDriveAccessSyncService(
                 result[userId] = new DriveExpectedMember(
                     member.UserId,
                     DrivePlusAddressFallback.Apply(driveEmails, member.UserId, member.IdentityEmail, member.Email),
-                    member.DisplayName, member.ProfilePictureUrl, level, member.IdentityEmail);
+                    member.DisplayName, member.ProfilePictureUrl, level, member.IdentityEmail, member.DriveRefused);
         }
 
         return result;
     }
 
     private async Task<List<string>> ApplyChangesAsync(
-        FolderClaim claim, DrivePlan plan, SyncMode mode, GoogleSyncSource syncSource, Instant passStart, CancellationToken ct)
+        FolderClaim claim, DrivePlan plan, IReadOnlySet<Guid> refused, SyncMode mode, GoogleSyncSource syncSource,
+        Instant passStart, CancellationToken ct)
     {
         var errors = new List<string>();
         foreach (var member in plan.Members.Where(m => m.State is MemberSyncState.Missing or MemberSyncState.WrongRole))
         {
+            // Drive refused this address before: don't ask again. Access it already holds stays.
+            if (member.State == MemberSyncState.Missing && member.UserId is { } id && refused.Contains(id))
+                continue;
+
             ct.ThrowIfCancellationRequested();
             try
             {

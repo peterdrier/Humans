@@ -463,6 +463,27 @@ public sealed class GoogleDriveAccessSyncServiceTests
     }
 
     [HumansFact]
+    public async Task ReconcileOneAsync_RejectedAddress_KeepsHeldAccess()
+    {
+        var alice = Guid.NewGuid();
+        var service = CreateService(new StaticSource("folder-1", (alice, DrivePermissionLevel.Contributor)));
+        StubUsers((alice, "Alice", "alice@example.org"));
+        _identityRows.Rows[alice] = new WorkspaceIdentityRecord
+        {
+            UserId = alice,
+            Email = "alice@example.org",
+            Status = GoogleEmailStatus.Rejected,
+        };
+        StubFolder("folder-1", new DrivePermission("perm-1", "user", "writer", "alice@example.org", false));
+
+        var diff = await service.ReconcileOneAsync("folder-1", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+
+        diff.Members.Should().ContainSingle().Which.State.Should().Be(MemberSyncState.Correct);
+        await _drivePermissions.DidNotReceiveWithAnyArgs()
+            .DeletePermissionAsync(null!, null!, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task ReconcileOneAsync_GenericFailure_RetriesUnrejected()
     {
         var alice = Guid.NewGuid();

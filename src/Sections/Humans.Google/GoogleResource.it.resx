@@ -95,13 +95,13 @@
   <data name="Google_Notification_WorkspaceReadyWithoutCredentialsBody" xml:space="preserve"><value>La tua email Workspace {0} è stata creata. Contatta un amministratore per le credenziali di accesso.</value></data>
   <data name="Google_NobodiesEmailBadge_HasAccount" xml:space="preserve"><value>Ha un account email @nobodies.team</value></data>
   <data name="Google_Identity_SyncRejectedTitle" xml:space="preserve">
-    <value>Sincronizzazione Google sospesa per questo indirizzo.</value>
+    <value>Google Drive non può condividere con questo indirizzo.</value>
   </data>
   <data name="Google_Identity_SyncRejectedBody" xml:space="preserve">
-    <value>Google ha rifiutato l’indirizzo Google selezionato durante il tentativo di concedere l’accesso a Drive o di aggiungerti a un Gruppo — di solito perché l’indirizzo non è collegato a un account Google. I nuovi tentativi di sincronizzazione sono sospesi finché un amministratore non risolve il problema. Seleziona un altro indirizzo supportato da Google e chiedi a un amministratore di cancellare lo stato rifiutato.</value>
+    <value>Google Drive ha rifiutato l’indirizzo Google selezionato, di solito perché l’indirizzo non ha un account Google. Le cartelle Drive non verranno condivise con esso finché non selezioni un indirizzo che ne abbia uno. I tuoi gruppi Google non sono interessati.</value>
   </data>
   <data name="Google_Identity_Problem" xml:space="preserve">
-    <value>Problema di sincronizzazione Google</value>
+    <value>Problema con Google Drive</value>
   </data>
   <data name="Google_Identity_Ok" xml:space="preserve">
     <value>Google OK</value>

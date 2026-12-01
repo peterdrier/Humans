@@ -12,6 +12,7 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using NSubstitute.Extensions;
 using NSubstitute.ExceptionExtensions;
 using Humans.Google.Services.Workspace;
 using Humans.Google.Data;
@@ -701,6 +702,27 @@ public sealed class GoogleWorkspaceSyncServiceTests
         result.Retryable.Should().BeFalse();
         await _drivePermissions.DidNotReceiveWithAnyArgs().CreatePermissionAsync(default!, default!, default!);
         await _googleGroupSync.DidNotReceiveWithAnyArgs().RequestSyncAsync(default!);
+    }
+
+    [HumansFact]
+    public async Task AddUserToTeamResourcesAsync_DriveRejected_SyncsGroupsOnly()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        _userService.GetUserInfoAsync(TestUserId, ct).Returns(MakeUser(TestUserId, TestUserEmail));
+        _identities.Configure().GetWorkspaceIdentityAsync(TestUserId, ct)
+            .Returns(new WorkspaceIdentity(TestUserEmail, GoogleEmailStatus.Rejected));
+        _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, ct).Returns(SyncMode.AddAndRemove);
+        _teamService.GetTeamsAsync(ct).Returns(ExpectedMemberTeam());
+        _resourceRepository.GetActiveByTeamIdAsync(TestTeamId, ct).Returns(
+            [MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId),
+             new TeamGoogleResource { Id = Guid.NewGuid(), TeamId = TestTeamId, ResourceType = GoogleResourceType.Group,
+                 GoogleId = "team@example.org", Name = "Group" }]);
+
+        var result = await _syncService.AddUserToTeamResourcesAsync(TestTeamId, TestUserId, ct);
+
+        result.Outcome.Should().Be(GoogleResourceGrantOutcome.Deferred);
+        await _drivePermissions.DidNotReceiveWithAnyArgs().CreatePermissionAsync(default!, default!, default!);
+        await _googleGroupSync.ReceivedWithAnyArgs(1).RequestSyncAsync(default!);
     }
 
     [HumansTheory]

@@ -49,7 +49,6 @@ public sealed class TeamServiceEarlyEntryTests
             Substitute.For<IAdminAuthorizationService>(),
             new ServiceLocatorBuilder()
                 .With<IGoogleSyncOutboxService>()
-                .With<IGoogleService>()
                 .With<ITeamResourceService>()
                 .With(_users)
                 .With(_systemTeamSync)

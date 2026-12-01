@@ -583,7 +583,7 @@ email valid. Admin rerun events are distinguished by their existing deduplicatio
 shapes (`admin-resync:` prefix for a per-human rerun, `:resync:` for an account link) and
 record `ManualSync`; membership add events record `TeamMemberJoined`.
 
-**Permanent failures (HTTP 400, 403, 404):** User-level errors — invalid email format, no Google account for that address, or user not found. The outbox event is marked `FailedPermanently = true` and the user's `GoogleEmailStatus` is set to `Rejected`. While rejected, no new sync events are enqueued for that user and the user is excluded from all sync paths (reconciliation, outbox, direct add). Failures surface via the "Failed Google sync events" meter and the `/Google/SyncOutbox` admin page (per-event Retry). The user must update their Google email (Profile → Emails), which resets `GoogleEmailStatus` to `Unknown` and triggers re-sync for all current team memberships. Permanently-failed outbox events can be requeued individually via `POST /Google/SyncOutbox/{id}/Requeue` or in bulk via `POST /Google/SyncOutbox/RequeueAll`.
+**Permanent failures (HTTP 400, 403, 404):** User-level errors — invalid email format, no Google account for that address, or user not found. The outbox event is marked `FailedPermanently = true`; a Drive target rejection also sets the address's `GoogleEmailStatus` to `Rejected`. While rejected, Drive does not try to add the address again; access it already holds stays, and Google Group membership is unaffected (Groups accept addresses without a Google account). Teams still enqueues every event; Google skips the Drive grants. Failures surface via the "Failed Google sync events" meter and the `/Google/SyncOutbox` admin page (per-event Retry). The user must update their Google email (Profile → Emails), which resets `GoogleEmailStatus` to `Unknown` and triggers re-sync for all current team memberships. Permanently-failed outbox events can be requeued individually via `POST /Google/SyncOutbox/{id}/Requeue` or in bulk via `POST /Google/SyncOutbox/RequeueAll`.
 
 **Transient failures (all other errors including 429, 5xx):** Retried on each drain run, up to 10 times. When the retry budget is exhausted (dead-lettered), the event is marked `FailedPermanently` and surfaces via the "Failed Google sync events" meter and the `/Google/SyncOutbox` admin page with Retry.
 
@@ -606,9 +606,9 @@ On Google API error (resource sync):
 | Rate limit exceeded (429, or a 403 whose message says "rate limit exceeded") | Transient — Drive permission listing, create and role change retry in-pass with backoff |
 | Dropped connection (reset, I/O error) in a Group client | One group's failed call, never the pass's; Execute schedules a scoped retry |
 | Drive 400 "internal error" on a grant | Transient in-pass; the same refusal on the member's next run marks the address rejected |
-| User not found (404) | Permanent — mark user email rejected |
-| Invalid email (400) | Permanent — mark user email rejected |
-| Permission denied (403, other than rate limit) | Permanent — no Google account for address, mark rejected |
+| User not found (404) | Permanent — Drive marks the address rejected |
+| Invalid email (400) | Permanent — Drive marks the address rejected; a Group refusal is only logged |
+| Permission denied (403, other than rate limit) | Permanent — no Google account for address; Drive marks it rejected |
 | Folder not found | Resource marked inactive — an admin re-links the folder |
 | Inherited permission delete | Any permission with an inherited component is excluded from deletion. Source-owned Drive reconciliation can instead reduce a direct elevation to the inherited floor, as described above. If Drive still 403s on a delete race (inheritance changed between list and delete), the failure is classified terminal, logged once, and not retried until the next reconciliation pass (nobodies-collective/Humans#945) |
 
