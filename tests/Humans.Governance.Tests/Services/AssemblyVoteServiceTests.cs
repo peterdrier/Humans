@@ -144,9 +144,10 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         {
             var result = await run();
             if (account == AccountScenario.Missing) result.Should().BeOfType<ChallengeResult>();
-            // A rejected draft re-renders the form, whose assembly select is an actor-free read.
+            // A rejected draft re-renders the form: why it was refused and the assembly select are actor-free reads.
             else votes.ReceivedCalls()
-                .Where(c => !string.Equals(c.GetMethodInfo().Name, nameof(IAssemblyVoteService.GetAssembliesAsync), StringComparison.Ordinal))
+                .Where(c => c.GetMethodInfo().Name is not (nameof(IAssemblyVoteService.GetAssembliesAsync)
+                    or nameof(IAssemblyVoteService.FindDraftProblemAsync)))
                 .Should().ContainSingle().Which.GetArguments().OfType<Guid>().Last().Should().Be(actorId);
         }
         if (account != AccountScenario.Merged) votes.ReceivedCalls().Should().BeEmpty();
@@ -528,6 +529,19 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         voteId.Should().BeNull(
             "every culture's title is a subject line — the official one is not the only one sent");
+    }
+
+    [HumansFact]
+    public async Task FindDraftProblemAsync_EmptyOfficialText_NamesTheText()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
+        var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []);
+
+        (await _fx.Service.FindDraftProblemAsync(draft, ct)).Should().BeNull();
+        (await _fx.Service.FindDraftProblemAsync(
+                draft with { OfficialText = new Dictionary<string, string>(StringComparer.Ordinal) }, ct))
+            .Should().Be($"The text is empty in the official language ({draft.OfficialCulture}).");
     }
 
     [HumansTheory]
