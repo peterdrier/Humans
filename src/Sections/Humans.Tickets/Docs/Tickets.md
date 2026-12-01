@@ -382,6 +382,8 @@ Donation export rows carry their purchase instant internally; the CSV controller
 
 ## Architecture
 
+Per-key cache misses forward cancellation to their loaders through Base's `TrackedCache`. Completed reads may populate the cache after the caller stops waiting; mutation-generation protection and committed-write refresh boundaries remain.
+
 `TicketQueryService` owns the Who Hasn't Bought report and its current-event holder lookup, combining Volunteer membership, participation exclusions, visible-team names, tiers and verified-email search through existing section interfaces. `TicketQueryService` delegates its existing report entry point. Read order, candidate selection, ticket matching, filters, paging and cancellation are unchanged.
 
 **Owning services (all in `Humans.Tickets.Services`, all `internal sealed`):**

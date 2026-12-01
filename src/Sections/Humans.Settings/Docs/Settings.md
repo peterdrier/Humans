@@ -202,6 +202,8 @@ too wide to keep in step by hand. Derive it from the call sites.
 
 ## Architecture
 
+Per-key cache misses forward cancellation to their loaders through Base's `TrackedCache`. Completed reads may populate the cache after the caller stops waiting; mutation-generation protection and committed-write refresh boundaries remain.
+
 **Owning services:** `Service`, behind `CachingSettingsService` (the Singleton
 registered as `ISettingsService`, `ISettingsWriteService` and `IEventSettingsSeeding`)
 **Owned tables:** `settings_system_values`, `settings_events`

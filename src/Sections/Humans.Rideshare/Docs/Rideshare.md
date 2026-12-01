@@ -330,6 +330,8 @@ a map board lets people spot each other by eye. No booking, no payment, no autom
 
 ## Architecture
 
+Per-key cache misses forward cancellation to their loaders through Base's `TrackedCache`. Completed reads may populate the cache after the caller stops waiting; mutation-generation protection and committed-write refresh boundaries remain.
+
 **Owning services:** `RideshareService` (inner), `CachingRideshareService` (Singleton decorator).
 The inner service delegates all three post-save interest notices to `RideshareService`,
 which owns recipient-culture copy and best-effort delivery without a separate DI registration.

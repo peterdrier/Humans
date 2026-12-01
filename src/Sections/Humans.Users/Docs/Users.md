@@ -314,6 +314,8 @@ Inbound (other sections → Users) — the typical direction:
 
 ## Architecture
 
+Per-key cache misses forward cancellation to their loaders through Base's `TrackedCache`. Completed reads may populate the cache after the caller stops waiting; mutation-generation protection and committed-write refresh boundaries remain.
+
 Identity store registration stays in the section entry point. Shell calls the contract bridge, which names no EF types; `User : IdentityUser<Guid>` remains the intentional public Identity model.
 
 A lazy per-key cache miss cannot republish its old result after an intervening cache eviction or refresh.

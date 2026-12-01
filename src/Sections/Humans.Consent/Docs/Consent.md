@@ -303,6 +303,8 @@ GitHub document discovery, metadata/raw content, commit-summary and prefix-conte
 
 ## Architecture
 
+Per-key cache misses forward cancellation to their loaders through Base's `TrackedCache`. Completed reads may populate the cache after the caller stops waiting; mutation-generation protection and committed-write refresh boundaries remain.
+
 A delayed per-key or bulk consent load cannot republish its old result after an intervening cache eviction or refresh.
 
 **Owning services:** `LegalDocumentService` (Statutes page), `LegalDocumentSyncService` (document-side — sole writer for `consent_legal_documents`/`consent_document_versions`, owning both the admin write surface `IAdminLegalDocumentService` and the GitHub-sync write surface `ILegalDocumentSyncManagement`; nobodies-collective/Humans#751), `ConsentService` (consent-side), `LegalDocumentSyncRunner` (the GitHub sync + re-consent fan-out body), `ConsentReviewQueueService` (the Consent Admin's review queue: list, detail, clear, bulk clear, flag) — all in `Humans.Consent.Services`, `internal sealed`. `SyncLegalDocumentsJob` (`Humans.Consent/Jobs/`) is `internal sealed` too: the section registers and schedules it in `Section.cs`.

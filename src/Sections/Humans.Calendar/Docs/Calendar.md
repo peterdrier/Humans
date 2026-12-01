@@ -215,6 +215,8 @@ The calendar is intentionally open: no resource-based authorization gates edit/d
 
 ## Architecture
 
+Per-key cache misses forward cancellation to their loaders through Base's `TrackedCache`. Completed reads may populate the cache after the caller stops waiting; mutation-generation protection and committed-write refresh boundaries remain.
+
 `CalendarService` owns supplied-snapshot window composition: filtering, team-name lookup, expansion and scoped live contributor fan-out. Contributor scope lifetime, team-filter exclusion, recurrence mapping, failure isolation and cancellation are unchanged. No contract or DI registration is added.
 
 A lazy per-key cache miss cannot republish its old result after an intervening cache eviction or refresh. Replacement reloads discard the affected event for source retry after an intervening cache mutation, including an older null result; the cache becomes cold so load-all reads recover the complete event set.

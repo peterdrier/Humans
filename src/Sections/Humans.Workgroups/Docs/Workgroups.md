@@ -540,6 +540,8 @@ should end is the Board's decision, taken on the register in front of them.
 
 ## Architecture
 
+Per-key cache misses forward cancellation to their loaders through Base's `TrackedCache`. Completed reads may populate the cache after the caller stops waiting; mutation-generation protection and committed-write refresh boundaries remain.
+
 `WorkgroupService` owns register, slug, ID and member reads and their complete group/document projections. The cached projections omit unconsumed applicant attribution, meeting creation/update timestamps and log update timestamps; stored metadata and entity-based GDPR exports retain them. Mutation guards reuse those projections and the same safe Discord-link policy. `WorkgroupService` keeps the existing entry points; cached graphs, deleted-meeting filtering, member selection and workflow authorization remain unchanged.
 
 `WorkgroupService` owns all six GDPR export slices, including register-name lookup and author/responder/moderator attribution.
