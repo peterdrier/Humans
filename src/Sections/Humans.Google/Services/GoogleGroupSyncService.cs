@@ -377,9 +377,11 @@ internal sealed class GoogleGroupSyncService(
         CancellationToken ct)
     {
         var mode = await syncSettingsService.GetModeAsync(SyncServiceType.GoogleGroups, ct);
+        // A refused address is reported after removals run, so it never holds them back.
+        ResourceSyncDiff? refusal = null;
         if (mode != SyncMode.None)
         {
-            var addError = await ApplyMissingGroupMembersAsync(
+            (var addError, refusal) = await ApplyMissingGroupMembersAsync(
                 claim, resource, groupNumericId, plan, scheduleRetryOnFailure, nextRetryAttempt, ct);
             if (addError is not null)
                 return addError;
@@ -392,6 +394,9 @@ internal sealed class GoogleGroupSyncService(
             if (removeError is not null)
                 return removeError;
         }
+
+        if (refusal is not null)
+            return refusal;
 
         if (resource is not null && mode != SyncMode.None)
         {
@@ -408,7 +413,7 @@ internal sealed class GoogleGroupSyncService(
         return null;
     }
 
-    private async Task<ResourceSyncDiff?> ApplyMissingGroupMembersAsync(
+    private async Task<(ResourceSyncDiff? Error, ResourceSyncDiff? Refusal)> ApplyMissingGroupMembersAsync(
         GroupClaim claim,
         GoogleResourceSnapshot? resource,
         string groupNumericId,
@@ -418,14 +423,19 @@ internal sealed class GoogleGroupSyncService(
         CancellationToken ct)
     {
         var members = plan.Members;
-        // A refused address must not hold back the members after it; it is reported once the loop ends.
+        // A refused address must not hold back the members after it.
         ResourceSyncDiff? refusal = null;
+        var hourly = claim.SyncSource == GoogleSyncSource.SystemTeamSync;
+        // Read once per group, not per member. An unregistered group logs Guid.Empty and is read per member.
+        var groupLog = hourly && resource is not null && members.Any(m => m.State == MemberSyncState.Missing)
+            ? await googleSyncLogViewer.GetForResourceAsync(resource.Id, ct)
+            : null;
         foreach (var member in members.Where(m => m.State == MemberSyncState.Missing))
         {
             ct.ThrowIfCancellationRequested();
             // The hourly run skips an address this group refused, so a refusal is not retried and logged every
             // hour; every other sync of the group tries it again.
-            if (claim.SyncSource == GoogleSyncSource.SystemTeamSync && await LastAddRefusedAsync(claim, resource, member, ct))
+            if (hourly && await LastAddRefusedAsync(claim, member, groupLog, ct))
                 continue;
             try
             {
@@ -457,7 +467,7 @@ internal sealed class GoogleGroupSyncService(
                         member.UserId,
                         commitCt);
                     if (!failure.RejectTarget)
-                        return diff;
+                        return (diff, null);
                     logger.LogWarning(
                         "Google rejected target member email {Email} while adding to Google Group {GroupKey} ({GroupId}) - HTTP {StatusCode}. " +
                         "Google error: {ErrorMessage}",
@@ -487,7 +497,7 @@ internal sealed class GoogleGroupSyncService(
             }
         }
 
-        return refusal;
+        return (null, refusal);
     }
 
     private async Task<ResourceSyncDiff?> ApplyExtraGroupMembersAsync(
@@ -679,16 +689,18 @@ internal sealed class GoogleGroupSyncService(
     private const string RefusalPrefix = "Google rejected ";
 
     /// <summary>
-    /// Whether this member's latest add to this group was refused as a target rejection. An unregistered group logs
-    /// <see cref="Guid.Empty"/>, so its rows are told apart by the group key that ends each description.
+    /// Whether this member's latest add to this group was refused as a target rejection. Without
+    /// <paramref name="groupLog"/> (an unregistered group, logged as <see cref="Guid.Empty"/>), rows are read per member
+    /// and told apart by the group key that ends each description. The log keeps only the newest rows, so a refusal
+    /// that ages out is tried once more and logged again.
     /// </summary>
     private async Task<bool> LastAddRefusedAsync(
-        GroupClaim claim, GoogleResourceSnapshot? resource, MemberSyncStatus member, CancellationToken ct)
+        GroupClaim claim, MemberSyncStatus member, IReadOnlyList<GoogleSyncLogView>? groupLog, CancellationToken ct)
     {
         if (member.UserId is not { } userId)
             return false;
-        var rows = resource is not null
-            ? (await googleSyncLogViewer.GetForResourceAsync(resource.Id, ct)).Where(row => row.UserId == userId)
+        var rows = groupLog is not null
+            ? groupLog.Where(row => row.UserId == userId)
             : (await googleSyncLogViewer.GetForUserAsync(userId, ct)).Where(row =>
                 row.ResourceName is null
                 && (row.Description.EndsWith($"({claim.GroupKey})", StringComparison.Ordinal)

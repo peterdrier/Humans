@@ -781,6 +781,28 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
+    public async Task ReconcileOneAsync_RefusedMember_StillRemovesLeavers()
+    {
+        var refused = Guid.NewGuid();
+        var service = CreateService(new StaticSource("team@nobodies.team", refused));
+        StubUsers((refused, "Alice", "alice@external.test"));
+        StubGroup("team@nobodies.team", "group-1",
+            new GroupMembership("left@nobodies.team", "groups/group-1/memberships/left"));
+        _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(400, "Invalid Input: memberKey")));
+        _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/left", Arg.Any<CancellationToken>())
+            .Returns((GoogleClientError?)null);
+
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute,
+            Xunit.TestContext.Current.CancellationToken);
+
+        diff.ErrorMessage.Should().Contain("Google rejected alice@external.test");
+        await _membershipClient.Received(1)
+            .DeleteMembershipAsync("groups/group-1/memberships/left", Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task ReconcileAllAsync_HourlyRunAfterRefusal_SkipsTheAdd()
     {
         var userId = Guid.NewGuid();
