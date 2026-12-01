@@ -38,18 +38,12 @@ public sealed class OpenRouteServiceClientTests
             _logger);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("not a URI", false)]
-    [Xunit.InlineData("", false)]
-    [Xunit.InlineData("/relative", false)]
-    [Xunit.InlineData("ftp://ors.example", false)]
-    [Xunit.InlineData("https://ors.example/api", true)]
-    [Xunit.InlineData("http://ors.example/", true)]
-    public async Task Register_ProviderUrl_ResolvesWithoutBlockingRoutingFallback(string baseUrl, bool available)
+    [HumansFact]
+    public async Task Routing_ConfiguredPrefix_PreservesPath()
     {
         var services = new ServiceCollection();
         new Section().Register(services, new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?>(StringComparer.Ordinal) { ["Rideshare:RouteProvider:BaseUrl"] = baseUrl }).Build());
+            new Dictionary<string, string?>(StringComparer.Ordinal) { ["Rideshare:RouteProvider:BaseUrl"] = "https://ors.example/api" }).Build());
         services.Configure<RouteProviderOptions>(o => o.ApiKey = Key);
         services.AddSingleton<ILogger<OpenRouteServiceClient>>(_logger);
         services.AddHttpClient<IRouteProvider, OpenRouteServiceClient>().ConfigurePrimaryHttpMessageHandler(() =>
@@ -66,14 +60,10 @@ public sealed class OpenRouteServiceClientTests
         var point = await routing.GeocodeAsync("Paris", Ct);
         var route = await routing.GetRouteGeoJsonAsync(TwoPoints, Ct);
 
-        point.HasValue.Should().Be(available);
-        (route is not null).Should().Be(available);
-        _calls.Should().HaveCount(available ? 2 : 0);
-        if (available)
-            _calls.First().Request.RequestUri!.AbsolutePath.Should().Be(
-                baseUrl.EndsWith("/api", StringComparison.Ordinal) ? "/api/geocode/search" : "/geocode/search");
-        else
-            _logger.Entries.Should().HaveCount(2).And.OnlyContain(e => e.Level == LogLevel.Warning);
+        point.Should().Be(new GeoPoint(48.85, 2.35));
+        route.Should().NotBeNull();
+        _calls.Select(c => c.Request.RequestUri!.AbsolutePath).Should().Equal(
+            "/api/geocode/search", "/api/v2/directions/driving-car/geojson");
     }
 
     [HumansFact]

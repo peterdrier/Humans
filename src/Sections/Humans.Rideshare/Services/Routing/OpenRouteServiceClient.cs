@@ -19,7 +19,7 @@ internal sealed class OpenRouteServiceClient(
         var key = ApiKeyOrNull();
         if (key is null || string.IsNullOrWhiteSpace(query)) return null;
 
-        var url = $"geocode/search?api_key={Uri.EscapeDataString(key)}&text={Uri.EscapeDataString(query)}&size=1";
+        var url = $"{options.Value.BaseUrl.TrimEnd('/')}/geocode/search?api_key={Uri.EscapeDataString(key)}&text={Uri.EscapeDataString(query)}&size=1";
         try
         {
             using var response = await httpClient.GetAsync(url, ct);
@@ -53,7 +53,8 @@ internal sealed class OpenRouteServiceClient(
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "v2/directions/driving-car/geojson");
+            using var request = new HttpRequestMessage(HttpMethod.Post,
+                $"{options.Value.BaseUrl.TrimEnd('/')}/v2/directions/driving-car/geojson");
             request.Headers.TryAddWithoutValidation("Authorization", key);
             request.Content = JsonContent.Create(new DirectionsRequest(
                 points.Select(p => new[] { p.Longitude, p.Latitude }).ToArray()));
