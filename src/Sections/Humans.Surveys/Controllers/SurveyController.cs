@@ -422,7 +422,7 @@ internal sealed class SurveyController(
         _ => "invalid",
     });
 
-    /// <summary>The service re-enforces the same rule at submit.</summary>
+    /// <summary>The service re-enforces the same rule on every wizard step.</summary>
     private bool IsAnswerable(SurveyDetail definition)
         => SurveyWizardFlow.IsAnswerable(
             definition.Status, definition.Editable.OpensAt, definition.Editable.ClosesAt,
