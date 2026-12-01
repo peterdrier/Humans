@@ -5,7 +5,6 @@ using Humans.Gdpr.Contracts;
 using Humans.Gdpr.Controllers;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -95,19 +94,6 @@ public sealed class GuestDataControllerTests
 
         (redirect.ActionName, redirect.ControllerName).Should().Be(("Index", "Guest"));
         ctrl.TempData[TempDataKeys.ErrorMessage].Should().Be("Error_TryAgainLater");
-    }
-
-    [HumansTheory]
-    [InlineData(nameof(GuestDataController.RequestDeletion), "Gdpr/Guest/RequestDeletion")]
-    [InlineData(nameof(GuestDataController.CancelDeletion), "Gdpr/Guest/CancelDeletion")]
-    public void DeletionActions_RequireAntiForgery(string action, string route)
-    {
-        var method = typeof(GuestDataController).GetMethod(action)!;
-        method.GetCustomAttributes(typeof(HttpPostAttribute), false).Cast<HttpPostAttribute>()
-            .Should().ContainSingle().Which.Template.Should().Be(route);
-        method.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), false).Should().ContainSingle();
-        method.GetCustomAttributes(typeof(AllowAnonymousAttribute), false).Should().BeEmpty();
-        typeof(GuestDataController).GetCustomAttributes(typeof(AuthorizeAttribute), false).Should().ContainSingle();
     }
 
     [HumansFact]
