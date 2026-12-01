@@ -16,7 +16,7 @@ internal sealed class SurveyAudience(
     IGovernanceService governanceService,
     ITicketService ticketService,
     IShiftView shiftView,
-    ILogger logger) : IApplicationService
+    ILogger<SurveyAudience> logger) : IApplicationService
 {
     /// <summary>
     /// Resolves an audience predicate into the set of recipient user ids via cross-section read

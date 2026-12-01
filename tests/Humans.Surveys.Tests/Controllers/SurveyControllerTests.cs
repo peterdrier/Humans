@@ -700,7 +700,7 @@ public sealed class SurveyControllerTests
             responses,
             new SurveyAudience(Substitute.For<ITeamService>(), Substitute.For<IUserService>(),
                 Substitute.For<IGovernanceService>(), Substitute.For<ITicketService>(), Substitute.For<IShiftView>(),
-                NullLogger.Instance),
+                NullLogger<SurveyAudience>.Instance),
             Substitute.For<IUserService>(),
             new FakeClock(Instant.FromUtc(2026, 8, 27, 9, 0)),
             new SurveyPreviewTokenProvider(DataProtectionProvider.Create("survey-thankyou-tests")),

@@ -65,7 +65,7 @@ public class SurveyServiceTests
     {
         var ownerRepo = repository ?? _repo;
         var ownerLogger = logger ?? NullLogger<SurveyService>.Instance;
-        var audience = CreateAudience(ownerLogger);
+        var audience = CreateAudience();
         return new SurveyService(ownerRepo, _audit, _clock, ownerLogger, _userService, audience,
             CreateInvitationDelivery(ownerRepo, audience), _tokenProvider, _translation, _fileStorage);
     }
@@ -78,7 +78,7 @@ public class SurveyServiceTests
             _userService, _clock, logger ?? NullLogger<SurveyResponseService>.Instance);
     }
 
-    private SurveyInvitationDelivery CreateInvitations(ILogger? audienceLogger = null, ISurveyRepository? repository = null) =>
+    private SurveyInvitationDelivery CreateInvitations(ILogger<SurveyAudience>? audienceLogger = null, ISurveyRepository? repository = null) =>
         CreateInvitationDelivery(repository ?? _repo, CreateAudience(audienceLogger));
 
     private SurveyResultsService CreateResults(ISurveyRepository? repository = null)
@@ -87,8 +87,8 @@ public class SurveyServiceTests
         return new SurveyResultsService(ownerRepo, CreateService(repository: ownerRepo), _audit, _userService);
     }
 
-    private SurveyAudience CreateAudience(ILogger? logger = null) =>
-        new(_teamService, _userService, _governance, _ticketService, _shiftView, logger ?? NullLogger.Instance);
+    private SurveyAudience CreateAudience(ILogger<SurveyAudience>? logger = null) =>
+        new(_teamService, _userService, _governance, _ticketService, _shiftView, logger ?? NullLogger<SurveyAudience>.Instance);
 
     private SurveyInvitationDelivery CreateInvitationDelivery(ISurveyRepository repository, SurveyAudience audience) =>
         new(repository, _audit, _clock, _userService, _emailService,
@@ -1697,7 +1697,7 @@ public class SurveyServiceTests
     {
         var survey = SurveyWith(SurveyStatus.Draft, (SurveyAudienceType)99, null);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
-        var logger = new CapturingLogger<SurveyService>();
+        var logger = new CapturingLogger<SurveyAudience>();
 
         var count = await CreateInvitations(logger).PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
 
