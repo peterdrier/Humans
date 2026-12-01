@@ -220,7 +220,6 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
                 subscribers.Add(s);
             var groups = await FetchGroupsAsync(ct);
             var summary = SummarizeSubscribers(subscribers);
-            ct.ThrowIfCancellationRequested();
 
             _subscribers = subscribers;
             _summary = summary;
