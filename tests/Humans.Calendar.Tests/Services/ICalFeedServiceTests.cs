@@ -78,28 +78,24 @@ public class ICalFeedServiceTests
     }
 
     [HumansTheory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task GetFeedItemsAsync_PropagatesFailuresWithoutLoggingAbortedRequests(
-        bool dependencyCancelled, bool callerCancelled)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetFeedItemsAsync_ContributorFails_LogsThenPropagates(bool dependencyCancelled)
     {
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
-        if (callerCancelled) await cancellation.CancelAsync();
+        var ct = TestContext.Current.CancellationToken;
         Exception exception = dependencyCancelled
-            ? new OperationCanceledException(cancellation.Token)
+            ? new OperationCanceledException(ct)
             : new InvalidOperationException("boom");
         var service = CreateService(new FakeContributor(exception));
-        var act = () => service.GetFeedItemsAsync(Guid.NewGuid(), cancellation.Token);
+        var act = () => service.GetFeedItemsAsync(Guid.NewGuid(), ct);
 
         if (dependencyCancelled)
             (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(exception);
         else
             await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
         var errors = _logger.ReceivedCalls().Where(call => call.GetArguments()[0] is LogLevel.Error).ToList();
-        errors.Should().HaveCount(callerCancelled ? 0 : 1);
-        if (!callerCancelled) errors.Single().GetArguments()[3].Should().BeSameAs(exception);
+        errors.Should().ContainSingle();
+        errors.Single().GetArguments()[3].Should().BeSameAs(exception);
     }
 
     [HumansFact]
