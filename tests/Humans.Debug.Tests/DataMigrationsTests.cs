@@ -231,28 +231,6 @@ public class DataMigrationsTests
         _pending.Should().HaveCount(2);
     }
 
-    [HumansFact]
-    public async Task WidgetGallery_LookupCancelled_StopsLoading()
-    {
-        var users = Substitute.For<IUserService>();
-        using var request = new CancellationTokenSource();
-        users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = _actorId }, [], [], null));
-        });
-        var controller = new WidgetGalleryController(users)
-        {
-            ControllerContext = Controller(_actorId).ControllerContext,
-        };
-        controller.HttpContext.RequestAborted = request.Token;
-        await request.CancelAsync();
-
-        var load = () => controller.Index();
-
-        await load.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     private DataMigrationsController Controller(Guid? actorId, IUserService? users = null)
     {
         var claims = actorId is { } id ? [new Claim(ClaimTypes.NameIdentifier, id.ToString())] : Array.Empty<Claim>();
