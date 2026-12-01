@@ -415,6 +415,19 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
+    public async Task OpenAgendaAsync_NotAnnounced_OpensNothing()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var item = await AddItemAsync(assemblyId, "Budget", 1);
+
+        var (result, _, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, _actorId, Ct);
+
+        result.Should().Be(AssemblyVoteActionResult.NotAnnounced);
+        opened.Should().Be(0);
+        (await StatusOfAsync(item)).Should().Be(AssemblyVoteStatus.Draft);
+    }
+
+    [HumansFact]
     public async Task OpenAgendaAsync_ItemRefused_OpensEarlierItemsThenStops()
     {
         StubTwoTiers();
@@ -422,6 +435,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var last = await AddItemAsync(assemblyId, "Statutes", 3);
         var first = await AddItemAsync(assemblyId, "Budget", 1);
         await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, 2), _actorId, Ct);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
 
         var (result, refused, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, _actorId, Ct);
 
@@ -442,10 +456,12 @@ public sealed class GeneralAssemblyTests : IDisposable
         await _fx.Service.CreateDraftAsync(
             RankedDraft(assemblyId, 2) with { Options = [new("ana", 0, label("ana")), new("ben", 1, label("ben"))] },
             _actorId, Ct);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
 
         await _fx.Service.OpenAgendaAsync(assemblyId, _actorId, Ct);
 
-        var message = SentMessages().Should().ContainSingle().Subject;
+        var message = SentMessages().Should()
+            .ContainSingle(m => m.TemplateName == "general_assembly_voting_opened").Subject;
         message.UserId.Should().Be(asociado);
         message.TemplateName.Should().Be("general_assembly_voting_opened");
         message.HtmlBody.Should().Contain("Budget").And.Contain("Treasurer").And.Contain("Candidates: ana, ben");

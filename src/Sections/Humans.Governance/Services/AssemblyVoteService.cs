@@ -2175,6 +2175,7 @@ internal sealed class AssemblyVoteService(
     {
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         if (assembly is null) return (AssemblyVoteActionResult.NotFound, null, null, 0);
+        if (assembly.AnnouncedAt is null) return (AssemblyVoteActionResult.NotAnnounced, null, null, 0);
 
         var opened = new List<Guid>();
         try

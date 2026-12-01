@@ -170,7 +170,13 @@ internal enum AssemblyVoteActionResult
     /// One key is linked to two different members across the ranked items of an assembly, so the
     /// count would treat two people as one.
     /// </summary>
-    KeyForTwoCandidates = 8
+    KeyForTwoCandidates = 8,
+
+    /// <summary>
+    /// Voting on an assembly's agenda cannot open before the agenda is announced: the opening
+    /// email links to the agenda page, which members cannot see until then.
+    /// </summary>
+    NotAnnounced = 9
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>

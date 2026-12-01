@@ -170,6 +170,9 @@ internal sealed class GovernanceAssemblyAdminController(
                 break;
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
+            case AssemblyVoteActionResult.NotAnnounced:
+                SetError("Announce the agenda first: the opening email links to it, and members cannot see it until then.");
+                break;
             default:
                 SetError($"Opened {opened} item(s), then stopped at “{refusedItem}”: "
                          + GovernanceVotesAdminController.OpenRefusal(result, earlierItem));
