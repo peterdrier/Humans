@@ -1,12 +1,12 @@
 @model AssemblyVoteDraftFormViewModel
 @inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
 @{
-    ViewData["Title"] = "New assembly vote";
+    ViewData["Title"] = Model.IsAgendaItem ? "New agenda item" : "New assembly vote";
 }
 
 @* Admin routes are localization-exempt — plain English literals throughout. *@
 
-<page-header title="New assembly vote" />
+<page-header title="@ViewData["Title"]" />
 
 <div class="alert alert-info">
     This is a draft: every field here is editable and the draft can be deleted. Once
@@ -67,85 +67,92 @@
         </div>
     </div>
 
-    <div class="card mb-3">
-        <div class="card-header fw-semibold">Settings</div>
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-3">
-                    <label asp-for="Kind" class="form-label small">Kind</label>
-                    <select asp-for="Kind" class="form-select form-select-sm" id="voteKindSelect">
-                        @foreach (var kind in Enum.GetValues<AssemblyVoteKind>())
-                        {
-                            <option value="@kind">@kind</option>
-                        }
-                    </select>
-                    <div class="form-text">YesNo has fixed Yes / No / Abstain options — the option rows below are ignored for it.</div>
+    @if (Model.IsAgendaItem)
+    {
+        <partial name="~/Views/Governance/Votes/Admin/_AgendaItemSettings.cshtml" model="Model" />
+    }
+    else
+    {
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Settings</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label asp-for="Kind" class="form-label small">Kind</label>
+                        <select asp-for="Kind" class="form-select form-select-sm" id="voteKindSelect">
+                            @foreach (var kind in Enum.GetValues<AssemblyVoteKind>())
+                            {
+                                <option value="@kind">@kind</option>
+                            }
+                        </select>
+                        <div class="form-text">YesNo has fixed Yes / No / Abstain options — the option rows below are ignored for it.</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="RequiredMajority" class="form-label small">Required majority</label>
+                        <select asp-for="RequiredMajority" class="form-select form-select-sm">
+                            @foreach (var v in Enum.GetValues<RequiredMajority>())
+                            {
+                                <option value="@v">@v</option>
+                            }
+                        </select>
+                        <div class="form-text">TwoThirds applies to YesNo only — a ranked vote is counted by ranked pairs.</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="IndicativeAudience" class="form-label small">Indicative audience</label>
+                        <select asp-for="IndicativeAudience" class="form-select form-select-sm">
+                            @foreach (var v in Enum.GetValues<IndicativeAudience>())
+                            {
+                                <option value="@v">@v</option>
+                            }
+                        </select>
+                        <div class="form-text">Their ballots are shown separately and never count toward the official result.</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="BallotDisclosure" class="form-label small">Ballot disclosure</label>
+                        <select asp-for="BallotDisclosure" class="form-select form-select-sm">
+                            @foreach (var v in Enum.GetValues<BallotDisclosure>())
+                            {
+                                <option value="@v">@v</option>
+                            }
+                        </select>
+                        <div class="form-text">Defaults to Board/Admin only; RosterSeesNames also shows names to roster members after close.</div>
+                    </div>
                 </div>
-                <div class="col-md-3">
-                    <label asp-for="RequiredMajority" class="form-label small">Required majority</label>
-                    <select asp-for="RequiredMajority" class="form-select form-select-sm">
-                        @foreach (var v in Enum.GetValues<RequiredMajority>())
-                        {
-                            <option value="@v">@v</option>
-                        }
-                    </select>
-                    <div class="form-text">TwoThirds applies to YesNo only — a ranked vote is counted by ranked pairs.</div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-4">
+                        <label asp-for="AssemblyDate" class="form-label small">Assembly date (optional, for the acta)</label>
+                        <input asp-for="AssemblyDate" type="date" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="ClosesAt" class="form-label small">Closes at (@OrgTimeZone.Zone.Id local time)</label>
+                        <input asp-for="ClosesAt" type="datetime-local" class="form-control form-control-sm" required />
+                        <span asp-validation-for="ClosesAt" class="text-danger small"></span>
+                    </div>
                 </div>
-                <div class="col-md-3">
-                    <label asp-for="IndicativeAudience" class="form-label small">Indicative audience</label>
-                    <select asp-for="IndicativeAudience" class="form-select form-select-sm">
-                        @foreach (var v in Enum.GetValues<IndicativeAudience>())
-                        {
-                            <option value="@v">@v</option>
-                        }
-                    </select>
-                    <div class="form-text">Their ballots are shown separately and never count toward the official result.</div>
-                </div>
-                <div class="col-md-3">
-                    <label asp-for="BallotDisclosure" class="form-label small">Ballot disclosure</label>
-                    <select asp-for="BallotDisclosure" class="form-select form-select-sm">
-                        @foreach (var v in Enum.GetValues<BallotDisclosure>())
-                        {
-                            <option value="@v">@v</option>
-                        }
-                    </select>
-                    <div class="form-text">Defaults to Board/Admin only; RosterSeesNames also shows names to roster members after close.</div>
-                </div>
-            </div>
-            <div class="row g-3 mt-1">
-                <div class="col-md-4">
-                    <label asp-for="AssemblyDate" class="form-label small">Assembly date (optional, for the acta)</label>
-                    <input asp-for="AssemblyDate" type="date" class="form-control form-control-sm" />
-                </div>
-                <div class="col-md-4">
-                    <label asp-for="ClosesAt" class="form-label small">Closes at (@OrgTimeZone.Zone.Id local time)</label>
-                    <input asp-for="ClosesAt" type="datetime-local" class="form-control form-control-sm" required />
-                    <span asp-validation-for="ClosesAt" class="text-danger small"></span>
-                </div>
-            </div>
-            <div class="row g-3 mt-1">
-                <div class="col-md-6">
-                    <label asp-for="GeneralAssemblyId" class="form-label small">General Assembly (optional)</label>
-                    <select asp-for="GeneralAssemblyId" class="form-select form-select-sm">
-                        <option value="">Not on an agenda</option>
-                        @foreach (var assembly in Model.Assemblies)
-                        {
-                            <option value="@assembly.Id">@assembly.StartsAt.ToDateTime(OrgTimeZone.Zone), @assembly.Location</option>
-                        }
-                    </select>
-                    <div class="form-text">Makes this draft an agenda item, shown to members once the assembly is announced. Its assembly date then follows the assembly.</div>
-                </div>
-                <div class="col-md-2">
-                    <label asp-for="AgendaOrder" class="form-label small">Agenda order</label>
-                    <input asp-for="AgendaOrder" type="number" min="1" class="form-control form-control-sm" />
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label asp-for="GeneralAssemblyId" class="form-label small">General Assembly (optional)</label>
+                        <select asp-for="GeneralAssemblyId" class="form-select form-select-sm">
+                            <option value="">Not on an agenda</option>
+                            @foreach (var assembly in Model.Assemblies)
+                            {
+                                <option value="@assembly.Id">@assembly.StartsAt.ToDateTime(OrgTimeZone.Zone), @assembly.Location</option>
+                            }
+                        </select>
+                        <div class="form-text">Makes this draft an agenda item, shown to members once the assembly is announced. Its assembly date and closing time then follow the assembly.</div>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="AgendaOrder" class="form-label small">Agenda order</label>
+                        <input asp-for="AgendaOrder" type="number" min="1" class="form-control form-control-sm" />
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    }
 
-    <div class="card mb-3" id="optionsCard">
+    <div class="card mb-3" id="optionsCard" hidden="@(Model.IsAgendaItem && Model.ItemType != AgendaItemType.Election)">
         <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-            <span>Options (RankedChoice only)</span>
+            <span>@(Model.IsAgendaItem ? "Candidates" : "Options (RankedChoice only)")</span>
             <button type="button" id="addOptionBtn" class="btn btn-outline-primary btn-sm">Add option</button>
         </div>
         <div class="card-body">
@@ -222,7 +229,14 @@
     </div>
 
     <div class="d-flex justify-content-between mb-5">
-        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        @if (Model.IsAgendaItem)
+        {
+            <a asp-controller="GovernanceAssemblyAdmin" asp-action="Edit" asp-route-assemblyId="@Model.GeneralAssemblyId" class="btn btn-outline-secondary">Cancel</a>
+        }
+        else
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        }
         <div class="d-flex gap-2">
             @* Fills only the cultures left blank, from the official culture. Authored text is
                never overwritten, so translating twice is safe. *@

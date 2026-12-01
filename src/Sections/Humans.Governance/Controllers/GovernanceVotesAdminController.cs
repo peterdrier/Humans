@@ -142,22 +142,25 @@ internal sealed class GovernanceVotesAdminController(
         {
             AssemblyVoteActionResult.Ok => Success("Vote opened.", nameof(Index)),
             AssemblyVoteActionResult.NotFound => NotFound(),
-            AssemblyVoteActionResult.WrongState => Error("Only a draft can be opened.", nameof(Index)),
-            AssemblyVoteActionResult.ChainLocked => Error(ChainLockedMessage, nameof(Index)),
-            AssemblyVoteActionResult.ChainOrderUnclear => Error(
-                "A ranked item needs its own agenda order before it opens: blank, or the same as another ranked item of this assembly, leaves the election order unclear.",
-                nameof(Index)),
-            AssemblyVoteActionResult.ChainWaiting => Error(
-                $"Open the earlier ranked item “{earlierItem}” first: this item's election follows it.", nameof(Index)),
-            AssemblyVoteActionResult.CandidateUnderTwoKeys => Error(
-                "One linked member stands under two different keys in this assembly's ranked items. The count treats the same key as the same person, so give them one key everywhere.",
-                nameof(Index)),
-            AssemblyVoteActionResult.KeyForTwoCandidates => Error(
-                "One key is linked to two different members in this assembly's ranked items. The count treats the same key as the same person, so give each member their own key.",
-                nameof(Index)),
-            _ => Error("That draft could not be opened.", nameof(Index))
+            _ => Error(OpenRefusal(result, earlierItem), nameof(Index))
         };
     }
+
+    /// <summary>Why <see cref="IAssemblyVoteService.OpenAsync"/> refused; the assembly page's Open voting shows the same text.</summary>
+    internal static string OpenRefusal(AssemblyVoteActionResult result, string? earlierItem) => result switch
+    {
+        AssemblyVoteActionResult.WrongState => "Only a draft can be opened.",
+        AssemblyVoteActionResult.ChainLocked => ChainLockedMessage,
+        AssemblyVoteActionResult.ChainOrderUnclear =>
+            "A ranked item needs its own agenda order before it opens: blank, or the same as another ranked item of this assembly, leaves the election order unclear.",
+        AssemblyVoteActionResult.ChainWaiting =>
+            $"Open the earlier ranked item “{earlierItem}” first: this item's election follows it.",
+        AssemblyVoteActionResult.CandidateUnderTwoKeys =>
+            "One linked member stands under two different keys in this assembly's ranked items. The count treats the same key as the same person, so give them one key everywhere.",
+        AssemblyVoteActionResult.KeyForTwoCandidates =>
+            "One key is linked to two different members in this assembly's ranked items. The count treats the same key as the same person, so give each member their own key.",
+        _ => "That draft could not be opened. An election needs at least two candidates, the closing time must be in the future, and the electorate cannot be empty."
+    };
 
     [HttpPost("{voteId:guid}/Stop")]
     [ValidateAntiForgeryToken]

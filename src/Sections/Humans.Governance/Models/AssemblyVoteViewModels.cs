@@ -125,6 +125,12 @@ internal sealed class AssemblyVoteDraftFormViewModel
 
     public int? AgendaOrder { get; set; }
 
+    /// <summary>The agenda-item form's one choice; when posted it decides <see cref="Kind"/> and <see cref="RequiredMajority"/>.</summary>
+    public AgendaItemType? ItemType { get; set; }
+
+    /// <summary>Shows the reduced agenda-item form: everything about "when" comes from the assembly.</summary>
+    public bool IsAgendaItem => GeneralAssemblyId is not null;
+
     /// <summary>RankedChoice only: how many people the vote elects; blank means one.</summary>
     public int? Seats { get; set; }
 
@@ -141,13 +147,21 @@ internal sealed class AssemblyVoteDraftFormViewModel
     /// <summary>Builds the service DTO from the posted form. Authored order is the row order posted.</summary>
     public AssemblyVoteDraft ToDraft(DateTimeZone orgZone)
     {
+        var (kind, majority) = ItemType switch
+        {
+            AgendaItemType.Election => (AssemblyVoteKind.RankedChoice, RequiredMajority.Simple),
+            AgendaItemType.Motion => (AssemblyVoteKind.YesNo, RequiredMajority.Simple),
+            AgendaItemType.BylawAmendment => (AssemblyVoteKind.YesNo, RequiredMajority.TwoThirds),
+            _ => (Kind, RequiredMajority)
+        };
+
         return new AssemblyVoteDraft(
             Title,
             OfficialText,
             OfficialCulture,
             string.IsNullOrWhiteSpace(InfoUrl) ? null : InfoUrl,
-            Kind,
-            RequiredMajority,
+            kind,
+            majority,
             IndicativeAudience,
             BallotDisclosure,
             AssemblyDate is { } assemblyDate ? LocalDate.FromDateTime(assemblyDate) : null,
@@ -189,9 +203,26 @@ internal sealed class AssemblyVoteDraftFormViewModel
                 .ToList(),
             GeneralAssemblyId = draft.GeneralAssemblyId,
             AgendaOrder = draft.AgendaOrder,
+            ItemType = draft.GeneralAssemblyId is null ? null
+                : draft.Kind == AssemblyVoteKind.RankedChoice ? AgendaItemType.Election
+                : draft.RequiredMajority == RequiredMajority.TwoThirds ? AgendaItemType.BylawAmendment
+                : AgendaItemType.Motion,
             Seats = draft.Seats
         };
     }
+}
+
+/// <summary>What an agenda item is, as the Board names it; never stored, only mapped onto Kind and RequiredMajority.</summary>
+internal enum AgendaItemType
+{
+    /// <summary>RankedChoice, simple majority.</summary>
+    Election,
+
+    /// <summary>YesNo, simple majority: the budget, an internal regulation, any other proposal.</summary>
+    Motion,
+
+    /// <summary>YesNo, two thirds.</summary>
+    BylawAmendment
 }
 
 /// <summary>

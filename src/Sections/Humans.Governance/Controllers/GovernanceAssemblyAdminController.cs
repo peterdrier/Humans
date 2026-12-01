@@ -153,6 +153,47 @@ internal sealed class GovernanceAssemblyAdminController(
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
 
+    /// <summary>Opens every draft item in agenda order through the per-vote Open, stopping at the first refusal.</summary>
+    [HttpPost("{assemblyId:guid}/OpenVoting")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> OpenVoting(Guid assemblyId, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var (result, refusedItem, earlierItem, opened) = await voteService.OpenAgendaAsync(assemblyId, actor.Id, ct);
+        switch (result)
+        {
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess(opened == 0 ? "No draft items to open." : $"Opened {opened} item(s) and emailed their electorate.");
+                break;
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            default:
+                SetError($"Opened {opened} item(s), then stopped at “{refusedItem}”: "
+                         + GovernanceVotesAdminController.OpenRefusal(result, earlierItem));
+                break;
+        }
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
+    [HttpPost("{assemblyId:guid}/StopVoting")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> StopVoting(Guid assemblyId, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var (result, stopped) = await voteService.StopAgendaAsync(assemblyId, actor.Id, ct);
+        if (result == AssemblyVoteActionResult.NotFound) return NotFound();
+
+        SetSuccess($"Stopped voting on {stopped} item(s).");
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
     private static bool IsTranslate(string? submitAction) =>
         string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
 
