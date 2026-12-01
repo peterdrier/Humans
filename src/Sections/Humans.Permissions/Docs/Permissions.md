@@ -33,7 +33,7 @@ None. Nothing is stored: every answer is worked out from Auth's system roles and
 ## Invariants
 
 - A permission key is declared by exactly one section; a second declaration fails the first check.
-- An owner kind key is 1 to 50 letters or digits, is registered once (ignoring case), and never changes once owners are stored under it. A bad or duplicate key stops the app at startup (`OwnerKindCheck`).
+- An owner kind key is 1 to 50 letters or digits, is registered once (ignoring case), and never changes once owners are stored under it. The architecture test `OwnerKindKeyTests` enforces this at build time; the app itself never refuses to boot over it.
 - Checking an undeclared key throws: it is a programming error.
 - Admin, and every system role in a permission's `AdminRoles`, hold it on every owner of its kinds. No other system role does: TeamsAdmin holds only the permissions that list it.
 - The coordinator role on an owner holds every permission that applies to that owner's kind, including ones declared later.
