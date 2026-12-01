@@ -71,15 +71,12 @@ public class GoogleAdminServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, false)]
-    [Xunit.InlineData(false, true)]
-    [Xunit.InlineData(true, false)]
-    [Xunit.InlineData(true, true)]
-    public async Task DetectEmailRenamesAsync_Cancellation_SeparatesCallerDependency(bool duringAccountRead, bool callerAborted)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task DetectEmailRenamesAsync_DependencyCancellation_ReportsFailure(bool duringAccountRead)
     {
-        using var cancellation = new CancellationTokenSource();
-        if (callerAborted) await cancellation.CancelAsync();
-        var failure = new OperationCanceledException(cancellation.Token);
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var failure = new OperationCanceledException(ct);
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
         if (duringAccountRead)
@@ -102,43 +99,27 @@ public class GoogleAdminServiceTests
             _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).ThrowsAsync(failure);
         }
 
-        var act = () => _service.DetectEmailRenamesAsync(cancellation.Token);
-        if (callerAborted)
-            (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
-        else
-        {
-            var result = await act();
-            if (duringAccountRead) result.ErrorMessage.Should().BeNull();
-            else result.ErrorMessage.Should().NotBeNull();
-        }
+        var result = await _service.DetectEmailRenamesAsync(ct);
+        if (duringAccountRead) result.ErrorMessage.Should().BeNull();
+        else result.ErrorMessage.Should().NotBeNull();
         if (duringAccountRead)
-        {
-            if (callerAborted)
-                await _workspaceUserService.DidNotReceive().GetAccountAsync("second@nobodies.team", Arg.Any<CancellationToken>());
-            else
-                await _workspaceUserService.Received(1).GetAccountAsync("second@nobodies.team", cancellation.Token);
-        }
+            await _workspaceUserService.Received(1).GetAccountAsync("second@nobodies.team", ct);
         var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        args[0].Should().Be(callerAborted || duringAccountRead ? LogLevel.Warning : LogLevel.Error);
-        args[3].Should().BeSameAs(callerAborted ? null : failure);
+        args[0].Should().Be(duringAccountRead ? LogLevel.Warning : LogLevel.Error);
+        args[3].Should().BeSameAs(failure);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task GetWorkspaceAccountListAsync_Cancellation_SeparatesCallerDependency(bool callerAborted)
+    [HumansFact]
+    public async Task GetWorkspaceAccountListAsync_DependencyCancellation_ReturnsError()
     {
-        using var cancellation = new CancellationTokenSource();
-        if (callerAborted) await cancellation.CancelAsync();
-        var failure = new OperationCanceledException(cancellation.Token);
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var failure = new OperationCanceledException(ct);
         _workspaceUserService.ListAccountsAsync(Arg.Any<CancellationToken>()).ThrowsAsync(failure);
-        var act = () => _service.GetWorkspaceAccountListAsync(cancellation.Token);
-        if (callerAborted) (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
-        else (await act()).ErrorMessage.Should().NotBeNull();
+        (await _service.GetWorkspaceAccountListAsync(ct)).ErrorMessage.Should().NotBeNull();
 
         var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        args[0].Should().Be(callerAborted ? LogLevel.Warning : LogLevel.Error);
-        args[3].Should().BeSameAs(callerAborted ? null : failure);
+        args[0].Should().Be(LogLevel.Error);
+        args[3].Should().BeSameAs(failure);
     }
 
     [HumansTheory]

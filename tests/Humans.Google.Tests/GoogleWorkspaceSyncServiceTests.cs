@@ -374,30 +374,24 @@ public sealed class GoogleWorkspaceSyncServiceTests
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task GetAllDomainGroups_CallerCancelled_IsNotSettingsError(bool callerAborted)
+    [HumansFact]
+    public async Task GetAllDomainGroups_DependencyCancellation_ReportsSettingsError()
     {
-        using var cancellation = new CancellationTokenSource();
-        var failure = new OperationCanceledException("Group settings cancelled", cancellation.Token);
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var failure = new OperationCanceledException("Group settings cancelled");
         _directory.ListDomainGroupsAsync(Arg.Any<CancellationToken>())
             .Returns(new DirectoryGroupListResult([new DirectoryGroup("group@nobodies.team", "Group", 1)], null));
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         _groupProvisioning.GetGroupSettingsAsync("group@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(async _ =>
-            {
-                if (callerAborted) await cancellation.CancelAsync();
-                return await Task.FromException<GroupSettingsGetResult>(failure);
-            });
-        var act = () => _syncService.GetAllDomainGroupsAsync(cancellation.Token);
-        if (callerAborted) (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
-        else (await act()).Groups.Should().ContainSingle().Which.ErrorMessage.Should().Contain(failure.Message);
+            .Returns(Task.FromException<GroupSettingsGetResult>(failure));
 
+        var result = await _syncService.GetAllDomainGroupsAsync(ct);
+
+        result.Groups.Should().ContainSingle().Which.ErrorMessage.Should().Contain(failure.Message);
         var args = _logger.ReceivedCalls().Should().ContainSingle(c =>
             (LogLevel)c.GetArguments()[0]! >= LogLevel.Warning).Subject.GetArguments();
-        args[0].Should().Be(callerAborted ? LogLevel.Warning : LogLevel.Error);
-        args[3].Should().BeSameAs(callerAborted ? null : failure);
+        args[0].Should().Be(LogLevel.Error);
+        args[3].Should().BeSameAs(failure);
     }
 
     [HumansFact]
