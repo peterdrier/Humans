@@ -29,6 +29,24 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task RejectDriveResource_Retry_ClearsOnlyItsFolder()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var now = _clock.GetCurrentInstant();
+        await _repository.RejectDriveResourceAsync("FolderA", now, ct);
+        await _repository.RejectDriveResourceAsync("foldera", now, ct);
+        await _repository.RejectDriveResourceAsync("FolderA", now + Duration.FromHours(1), ct);
+
+        var rejected = await _repository.GetRejectedDriveIdsAsync(ct);
+        rejected.Should().BeEquivalentTo(["FolderA", "foldera"]);
+        var row = await _seedContext.DriveSyncRejections.AsNoTracking().SingleAsync(r => r.FolderId == "FolderA", ct);
+        row.RejectedAt.Should().Be(now + Duration.FromHours(1));
+
+        (await _repository.ClearDriveRejectionAsync("FolderA", ct)).Should().BeTrue();
+        (await _repository.GetRejectedDriveIdsAsync(ct)).Should().Equal("foldera");
+    }
+
+    [HumansFact]
     public async Task GetActiveByTeamIdAsync_ExcludesInactive()
     {
         var teamId = Guid.NewGuid();

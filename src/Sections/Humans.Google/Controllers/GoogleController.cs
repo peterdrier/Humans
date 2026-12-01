@@ -39,7 +39,8 @@ internal sealed class GoogleController(
             Url.Action(nameof(Sync)),
             "Back to Sync Status",
             ResourceId: id,
-            UserId: null));
+            UserId: null,
+            ResourceError: resource.ErrorMessage));
     }
 
     [HttpGet("Human/{id:guid}")]

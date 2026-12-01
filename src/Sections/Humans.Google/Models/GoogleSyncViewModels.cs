@@ -10,7 +10,8 @@ internal sealed record SyncAuditViewModel(
     string? BackUrl,
     string? BackLabel,
     Guid? ResourceId,
-    Guid? UserId);
+    Guid? UserId,
+    string? ResourceError = null);
 
 internal sealed record ActivityLogViewModel(
     NodaTime.LocalDate? From,
