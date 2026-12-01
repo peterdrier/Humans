@@ -960,7 +960,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed);
 
-        var result = await _fx.Service.OpenAsync(
+        var (result, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
@@ -1485,7 +1485,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             return infos;
         }
 
-        var result = await _fx.Service.OpenAsync(
+        var (result, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
@@ -1711,7 +1711,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             vote.Id, TestContext.Current.CancellationToken);
         _fx.Db.ChangeTracker.Clear();
 
-        var opened = await _fx.Service.OpenAsync(
+        var (opened, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
         opened.Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
@@ -1751,7 +1751,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
 
-        var opened = await _fx.Service.OpenAsync(
+        var (opened, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
         opened.Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
@@ -1775,7 +1775,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
 
-        var opened = await _fx.Service.OpenAsync(
+        var (opened, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
         opened.Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
@@ -1976,7 +1976,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 return Task.FromResult<IReadOnlyList<Guid>>([asociado]);
             });
 
-        var result = await _fx.Service.OpenAsync(
+        var (result, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().Be(AssemblyVoteActionResult.Invalid,
@@ -2098,7 +2098,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             .Do(_ => order.Add("email"));
 
         (await _fx.Service.OpenAsync(
-                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken))
+                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken)).Result
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         order.Should().StartWith(["notification"], "the notification is emitted first");
@@ -2133,7 +2133,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             });
 
         (await _fx.Service.OpenAsync(
-                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken))
+                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken)).Result
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         sent.Should().Be(1, "the batch ends at the cancellation instead of mailing the rest");
@@ -2163,7 +2163,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             });
 
         (await _fx.Service.OpenAsync(
-                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken))
+                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken)).Result
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         sent.Should().Be(1, "a lapsed deadline ends the batch as surely as a cancellation");
@@ -2268,7 +2268,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             .Do(_ => _fx.Clock.AdvanceHours(3));
 
         (await _fx.Service.OpenAsync(
-                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken))
+                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken)).Result
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         await _fx.NotificationResolve.Received().ResolveBySourceKeyAsync(

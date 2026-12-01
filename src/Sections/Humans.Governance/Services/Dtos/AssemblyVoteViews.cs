@@ -150,7 +150,13 @@ internal enum AssemblyVoteActionResult
     /// A ranked agenda item cannot open with a blank agenda order, or one another ranked item of
     /// its assembly shares: the chain follows that order, so it must be explicit.
     /// </summary>
-    ChainOrderUnclear = 5
+    ChainOrderUnclear = 5,
+
+    /// <summary>
+    /// A ranked agenda item cannot open while an earlier ranked item of its assembly is still a
+    /// draft: once this one opened, that draft could never open before it.
+    /// </summary>
+    ChainWaiting = 6
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>

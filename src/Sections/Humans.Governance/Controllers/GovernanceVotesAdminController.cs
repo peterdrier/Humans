@@ -137,7 +137,7 @@ internal sealed class GovernanceVotesAdminController(
         var actor = await GetCurrentUserInfoAsync(ct);
         if (actor is null) return Challenge();
 
-        var result = await voteService.OpenAsync(voteId, actor.Id, ct);
+        var (result, earlierItem) = await voteService.OpenAsync(voteId, actor.Id, ct);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Vote opened.", nameof(Index)),
@@ -147,6 +147,8 @@ internal sealed class GovernanceVotesAdminController(
             AssemblyVoteActionResult.ChainOrderUnclear => Error(
                 "A ranked item needs its own agenda order before it opens: blank, or the same as another ranked item of this assembly, leaves the election order unclear.",
                 nameof(Index)),
+            AssemblyVoteActionResult.ChainWaiting => Error(
+                $"Open the earlier ranked item “{earlierItem}” first: this item's election follows it.", nameof(Index)),
             _ => Error("That draft could not be opened.", nameof(Index))
         };
     }

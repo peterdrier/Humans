@@ -335,31 +335,32 @@ internal sealed class AssemblyVoteService(
 
     private const int MaxCancelReasonLength = 4000; // governance_assembly_votes.CancelReason
 
-    public async Task<AssemblyVoteActionResult> OpenAsync(
+    public async Task<(AssemblyVoteActionResult Result, string? EarlierItem)> OpenAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default)
     {
         var vote = await repository.GetByIdAsync(voteId, ct);
-        if (vote is null) return AssemblyVoteActionResult.NotFound;
-        if (vote.Status != AssemblyVoteStatus.Draft) return AssemblyVoteActionResult.WrongState;
+        if (vote is null) return (AssemblyVoteActionResult.NotFound, null);
+        if (vote.Status != AssemblyVoteStatus.Draft) return (AssemblyVoteActionResult.WrongState, null);
 
         var now = clock.GetCurrentInstant();
-        if (vote.ClosesAt <= now) return AssemblyVoteActionResult.Invalid;
+        if (vote.ClosesAt <= now) return (AssemblyVoteActionResult.Invalid, null);
 
         // A ranked draft may be saved empty while its candidates are unknown; a ballot needs two.
         if (vote.Kind == AssemblyVoteKind.RankedChoice && vote.Options.Count < 2)
-            return AssemblyVoteActionResult.Invalid;
+            return (AssemblyVoteActionResult.Invalid, null);
 
-        var place = ChainPlace(vote, await repository.GetAllAsync(ct), opening: true);
-        if (place != AssemblyVoteActionResult.Ok) return place;
+        var (place, earlier) = ChainPlace(vote, await repository.GetAllAsync(ct), opening: true);
+        if (place != AssemblyVoteActionResult.Ok)
+            return (place, earlier?.Title.Resolve(earlier.OfficialCulture, earlier.OfficialCulture));
 
         var roster = await BuildRosterAsync(vote, ct);
-        if (roster.Count == 0) return AssemblyVoteActionResult.Invalid;
+        if (roster.Count == 0) return (AssemblyVoteActionResult.Invalid, null);
 
         // Building the roster reads three other sections, so the announced deadline can pass
         // while it runs. A vote that opens already lapsed is open for no time at all: the next
         // sweep closes it, having given its electorate no chance to vote.
         now = clock.GetCurrentInstant();
-        if (vote.ClosesAt <= now) return AssemblyVoteActionResult.Invalid;
+        if (vote.ClosesAt <= now) return (AssemblyVoteActionResult.Invalid, null);
 
         vote.Status = AssemblyVoteStatus.Open;
         vote.OpenedAt = now;
@@ -371,7 +372,7 @@ internal sealed class AssemblyVoteService(
         // Refused means somebody else opened this vote while its roster was being built.
         // Theirs is the roster that counts, and nothing below should run a second time.
         if (!await repository.OpenWithRosterAsync(vote, roster, ct))
-            return AssemblyVoteActionResult.WrongState;
+            return (AssemblyVoteActionResult.WrongState, null);
 
         var officialCount = roster.Count(r => r.IsOfficial);
         await AfterTransitionAsync(
@@ -385,7 +386,7 @@ internal sealed class AssemblyVoteService(
         await AfterTransitionAsync(
             "notifying the roster that the vote opened", vote.Id,
             token => NotifyRosterOpenedAsync(vote, roster, token));
-        return AssemblyVoteActionResult.Ok;
+        return (AssemblyVoteActionResult.Ok, null);
     }
 
     public async Task<AssemblyVoteActionResult> StopAsync(
@@ -633,7 +634,7 @@ internal sealed class AssemblyVoteService(
         };
 
         ApplyDraft(vote, draft, assemblyDate, now);
-        var place = ChainPlace(vote, await repository.GetAllAsync(ct), opening: false);
+        var (place, _) = ChainPlace(vote, await repository.GetAllAsync(ct), opening: false);
         if (place != AssemblyVoteActionResult.Ok) return (null, place);
 
         foreach (var option in OptionsFor(vote.Id, draft))
@@ -663,7 +664,7 @@ internal sealed class AssemblyVoteService(
         if (!assemblyFound) return AssemblyVoteActionResult.Invalid;
 
         ApplyDraft(vote, draft, assemblyDate, clock.GetCurrentInstant());
-        var place = ChainPlace(vote, await repository.GetAllAsync(ct), opening: false);
+        var (place, _) = ChainPlace(vote, await repository.GetAllAsync(ct), opening: false);
         if (place != AssemblyVoteActionResult.Ok) return place;
 
         // Refused means the vote opened between the read above and this write, and content is
@@ -843,13 +844,15 @@ internal sealed class AssemblyVoteService(
     /// Whether a ranked agenda item may take its place in its assembly's chain. Who an election
     /// elects is worked out from the ranked items before it, so a ranked item may never come before
     /// one that has opened or closed: that result is published and must not change. Opening also
-    /// needs an agenda order of its own, so the chain never falls back on creation time.
+    /// needs an agenda order of its own, so the chain never falls back on creation time, and waits
+    /// for every earlier ranked draft, so no draft is stranded behind an item it would come before.
+    /// <c>Earlier</c> names that draft.
     /// </summary>
-    private static AssemblyVoteActionResult ChainPlace(
+    private static (AssemblyVoteActionResult Result, AssemblyVote? Earlier) ChainPlace(
         AssemblyVote vote, IReadOnlyList<AssemblyVote> all, bool opening)
     {
         if (vote.Kind != AssemblyVoteKind.RankedChoice || vote.GeneralAssemblyId is not { } assemblyId)
-            return AssemblyVoteActionResult.Ok;
+            return (AssemblyVoteActionResult.Ok, null);
 
         var others = all
             .Where(v => v.Id != vote.Id && v.GeneralAssemblyId == assemblyId
@@ -857,12 +860,17 @@ internal sealed class AssemblyVoteService(
             .ToList();
 
         if (others.Any(v => v.Status != AssemblyVoteStatus.Draft && AgendaPosition(vote).CompareTo(AgendaPosition(v)) < 0))
-            return AssemblyVoteActionResult.ChainLocked;
+            return (AssemblyVoteActionResult.ChainLocked, null);
 
-        if (opening && (vote.AgendaOrder is null || others.Any(v => v.AgendaOrder == vote.AgendaOrder)))
-            return AssemblyVoteActionResult.ChainOrderUnclear;
+        if (!opening) return (AssemblyVoteActionResult.Ok, null);
 
-        return AssemblyVoteActionResult.Ok;
+        if (vote.AgendaOrder is null || others.Any(v => v.AgendaOrder == vote.AgendaOrder))
+            return (AssemblyVoteActionResult.ChainOrderUnclear, null);
+
+        var earlier = others
+            .Where(v => v.Status == AssemblyVoteStatus.Draft && AgendaPosition(v).CompareTo(AgendaPosition(vote)) < 0)
+            .MinBy(AgendaPosition);
+        return earlier is null ? (AssemblyVoteActionResult.Ok, null) : (AssemblyVoteActionResult.ChainWaiting, earlier);
     }
 
     /// <summary>Where a vote sorts on its assembly's agenda; <see cref="AgendaVotes"/> sorts the same way.</summary>

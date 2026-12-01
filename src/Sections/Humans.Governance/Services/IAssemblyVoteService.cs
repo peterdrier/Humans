@@ -89,9 +89,11 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Opens a draft: snapshots the roster (active Asociados and Board role holders as
     /// official, the configured indicative audience alongside), emails everyone on it,
-    /// raises the in-app notification, and audits with the roster counts.
+    /// raises the in-app notification, and audits with the roster counts. On
+    /// <see cref="AssemblyVoteActionResult.ChainWaiting"/>, <c>EarlierItem</c> names the earlier
+    /// ranked draft to open first, in its official culture.
     /// </summary>
-    Task<AssemblyVoteActionResult> OpenAsync(
+    Task<(AssemblyVoteActionResult Result, string? EarlierItem)> OpenAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>Closes an open vote now, computing and storing the result. Terminal.</summary>

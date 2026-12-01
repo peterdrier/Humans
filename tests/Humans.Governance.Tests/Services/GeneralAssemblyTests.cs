@@ -79,7 +79,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var vote = await _fx.AddVoteAsync(
             status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice, options: [("only", 0)]);
 
-        (await _fx.Service.OpenAsync(vote.Id, _actorId, Ct)).Should().Be(AssemblyVoteActionResult.Invalid);
+        (await _fx.Service.OpenAsync(vote.Id, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.Invalid);
     }
 
     [HumansFact]
@@ -289,7 +289,22 @@ public sealed class GeneralAssemblyTests : IDisposable
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
         await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
 
-        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Should().Be(AssemblyVoteActionResult.ChainLocked);
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainLocked);
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpenAsync_EarlierRankedDraft_BlocksUnlessCancelled(bool cancelled)
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        await AddElectionAsync(assemblyId, "Secretary", 1, 1, cancelled ? AssemblyVoteStatus.Cancelled : AssemblyVoteStatus.Draft);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
+
+        var (result, earlier) = await _fx.Service.OpenAsync(vocales, _actorId, Ct);
+
+        (result == AssemblyVoteActionResult.ChainWaiting).Should().Be(!cancelled);
+        earlier.Should().Be(cancelled ? null : "Secretary");
     }
 
     [HumansFact]
@@ -297,7 +312,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var secretary = await AddElectionAsync(await CreateAssemblyAsync(), "Secretary", null, 1, AssemblyVoteStatus.Draft);
 
-        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
     }
 
     [HumansFact]
@@ -307,7 +322,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
         await AddElectionAsync(assemblyId, "Vocales", 1, 2, AssemblyVoteStatus.Draft);
 
-        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
     }
 
     [HumansTheory]
