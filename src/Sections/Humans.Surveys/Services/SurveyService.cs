@@ -46,8 +46,6 @@ internal sealed class SurveyService(
         return filled;
     }
 
-    /// <inheritdoc />
-
     public async Task<SurveySaveResult> SetRankedAvailabilityAsync(
         Guid surveyId,
         Guid questionId,
@@ -80,12 +78,6 @@ internal sealed class SurveyService(
             allowRankedAvailabilityChanges: true,
             ct);
     }
-
-    /// <summary>
-    /// Only Identified responses carry a <c>UserId</c>; for CompletionTracked/Anonymous respondents and the merely
-    /// invited, the invitation slice is the record instead. Every slice is always emitted (empty, never null) so the
-    /// export keys stay stable.
-    /// </summary>
 
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
@@ -349,6 +341,11 @@ internal sealed class SurveyService(
     internal const string AuthoredSurveys = "AuthoredSurveys";
     internal const string SurveyInvitations = "SurveyInvitations";
 
+    /// <summary>
+    /// Only Identified responses carry a <c>UserId</c>; for CompletionTracked/Anonymous respondents and the merely
+    /// invited, the invitation slice is the record instead. Every slice is always emitted (empty, never null) so the
+    /// export keys stay stable.
+    /// </summary>
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
         var user = await userService.GetUserInfoAsync(userId, ct);

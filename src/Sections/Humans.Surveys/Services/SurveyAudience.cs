@@ -102,7 +102,7 @@ internal sealed class SurveyAudience(
     }
 
     /// <summary>The account half of Asociado eligibility; the tier half is Governance's
-    /// (<see cref="IGovernanceService.GetMembershipTierAsync"/>). The Consent Coordinator's review
+    /// (<see cref="IGovernanceService.GetMembershipTierAsync"/>). The Consent Admin's review
     /// does not gate voting.</summary>
     private static bool IsEligibleAsociado(UserInfo? user)
         => user is

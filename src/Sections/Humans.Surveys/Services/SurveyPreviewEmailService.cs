@@ -12,7 +12,7 @@ internal interface ISurveyPreviewEmailService : IOrchestrator
 }
 
 /// <summary>
-/// Sends a side-effect-free survey invitation preview to the requesting author or Board/Admin user. It reuses
+/// Sends a side-effect-free survey invitation preview to the requesting user: the survey's author, or Surveys Admin, Board or Admin. It reuses
 /// the production invitation template and transport but creates no invitation, response, or funnel row.
 /// </summary>
 internal sealed class SurveyPreviewEmailService(

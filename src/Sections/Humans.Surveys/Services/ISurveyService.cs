@@ -6,7 +6,7 @@ using NodaTime;
 
 namespace Humans.Surveys.Services;
 
-/// <summary>Authoring, approval, opening and closing, invitations and the admin lists.</summary>
+/// <summary>Authoring, approval, opening and closing, and the admin lists.</summary>
 internal interface ISurveyService : IApplicationService
 {
     Task<SurveyDetail?> GetForEditAsync(Guid surveyId, CancellationToken ct = default);
@@ -32,16 +32,16 @@ internal interface ISurveyService : IApplicationService
     Task<int> PreFillTranslationsAsync(
         Guid surveyId, IReadOnlyList<string> targetCultures, SurveyViewer viewer, CancellationToken ct = default);
 
-    /// <summary>Transitions Draft → Open.</summary>
+    /// <summary>Opens a Draft or Closed survey (a closed Asociado vote cannot reopen); refuses PendingApproval, which only approval opens.</summary>
     Task<SurveyReviewResult> OpenAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
 
-    /// <summary>Transitions Open → Closed.</summary>
+    /// <summary>Closes a Draft or Open survey; refuses PendingApproval.</summary>
     Task<SurveyReviewResult> CloseAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>Survey list scoped to the viewer: Surveys Admin, Board and Admin see every survey; anyone else sees only their own.</summary>
     Task<IReadOnlyList<SurveyAdminSummary>> GetAdminSummariesAsync(SurveyViewer viewer, CancellationToken ct = default);
 
-    /// <summary>Surveys awaiting Surveys Admin approval, oldest submission first, with the author's display name.</summary>
+    /// <summary>Surveys awaiting Surveys Admin approval, as author id and submission time; the caller sorts and resolves names.</summary>
     Task<IReadOnlyList<SurveyPendingApprovalItem>> GetPendingApprovalQueueAsync(CancellationToken ct = default);
 
     /// <summary>Transitions Draft → PendingApproval. Author-only — enforced here as the state machine's source of truth.</summary>
