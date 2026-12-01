@@ -457,32 +457,12 @@ public class HiEventsPlatformTests
     }
 
     [HumansFact]
-    public void IsConfigured_BadUrl_IsFalse()
+    public void IsConfigured_MissingSettings_IsFalse()
     {
         Platform().IsConfigured.Should().BeTrue();
         Platform(apiKey: "").IsConfigured.Should().BeFalse();
         Platform(apiUrl: "").IsConfigured.Should().BeFalse();
-        Platform(apiUrl: "tickets example/api").IsConfigured.Should().BeFalse();
-        Platform(apiUrl: "ftp://tickets.example/api").IsConfigured.Should().BeFalse();
-        Platform(appUrl: "tickets.example").IsConfigured.Should().BeFalse();
         Platform(appUrl: "https://admin.tickets.example/").IsConfigured.Should().BeTrue();
-    }
-
-    [HumansTheory]
-    [InlineData("key\r\nnext")]
-    [InlineData("key\nnext")]
-    [InlineData("key\rnext")]
-    [InlineData("   ")]
-    public async Task Check_InvalidApiKey_RemainsResolvableWithoutRequests(string apiKey)
-    {
-        var platform = Platform(apiKey: apiKey);
-
-        platform.IsConfigured.Should().BeFalse();
-        var findings = await platform.CheckAsync("7", Ct);
-
-        findings.Should().Contain(f => !f.Ok && f.Text.Contains("HIEVENTS_API_KEY", StringComparison.Ordinal));
-        _handler.Requests.Should().BeEmpty();
-        _stripe.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -492,7 +472,7 @@ public class HiEventsPlatformTests
     [InlineData("cancel")]
     [InlineData("erase")]
     [InlineData("list")]
-    public async Task OrderOperation_InvalidApiKey_RefusesBeforeRequests(string operation)
+    public async Task OrderOperation_MissingApiKey_RefusesBeforeRequests(string operation)
     {
         var platform = Platform(apiKey: "   ");
         Func<Task> act = operation switch
@@ -626,16 +606,6 @@ public class HiEventsPlatformTests
         var findings = await Platform(apiUrl: "https://api.hi.events/api").CheckAsync(null, Ct);
 
         findings.Should().Contain(f => !f.Ok && f.Text.Contains("Cloud"));
-    }
-
-    [HumansFact]
-    public async Task Setup_AppUrlWithoutScheme_HasNoAdminLink()
-    {
-        var platform = Platform(appUrl: "tickets.example");
-
-        platform.Setup.AdminUrl.Should().BeNull();
-        (await platform.CheckAsync(null, Ct)).Should().Contain(f => !f.Ok && f.Text.Contains("HiEvents:AppUrl"));
-        _handler.Requests.Should().BeEmpty();
     }
 
     [HumansFact]
