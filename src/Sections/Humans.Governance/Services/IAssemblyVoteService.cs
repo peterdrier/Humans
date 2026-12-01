@@ -1,3 +1,4 @@
+using Humans.Email.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Governance.Services.Dtos;
 using NodaTime;
@@ -180,6 +181,18 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <returns>How many blanks were filled.</returns>
     Task<int> PreFillAssemblyTranslationsAsync(
         Guid assemblyId, IReadOnlyList<string> targetCultures, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The announcement exactly as <paramref name="userId"/> would get it, in their language. Sends
+    /// and publishes nothing. Null when the assembly is gone or the member has no address.
+    /// </summary>
+    Task<EmailMessage?> GetAnnouncementAsync(Guid assemblyId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Mails <see cref="GetAnnouncementAsync"/> to that one member and returns the address. The
+    /// agenda stays unpublished, and a later Announce still mails them.
+    /// </summary>
+    Task<string?> MailAnnouncementToAsync(Guid assemblyId, Guid userId, CancellationToken ct = default);
 
     /// <summary>
     /// Publishes the agenda to members (first press only) and emails it to the Asociados and Board plus

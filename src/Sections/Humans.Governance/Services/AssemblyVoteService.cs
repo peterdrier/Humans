@@ -2152,23 +2152,13 @@ internal sealed class AssemblyVoteService(
         // The same electorate an opened vote would freeze, from a transient vote that carries only
         // the audience: nothing is persisted.
         var roster = await BuildRosterAsync(new AssemblyVote { Id = assembly.Id, IndicativeAudience = audience }, ct);
-        var startsAt = assembly.StartsAt.InZone(orgTimeZone.Zone).LocalDateTime;
 
         var recipients = 0;
         foreach (var (_, _, info, address, language) in await RecipientsAsync(roster, ct))
         {
             try
             {
-                var message = messages.GeneralAssemblyAnnounced(
-                    info.Id,
-                    address,
-                    info.BurnerName,
-                    startsAt,
-                    assembly.Location,
-                    assembly.Intro.Resolve(language, CultureCatalog.DefaultCultureCode),
-                    [.. items.Select(v => (EmailTitle(v, language), v.Kind, v.RequiredMajority))],
-                    AgendaUrl(assembly.Id),
-                    language);
+                var message = Announcement(assembly, items, info, address, language);
 
                 // Not the request's token: AnnouncedAt is already committed, and a closed tab must
                 // not leave half the association uninformed.
@@ -2191,6 +2181,39 @@ internal sealed class AssemblyVoteService(
 
         return (AssemblyVoteActionResult.Ok, recipients);
     }
+
+    public async Task<EmailMessage?> GetAnnouncementAsync(Guid assemblyId, Guid userId, CancellationToken ct = default)
+    {
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        if (assembly is null
+            || !(await users.GetUserInfosAsync([userId], ct)).TryGetValue(userId, out var info)
+            || info.IsTombstone || string.IsNullOrWhiteSpace(info.Email)) return null;
+
+        var language = info.PreferredLanguage.IsSupportedCultureCode()
+            ? info.PreferredLanguage : CultureCatalog.DefaultCultureCode;
+        return Announcement(assembly, AgendaVotes(await repository.GetAllAsync(ct), assembly.Id), info, info.Email, language);
+    }
+
+    public async Task<string?> MailAnnouncementToAsync(Guid assemblyId, Guid userId, CancellationToken ct = default)
+    {
+        // No content delivery id: a trial copy must not count as this member's announcement.
+        if (await GetAnnouncementAsync(assemblyId, userId, ct) is not { } message) return null;
+        await email.SendAsync(message, ct);
+        return message.RecipientEmail;
+    }
+
+    private EmailMessage Announcement(
+        GeneralAssembly assembly, IReadOnlyList<AssemblyVote> items, UserInfo info, string address, string language) =>
+        messages.GeneralAssemblyAnnounced(
+            info.Id,
+            address,
+            info.BurnerName,
+            assembly.StartsAt.InZone(orgTimeZone.Zone).LocalDateTime,
+            assembly.Location,
+            assembly.Intro.Resolve(language, CultureCatalog.DefaultCultureCode),
+            [.. items.Select(v => (EmailTitle(v, language), v.Kind, v.RequiredMajority))],
+            AgendaUrl(assembly.Id),
+            language);
 
     public async Task<(AssemblyVoteActionResult Result, string? RefusedItem, string? EarlierItem, int Opened)> OpenAgendaAsync(
         Guid assemblyId, Guid adminUserId, CancellationToken ct = default)

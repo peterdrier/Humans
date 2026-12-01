@@ -180,9 +180,47 @@
                     <button type="submit" class="btn btn-primary btn-sm"
                             data-confirm="Email this agenda now? Members will see it from this moment on.">Announce</button>
                 </div>
+                <div class="col-auto">
+                    <button type="button" id="announce-preview" class="btn btn-outline-secondary btn-sm"
+                            data-url="@Url.Action("AnnouncePreview", new { assemblyId = agenda.Id })">
+                        <i class="fa-regular fa-eye me-1"></i>Preview
+                    </button>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm"
+                            asp-action="AnnounceToMe" asp-route-assemblyId="@agenda.Id">
+                        <i class="fa-regular fa-paper-plane me-1"></i>Send to me
+                    </button>
+                </div>
             </form>
         </div>
     </div>
+
+    @* The shared preview dialog, filled with the email the server builds instead of composed Markdown. *@
+    @await Html.PartialAsync("_EmailPreviewModal", "announcePreviewModal")
+    <script>
+        document.getElementById('announce-preview')?.addEventListener('click', function () {
+            var id = 'announcePreviewModal';
+            var frame = document.getElementById(id + 'Frame');
+            var subject = document.getElementById(id + 'Subject');
+            var error = document.getElementById(id + 'Error');
+            error.classList.add('d-none');
+            subject.classList.add('d-none');
+            frame.srcdoc = '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById(id)).show();
+            fetch(this.dataset.url, { credentials: 'same-origin' })
+                .then(function (resp) { if (!resp.ok) throw new Error(); return resp.json(); })
+                .then(function (data) {
+                    frame.srcdoc = data.html;
+                    subject.querySelector('span').textContent = data.subject;
+                    subject.classList.remove('d-none');
+                })
+                .catch(function () {
+                    error.textContent = 'The preview could not be built.';
+                    error.classList.remove('d-none');
+                });
+        });
+    </script>
 
     @if (items.Count == 0)
     {
