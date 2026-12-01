@@ -65,7 +65,7 @@ public class SurveyServiceTests
     {
         var ownerRepo = repository ?? _repo;
         var ownerLogger = logger ?? NullLogger<SurveyService>.Instance;
-        var audience = CreateAudience(ownerLogger);
+        var audience = CreateAudience();
         return new SurveyService(ownerRepo, _audit, _clock, ownerLogger, _userService, audience,
             CreateInvitationDelivery(ownerRepo, audience), _tokenProvider, _translation, _fileStorage);
     }
@@ -78,7 +78,7 @@ public class SurveyServiceTests
             _userService, _clock, logger ?? NullLogger<SurveyResponseService>.Instance);
     }
 
-    private SurveyInvitationDelivery CreateInvitations(ILogger? audienceLogger = null, ISurveyRepository? repository = null) =>
+    private SurveyInvitationDelivery CreateInvitations(ILogger<SurveyAudience>? audienceLogger = null, ISurveyRepository? repository = null) =>
         CreateInvitationDelivery(repository ?? _repo, CreateAudience(audienceLogger));
 
     private SurveyResultsService CreateResults(ISurveyRepository? repository = null)
@@ -87,8 +87,8 @@ public class SurveyServiceTests
         return new SurveyResultsService(ownerRepo, CreateService(repository: ownerRepo), _audit, _userService);
     }
 
-    private SurveyAudience CreateAudience(ILogger? logger = null) =>
-        new(_teamService, _userService, _governance, _ticketService, _shiftView, logger ?? NullLogger.Instance);
+    private SurveyAudience CreateAudience(ILogger<SurveyAudience>? logger = null) =>
+        new(_teamService, _userService, _governance, _ticketService, _shiftView, logger ?? NullLogger<SurveyAudience>.Instance);
 
     private SurveyInvitationDelivery CreateInvitationDelivery(ISurveyRepository repository, SurveyAudience audience) =>
         new(repository, _audit, _clock, _userService, _emailService,
@@ -1316,6 +1316,19 @@ public class SurveyServiceTests
         result.Refusal.Should().Be("Survey not found.");
     }
 
+    [HumansFact]
+    public async Task CloseAsync_Open_WritesClosedAudit()
+    {
+        var id = Guid.NewGuid();
+        _repo.GetStatusAsync(id, Arg.Any<CancellationToken>()).Returns(SurveyStatus.Open);
+
+        var result = await CreateService().CloseAsync(id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeTrue();
+        await _repo.Received(1).SetStatusAsync(id, SurveyStatus.Closed, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>());
+        await _audit.Received(1).LogAsync(SurveysAuditActions.SurveyClosed, "Survey", id, Arg.Any<string>(), Arg.Any<Guid>());
+    }
+
     private void StubTranslationAsMarker() =>
         _translation.TranslateAsync(Arg.Any<IReadOnlyList<string>>(), "en", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(ci => Task.FromResult<IReadOnlyList<string>>(
@@ -1697,7 +1710,7 @@ public class SurveyServiceTests
     {
         var survey = SurveyWith(SurveyStatus.Draft, (SurveyAudienceType)99, null);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
-        var logger = new CapturingLogger<SurveyService>();
+        var logger = new CapturingLogger<SurveyAudience>();
 
         var count = await CreateInvitations(logger).PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
 
@@ -2926,16 +2939,6 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task IncrementPublicStartedAsync_Called_HitsRepoOnce()
-    {
-        var surveyId = Guid.NewGuid();
-
-        await CreateResponses().IncrementPublicStartedAsync(surveyId, TestContext.Current.CancellationToken);
-
-        await _repo.Received(1).IncrementPublicStartedAsync(surveyId, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task StartIdentifiedDraftAsync_DraftExists_ReturnsIt()
     {
         var surveyId = Guid.NewGuid();
@@ -3825,7 +3828,6 @@ public class SurveyServiceTests
         InputMethod = submission.InputMethod,
         Culture = submission.Culture,
         CurrentPage = 1,
-        Started = true,
         Answers = submission.Answers
             .Where(answer => survey.Questions.Any(question => question.Id == answer.QuestionId && question.PageNumber != 1))
             .ToDictionary(answer => answer.QuestionId.ToString(), answer => new SurveyWizardAnswer
@@ -3851,7 +3853,7 @@ public class SurveyServiceTests
     };
 
     [HumansFact]
-    public async Task AdvanceWizardAsync_NextPage_FiresStartedOnce()
+    public async Task AdvanceWizardAsync_NextPage_Navigates()
     {
         var survey = SurveyForWizard(out var q1Id, out _);
         var invitationId = Guid.NewGuid();
@@ -3862,9 +3864,7 @@ public class SurveyServiceTests
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Navigated);
         state.CurrentPage.Should().Be(2);
-        state.Started.Should().BeTrue();
         state.Answers.Should().ContainKey(q1Id.ToString());
-        await _repo.Received(1).MarkInvitationStartedAsync(invitationId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -3894,8 +3894,6 @@ public class SurveyServiceTests
         result.InvalidAnswers.Should().ContainSingle().Which.Should().Be(questionId);
         state.Answers.Should().NotContainKey(questionId.ToString());
         state.CurrentPage.Should().Be(1);
-        state.Started.Should().BeFalse();
-        await _repo.DidNotReceive().MarkInvitationStartedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _repo.DidNotReceive().AddFinalResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
     }
 
@@ -4093,7 +4091,6 @@ public class SurveyServiceTests
         result.InvalidAnswers.Should().ContainSingle().Which.Should().Be(questionId);
         state.CurrentPage.Should().Be(1);
         state.Answers[questionId.ToString()].RankedValue.Should().BeEquivalentTo(ranked);
-        state.Started.Should().BeFalse();
         await _repo.DidNotReceive().AddFinalResponseAsync(
             Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
     }
@@ -4143,7 +4140,6 @@ public class SurveyServiceTests
         var state = WizardState(survey.Id);
         state.Answers[q1Id.ToString()] = new SurveyWizardAnswer { SelectedOptionValues = ["yes"] };
         state.CurrentPage = 2;
-        state.Started = true;
         SurveyResponse? captured = null;
         _repo.When(r => r.AddFinalResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>()))
              .Do(ci => captured = ci.Arg<SurveyResponse>());
@@ -4168,7 +4164,6 @@ public class SurveyServiceTests
         state.UserId = userId;
         state.Answers[q1Id.ToString()] = new SurveyWizardAnswer { SelectedOptionValues = ["yes"] };
         state.CurrentPage = 2;
-        state.Started = true;
 
         var result = await CreateResponses().AdvanceWizardAsync(
             state, 2, back: false, [TextAns(q2Id, "done")], ct: TestContext.Current.CancellationToken);
@@ -4189,7 +4184,6 @@ public class SurveyServiceTests
         state.UserId = invitation.UserId;
         state.Answers[q1Id.ToString()] = new SurveyWizardAnswer { SelectedOptionValues = ["yes"] };
         state.CurrentPage = 2;
-        state.Started = true;
         _repo.GetInvitationByIdAsync(invitation.Id, Arg.Any<CancellationToken>()).Returns(invitation);
 
         var result = await CreateResponses().AdvanceWizardAsync(
@@ -4211,8 +4205,6 @@ public class SurveyServiceTests
         var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false, [Ans(q1Id, "yes")], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Closed);
-        state.Started.Should().BeFalse();
-        await _repo.DidNotReceive().MarkInvitationStartedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -4222,7 +4214,6 @@ public class SurveyServiceTests
         var state = WizardState(survey.Id);
         state.Answers[q1Id.ToString()] = new SurveyWizardAnswer { SelectedOptionValues = ["yes"] };
         state.CurrentPage = 2;
-        state.Started = true;
 
         // Back from page 2 with the required q2 (page 2 text) unanswered must not validate.
         var result = await CreateResponses().AdvanceWizardAsync(state, 2, back: true, [], ct: TestContext.Current.CancellationToken);
@@ -4312,7 +4303,6 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         var state = WizardState(survey.Id);
         state.CurrentPage = 2;
-        state.Started = true;
         state.Answers[gridId.ToString()] = new SurveyWizardAnswer
         {
             GridSelections = new Dictionary<string, List<string>>(StringComparer.Ordinal)
@@ -4361,7 +4351,6 @@ public class SurveyServiceTests
             .Returns(initial, reloaded);
 
         var state = WizardState(initial.Id);
-        state.Started = true;
         var posted = new SurveyAnswerInput(
             gridId, [], null, null,
             new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
@@ -4399,7 +4388,6 @@ public class SurveyServiceTests
         survey.ClosesAt = _clock.GetCurrentInstant() + Duration.FromMinutes(1);
         var actor = Guid.NewGuid();
         var state = WizardState(survey.Id);
-        state.Started = true;
         if (refusal is "eligibility" or "identity")
         {
             survey.IsAsociadoVote = true;

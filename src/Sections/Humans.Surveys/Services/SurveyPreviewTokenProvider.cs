@@ -7,7 +7,7 @@ namespace Humans.Surveys.Services;
 /// <summary>
 /// Mints short-lived tokens for survey-preview email links. Preview tokens carry the survey id and
 /// recipient culture, use a distinct Data Protection purpose from invitation tokens, and are accepted
-/// only by the Board/Admin preview route.
+/// only by the survey preview route.
 /// </summary>
 internal sealed class SurveyPreviewTokenProvider(IDataProtectionProvider dataProtection)
 {

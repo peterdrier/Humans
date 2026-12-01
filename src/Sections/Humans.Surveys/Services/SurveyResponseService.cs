@@ -398,8 +398,7 @@ internal sealed class SurveyResponseService(
     }
 
     /// <summary>
-    /// One wizard step (see <see cref="ISurveyResponses.AdvanceWizardAsync"/>): capture → first-advance
-    /// funnel side effect → Identified autosave → required-validation → back/next navigation or submit.
+    /// One wizard step (see <see cref="ISurveyResponses.AdvanceWizardAsync"/>): capture → Identified autosave → required-validation → back/next navigation or submit.
     /// All flow decisions live here; the controller only persists the session and renders the outcome.
     /// </summary>
     public async Task<SurveyWizardAdvanceResult> AdvanceWizardAsync(
@@ -490,21 +489,6 @@ internal sealed class SurveyResponseService(
                     pair => pair.Key,
                     pair => (IReadOnlyList<string>)pair.Value,
                     StringComparer.Ordinal));
-        }
-
-        // First advance past the intro fires the path-specific Started funnel side effect (idempotent via state.Started).
-        if (!state.Started)
-        {
-            if (state.InputMethod == SurveyInputMethod.Slug)
-            {
-                await repo.IncrementPublicStartedAsync(state.SurveyId, ct);
-            }
-            else if (state.InvitationId is { } startInvId)
-            {
-                await repo.MarkInvitationStartedAsync(startInvId, ct);
-            }
-
-            state.Started = true;
         }
 
         var answerStates = SurveyWizardFlow.ToAnswerStates(state.Answers);

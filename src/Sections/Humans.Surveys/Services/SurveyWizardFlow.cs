@@ -133,7 +133,7 @@ internal static class SurveyWizardFlow
     /// <summary>
     /// True when the survey can be answered at <paramref name="now"/>: status Open and within the
     /// optional [<c>opensAt</c>, <c>closesAt</c>] window. The single home for the answer-window rule —
-    /// applied by the controller at every entry/page gate and by the service at submit.
+    /// applied by the controller at every entry/page gate and by the service on every wizard step.
     /// </summary>
     public static bool IsAnswerable(SurveyStatus status, Instant? opensAt, Instant? closesAt, Instant now)
     {
