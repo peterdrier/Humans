@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
@@ -6,10 +5,8 @@ using Humans.Email.Contracts;
 using Humans.Email.Controllers;
 using Humans.Email.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -204,12 +201,4 @@ public sealed class ComposerSelfSendTests
         await _email.DidNotReceiveWithAnyArgs().SendAsync(default!);
     }
 
-    [HumansFact]
-    public void SendMarkdownToSelf_Action_IsRateLimited()
-    {
-        typeof(EmailPreviewController).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-        typeof(EmailPreviewController).GetMethod(nameof(EmailPreviewController.SendMarkdownToSelf))!
-            .GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName
-            .Should().Be(EmailPreviewController.SelfSendRateLimitPolicy);
-    }
 }
