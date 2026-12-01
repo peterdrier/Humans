@@ -275,7 +275,7 @@ public sealed class AssemblyVoteCountingTests
         outcome.WaitingFor.Should().BeNull();
         var branch = outcome.Branches.Should().ContainSingle().Subject;
         branch.Excluded.Should().BeEquivalentTo(
-            [new ChainExclusion("President", ["a"]), new ChainExclusion("Treasurer", ["b"])],
+            [new ChainExclusion(Title("President"), ["a"]), new ChainExclusion(Title("Treasurer"), ["b"])],
             o => o.WithStrictOrdering());
         branch.Count.Elected.Should().Equal("c", "d");
     }
@@ -286,9 +286,9 @@ public sealed class AssemblyVoteCountingTests
         var vocales = Item("Vocales", CycleBallots(), ["a", "b", "c"], 2);
 
         var outcome = AssemblyVoteCounting.ElectInChain(
-            [new AssemblyVoteCounting.ChainItem("Secretary", null, ["a", "b"], 1)], vocales);
+            [new AssemblyVoteCounting.ChainItem(Title("Secretary"), null, ["a", "b"], 1)], vocales);
 
-        outcome.WaitingFor.Should().Be("Secretary");
+        outcome.WaitingFor.Should().Be(Title("Secretary"));
         outcome.Branches.Should().BeEmpty();
     }
 
@@ -305,6 +305,44 @@ public sealed class AssemblyVoteCountingTests
         outcome.Branches[0].Count.Elected.Should().Equal("b");
         outcome.Branches[1].Assumed.Single().Keys.Should().Equal("b");
         outcome.Branches[1].Count.Elected.Should().Equal("c");
+    }
+
+    [HumansFact]
+    public void Elect_PairWins_SortByMarginBeforeWinningVotes()
+    {
+        // c over a 5 to 3 and b over c 4 to 2 (margin 2) are kept before a over b 5 to 4 (margin 1),
+        // which is then skipped, so b takes the seat. Winning votes first would keep a over b and elect c.
+        var count = Elect(
+            Ballots(Ranked("b", "c"), Ranked("a"), Ranked("b"), Ranked("a"), Ranked("c", "a"), Ranked("c", "a", "b"),
+                Ranked("b", "c", "a"), Ranked("a"), Ranked("b", "c", "a")),
+            ["a", "b", "c"], 1);
+
+        count.Elected.Should().Equal("b");
+    }
+
+    [HumansFact]
+    public void Elect_TieAtEightCandidates_CountsEveryOrder()
+    {
+        string[] eight = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+        var count = Elect(Ballots(Ranked(eight), Ranked([.. Enumerable.Reverse(eight)])), eight, 1);
+
+        count.EveryOrderRuns.Should().Be(40320);
+        count.Tied.Should().Equal(eight);
+    }
+
+    [HumansFact]
+    public void ElectInChain_EarlierSeatsTied_BranchesPerOutcome()
+    {
+        // Every one of a, b, c, d wins a seat under some order, but no order elects a with d or b with d.
+        string[] four = ["a", "b", "c", "d"];
+        var board = Item("Board", Ballots(Ranked("a", "b", "c", "d"), Ranked("b", "c", "d", "a"), Ranked("c", "d", "a", "b")), four, 2);
+        var later = Item("Later", Ballots(Ranked(four)), four, 1);
+
+        var outcome = AssemblyVoteCounting.ElectInChain([board], later);
+
+        outcome.Branches.Select(b => string.Join(",", b.Assumed.Single().Keys))
+            .Should().BeEquivalentTo("a,b", "a,c", "b,c", "c,d");
     }
 
     /// <summary>
@@ -414,10 +452,12 @@ public sealed class AssemblyVoteCountingTests
 
     private static AssemblyVoteCounting.ChainItem Item(
         string title, List<CountableBallot> ballots, string[] options, int seats) =>
-        new(title,
+        new(Title(title),
             new AssemblyVoteAudienceResult(ballots.Count, ballots.Count, null, null, null, AssemblyVoteVerdict.Passed, [],
                 AssemblyVoteCounting.CountPairs(ballots, options), 0, AssemblyVoteCounting.CountSupport(ballots, options)),
             options, seats);
+
+    private static ChainTitle Title(string title) => new(title, title);
 
     private static HashSet<string> Set(params string[] keys) => new(keys, StringComparer.Ordinal);
 

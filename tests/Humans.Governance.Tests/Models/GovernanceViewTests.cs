@@ -97,7 +97,7 @@ public sealed class GovernanceViewTests
              new(AssemblyBallotChoice.Abstain, null)];
         var audience = new AssemblyVoteAudienceResult(3, 3, null, null, null, AssemblyVoteVerdict.Tie, [],
             AssemblyVoteCounting.CountPairs(ballots, keys), 1, AssemblyVoteCounting.CountSupport(ballots, keys));
-        var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem("Secretary", audience, keys, 1));
+        var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem(new ChainTitle("Secretary", "Secretary"), audience, keys, 1));
         var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)),
             new AssemblyElections(election, null));
 
@@ -110,6 +110,24 @@ public sealed class GovernanceViewTests
             .And.Contain(Encode(Text("Governance_Votes_SeatsTied", 1, "Ana, Ben")))
             .And.Contain(Encode(Text("Governance_Votes_TieBreakEveryOrder", 2)))
             .And.NotContain(Encode(Text("Governance_Votes_TieNotice")));
+    }
+
+    [HumansFact]
+    public async Task Results_ElectionPassed_HeadsTextAsVotedOn()
+    {
+        using var culture = new CultureScope("en");
+        string[] keys = ["ana", "ben"];
+        AssemblyVoteCounting.CountableBallot[] ballots = [new(AssemblyBallotChoice.Ranked, ["ana", "ben"])];
+        var audience = new AssemblyVoteAudienceResult(1, 1, null, null, null, AssemblyVoteVerdict.Passed, [],
+            AssemblyVoteCounting.CountPairs(ballots, keys), 0, AssemblyVoteCounting.CountSupport(ballots, keys));
+        var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem(new ChainTitle("Secretary", "Secretary"), audience, keys, 1));
+        var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)),
+            new AssemblyElections(election, null));
+
+        var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, Substitute.For<IUserService>());
+
+        html.Should().Contain(Text("Governance_Votes_OfficialTextVotedHeading"))
+            .And.NotContain(Text("Governance_Votes_OfficialTextAdoptedHeading"));
     }
 
     [HumansFact]

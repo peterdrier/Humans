@@ -483,7 +483,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var draft = _fx.DraftFor(
             vote, AssemblyVoteKind.RankedChoice, ["a", new string('k', 101)]);
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -502,7 +502,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             }
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -523,7 +523,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             }
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -541,7 +541,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []) with { InfoUrl = url };
-        var created = await _fx.Service.CreateDraftAsync(draft, Guid.NewGuid(), ct);
+        var (created, _) = await _fx.Service.CreateDraftAsync(draft, Guid.NewGuid(), ct);
         created.HasValue.Should().Be(accepted);
         var result = await _fx.Service.UpdateDraftAsync(vote.Id, draft, Guid.NewGuid(), ct);
         result.Should().Be(accepted ? AssemblyVoteActionResult.Ok : AssemblyVoteActionResult.Invalid);
@@ -577,7 +577,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             InfoUrl = "https://example.org/" + new string('u', 2000)
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -593,7 +593,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             OfficialCulture = new string('x', 11)
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull("the OfficialCulture column is varchar(10)");
@@ -608,7 +608,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             RequiredMajority = RequiredMajority.TwoThirds
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -625,7 +625,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Kind = (AssemblyVoteKind)99
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -1134,7 +1134,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Options = [new() { Key = "a", Label = new(StringComparer.Ordinal) { ["en"] = "A", ["es"] = "A" } },
                 new() { Key = "b", Label = new(StringComparer.Ordinal) { ["en"] = "B", ["es"] = "B" } }]
         };
-        var voteId = edit ? await _fx.Service.CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone), actor, ct) : null;
+        var voteId = edit ? (await _fx.Service.CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone), actor, ct)).VoteId : null;
         if (edit) voteId.Should().NotBeNull();
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -1315,7 +1315,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                     new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
             ]);
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
