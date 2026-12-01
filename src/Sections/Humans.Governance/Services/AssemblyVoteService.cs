@@ -86,13 +86,25 @@ internal sealed class AssemblyVoteService(
                 userId);
         }
 
+        var agenda = await AgendaOfAsync(vote, result, ct);
+
         return new AssemblyVoteResultsView(
             await DetailAsync(vote, roster, ownBallot, ct),
             result,
             await PeekViewsAsync(voteId, ct),
             disclosed,
-            AssemblyVotePresentation.BuildActa(vote, result, await ClosedByNameAsync(vote, ct), orgTimeZone.Zone));
+            AssemblyVotePresentation.BuildActa(
+                vote, result, await ClosedByNameAsync(vote, ct), orgTimeZone.Zone,
+                Elections(vote, result, agenda, actaTitles: true)?.Official),
+            Elections(vote, result, agenda));
     }
+
+    /// <summary>The settled votes an election's chain reads; none for a vote outside the chain.</summary>
+    private async Task<IReadOnlyList<AssemblyVote>> AgendaOfAsync(
+        AssemblyVote vote, AssemblyVoteResult result, CancellationToken ct) =>
+        result.Method == AssemblyVoteMethod.RankedPairs && vote.GeneralAssemblyId is not null
+            ? await SettleAllAsync(ct)
+            : [];
 
     public async Task<IReadOnlyList<AssemblyVoteListItem>> GetAllForAdminAsync(
         CancellationToken ct = default)
@@ -120,20 +132,17 @@ internal sealed class AssemblyVoteService(
         return items;
     }
 
-    public async Task<(AssemblyVoteResult? Result, bool Recorded)> PeekAsync(
+    public async Task<(AssemblyVoteResult? Result, AssemblyElections? Elections, bool Recorded)> PeekAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default)
     {
         var vote = await SettleAsync(voteId, ct);
-        if (vote is null) return (null, false);
+        if (vote is null) return (null, null, false);
 
         // The peek log records looking *early*, so only an open vote writes one, and Recorded =
         // false says so. The vote can lapse inside SettleAsync, so the caller cannot decide this.
         if (vote.Status != AssemblyVoteStatus.Open)
         {
-            return (vote.ResultJson is null
-                ? null
-                : JsonSerializer.Deserialize<AssemblyVoteResult>(vote.ResultJson, ResultJsonOptions),
-                false);
+            return await WithElectionsAsync(vote, vote.ResultJson, recorded: false, ct);
         }
 
         var now = clock.GetCurrentInstant();
@@ -152,17 +161,26 @@ internal sealed class AssemblyVoteService(
         if (!recorded)
         {
             var closed = await repository.GetByIdAsync(vote.Id, ct);
-            return (closed?.ResultJson is { } stored
-                ? JsonSerializer.Deserialize<AssemblyVoteResult>(stored, ResultJsonOptions)
-                : null,
-                false);
+            return closed is null
+                ? (null, null, false)
+                : await WithElectionsAsync(closed, closed.ResultJson, recorded: false, ct);
         }
 
         await audit.LogAsync(
             GovernanceAuditActions.AssemblyVotePeeked, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
             $"Peeked at the live tally of open assembly vote {vote.Id}.", adminUserId);
 
-        return (await ComputeResultAsync(vote, ct), true);
+        var live = await ComputeResultAsync(vote, ct);
+        return (live, Elections(vote, live, await AgendaOfAsync(vote, live, ct)), true);
+    }
+
+    private async Task<(AssemblyVoteResult?, AssemblyElections?, bool)> WithElectionsAsync(
+        AssemblyVote vote, string? resultJson, bool recorded, CancellationToken ct)
+    {
+        if (resultJson is null) return (null, null, recorded);
+
+        var result = JsonSerializer.Deserialize<AssemblyVoteResult>(resultJson, ResultJsonOptions)!;
+        return (result, Elections(vote, result, await AgendaOfAsync(vote, result, ct)), recorded);
     }
 
     public async Task<IReadOnlyList<AssemblyBallotDisclosureRow>?> GetBallotsForBoardAsync(
@@ -593,7 +611,8 @@ internal sealed class AssemblyVoteService(
                     o.Key, o.Order, o.Label.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)))
                 .ToList(),
             vote.GeneralAssemblyId,
-            vote.AgendaOrder);
+            vote.AgendaOrder,
+            vote.Seats);
     }
 
     public async Task<Guid?> CreateDraftAsync(
@@ -753,7 +772,7 @@ internal sealed class AssemblyVoteService(
     private bool IsDraftValid(AssemblyVoteDraft draft)
     {
         // An out-of-range numeric enum binds silently and falls through to the wrong default — an
-        // undefined Kind opens with no options yet counts as instant-runoff. Content locks at open.
+        // undefined Kind opens with no options yet counts as ranked. Content locks at open.
         if (!Enum.IsDefined(draft.Kind)) return false;
         if (!Enum.IsDefined(draft.RequiredMajority)) return false;
         if (!Enum.IsDefined(draft.IndicativeAudience)) return false;
@@ -771,9 +790,10 @@ internal sealed class AssemblyVoteService(
 
         if (draft.Kind != AssemblyVoteKind.RankedChoice) return true;
 
-        // A 2/3 threshold has no defined meaning under instant runoff, and the acta would claim a
+        // A 2/3 threshold has no defined meaning in a ranked count, and the acta would claim a
         // threshold the count never applied. Qualified majorities are asked as YesNo questions.
         if (draft.RequiredMajority != RequiredMajority.Simple) return false;
+        if (draft.Seats is < 1) return false;
         if (draft.Options.Count == 0) return true;
 
         return draft.Options.Count >= 2
@@ -807,6 +827,7 @@ internal sealed class AssemblyVoteService(
         vote.AssemblyDate = assemblyDate;
         vote.GeneralAssemblyId = draft.GeneralAssemblyId;
         vote.AgendaOrder = draft.AgendaOrder;
+        vote.Seats = draft.Kind == AssemblyVoteKind.RankedChoice ? draft.Seats : null;
         vote.ClosesAt = draft.ClosesAt;
         vote.UpdatedAt = now;
     }
@@ -1482,7 +1503,7 @@ internal sealed class AssemblyVoteService(
             indicative,
             vote.Kind == AssemblyVoteKind.YesNo
                 ? AssemblyVoteMethod.YesNo
-                : AssemblyVoteMethod.InstantRunoff,
+                : AssemblyVoteMethod.RankedPairs,
             clock.GetCurrentInstant());
     }
 
@@ -1504,11 +1525,53 @@ internal sealed class AssemblyVoteService(
                 audience.Count, cast.Count, tally, null, null, verdict, []);
         }
 
-        var (rounds, winner, rankedVerdict, notes) = AssemblyVoteCounting.CountInstantRunoff(
-            cast, vote.Options.ToList());
+        var options = OptionKeys(vote);
+        var pairs = AssemblyVoteCounting.CountPairs(cast, options);
+        var alone = AssemblyVoteCounting.Elect(pairs, options, vote.Seats ?? 1, new HashSet<string>(StringComparer.Ordinal));
 
         return new AssemblyVoteAudienceResult(
-            audience.Count, cast.Count, null, rounds, winner, rankedVerdict, notes);
+            audience.Count, cast.Count, null, null, null,
+            alone.TiedSeats == 0 ? AssemblyVoteVerdict.Passed : AssemblyVoteVerdict.Tie, [],
+            pairs, cast.Count(b => b.Choice == AssemblyBallotChoice.Abstain));
+    }
+
+    private static List<string> OptionKeys(AssemblyVote vote) =>
+        [.. vote.Options.OrderBy(o => o.Order).Select(o => o.Key)];
+
+    /// <summary>
+    /// Who a ranked-pairs vote elects, per audience, after the earlier ranked items of its assembly
+    /// (<paramref name="agenda"/>: every vote, settled). Each audience runs its own chain; an earlier
+    /// item with no indicative audience lends the indicative chain its official winners.
+    /// <c>actaTitles</c> names earlier items in their official culture, as the acta does.
+    /// </summary>
+    internal static AssemblyElections? Elections(
+        AssemblyVote vote, AssemblyVoteResult result, IReadOnlyList<AssemblyVote> agenda, bool actaTitles = false)
+    {
+        if (result.Method != AssemblyVoteMethod.RankedPairs) return null;
+
+        var earlier = vote.GeneralAssemblyId is { } assemblyId
+            ? AgendaVotes(agenda, assemblyId)
+                .TakeWhile(v => v.Id != vote.Id)
+                .Where(v => v.Kind == AssemblyVoteKind.RankedChoice && v.Status != AssemblyVoteStatus.Cancelled)
+                .Select(v => (Vote: v, Result: v.Status == AssemblyVoteStatus.Closed && v.ResultJson is { } json
+                    ? JsonSerializer.Deserialize<AssemblyVoteResult>(json, ResultJsonOptions)
+                    : null))
+                .ToList()
+            : [];
+
+        AssemblyVoteCounting.ChainItem Item(AssemblyVote v, AssemblyVoteAudienceResult? audience) =>
+            new(actaTitles ? v.Title.Resolve(v.OfficialCulture, v.OfficialCulture) : Resolve(v.Title, v.OfficialCulture),
+                audience, OptionKeys(v), v.Seats ?? 1);
+
+        var official = AssemblyVoteCounting.ElectInChain(
+            [.. earlier.Select(e => Item(e.Vote, e.Result?.Official))], Item(vote, result.Official));
+        var indicative = result.Indicative is { } own
+            ? AssemblyVoteCounting.ElectInChain(
+                [.. earlier.Select(e => Item(e.Vote, e.Result is { } r ? r.Indicative ?? r.Official : null))],
+                Item(vote, own))
+            : null;
+
+        return new AssemblyElections(official, indicative);
     }
 
     /// <summary>Every standing ballot with its voter's name, for a disclosed results view.</summary>

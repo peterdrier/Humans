@@ -115,7 +115,7 @@ internal interface IAssemblyVoteService : IApplicationService
     /// of work. <c>Recorded</c> is false when the vote had already closed, so the caller can send
     /// the reader to the results page instead.
     /// </summary>
-    Task<(AssemblyVoteResult? Result, bool Recorded)> PeekAsync(
+    Task<(AssemblyVoteResult? Result, AssemblyElections? Elections, bool Recorded)> PeekAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>

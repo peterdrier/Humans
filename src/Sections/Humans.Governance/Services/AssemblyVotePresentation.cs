@@ -21,7 +21,8 @@ internal static class AssemblyVotePresentation
     /// what statutes Art. 8.6 requires.
     /// </summary>
     internal static string BuildActa(
-        AssemblyVote vote, AssemblyVoteResult result, string? closedByName, DateTimeZone orgZone)
+        AssemblyVote vote, AssemblyVoteResult result, string? closedByName, DateTimeZone orgZone,
+        AssemblyElection? election = null)
     {
         var acta = new StringBuilder();
         var official = result.Official;
@@ -41,8 +42,9 @@ internal static class AssemblyVotePresentation
             acta.AppendLine(CultureInfo.InvariantCulture, $"Assembly date: {date.ToInvariantDate()}");
         }
 
-        acta.AppendLine(CultureInfo.InvariantCulture,
-            $"Method: {result.Method}, majority required: {vote.RequiredMajority}");
+        acta.AppendLine(result.Method == AssemblyVoteMethod.RankedPairs
+            ? string.Create(CultureInfo.InvariantCulture, $"Method: {result.Method}, seats: {vote.Seats ?? 1}")
+            : string.Create(CultureInfo.InvariantCulture, $"Method: {result.Method}, majority required: {vote.RequiredMajority}"));
         acta.AppendLine(CultureInfo.InvariantCulture,
             $"Electorate: {official.RosterSize}; ballots cast: {official.BallotsCast}");
 
@@ -69,8 +71,18 @@ internal static class AssemblyVotePresentation
             }
         }
 
-        acta.AppendLine(CultureInfo.InvariantCulture, $"Result: {official.Verdict}");
-        if (official.Verdict == AssemblyVoteVerdict.Tie)
+        if (official.Pairs is { } pairs)
+        {
+            // An election has no casting vote: Art. 10.2 is for yes/no questions, so a tied
+            // seat is recorded as tied and nothing more.
+            AppendElection(acta, official, pairs, election, Label);
+        }
+        else
+        {
+            acta.AppendLine(CultureInfo.InvariantCulture, $"Result: {official.Verdict}");
+        }
+
+        if (official.Pairs is null && official.Verdict == AssemblyVoteVerdict.Tie)
         {
             acta.AppendLine("Tied. Under statutes Art. 10.2 the President of the Board casts the "
                             + "deciding vote; record it here.");
@@ -96,6 +108,54 @@ internal static class AssemblyVotePresentation
         // and the spec keeps indicative ballots out of it. The results page shows them in
         // their own block, which is where an advisory number belongs.
         return acta.ToString();
+    }
+
+    private static void AppendElection(
+        StringBuilder acta, AssemblyVoteAudienceResult official, IReadOnlyList<PairCount> pairs,
+        AssemblyElection? election, Func<string, string> label)
+    {
+        string Names(IEnumerable<string> keys) => string.Join(", ", keys.Select(label));
+
+        acta.AppendLine(CultureInfo.InvariantCulture, $"Abstentions: {official.Abstained ?? 0}");
+        foreach (var pair in pairs)
+        {
+            var (winner, loser, won, lost) = pair.PreferFirst >= pair.PreferSecond
+                ? (pair.First, pair.Second, pair.PreferFirst, pair.PreferSecond)
+                : (pair.Second, pair.First, pair.PreferSecond, pair.PreferFirst);
+            var names = won == lost ? $"{label(winner)} and {label(loser)} level" : $"{label(winner)} over {label(loser)}";
+            acta.AppendLine(CultureInfo.InvariantCulture, $"{names}: {won} to {lost}");
+        }
+
+        if (election?.WaitingFor is { } waiting)
+        {
+            acta.AppendLine(CultureInfo.InvariantCulture,
+                $"Waiting for \"{waiting}\" to close: nobody is named elected yet.");
+            return;
+        }
+
+        foreach (var branch in election?.Branches ?? [])
+        {
+            if (branch.Assumed.Count > 0)
+            {
+                acta.AppendLine(CultureInfo.InvariantCulture, $"If {string.Join("; ",
+                    branch.Assumed.Select(a => $"{Names(a.Keys)} take(s) the tied seat in \"{a.Item}\""))}:");
+            }
+
+            foreach (var excluded in branch.Excluded)
+            {
+                acta.AppendLine(CultureInfo.InvariantCulture,
+                    $"Left out, elected in \"{excluded.Item}\": {Names(excluded.Keys)}");
+            }
+
+            var count = branch.Count;
+            acta.AppendLine(CultureInfo.InvariantCulture,
+                $"Elected: {(count.Elected.Count == 0 ? "nobody" : Names(count.Elected))}");
+            if (count.TiedSeats > 0)
+            {
+                acta.AppendLine(CultureInfo.InvariantCulture,
+                    $"Tied for {count.TiedSeats} seat(s): {Names(count.Tied)}. The count does not decide this.");
+            }
+        }
     }
 
     /// <summary>

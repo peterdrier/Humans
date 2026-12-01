@@ -208,7 +208,7 @@ internal sealed class GovernanceVotesAdminController(
         var actor = await GetCurrentUserInfoAsync(ct);
         if (actor is null) return Challenge();
 
-        var (result, recorded) = await voteService.PeekAsync(voteId, actor.Id, ct);
+        var (result, elections, recorded) = await voteService.PeekAsync(voteId, actor.Id, ct);
         if (result is null) return NotFound();
 
         // The vote closed before the click landed (or the admin typed the URL). Nothing was
@@ -228,6 +228,7 @@ internal sealed class GovernanceVotesAdminController(
         {
             VoteId = voteId,
             Result = result,
+            Elections = elections,
             Options = vote?.Options ?? []
         });
     }

@@ -90,7 +90,7 @@
                             <option value="@v">@v</option>
                         }
                     </select>
-                    <div class="form-text">TwoThirds applies to YesNo only — a ranked vote is counted by instant runoff.</div>
+                    <div class="form-text">TwoThirds applies to YesNo only — a ranked vote is counted by ranked pairs.</div>
                 </div>
                 <div class="col-md-3">
                     <label asp-for="IndicativeAudience" class="form-label small">Indicative audience</label>
@@ -150,6 +150,11 @@
             <button type="button" id="addOptionBtn" class="btn btn-outline-primary btn-sm">Add option</button>
         </div>
         <div class="card-body">
+            <div class="mb-3" style="max-width:12rem;">
+                <label asp-for="Seats" class="form-label small">Seats</label>
+                <input asp-for="Seats" type="number" min="1" class="form-control form-control-sm" placeholder="1" />
+                <div class="form-text">How many people this vote elects.</div>
+            </div>
             <p class="text-muted small">
                 A ranked vote needs at least two options before it can open. Until the candidates are
                 known, save the draft with none. Authored order is the order the rows are posted in.

@@ -10,7 +10,7 @@ namespace Humans.Governance.Tests.Services;
 using CountableBallot = AssemblyVoteCounting.CountableBallot;
 
 /// <summary>
-/// The pure counting rules: YesNo majorities and instant-runoff, with no clock and no
+/// The pure counting rules: YesNo majorities and ranked pairs, with no clock and no
 /// repository — see <c>Docs/features/assembly-votes.md</c>'s Implementation checklist.
 /// </summary>
 public sealed class AssemblyVoteCountingTests
@@ -97,116 +97,277 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void CountInstantRunoff_OutrightMajority_WinsInOneRound()
+    public void CountPairs_UnrankedOrAbstain_FollowsTheBallotRules()
     {
-        var options = Options(("a", 0), ("b", 1));
-        var ballots = Ballots(
-            Ranked("a"), Ranked("a"), Ranked("a"), Ranked("b"));
+        // A ranked option is above every unranked one; unranked ones are level; Abstain ranks nobody.
+        var pairs = AssemblyVoteCounting.CountPairs(
+            Ballots(Ranked("a"), Ranked("b", "c"), new CountableBallot(Abstain, null)), ["a", "b", "c"]);
 
-        var (rounds, winner, verdict, _) = AssemblyVoteCounting.CountInstantRunoff(ballots, options);
-
-        rounds.Should().HaveCount(1);
-        winner.Should().Be("a");
-        verdict.Should().Be(AssemblyVoteVerdict.Passed);
+        pairs.Should().Equal(
+            new PairCount("a", "b", 1, 1),
+            new PairCount("a", "c", 1, 1),
+            new PairCount("b", "c", 1, 0));
     }
 
     [HumansFact]
-    public void CountInstantRunoff_MultiRound_EliminatesAndExhaustedBallotsShrinkTheBase()
+    public void Elect_CondorcetWinner_TakesTheSeat()
     {
-        var options = Options(("a", 0), ("b", 1), ("c", 2));
-        // Round 1 first preferences: a=3, b=2, c=4 (total 9) — nobody has a majority.
-        // b is lowest and is eliminated; its 2 ballots rank nothing else, so they exhaust.
-        // Round 2 continuing base is 7 (9 minus the 2 exhausted), and c's 4 clears >50% of 7.
-        var ballots = Ballots(
-            Ranked("a"), Ranked("a"), Ranked("a"),
-            Ranked("b"), Ranked("b"),
-            Ranked("c", "a"), Ranked("c", "a"), Ranked("c", "a"), Ranked("c", "a"));
+        var count = Elect(Ballots(Ranked("b", "a"), Ranked("b", "a"), Ranked("a", "b")), ["a", "b"], 1);
 
-        var (rounds, winner, verdict, _) = AssemblyVoteCounting.CountInstantRunoff(ballots, options);
-
-        rounds.Should().HaveCount(2);
-        rounds[0].EliminatedKey.Should().Be("b");
-        rounds[0].Exhausted.Should().Be(0);
-        rounds[1].Exhausted.Should().Be(2);
-        rounds[1].Counts["c"].Should().Be(4);
-        rounds[1].Counts["a"].Should().Be(3);
-        // An eliminated option is absent, not zero. The results page and the CSV both
-        // render the missing key as an empty cell, which is what "no longer standing"
-        // means; a zero would read as nobody ranking it that round.
-        rounds[1].Counts.Should().NotContainKey("b");
-        winner.Should().Be("c");
-        verdict.Should().Be(AssemblyVoteVerdict.Passed);
+        count.Elected.Should().Equal("b");
+        count.TiedSeats.Should().Be(0);
     }
 
     [HumansFact]
-    public void CountInstantRunoff_TieBreak_FewestVotesInPreviousRound()
+    public void Elect_Cycle_StepsMatchTheHandCount()
     {
-        var options = Options(("a", 0), ("b", 1), ("c", 2), ("d", 3));
-        // Round 1: a=4, b=3, c=2, d=1 — d is eliminated outright (no tie).
-        // Round 2: a=4, b=3, c=3 (the d,c ballot now counts for c) — b and c tie at 3.
-        // Round-1 counts break the tie: c had fewer (2) than b (3), so c is eliminated.
-        var ballots = Ballots(
-            Ranked("a"), Ranked("a"), Ranked("a"), Ranked("a"),
-            Ranked("b", "c"), Ranked("b", "c"), Ranked("b", "c"),
-            Ranked("c", "b"), Ranked("c", "b"),
-            Ranked("d", "c"));
+        // Worked by hand: a over b 6 to 3, c over a 5 to 4, b over c 7 to 2 — a cycle.
+        // Strongest first: b>c (margin 5) kept, a>b (3) kept, c>a (1) skipped because a>b>c
+        // already puts a above c. Nobody beats a in the kept list, so a takes seat 1.
+        var count = Elect(CycleBallots(), ["a", "b", "c"], 1);
 
-        var (rounds, winner, verdict, notes) = AssemblyVoteCounting.CountInstantRunoff(ballots, options);
-
-        rounds.Should().HaveCount(3);
-        rounds[0].EliminatedKey.Should().Be("d");
-        rounds[1].EliminatedKey.Should().Be("c");
-        notes.Should().ContainSingle()
-            .Which.Should().Be(new AssemblyVoteNote(AssemblyVoteNoteKind.TieBrokenByPreviousRound, 2, 2));
-        winner.Should().Be("b");
-        verdict.Should().Be(AssemblyVoteVerdict.Passed);
+        count.Elected.Should().Equal("a");
+        count.Steps.Should().ContainSingle();
+        count.Steps[0].Locks.Should().Equal(
+            new LockStep("b", "c", 7, 2, Kept: true, LevelStrength: false),
+            new LockStep("a", "b", 6, 3, Kept: true, LevelStrength: false),
+            new LockStep("c", "a", 5, 4, Kept: false, LevelStrength: false));
+        count.Steps[0].Unbeaten.Should().Equal("a");
+        count.EveryOrderRuns.Should().Be(0);
     }
 
     [HumansFact]
-    public void CountInstantRunoff_TieBreak_AuthoredOrderWhenPreviousRoundAlsoLevel()
+    public void Elect_TwoSeats_RecountsWithoutTheFirstWinner()
     {
-        var options = Options(("c", 2), ("a", 0), ("b", 1));
-        // Round 1 (no previous round to break by): a=2, b=1, c=1 — b and c tie for fewest,
-        // and there is no earlier round to break the tie, so authored order decides: b
-        // (order 1) comes before c (order 2) and is eliminated.
-        var ballots = Ballots(Ranked("a"), Ranked("a"), Ranked("b"), Ranked("c"));
+        var count = Elect(CycleBallots(), ["a", "b", "c"], 2);
 
-        var (rounds, _, _, notes) = AssemblyVoteCounting.CountInstantRunoff(ballots, options);
-
-        rounds[0].EliminatedKey.Should().Be("b");
-        notes.Should().ContainSingle()
-            .Which.Should().Be(new AssemblyVoteNote(AssemblyVoteNoteKind.TieBrokenByAuthoredOrder, 1, 2));
+        count.Elected.Should().Equal("a", "b");
+        count.Steps.Select(s => s.Unbeaten[0]).Should().Equal("a", "b");
+        count.Steps[1].Locks.Should().Equal(new LockStep("b", "c", 7, 2, Kept: true, LevelStrength: false));
     }
 
     [HumansFact]
-    public void CountInstantRunoff_LevelDecidingRoundWithTwoOptions_IsTieNotElimination()
+    public void Elect_ExcludedCandidate_IsLeftOutOfTheCount()
     {
-        var options = Options(("a", 0), ("b", 1));
-        var ballots = Ballots(Ranked("a"), Ranked("b"));
+        var pairs = AssemblyVoteCounting.CountPairs(CycleBallots(), ["a", "b", "c"]);
 
-        var (rounds, winner, verdict, notes) = AssemblyVoteCounting.CountInstantRunoff(ballots, options);
+        var count = AssemblyVoteCounting.Elect(pairs, ["a", "b", "c"], 1, Set("a"));
 
-        rounds.Should().HaveCount(1);
-        rounds[0].EliminatedKey.Should().BeNull();
-        rounds[0].WinnerKey.Should().BeNull();
-        winner.Should().BeNull();
-        verdict.Should().Be(AssemblyVoteVerdict.Tie);
-        notes.Should().ContainSingle()
-            .Which.Should().Be(new AssemblyVoteNote(AssemblyVoteNoteKind.DecidingRoundLevel, 1, 2));
+        count.Candidates.Should().Equal("b", "c");
+        count.Elected.Should().Equal("b");
     }
 
     [HumansFact]
-    public void CountInstantRunoff_AbstainBallots_AreExhaustedFromTheStart()
+    public void Elect_CandidatesNoMoreThanSeats_ElectsEveryone()
     {
-        var options = Options(("a", 0), ("b", 1));
-        var ballots = Ballots(Ranked("a"), Ranked("a"), Ranked("b"), new CountableBallot(Abstain, null));
+        var pairs = AssemblyVoteCounting.CountPairs(CycleBallots(), ["a", "b", "c"]);
 
-        var (rounds, winner, verdict, _) = AssemblyVoteCounting.CountInstantRunoff(ballots, options);
+        var count = AssemblyVoteCounting.Elect(pairs, ["a", "b", "c"], 2, Set("a"));
 
-        rounds[0].Exhausted.Should().Be(1);
-        winner.Should().Be("a");
-        verdict.Should().Be(AssemblyVoteVerdict.Passed);
+        count.Elected.Should().Equal("b", "c");
+        count.Steps.Should().BeEmpty();
     }
+
+    [HumansFact]
+    public void Elect_ExactTieForLastSeat_IsReportedTied()
+    {
+        // c beats both; a and b are level 2 to 2, so the second seat could go either way.
+        var count = Elect(
+            Ballots(Ranked("c", "a", "b"), Ranked("c", "a", "b"), Ranked("c", "b", "a"), Ranked("c", "b", "a")),
+            ["a", "b", "c"], 2);
+
+        count.Elected.Should().Equal("c");
+        count.Tied.Should().Equal("a", "b");
+        count.TiedSeats.Should().Be(1);
+        count.EveryOrderRuns.Should().Be(6);
+    }
+
+    [HumansFact]
+    public void Elect_LevelPairBothElected_IsNoTie()
+    {
+        // x and y are level, both beat z: which takes seat 1 depends on a tie-break, but with two
+        // seats both are elected under every order, so nothing is tied.
+        var count = Elect(Ballots(Ranked("x", "y", "z"), Ranked("y", "x", "z")), ["x", "y", "z"], 2);
+
+        count.Elected.Should().Equal("x", "y");
+        count.TiedSeats.Should().Be(0);
+        count.Steps.Should().ContainSingle().Which.Unbeaten.Should().Equal("x", "y");
+        count.EveryOrderRuns.Should().Be(6);
+    }
+
+    [HumansFact]
+    public void Elect_NoBallots_TiesEverySeat()
+    {
+        var count = Elect([], ["a", "b", "c"], 1);
+
+        count.Elected.Should().BeEmpty();
+        count.Tied.Should().Equal("a", "b", "c");
+    }
+
+    [HumansFact]
+    public void Elect_TieAboveEightCandidates_ReportsTheSeatsLeftTied()
+    {
+        string[] nine = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
+
+        var count = Elect([], nine, 2);
+
+        count.Elected.Should().BeEmpty();
+        count.Tied.Should().Equal(nine);
+        count.TiedSeats.Should().Be(2);
+        count.EveryOrderRuns.Should().Be(0);
+    }
+
+    [HumansFact]
+    public void ElectInChain_ChainOfThree_LeavesOutEarlierWinners()
+    {
+        // The same five people stand three times; each item elects the best not yet elected.
+        string[] five = ["a", "b", "c", "d", "e"];
+        var ballots = Ballots(Ranked(five), Ranked(five), Ranked("e", "d", "c", "b", "a"));
+        var president = Item("President", ballots, five, 1);
+        var treasurer = Item("Treasurer", ballots, five, 1);
+        var vocales = Item("Vocales", ballots, five, 2);
+
+        var outcome = AssemblyVoteCounting.ElectInChain([president, treasurer], vocales);
+
+        outcome.WaitingFor.Should().BeNull();
+        var branch = outcome.Branches.Should().ContainSingle().Subject;
+        branch.Excluded.Should().BeEquivalentTo(
+            [new ChainExclusion("President", ["a"]), new ChainExclusion("Treasurer", ["b"])],
+            o => o.WithStrictOrdering());
+        branch.Count.Elected.Should().Equal("c", "d");
+    }
+
+    [HumansFact]
+    public void ElectInChain_EarlierItemOpen_NamesNoWinners()
+    {
+        var vocales = Item("Vocales", CycleBallots(), ["a", "b", "c"], 2);
+
+        var outcome = AssemblyVoteCounting.ElectInChain(
+            [new AssemblyVoteCounting.ChainItem("Secretary", null, ["a", "b"], 1)], vocales);
+
+        outcome.WaitingFor.Should().Be("Secretary");
+        outcome.Branches.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public void ElectInChain_EarlierItemTied_BranchesPerTieOutcome()
+    {
+        var secretary = Item("Secretary", Ballots(Ranked("a"), Ranked("b")), ["a", "b"], 1);
+        var vocal = Item("Vocal", CycleBallots(), ["a", "b", "c"], 1);
+
+        var outcome = AssemblyVoteCounting.ElectInChain([secretary], vocal);
+
+        outcome.Branches.Should().HaveCount(2);
+        outcome.Branches[0].Assumed.Single().Keys.Should().Equal("a");
+        outcome.Branches[0].Count.Elected.Should().Equal("b");
+        outcome.Branches[1].Assumed.Single().Keys.Should().Equal("b");
+        outcome.Branches[1].Count.Elected.Should().Equal("c");
+    }
+
+    /// <summary>
+    /// The every-order rule against a direct enumeration of every way each tie could fall: every
+    /// order of each group of equally strong wins, and every unbeaten candidate taking the seat.
+    /// </summary>
+    [HumansFact]
+    public void Elect_RandomSmallProfiles_MatchEveryTieResolution()
+    {
+        var random = new Random(20261201);
+        for (var run = 0; run < 400; run++)
+        {
+            var options = new[] { "a", "b", "c", "d" }.Take(random.Next(2, 5)).ToList();
+            var seats = random.Next(1, 4);
+            var ballots = Enumerable.Range(0, random.Next(0, 9))
+                .Select(_ => random.Next(6) == 0
+                    ? new CountableBallot(Abstain, null)
+                    : Ranked([.. options.OrderBy(_ => random.Next()).Take(random.Next(1, options.Count + 1))]))
+                .ToList();
+            var pairs = AssemblyVoteCounting.CountPairs(ballots, options);
+
+            var count = AssemblyVoteCounting.Elect(pairs, options, seats, Set());
+            var outcomes = new List<HashSet<string>>();
+            EveryResolution(pairs, options, seats, [], outcomes);
+
+            var sure = options.Where(o => outcomes.All(s => s.Contains(o)));
+            var possible = options.Where(o => outcomes.Any(s => s.Contains(o)));
+            count.Elected.Should().BeEquivalentTo(sure, $"run {run}");
+            count.Elected.Concat(count.Tied).Should().BeEquivalentTo(possible, $"run {run}");
+        }
+    }
+
+    private static void EveryResolution(
+        IReadOnlyList<PairCount> pairs, List<string> remaining, int seats, List<string> elected,
+        List<HashSet<string>> outcomes)
+    {
+        if (seats == 0 || remaining.Count == 0)
+        {
+            outcomes.Add([.. elected]);
+            return;
+        }
+
+        var groups = pairs
+            .Where(p => remaining.Contains(p.First) && remaining.Contains(p.Second) && p.PreferFirst != p.PreferSecond)
+            .Select(p => p.PreferFirst > p.PreferSecond
+                ? (Winner: p.First, Loser: p.Second, For: p.PreferFirst, Against: p.PreferSecond)
+                : (Winner: p.Second, Loser: p.First, For: p.PreferSecond, Against: p.PreferFirst))
+            .GroupBy(w => (Margin: w.For - w.Against, w.For))
+            .OrderByDescending(g => g.Key.Margin).ThenByDescending(g => g.Key.For)
+            .Select(g => Permutations(g.ToList()).ToList())
+            .ToList();
+
+        var takers = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var sequence in Product(groups))
+        {
+            var beaten = new HashSet<(string, string)>();
+            foreach (var (winner, loser, _, _) in sequence)
+            {
+                if (beaten.Contains((loser, winner))) continue;
+                // Keep it, and close the "is above" relation over the new edge.
+                var above = remaining.Where(r => string.Equals(r, winner, StringComparison.Ordinal) || beaten.Contains((r, winner))).ToList();
+                var below = remaining.Where(r => string.Equals(r, loser, StringComparison.Ordinal) || beaten.Contains((loser, r))).ToList();
+                foreach (var x in above)
+                    foreach (var y in below)
+                        beaten.Add((x, y));
+            }
+
+            takers.UnionWith(remaining.Where(r => !beaten.Any(b => string.Equals(b.Item2, r, StringComparison.Ordinal))));
+        }
+
+        foreach (var taker in takers)
+        {
+            EveryResolution(pairs, [.. remaining.Where(r => !string.Equals(r, taker, StringComparison.Ordinal))], seats - 1, [.. elected, taker], outcomes);
+        }
+    }
+
+    private static IEnumerable<List<T>> Permutations<T>(List<T> items) =>
+        items.Count <= 1
+            ? [items]
+            : items.SelectMany((item, i) =>
+                Permutations(items.Where((_, j) => j != i).ToList()).Select(rest => (List<T>)[item, .. rest]));
+
+    private static IEnumerable<List<T>> Product<T>(List<List<List<T>>> groups) =>
+        groups.Count == 0
+            ? [[]]
+            : groups[0].SelectMany(first => Product(groups.Skip(1).ToList()).Select(rest => (List<T>)[.. first, .. rest]));
+
+    // a over b 6 to 3, c over a 5 to 4, b over c 7 to 2.
+    private static List<CountableBallot> CycleBallots() =>
+    [
+        .. Enumerable.Repeat(Ranked("a", "b", "c"), 4),
+        .. Enumerable.Repeat(Ranked("b", "c", "a"), 3),
+        .. Enumerable.Repeat(Ranked("c", "a", "b"), 2),
+    ];
+
+    private static ElectionCount Elect(List<CountableBallot> ballots, string[] options, int seats) =>
+        AssemblyVoteCounting.Elect(AssemblyVoteCounting.CountPairs(ballots, options), options, seats, Set());
+
+    private static AssemblyVoteCounting.ChainItem Item(
+        string title, List<CountableBallot> ballots, string[] options, int seats) =>
+        new(title,
+            new AssemblyVoteAudienceResult(ballots.Count, ballots.Count, null, null, null, AssemblyVoteVerdict.Passed, [],
+                AssemblyVoteCounting.CountPairs(ballots, options), 0),
+            options, seats);
+
+    private static HashSet<string> Set(params string[] keys) => new(keys, StringComparer.Ordinal);
 
     private const AssemblyBallotChoice Yes = AssemblyBallotChoice.Yes;
     private const AssemblyBallotChoice No = AssemblyBallotChoice.No;
@@ -220,16 +381,4 @@ public sealed class AssemblyVoteCountingTests
 
     private static CountableBallot Ranked(params string[] ranking) =>
         new(AssemblyBallotChoice.Ranked, ranking);
-
-    private static List<AssemblyVoteOption> Options(params (string Key, int Order)[] options) =>
-        options
-            .Select(o => new AssemblyVoteOption
-            {
-                Id = Guid.NewGuid(),
-                VoteId = Guid.NewGuid(),
-                Key = o.Key,
-                Order = o.Order,
-                Label = GovernanceLocalizedText.Empty
-            })
-            .ToList();
 }

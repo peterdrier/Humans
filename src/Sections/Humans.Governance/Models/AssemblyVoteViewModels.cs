@@ -122,6 +122,9 @@ internal sealed class AssemblyVoteDraftFormViewModel
 
     public int? AgendaOrder { get; set; }
 
+    /// <summary>RankedChoice only: how many people the vote elects; blank means one.</summary>
+    public int? Seats { get; set; }
+
     /// <summary>The assembly select's options; filled by the controller, never posted.</summary>
     [BindNever]
     public IReadOnlyList<GeneralAssemblyListItem> Assemblies { get; set; } = [];
@@ -146,7 +149,8 @@ internal sealed class AssemblyVoteDraftFormViewModel
                 .Select((row, order) => new AssemblyVoteDraftOption(row.Key, order, row.Label))
                 .ToList(),
             GeneralAssemblyId,
-            AgendaOrder);
+            AgendaOrder,
+            Seats);
     }
 
     /// <summary>Rehydrates the form from a stored draft, for the Edit GET.</summary>
@@ -176,7 +180,8 @@ internal sealed class AssemblyVoteDraftFormViewModel
                 })
                 .ToList(),
             GeneralAssemblyId = draft.GeneralAssemblyId,
-            AgendaOrder = draft.AgendaOrder
+            AgendaOrder = draft.AgendaOrder,
+            Seats = draft.Seats
         };
     }
 }
@@ -193,6 +198,9 @@ internal sealed class AssemblyVotePeekViewModel
 {
     public Guid VoteId { get; init; }
     public required AssemblyVoteResult Result { get; init; }
+
+    /// <summary>Who the live count elects on a ranked vote, after the earlier items of its assembly.</summary>
+    public AssemblyElections? Elections { get; init; }
 
     /// <summary>
     /// The authored options, so the rounds table can print labels instead of the raw keys the

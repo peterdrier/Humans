@@ -2184,7 +2184,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         // published peek list, of a look they did not take early.
         _fx.Clock.AdvanceHours(1);
 
-        var (_, recorded) = await _fx.Service.PeekAsync(
+        var (_, _, recorded) = await _fx.Service.PeekAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         recorded.Should().BeFalse();

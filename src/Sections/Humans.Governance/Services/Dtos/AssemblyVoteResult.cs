@@ -27,14 +27,20 @@ internal sealed record AssemblyVoteResult(
 /// <param name="RosterSize">How many people this audience's roster held.</param>
 /// <param name="BallotsCast">How many of them cast a ballot.</param>
 /// <param name="YesNo">The for/against/abstain counts; null on a RankedChoice vote.</param>
-/// <param name="Rounds">The instant-runoff rounds; null on a YesNo vote.</param>
-/// <param name="WinnerKey">The winning option key on a RankedChoice vote; null on a tie.</param>
-/// <param name="Verdict">The outcome. A tie is reported, never resolved.</param>
+/// <param name="Rounds">The instant-runoff rounds of a result stored before ranked pairs; else null.</param>
+/// <param name="WinnerKey">The instant-runoff winner of a result stored before ranked pairs; else null.</param>
+/// <param name="Verdict">
+/// The outcome. A tie is reported, never resolved. On a ranked-pairs result it is the vote counted
+/// on its own; who is elected depends on the earlier items of its assembly, so pages read
+/// <see cref="AssemblyVoteCounting.ElectInChain"/>, never this.
+/// </param>
 /// <param name="Notes">
 /// Tie-break steps actually applied, in the order applied, so the page can disclose how a
 /// close elimination was decided. Structured, not prose: the results page is member-facing
 /// and renders these in the viewer's culture.
 /// </param>
+/// <param name="Pairs">A ranked vote's pair counts, every pair of its options; null otherwise.</param>
+/// <param name="Abstained">How many of the cast ballots abstained on a ranked vote; null otherwise.</param>
 [method: JsonConstructor]
 internal sealed record AssemblyVoteAudienceResult(
     int RosterSize,
@@ -43,7 +49,13 @@ internal sealed record AssemblyVoteAudienceResult(
     IReadOnlyList<InstantRunoffRound>? Rounds,
     string? WinnerKey,
     AssemblyVoteVerdict Verdict,
-    IReadOnlyList<AssemblyVoteNote> Notes);
+    IReadOnlyList<AssemblyVoteNote> Notes,
+    IReadOnlyList<PairCount>? Pairs = null,
+    int? Abstained = null);
+
+/// <summary>How many ballots put <paramref name="First"/> above <paramref name="Second"/>, and the reverse.</summary>
+[method: JsonConstructor]
+internal sealed record PairCount(string First, string Second, int PreferFirst, int PreferSecond);
 
 /// <summary>
 /// A YesNo tally. Abstentions are counted and shown but are neither for nor against
@@ -94,7 +106,7 @@ internal sealed record AssemblyVoteNote(AssemblyVoteNoteKind Kind, int Round, in
     };
 }
 
-/// <summary>The counting notes the instant-runoff pass can record.</summary>
+/// <summary>The counting notes an instant-runoff result (stored before ranked pairs) can carry.</summary>
 internal enum AssemblyVoteNoteKind
 {
     /// <summary>One option was left and it still held no majority: nothing to declare.</summary>
@@ -116,8 +128,11 @@ internal enum AssemblyVoteMethod
     /// <summary>For / against / abstain against a simple or two-thirds majority.</summary>
     YesNo = 0,
 
-    /// <summary>Instant-runoff with visible elimination rounds.</summary>
-    InstantRunoff = 1
+    /// <summary>Instant-runoff; only results stored before ranked pairs carry it.</summary>
+    InstantRunoff = 1,
+
+    /// <summary>Ranked pairs, one seat at a time; the result stores the pair counts.</summary>
+    RankedPairs = 2
 }
 
 /// <summary>
@@ -135,3 +150,63 @@ internal enum AssemblyVoteVerdict
     /// <summary>Tied. Never resolved in-system.</summary>
     Tie = 2
 }
+
+// Worked out from the stored pair counts on every read, never stored.
+
+/// <summary>
+/// Who one ranked count elects, and every step, so a member can check it by hand.
+/// </summary>
+/// <param name="Candidates">Who was standing once earlier winners were left out, in authored order.</param>
+/// <param name="Seats">How many people the vote elects.</param>
+/// <param name="Elected">Elected under every tie-break order; in seat order where the steps show it.</param>
+/// <param name="Tied">Who could take the <paramref name="TiedSeats"/> left over; the count does not pick.</param>
+/// <param name="TiedSeats">Seats the count leaves undecided.</param>
+/// <param name="Steps">Each seat's count, up to and including the first seat that needed a tie-break.</param>
+/// <param name="EveryOrderRuns">How many tie-break orders were counted; 0 when none was needed or checked.</param>
+internal sealed record ElectionCount(
+    IReadOnlyList<string> Candidates,
+    int Seats,
+    IReadOnlyList<string> Elected,
+    IReadOnlyList<string> Tied,
+    int TiedSeats,
+    IReadOnlyList<SeatStep> Steps,
+    int EveryOrderRuns);
+
+/// <summary>One seat's count: the pair wins in the order taken, and who nobody beats.</summary>
+internal sealed record SeatStep(int Seat, IReadOnlyList<LockStep> Locks, IReadOnlyList<string> Unbeaten)
+{
+    /// <summary>Equal wins where one was skipped, or several unbeaten: another order could differ.</summary>
+    public bool NeedsTieBreak => Unbeaten.Count != 1 || Locks.Any(l => l.LevelStrength);
+}
+
+/// <summary>
+/// One pair win: kept, or skipped because it would contradict the wins kept before it.
+/// <paramref name="LevelStrength"/> marks a win with the same margin and votes as another, in a
+/// group of such equals where one was skipped: the order among them could change what is kept.
+/// </summary>
+internal sealed record LockStep(string Winner, string Loser, int For, int Against, bool Kept, bool LevelStrength)
+{
+    public int Margin => For - Against;
+}
+
+/// <summary>
+/// One audience's outcome after the earlier ranked items of the same assembly. While an earlier
+/// item is undecided, <paramref name="WaitingFor"/> names it and there are no branches; when an
+/// earlier item left a seat tied, there is one branch per way that tie could fall.
+/// </summary>
+internal sealed record AssemblyElection(string? WaitingFor, IReadOnlyList<ElectionBranch> Branches);
+
+/// <summary>
+/// One way the chain could stand: what is assumed about earlier ties, who is left out because an
+/// earlier item elected them (only people standing here), and the count.
+/// </summary>
+internal sealed record ElectionBranch(
+    IReadOnlyList<ChainExclusion> Assumed,
+    IReadOnlyList<ChainExclusion> Excluded,
+    ElectionCount Count);
+
+/// <summary>People elected, or assumed elected, in the earlier agenda item <paramref name="Item"/>.</summary>
+internal sealed record ChainExclusion(string Item, IReadOnlyList<string> Keys);
+
+/// <summary>Both audiences' outcomes; null on a vote that is not counted by ranked pairs.</summary>
+internal sealed record AssemblyElections(AssemblyElection Official, AssemblyElection? Indicative);

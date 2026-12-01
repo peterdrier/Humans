@@ -75,7 +75,8 @@ internal sealed record AssemblyVoteResultsView(
     AssemblyVoteResult Result,
     IReadOnlyList<AssemblyVotePeekView> Peeks,
     IReadOnlyList<AssemblyBallotDisclosureRow>? DisclosedBallots,
-    string ActaText);
+    string ActaText,
+    AssemblyElections? Elections = null);
 
 /// <summary>An Admin who looked at the tally before close. Always visible after close.</summary>
 internal sealed record AssemblyVotePeekView(Guid AdminUserId, Instant PeekedAt);
@@ -111,7 +112,8 @@ internal sealed record AssemblyVoteDraft(
     Instant ClosesAt,
     IReadOnlyList<AssemblyVoteDraftOption> Options,
     Guid? GeneralAssemblyId = null,
-    int? AgendaOrder = null);
+    int? AgendaOrder = null,
+    int? Seats = null);
 
 /// <summary>One authored option on a draft.</summary>
 internal sealed record AssemblyVoteDraftOption(
