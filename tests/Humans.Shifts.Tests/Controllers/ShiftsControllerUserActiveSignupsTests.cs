@@ -70,7 +70,7 @@ public class ShiftsControllerUserActiveSignupsTests
         _teamService.GetTeamsAsync().Returns(new Dictionary<Guid, TeamInfo>());
 
         _shiftView.GetUserAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(new ShiftUserView(_userId, null, null, null, [], []));
+            .Returns(new ShiftUserView(null, null, [], []));
     }
 
     [HumansTheory]
@@ -135,7 +135,7 @@ public class ShiftsControllerUserActiveSignupsTests
         else
         {
             _shiftView.GetUserAsync(_userId, Arg.Any<CancellationToken>()).Returns(
-                new ShiftUserView(_userId, null, null, null, [],
+                new ShiftUserView(null, null, [],
                     [ShiftUserSignup.From(new ShiftSignup
                     {
                         Id = Guid.NewGuid(),
