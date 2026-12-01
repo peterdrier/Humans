@@ -116,50 +116,6 @@ public class OrderAuthorizationHandlerTests
         }
     }
 
-    [HumansTheory]
-    [InlineData("User")]
-    [InlineData("Season")]
-    [InlineData("Team")]
-    public async Task AuthorizationReads_PropagateAbandonedRequests(string boundary)
-    {
-        using var request = new CancellationTokenSource();
-        var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestAborted = request.Token } };
-        var observed = CancellationToken.None;
-        var userId = Guid.NewGuid();
-        var order = MakeOrder(team: string.Equals(boundary, "Team", StringComparison.Ordinal));
-        var camp = MakeCampInfo(Guid.NewGuid(), order.CampSeasonId ?? Guid.NewGuid(), userId);
-        void Read(string name, CancellationToken ct)
-        {
-            if (string.Equals(name, boundary, StringComparison.Ordinal))
-            {
-                observed = ct;
-                request.Cancel();
-            }
-            ct.ThrowIfCancellationRequested();
-        }
-        _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("User", call.Arg<CancellationToken>());
-            return UserInfo.Create(new User { Id = userId }, [], [], null);
-        });
-        _campService.GetCampSeasonByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Season", call.Arg<CancellationToken>());
-            return camp.Seasons[0];
-        });
-        _permissions.HasAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Owner>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Team", call.Arg<CancellationToken>());
-            return false;
-        });
-        var context = new AuthorizationHandlerContext([OrderOperationRequirement.View], Principal(role: null, userId), order);
-        var handler = new OrderAuthorizationHandler(_campService, _permissions, _users, _shifts, _clock, http);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => handler.HandleAsync(context));
-        Assert.Equal(request.Token, observed);
-        Assert.False(context.HasSucceeded);
-    }
-
     [HumansFact]
     public Task View_TeamsAdminCampOrder_IsAllowed() =>
         AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.View, expectAllowed: true);

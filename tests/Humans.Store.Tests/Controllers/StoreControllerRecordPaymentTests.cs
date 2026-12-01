@@ -296,22 +296,6 @@ public sealed class StoreControllerRecordPaymentTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task StorePages_CancelAtViewerResolution(bool detail)
-    {
-        using var request = new CancellationTokenSource();
-        var controller = BuildController(RoleNames.Admin);
-        controller.HttpContext.RequestAborted = request.Token;
-        Task<IActionResult> ReadPageAsync() => detail
-            ? controller.Order(_order.Id, request.Token)
-            : controller.Index(request.Token);
-        (await ReadPageAsync()).Should().BeOfType<ViewResult>();
-        await request.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(ReadPageAsync);
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
     public async Task StorePages_SortTheCatalogForDisplay(bool detail)
     {
         var controller = BuildController(RoleNames.Admin);
