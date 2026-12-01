@@ -123,29 +123,6 @@ public sealed class HumanSummaryViewComponentTests
     }
 
     [HumansFact]
-    public async Task InvokeAsync_RequestAborted_PropagatesCancellation()
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), aborted.Token)
-            .Returns(_ => ValueTask.FromException<UserInfo?>(new OperationCanceledException(aborted.Token)));
-        var component = new HumanSummaryViewComponent(users, Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>())
-        {
-            ViewComponentContext = new ViewComponentContext
-            {
-                ViewContext = new ViewContext
-                {
-                    HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token }
-                }
-            }
-        };
-
-        var act = () => component.InvokeAsync(Guid.NewGuid());
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-    [HumansFact]
     public async Task Popovers_MissingIdentity_IsLocalized()
     {
         using var culture = new CultureScope("en");

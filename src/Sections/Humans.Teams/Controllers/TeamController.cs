@@ -41,21 +41,17 @@ internal sealed class TeamController(
         {
             MyTeams = directory.MyTeams
                 .OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)
-                .Select(MapTeamSummary)
                 .ToList(),
             Departments = directory.Departments
                 .OrderBy(
                     t => directory.IsAuthenticated ? t.SortKey : t.Name,
                     StringComparer.OrdinalIgnoreCase)
-                .Select(MapTeamSummary)
                 .ToList(),
             SystemTeams = directory.SystemTeams
                 .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(MapTeamSummary)
                 .ToList(),
             HiddenTeams = directory.HiddenTeams
                 .OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)
-                .Select(MapTeamSummary)
                 .ToList(),
             CanCreateTeam = directory.CanCreateTeam,
             IsAuthenticated = directory.IsAuthenticated
@@ -63,22 +59,6 @@ internal sealed class TeamController(
 
         return View(viewModel);
     }
-
-    private static TeamSummaryViewModel MapTeamSummary(TeamDirectorySummary team) => new()
-    {
-        Id = team.Id,
-        Name = team.Name,
-        Description = team.Description,
-        Slug = team.Slug,
-        MemberCount = team.MemberCount,
-        IsSystemTeam = team.IsSystemTeam,
-        IsHidden = team.IsHidden,
-        RequiresApproval = team.RequiresApproval,
-        IsCurrentUserMember = team.IsCurrentUserMember,
-        IsCurrentUserCoordinator = team.IsCurrentUserCoordinator,
-        ParentTeamName = team.ParentTeamName,
-        ParentTeamSlug = team.ParentTeamSlug
-    };
 
     [AllowAnonymous]
     [HttpGet("{slug}")]

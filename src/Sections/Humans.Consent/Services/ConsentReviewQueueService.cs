@@ -22,13 +22,10 @@ internal sealed class ConsentReviewQueueService(
 
         var allUserIds = flagged.Concat(pending).Select(u => u.Id).ToList();
 
-        var consentProgress = new Dictionary<Guid, ConsentProgressInfo>();
+        var consentProgress = new Dictionary<Guid, ConsentProgress>();
         foreach (var userId in allUserIds)
         {
-            var progress = await consentService.GetConsentProgressAsync(userId, ct);
-            consentProgress[userId] = new ConsentProgressInfo(
-                progress.RequiredCount - progress.PendingCount,
-                progress.RequiredCount);
+            consentProgress[userId] = await consentService.GetConsentProgressAsync(userId, ct);
         }
 
         var tiers = await governanceService.GetMembershipTiersAsync(ct);
@@ -78,7 +75,7 @@ internal sealed class ConsentReviewQueueService(
                 review.Status,
                 review.Notes,
                 profile.CreatedAt),
-            progress.RequiredCount - progress.PendingCount,
+            progress.SignedCount,
             progress.RequiredCount);
     }
 

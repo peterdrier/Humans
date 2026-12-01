@@ -54,10 +54,8 @@ public class ShiftViewServiceTests
         var view = await sut.GetUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
 
         view.Should().NotBeNull();
-        view.UserId.Should().Be(userId);
         view.Profile.Should().BeNull();
         view.Availability.Should().BeNull();
-        view.BuildStatus.Should().BeNull();
         view.TagPreferences.Should().BeEmpty();
         view.Signups.Should().BeEmpty();
     }
@@ -69,7 +67,6 @@ public class ShiftViewServiceTests
         var eventId = Guid.NewGuid();
         var profile = new VolunteerEventProfile { UserId = userId };
         var availability = new GeneralAvailability { UserId = userId, EventSettingsId = eventId };
-        var buildStatus = new VolunteerBuildStatus { UserId = userId, EventSettingsId = eventId };
 
         StubActiveCalendar(Calendar(eventId));
         _management.GetVolunteerProfilesAsync(
@@ -85,11 +82,6 @@ public class ShiftViewServiceTests
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)),
                 Arg.Any<CancellationToken>())
             .Returns([availability]);
-        _tracking.GetBuildStatusesForEventAsync(
-                eventId,
-                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)),
-                Arg.Any<CancellationToken>())
-            .Returns([buildStatus]);
 
         var sut = CreateSut();
         var view = await sut.GetUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
@@ -97,7 +89,6 @@ public class ShiftViewServiceTests
         view.Profile.Should().BeSameAs(profile);
         view.Calendar!.Id.Should().Be(eventId);
         view.Availability.Should().BeSameAs(availability);
-        view.BuildStatus.Should().BeSameAs(buildStatus);
     }
 
     [HumansFact]

@@ -454,36 +454,6 @@ public sealed class CampaignServiceTests
     }
 
     [HumansFact]
-    public async Task AbandonedAdminPages_CancelRepositoryReads()
-    {
-        var campaign = await SeedCampaignAsync(CampaignStatus.Active);
-        using var request = new CancellationTokenSource();
-        var controller = new CampaignController(_service, Substitute.For<IUserService>(), NullLogger<CampaignController>.Instance)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { RequestAborted = request.Token }
-            }
-        };
-        Func<Task<IActionResult>>[] pages =
-        [
-            () => controller.Index(),
-            () => controller.Edit(campaign.Id),
-            () => controller.Detail(campaign.Id),
-            () => controller.SendWave(campaign.Id, null)
-        ];
-        foreach (var page in pages)
-            (await page()).Should().BeOfType<ViewResult>();
-
-        await request.CancelAsync();
-        foreach (var page in pages)
-        {
-            Func<Task> read = async () => await page();
-            await read.Should().ThrowAsync<OperationCanceledException>();
-        }
-    }
-
-    [HumansFact]
     public async Task CreateAsync_CreatesCampaignInDraftStatus()
     {
         var userId = Guid.NewGuid();

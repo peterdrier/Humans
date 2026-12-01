@@ -235,8 +235,8 @@ internal sealed class ConsentReviewQueueController(
             Email = info.Email ?? string.Empty,
             MembershipTier = data.Tiers.GetValueOrDefault(info.Id, MembershipTier.Volunteer),
             ProfileCreatedAt = info.Profile!.CreatedAt.ToDateTimeUtc(),
-            ConsentCount = progress?.Signed ?? 0,
-            RequiredConsentCount = progress?.Required ?? 0
+            ConsentCount = progress?.SignedCount ?? 0,
+            RequiredConsentCount = progress?.RequiredCount ?? 0
         };
     }
 }

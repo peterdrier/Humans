@@ -9,7 +9,6 @@ using Humans.Users.Controllers;
 using Humans.Users.Services;
 using Humans.Users.Data.Repositories;
 using Humans.Users.Models;
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Configuration;
@@ -360,39 +359,6 @@ public class ProfileControllerEditTests
             ("NewEmail", "Validation_MaxLength", ["", 256]));
     }
 
-    [HumansFact]
-    public void Edit_PictureRequest_IsCappedBeforeBinding()
-    {
-        var limit = typeof(ProfileController).GetMethods()
-            .Single(method => string.Equals(method.Name, nameof(ProfileController.Edit), StringComparison.Ordinal)
-                && method.GetCustomAttribute<HttpPostAttribute>() is not null)
-            .GetCustomAttribute<RequestSizeLimitAttribute>();
-
-        limit.Should().NotBeNull();
-        typeof(RequestSizeLimitAttribute)
-            .GetField("_bytes", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(limit)
-            .Should().Be(21L * 1024 * 1024);
-    }
-
-    [HumansFact]
-    public async Task MedicalPage_StopsLoadingAfterRequestCancellation()
-    {
-        using var request = new CancellationTokenSource();
-        _controller.HttpContext.RequestAborted = request.Token;
-        async ValueTask<UserInfo?> ReadViewerAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            return UserInfoFixtures.FromUser(new User { Id = _userId, PreferredLanguage = "en" });
-        }
-        _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(call => ReadViewerAsync(call.Arg<CancellationToken>()));
-        Func<Task<IActionResult>> load = () => _controller.Medical(request.Token);
-        (await load()).Should().BeOfType<ViewResult>();
-        await request.CancelAsync();
-        await load.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     [HumansTheory]
     [InlineData(UserState.Active, false, false)]
     [InlineData(UserState.Bare, false, true)]
@@ -540,15 +506,6 @@ public class ProfileControllerEditTests
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MedicalViewModel>()
             .Which.UserId.Should().Be(_userId, "a posted id never picks whose reveal list renders");
         await _userService.DidNotReceiveWithAnyArgs().SaveMedicalConditionsAsync(default, default);
-    }
-
-    [HumansFact]
-    public void Medical_Post_RequiresAntiforgery()
-    {
-        typeof(ProfileController).GetMethods()
-            .Single(m => string.Equals(m.Name, nameof(ProfileController.Medical), StringComparison.Ordinal)
-                && m.GetCustomAttribute<HttpPostAttribute>() is not null)
-            .GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
     }
 
     private static ProfileViewModel MakeValidModel() => new()

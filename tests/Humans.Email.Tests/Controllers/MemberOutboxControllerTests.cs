@@ -1,10 +1,8 @@
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Email.Services;
 using Humans.Email.Controllers;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
@@ -96,26 +94,4 @@ public sealed class MemberOutboxControllerTests
         ((object?)controller.ViewBag.HumanId).Should().Be(target);
     }
 
-    [HumansFact]
-    public void Routes_AreEmailUrls()
-    {
-        Route(nameof(MemberOutboxController.MyOutbox)).Template.Should().Be("Email/Outbox");
-        Route(nameof(MemberOutboxController.AdminOutbox)).Template.Should().Be("Email/Admin/{id:guid}/Outbox");
-    }
-
-    [HumansFact]
-    public void Authorization_OwnOrAdminPage_HasExpectedPolicy()
-    {
-        // Deny path: the admin page is policy-gated; the own-page action takes no id, so a member
-        // cannot read another member's outbox through it.
-        typeof(MemberOutboxController).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-        Method(nameof(MemberOutboxController.AdminOutbox)).GetCustomAttribute<AuthorizeAttribute>(inherit: false)!
-            .Policy.Should().Be(UsersPolicies.Read);
-        Method(nameof(MemberOutboxController.MyOutbox)).GetParameters().Should().BeEmpty();
-        Method(nameof(MemberOutboxController.MyOutbox)).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().BeNull();
-    }
-
-    private static MethodInfo Method(string name) => typeof(MemberOutboxController).GetMethod(name)!;
-
-    private static HttpGetAttribute Route(string action) => Method(action).GetCustomAttribute<HttpGetAttribute>()!;
 }

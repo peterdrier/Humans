@@ -408,20 +408,9 @@ internal sealed class CampController(
         var panelData = await campRoleService.BuildPanelAsync(season.Id, ct);
         var rows = panelData.Rows
             .OrderBy(r => r.Definition.SortOrder).ThenBy(r => r.Definition.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(r => new CampRoleRowViewModel
+            .Select(r => r with
             {
-                DefinitionId = r.Definition.Id,
-                Name = r.Definition.Name,
-                Description = r.Definition.Description,
-                SlotCount = r.Definition.SlotCount,
-                MinimumRequired = r.Definition.MinimumRequired,
-                FilledSlots = r.FilledSlots
-                .OrderBy(s => s.AssignedAt)
-                .ToList(),
-                EmptySlotCount = r.EmptySlotCount,
-                OverCapacity = r.OverCapacity,
-                CurrentCount = r.CurrentCount,
-                IsLeadRole = r.Definition.SpecialRole == CampSpecialRole.Lead,
+                FilledSlots = r.FilledSlots.OrderBy(s => s.AssignedAt).ToList()
             }).ToList();
 
         return new CampRolesPanelViewModel

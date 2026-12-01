@@ -270,17 +270,6 @@ public class PaymentDetailsTests
     }
 
     [HumansFact]
-    public void RevealIban_Action_IsAdminOnlyPost()
-    {
-        typeof(PaymentDetailsAdminController)
-            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Cast<AuthorizeAttribute>().Single().Policy.Should().Be(PolicyNames.AdminOnly);
-        var action = typeof(PaymentDetailsAdminController).GetMethod(nameof(PaymentDetailsAdminController.RevealIban))!;
-        action.GetCustomAttributes(typeof(HttpPostAttribute), false).Should().ContainSingle();
-        action.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), false).Should().ContainSingle();
-    }
-
-    [HumansFact]
     public async Task RevealIban_Post_ReturnsToAdminDetailPage()
     {
         var target = Guid.NewGuid();

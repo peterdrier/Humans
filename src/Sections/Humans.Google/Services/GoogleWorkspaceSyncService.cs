@@ -236,7 +236,7 @@ internal sealed class GoogleWorkspaceSyncService(
         CancellationToken cancellationToken,
         GoogleSyncSource syncSource)
     {
-        var groupKey = GoogleGroupKeyHelper.TryGetGroupKey(resource, teamGoogleGroupEmail, _options.Domain);
+        var groupKey = GoogleGroupKeyHelper.TryGetGroupKey(resource.GoogleId, resource.Url, teamGoogleGroupEmail, _options.Domain);
         if (groupKey is null)
         {
             logger.LogWarning(
@@ -282,7 +282,7 @@ internal sealed class GoogleWorkspaceSyncService(
         CancellationToken cancellationToken)
     {
         var groupKey = GoogleGroupKeyHelper.TryGetGroupKey(
-            resource,
+            resource.GoogleId, resource.Url,
             teamGoogleGroupEmail,
             _options.Domain);
 
@@ -525,7 +525,7 @@ internal sealed class GoogleWorkspaceSyncService(
         foreach (var resource in filtered)
         {
             var groupEmail = GoogleGroupKeyHelper.TryGetGroupKey(
-                resource, teamsById[resource.TeamId].GoogleGroupEmail, options.Value.Domain);
+                resource.GoogleId, resource.Url, teamsById[resource.TeamId].GoogleGroupEmail, options.Value.Domain);
 
             if (string.IsNullOrEmpty(groupEmail))
             {
@@ -695,12 +695,7 @@ internal sealed class GoogleWorkspaceSyncService(
                         }
                     }
                 }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    logger.LogWarning("Fetching settings for group {GroupEmail} cancelled by caller", email);
-                    throw;
-                }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     logger.LogError(ex, "Error fetching settings for group '{GroupEmail}'", email);
                     errorMessage = $"Error: {ex.Message}";

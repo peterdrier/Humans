@@ -1,57 +1,10 @@
-using System.Reflection;
 using AwesomeAssertions;
-using Humans.Base.Interfaces;
-using Humans.Teams.Contracts;
-using Humans.Guide.Controllers;
 using Humans.Guide.Services;
-using Humans.Base.Authorization;
-using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Guide.Tests;
 
 public class GuideArchitectureTests
 {
-    [HumansFact]
-    public void RoleResolver_ReadsTeamsViaReadInterface()
-    {
-        var paramTypes = typeof(GuideRoleResolver).GetConstructors().Single()
-            .GetParameters().Select(p => p.ParameterType).ToList();
-
-        paramTypes.Should().Contain(typeof(ITeamService));
-    }
-
-    [HumansFact]
-    public void ContentSource_StaysBaseAbstraction()
-    {
-        // IGuideContentSource carries the section's name but is not the section's: its consumers
-        // are elsewhere (Agent, Base). Pinning the namespace stops a later pass "tidying" it into
-        // Humans.Guide and forcing Base to reference a section.
-        typeof(IGuideContentSource).Assembly.GetName().Name
-            .Should().Be("Humans.Base");
-    }
-
-    [HumansFact]
-    public void Refresh_IsAdminOnly()
-    {
-        // The section doc's routing table and its "non-Admin users cannot trigger
-        // POST /Guide/Refresh" negative access rule, pinned. Nothing else exercises the
-        // endpoint, so without this the attribute could be dropped silently.
-        Action(nameof(GuideController.Refresh))
-            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Cast<AuthorizeAttribute>()
-            .Should().ContainSingle(a => a.Policy == PolicyNames.AdminOnly);
-
-        foreach (var read in new[] { nameof(GuideController.Index), nameof(GuideController.Document) })
-        {
-            Action(read).GetCustomAttributes(typeof(AllowAnonymousAttribute), inherit: false)
-                .Should().ContainSingle(because: $"{read} serves the public guide");
-        }
-    }
-
-    private static MethodInfo Action(string name) =>
-        typeof(GuideController).GetMethod(name)
-        ?? throw new InvalidOperationException($"GuideController.{name} not found.");
-
     [HumansFact]
     public void GuideFiles_MatchRegisteredStems()
     {

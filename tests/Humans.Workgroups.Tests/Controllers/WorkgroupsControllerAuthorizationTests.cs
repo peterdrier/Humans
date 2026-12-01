@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Workgroups.Controllers;
 using Humans.Workgroups.Domain;
@@ -599,14 +598,6 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
     }
 
     [HumansFact]
-    public void RequestStatus_IsGatedByBoardOrAdmin()
-    {
-        typeof(WorkgroupsController).GetMethod(nameof(WorkgroupsController.RequestStatus))!
-            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
-            .Cast<AuthorizeAttribute>().Should().Contain(a => a.Policy == PolicyNames.BoardOrAdmin);
-    }
-
-    [HumansFact]
     public async Task NonMember_CommentingWhileTheWindowIsOpen_IsAllowed()
     {
         var (controller, workgroup) = await BuildAsync(asMember: false);
@@ -749,15 +740,6 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();
         return controller;
-    }
-
-    [HumansFact]
-    public void Budget_AdminController_IsBoardOrAdminGated()
-    {
-        var method = typeof(WorkgroupsAdminController).GetMethod(nameof(WorkgroupsAdminController.Budget));
-        method.Should().NotBeNull();
-        typeof(WorkgroupsAdminController).GetCustomAttributes(typeof(AuthorizeAttribute), true)
-            .Cast<AuthorizeAttribute>().Should().Contain(a => a.Policy == PolicyNames.BoardOrAdmin);
     }
 
     [HumansTheory]

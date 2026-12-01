@@ -74,7 +74,7 @@ internal sealed class UsersDebugController(
     {
         var asc = string.Equals(dir, "asc", StringComparison.OrdinalIgnoreCase);
         var comparison = SortComparisons.GetValueOrDefault(sort,
-            (a, b) => string.Compare(a.DisplayName, b.DisplayName, StringComparison.OrdinalIgnoreCase));
+            (a, b) => string.Compare(a.BurnerName, b.BurnerName, StringComparison.OrdinalIgnoreCase));
 
         // OrderBy, not List.Sort: stable for ties.
         var sorted = rows.OrderBy(r => r, Comparer<UserDebugRow>.Create(comparison)).ToList();

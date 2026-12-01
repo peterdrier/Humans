@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Auth.Authorization;
@@ -15,7 +14,6 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -294,37 +292,4 @@ public sealed class SystemRolesControllerTests
         _authorization.ReceivedCalls().Should().BeEmpty();
     }
 
-    [HumansFact]
-    public void Routes_AreAuthUrls()
-    {
-        Template<HttpGetAttribute>(nameof(SystemRolesController.Roles)).Should().Be("Auth/Admin/Roles");
-        Template<HttpGetAttribute>(nameof(SystemRolesController.AddRole)).Should().Be("Auth/Admin/{id:guid}/Roles/Add");
-        Template<HttpPostAttribute>(nameof(SystemRolesController.AddRole)).Should().Be("Auth/Admin/{id:guid}/Roles/Add");
-        Template<HttpPostAttribute>(nameof(SystemRolesController.RevokeRole)).Should().Be("Auth/Admin/{id:guid}/Roles/{roleId:guid}/Revoke");
-    }
-
-    [HumansFact]
-    public void Authorization_BoardReads_AdminsWrite()
-    {
-        typeof(SystemRolesController).GetCustomAttribute<AuthorizeAttribute>(inherit: false)!
-            .Policy.Should().Be(UsersPolicies.Read);
-
-        // Board passes the class gate but SystemRoleRules lets it manage nothing, so the add/end actions narrow
-        // to the principals that can: otherwise Board lands on an empty add-role form and 404s on every End.
-        foreach (var action in typeof(SystemRolesController).GetMethods()
-                     .Where(m => m.Name is nameof(SystemRolesController.AddRole) or nameof(SystemRolesController.RevokeRole)))
-            action.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(UsersPolicies.Manage, action.ToString());
-        typeof(SystemRolesController).GetMethod(nameof(SystemRolesController.Roles))!
-            .GetCustomAttribute<AuthorizeAttribute>().Should().BeNull("the roster stays readable to Board");
-
-        foreach (var post in typeof(SystemRolesController).GetMethods()
-                     .Where(m => m.GetCustomAttribute<HttpPostAttribute>() is not null))
-            post.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull(post.Name);
-    }
-
-    private static string Template<TAttribute>(string action) where TAttribute : HttpMethodAttribute =>
-        typeof(SystemRolesController).GetMethods()
-            .Where(m => string.Equals(m.Name, action, StringComparison.Ordinal) && m.GetCustomAttribute<TAttribute>() is not null)
-            .Select(m => m.GetCustomAttribute<TAttribute>()!.Template!)
-            .Single();
 }

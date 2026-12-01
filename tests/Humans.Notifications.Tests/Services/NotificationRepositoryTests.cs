@@ -103,7 +103,6 @@ public class NotificationRepositoryTests : IDisposable
     {
         var outcome = await _repo.ResolveAsync(Guid.NewGuid(), Guid.NewGuid(), _now, NotificationClass.Actionable, TestContext.Current.CancellationToken);
 
-        outcome.Success.Should().BeFalse();
         outcome.NotFound.Should().BeTrue();
     }
 
@@ -117,7 +116,6 @@ public class NotificationRepositoryTests : IDisposable
 
         var outcome = await _repo.ResolveAsync(n.Id, actor, _now, NotificationClass.Actionable, TestContext.Current.CancellationToken);
 
-        outcome.Success.Should().BeFalse();
         outcome.Forbidden.Should().BeTrue();
     }
 
@@ -130,7 +128,7 @@ public class NotificationRepositoryTests : IDisposable
 
         var outcome = await _repo.ResolveAsync(n.Id, userId, _now, NotificationClass.Actionable, TestContext.Current.CancellationToken);
 
-        outcome.Success.Should().BeTrue();
+        outcome.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
 
         var stored = await _dbContext.Notifications.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
         stored.ResolvedAt.Should().Be(_now);
@@ -146,7 +144,6 @@ public class NotificationRepositoryTests : IDisposable
 
         var outcome = await _repo.ResolveAsync(n.Id, userId, _now, NotificationClass.Informational, TestContext.Current.CancellationToken);
 
-        outcome.Success.Should().BeFalse();
         outcome.Forbidden.Should().BeTrue();
     }
 
@@ -159,7 +156,7 @@ public class NotificationRepositoryTests : IDisposable
 
         var outcome = await _repo.ResolveAsync(n.Id, userId, _now, NotificationClass.Informational, TestContext.Current.CancellationToken);
 
-        outcome.Success.Should().BeTrue();
+        outcome.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
         var stored = await _dbContext.Notifications.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
         stored.ResolvedAt.Should().Be(_now);
     }

@@ -50,9 +50,17 @@ internal sealed class GoogleDriveAccessSyncService(
             }).ToList();
         var diffs = new List<ResourceSyncDiff>();
 
+        var rejected = action == SyncAction.Execute && syncSource == GoogleSyncSource.ScheduledSync
+            ? await resourceRepository.GetRejectedDriveIdsAsync(ct) : null;
+
         foreach (var claim in claims)
         {
             ct.ThrowIfCancellationRequested();
+            if (rejected?.Contains(claim.FolderId) == true)
+            {
+                logger.LogInformation("Skipping rejected Drive resource {FolderId}; an explicit sync can retry it", claim.FolderId);
+                continue;
+            }
             diffs.Add(await ReconcileClaimSafelyAsync(await WithPathAsync(claim, ct), action, syncSource, passStart, ct));
         }
 
@@ -153,9 +161,10 @@ internal sealed class GoogleDriveAccessSyncService(
         FolderClaim claim, SyncAction action, GoogleSyncSource syncSource, Instant passStart, CancellationToken ct)
     {
         ResourceSyncDiff diff;
+        var resumed = false;
         try
         {
-            diff = await ReconcileClaimAsync(claim, action, syncSource, passStart, ct);
+            (diff, resumed) = await ReconcileClaimAsync(claim, action, syncSource, passStart, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -172,7 +181,7 @@ internal sealed class GoogleDriveAccessSyncService(
                 var ids = claim.Resources.Select(r => r.Id).ToList();
                 if (diff.ErrorMessage is not null)
                     await resourceRepository.SetErrorMessageManyAsync(ids, diff.ErrorMessage, commitCt);
-                else if (await syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, commitCt) != SyncMode.None)
+                else if (resumed || await syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, commitCt) != SyncMode.None)
                     await resourceRepository.MarkSyncedManyAsync(ids, clock.GetCurrentInstant(), commitCt);
             }
             catch (OperationCanceledException ex)
@@ -238,7 +247,7 @@ internal sealed class GoogleDriveAccessSyncService(
         };
     }
 
-    private async Task<ResourceSyncDiff> ReconcileClaimAsync(
+    private async Task<(ResourceSyncDiff Diff, bool Resumed)> ReconcileClaimAsync(
         FolderClaim claim,
         SyncAction action,
         GoogleSyncSource syncSource,
@@ -252,10 +261,23 @@ internal sealed class GoogleDriveAccessSyncService(
         if (permsResult.Permissions is null)
         {
             var error = $"Google Drive permission list failed (HTTP {permsResult.Error?.StatusCode}): {permsResult.Error?.RawMessage}";
+            if (action == SyncAction.Execute && permsResult.Error?.StatusCode == 404)
+            {
+                error += "; automatic sync paused. Repair or relink the resource, then retry from Google Sync Status.";
+                await resourceRepository.RejectDriveResourceAsync(claim.FolderId, passStart, CancellationToken.None);
+                Guid[] ids = claim.Resources.Count == 0 ? [Guid.Empty] : claim.Resources.Select(r => r.Id).ToArray();
+                foreach (var id in ids)
+                    await googleSyncLog.LogAsync(GoogleSyncLogAction.ResourceRejected, id,
+                        $"Drive resource {claim.FolderId}: automatic sync paused after permission listing returned 404",
+                        nameof(GoogleDriveAccessSyncService), string.Empty, string.Empty, syncSource,
+                        success: false, errorMessage: error, ct: CancellationToken.None);
+            }
             logger.LogWarning("Google Drive access sync failed for {FolderId}: {Error}", claim.FolderId, error);
-            return BuildDiff(claim, [], error);
+            return (BuildDiff(claim, [], error), false);
         }
 
+        var resumed = action == SyncAction.Execute
+            && await resourceRepository.ClearDriveRejectionAsync(claim.FolderId, CancellationToken.None);
         var plan = DrivePermissionPlanning.BuildPlan(expectedMembers, permsResult.Permissions);
         for (var i = 0; i < plan.Members.Count; i++)
         {
@@ -285,7 +307,7 @@ internal sealed class GoogleDriveAccessSyncService(
         if (claim.Partial)
             errors.Add(SourceFailedMessage);
 
-        return BuildDiff(claim, plan.Members, errors.Count == 0 ? null : string.Join("; ", errors));
+        return (BuildDiff(claim, plan.Members, errors.Count == 0 ? null : string.Join("; ", errors)), resumed);
     }
 
     private async Task<Dictionary<Guid, DriveExpectedMember>> HydrateExpectedMembersAsync(

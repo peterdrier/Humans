@@ -705,7 +705,6 @@ internal sealed class ExpensesController(
                 var visible = new List<ExpenseReportDto>();
                 foreach (var report in reports)
                 {
-                    ct.ThrowIfCancellationRequested();
                     if (!user.AllUserIds.Contains(report.SubmitterUserId)
                         && report.PreapprovalGrantId is null
                         && !(report.BudgetCategoryId is { } categoryId && categoryIds.Contains(categoryId)))

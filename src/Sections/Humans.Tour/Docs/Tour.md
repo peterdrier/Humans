@@ -56,8 +56,7 @@ None — content-only section. No tables, no DbContext, no repository, no migrat
 
 ## Invariants
 
-- `/Tour` renders anonymously: `[AllowAnonymous]` at class scope on `TourController`
-  (`TourControllerTests`).
+- `/Tour` renders anonymously: `[AllowAnonymous]` at class scope on `TourController`.
 - The page shows no member data and calls no services — `TourController` injects nothing and
   the view reads no model. Stats in the hero are static marketing copy, not live queries.
 - The nav link is offered only while signed out (`SectionNavTests`); a member reaches the page

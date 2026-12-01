@@ -349,12 +349,7 @@ internal sealed class GoogleAdminService(
 
             return new WorkspaceAccountListResult(accountInfos);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Loading @nobodies.team accounts cancelled by caller");
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to load @nobodies.team accounts");
             return new WorkspaceAccountListResult(
@@ -440,12 +435,7 @@ internal sealed class GoogleAdminService(
                 TotalUsersChecked = nobodiesUsers.Count
             };
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Email rename detection cancelled by caller");
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to detect email renames");
             return new EmailRenameDetectionResult

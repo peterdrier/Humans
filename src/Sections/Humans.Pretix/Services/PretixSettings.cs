@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-
 namespace Humans.Pretix.Services;
 
 /// <summary>
@@ -22,9 +20,7 @@ internal sealed class PretixSettings
     public string WebhookSecret { get; set; } = string.Empty;
 
     public bool IsConfigured =>
-        Uri.TryCreate(BaseUrl, UriKind.Absolute, out var root)
-        && root.Scheme is "http" or "https"
+        !string.IsNullOrWhiteSpace(BaseUrl)
         && !string.IsNullOrWhiteSpace(Organizer)
-        && !string.IsNullOrWhiteSpace(ApiToken)
-        && AuthenticationHeaderValue.TryParse($"Token {ApiToken}", out _);
+        && !string.IsNullOrWhiteSpace(ApiToken);
 }

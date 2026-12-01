@@ -11,6 +11,7 @@ using Humans.Base.Extensions;
 using Humans.Base.Enums;
 using Humans.Base.ViewComponents;
 using Humans.Teams.Models;
+using Humans.Teams.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -60,12 +61,11 @@ public class TeamDetailViewTests
     public async Task DescriptionPreview_PreservesWholeSurrogatePairs(bool directory, int limit, bool fits)
     {
         var prefix = new string('a', limit - (fits ? 2 : 1));
-        var team = new TeamSummaryViewModel
-        {
-            Name = "Example",
-            Slug = "example",
-            Description = prefix + "😀tail",
-        };
+        var team = new TeamDirectorySummary(
+            Guid.Empty, "Example", prefix + "😀tail", "example", 0,
+            IsSystemTeam: false, IsHidden: false, RequiresApproval: false,
+            IsCurrentUserMember: false, IsCurrentUserCoordinator: false,
+            ParentTeamName: null, ParentTeamSlug: null);
         var model = directory ? (object)new TeamIndexViewModel { Departments = [team] } : team;
         var path = directory ? "/Views/Team/Index.cshtml" : "/Views/Team/_TeamCard.cshtml";
 

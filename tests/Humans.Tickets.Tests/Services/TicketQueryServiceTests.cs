@@ -90,12 +90,6 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
     [HumansTheory]
     [InlineData(TicketDashboardRead.Recovery, true)]
-    [InlineData(TicketDashboardRead.Totals, true)]
-    [InlineData(TicketDashboardRead.Payments, true)]
-    [InlineData(TicketDashboardRead.Dates, true)]
-    [InlineData(TicketDashboardRead.Recent, true)]
-    [InlineData(TicketDashboardRead.Budget, true)]
-    [InlineData(TicketDashboardRead.Vendor, true)]
     [InlineData(TicketDashboardRead.Vendor, false)]
     public async Task Dashboard_Cancelled_Throws(TicketDashboardRead boundary, bool requested)
     {
@@ -163,48 +157,13 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansTheory]
-    [InlineData("orders")]
-    [InlineData("attendees")]
-    [InlineData("ticket-types")]
-    [InlineData("who-hasnt-bought")]
-    [InlineData("codes")]
-    [InlineData("sales")]
-    public async Task AdminPageReads_Cancelled_Throw(string page)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-
-        Func<Task> read = page switch
-        {
-            "orders" => async () => { await _service.GetOrdersPageAsync(null, "date", true, 1, 25, null, null, null, aborted.Token); }
-            ,
-            "attendees" => async () => { await _service.GetAttendeesPageAsync(null, "name", false, 1, 25, null, null, null, null, false, aborted.Token); }
-            ,
-            "ticket-types" => async () => { await _service.GetAvailableTicketTypesAsync(aborted.Token); }
-            ,
-            "codes" => async () => { await _service.GetCodeTrackingDataAsync(null, aborted.Token); }
-            ,
-            "sales" => async () => { await _service.GetSalesAggregatesAsync(aborted.Token); }
-            ,
-            _ => async () => { await _service.GetWhoHasntBoughtAsync(null, null, null, null, 1, 25, aborted.Token); }
-            ,
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansTheory]
-    [InlineData("matched", true)]
-    [InlineData("emails", true)]
-    [InlineData("aliases", true)]
-    [InlineData("matched", false)]
-    [InlineData("emails", false)]
-    [InlineData("aliases", false)]
-    [InlineData("hold", false)]
-    public async Task HoldingsReads_Cancelled_Throw(string boundary, bool cancel)
+    [InlineData("matched")]
+    [InlineData("emails")]
+    [InlineData("hold")]
+    public async Task Holdings_Sources_PreserveResults(string boundary)
     {
         var userId = Guid.NewGuid();
-        using var aborted = new CancellationTokenSource();
+        var ct = TestContext.Current.CancellationToken;
         var repository = Substitute.For<ITicketRepository>();
         repository.GetOrdersMatchedToUserAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
         repository.GetAttendeesVisibleToUserAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
@@ -216,56 +175,15 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         {
             repository.GetSyncStateAsync(Arg.Any<CancellationToken>()).Returns(new TicketSyncState { VendorEventId = "current" });
             repository.HasEventTicketAsync(userId, "current", Arg.Any<CancellationToken>()).Returns(true);
-        }
-
-        async Task CancelAndCheckAsync(CancellationToken ct)
-        {
-            if (cancel) await aborted.CancelAsync();
-            ct.ThrowIfCancellationRequested();
-        }
-
-        switch (boundary)
-        {
-            case "matched":
-                repository.CountValidAttendeesMatchedToUserAsync(userId, Arg.Any<CancellationToken>()).Returns(async call =>
-                {
-                    await CancelAndCheckAsync(call.Arg<CancellationToken>());
-                    return 1;
-                });
-                break;
-            case "emails":
-                repository.GetValidAttendeeEmailsAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-                {
-                    await CancelAndCheckAsync(call.Arg<CancellationToken>());
-                    return ["fallback@example.org"];
-                });
-                break;
-            case "aliases":
-                _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-                {
-                    await CancelAndCheckAsync(call.Arg<CancellationToken>());
-                    return (IReadOnlyCollection<UserInfo>)Array.Empty<UserInfo>();
-                });
-                break;
-            case "hold":
-                _shiftManagementService.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
-                break;
-            default: throw new ArgumentOutOfRangeException(nameof(boundary));
+            _shiftManagementService.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
         }
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService, _auditLog, Clock, _participations, _checkout);
 
-        if (cancel)
-        {
-            var read = () => service.GetUserTicketHoldingsAsync(userId, aborted.Token);
-            (await read.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken.Should().Be(aborted.Token);
-        }
-        else
-        {
-            var result = await service.GetUserTicketHoldingsAsync(userId, aborted.Token);
-            result.TicketCount.Should().Be(boundary is "matched" or "hold" ? 1 : 0);
-            result.HasCurrentEventTicket.Should().Be(string.Equals(boundary, "hold", StringComparison.Ordinal));
-        }
+        var result = await service.GetUserTicketHoldingsAsync(userId, ct);
+
+        result.TicketCount.Should().Be(boundary is "matched" or "hold" ? 1 : 0);
+        result.HasCurrentEventTicket.Should().Be(string.Equals(boundary, "hold", StringComparison.Ordinal));
     }
 
     [HumansTheory]

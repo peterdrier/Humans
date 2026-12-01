@@ -398,7 +398,7 @@ internal sealed class ShiftManagementService(
             await repo.AddShiftsAsync(toInsert);
         }
 
-        return ShiftGenerationResult.Success($"Created {toInsert.Count} shifts for '{rota.Name}'.", toInsert.Count);
+        return ShiftGenerationResult.Success($"Created {toInsert.Count} shifts for '{rota.Name}'.");
     }
 
     public async Task<ShiftGenerationResult> GenerateEventShiftsAsync(GenerateEventShiftsInput input)
@@ -461,7 +461,7 @@ internal sealed class ShiftManagementService(
             await repo.AddShiftsAsync(toInsert);
         }
 
-        return ShiftGenerationResult.Success($"Generated {toInsert.Count} shifts for '{rota.Name}'.", toInsert.Count);
+        return ShiftGenerationResult.Success($"Generated {toInsert.Count} shifts for '{rota.Name}'.");
     }
 
     public async Task<ShiftMutationResult> CreateShiftAsync(CreateShiftInput input)

@@ -80,13 +80,6 @@ public sealed class BudgetServiceTests
             NullLogger<BudgetServiceImpl>.Instance);
     }
 
-    public enum BudgetRead
-    {
-        ActiveYear,
-        YearById,
-        LineItemById
-    }
-
     public enum BudgetAdminMutation
     {
         SyncDepartments,
@@ -120,25 +113,6 @@ public sealed class BudgetServiceTests
         ActorLookup,
         LineItemRead,
         CategoryRead
-    }
-
-    [HumansTheory]
-    [InlineData(BudgetRead.ActiveYear)]
-    [InlineData(BudgetRead.YearById)]
-    [InlineData(BudgetRead.LineItemById)]
-    public async Task BudgetReads_CancelledRead_AbortsRepositoryQuery(BudgetRead read)
-    {
-        using var request = new CancellationTokenSource();
-        await request.CancelAsync();
-
-        Func<Task> run = () => read switch
-        {
-            BudgetRead.ActiveYear => _service.GetActiveYearAsync(request.Token),
-            BudgetRead.YearById => _service.GetYearByIdAsync(_yearId, request.Token),
-            _ => _service.GetLineItemCategoryIdAsync(_yearId, request.Token)
-        };
-
-        await run.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansTheory]
@@ -253,45 +227,6 @@ public sealed class BudgetServiceTests
         budget.ReceivedCalls().Should().OnlyContain(call => call.GetMethodInfo().Name.StartsWith("Get", StringComparison.Ordinal));
     }
 
-    [HumansTheory]
-    [InlineData("Index")]
-    [InlineData("YearDetail")]
-    [InlineData("CategoryDetail")]
-    [InlineData("Changes")]
-    [InlineData("Admin")]
-    public async Task AdminReads_RequestCancellation_IsNotRenderedAsLoadFailure(string action)
-    {
-        using var request = new CancellationTokenSource();
-        var (controller, budget, _) = CreateAdminController(true);
-        controller.HttpContext.RequestAborted = request.Token;
-        budget.GetActiveYearAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<BudgetYearDetail?>(new OperationCanceledException(request.Token)));
-        budget.GetYearByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<BudgetYearDetail?>(new OperationCanceledException(request.Token)));
-        budget.GetCategoryByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<BudgetCategorySnapshot?>(new OperationCanceledException(request.Token)));
-        budget.GetAllYearsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<IReadOnlyList<BudgetYearSummarySnapshot>>(new OperationCanceledException(request.Token)));
-
-        Func<Task<IActionResult>> read = action switch
-        {
-            "Index" => controller.Index,
-            "YearDetail" => () => controller.YearDetail(_yearId),
-            "CategoryDetail" => () => controller.CategoryDetail(_yearId),
-            "Changes" => () => controller.Changes(null),
-            _ => controller.Admin
-        };
-        await read.Should().ThrowAsync<OperationCanceledException>();
-        controller.TempData.Should().BeEmpty();
-        switch (action)
-        {
-            case "YearDetail": _ = budget.Received(1).GetYearByIdAsync(_yearId, request.Token); break;
-            case "CategoryDetail": _ = budget.Received(1).GetCategoryByIdAsync(_yearId, request.Token); break;
-            case "Admin": _ = budget.Received(1).GetAllYearsAsync(true, request.Token); break;
-            default: _ = budget.Received(1).GetActiveYearAsync(request.Token); break;
-        }
-    }
-
     [HumansFact]
     public async Task Changes_IdNotABudgetYear_IsNotFound()
     {
@@ -301,58 +236,6 @@ public sealed class BudgetServiceTests
         var result = await controller.Changes(Guid.NewGuid());
 
         result.Should().BeOfType<NotFoundResult>();
-    }
-
-    [HumansTheory]
-    [InlineData("Index", true)]
-    [InlineData("Summary", true)]
-    [InlineData("CategoryDetail", true)]
-    [InlineData("Index", false)]
-    [InlineData("Summary", false)]
-    [InlineData("CategoryDetail", false)]
-    public async Task MemberReads_RequestCancellation_IsNotRenderedAsLoadFailure(string action, bool cancelActorRead)
-    {
-        using var request = new CancellationTokenSource();
-        var (admin, budget, viewerId) = CreateAdminController(true);
-        admin.HttpContext.RequestAborted = request.Token;
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(_ => cancelActorRead
-            ? new ValueTask<UserInfo?>(Task.FromException<UserInfo?>(new OperationCanceledException(request.Token)))
-            : new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = viewerId }, [], [], null)));
-        var auth = Substitute.For<IAuthorizationService>();
-        auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
-            .Returns(AuthorizationResult.Success());
-        _permissions.GetOwnersAsync(viewerId, BudgetPermissions.Edit, Arg.Any<CancellationToken>()).Returns([]);
-        budget.GetActiveYearAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<BudgetYearDetail?>(new OperationCanceledException(request.Token)));
-        budget.GetCategoryByIdAsync(_yearId, Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<BudgetCategorySnapshot?>(new OperationCanceledException(request.Token)));
-        var controller = new BudgetController(_permissions, budget, auth, users,
-            Substitute.For<IStringLocalizer<BudgetResource>>(), NullLogger<BudgetController>.Instance)
-        {
-            ControllerContext = admin.ControllerContext,
-            TempData = admin.TempData,
-            Url = admin.Url
-        };
-        Func<Task<IActionResult>> read = action switch
-        {
-            "Index" => controller.Index,
-            "Summary" => controller.Summary,
-            _ => () => controller.CategoryDetail(_yearId)
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-        controller.TempData.Should().BeEmpty();
-        _ = users.Received(1).GetUserInfoAsync(viewerId, request.Token);
-        if (!cancelActorRead)
-        {
-            switch (action)
-            {
-                case "Index": _ = budget.Received(1).GetActiveYearAsync(request.Token); break;
-                case "Summary": _ = budget.Received(1).GetActiveYearAsync(request.Token); break;
-                default: _ = budget.Received(1).GetCategoryByIdAsync(_yearId, request.Token); break;
-            }
-        }
     }
 
     [HumansTheory]
@@ -433,22 +316,6 @@ public sealed class BudgetServiceTests
             model.CanEdit.Should().BeFalse();
         }
         _ = budget.Received(found && permitted ? 1 : 0).GetActiveTeamsAsync(request.Token);
-    }
-
-    [HumansTheory]
-    [InlineData("Category")]
-    [InlineData("Years")]
-    public async Task AdditionalReads_CancelledRead_AbortsRepositoryQuery(string read)
-    {
-        using var request = new CancellationTokenSource();
-        await request.CancelAsync();
-        Func<Task> query = read switch
-        {
-            "Category" => () => _service.GetCategoryByIdAsync(_yearId, request.Token),
-            _ => () => _service.GetAllYearsAsync(ct: request.Token)
-        };
-
-        await query.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansTheory]

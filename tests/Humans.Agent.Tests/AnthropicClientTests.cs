@@ -207,20 +207,16 @@ public sealed class AnthropicClientTests
     [HumansTheory]
     [Xunit.InlineData(ModelPagesOutcome.Complete)]
     [Xunit.InlineData(ModelPagesOutcome.Failure)]
-    [Xunit.InlineData(ModelPagesOutcome.Cancelled)]
     public async Task ListModelsAsync_ReadsEveryPageOrPropagatesTheLaterFailure(ModelPagesOutcome outcome)
     {
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Xunit.TestContext.Current.CancellationToken);
-        var handler = new ModelPagesHandler(outcome, cancellation);
+        var handler = new ModelPagesHandler(outcome);
         using var http = new HttpClient(handler);
         var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
         var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
-        var read = () => adapter.ListModelsAsync(cancellation.Token);
+        var read = () => adapter.ListModelsAsync(Xunit.TestContext.Current.CancellationToken);
 
         if (outcome is ModelPagesOutcome.Failure)
             await read.Should().ThrowAsync<HttpRequestException>();
-        else if (outcome is ModelPagesOutcome.Cancelled)
-            await read.Should().ThrowAsync<OperationCanceledException>();
         else
         {
             var models = await read();
@@ -260,29 +256,24 @@ public sealed class AnthropicClientTests
         else (await read.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
     }
 
-    private sealed class ModelPagesHandler(ModelPagesOutcome outcome, CancellationTokenSource cancellation) : HttpMessageHandler
+    private sealed class ModelPagesHandler(ModelPagesOutcome outcome) : HttpMessageHandler
     {
         public List<string> Queries { get; } = [];
 
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Queries.Add(request.RequestUri!.Query);
             var first = Queries.Count == 1;
-            if (!first && outcome is ModelPagesOutcome.Cancelled)
-            {
-                await cancellation.CancelAsync();
-                return await Task.FromCanceled<HttpResponseMessage>(cancellationToken);
-            }
             var failed = !first && outcome is ModelPagesOutcome.Failure;
             var body = failed ? "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"Later page unavailable\"}}"
                 : first
                     ? "{\"data\":[{\"id\":\"model-new\",\"display_name\":\"New model\",\"created_at\":\"2026-01-02T00:00:00Z\",\"type\":\"model\"}],\"has_more\":true,\"first_id\":\"model-new\",\"last_id\":\"model-new\"}"
                     : "{\"data\":[{\"id\":\"model-old\",\"display_name\":\"Old model\",\"created_at\":\"2026-01-01T00:00:00Z\",\"type\":\"model\"}],\"has_more\":false,\"first_id\":\"model-old\",\"last_id\":\"model-old\"}";
-            return new HttpResponseMessage(failed ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
+            return Task.FromResult(new HttpResponseMessage(failed ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
             {
                 RequestMessage = request,
                 Content = new StringContent(body, Encoding.UTF8, "application/json"),
-            };
+            });
         }
     }
 
@@ -321,4 +312,4 @@ public sealed class AnthropicClientTests
 
 public enum ProviderFailureKind { Api, Sse, Transport, Unexpected }
 
-public enum ModelPagesOutcome { Complete, Failure, Cancelled }
+public enum ModelPagesOutcome { Complete, Failure }

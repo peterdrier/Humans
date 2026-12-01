@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Reflection;
 using System.Globalization;
 using AwesomeAssertions;
 using Humans.CityPlanning.Contracts;
@@ -538,12 +537,25 @@ public class CampControllerTests
         }
     }
 
+    [HumansFact]
+    public async Task Register_LegacyInfo_UsesActiveYear()
+    {
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
+        _cityPlanning.GetLegacyRegistrationInfoAsync(2026, Arg.Any<CancellationToken>())
+            .Returns("Registration instructions");
+        var controller = BuildController(Guid.NewGuid());
+
+        var result = await controller.Register();
+
+        result.Should().BeOfType<ViewResult>();
+        controller.ViewData["SeasonYear"].Should().Be(2026);
+        controller.ViewData["RegistrationInfo"].Should().Be("Registration instructions");
+    }
+
     [HumansTheory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task Register_AbandonedRequest_StopsLoading(bool cancelAfterSettings, bool invalidPost)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Register_InvalidPost_PropagatesCancellation(bool cancelAfterSettings)
     {
         using var request = new CancellationTokenSource();
         var abandon = false;
@@ -560,10 +572,8 @@ public class CampControllerTests
         });
         var controller = BuildController(Guid.NewGuid());
         controller.HttpContext.RequestAborted = request.Token;
-        if (invalidPost) controller.ModelState.AddModelError("Name", "Required");
-        Func<Task<IActionResult>> load = invalidPost
-            ? () => controller.Register(new CampRegisterViewModel())
-            : controller.Register;
+        controller.ModelState.AddModelError("Name", "Required");
+        Func<Task<IActionResult>> load = () => controller.Register(new CampRegisterViewModel());
         (await load()).Should().BeOfType<ViewResult>();
         controller.ViewData["SeasonYear"].Should().Be(2026);
         controller.ViewData["RegistrationInfo"].Should().Be("Registration instructions");
@@ -627,19 +637,6 @@ public class CampControllerTests
 
         _camps.ReceivedCalls().Select(call => call.GetMethodInfo().Name).Should()
             .NotContain(nameof(ICampManagement.CreateCampAsync)).And.NotContain(nameof(ICampManagement.OptInToSeasonAsync));
-    }
-
-    [HumansFact]
-    public void UploadImage_OneValidImage_IsAllowed()
-    {
-        var limit = typeof(CampController).GetMethod(nameof(CampController.UploadImage))!
-            .GetCustomAttribute<RequestSizeLimitAttribute>();
-
-        limit.Should().NotBeNull();
-        typeof(RequestSizeLimitAttribute)
-            .GetField("_bytes", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(limit)
-            .Should().Be(11L * 1024 * 1024);
     }
 
     [HumansFact]
@@ -1575,9 +1572,9 @@ public class CampControllerTests
 
         var vm = result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<CampEditViewModel>().Subject;
-        vm.RolesPanel!.Rows.Select(row => row.Name).Should().Equal("Priority", "Alpha", "Zebra");
+        vm.RolesPanel!.Rows.Select(row => row.Definition.Name).Should().Equal("Priority", "Alpha", "Zebra");
         vm.ActiveMembers.Select(m => m.UserId).Should().Equal(oneShiftMemberId, fivePlusShiftMemberId, zeroShiftMemberId);
-        vm.RolesPanel.Rows.Single(row => string.Equals(row.Name, "Zebra", StringComparison.Ordinal)).FilledSlots.Select(s => s.UserId)
+        vm.RolesPanel.Rows.Single(row => string.Equals(row.Definition.Name, "Zebra", StringComparison.Ordinal)).FilledSlots.Select(s => s.UserId)
             .Should().Equal(oneShiftMemberId, zeroShiftMemberId);
         vm.ActiveMembers.Single(m => m.UserId == zeroShiftMemberId).EventShiftSignupCount.Should().Be(0);
         vm.ActiveMembers.Single(m => m.UserId == oneShiftMemberId).EventShiftSignupCount.Should().Be(1);

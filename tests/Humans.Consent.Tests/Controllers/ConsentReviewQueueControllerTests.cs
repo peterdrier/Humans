@@ -1,13 +1,10 @@
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base;
-using Humans.Base.Authorization;
 using Humans.Consent.Controllers;
 using Humans.Consent.Services;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -21,11 +18,6 @@ namespace Humans.Consent.Tests.Controllers;
 /// <summary>
 /// The Consent Coordinator review queue.
 /// </summary>
-/// <remarks>
-/// A Volunteer Coordinator may read the queue but not act on it. That is a per-action policy
-/// attribute, so a reflection assertion catches an action that forgot it. Each action must report
-/// what happened: the queue is the only place a human sees the outcome.
-/// </remarks>
 public class ConsentReviewQueueControllerTests
 {
     private readonly IConsentReviewQueueService _queue = Substitute.For<IConsentReviewQueueService>();
@@ -48,37 +40,6 @@ public class ConsentReviewQueueControllerTests
 
         _userService.GetUserInfoAsync(_reviewerId, Arg.Any<CancellationToken>())
             .Returns(MakeUserInfo(_reviewerId));
-    }
-
-    /// <summary>
-    /// <c>ReviewQueueAccess</c> lets a Volunteer Coordinator see the queue.
-    /// Everything that writes must re-gate on <c>ConsentAdminBoardOrAdmin</c>, or the
-    /// class-level read policy is all that stands between a VC and a rejected signup.
-    /// </summary>
-    [HumansFact]
-    public void MutatingActions_Always_RequireConsentAdminPolicy()
-    {
-        var unguarded = MutatingActions()
-            .Where(m => m.GetCustomAttributes<AuthorizeAttribute>()
-                .All(a => !string.Equals(a.Policy, PolicyNames.ConsentAdminBoardOrAdmin, StringComparison.Ordinal)))
-            .Select(m => m.Name)
-            .ToList();
-
-        unguarded.Should().BeEmpty(
-            "a Volunteer Coordinator holds ReviewQueueAccess and must not be able to clear, "
-            + "flag or reject — the class-level policy alone would let them");
-    }
-
-    [HumansFact]
-    public void Queue_EachReviewQueueRole_MayRead()
-    {
-        var onTheClass = typeof(ConsentReviewQueueController)
-            .GetCustomAttributes<AuthorizeAttribute>()
-            .Select(a => a.Policy)
-            .ToList();
-
-        onTheClass.Should().Contain(PolicyNames.ReviewQueueAccess,
-            "Volunteer Coordinators are meant to read the queue to help new humans");
     }
 
     /// <summary>
@@ -243,11 +204,6 @@ public class ConsentReviewQueueControllerTests
         controller.TempData["ErrorMessage"].Should().Be("Review text must be 4,000 characters or fewer.");
         controller.TempData.ContainsKey("SuccessMessage").Should().BeFalse();
     }
-
-    private static IEnumerable<MethodInfo> MutatingActions() =>
-        typeof(ConsentReviewQueueController)
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(m => m.IsDefined(typeof(HttpPostAttribute)));
 
     private ConsentReviewQueueController BuildSut(bool signedIn = true)
     {

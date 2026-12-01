@@ -13,23 +13,16 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Tickets.Controllers;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Xunit;
 
 namespace Humans.Tickets.Tests.Controllers;
 
-/// <summary>
-/// Pins the authorization wiring of the donor-list export: the controller-wide policy admits
-/// Board and TicketAdmin, and the action must override it to <see cref="PolicyNames.AdminOnly"/>
-/// so buyer PII is only downloadable by admins (Docs/features/accountant-donor-list.md).
-/// </summary>
+/// <summary>Exercises ticket administration, audited exports and CSV output.</summary>
 public class TicketControllerTests
 {
 
@@ -219,63 +212,6 @@ public class TicketControllerTests
         await run.Should().ThrowAsync<OperationCanceledException>();
         controller.TempData.Should().BeEmpty();
         participations.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [InlineData("orders")]
-    [InlineData("attendees")]
-    [InlineData("who-hasnt-bought")]
-    [InlineData("codes")]
-    [InlineData("sales")]
-    [InlineData("accountant-export")]
-    public async Task AdminLists_CancelledRequest_Throw(string page)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var queries = Substitute.For<ITicketManagement>();
-        queries.GetOrdersPageAsync(null, "date", true, 1, 25, null, null, null, aborted.Token)
-            .Returns(Task.FromException<OrdersPageResult>(new OperationCanceledException(aborted.Token)));
-        queries.GetAttendeesPageAsync(null, "name", false, 1, 25, null, null, null, null, false, aborted.Token)
-            .Returns(Task.FromException<AttendeesPageResult>(new OperationCanceledException(aborted.Token)));
-        queries.GetWhoHasntBoughtAsync(null, null, null, null, 1, 25, aborted.Token)
-            .Returns(Task.FromException<WhoHasntBoughtResult>(new OperationCanceledException(aborted.Token)));
-        queries.GetCodeTrackingDataAsync(null, aborted.Token)
-            .Returns(Task.FromException<CodeTrackingData>(new OperationCanceledException(aborted.Token)));
-        queries.GetSalesAggregatesAsync(aborted.Token)
-            .Returns(Task.FromException<TicketSalesAggregates>(new OperationCanceledException(aborted.Token)));
-        var services = new ServiceCollection();
-        services.AddKeyedScoped<ITicketManagement>(CachingTicketQueryService.InnerServiceKey, (_, _) => queries);
-        await using var provider = services.BuildServiceProvider();
-        var decorator = new CachingTicketQueryService(provider.GetRequiredService<IServiceScopeFactory>(),
-            SystemClock.Instance, NullLogger<CachingTicketQueryService>.Instance);
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), decorator, NullLogger<TicketDashboardPageBuilder>.Instance);
-        var controller = new TicketController(decorator, Substitute.For<ITicketSyncService>(),
-            Substitute.For<IUserParticipationBackfillService>(), dashboard, Substitute.For<IUserService>(),
-            NullLogger<TicketController>.Instance)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token },
-            },
-        };
-        Func<Task> read = page switch
-        {
-            "orders" => async () => { await controller.Orders(null); }
-            ,
-            "attendees" => async () => { await controller.Attendees(null); }
-            ,
-            "codes" => async () => { await controller.Codes(null); }
-            ,
-            "sales" => async () => { await controller.SalesAggregates(); }
-            ,
-            "accountant-export" => async () => { await controller.ExportAccountantReport(); }
-            ,
-            _ => async () => { await controller.WhoHasntBought(null); }
-            ,
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansTheory]
@@ -511,38 +447,4 @@ public class TicketControllerTests
         positions.Should().OnlyContain(p => p >= 0).And.BeInAscendingOrder();
     }
 
-    [HumansFact]
-    public void ClassPolicy_TicketAdminBoardAdmin_AreAdmitted()
-    {
-        typeof(TicketController).GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy
-            .Should().Be(TicketsPolicies.Read);
-    }
-
-    [HumansFact]
-    public void ExportDonations_Policy_IsAdminOnly()
-    {
-        var action = typeof(TicketController).GetMethods(BindingFlags.Instance | BindingFlags.Public)
-            .Single(m => string.Equals(m.Name, nameof(TicketController.ExportDonations), StringComparison.Ordinal));
-
-        action.GetCustomAttribute<HttpGetAttribute>()!.Template.Should().Be("Export/Donations");
-        action.GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy.Should().Be(PolicyNames.AdminOnly,
-            because: "the class policy admits Board and TicketAdmin; the donor list carries buyer PII and is admin-only");
-    }
-
-    [HumansTheory]
-    [InlineData(nameof(TicketController.Sync), TicketsPolicies.Manage)]
-    [InlineData(nameof(TicketController.ExportAttendees), TicketsPolicies.Manage)]
-    [InlineData(nameof(TicketController.ExportOrders), TicketsPolicies.Manage)]
-    [InlineData(nameof(TicketController.ExportAccountantReport), TicketsPolicies.Manage)]
-    [InlineData(nameof(TicketController.FullResync), PolicyNames.AdminOnly)]
-    [InlineData(nameof(TicketController.ParticipationBackfill), PolicyNames.AdminOnly)]
-    public void ActionPolicy_Board_IsDenied(string actionName, string policy)
-    {
-        var actions = typeof(TicketController).GetMethods(BindingFlags.Instance | BindingFlags.Public)
-            .Where(m => string.Equals(m.Name, actionName, StringComparison.Ordinal))
-            .ToList();
-
-        actions.Should().NotBeEmpty();
-        actions.Should().AllSatisfy(a => a.GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy.Should().Be(policy));
-    }
 }

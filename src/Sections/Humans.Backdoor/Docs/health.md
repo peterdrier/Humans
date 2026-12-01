@@ -110,7 +110,7 @@ Paths are relative to `src/Sections/Humans.Backdoor/`.
   (`Services/BackdoorApiKeyService.cs:65`, `Services/BackdoorApiKeyService.cs:78`); a rotate
   writes a revoke then a create (`Services/BackdoorApiKeyService.cs:115`).
 - Only the owner or a full Admin creates, rotates or revokes a key or revokes a connection
-  (`Controllers/BackdoorController.cs:133`).
+  (the key and connection services, using the caller's principal and the `AdminOnly` policy).
 - The approval page turns a Deny, or any second `decision` value, into a refusal
   (`Controllers/BackdoorOAuthController.cs:58`), and refuses a token for any other resource
   (`Controllers/BackdoorOAuthController.cs:60`).

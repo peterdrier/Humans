@@ -39,7 +39,7 @@ public sealed class PleoSyncJobTests
     [HumansFact]
     public async Task Run_PermanentFailure_Completes()
     {
-        _pleo.SyncAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new PleoPermanentException("403", 403));
+        _pleo.SyncAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new PleoPermanentException("403"));
 
         var logger = new CapturingLogger<PleoSyncJob>();
         await new PleoSyncJob(_pleo, logger).ExecuteAsync(Xunit.TestContext.Current.CancellationToken);

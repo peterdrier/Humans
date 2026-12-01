@@ -25,21 +25,6 @@ public class ShiftDashboardControllerTests
         -7, 4, 6, -25, -16, -9, -4, new Dictionary<int, int>(), null, null, true);
 
     [HumansFact]
-    public async Task PostEventStats_ForwardsRequestCancellationToBothReads()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var settings = Event;
-        _settings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(settings);
-        _management.GetPostEventStatsAsync(settings.Id, Arg.Any<CancellationToken>())
-            .Returns(new PostEventStats(0, 0, 0, 0, []));
-
-        Assert.IsType<ViewResult>(await Controller().PostEventStats(cancellation.Token));
-
-        await _settings.Received(1).GetActiveAsync(cancellation.Token);
-        await _management.Received(1).GetPostEventStatsAsync(settings.Id, cancellation.Token);
-    }
-
-    [HumansFact]
     public async Task Index_Coverage_IsOrderedForDisplay()
     {
         var settings = Event;

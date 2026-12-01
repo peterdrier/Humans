@@ -108,59 +108,6 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("User")]
-    [Xunit.InlineData("Grant")]
-    [Xunit.InlineData("Category")]
-    [Xunit.InlineData("Team")]
-    public async Task AuthorizationReads_PropagateAbandonedRequests(string boundary)
-    {
-        using var request = new CancellationTokenSource();
-        _httpContext.HttpContext = new DefaultHttpContext { RequestAborted = request.Token };
-        var grantId = Guid.NewGuid();
-        var observed = CancellationToken.None;
-        void Read(string name, CancellationToken ct)
-        {
-            if (string.Equals(name, boundary, StringComparison.Ordinal))
-            {
-                observed = ct;
-                request.Cancel();
-            }
-            ct.ThrowIfCancellationRequested();
-        }
-        _users.GetUserInfoAsync(CoordinatorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("User", call.Arg<CancellationToken>());
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = CoordinatorId }, [], [], null));
-        });
-        _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Grant", call.Arg<CancellationToken>());
-            return [ManagedGrant(grantId, CoordinatorId)];
-        });
-        _budgetService.GetCategoryByIdAsync(CategoryId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Category", call.Arg<CancellationToken>());
-            return CreateCategorySnapshot(CategoryId, TeamId);
-        });
-        _permissions.HasAsync(CoordinatorId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, TeamId), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Team", call.Arg<CancellationToken>());
-            return true;
-        });
-        var report = MakeReport(SubmitterId, ExpenseReportStatus.Submitted) with
-        {
-            PreapprovalGrantId = string.Equals(boundary, "Grant", StringComparison.Ordinal) ? grantId : null,
-        };
-        var requirement = new ExpenseReportOperationRequirement(ExpenseReportOperation.Endorse);
-        var context = new AuthorizationHandlerContext([requirement], CreateUser(CoordinatorId), report);
-
-        Func<Task> authorize = () => _handler.HandleAsync(context);
-        await authorize.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-        context.HasSucceeded.Should().BeFalse();
-    }
-
-    [HumansTheory]
     [Xunit.InlineData("View", ExpenseReportStatus.Approved)]
     [Xunit.InlineData("Edit", ExpenseReportStatus.Draft)]
     [Xunit.InlineData("Submit", ExpenseReportStatus.Draft)]

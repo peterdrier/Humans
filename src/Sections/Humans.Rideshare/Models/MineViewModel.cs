@@ -6,7 +6,7 @@ namespace Humans.Rideshare.Models;
 /// One interest as seen from the current human's side. <paramref name="CounterpartUserId"/> is
 /// the other party: the author when I own the posting, the posting owner when I sent it.
 /// </summary>
-internal sealed record MineInterestRow(InterestView Interest, Guid CounterpartUserId, TripView Trip, RequestView? Request);
+internal sealed record MineInterestRow(InterestView Interest, Guid CounterpartUserId, TripView Trip);
 
 internal sealed record MineOfferRow(TripView Trip, IReadOnlyList<MineInterestRow> Received);
 
@@ -32,7 +32,7 @@ internal sealed record MineViewModel(
             .Select(t => new MineOfferRow(t, snapshot.Interests
                 .Where(i => i.TripId == t.Id && i.FromUserId != me && i.RequestId is null)
                 .OrderByDescending(i => i.CreatedAt)
-                .Select(i => new MineInterestRow(i, i.FromUserId, t, null))
+                .Select(i => new MineInterestRow(i, i.FromUserId, t))
                 .ToList()))
             .ToList();
 
@@ -42,7 +42,7 @@ internal sealed record MineViewModel(
             .Select(r => new MineRequestRow(r, snapshot.Interests
                 .Where(i => i.RequestId == r.Id && i.FromUserId != me && tripsById.ContainsKey(i.TripId))
                 .OrderByDescending(i => i.CreatedAt)
-                .Select(i => new MineInterestRow(i, i.FromUserId, tripsById[i.TripId], r))
+                .Select(i => new MineInterestRow(i, i.FromUserId, tripsById[i.TripId]))
                 .ToList()))
             .ToList();
 
@@ -53,7 +53,7 @@ internal sealed record MineViewModel(
             {
                 var trip = tripsById[i.TripId];
                 var request = RequestOf(i);
-                return new MineInterestRow(i, request?.UserId ?? trip.UserId, trip, request);
+                return new MineInterestRow(i, request?.UserId ?? trip.UserId, trip);
             })
             .ToList();
 

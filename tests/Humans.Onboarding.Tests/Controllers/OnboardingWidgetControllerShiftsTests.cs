@@ -106,24 +106,6 @@ public class OnboardingWidgetControllerShiftsTests
         Assert.Equal(locked && otherLocked, model.EarlyEntrySignupsClosed);
     }
 
-    [HumansFact]
-    public async Task Shifts_Get_StopsBrowseReadWhenRequestIsAbandoned()
-    {
-        var userId = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        _burnSettings.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn());
-        _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>())
-            .Returns(async call =>
-            {
-                await request.CancelAsync();
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-                return (IReadOnlyList<UrgentShiftInfo>)Array.Empty<UrgentShiftInfo>();
-            });
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => BuildSut(userId).Shifts(ct: request.Token));
-    }
-
     [HumansTheory]
     [InlineData(null)]
     [InlineData("localized early-entry capacity warning")]

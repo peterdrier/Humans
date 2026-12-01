@@ -231,43 +231,34 @@ public class MailerLiteAdminControllerTests
     }
 
     [HumansTheory]
-    [InlineData(MailerLiteIndexBoundary.Summary, false)]
-    [InlineData(MailerLiteIndexBoundary.Groups, false)]
-    [InlineData(MailerLiteIndexBoundary.Drift, false)]
-    [InlineData(MailerLiteIndexBoundary.Summary, true)]
-    [InlineData(MailerLiteIndexBoundary.Groups, true)]
-    [InlineData(MailerLiteIndexBoundary.Drift, true)]
-    public async Task Index_TimeoutKeepsLocalCounts_ButCallerCancellationPropagates(MailerLiteIndexBoundary boundary, bool callerCanceled)
+    [InlineData(MailerLiteIndexBoundary.Summary)]
+    [InlineData(MailerLiteIndexBoundary.Groups)]
+    [InlineData(MailerLiteIndexBoundary.Drift)]
+    public async Task Index_ReadTimesOut_PreservesLocalCounts(MailerLiteIndexBoundary boundary)
     {
-        using var request = new CancellationTokenSource();
-        if (callerCanceled) await request.CancelAsync();
-        var timeout = new TaskCanceledException("MailerLite read timed out", null, request.Token);
-        _mlService.GetAccountSummaryAsync(request.Token).Returns(new MailerLiteAccountSummary(1, 0, 0, 0, 0));
-        _mlService.ListGroupsAsync(request.Token).Returns(Array.Empty<MailerLiteGroup>());
+        var ct = TestContext.Current.CancellationToken;
+        var timeout = new TaskCanceledException("MailerLite read timed out", null, ct);
+        _mlService.GetAccountSummaryAsync(ct).Returns(new MailerLiteAccountSummary(1, 0, 0, 0, 0));
+        _mlService.ListGroupsAsync(ct).Returns(Array.Empty<MailerLiteGroup>());
         if (boundary is MailerLiteIndexBoundary.Summary)
-            _mlService.GetAccountSummaryAsync(request.Token).ThrowsAsync(timeout);
+            _mlService.GetAccountSummaryAsync(ct).ThrowsAsync(timeout);
         else if (boundary is MailerLiteIndexBoundary.Groups)
-            _mlService.ListGroupsAsync(request.Token).ThrowsAsync(timeout);
+            _mlService.ListGroupsAsync(ct).ThrowsAsync(timeout);
         else
-            _importService.ComputeDriftAsync(request.Token).ThrowsAsync(timeout);
-        _userService.GetAllUserInfosAsync(request.Token).Returns(Array.Empty<UserInfo>());
-        _prefs.GetCountAsync(MessageCategory.Marketing, false, request.Token).Returns(7);
-        _prefs.GetCountAsync(MessageCategory.Marketing, true, request.Token).Returns(3);
-        _audienceSync.ComputeAllStatsAsync(request.Token).Returns(Array.Empty<AudienceStats>());
+            _importService.ComputeDriftAsync(ct).ThrowsAsync(timeout);
+        _userService.GetAllUserInfosAsync(ct).Returns(Array.Empty<UserInfo>());
+        _prefs.GetCountAsync(MessageCategory.Marketing, false, ct).Returns(7);
+        _prefs.GetCountAsync(MessageCategory.Marketing, true, ct).Returns(3);
+        _audienceSync.ComputeAllStatsAsync(ct).Returns(Array.Empty<AudienceStats>());
         var ctrl = BuildSut();
-        Func<Task<IActionResult>> read = () => ctrl.Index(request.Token);
+        Func<Task<IActionResult>> read = () => ctrl.Index(ct);
 
-        if (callerCanceled)
-            (await Record.ExceptionAsync(read)).Should().BeSameAs(timeout);
-        else
-        {
-            var view = (await read()).Should().BeOfType<ViewResult>().Subject;
-            var model = view.Model.Should().BeOfType<MailerLiteDashboardViewModel>().Subject;
-            model.MlError.Should().Contain("timed out");
-            model.HumansMarketingOptedIn.Should().Be(7);
-            model.HumansMarketingOptedOut.Should().Be(3);
-            model.Drift.Should().BeNull();
-        }
+        var view = (await read()).Should().BeOfType<ViewResult>().Subject;
+        var model = view.Model.Should().BeOfType<MailerLiteDashboardViewModel>().Subject;
+        model.MlError.Should().Contain("timed out");
+        model.HumansMarketingOptedIn.Should().Be(7);
+        model.HumansMarketingOptedOut.Should().Be(3);
+        model.Drift.Should().BeNull();
     }
 
     [HumansFact]

@@ -4,62 +4,22 @@ using Humans.Base.ViewComponents;
 using Humans.Base.Interfaces;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Security.Claims;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
 using NSubstitute;
-using Microsoft.Extensions.Localization;
 
 namespace Humans.Base.Tests.ViewComponents;
 
-public class HumanReadCancellationTests
+public class ThingsToDoViewComponentTests
 {
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task AbandonedRequest_CancelsHumanLookup(bool picker)
+    public async Task ThingsToDo_ContributorFails_PreservesHealthyEntries(bool deferred)
     {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var userId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var token = call.Arg<CancellationToken>();
-            return token.IsCancellationRequested
-                ? ValueTask.FromCanceled<UserInfo?>(token)
-                : ValueTask.FromResult<UserInfo?>(null);
-        });
-        ViewComponent component = picker
-            ? new HumanSearchViewComponent(users)
-            : new HumanViewComponent(users, Substitute.For<IUrlHelperFactory>(), Substitute.For<IStringLocalizer<SharedResource>>());
-        component.ViewComponentContext = new ViewComponentContext
-        {
-            ViewContext = new ViewContext
-            {
-                HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token },
-            },
-        };
-        Func<Task> act = () => picker
-            ? ((HumanSearchViewComponent)component).InvokeAsync(selectedUserId: userId)
-            : ((HumanViewComponent)component).InvokeAsync(userId);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-    [HumansTheory]
-    [Xunit.InlineData(false, false)]
-    [Xunit.InlineData(false, true)]
-    [Xunit.InlineData(true, false)]
-    [Xunit.InlineData(true, true)]
-    public async Task ThingsToDo_PropagatesCancellationButIsolatesOperationalFailures(bool canceled, bool deferred)
-    {
-        using var aborted = new CancellationTokenSource();
-        if (canceled) await aborted.CancelAsync();
         var contributor = Substitute.For<ISectionThingsToDo>();
-        Exception failure = canceled ? new OperationCanceledException(aborted.Token) : new IOException("Contributor unavailable");
+        Exception failure = new IOException("Contributor unavailable");
         contributor.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>())
             .Returns(deferred
                 ? ValueTask.FromResult(PartialEntries(failure))
@@ -72,20 +32,16 @@ public class HumanReadCancellationTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token } },
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = Xunit.TestContext.Current.CancellationToken } },
             },
         };
         var load = () => component.InvokeAsync();
 
-        if (canceled)
-            await load.Should().ThrowAsync<OperationCanceledException>();
-        else
-        {
-            var model = (await load()).Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
-                .Should().BeOfType<ThingsToDoViewModel>().Which;
-            model.Items.Should().ContainSingle().Which.Title.Should().Be("Pending");
-        }
-        await contributor.Received(1).EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>(), aborted.Token);
+        var model = (await load()).Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
+            .Should().BeOfType<ThingsToDoViewModel>().Which;
+        model.Items.Should().ContainSingle().Which.Title.Should().Be("Pending");
+        await contributor.Received(1).EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>(),
+            Xunit.TestContext.Current.CancellationToken);
     }
 
     private static IEnumerable<ThingsToDoEntry> PartialEntries(Exception failure)

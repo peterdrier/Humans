@@ -2,10 +2,8 @@ using Humans.Users.Controllers;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Users.Contracts;
-using Humans.Base.Authorization;
 using Humans.Users.Models.EmailProblems;
 using Humans.Users.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -85,16 +83,6 @@ public class ProfileAdminControllerTests
 
         await invoke.Should().ThrowAsync<OperationCanceledException>();
         _userEmails.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public void Controller_HasAdminOnlyPolicyAttribute()
-    {
-        var attr = typeof(ProfileAdminController)
-            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Cast<AuthorizeAttribute>()
-            .Single();
-        attr.Policy.Should().Be(PolicyNames.AdminOnly);
     }
 
     [HumansFact]

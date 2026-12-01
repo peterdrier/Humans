@@ -20,7 +20,7 @@ internal sealed class BoxOfficeSettings
 
     public string WebhookSecret { get; set; } = string.Empty;
 
-    public bool IsConfigured => !string.IsNullOrEmpty(SecretKey) && !SecretKey.Any(char.IsWhiteSpace);
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(SecretKey);
 
     public bool IsWebhookConfigured => !string.IsNullOrEmpty(WebhookSecret);
 }
@@ -58,7 +58,7 @@ internal sealed class BoxOfficePlatform(
 
     private StripeClient Client() => _settings.IsConfigured
         ? new StripeClient(_settings.SecretKey, httpClient: httpClient)
-        : throw new TicketingPlatformException("Box Office is not configured: STRIPE_TICKETS_KEY is unset or contains whitespace.");
+        : throw new TicketingPlatformException("Box Office is not configured: STRIPE_TICKETS_KEY is unset.");
 
     public async Task<PlatformOrderSession> CreateOrderAsync(PlatformOrderRequest request, CancellationToken ct = default)
     {
@@ -376,7 +376,7 @@ internal sealed class BoxOfficePlatform(
     public async Task<IReadOnlyList<PlatformFinding>> CheckAsync(string? platformEventRef, CancellationToken ct = default)
     {
         if (!_settings.IsConfigured)
-            return [new(false, $"{Section.KeyVariable} is unset or contains whitespace.")];
+            return [new(false, $"{Section.KeyVariable} is unset.")];
 
         var findings = (await stripe.CheckAccountAsync("Tickets", ct, includeCheckout: true))
             .Select(c => new PlatformFinding(c.Ok, c.Text)).ToList();

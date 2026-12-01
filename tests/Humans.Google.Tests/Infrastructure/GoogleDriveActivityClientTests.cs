@@ -60,10 +60,9 @@ public sealed class GoogleDriveActivityClientTests
     [Xunit.InlineData(DirectoryPersonFailure.Timeout)]
     [Xunit.InlineData(DirectoryPersonFailure.Cancelled)]
     [Xunit.InlineData(DirectoryPersonFailure.Unexpected)]
-    [Xunit.InlineData(DirectoryPersonFailure.Caller)]
-    public async Task PersonResolution_Failures_KeepCallerCancellation(DirectoryPersonFailure failureKind)
+    public async Task PersonResolution_DependencyFails_ReportsDiagnostics(DirectoryPersonFailure failureKind)
     {
-        using var request = new CancellationTokenSource();
+        var ct = Xunit.TestContext.Current.CancellationToken;
         Exception failure = failureKind switch
         {
             DirectoryPersonFailure.Forbidden or DirectoryPersonFailure.NotFound or DirectoryPersonFailure.ServiceUnavailable => new global::Google.GoogleApiException("directory", "Directory refused")
@@ -74,7 +73,7 @@ public sealed class GoogleDriveActivityClientTests
             DirectoryPersonFailure.Http => new HttpRequestException("Connection reset"),
             DirectoryPersonFailure.Io => new IOException("Response stream failed"),
             DirectoryPersonFailure.Timeout => new TimeoutException("Directory timed out"),
-            DirectoryPersonFailure.Cancelled or DirectoryPersonFailure.Caller => new TaskCanceledException("Directory request cancelled"),
+            DirectoryPersonFailure.Cancelled => new TaskCanceledException("Directory request cancelled"),
             _ => new InvalidOperationException("Unexpected directory failure")
         };
         using var handler = new SequenceHandler { Failure = failure };
@@ -87,35 +86,23 @@ public sealed class GoogleDriveActivityClientTests
         var client = new GoogleDriveActivityClient(Options.Create(new GoogleWorkspaceSettings()), logger);
         typeof(GoogleDriveActivityClient).GetField("_directoryService", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(client, directory);
-        if (failureKind is DirectoryPersonFailure.Caller)
-            await request.CancelAsync();
+        var resolve = () => client.TryResolvePersonEmailAsync("people/123", ct);
 
-        var resolve = () => client.TryResolvePersonEmailAsync("people/123", request.Token);
-
-        if (failureKind is DirectoryPersonFailure.Caller)
-        {
-            (await resolve.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken.Should().Be(request.Token);
-            handler.Calls.Should().Be(0);
-            logger.Entries.Should().NotContain(entry => entry.Message.Contains("people/123", StringComparison.Ordinal));
-        }
+        (await resolve()).Should().BeNull();
+        var entry = logger.Entries.Should().ContainSingle(entry =>
+            entry.Message.Contains("people/123", StringComparison.Ordinal)).Subject;
+        var unexpected = failureKind is DirectoryPersonFailure.Unexpected;
+        var routine = failureKind is DirectoryPersonFailure.Forbidden or DirectoryPersonFailure.NotFound;
+        entry.Level.Should().Be(unexpected ? Microsoft.Extensions.Logging.LogLevel.Error
+            : routine ? Microsoft.Extensions.Logging.LogLevel.Debug
+            : Microsoft.Extensions.Logging.LogLevel.Warning);
+        if (unexpected)
+            entry.Exception.Should().BeSameAs(failure);
         else
         {
-            (await resolve()).Should().BeNull();
-            var entry = logger.Entries.Should().ContainSingle(entry =>
-                entry.Message.Contains("people/123", StringComparison.Ordinal)).Subject;
-            var unexpected = failureKind is DirectoryPersonFailure.Unexpected;
-            var routine = failureKind is DirectoryPersonFailure.Forbidden or DirectoryPersonFailure.NotFound;
-            entry.Level.Should().Be(unexpected ? Microsoft.Extensions.Logging.LogLevel.Error
-                : routine ? Microsoft.Extensions.Logging.LogLevel.Debug
-                : Microsoft.Extensions.Logging.LogLevel.Warning);
-            if (unexpected)
-                entry.Exception.Should().BeSameAs(failure);
-            else
-            {
-                entry.Exception.Should().BeNull();
-                if (!routine)
-                    entry.Message.Should().Contain(failureKind is DirectoryPersonFailure.ServiceUnavailable ? "Directory refused" : failure.Message);
-            }
+            entry.Exception.Should().BeNull();
+            if (!routine)
+                entry.Message.Should().Contain(failureKind is DirectoryPersonFailure.ServiceUnavailable ? "Directory refused" : failure.Message);
         }
     }
 
@@ -203,4 +190,4 @@ public sealed class GoogleDriveActivityClientTests
     }
 }
 
-public enum DirectoryPersonFailure { Forbidden, NotFound, ServiceUnavailable, Http, Io, Timeout, Cancelled, Unexpected, Caller }
+public enum DirectoryPersonFailure { Forbidden, NotFound, ServiceUnavailable, Http, Io, Timeout, Cancelled, Unexpected }

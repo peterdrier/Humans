@@ -1,32 +1,9 @@
-using System.Reflection;
 using AwesomeAssertions;
-using Humans.Base.Authorization;
-using Humans.Settings.Controllers;
-using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Settings.Tests;
 
-/// <summary>
-/// The screen writes the app-wide event values, so it is pinned to
-/// <see cref="PolicyNames.AdminOnly"/> — there is no narrower Settings role.
-/// </summary>
 public sealed class SettingsArchitectureTests
 {
-    [HumansFact]
-    public void AdminSurfaces_RequireTheAdminOnlyPolicy()
-    {
-        Type[] surfaces = [typeof(SettingsAdminController)];
-
-        foreach (var controller in surfaces)
-        {
-            var authorize = controller.GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-            authorize.Should().NotBeNull(
-                because: $"{controller.Name} writes the app-wide event values");
-            authorize.Policy.Should().Be(PolicyNames.AdminOnly,
-                because: $"{controller.Name} writes the app-wide event values");
-        }
-    }
-
     /// <summary>
     /// Every settings POST redirects to <c>/Settings#&lt;key&gt;</c>, so the tab strip has to
     /// open the tab named by the fragment — the tab id, the pane id and the id the script

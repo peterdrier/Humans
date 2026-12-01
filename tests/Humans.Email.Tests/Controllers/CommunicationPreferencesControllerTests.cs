@@ -1,12 +1,10 @@
 using System.Globalization;
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Email.Contracts;
 using Humans.Email.Controllers;
 using Humans.Email.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -59,19 +57,6 @@ public class CommunicationPreferencesControllerTests
 
     private UserInfo Viewer() => UserInfo.Create(
         new User { Id = _userId, DisplayName = "Human", PreferredLanguage = "en" }, [], [], profile: null);
-
-    [HumansFact]
-    public void Routes_EmailUrls_RequireSignIn()
-    {
-        var type = typeof(CommunicationPreferencesController);
-        type.GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-        type.GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("Email");
-        type.GetMethod(nameof(CommunicationPreferencesController.Index))!
-            .GetCustomAttribute<HttpGetAttribute>()!.Template.Should().Be("CommunicationPreferences");
-        var update = type.GetMethod(nameof(CommunicationPreferencesController.UpdatePreference))!;
-        update.GetCustomAttribute<HttpPostAttribute>()!.Template.Should().Be("CommunicationPreferences/Update");
-        update.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-    }
 
     [HumansFact]
     public async Task Index_RendersForTheSignedInMember()

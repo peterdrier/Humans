@@ -148,6 +148,10 @@ Nobodies Collective uses Google Workspace for collaboration. The system integrat
 - Default: false (only TeamsAdmins and Admins can manage)
 - When enabled, holders of `Google.ManageResources` on a department (its coordinators) can link/unlink/sync resources for that department and its sub-teams; a holding on a sub-team grants nothing
 
+## Missing Drive Resources
+
+A permission-list 404 on execution records a rejection by Google item ID. The first pass reports the error; scheduled passes then skip that item without repeating phase-failure notifications. This includes Workgroup claims without a registered resource row. Linked resources show the paused error on their audit page and retain a `ResourceRejected` sync entry. Manual scoped or bulk execution retries and clears the rejection when permission listing succeeds; successful reconciliation clears the displayed failure. A new folder reference is independent of the old rejection. Preview does not persist or clear rejections, and other HTTP failures remain retryable.
+
 ## Google Group Membership Sync Architecture
 
 Google Group membership is reconciled by `IGoogleGroupSync`, not by the Drive-oriented `IGoogleSyncService` gateway. `IGoogleGroupMembershipSource` is a plugin interface: each source returns expected user IDs for the Google group keys it owns, and the orchestrator performs the shared work of hydrating users/emails, filtering deletion/merge/suspension/rejected-email state, diffing against Google, and applying changes.

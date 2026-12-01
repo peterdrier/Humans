@@ -484,10 +484,10 @@ internal sealed class EventService(
         return categories.Select(ToCategoryView).ToList();
     }
 
-    public async Task<IReadOnlyList<EventCategoryManageInfo>> GetAllCategoriesAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default)
     {
         var categories = await repo.GetAllCategoriesAsync(ct);
-        return categories.Select(c => new EventCategoryManageInfo(
+        return categories.Select(c => new EventCategoryView(
             c.Id, c.Name, c.Slug, c.IsSensitive, c.DisplayOrder, c.IsActive, c.Events.Count)).ToList();
     }
 
@@ -521,10 +521,10 @@ internal sealed class EventService(
         return venues.Select(ToVenueView).ToList();
     }
 
-    public async Task<IReadOnlyList<EventVenueManageInfo>> GetAllVenuesAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<EventVenueView>> GetAllVenuesAsync(CancellationToken ct = default)
     {
         var venues = await repo.GetAllVenuesAsync(ct);
-        return venues.Select(v => new EventVenueManageInfo(
+        return venues.Select(v => new EventVenueView(
             v.Id, v.Name, v.Description, v.LocationDescription, v.DisplayOrder, v.IsActive, v.Events.Count)).ToList();
     }
 

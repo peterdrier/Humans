@@ -23,7 +23,14 @@ public sealed record AgentConversationTranscriptSnapshot(
     Instant StartedAt,
     Instant LastMessageAt,
     int MessageCount,
-    IReadOnlyList<AgentMessageSnapshot> Messages);
+    IReadOnlyList<AgentMessageSnapshot> Messages)
+{
+    /// <summary>Turns that recorded an unanswered outcome.</summary>
+    public int UnansweredCount => Messages.Count(m => m.Outcome is not null);
+
+    /// <summary>Messages with a legacy Feedback link or a successful handoff invocation.</summary>
+    public int HandoffCount => Messages.Count(m => m.IsHandoff);
+}
 
 public sealed record AgentMessageSnapshot(
     Guid Id,

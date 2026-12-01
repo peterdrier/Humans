@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Resources;
 using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Extensions;
@@ -19,7 +21,7 @@ namespace Humans.Tasks.Services;
 /// <see cref="Authorization.TasksAccess"/>. Team names come from <see cref="ITeamService"/> and event names and gate
 /// opening dates from <see cref="ISettingsService"/>.
 /// </summary>
-internal sealed partial class TaskService(
+internal sealed class TaskService(
     ITaskRepository repository,
     ITeamService teams,
     ISettingsService settings,
@@ -513,5 +515,409 @@ internal sealed partial class TaskService(
     {
         logger.LogWarning("Task write refused ({Refusal}) for {ActorUserId} on task {TaskId}", key, actorUserId, taskId);
         return new(Refusal: localizer[key].Value);
+    }
+
+    // Claiming and requests. A claim never checks permissions (controllers do) and never adds team membership.
+    public async Task<TaskResult> ClaimAsync(Guid taskId, Guid actorUserId, CancellationToken ct = default)
+    {
+        var snapshot = await LoadAsync(ct);
+        if (!snapshot.Tasks.TryGetValue(taskId, out var task))
+            return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
+        if (task.Status is TaskItemStatus.Done or TaskItemStatus.Cancelled)
+            return Refuse("Tasks_Refusal_Finished", actorUserId, taskId);
+        if (task.Assignments.FirstOrDefault(a => a.UserId == actorUserId) is { } held)
+            return Refuse(held.State == TaskAssignmentState.Confirmed ? "Tasks_Refusal_YouAreOn" : "Tasks_Refusal_YouRequested", actorUserId, taskId);
+        if (task.Assignments.Count(a => a.State == TaskAssignmentState.Confirmed) >= task.SlotCount)
+            return Refuse("Tasks_Refusal_Full", actorUserId, taskId);
+
+        // The slot check above is the only guard: two claims at the same moment may both land, which shows as 5 of 4.
+        var state = task.NeedsApproval ? TaskAssignmentState.Requested : TaskAssignmentState.Confirmed;
+        var assignment = new TaskAssignment
+        {
+            Id = Guid.NewGuid(),
+            TaskItemId = task.Id,
+            UserId = actorUserId,
+            State = state,
+            CreatedAt = clock.GetCurrentInstant(),
+        };
+        if (!await repository.AddAssignmentAsync(assignment, ct))
+            return Refuse("Tasks_Refusal_YouAreOn", actorUserId, taskId);
+        task.Assignments.Add(assignment);
+
+        var (action, text) = state == TaskAssignmentState.Confirmed
+            ? (TasksAuditActions.TaskClaimed, "Took a place on")
+            : (TasksAuditActions.TaskRequested, "Asked to join");
+        await audit.LogAsync(action, AuditSubjectType, task.Id,
+            $"{text} task '{task.Title}' on {TeamName(task, snapshot)}",
+            actorUserId, targetId: actorUserId, targetType: AuditSubjectTypes.User);
+
+        return new(ToInfo(task, snapshot));
+    }
+
+    public async Task<TaskResult> ReleaseAsync(Guid taskId, Guid actorUserId, CancellationToken ct = default)
+    {
+        var snapshot = await LoadAsync(ct);
+        if (!snapshot.Tasks.TryGetValue(taskId, out var task))
+            return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
+
+        var held = task.Assignments.FirstOrDefault(a => a.UserId == actorUserId && a.State == TaskAssignmentState.Confirmed);
+        if (held is null || !await repository.RemoveAssignmentAsync(taskId, actorUserId, ct))
+            return Refuse("Tasks_Refusal_YouAreNotOn", actorUserId, taskId);
+        task.Assignments.Remove(held);
+
+        await audit.LogAsync(TasksAuditActions.TaskReleased, AuditSubjectType, task.Id,
+            $"Gave back their place on task '{task.Title}' on {TeamName(task, snapshot)}",
+            actorUserId, targetId: actorUserId, targetType: AuditSubjectTypes.User);
+
+        return new(ToInfo(task, snapshot));
+    }
+
+    public async Task<TaskResult> WithdrawRequestAsync(Guid taskId, Guid actorUserId, CancellationToken ct = default)
+    {
+        var snapshot = await LoadAsync(ct);
+        if (!snapshot.Tasks.TryGetValue(taskId, out var task))
+            return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
+
+        var request = RequestOf(task, actorUserId);
+        if (request is null || !await repository.RemoveRequestAsync(taskId, actorUserId, ct))
+            return Refuse("Tasks_Refusal_NoYourRequest", actorUserId, taskId);
+        task.Assignments.Remove(request);
+
+        await audit.LogAsync(TasksAuditActions.TaskRequestWithdrawn, AuditSubjectType, task.Id,
+            $"Took back their request to join task '{task.Title}' on {TeamName(task, snapshot)}",
+            actorUserId, targetId: actorUserId, targetType: AuditSubjectTypes.User);
+
+        return new(ToInfo(task, snapshot));
+    }
+
+    public async Task<TaskResult> ApproveRequestAsync(Guid taskId, Guid userId, Guid actorUserId, CancellationToken ct = default)
+    {
+        var snapshot = await LoadAsync(ct);
+        if (!snapshot.Tasks.TryGetValue(taskId, out var task))
+            return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
+
+        var request = RequestOf(task, userId);
+        if (request is null || !await repository.ConfirmRequestAsync(taskId, userId, ct))
+            return Refuse("Tasks_Refusal_NoRequest", actorUserId, taskId);
+        request.State = TaskAssignmentState.Confirmed;
+
+        // A task that filled up meanwhile is overfilled, not refused.
+        var confirmed = task.Assignments.Count(a => a.State == TaskAssignmentState.Confirmed);
+        await audit.LogAsync(TasksAuditActions.TaskRequestApproved, AuditSubjectType, task.Id,
+            $"Approved a request to join task '{task.Title}' on {TeamName(task, snapshot)} ({confirmed} of {task.SlotCount})",
+            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+
+        await SendAnswerAsync(approved: true, task, snapshot, userId, reason: null, ct);
+        return new(ToInfo(task, snapshot));
+    }
+
+    /// <summary>The optional reason goes only to the email and the audit entry: it is not stored on the task.</summary>
+    public async Task<TaskResult> DeclineRequestAsync(
+        Guid taskId, Guid userId, string? reason, Guid actorUserId, CancellationToken ct = default)
+    {
+        var snapshot = await LoadAsync(ct);
+        if (!snapshot.Tasks.TryGetValue(taskId, out var task))
+            return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
+
+        reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (reason is { Length: > ReasonMaxLength })
+            return Refuse("Tasks_Refusal_ReasonTooLong", actorUserId, taskId);
+
+        var request = RequestOf(task, userId);
+        if (request is null || !await repository.RemoveRequestAsync(taskId, userId, ct))
+            return Refuse("Tasks_Refusal_NoRequest", actorUserId, taskId);
+        task.Assignments.Remove(request);
+
+        await audit.LogAsync(TasksAuditActions.TaskRequestDeclined, AuditSubjectType, task.Id,
+            $"Declined a request to join task '{task.Title}' on {TeamName(task, snapshot)}{(reason is null ? string.Empty : $": {reason}")}",
+            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+
+        await SendAnswerAsync(approved: false, task, snapshot, userId, reason, ct);
+        return new(ToInfo(task, snapshot));
+    }
+
+    private static TaskAssignment? RequestOf(TaskItem task, Guid userId) =>
+        task.Assignments.FirstOrDefault(a => a.UserId == userId && a.State == TaskAssignmentState.Requested);
+
+    /// <summary>The answer is already saved and audited: a failed email is logged, never undoes it.</summary>
+    private async Task SendAnswerAsync(
+        bool approved, TaskItem task, Snapshot snapshot, Guid userId, string? reason, CancellationToken ct)
+    {
+        try
+        {
+            var person = await users.GetUserInfoAsync(userId, ct)
+                ?? throw new InvalidOperationException($"No user {userId} for a request on task {task.Id}");
+
+            var request = new TaskAnswerEmail(
+                person.Id, person.Email!, person.BurnerName, task.Id, task.Title, TeamName(task, snapshot), reason,
+                person.PreferredLanguage.IsSupportedCultureCode() ? person.PreferredLanguage : CultureCatalog.DefaultCultureCode);
+            await email.SendAsync(approved ? emails.RequestApproved(request) : emails.RequestDeclined(request), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogError(ex, "Failed to queue the task request answer email for {UserId} on task {TaskId}", userId, task.Id);
+        }
+    }
+
+    // Bulk load: the whole payload is planned against the same rules a single create uses, then written in one go.
+    /// <summary>A task of the payload that passed every check on its own: ready to write.</summary>
+    private sealed record BulkPlan(BulkLoadTask Source, string Key, TaskInput Input, StoredDate Start, StoredDate Due);
+
+    // The form's refusal texts in their neutral (English) form: an agent API answers in one language.
+    private static readonly ResourceManager EnglishText = new(typeof(TasksResource));
+
+    // The dates a task form can show.
+    private static readonly LocalDate FirstFormDate = new(1, 1, 1);
+    private static readonly LocalDate LastFormDate = new(9999, 12, 31);
+
+    private static string English(string resourceKey) =>
+        EnglishText.GetString(resourceKey, CultureInfo.InvariantCulture) ?? resourceKey;
+
+    public async Task<BulkLoadResult> BulkLoadAsync(BulkLoadRequest request, Guid actorUserId, CancellationToken ct = default)
+    {
+        var snapshot = await LoadAsync(ct);
+        var problems = new List<BulkLoadProblem>();
+        var plans = new List<BulkPlan?>();
+
+        if (request.Tasks.Count == 0)
+            problems.Add(new(null, null, "tasks", "Send at least one task."));
+
+        var firstIndexOfKey = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < request.Tasks.Count; i++)
+        {
+            var plan = await PlanAsync(i, request.Tasks[i], snapshot, firstIndexOfKey, problems, ct);
+            plans.Add(plan);
+        }
+
+        CheckDependencies(request.Tasks, firstIndexOfKey, problems);
+
+        if (problems.Count > 0)
+        {
+            logger.LogWarning("Bulk task load refused with {Problems} problem(s) for {ActorUserId}", problems.Count, actorUserId);
+            return new([.. problems], [], request.DryRun);
+        }
+
+        var ready = plans.OfType<BulkPlan>().ToList();
+        if (request.DryRun)
+            return new([], [.. ready.Select(p => new BulkLoadedTask(p.Key, null))], DryRun: true);
+
+        var now = clock.GetCurrentInstant();
+        var created = ready.ToDictionary(
+            p => p.Key,
+            p =>
+            {
+                var task = new TaskItem { Id = Guid.NewGuid(), OwnerKind = TeamOwner.Kind, CreatedAt = now };
+                Apply(task, p.Input, p.Start, p.Due, now);
+                return task;
+            },
+            StringComparer.Ordinal);
+        var links = ready
+            .SelectMany(p => DependencyKeys(p.Source).Select(key => new TaskDependency
+            {
+                Id = Guid.NewGuid(),
+                TaskItemId = created[p.Key].Id,
+                DependsOnTaskItemId = created[key].Id,
+            }))
+            .ToList();
+        await repository.AddManyAsync([.. created.Values], links, ct);
+
+        foreach (var task in created.Values)
+        {
+            await audit.LogAsync(TasksAuditActions.TaskCreated, AuditSubjectType, task.Id,
+                $"Task '{task.Title}' created on {TeamName(task, snapshot)} by bulk load",
+                actorUserId, targetId: task.OwnerId, targetType: task.OwnerKind);
+        }
+
+        foreach (var plan in ready)
+        {
+            foreach (var key in DependencyKeys(plan.Source))
+            {
+                await audit.LogAsync(TasksAuditActions.TaskDependencyAdded, AuditSubjectType, created[plan.Key].Id,
+                    $"Task '{created[plan.Key].Title}' now waits on '{created[key].Title}'",
+                    actorUserId, targetId: created[key].Id, targetType: AuditSubjectType);
+            }
+        }
+
+        return new([], [.. ready.Select(p => new BulkLoadedTask(p.Key, created[p.Key].Id))], DryRun: false);
+    }
+
+    /// <summary>Null when anything about the task is wrong; every such thing is added to <paramref name="problems"/>.</summary>
+    private async Task<BulkPlan?> PlanAsync(
+        int index,
+        BulkLoadTask task,
+        Snapshot snapshot,
+        Dictionary<string, int> firstIndexOfKey,
+        List<BulkLoadProblem> problems,
+        CancellationToken ct)
+    {
+        var key = task.Key?.Trim();
+        var problemsBefore = problems.Count;
+
+        void Problem(string field, string message) => problems.Add(new(index, key, field, message));
+
+        void Refused(string field, string resourceKey) => Problem(field, English(resourceKey));
+
+        if (string.IsNullOrEmpty(key))
+            Problem("key", "Give the task a key, to name it in the payload.");
+        else if (firstIndexOfKey.TryGetValue(key, out var first))
+            Problem("key", $"The key '{key}' is already used by task {first}.");
+        else
+            firstIndexOfKey[key] = index;
+
+        if (await TeamRefusalAsync(task.TeamId, ct) is { } teamRefusal)
+            Refused("team", teamRefusal);
+
+        var input = new TaskInput(
+            task.TeamId, task.Title, task.Description, task.EventId, null, null,
+            task.Priority, task.SlotCount, task.NeedsApproval, task.ApprovalReason, task.IsHidden);
+        foreach (var (field, resourceKey) in InputRefusals(input))
+            Refused(field, resourceKey);
+
+        if (!Enum.IsDefined(task.Priority))
+            Problem("priority", "That priority does not exist.");
+
+        var eventRefusal = EventRefusal(task.EventId, currentEventId: null, snapshot);
+        if (eventRefusal is not null)
+            Refused("eventId", eventRefusal);
+
+        var taskEvent = EventOf(task.EventId, snapshot);
+        var start = BulkDate("start", task.Start, task.EventId is not null, taskEvent, Problem, Refused);
+        var due = BulkDate("due", task.Due, task.EventId is not null, taskEvent, Problem, Refused);
+        if (start is not null && due is not null && OrderRefusal(start, due, taskEvent) is { } orderRefusal)
+            Refused("due", orderRefusal);
+
+        return problems.Count == problemsBefore && key is not null && start is not null && due is not null
+            ? new BulkPlan(task, key, input, start, due)
+            : null;
+    }
+
+    /// <summary>Null when the date is wrong, after reporting why. An absent date is stored as none.</summary>
+    private StoredDate? BulkDate(
+        string field,
+        BulkLoadDate? date,
+        bool hasEventId,
+        EventSettingsInfo? taskEvent,
+        Action<string, string> problem,
+        Action<string, string> refused)
+    {
+        if (date is null)
+            return new StoredDate(null, null);
+        if (new object?[] { date.Fixed, date.Day, date.RelativeDate }.Count(x => x is not null) != 1)
+        {
+            problem(field, "Give exactly one of fixed, day or relativeDate.");
+            return null;
+        }
+
+        if (date.Fixed is { } fixedDate)
+            return new StoredDate(fixedDate, null);
+
+        if (taskEvent is null)
+        {
+            // An event id that matches nothing has already been reported; only a task with no event is reported here.
+            if (!hasEventId)
+                refused(field, "Tasks_Refusal_EventNeededForRelative");
+            return null;
+        }
+
+        if (date.Day is { } day)
+        {
+            var gate = taskEvent.GateOpeningDate;
+            if (day >= Period.Between(gate, FirstFormDate, PeriodUnits.Days).Days
+                && day <= Period.Between(gate, LastFormDate, PeriodUnits.Days).Days)
+            {
+                return new StoredDate(null, day);
+            }
+
+            problem(field, $"Day {day} from the event's gate opening is not a date a task can have.");
+            return null;
+        }
+
+        var (resolved, refusal) = ResolveDate(new TaskDateInput(IsRelative: true, date.RelativeDate!.Value), null, null, taskEvent);
+        if (refusal is not null)
+        {
+            refused(field, refusal);
+            return null;
+        }
+
+        return resolved;
+    }
+
+    /// <summary>The payload keys a task names as what it waits on, each once.</summary>
+    private static IEnumerable<string> DependencyKeys(BulkLoadTask task) =>
+        (task.DependsOn ?? []).Select(k => k?.Trim() ?? string.Empty).Distinct(StringComparer.Ordinal);
+
+    /// <summary>Unknown keys, a task waiting on itself, and circles.</summary>
+    private static void CheckDependencies(
+        IReadOnlyList<BulkLoadTask> tasks, Dictionary<string, int> firstIndexOfKey, List<BulkLoadProblem> problems)
+    {
+        var edges = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        for (var i = 0; i < tasks.Count; i++)
+        {
+            var key = tasks[i].Key?.Trim();
+            if (string.IsNullOrEmpty(key) || firstIndexOfKey.GetValueOrDefault(key, -1) != i)
+                continue;
+
+            var waitsOn = new List<string>();
+            foreach (var dependency in DependencyKeys(tasks[i]))
+            {
+                if (string.Equals(dependency, key, StringComparison.Ordinal))
+                    problems.Add(new(i, key, "dependsOn", English("Tasks_Refusal_DependsOnSelf")));
+                else if (!firstIndexOfKey.ContainsKey(dependency))
+                    problems.Add(new(i, key, "dependsOn", $"'{dependency}' is not a task key in this payload."));
+                else
+                    waitsOn.Add(dependency);
+            }
+
+            edges[key] = waitsOn;
+        }
+
+        // Depth-first with an explicit stack: a payload can chain far more tasks than the call stack has frames.
+        var reported = new HashSet<string>(StringComparer.Ordinal);
+        var finished = new HashSet<string>(StringComparer.Ordinal);
+        var path = new List<string>();
+        var positionOnPath = new Dictionary<string, int>(StringComparer.Ordinal);
+        var stack = new Stack<(string Key, int Next)>();
+
+        void Enter(string key)
+        {
+            positionOnPath[key] = path.Count;
+            path.Add(key);
+            stack.Push((key, 0));
+        }
+
+        foreach (var root in edges.Keys)
+        {
+            if (finished.Contains(root))
+                continue;
+
+            Enter(root);
+            while (stack.TryPop(out var frame))
+            {
+                var waitsOn = edges[frame.Key];
+                if (frame.Next == waitsOn.Count)
+                {
+                    path.RemoveAt(path.Count - 1);
+                    positionOnPath.Remove(frame.Key);
+                    finished.Add(frame.Key);
+                    continue;
+                }
+
+                stack.Push((frame.Key, frame.Next + 1));
+                var next = waitsOn[frame.Next];
+                if (positionOnPath.TryGetValue(next, out var at))
+                {
+                    var circle = path.Skip(at).ToList();
+                    if (reported.Add(string.Join('\n', circle.Order(StringComparer.Ordinal))))
+                    {
+                        problems.Add(new(firstIndexOfKey[circle[0]], circle[0], "dependsOn",
+                            $"These tasks wait on each other in a circle: {string.Join(" -> ", circle.Append(next))}."));
+                    }
+                }
+                else if (!finished.Contains(next))
+                {
+                    Enter(next);
+                }
+            }
+        }
     }
 }

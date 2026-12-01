@@ -30,48 +30,51 @@ public class GoogleControllerSyncCancellationTests
     private readonly IGoogleGroupSync _groupSync = Substitute.For<IGoogleGroupSync>();
     private readonly IEmailProvisioningService _provisioning = Substitute.For<IEmailProvisioningService>();
 
-    [HumansTheory]
-    [Xunit.InlineData(false, false)]
-    [Xunit.InlineData(false, true)]
-    [Xunit.InlineData(true, false)]
-    [Xunit.InlineData(true, true)]
-    public async Task DiagnosticChecks_Cancellation_SeparatesCallerDependency(bool groupSettings, bool callerAborted)
+    [HumansFact]
+    public async Task CheckGroupSettings_DependencyCancellation_Redirects()
     {
-        var controller = BuildSut(alreadyAbortedRequest: callerAborted);
+        var controller = BuildSut(alreadyAbortedRequest: false);
+        var failure = new OperationCanceledException(controller.HttpContext.RequestAborted);
+        _syncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<GroupSettingsDriftResult>(failure));
+
+        (await controller.CheckGroupSettings()).Should().BeOfType<RedirectToActionResult>()
+            .Which.ActionName.Should().Be(nameof(GoogleController.Index));
+        controller.TempData.ContainsKey(Base.Constants.TempDataKeys.GroupSettingsResult).Should().BeFalse();
+        var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
+        args[0].Should().Be(LogLevel.Error);
+        args[3].Should().BeSameAs(failure);
+    }
+
+    [HumansFact]
+    public async Task CheckEmailRenames_DependencyCancellation_Redirects()
+    {
+        var controller = BuildSut(alreadyAbortedRequest: false);
         var failure = new OperationCanceledException(controller.HttpContext.RequestAborted);
         _admin.DetectEmailRenamesAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromException<EmailRenameDetectionResult>(failure));
-        _syncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<GroupSettingsDriftResult>(failure));
-        Func<Task<IActionResult>> act = groupSettings ? controller.CheckGroupSettings : controller.CheckEmailRenames;
-        if (callerAborted)
-            (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
-        else
-            (await act()).Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(GoogleController.Index));
 
-        var resultKey = groupSettings ? Base.Constants.TempDataKeys.GroupSettingsResult : Base.Constants.TempDataKeys.EmailRenameResult;
-        controller.TempData.ContainsKey(resultKey).Should().BeFalse();
+        (await controller.CheckEmailRenames()).Should().BeOfType<RedirectToActionResult>()
+            .Which.ActionName.Should().Be(nameof(GoogleController.Index));
+        controller.TempData.ContainsKey(Base.Constants.TempDataKeys.EmailRenameResult).Should().BeFalse();
         var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        args[0].Should().Be(callerAborted ? LogLevel.Warning : LogLevel.Error);
-        args[3].Should().BeSameAs(callerAborted ? null : failure);
+        args[0].Should().Be(LogLevel.Error);
+        args[3].Should().BeSameAs(failure);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task AllGroups_Cancellation_SeparatesCallerDependency(bool callerAborted)
+    [HumansFact]
+    public async Task AllGroups_DependencyCancellation_Redirects()
     {
-        var controller = BuildSut(alreadyAbortedRequest: callerAborted);
-        var failure = new OperationCanceledException("Group listing cancelled", controller.HttpContext.RequestAborted);
+        var controller = BuildSut(alreadyAbortedRequest: false);
+        var failure = new OperationCanceledException(controller.HttpContext.RequestAborted);
         _syncService.GetAllDomainGroupsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromException<AllGroupsResult>(failure));
-        var act = () => controller.AllGroups();
-        if (callerAborted) (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
-        else (await act()).Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(GoogleController.Index));
 
+        (await controller.AllGroups()).Should().BeOfType<RedirectToActionResult>()
+            .Which.ActionName.Should().Be(nameof(GoogleController.Index));
         var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        args[0].Should().Be(callerAborted ? LogLevel.Warning : LogLevel.Error);
-        args[3].Should().BeSameAs(callerAborted ? null : failure);
+        args[0].Should().Be(LogLevel.Error);
+        args[3].Should().BeSameAs(failure);
     }
 
     [HumansFact]

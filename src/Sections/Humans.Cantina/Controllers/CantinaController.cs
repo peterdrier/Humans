@@ -69,7 +69,7 @@ internal sealed class CantinaController : HumansControllerBase
 
         var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.Export(actor.Id), ct).ConfigureAwait(false);
         if (roster is null) return InvalidOffset(nameof(weekStartOffset));
-        roster = CantinaRosterAssembler.WithSortedPeople(roster);
+        roster = roster with { People = CantinaRosterAssembler.SortForDisplay(roster.People) };
 
         var bytes = CantinaRosterCsvWriter.Write(roster);
         var datePart = roster.WeekStartDate.ToInvariantDate() ?? "unknown";

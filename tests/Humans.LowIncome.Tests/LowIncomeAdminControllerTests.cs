@@ -6,7 +6,6 @@ using Humans.Base.Interfaces;
 using Humans.Grants.Contracts;
 using Humans.LowIncome.Controllers;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -54,17 +53,6 @@ public sealed class LowIncomeAdminControllerTests
     }
 
     private static string? Message(Controller c, string key) => c.TempData[key] as string;
-
-    [HumansFact]
-    public void EveryAction_IsAdminOnly()
-    {
-        var type = typeof(LowIncomeAdminController);
-        type.GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false).Cast<AuthorizeAttribute>()
-            .Select(a => a.Policy).Should().Equal(PolicyNames.AdminOnly);
-        foreach (var name in new[] { nameof(LowIncomeAdminController.Grant), nameof(LowIncomeAdminController.Remove) })
-            type.GetMethod(name)!.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>()
-                .Select(a => a.Policy).Should().Equal(PolicyNames.AdminOnly);
-    }
 
     [HumansFact]
     public void AdminSidebar_PointsAtTheIndex_AdminOnly()

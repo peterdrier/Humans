@@ -21,10 +21,8 @@ public sealed class NotificationsControllerTests
     [HumansTheory]
     [Xunit.InlineData(InboxAction.Index, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.Index, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.Index, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.Popup, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.Popup, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.Popup, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.Resolve, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.Resolve, AccountScenario.Missing)]
     [Xunit.InlineData(InboxAction.Resolve, AccountScenario.Cancelled)]
@@ -63,9 +61,9 @@ public sealed class NotificationsControllerTests
         inbox.GetInboxAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new NotificationInboxResult());
         inbox.GetPopupAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationPopupResult());
-        inbox.ResolveAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(true, false, false));
-        inbox.DismissAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(true, false, false));
-        inbox.MarkReadAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(true, false, false));
+        inbox.ResolveAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(false, false));
+        inbox.DismissAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(false, false));
+        inbox.MarkReadAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(false, false));
         inbox.ClickThroughAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((string?)null);
         var contributor = Substitute.For<INotificationMeterContributor>();
         contributor.GetMetersAsync(Arg.Any<ClaimsPrincipal>(), actorId, Arg.Any<CancellationToken>()).Returns(

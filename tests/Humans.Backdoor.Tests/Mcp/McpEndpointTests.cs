@@ -1,3 +1,5 @@
+using Humans.Base.Authorization;
+using Humans.Base.Constants;
 using System.ComponentModel;
 using System.Net;
 using System.Net.Http.Json;
@@ -179,8 +181,10 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var tokens = await SignInAsync(baseUri, ct);
 
         var connections = _app!.Services.CreateScope().ServiceProvider.GetRequiredService<IBackdoorConnectionService>();
-        var connection = (await connections.ListAsync(ct)).Single();
-        (await connections.RevokeAsync(connection.Id, BrowserSession.UserId, ct)).Should().BeTrue();
+        var viewer = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, BrowserSession.UserId.ToString())], BrowserSession.SchemeName));
+        var connection = (await connections.ListAsync(viewer, ct)).Single();
+        (await connections.RevokeAsync(connection.Id, viewer, ct)).Should().BeTrue();
 
         using var http = new HttpClient();
         http.DefaultRequestHeaders.Authorization = new("Bearer", tokens.AccessToken);
@@ -302,7 +306,11 @@ public sealed class McpEndpointTests : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddAuthentication(BrowserSession.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, BrowserSession>(BrowserSession.SchemeName, null);
-        builder.Services.AddAuthorization();
+        builder.Services.AddAuthorization(options =>
+        {
+            options.AddPolicy(PolicyNames.AdminOnly, policy => policy.RequireRole(RoleNames.Admin));
+            options.AddPolicy(PolicyNames.BoardOrAdmin, policy => policy.RequireRole(RoleNames.Admin, RoleNames.Board));
+        });
         builder.Services.AddSingleton(_keys).AddSingleton(_users);
         builder.Services.AddSingleton<IBackdoorOAuthRepository>(_oauth);
         builder.Services.AddSingleton<IClock>(NodaTime.SystemClock.Instance);

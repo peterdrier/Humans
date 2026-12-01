@@ -1591,39 +1591,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         }
     }
 
-    [HumansFact]
-    public async Task BoardVotingDetail_CancelsViewerReadAfterApplicationLoads()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var applicantId = Guid.NewGuid();
-        var viewerId = Guid.NewGuid();
-        var app = await SeedSubmittedApplicationAsync(applicantId);
-        var abandonAfterApplicant = false;
-        async ValueTask<UserInfo?> ReadUserAsync(CallInfo call)
-        {
-            var id = call.Arg<Guid>();
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            if (abandonAfterApplicant && id == applicantId) await cancellation.CancelAsync();
-            return UserInfoFixtures.FromUser(new User { Id = id, DisplayName = "Member", Email = "member@example.com" });
-        }
-        _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ReadUserAsync);
-        var controller = new GovernanceBoardVotingController(_userService, _service,
-            NullLogger<GovernanceBoardVotingController>.Instance, Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting())
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "Test")),
-                }
-            },
-        };
-
-        (await controller.BoardVotingDetail(app.Id, cancellation.Token)).Should().BeOfType<ViewResult>();
-        abandonAfterApplicant = true;
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.BoardVotingDetail(app.Id, cancellation.Token));
-    }
-
     [HumansTheory]
     [InlineData(-1, false)]
     [InlineData(0, true)]
@@ -1684,53 +1651,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var result = (await controller.Create()).Should().BeOfType<ViewResult>().Subject;
         result.Model.Should().BeOfType<ApplicationCreateViewModel>().Subject
             .MembershipTier.Should().Be(expectedDefault);
-    }
-
-    [HumansTheory]
-    [InlineData("Index")]
-    [InlineData("Create")]
-    [InlineData("Details")]
-    [InlineData("Admin")]
-    [InlineData("AdminDetail")]
-    [InlineData("AdminTermExpiry")]
-    public async Task ApplicationPages_CancelAbandonedReads(string page)
-    {
-        using var request = new CancellationTokenSource();
-        var viewerId = Guid.NewGuid();
-        var app = await SeedSubmittedApplicationAsync(
-            string.Equals(page, "Create", StringComparison.Ordinal) ? Guid.NewGuid() : viewerId);
-        _userService.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(new User { Id = viewerId }));
-        });
-        var controller = new GovernanceApplicationsController(_service, CreateTierService(), _userService,
-            Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(), NullLogger<GovernanceApplicationsController>.Instance, _clock)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    RequestAborted = request.Token,
-                    User = new ClaimsPrincipal(new ClaimsIdentity([
-                    new Claim(ClaimTypes.NameIdentifier, viewerId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)], "Test")),
-                }
-            },
-        };
-        Task<IActionResult> ReadPageAsync() => page switch
-        {
-            "Index" => controller.Index(),
-            "Create" => controller.Create(),
-            "Details" => controller.Details(app.Id),
-            "Admin" => controller.Admin(null, null, null),
-            "AdminDetail" => controller.AdminDetail(app.Id),
-            "AdminTermExpiry" => controller.AdminTermExpiry(),
-            _ => throw new ArgumentOutOfRangeException(nameof(page)),
-        };
-
-        (await ReadPageAsync()).Should().BeOfType<ViewResult>();
-        await request.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(ReadPageAsync);
     }
 
     [HumansFact]

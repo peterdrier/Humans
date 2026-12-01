@@ -372,7 +372,6 @@ internal sealed class BackdoorFinanceController(
         var visible = new List<ExpenseReportDto>();
         foreach (var report in reports)
         {
-            ct.ThrowIfCancellationRequested();
             if (!viewer.AllUserIds.Contains(report.SubmitterUserId)
                 && report.PreapprovalGrantId is null
                 && !(report.BudgetCategoryId is { } categoryId && categoryIds.Contains(categoryId)))

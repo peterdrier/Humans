@@ -94,10 +94,6 @@ internal sealed class BackdoorIssuesController(
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
 
-        if (model.ReporterUserId == Guid.Empty
-            || await UserService.GetUserInfoAsync(model.ReporterUserId, HttpContext.RequestAborted) is null)
-            return BadRequest(new { error = "Reporter not found" });
-
         try
         {
             var issueId = await issues.CreateIssueAsync(
@@ -108,6 +104,9 @@ internal sealed class BackdoorIssuesController(
                 section: model.Section,
                 dueDate: model.DueDate,
                 actorUserId: ActorUserId);
+
+            if (issueId is null)
+                return BadRequest(new { error = "Reporter not found" });
 
             logger.LogInformation("Issue {IssueId} created via API for reporter {ReporterId}", issueId, model.ReporterUserId);
             return Ok(new { id = issueId });

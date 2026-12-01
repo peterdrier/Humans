@@ -8,6 +8,7 @@ using Humans.CityPlanning.Services;
 
 using Humans.CityPlanning.Data;
 using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
@@ -44,8 +45,9 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
 
         var settings = (await _sut.GetSettingsAsync(Xunit.TestContext.Current.CancellationToken))!;
         settings.IsContainerPlacementOpen.Should().BeTrue();
-        settings.ContainerPlacementOpenedAt.Should().Be(Clock.GetCurrentInstant());
-        settings.ContainerPlacementClosedAt.Should().BeNull();
+        var stored = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        stored.ContainerPlacementOpenedAt.Should().Be(Clock.GetCurrentInstant());
+        stored.ContainerPlacementClosedAt.Should().BeNull();
     }
 
     [HumansFact]
@@ -58,6 +60,7 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
 
         var settings = (await _sut.GetSettingsAsync(Xunit.TestContext.Current.CancellationToken))!;
         settings.IsContainerPlacementOpen.Should().BeFalse();
-        settings.ContainerPlacementClosedAt.Should().Be(Clock.GetCurrentInstant());
+        var stored = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        stored.ContainerPlacementClosedAt.Should().Be(Clock.GetCurrentInstant());
     }
 }

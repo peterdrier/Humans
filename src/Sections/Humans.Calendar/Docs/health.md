@@ -44,7 +44,7 @@ Every externally reachable thing, grouped by the question it answers.
 | Question-shape | Surfaces answering it | Notes |
 |---|---|---|
 | *What is scheduled between these two instants (optionally for one team)?* | The routes `/Calendar`, `/Calendar/List`, `/Calendar/Agenda`, `/Calendar/Team/{teamId}`, plus `ICalendarQueries.GetOccurrencesInWindowAsync` | They differ in how the window is derived and how it is rendered. Nothing else. |
-| *What is this one entry?* | `/Calendar/Event/{id}` route; `GetEventByIdAsync` (UI projection) and `GetEventInfoAsync` / `GetAllEventInfosAsync` (cache projections) | One question, several projections of it — all but the UI one exist for the cache, not for a caller. |
+| *What is this one entry?* | `/Calendar/Event/{id}` route; `GetEventInfoAsync` / `GetAllEventInfosAsync` | Detail pages and forms use the same event snapshot as the cache. |
 | *Change a whole entry* | `Event/Create`, `Event/{id}/Edit`, `Event/{id}/Delete`; `CreateEventWithResultAsync` / `UpdateEventWithResultAsync` / `DeleteEventAsync` on `ICalendarService` | One silhouette each. Create and update share one input record and are published only in their result-returning form. |
 | *Change one occurrence of a repeating entry* | `Event/{id}/Occurrence/{originalStartUtc}/Edit`, `.../Cancel`; `OverrideOccurrenceAsync`, `CancelOccurrenceAsync` | Both are one upsert against the occurrence's identity with a different field-setter. The identity is a date for an all-day series and an instant for a timed one. |
 | *What has this person committed to?* | `GET /api/ical/{userId}/{token}.ics`; `IICalFeedService.GetFeedItemsAsync` (Scanner's ticket card, admin widget); `UserCalendarViewComponent` | Reads no Calendar table except the token check. |

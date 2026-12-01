@@ -1,5 +1,3 @@
-using NodaTime;
-
 namespace Humans.Development.Services.Demo;
 
 /// <summary>The last demo run, held in memory: one server, and the report only matters until the next run.</summary>
@@ -9,7 +7,6 @@ internal sealed class DemoRunStatus
     private IReadOnlyList<string> _lines = [];
 
     public bool IsRunning { get; private set; }
-    public Instant? FinishedAt { get; private set; }
 
     public IReadOnlyList<string> Lines
     {
@@ -28,12 +25,11 @@ internal sealed class DemoRunStatus
         }
     }
 
-    public void Finish(IReadOnlyList<string> lines, Instant at)
+    public void Finish(IReadOnlyList<string> lines)
     {
         lock (_gate)
         {
             _lines = [.. lines];
-            FinishedAt = at;
             IsRunning = false;
         }
     }

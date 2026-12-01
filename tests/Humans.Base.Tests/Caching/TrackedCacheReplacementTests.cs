@@ -166,30 +166,6 @@ public class TrackedCacheReplacementTests
         (await sut.GetAsync(1, ct)).Should().Be("fresh");
     }
 
-    [HumansTheory]
-    [InlineData("stale")]
-    [InlineData(null)]
-    public async Task CancelledMiss_ReturnedData_IsNotPublished(string? value)
-    {
-        using var cancellation = new CancellationTokenSource();
-        var sut = new ReplacementCache(warmOnStartup: false)
-        {
-            SourceValue = value,
-            CancelDuringLoad = cancellation
-        };
-        sut.Set(2, "unaffected");
-
-        var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            sut.GetAsync(1, cancellation.Token).AsTask());
-
-        failure.CancellationToken.Should().Be(cancellation.Token);
-        sut.ContainsKey(1).Should().BeFalse();
-        sut.AsReadOnlyDictionary[2].Should().Be("unaffected");
-        sut.CancelDuringLoad = null;
-        sut.SourceValue = "fresh";
-        (await sut.GetAsync(1, TestContext.Current.CancellationToken)).Should().Be("fresh");
-    }
-
     [HumansFact]
     public void BulkPublication_InterveningMutation_StopsPublishing()
     {

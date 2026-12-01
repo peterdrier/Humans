@@ -22,7 +22,7 @@ internal sealed class StripeMirrorAccount
     public string ApiKey { get; set; } = "";
 
     public bool UsesOrgKey => string.IsNullOrEmpty(KeyVariable);
-    public bool IsConfigured => StripeSettings.IsUsableApiKey(ApiKey);
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 }
 
 internal sealed class StripeMirrorOptions
@@ -56,7 +56,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
     public async Task<StripeAccountFetch> FetchAsync(StripeMirrorAccount account, CancellationToken ct = default)
     {
         if (!account.IsConfigured)
-            throw new InvalidOperationException($"Stripe mirror account {account.Name} has no usable API key.");
+            throw new InvalidOperationException($"Stripe mirror account {account.Name} has no API key.");
 
         var client = new StripeClient(account.ApiKey, httpClient: httpClient);
         // The org key reaches each account through Stripe-Context; an account's own key needs none. The SDK always

@@ -153,7 +153,7 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
         if (since.HasValue)
             url += $"&{timestampField}.gte={since.Value.ToUnixTimeSeconds()}";
         return GetPagesAsync($"{resource} pagination", cursor => FetchPageAsync(
-            cursor is null ? url : $"{url}&starting_after={cursor}", getId, operation, ct), PageSafetyCap, ct);
+            cursor is null ? url : $"{url}&starting_after={cursor}", getId, operation, ct), PageSafetyCap);
     }
 
     private async Task<(IReadOnlyList<T> Page, string? Next)> FetchPageAsync<T>(

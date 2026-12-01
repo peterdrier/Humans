@@ -38,5 +38,6 @@ internal sealed class GoogleSyncLogEntry
 internal enum GoogleSyncLogAction
 {
     AccessGranted,
-    AccessRevoked
+    AccessRevoked,
+    ResourceRejected
 }

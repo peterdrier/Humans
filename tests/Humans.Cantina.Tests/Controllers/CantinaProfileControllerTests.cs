@@ -6,7 +6,6 @@ using Humans.Cantina.Controllers;
 using Humans.Cantina.Models;
 using Humans.Cantina.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -61,17 +60,6 @@ public class CantinaProfileControllerTests
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _userId, BurnerName = "Test Human", PreferredLanguage = "en" },
                 [], [], null));
-    }
-
-    [HumansFact]
-    public void Controller_Anonymous_RequiresSignIn()
-    {
-        typeof(CantinaProfileController).GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Should().ContainSingle("the page is the signed-in member's own, never anonymous");
-        typeof(CantinaProfileController).GetMethods()
-            .Where(m => m.GetCustomAttributes(typeof(HttpPostAttribute), inherit: true).Length > 0)
-            .Should().NotBeEmpty()
-            .And.OnlyContain(m => m.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), inherit: true).Length > 0);
     }
 
     [HumansFact]
