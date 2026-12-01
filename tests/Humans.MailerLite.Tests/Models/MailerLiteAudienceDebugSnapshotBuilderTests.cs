@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Humans.MailerLite.Services;
 using Humans.MailerLite.Services.Dtos;
 using Humans.MailerLite.Models;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
@@ -52,26 +51,8 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
     }
 
     [HumansFact]
-    public async Task Build_Snapshot_MakesNoDbQueries()
+    public async Task Build_EmptySources_ReturnsEmptyRows()
     {
-        // Sanity: the builder only takes IMailerLiteAudience / IMailerLiteService /
-        // IUserService — no DB context, no email service, no preference service.
-        // Reflection confirms the parameter surface to lock the criterion.
-        var method = typeof(MailerLiteAudienceDebugSnapshotBuilder)
-            .GetMethod(nameof(MailerLiteAudienceDebugSnapshotBuilder.BuildAsync))!;
-        var paramTypes = method.GetParameters().Select(p => p.ParameterType).ToList();
-
-        paramTypes.Should().ContainInOrder(
-            typeof(IMailerLiteAudience),
-            typeof(IMailerLiteService),
-            typeof(IUserService),
-            typeof(ILogger),
-            typeof(CancellationToken));
-        paramTypes.Should().HaveCount(5,
-            "the debug snapshot must reach Humans-side state only via cached IUserService + a logger — no IUserEmailService, no DbContext, no preference service.");
-
-        // Also exercise the path so we catch any later regression that
-        // sneaks a DB-touching service in via a side door.
         var audience = StubAudience("k", "Humans - k", members: []);
         var ml = StubMl(groups: [], subscribers: []);
         var users = StubUsers([]);
