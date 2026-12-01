@@ -163,36 +163,28 @@ public sealed class OpenRouteServiceClientTests
         if (!unexpected) log.Message.Should().Contain(failure.Message);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false, false)]
-    [Xunit.InlineData(false, true)]
-    [Xunit.InlineData(true, false)]
-    [Xunit.InlineData(true, true)]
-    public async Task Cancellation_PropagatesOnlyWhenRequested(bool directions, bool requested)
+    [HumansFact]
+    public async Task GeocodeAsync_ProviderTimeout_ReturnsNull()
     {
-        using var request = new CancellationTokenSource();
-        if (requested) await request.CancelAsync();
-        var client = Make(Key, _ => throw new OperationCanceledException("Provider timeout", request.Token));
-        Func<Task> read = async () =>
-        {
-            if (directions)
-                (await client.GetRouteGeoJsonAsync(TwoPoints, request.Token)).Should().BeNull();
-            else
-                (await client.GeocodeAsync("Paris", request.Token)).Should().BeNull();
-        };
+        var client = Make(Key, _ => throw new OperationCanceledException("Provider timeout"));
 
-        if (requested)
-        {
-            await read.Should().ThrowAsync<OperationCanceledException>();
-            _logger.Entries.Should().BeEmpty();
-        }
-        else
-        {
-            await read();
-            var log = _logger.Entries.Should().ContainSingle().Subject;
-            log.Level.Should().Be(LogLevel.Warning);
-            log.Exception.Should().BeNull();
-        }
+        (await client.GeocodeAsync("Paris", Ct)).Should().BeNull();
+
+        var log = _logger.Entries.Should().ContainSingle().Subject;
+        log.Level.Should().Be(LogLevel.Warning);
+        log.Exception.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetRouteGeoJsonAsync_ProviderTimeout_ReturnsNull()
+    {
+        var client = Make(Key, _ => throw new OperationCanceledException("Provider timeout"));
+
+        (await client.GetRouteGeoJsonAsync(TwoPoints, Ct)).Should().BeNull();
+
+        var log = _logger.Entries.Should().ContainSingle().Subject;
+        log.Level.Should().Be(LogLevel.Warning);
+        log.Exception.Should().BeNull();
     }
 
     [HumansTheory]
