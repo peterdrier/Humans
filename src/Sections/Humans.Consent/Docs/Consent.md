@@ -179,7 +179,7 @@ Document archival uses the shared `data-confirm` handler: each click prompts onc
 
 - Consent registers the external `github` health check for the legal-document repository in `GitHubSettings`. It reports repository access, authentication and rate limits; it does not probe Guide's source. Configured probes observe the framework timeout/abort token, and caller cancellation propagates without logging an availability failure or starting an already-canceled request.
 
-- Legal-content and single/bulk consent-set reads check caller cancellation after fetching and before cache publication. A fetch that returns data after cancellation cannot populate those caches; the next read retries. Successful consent submissions still finish their detached cache refresh.
+- Legal-content and bulk consent-set reads pass cancellation to their dependencies without additional cache-side checks. Completed reads may populate the cache even when the caller has stopped waiting. Successful consent submissions still finish their detached cache refresh.
 
 - A replacement consent-snapshot reload cannot publish across an intervening cache mutation. The affected alias is evicted for source retry, so an older reload cannot overwrite a newer signature refresh or restore an evicted snapshot.
 
@@ -217,7 +217,7 @@ Document archival uses the shared `data-confirm` handler: each click prompts onc
 - Anonymous Legal pages use the existing localized content-unavailable message when GitHub content is absent.
 - The shared document partial renders the supplied localized empty message for zero translations as well as empty translation text; unavailable Legal content does not leave a blank card.
 - Legal and consent document tabs retain native language names and localize the canonical Spanish legal marker in all supported cultures.
-- Legal content reads retain caller cancellation through GitHub reads, including anonymous Legal and Governance pages. Caller-cancelled reads propagate without caching unavailable content; already-cancelled callers also stop on cache hits. A fetch timeout without caller cancellation degrades to unavailable content like any other GitHub failure.
+- Legal content reads retain caller cancellation through GitHub reads, including anonymous Legal and Governance pages. Caller-cancelled fetches propagate without caching unavailable content; cache hits return their content directly. A fetch timeout without caller cancellation degrades to unavailable content like any other GitHub failure.
 
 - Consent dashboard and review reads carry request cancellation through viewer resolution and dashboard/document reads. Submit and its invalid-form redisplay retain their existing mutation boundaries.
 - Legal-document admin list, create and edit GETs retain request cancellation through document reads and the active-team picker. POST redisplay reads keep their mutation boundary.
