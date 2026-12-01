@@ -31,10 +31,8 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
             groups: [new MailerLiteGroup("g1", "Humans - Ticket no Shifts", 1, 0, 0, 0, 0)],
             subscribers: [
                 new MailerLiteSubscriber("sub-1", "frank@gmail.com", "active",
-                    Source: "manual",
                     SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
                     UnsubscribedAt: null,
-                    OptedInAt: null,
                     FirstName: "Frank", LastName: null,
                     GroupIds: ["g1"]),
             ]);
@@ -160,9 +158,9 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
         var dario = MakeUserInfo(darioId, "Dario", primary: "dario@example.com");
 
         static MailerLiteSubscriber Sub(string id, string email, string status, string[] groups) =>
-            new(id, email, status, "manual",
+            new(id, email, status,
                 SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-                UnsubscribedAt: null, OptedInAt: null,
+                UnsubscribedAt: null,
                 FirstName: null, LastName: null,
                 GroupIds: groups);
 
