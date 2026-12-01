@@ -1,5 +1,5 @@
 @inject IStringLocalizer<SharedResource> SharedLocalizer
-@model Humans.Notifications.Models.NotificationInboxViewModel
+@model Humans.Notifications.Services.NotificationInboxResult
 @{
     ViewData["Title"] = Localizer["Notifications_PageTitle"];
 }
@@ -9,7 +9,7 @@
 <div class="notification-toolbar mb-3">
     <form method="get" asp-action="Index" class="notification-search-form">
         <input type="hidden" name="filter" value="@Model.ActiveFilter" />
-        <input type="hidden" name="tab" value="@Model.ActiveTab" />
+        <input type="hidden" name="tab" value="@Model.EffectiveTab" />
         <div class="input-group input-group-sm">
             <input type="text" name="search" class="form-control" value="@Model.SearchTerm"
                    placeholder="@Localizer["Notifications_SearchPlaceholder"]" />
@@ -31,7 +31,7 @@
         @foreach (var (value, label) in filters)
         {
             var active = string.Equals(Model.ActiveFilter, value, StringComparison.OrdinalIgnoreCase);
-            <a href="@Url.Action("Index", new { filter = value, tab = Model.ActiveTab, search = Model.SearchTerm })"
+            <a href="@Url.Action("Index", new { filter = value, tab = Model.EffectiveTab, search = Model.SearchTerm })"
                class="btn btn-sm @(active ? "btn-primary" : "btn-outline-secondary") notification-filter-pill">
                 @label
             </a>
@@ -60,7 +60,7 @@
         </div>
         <div class="notification-tab-toggle">
             @{
-                var unreadActive = string.Equals(Model.ActiveTab, "unread", StringComparison.OrdinalIgnoreCase);
+                var unreadActive = string.Equals(Model.EffectiveTab, "unread", StringComparison.OrdinalIgnoreCase);
             }
             <a href="@Url.Action("Index", new { filter = Model.ActiveFilter, tab = "unread", search = Model.SearchTerm })"
                class="notification-tab @(unreadActive ? "active" : "")">@Localizer["Notifications_Tab_Unread"]</a>

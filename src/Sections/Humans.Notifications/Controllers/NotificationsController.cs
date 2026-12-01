@@ -2,7 +2,6 @@ using Humans.Notifications.Data;
 using Humans.Notifications.Services;
 using Humans.Base.Attributes;
 using Humans.Base.Controllers;
-using Humans.Notifications.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Users.Contracts;
@@ -29,7 +28,7 @@ internal sealed class NotificationsController(
 
         var meters = await meterProvider.GetMetersForUserAsync(User, HttpContext.RequestAborted, user.Id);
 
-        return View(new NotificationInboxViewModel
+        return View(result with
         {
             NeedsAttention = result.NeedsAttention
                 .OrderByDescending(r => r.CreatedAt).ToList(),
@@ -38,10 +37,8 @@ internal sealed class NotificationsController(
             Resolved = result.Resolved
                 .OrderByDescending(r => r.CreatedAt).ToList(),
             Meters = meters.OrderByDescending(m => m.Priority).ToList(),
-            UnreadCount = result.UnreadCount,
             SearchTerm = search,
             ActiveFilter = filter,
-            ActiveTab = result.EffectiveTab,
         });
     }
 
@@ -55,7 +52,7 @@ internal sealed class NotificationsController(
 
         var meters = await meterProvider.GetMetersForUserAsync(User, HttpContext.RequestAborted, user.Id);
 
-        return PartialView("_NotificationPopup", new NotificationPopupViewModel
+        return PartialView("_NotificationPopup", result with
         {
             Actionable = result.Actionable
                 .OrderByDescending(r => r.CreatedAt).ToList(),
