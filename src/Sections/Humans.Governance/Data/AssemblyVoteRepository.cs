@@ -490,6 +490,21 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         return rows.Count;
     }
 
+    public async Task<int> UnlinkCandidaciesAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+
+        var options = await ctx.AssemblyVoteOptions
+            .Where(o => o.UserId == userId)
+            .ToListAsync(ct);
+
+        foreach (var option in options)
+            option.UserId = null;
+
+        await ctx.SaveChangesAsync(ct);
+        return options.Count;
+    }
+
     public async Task<IReadOnlyList<Guid>> ReassignVoteActorsToUserAsync(
         Guid sourceUserId, Guid targetUserId, CancellationToken ct = default)
     {

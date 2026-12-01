@@ -149,6 +149,12 @@ internal sealed class GovernanceVotesAdminController(
                 nameof(Index)),
             AssemblyVoteActionResult.ChainWaiting => Error(
                 $"Open the earlier ranked item “{earlierItem}” first: this item's election follows it.", nameof(Index)),
+            AssemblyVoteActionResult.CandidateUnderTwoKeys => Error(
+                "One linked member stands under two different keys in this assembly's ranked items. The count treats the same key as the same person, so give them one key everywhere.",
+                nameof(Index)),
+            AssemblyVoteActionResult.KeyForTwoCandidates => Error(
+                "One key is linked to two different members in this assembly's ranked items. The count treats the same key as the same person, so give each member their own key.",
+                nameof(Index)),
             _ => Error("That draft could not be opened.", nameof(Index))
         };
     }

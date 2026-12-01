@@ -158,7 +158,8 @@
                 A ranked vote needs at least two options before it can open. Until the candidates are
                 known, save the draft with none. Authored order is the order the rows are posted in.
                 Each option needs a stable key (used in stored ballots) and a label per culture.
-                Ignored for a YesNo vote.
+                A candidate can also be linked to the member they are, so their name shows with
+                its profile card; the label stays the official text. Ignored for a YesNo vote.
             </p>
             <div id="optionRows">
                 @foreach (var row in Model.Options)
@@ -180,6 +181,11 @@
                                         <input type="text" name="Options[@rowKey].Label[@culture]" class="form-control" value="@labelValue" />
                                     </div>
                                 }
+                                <div class="mt-2">
+                                    <label class="form-label small mb-1" for="human-search-option-@rowKey">Member (optional)</label>
+                                    <vc:human-search field-name="@($"Options[{rowKey}].UserId")" instance-key="@($"option-{rowKey}")"
+                                                     placeholder="Link the member this candidate is" selected-user-id="@row.UserId" />
+                                </div>
                             </div>
                             <button type="button" class="btn btn-outline-danger btn-sm remove-option-row">&times;</button>
                         </div>
@@ -202,6 +208,11 @@
                                     <input type="text" name="Options[__ROWKEY__].Label[@culture]" class="form-control" />
                                 </div>
                             }
+                            <div class="mt-2">
+                                <label class="form-label small mb-1" for="human-search-option-__ROWKEY__">Member (optional)</label>
+                                <vc:human-search field-name="Options[__ROWKEY__].UserId" instance-key="option-__ROWKEY__"
+                                                 placeholder="Link the member this candidate is" />
+                            </div>
                         </div>
                         <button type="button" class="btn btn-outline-danger btn-sm remove-option-row">&times;</button>
                     </div>
@@ -240,7 +251,15 @@
                 var html = template.innerHTML.split('__ROWKEY__').join(freshKey());
                 var wrapper = document.createElement('div');
                 wrapper.innerHTML = html.trim();
-                container.appendChild(wrapper.firstElementChild);
+                var row = wrapper.firstElementChild;
+                container.appendChild(row);
+                // innerHTML leaves the member picker's own script inert; a fresh copy runs it.
+                row.querySelectorAll('script').forEach(function (inert) {
+                    var script = document.createElement('script');
+                    script.nonce = inert.nonce;
+                    script.textContent = inert.textContent;
+                    inert.replaceWith(script);
+                });
             });
 
             container.addEventListener('click', function (ev) {

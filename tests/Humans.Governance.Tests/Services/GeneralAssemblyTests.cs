@@ -325,6 +325,43 @@ public sealed class GeneralAssemblyTests : IDisposable
         (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
     }
 
+    [HumansFact]
+    public async Task OpenAsync_SameMemberUnderTwoKeys_IsRefused()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
+        var member = Guid.NewGuid();
+        await LinkAsync(secretary, "ana", member);
+        await LinkAsync(vocales, "ben", member);
+
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.CandidateUnderTwoKeys);
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_KeyLinkedToTwoMembers_IsRefused()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
+        await LinkAsync(secretary, "ana", Guid.NewGuid());
+        await LinkAsync(vocales, "ana", Guid.NewGuid());
+
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.KeyForTwoCandidates);
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_KeyUnlinkedInOtherItem_Opens()
+    {
+        StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
+        await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
+        await LinkAsync(secretary, "ana", Guid.NewGuid());
+
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.Ok);
+    }
+
     [HumansTheory]
     [InlineData("ana ben carla|ana ben carla|ben carla ana", "Passed")]
     [InlineData("ana|ben|carla", "Failed")]
@@ -384,6 +421,14 @@ public sealed class GeneralAssemblyTests : IDisposable
         }
 
         return vote.Id;
+    }
+
+    private async Task LinkAsync(Guid voteId, string key, Guid userId)
+    {
+        var option = await _fx.Db.AssemblyVoteOptions.SingleAsync(o => o.VoteId == voteId && o.Key == key, Ct);
+        option.UserId = userId;
+        await _fx.Db.SaveChangesAsync(Ct);
+        _fx.Db.ChangeTracker.Clear();
     }
 
     private async Task<Guid> CreateAssemblyAsync() =>

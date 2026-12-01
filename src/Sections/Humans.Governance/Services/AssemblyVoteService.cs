@@ -287,6 +287,11 @@ internal sealed class AssemblyVoteService(
                 + "(Ley Organica 1/2002 Art. 14; GDPR Art. 17(3)(b) and (e)). After erasure "
                 + "the ballot can no longer be attributed to the person.",
 
+            [AssemblyVoteCandidacies] =
+                "Partially retained: the link from a candidate to the member's account is "
+                + "removed, but the candidate's label stays, because who stood in an election "
+                + "is part of the association's record of it (GDPR Art. 17(3)(b) and (e)).",
+
             [AssemblyVoteActions] =
                 "Retained: who drafted, opened or closed a vote, and who looked at a live "
                 + "tally before it closed, are part of the association's record of how the "
@@ -303,6 +308,13 @@ internal sealed class AssemblyVoteService(
         {
             logger.LogInformation(
                 "Anonymized {Count} assembly-vote roster row(s) for the erased user.", anonymized);
+        }
+
+        var unlinked = await repository.UnlinkCandidaciesAsync(userId, ct);
+        if (unlinked > 0)
+        {
+            logger.LogInformation(
+                "Unlinked {Count} assembly-vote candidacy(ies) from the erased user.", unlinked);
         }
     }
 
@@ -349,9 +361,13 @@ internal sealed class AssemblyVoteService(
         if (vote.Kind == AssemblyVoteKind.RankedChoice && vote.Options.Count < 2)
             return (AssemblyVoteActionResult.Invalid, null);
 
-        var (place, earlier) = ChainPlace(vote, await repository.GetAllAsync(ct), opening: true);
+        var all = await repository.GetAllAsync(ct);
+        var (place, earlier) = ChainPlace(vote, all, opening: true);
         if (place != AssemblyVoteActionResult.Ok)
             return (place, earlier?.Title.Resolve(earlier.OfficialCulture, earlier.OfficialCulture));
+
+        var links = CandidateLinks(vote, all);
+        if (links != AssemblyVoteActionResult.Ok) return (links, null);
 
         var roster = await BuildRosterAsync(vote, ct);
         if (roster.Count == 0) return (AssemblyVoteActionResult.Invalid, null);
@@ -495,6 +511,7 @@ internal sealed class AssemblyVoteService(
 
     internal const string AssemblyVotes = "AssemblyVotes";
     internal const string AssemblyVoteActions = "AssemblyVoteActions";
+    internal const string AssemblyVoteCandidacies = "AssemblyVoteCandidacies";
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(
         Guid userId, CancellationToken ct)
@@ -574,11 +591,25 @@ internal sealed class AssemblyVoteService(
             })
             .ToList();
 
+        // Every id in the chain: a link set before a merge still names the merged-away id.
+        var chain = (info?.AllUserIds ?? [userId]).ToHashSet();
+        var candidacies = (await repository.GetAllAsync(ct))
+            .SelectMany(v => v.Options
+                .Where(o => o.UserId is { } id && chain.Contains(id))
+                .Select(o => new
+                {
+                    Vote = v.Title.Resolve(v.OfficialCulture, v.OfficialCulture),
+                    Label = o.Label.Resolve(v.OfficialCulture, v.OfficialCulture),
+                    v.Status
+                }))
+            .ToList();
+
         return
         [
             new UserDataSlice(AssemblyVotes, rows),
             new UserDataSlice(AssemblyVoteActions,
-                new { RanVotes = actions, Peeks = peekRows })
+                new { RanVotes = actions, Peeks = peekRows }),
+            new UserDataSlice(AssemblyVoteCandidacies, candidacies)
         ];
     }
 
@@ -611,7 +642,8 @@ internal sealed class AssemblyVoteService(
             vote.ClosesAt,
             vote.Options
                 .Select(o => new AssemblyVoteDraftOption(
-                    o.Key, o.Order, o.Label.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)))
+                    o.Key, o.Order, o.Label.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase),
+                    o.UserId))
                 .ToList(),
             vote.GeneralAssemblyId,
             vote.AgendaOrder,
@@ -873,6 +905,34 @@ internal sealed class AssemblyVoteService(
         return earlier is null ? (AssemblyVoteActionResult.Ok, null) : (AssemblyVoteActionResult.ChainWaiting, earlier);
     }
 
+    /// <summary>
+    /// The count reads "same key = same person" across an assembly's ranked items, and a linked
+    /// member is shown as that person: each linked member stands under one key, and each key names
+    /// one member. A key linked in one item and left unlinked in another is allowed.
+    /// </summary>
+    private static AssemblyVoteActionResult CandidateLinks(AssemblyVote vote, IReadOnlyList<AssemblyVote> all)
+    {
+        IEnumerable<AssemblyVote> items = vote.Kind == AssemblyVoteKind.RankedChoice
+                                          && vote.GeneralAssemblyId is { } assemblyId
+            ? all.Where(v => v.Id != vote.Id && v.GeneralAssemblyId == assemblyId
+                             && v.Kind == AssemblyVoteKind.RankedChoice && v.Status != AssemblyVoteStatus.Cancelled)
+                .Append(vote)
+            : [vote];
+
+        var links = items
+            .SelectMany(v => v.Options)
+            .Where(o => o.UserId is not null)
+            .Select(o => (o.Key, UserId: o.UserId!.Value))
+            .Distinct()
+            .ToList();
+
+        if (links.GroupBy(l => l.UserId).Any(g => g.Count() > 1))
+            return AssemblyVoteActionResult.CandidateUnderTwoKeys;
+        if (links.GroupBy(l => l.Key, StringComparer.Ordinal).Any(g => g.Count() > 1))
+            return AssemblyVoteActionResult.KeyForTwoCandidates;
+        return AssemblyVoteActionResult.Ok;
+    }
+
     /// <summary>Where a vote sorts on its assembly's agenda; <see cref="AgendaVotes"/> sorts the same way.</summary>
     private static (int Order, Instant CreatedAt) AgendaPosition(AssemblyVote vote) =>
         (vote.AgendaOrder ?? int.MaxValue, vote.CreatedAt);
@@ -887,7 +947,8 @@ internal sealed class AssemblyVoteService(
                     VoteId = voteId,
                     Order = o.Order,
                     Key = o.Key,
-                    Label = new GovernanceLocalizedText(o.Label.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase))
+                    Label = new GovernanceLocalizedText(o.Label.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)),
+                    UserId = o.UserId
                 })
                 .ToList();
 
@@ -1385,7 +1446,7 @@ internal sealed class AssemblyVoteService(
             CanCastBallot: roster is not null && vote.AcceptsBallotsAt(now),
             vote.Options
                 .Select(o => new AssemblyVoteOptionView(
-                    o.Key, Resolve(o.Label, vote.OfficialCulture), o.Order))
+                    o.Key, Resolve(o.Label, vote.OfficialCulture), o.Order, o.UserId))
                 .ToList(),
             ballot is null ? null : BallotView(ballot),
             await repository.GetParticipationAsync(vote.Id, ct),
@@ -2128,7 +2189,7 @@ internal sealed class AssemblyVoteService(
                 SafeInfoUrl(v.InfoUrl),
                 v.Status,
                 [.. v.Options.OrderBy(o => o.Order)
-                    .Select(o => new AssemblyVoteOptionView(o.Key, Resolve(o.Label, v.OfficialCulture), o.Order))]))
+                    .Select(o => new AssemblyVoteOptionView(o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId))]))
             .ToList();
 
         return new GeneralAssemblyAgenda(

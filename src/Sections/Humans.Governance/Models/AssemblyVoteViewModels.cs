@@ -153,7 +153,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
             AssemblyDate is { } assemblyDate ? LocalDate.FromDateTime(assemblyDate) : null,
             LocalDateTime.FromDateTime(ClosesAt).InZoneLeniently(orgZone).ToInstant(),
             Options
-                .Select((row, order) => new AssemblyVoteDraftOption(row.Key, order, row.Label))
+                .Select((row, order) => new AssemblyVoteDraftOption(row.Key, order, row.Label, row.UserId))
                 .ToList(),
             GeneralAssemblyId,
             AgendaOrder,
@@ -183,7 +183,8 @@ internal sealed class AssemblyVoteDraftFormViewModel
                 .Select(o => new AssemblyVoteDraftOptionFormRow
                 {
                     Key = o.Key,
-                    Label = new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase)
+                    Label = new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase),
+                    UserId = o.UserId
                 })
                 .ToList(),
             GeneralAssemblyId = draft.GeneralAssemblyId,
@@ -193,11 +194,15 @@ internal sealed class AssemblyVoteDraftFormViewModel
     }
 }
 
-/// <summary>One repeatable RankedChoice option row on the draft form: a stable key plus a per-culture label.</summary>
+/// <summary>
+/// One repeatable RankedChoice option row on the draft form: a stable key, a per-culture label and,
+/// optionally, the member the candidate is.
+/// </summary>
 internal sealed class AssemblyVoteDraftOptionFormRow
 {
     public string Key { get; set; } = string.Empty;
     public Dictionary<string, string> Label { get; set; } = [];
+    public Guid? UserId { get; set; }
 }
 
 /// <summary>Admin Peek: the live tally, rendered exactly as the results page would, before close.</summary>

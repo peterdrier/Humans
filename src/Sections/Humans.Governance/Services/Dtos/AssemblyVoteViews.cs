@@ -48,8 +48,8 @@ internal sealed record AssemblyVoteDetail(
     AssemblyVoteParticipation Participation,
     Guid? GeneralAssemblyId = null);
 
-/// <summary>One authored option, resolved to the viewer's culture.</summary>
-internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order);
+/// <summary>One authored option, resolved to the viewer's culture; <paramref name="UserId"/> is the linked member, if any.</summary>
+internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order, Guid? UserId = null);
 
 /// <summary>A member's own ballot, with the full revision history they are entitled to see.</summary>
 internal sealed record AssemblyBallotView(
@@ -116,11 +116,12 @@ internal sealed record AssemblyVoteDraft(
     int? AgendaOrder = null,
     int? Seats = null);
 
-/// <summary>One authored option on a draft.</summary>
+/// <summary>One authored option on a draft; <paramref name="UserId"/> optionally links the member it is.</summary>
 internal sealed record AssemblyVoteDraftOption(
     string Key,
     int Order,
-    IReadOnlyDictionary<string, string> Label);
+    IReadOnlyDictionary<string, string> Label,
+    Guid? UserId = null);
 
 /// <summary>
 /// Why a lifecycle action did or did not happen. The controller maps these to status codes;
@@ -156,7 +157,19 @@ internal enum AssemblyVoteActionResult
     /// A ranked agenda item cannot open while an earlier ranked item of its assembly is still a
     /// draft: once this one opened, that draft could never open before it.
     /// </summary>
-    ChainWaiting = 6
+    ChainWaiting = 6,
+
+    /// <summary>
+    /// One linked member stands under two keys across the ranked items of an assembly (or within
+    /// one item). The count reads "same key = same person", so they would be counted as two.
+    /// </summary>
+    CandidateUnderTwoKeys = 7,
+
+    /// <summary>
+    /// One key is linked to two different members across the ranked items of an assembly, so the
+    /// count would treat two people as one.
+    /// </summary>
+    KeyForTwoCandidates = 8
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>
