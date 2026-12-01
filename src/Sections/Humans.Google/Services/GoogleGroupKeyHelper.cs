@@ -1,26 +1,12 @@
-using Humans.Google.Contracts;
-
 namespace Humans.Google.Services;
 
 internal static class GoogleGroupKeyHelper
 {
     public static string? TryGetGroupKey(
-        TeamGoogleResource resource,
-        string? teamGoogleGroupEmail = null,
-        string? configuredDomain = null)
-        => TryGetGroupKey(resource.GoogleId, resource.Url, teamGoogleGroupEmail, configuredDomain);
-
-    public static string? TryGetGroupKey(
-        GoogleResourceSnapshot resource,
-        string? teamGoogleGroupEmail = null,
-        string? configuredDomain = null)
-        => TryGetGroupKey(resource.GoogleId, resource.Url, teamGoogleGroupEmail, configuredDomain);
-
-    private static string? TryGetGroupKey(
         string googleId,
         string? url,
-        string? teamGoogleGroupEmail,
-        string? configuredDomain)
+        string? teamGoogleGroupEmail = null,
+        string? configuredDomain = null)
     {
         if (!string.IsNullOrWhiteSpace(teamGoogleGroupEmail))
             return teamGoogleGroupEmail.Trim();

@@ -798,7 +798,7 @@ internal sealed class GoogleGroupSyncService(
             {
                 teamsById.TryGetValue(x.TeamId, out var team);
                 return (x.Resource, Email: GoogleGroupKeyHelper.TryGetGroupKey(
-                    x.Resource,
+                    x.Resource.GoogleId, x.Resource.Url,
                     team?.GoogleGroupEmail,
                     _options.Domain));
             })
