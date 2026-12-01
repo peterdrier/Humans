@@ -1528,12 +1528,13 @@ internal sealed class AssemblyVoteService(
 
         var options = OptionKeys(vote);
         var pairs = AssemblyVoteCounting.CountPairs(cast, options);
-        var alone = AssemblyVoteCounting.Elect(pairs, options, vote.Seats ?? 1, new HashSet<string>(StringComparer.Ordinal));
+        var support = AssemblyVoteCounting.CountSupport(cast, options);
+        var alone = AssemblyVoteCounting.Elect(pairs, support, options, vote.Seats ?? 1, new HashSet<string>(StringComparer.Ordinal));
 
         return new AssemblyVoteAudienceResult(
             audience.Count, cast.Count, null, null, null,
             alone.TiedSeats == 0 ? AssemblyVoteVerdict.Passed : AssemblyVoteVerdict.Tie, [],
-            pairs, cast.Count(b => b.Choice == AssemblyBallotChoice.Abstain));
+            pairs, cast.Count(b => b.Choice == AssemblyBallotChoice.Abstain), support);
     }
 
     private static List<string> OptionKeys(AssemblyVote vote) =>

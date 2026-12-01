@@ -110,6 +110,52 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
+    public void CountSupport_Abstain_IsNeitherForNorAgainst()
+    {
+        var support = AssemblyVoteCounting.CountSupport(
+            Ballots(Ranked("a"), Ranked("a", "b"), new CountableBallot(Abstain, null)), ["a", "b"]);
+
+        support.Should().Equal(new CandidateSupport("a", 2, 0), new CandidateSupport("b", 1, 1));
+    }
+
+    [HumansFact]
+    public void Elect_ForEqualToAgainst_IsNotElected()
+    {
+        // a is ranked once and left off once: level is not a majority, so the second seat is vacant.
+        var count = Elect(Ballots(Ranked("a", "b"), Ranked("b")), ["a", "b"], 2);
+
+        count.Elected.Should().Equal("b");
+        count.NoMajority.Should().Equal("a");
+        count.VacantSeats.Should().Be(1);
+        count.TiedSeats.Should().Be(0);
+    }
+
+    [HumansFact]
+    public void Elect_BestPairRecordWithoutMajority_IsNotElected()
+    {
+        // a beats b 2 to 1 and nobody beats a, so the pairs alone would elect a; but only 2 of 5
+        // ballots rank a. b is ranked on 3 of 5 and takes the seat.
+        string[] options = ["a", "b", "c"];
+        var ballots = Ballots(Ranked("a", "b"), Ranked("a", "b"), Ranked("b"), Ranked("c"), Ranked("c"));
+
+        var count = Elect(ballots, options, 1);
+
+        AssemblyVoteCounting.CountPairs(ballots, options).Should().Contain(new PairCount("a", "b", 2, 1));
+        count.NoMajority.Should().Equal("a", "c");
+        count.Elected.Should().Equal("b");
+    }
+
+    [HumansFact]
+    public void Elect_NobodyWithMajority_LeavesTheSeatVacant()
+    {
+        var count = Elect(Ballots(Ranked("a"), Ranked("b"), new CountableBallot(Abstain, null)), ["a", "b"], 1);
+
+        count.Elected.Should().BeEmpty();
+        count.Tied.Should().BeEmpty();
+        count.VacantSeats.Should().Be(1);
+    }
+
+    [HumansFact]
     public void Elect_CondorcetWinner_TakesTheSeat()
     {
         var count = Elect(Ballots(Ranked("b", "a"), Ranked("b", "a"), Ranked("a", "b")), ["a", "b"], 1);
@@ -149,9 +195,7 @@ public sealed class AssemblyVoteCountingTests
     [HumansFact]
     public void Elect_ExcludedCandidate_IsLeftOutOfTheCount()
     {
-        var pairs = AssemblyVoteCounting.CountPairs(CycleBallots(), ["a", "b", "c"]);
-
-        var count = AssemblyVoteCounting.Elect(pairs, ["a", "b", "c"], 1, Set("a"));
+        var count = Elect(CycleBallots(), ["a", "b", "c"], 1, Set("a"));
 
         count.Candidates.Should().Equal("b", "c");
         count.Elected.Should().Equal("b");
@@ -160,9 +204,7 @@ public sealed class AssemblyVoteCountingTests
     [HumansFact]
     public void Elect_CandidatesNoMoreThanSeats_ElectsEveryone()
     {
-        var pairs = AssemblyVoteCounting.CountPairs(CycleBallots(), ["a", "b", "c"]);
-
-        var count = AssemblyVoteCounting.Elect(pairs, ["a", "b", "c"], 2, Set("a"));
+        var count = Elect(CycleBallots(), ["a", "b", "c"], 2, Set("a"));
 
         count.Elected.Should().Equal("b", "c");
         count.Steps.Should().BeEmpty();
@@ -196,9 +238,10 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void Elect_NoBallots_TiesEverySeat()
+    public void Elect_PerfectCycle_TiesTheSeat()
     {
-        var count = Elect([], ["a", "b", "c"], 1);
+        // a over b, b over c, c over a, each 2 to 1: equally strong, so every order decides differently.
+        var count = Elect(Ballots(Ranked("a", "b", "c"), Ranked("b", "c", "a"), Ranked("c", "a", "b")), ["a", "b", "c"], 1);
 
         count.Elected.Should().BeEmpty();
         count.Tied.Should().Equal("a", "b", "c");
@@ -209,7 +252,7 @@ public sealed class AssemblyVoteCountingTests
     {
         string[] nine = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
 
-        var count = Elect([], nine, 2);
+        var count = Elect(Ballots(Ranked(nine), Ranked([.. Enumerable.Reverse(nine)])), nine, 2);
 
         count.Elected.Should().BeEmpty();
         count.Tied.Should().Equal(nine);
@@ -252,7 +295,7 @@ public sealed class AssemblyVoteCountingTests
     [HumansFact]
     public void ElectInChain_EarlierItemTied_BranchesPerTieOutcome()
     {
-        var secretary = Item("Secretary", Ballots(Ranked("a"), Ranked("b")), ["a", "b"], 1);
+        var secretary = Item("Secretary", Ballots(Ranked("a", "b"), Ranked("b", "a")), ["a", "b"], 1);
         var vocal = Item("Vocal", CycleBallots(), ["a", "b", "c"], 1);
 
         var outcome = AssemblyVoteCounting.ElectInChain([secretary], vocal);
@@ -266,7 +309,8 @@ public sealed class AssemblyVoteCountingTests
 
     /// <summary>
     /// The every-order rule against a direct enumeration of every way each tie could fall: every
-    /// order of each group of equally strong wins, and every unbeaten candidate taking the seat.
+    /// order of each group of equally strong wins, and every unbeaten candidate taking the seat,
+    /// among the candidates with more for than against.
     /// </summary>
     [HumansFact]
     public void Elect_RandomSmallProfiles_MatchEveryTieResolution()
@@ -282,15 +326,21 @@ public sealed class AssemblyVoteCountingTests
                     : Ranked([.. options.OrderBy(_ => random.Next()).Take(random.Next(1, options.Count + 1))]))
                 .ToList();
             var pairs = AssemblyVoteCounting.CountPairs(ballots, options);
+            var majority = options
+                .Where(o => ballots.Count(b => b.Ranking?.Contains(o, StringComparer.Ordinal) == true)
+                            > ballots.Count(b => b.Choice == AssemblyBallotChoice.Ranked && b.Ranking?.Contains(o, StringComparer.Ordinal) != true))
+                .ToList();
 
-            var count = AssemblyVoteCounting.Elect(pairs, options, seats, Set());
+            var count = Elect(ballots, [.. options], seats);
             var outcomes = new List<HashSet<string>>();
-            EveryResolution(pairs, options, seats, [], outcomes);
+            EveryResolution(pairs, majority, seats, [], outcomes);
 
-            var sure = options.Where(o => outcomes.All(s => s.Contains(o)));
-            var possible = options.Where(o => outcomes.Any(s => s.Contains(o)));
+            var sure = majority.Where(o => outcomes.All(s => s.Contains(o)));
+            var possible = majority.Where(o => outcomes.Any(s => s.Contains(o)));
+            count.NoMajority.Should().BeEquivalentTo(options.Except(majority, StringComparer.Ordinal), $"run {run}");
             count.Elected.Should().BeEquivalentTo(sure, $"run {run}");
             count.Elected.Concat(count.Tied).Should().BeEquivalentTo(possible, $"run {run}");
+            count.VacantSeats.Should().Be(Math.Max(0, seats - majority.Count), $"run {run}");
         }
     }
 
@@ -357,14 +407,16 @@ public sealed class AssemblyVoteCountingTests
         .. Enumerable.Repeat(Ranked("c", "a", "b"), 2),
     ];
 
-    private static ElectionCount Elect(List<CountableBallot> ballots, string[] options, int seats) =>
-        AssemblyVoteCounting.Elect(AssemblyVoteCounting.CountPairs(ballots, options), options, seats, Set());
+    private static ElectionCount Elect(
+        List<CountableBallot> ballots, string[] options, int seats, HashSet<string>? excluded = null) =>
+        AssemblyVoteCounting.Elect(AssemblyVoteCounting.CountPairs(ballots, options),
+            AssemblyVoteCounting.CountSupport(ballots, options), options, seats, excluded ?? Set());
 
     private static AssemblyVoteCounting.ChainItem Item(
         string title, List<CountableBallot> ballots, string[] options, int seats) =>
         new(title,
             new AssemblyVoteAudienceResult(ballots.Count, ballots.Count, null, null, null, AssemblyVoteVerdict.Passed, [],
-                AssemblyVoteCounting.CountPairs(ballots, options), 0),
+                AssemblyVoteCounting.CountPairs(ballots, options), 0, AssemblyVoteCounting.CountSupport(ballots, options)),
             options, seats);
 
     private static HashSet<string> Set(params string[] keys) => new(keys, StringComparer.Ordinal);

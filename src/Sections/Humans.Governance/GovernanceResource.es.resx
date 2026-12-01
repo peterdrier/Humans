@@ -435,7 +435,7 @@
     <value>Enviar voto</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>No tienes que ordenar a todo el mundo. Quienes dejes fuera cuentan por debajo de todas las personas que hayas ordenado.</value>
+    <value>Ordenar a alguien es un voto a favor. Dejar a alguien fuera es un voto en contra.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
     <value>Tu orden</value>
@@ -923,16 +923,16 @@
     <value>Excluidas por salir elegidas en “{0}”: {1}</value>
   </data>
   <data name="Governance_Votes_AllElected" xml:space="preserve">
-    <value>{0} candidatura(s) para {1} puesto(s): salen elegidas todas.</value>
+    <value>Quedan {0} con mayoría para {1} puesto(s): todas salen elegidas.</value>
   </data>
   <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
     <value>Cómo se ha contado</value>
   </data>
   <data name="Governance_Votes_PairsRule1" xml:space="preserve">
-    <value>Cada papeleta pone a todas las personas que ordena por encima de las que deja fuera. Las que quedan fuera están empatadas entre sí. Una abstención no ordena a nadie.</value>
+    <value>Ordenar a alguien es un voto a favor; dejarle fuera es un voto en contra. En cada papeleta, quien está ordenada va por delante de quien queda fuera, y quienes quedan fuera empatan entre sí. Una abstención no es ni a favor ni en contra de nadie.</value>
   </data>
   <data name="Governance_Votes_PairsRule2" xml:space="preserve">
-    <value>Quedan fuera las personas elegidas en un punto anterior de la misma asamblea. Si no hay más candidaturas que puestos, salen elegidas todas.</value>
+    <value>Primero se excluye a quien salió elegida en un punto anterior con votación ordenada de la misma asamblea. Después se excluye a quien no tiene más votos a favor que en contra (estatutos, art. 11.2); el empate no basta. Si no quedan más personas que puestos, todas salen elegidas y los puestos sobrantes quedan vacantes.</value>
   </data>
   <data name="Governance_Votes_PairsRule3" xml:space="preserve">
     <value>Para cada par, se cuentan las papeletas que ponen a una por encima de la otra. Las victorias se ordenan por diferencia y después por votos a favor, y se mantienen en ese orden, saltando las que contradirían a las ya mantenidas. La persona a la que nadie gana en la lista mantenida ocupa el puesto; se retira y se repite para el siguiente puesto.</value>
@@ -990,5 +990,26 @@
   </data>
   <data name="Governance_Votes_NextItem" xml:space="preserve">
     <value>Siguiente punto del orden del día: {0}</value>
+  </data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve">
+    <value>A favor y en contra</value>
+  </data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve">
+    <value>{0}: {1} a favor, {2} en contra. Tiene mayoría.</value>
+  </data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve">
+    <value>{0}: {1} a favor, {2} en contra. Sin mayoría.</value>
+  </data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve">
+    <value>Excluidas por no tener más votos a favor que en contra: {0}</value>
+  </data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve">
+    <value>{0} puesto(s) vacante(s): nadie más tiene más votos a favor que en contra. Un puesto vacante no es un empate.</value>
+  </data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve">
+    <value>A favor</value>
+  </data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
+    <value>En contra</value>
   </data>
 </root>

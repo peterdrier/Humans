@@ -109,6 +109,7 @@ public sealed class GeneralAssemblyTests : IDisposable
 
         results!.Result.Method.Should().Be(AssemblyVoteMethod.RankedPairs);
         results.Result.Official.Pairs.Should().Contain(new PairCount("ana", "ben", 2, 1));
+        results.Result.Official.Support.Should().Contain(new CandidateSupport("ana", 3, 0));
         var branch = results.Elections!.Official.Branches.Should().ContainSingle().Subject;
         branch.Excluded.Should().ContainSingle().Which.Should().BeEquivalentTo(new ChainExclusion("Secretary", ["ana"]));
         branch.Count.Elected.Should().Equal("ben", "carla");

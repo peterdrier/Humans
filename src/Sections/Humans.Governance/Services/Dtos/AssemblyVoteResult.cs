@@ -41,6 +41,10 @@ internal sealed record AssemblyVoteResult(
 /// </param>
 /// <param name="Pairs">A ranked vote's pair counts, every pair of its options; null otherwise.</param>
 /// <param name="Abstained">How many of the cast ballots abstained on a ranked vote; null otherwise.</param>
+/// <param name="Support">
+/// A ranked vote's for and against counts per option, which decide who has a majority; null
+/// otherwise.
+/// </param>
 [method: JsonConstructor]
 internal sealed record AssemblyVoteAudienceResult(
     int RosterSize,
@@ -51,11 +55,19 @@ internal sealed record AssemblyVoteAudienceResult(
     AssemblyVoteVerdict Verdict,
     IReadOnlyList<AssemblyVoteNote> Notes,
     IReadOnlyList<PairCount>? Pairs = null,
-    int? Abstained = null);
+    int? Abstained = null,
+    IReadOnlyList<CandidateSupport>? Support = null);
 
 /// <summary>How many ballots put <paramref name="First"/> above <paramref name="Second"/>, and the reverse.</summary>
 [method: JsonConstructor]
 internal sealed record PairCount(string First, string Second, int PreferFirst, int PreferSecond);
+
+/// <summary>
+/// Ranked ballots that rank <paramref name="Key"/> (<paramref name="For"/>) and that leave it off
+/// (<paramref name="Against"/>); abstentions are neither. Elected only with more for than against.
+/// </summary>
+[method: JsonConstructor]
+internal sealed record CandidateSupport(string Key, int For, int Against);
 
 /// <summary>
 /// A YesNo tally. Abstentions are counted and shown but are neither for nor against
@@ -156,13 +168,18 @@ internal enum AssemblyVoteVerdict
 /// <summary>
 /// Who one ranked count elects, and every step, so a member can check it by hand.
 /// </summary>
-/// <param name="Candidates">Who was standing once earlier winners were left out, in authored order.</param>
+/// <param name="Candidates">
+/// Who was in the pairs count once earlier winners and anyone without a majority were left out,
+/// in authored order.
+/// </param>
 /// <param name="Seats">How many people the vote elects.</param>
 /// <param name="Elected">Elected under every tie-break order; in seat order where the steps show it.</param>
 /// <param name="Tied">Who could take the <paramref name="TiedSeats"/> left over; the count does not pick.</param>
 /// <param name="TiedSeats">Seats the count leaves undecided.</param>
 /// <param name="Steps">Each seat's count, up to and including the first seat that needed a tie-break.</param>
 /// <param name="EveryOrderRuns">How many tie-break orders were counted; 0 when none was needed or checked.</param>
+/// <param name="NoMajority">Left out for not having more for than against, in authored order.</param>
+/// <param name="VacantSeats">Seats nobody with a majority was left to take. Not a tie.</param>
 internal sealed record ElectionCount(
     IReadOnlyList<string> Candidates,
     int Seats,
@@ -170,7 +187,9 @@ internal sealed record ElectionCount(
     IReadOnlyList<string> Tied,
     int TiedSeats,
     IReadOnlyList<SeatStep> Steps,
-    int EveryOrderRuns);
+    int EveryOrderRuns,
+    IReadOnlyList<string> NoMajority,
+    int VacantSeats);
 
 /// <summary>One seat's count: the pair wins in the order taken, and who nobody beats.</summary>
 internal sealed record SeatStep(int Seat, IReadOnlyList<LockStep> Locks, IReadOnlyList<string> Unbeaten)

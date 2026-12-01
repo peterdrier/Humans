@@ -167,7 +167,7 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve"><value>Rank</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve"><value>Unranked</value></data>
   <data name="Governance_Votes_Submit" xml:space="preserve"><value>Submit ballot</value></data>
-  <data name="Governance_Votes_RankHelp" xml:space="preserve"><value>You do not have to rank everyone. People you leave out count below everyone you ranked.</value></data>
+  <data name="Governance_Votes_RankHelp" xml:space="preserve"><value>Ranking someone is a vote for them. Leaving someone out is a vote against them.</value></data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve"><value>Your order</value></data>
   <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve"><value>Nobody yet. Tap a name below to add it.</value></data>
   <data name="Governance_Votes_RankCandidates" xml:space="preserve"><value>Candidates</value></data>
@@ -416,10 +416,10 @@
   <data name="Governance_Votes_WaitingFor" xml:space="preserve"><value>Waiting for “{0}” to close. Nobody elected there can take a seat here, so no one is named elected yet.</value></data>
   <data name="Governance_Votes_IfTakes" xml:space="preserve"><value>If {0} takes the tied seat in “{1}”:</value></data>
   <data name="Governance_Votes_LeftOut" xml:space="preserve"><value>Left out, elected in “{0}”: {1}</value></data>
-  <data name="Governance_Votes_AllElected" xml:space="preserve"><value>{0} standing for {1} seat(s): everyone standing is elected.</value></data>
+  <data name="Governance_Votes_AllElected" xml:space="preserve"><value>{0} left with a majority for {1} seat(s): all of them are elected.</value></data>
   <data name="Governance_Votes_HowCountedHeading" xml:space="preserve"><value>How this was counted</value></data>
-  <data name="Governance_Votes_PairsRule1" xml:space="preserve"><value>Each ballot puts everyone it ranks above everyone it leaves out. People left out are level with each other. An abstention ranks nobody.</value></data>
-  <data name="Governance_Votes_PairsRule2" xml:space="preserve"><value>People elected in an earlier ranked item of the same assembly are left out. If no more people are standing than there are seats, all are elected.</value></data>
+  <data name="Governance_Votes_PairsRule1" xml:space="preserve"><value>Ranking someone is a vote for them; leaving them off is a vote against them. On each ballot everyone ranked is above everyone left off, and those left off are level with each other. An abstention is neither for nor against anyone.</value></data>
+  <data name="Governance_Votes_PairsRule2" xml:space="preserve"><value>First, people elected in an earlier ranked item of the same assembly are left out. Then anyone without more votes for than against is left out (statutes Art. 11.2); level is not enough. If no more people are left than there are seats, they are all elected and any seat left over stays vacant.</value></data>
   <data name="Governance_Votes_PairsRule3" xml:space="preserve"><value>For every pair, count the ballots that put one above the other. Sort the pair wins by margin, then by winning votes, and keep them in that order, skipping any that would contradict the ones already kept. The person nobody beats in the kept list takes the seat; remove them and repeat for the next seat.</value></data>
   <data name="Governance_Votes_PairsRule4" xml:space="preserve"><value>If pair wins of equal strength could be kept in a different order with a different result, or more than one person is unbeaten, the whole count is repeated for every order of the candidates. Someone is elected only if elected in every order; seats left over are reported as tied. The system never picks a winner, and the President's casting vote does not apply to elections.</value></data>
   <data name="Governance_Votes_BallotTotals" xml:space="preserve"><value>{0} ballots cast, {1} of them abstentions.</value></data>
@@ -439,4 +439,11 @@
   <data name="Governance_Votes_CsvPreferFirst" xml:space="preserve"><value>Ballots putting the first above</value></data>
   <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve"><value>Ballots putting the second above</value></data>
   <data name="Governance_Votes_NextItem" xml:space="preserve"><value>Next on the agenda: {0}</value></data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve"><value>For and against</value></data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve"><value>{0}: {1} for, {2} against. A majority.</value></data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve"><value>{0}: {1} for, {2} against. No majority.</value></data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve"><value>Left out, not more votes for than against: {0}</value></data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve"><value>{0} seat(s) vacant: nobody else standing has more votes for than against. A vacant seat is not a tie.</value></data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve"><value>For</value></data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve"><value>Against</value></data>
 </root>

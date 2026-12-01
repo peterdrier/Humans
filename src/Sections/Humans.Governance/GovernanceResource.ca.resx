@@ -435,7 +435,7 @@
     <value>Envia el vot</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>No cal que ordenis tothom. Qui deixis fora compta per sota de tothom que hagis ordenat.</value>
+    <value>Ordenar algú és un vot a favor. Deixar algú fora és un vot en contra.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
     <value>El teu ordre</value>
@@ -923,16 +923,16 @@
     <value>Excloses per sortir elegides a “{0}”: {1}</value>
   </data>
   <data name="Governance_Votes_AllElected" xml:space="preserve">
-    <value>{0} candidatura(es) per a {1} lloc(s): surten elegides totes.</value>
+    <value>En queden {0} amb majoria per a {1} lloc(s): totes surten elegides.</value>
   </data>
   <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
     <value>Com s’ha comptat</value>
   </data>
   <data name="Governance_Votes_PairsRule1" xml:space="preserve">
-    <value>Cada papereta posa totes les persones que ordena per sobre de les que deixa fora. Les que queden fora estan empatades entre si. Una abstenció no ordena ningú.</value>
+    <value>Ordenar algú és un vot a favor; deixar-lo fora és un vot en contra. A cada papereta, qui hi és ordenada va per davant de qui queda fora, i qui queda fora empata entre si. Una abstenció no és ni a favor ni en contra de ningú.</value>
   </data>
   <data name="Governance_Votes_PairsRule2" xml:space="preserve">
-    <value>Queden fora les persones elegides en un punt anterior de la mateixa assemblea. Si no hi ha més candidatures que llocs, surten elegides totes.</value>
+    <value>Primer s’exclou qui ha sortit elegida en un punt anterior amb votació ordenada de la mateixa assemblea. Després s’exclou qui no té més vots a favor que en contra (estatuts, art. 11.2); l’empat no n’hi ha prou. Si no queden més persones que llocs, totes surten elegides i els llocs sobrants queden vacants.</value>
   </data>
   <data name="Governance_Votes_PairsRule3" xml:space="preserve">
     <value>Per a cada parell, es compten les paperetes que posen una persona per sobre de l’altra. Les victòries s’ordenen per diferència i després per vots a favor, i es mantenen en aquest ordre, saltant les que contradirien les ja mantingudes. La persona a qui ningú no guanya a la llista mantinguda ocupa el lloc; es retira i es repeteix per al lloc següent.</value>
@@ -990,5 +990,26 @@
   </data>
   <data name="Governance_Votes_NextItem" xml:space="preserve">
     <value>Punt següent de l’ordre del dia: {0}</value>
+  </data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve">
+    <value>A favor i en contra</value>
+  </data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve">
+    <value>{0}: {1} a favor, {2} en contra. Té majoria.</value>
+  </data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve">
+    <value>{0}: {1} a favor, {2} en contra. Sense majoria.</value>
+  </data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve">
+    <value>Excloses per no tenir més vots a favor que en contra: {0}</value>
+  </data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve">
+    <value>{0} lloc(s) vacant(s): ningú més no té més vots a favor que en contra. Un lloc vacant no és un empat.</value>
+  </data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve">
+    <value>A favor</value>
+  </data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
+    <value>En contra</value>
   </data>
 </root>

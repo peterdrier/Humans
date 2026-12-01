@@ -6,7 +6,8 @@ namespace Humans.Governance.Services;
 /// <summary>
 /// Pure — no repository, clock or I/O — so the counting rules can be tested directly and checked
 /// by hand. Never resolves a tie: on a YesNo vote statutes Art. 10.2 gives the President the
-/// casting vote; a ranked count reports a tied seat and leaves it to the assembly.
+/// casting vote; a ranked count reports a tied seat and leaves it to the assembly, and a seat no
+/// candidate with a majority (Art. 11.2) can take stays vacant.
 /// </summary>
 internal static class AssemblyVoteCounting
 {
@@ -80,6 +81,27 @@ internal static class AssemblyVoteCounting
         return pairs;
     }
 
+    /// <summary>
+    /// Step 1 too: per option, the ballots that rank it (for) and the ranked ballots that leave it
+    /// off (against). An abstention is neither (statutes Art. 11.2 asks for more for than against).
+    /// </summary>
+    public static IReadOnlyList<CandidateSupport> CountSupport(
+        IReadOnlyCollection<CountableBallot> ballots, IReadOnlyList<string> options)
+    {
+        var rankings = ballots
+            .Where(b => b.Choice == AssemblyBallotChoice.Ranked)
+            .Select(b => b.Ranking ?? [])
+            .ToList();
+
+        return options
+            .Select(key =>
+            {
+                var votesFor = rankings.Count(r => r.Contains(key, StringComparer.Ordinal));
+                return new CandidateSupport(key, votesFor, rankings.Count - votesFor);
+            })
+            .ToList();
+    }
+
     private static int Place(IReadOnlyList<string> ranking, string key)
     {
         for (var i = 0; i < ranking.Count; i++)
@@ -94,20 +116,28 @@ internal static class AssemblyVoteCounting
     internal const int MaxEveryOrderCandidates = 8;
 
     /// <summary>
-    /// Works out who is elected from stored pair counts: the one function every surface calls.
-    /// Never picks: a seat only some tie-break orders would fill is reported tied.
+    /// Works out who is elected from stored counts: the one function every surface calls. Leaves out
+    /// earlier winners, then anyone without more for than against; the pairs count fills the seats
+    /// from who is left. Never picks: a seat only some tie-break orders would fill is reported tied,
+    /// and a seat nobody left can take is vacant.
     /// </summary>
     /// <param name="pairs">The stored pair counts.</param>
+    /// <param name="support">The stored for and against counts per option.</param>
     /// <param name="options">Option keys in authored order.</param>
     /// <param name="seats">How many people the vote elects.</param>
     /// <param name="excluded">People elected in an earlier item of the same assembly.</param>
     public static ElectionCount Elect(
-        IReadOnlyList<PairCount> pairs, IReadOnlyList<string> options, int seats, IReadOnlySet<string> excluded)
+        IReadOnlyList<PairCount> pairs, IReadOnlyList<CandidateSupport> support,
+        IReadOnlyList<string> options, int seats, IReadOnlySet<string> excluded)
     {
-        var candidates = options.Where(k => !excluded.Contains(k)).ToList();
+        var majority = support.Where(s => s.For > s.Against).Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
+        var standing = options.Where(k => !excluded.Contains(k)).ToList();
+        var noMajority = standing.Where(k => !majority.Contains(k)).ToList();
+        var candidates = standing.Where(majority.Contains).ToList();
         if (candidates.Count <= seats)
         {
-            return new ElectionCount(candidates, seats, candidates, [], 0, [], EveryOrderRuns: 0);
+            return new ElectionCount(candidates, seats, candidates, [], 0, [], EveryOrderRuns: 0,
+                noMajority, VacantSeats: seats - candidates.Count);
         }
 
         var wins = Wins(pairs, candidates);
@@ -126,13 +156,13 @@ internal static class AssemblyVoteCounting
 
         if (elected.Count == seats)
         {
-            return new ElectionCount(candidates, seats, elected, [], 0, steps, EveryOrderRuns: 0);
+            return new ElectionCount(candidates, seats, elected, [], 0, steps, EveryOrderRuns: 0, noMajority, 0);
         }
 
         if (candidates.Count > MaxEveryOrderCandidates)
         {
             var open = candidates.Except(elected, StringComparer.Ordinal).ToList();
-            return new ElectionCount(candidates, seats, elected, open, seats - elected.Count, steps, EveryOrderRuns: 0);
+            return new ElectionCount(candidates, seats, elected, open, seats - elected.Count, steps, EveryOrderRuns: 0, noMajority, 0);
         }
 
         // The whole count again under every order of the candidates as the tie-break.
@@ -142,7 +172,7 @@ internal static class AssemblyVoteCounting
             .ToList();
         var tied = candidates.Where(c => !sure.Contains(c) && outcomes.Any(o => o.Contains(c))).ToList();
 
-        return new ElectionCount(candidates, seats, sure, tied, seats - sure.Count, steps, outcomes.Count);
+        return new ElectionCount(candidates, seats, sure, tied, seats - sure.Count, steps, outcomes.Count, noMajority, 0);
     }
 
     /// <summary>Every pair one candidate wins outright; a level pair is nobody's win.</summary>
@@ -300,10 +330,10 @@ internal static class AssemblyVoteCounting
     /// <summary>A stored instant-runoff result (counted before ranked pairs) elects its winner only.</summary>
     private static ElectionCount Outcome(ChainItem item, IReadOnlySet<string> excluded)
     {
-        if (item.Result!.Pairs is { } pairs) return Elect(pairs, item.Options, item.Seats, excluded);
+        if (item.Result!.Pairs is { } pairs) return Elect(pairs, item.Result.Support ?? [], item.Options, item.Seats, excluded);
 
         IReadOnlyList<string> winner = item.Result.WinnerKey is { } key && !excluded.Contains(key) ? [key] : [];
-        return new ElectionCount(item.Options, 1, winner, [], 0, [], EveryOrderRuns: 0);
+        return new ElectionCount(item.Options, 1, winner, [], 0, [], EveryOrderRuns: 0, [], 0);
     }
 
     private static IEnumerable<List<string>> Subsets(IReadOnlyList<string> items, int size, int from)

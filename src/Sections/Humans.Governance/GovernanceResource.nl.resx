@@ -435,7 +435,7 @@
     <value>Stembiljet indienen</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>Je hoeft niet iedereen te rangschikken. Wie je weglaat, telt onder iedereen die je wel hebt gerangschikt.</value>
+    <value>Iemand rangschikken is een stem voor die persoon. Iemand weglaten is een stem tegen die persoon.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
     <value>Jouw volgorde</value>
@@ -923,16 +923,16 @@
     <value>Niet meegeteld, gekozen in “{0}”: {1}</value>
   </data>
   <data name="Governance_Votes_AllElected" xml:space="preserve">
-    <value>{0} kandidaten voor {1} zetel(s): iedereen is gekozen.</value>
+    <value>{0} over met een meerderheid voor {1} zetel(s): ze zijn allemaal gekozen.</value>
   </data>
   <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
     <value>Hoe er geteld is</value>
   </data>
   <data name="Governance_Votes_PairsRule1" xml:space="preserve">
-    <value>Elk stembiljet zet iedereen die het rangschikt boven iedereen die het weglaat. Weggelaten mensen staan onderling gelijk. Een onthouding rangschikt niemand.</value>
+    <value>Iemand rangschikken is een stem voor; iemand weglaten is een stem tegen. Op elk stembiljet staat iedereen die gerangschikt is boven iedereen die is weggelaten, en de weggelatenen staan onderling gelijk. Een onthouding is voor noch tegen iemand.</value>
   </data>
   <data name="Governance_Votes_PairsRule2" xml:space="preserve">
-    <value>Wie in een eerder verkiezingspunt van dezelfde vergadering gekozen is, telt niet mee. Zijn er niet meer kandidaten dan zetels, dan is iedereen gekozen.</value>
+    <value>Eerst valt af wie in een eerder gerangschikt agendapunt van dezelfde vergadering is gekozen. Daarna valt af wie niet meer stemmen voor dan tegen heeft (statuten art. 11.2); gelijk is niet genoeg. Blijven er niet meer mensen over dan zetels, dan zijn ze allemaal gekozen en blijven overige zetels vacant.</value>
   </data>
   <data name="Governance_Votes_PairsRule3" xml:space="preserve">
     <value>Tel voor elk paar de stembiljetten die de een boven de ander zetten. Sorteer de paarwinsten op verschil, dan op winnende stemmen, en houd ze in die volgorde aan, met overslaan van elke winst die de al aangehouden winsten tegenspreekt. Wie in de aangehouden lijst door niemand verslagen wordt, krijgt de zetel; haal die eruit en herhaal voor de volgende zetel.</value>
@@ -990,5 +990,26 @@
   </data>
   <data name="Governance_Votes_NextItem" xml:space="preserve">
     <value>Volgende agendapunt: {0}</value>
+  </data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve">
+    <value>Voor en tegen</value>
+  </data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve">
+    <value>{0}: {1} voor, {2} tegen. Een meerderheid.</value>
+  </data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve">
+    <value>{0}: {1} voor, {2} tegen. Geen meerderheid.</value>
+  </data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve">
+    <value>Niet meegeteld, niet meer stemmen voor dan tegen: {0}</value>
+  </data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve">
+    <value>{0} zetel(s) vacant: niemand anders heeft meer stemmen voor dan tegen. Een vacante zetel is geen gelijkspel.</value>
+  </data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve">
+    <value>Voor</value>
+  </data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
+    <value>Tegen</value>
   </data>
 </root>

@@ -435,7 +435,7 @@
     <value>Invia voto</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>Non devi mettere in ordine tutti. Chi lasci fuori conta dopo tutti quelli che hai messo in ordine.</value>
+    <value>Mettere qualcuno in classifica è un voto a favore. Lasciare fuori qualcuno è un voto contro.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
     <value>Il tuo ordine</value>
@@ -923,16 +923,16 @@
     <value>Escluse perché elette in “{0}”: {1}</value>
   </data>
   <data name="Governance_Votes_AllElected" xml:space="preserve">
-    <value>{0} candidature per {1} seggio/i: sono tutte elette.</value>
+    <value>Restano {0} con la maggioranza per {1} seggio/i: sono tutte elette.</value>
   </data>
   <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
     <value>Come è stato contato</value>
   </data>
   <data name="Governance_Votes_PairsRule1" xml:space="preserve">
-    <value>Ogni scheda mette chi ordina sopra chi lascia fuori. Chi resta fuori è alla pari con gli altri esclusi. Un’astensione non ordina nessuno.</value>
+    <value>Mettere qualcuno in classifica è un voto a favore; lasciarlo fuori è un voto contro. Su ogni scheda chi è in classifica sta sopra chi è lasciato fuori, e chi è lasciato fuori è alla pari con gli altri esclusi. Un’astensione non è né a favore né contro nessuno.</value>
   </data>
   <data name="Governance_Votes_PairsRule2" xml:space="preserve">
-    <value>Chi è stato eletto in un punto precedente della stessa assemblea resta fuori. Se le candidature non superano i seggi, sono tutte elette.</value>
+    <value>Prima si escludono le persone elette in un punto precedente a classifica della stessa assemblea. Poi si esclude chi non ha più voti a favore che contro (statuto, art. 11.2); la parità non basta. Se non restano più persone che seggi, sono tutte elette e i seggi in più restano vacanti.</value>
   </data>
   <data name="Governance_Votes_PairsRule3" xml:space="preserve">
     <value>Per ogni coppia si contano le schede che mettono una persona sopra l’altra. Le vittorie si ordinano per margine, poi per voti a favore, e si tengono in quest’ordine, saltando quelle che contraddirebbero le già tenute. Chi non è battuto da nessuno nella lista tenuta ottiene il seggio; si toglie e si ripete per il seggio successivo.</value>
@@ -990,5 +990,26 @@
   </data>
   <data name="Governance_Votes_NextItem" xml:space="preserve">
     <value>Prossimo punto all’ordine del giorno: {0}</value>
+  </data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve">
+    <value>A favore e contro</value>
+  </data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve">
+    <value>{0}: {1} a favore, {2} contro. Ha la maggioranza.</value>
+  </data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve">
+    <value>{0}: {1} a favore, {2} contro. Senza maggioranza.</value>
+  </data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve">
+    <value>Escluse perché senza più voti a favore che contro: {0}</value>
+  </data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve">
+    <value>{0} seggio/i vacante/i: nessun altro ha più voti a favore che contro. Un seggio vacante non è una parità.</value>
+  </data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve">
+    <value>A favore</value>
+  </data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
+    <value>Contro</value>
   </data>
 </root>

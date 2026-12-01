@@ -266,6 +266,10 @@ internal sealed class GovernanceVotesController(
                 Text("Governance_Votes_BallotsCastLabel"), audience.BallotsCast);
             csv.WriteRow(Text("Governance_Votes_BallotTotals", audience.BallotsCast, audience.Abstained ?? 0));
             csv.WriteRow(
+                Text("Governance_Votes_CsvCandidate"), Text("Governance_Votes_CsvFor"), Text("Governance_Votes_CsvAgainst"));
+            foreach (var support in audience.Support ?? [])
+                csv.WriteRow(optionLabel(support.Key), support.For, support.Against);
+            csv.WriteRow(
                 Text("Governance_Votes_CsvCandidate"), Text("Governance_Votes_CsvCandidate"),
                 Text("Governance_Votes_CsvPreferFirst"), Text("Governance_Votes_CsvPreferSecond"));
             foreach (var pair in pairs)
@@ -319,30 +323,42 @@ internal sealed class GovernanceVotesController(
                 csv.WriteRow(Text("Governance_Votes_IfTakes", Names(assumed.Keys), assumed.Item));
             foreach (var excluded in branch.Excluded)
                 csv.WriteRow(Text("Governance_Votes_LeftOut", excluded.Item, Names(excluded.Keys)));
+            if (count.NoMajority.Count > 0)
+                csv.WriteRow(Text("Governance_Votes_NoMajority", Names(count.NoMajority)));
             csv.WriteRow(Text("Governance_Votes_SeatsLabel"), count.Seats);
             csv.WriteRow([Text("Governance_Votes_ElectedLabel"), .. count.Elected.Select(optionLabel)]);
             if (count.TiedSeats > 0)
                 csv.WriteRow(Text("Governance_Votes_SeatsTied", count.TiedSeats, Names(count.Tied)));
+            if (count.VacantSeats > 0)
+                csv.WriteRow(Text("Governance_Votes_SeatsVacant", count.VacantSeats));
 
-            foreach (var step in count.Steps)
-            {
-                var seat = Text("Governance_Votes_SeatHeading", step.Seat);
-                foreach (var l in step.Locks)
-                {
-                    var mark = Text(l.Kept ? "Governance_Votes_StepKept" : "Governance_Votes_StepSkipped");
-                    if (l.LevelStrength) mark += "; " + Text("Governance_Votes_StepLevel");
-                    csv.WriteRow(seat, Text("Governance_Votes_StepWin",
-                        optionLabel(l.Winner), optionLabel(l.Loser), l.Margin, l.For, l.Against), mark);
-                }
-                csv.WriteRow(seat, step.NeedsTieBreak
-                    ? Text("Governance_Votes_StepUnbeaten", Names(step.Unbeaten))
-                    : Text("Governance_Votes_StepTakes", optionLabel(step.Unbeaten[0]), step.Seat));
-            }
-            if (count.EveryOrderRuns > 0)
-                csv.WriteRow(Text("Governance_Votes_TieBreakEveryOrder", count.EveryOrderRuns));
-            else if (count.Steps.Any(s => s.NeedsTieBreak))
-                csv.WriteRow(Text("Governance_Votes_TieBreakTooMany", AssemblyVoteCounting.MaxEveryOrderCandidates));
+            WriteStepsCsv(csv, count, optionLabel);
         }
+    }
+
+    /// <summary>The page's seat-by-seat steps, one per row, after the outcome.</summary>
+    private void WriteStepsCsv(CsvWriter csv, ElectionCount count, Func<string?, string> optionLabel)
+    {
+        string Names(IEnumerable<string> keys) => string.Join(", ", keys.Select(optionLabel));
+
+        foreach (var step in count.Steps)
+        {
+            var seat = Text("Governance_Votes_SeatHeading", step.Seat);
+            foreach (var l in step.Locks)
+            {
+                var mark = Text(l.Kept ? "Governance_Votes_StepKept" : "Governance_Votes_StepSkipped");
+                if (l.LevelStrength) mark += "; " + Text("Governance_Votes_StepLevel");
+                csv.WriteRow(seat, Text("Governance_Votes_StepWin",
+                    optionLabel(l.Winner), optionLabel(l.Loser), l.Margin, l.For, l.Against), mark);
+            }
+            csv.WriteRow(seat, step.NeedsTieBreak
+                ? Text("Governance_Votes_StepUnbeaten", Names(step.Unbeaten))
+                : Text("Governance_Votes_StepTakes", optionLabel(step.Unbeaten[0]), step.Seat));
+        }
+        if (count.EveryOrderRuns > 0)
+            csv.WriteRow(Text("Governance_Votes_TieBreakEveryOrder", count.EveryOrderRuns));
+        else if (count.Steps.Any(s => s.NeedsTieBreak))
+            csv.WriteRow(Text("Governance_Votes_TieBreakTooMany", AssemblyVoteCounting.MaxEveryOrderCandidates));
     }
 
     private string Text(string key) => localizer[key].Value;

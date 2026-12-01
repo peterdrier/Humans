@@ -92,10 +92,11 @@ public sealed class GovernanceViewTests
     {
         using var culture = new CultureScope("en");
         string[] keys = ["ana", "ben"];
-        var pairs = AssemblyVoteCounting.CountPairs(
+        AssemblyVoteCounting.CountableBallot[] ballots =
             [new(AssemblyBallotChoice.Ranked, ["ana", "ben"]), new(AssemblyBallotChoice.Ranked, ["ben", "ana"]),
-             new(AssemblyBallotChoice.Abstain, null)], keys);
-        var audience = new AssemblyVoteAudienceResult(3, 3, null, null, null, AssemblyVoteVerdict.Tie, [], pairs, 1);
+             new(AssemblyBallotChoice.Abstain, null)];
+        var audience = new AssemblyVoteAudienceResult(3, 3, null, null, null, AssemblyVoteVerdict.Tie, [],
+            AssemblyVoteCounting.CountPairs(ballots, keys), 1, AssemblyVoteCounting.CountSupport(ballots, keys));
         var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem("Secretary", audience, keys, 1));
         var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)),
             new AssemblyElections(election, null));
@@ -105,6 +106,7 @@ public sealed class GovernanceViewTests
         html.Should().Contain(Text("Governance_Votes_HowCountedHeading"))
             .And.Contain(Encode(Text("Governance_Votes_PairLevel", "Ana", "Ben", 1, 1)))
             .And.Contain(Encode(Text("Governance_Votes_BallotTotals", 3, 1)))
+            .And.Contain(Encode(Text("Governance_Votes_SupportMajority", "Ana", 2, 0)))
             .And.Contain(Encode(Text("Governance_Votes_SeatsTied", 1, "Ana, Ben")))
             .And.Contain(Encode(Text("Governance_Votes_TieBreakEveryOrder", 2)))
             .And.NotContain(Encode(Text("Governance_Votes_TieNotice")));

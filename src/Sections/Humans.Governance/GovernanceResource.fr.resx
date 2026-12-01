@@ -435,7 +435,7 @@
     <value>Envoyer le vote</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>Vous n'avez pas à classer tout le monde. Les personnes que vous laissez de côté comptent après toutes celles que vous avez classées.</value>
+    <value>Classer quelqu’un, c’est voter pour cette personne. La laisser de côté, c’est voter contre elle.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
     <value>Votre classement</value>
@@ -923,16 +923,16 @@
     <value>Écartées, élues dans « {0} » : {1}</value>
   </data>
   <data name="Governance_Votes_AllElected" xml:space="preserve">
-    <value>{0} candidature(s) pour {1} siège(s) : toutes sont élues.</value>
+    <value>{0} restant(s) avec une majorité pour {1} siège(s) : toutes sont élues.</value>
   </data>
   <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
     <value>Comment le décompte a été fait</value>
   </data>
   <data name="Governance_Votes_PairsRule1" xml:space="preserve">
-    <value>Chaque bulletin place toutes les personnes classées au-dessus de celles laissées de côté. Celles laissées de côté sont à égalité entre elles. Une abstention ne classe personne.</value>
+    <value>Classer quelqu’un, c’est voter pour ; le laisser de côté, c’est voter contre. Sur chaque bulletin, toute personne classée passe devant toutes celles laissées de côté, qui sont à égalité entre elles. Une abstention n’est ni pour ni contre personne.</value>
   </data>
   <data name="Governance_Votes_PairsRule2" xml:space="preserve">
-    <value>Les personnes élues dans un point précédent de la même assemblée sont écartées. S’il n’y a pas plus de candidatures que de sièges, toutes sont élues.</value>
+    <value>D’abord, les personnes élues dans un point classé précédent de la même assemblée sont écartées. Puis toute personne sans plus de voix pour que contre est écartée (statuts, art. 11.2) ; l’égalité ne suffit pas. S’il ne reste pas plus de personnes que de sièges, toutes sont élues et les sièges restants restent vacants.</value>
   </data>
   <data name="Governance_Votes_PairsRule3" xml:space="preserve">
     <value>Pour chaque paire, on compte les bulletins qui placent l’une au-dessus de l’autre. Les victoires sont triées par écart, puis par voix gagnantes, et retenues dans cet ordre, en sautant celles qui contrediraient celles déjà retenues. La personne que personne ne bat dans la liste retenue obtient le siège ; on la retire et on recommence pour le siège suivant.</value>
@@ -990,5 +990,26 @@
   </data>
   <data name="Governance_Votes_NextItem" xml:space="preserve">
     <value>Point suivant de l’ordre du jour : {0}</value>
+  </data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve">
+    <value>Pour et contre</value>
+  </data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve">
+    <value>{0} : {1} pour, {2} contre. Une majorité.</value>
+  </data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve">
+    <value>{0} : {1} pour, {2} contre. Pas de majorité.</value>
+  </data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve">
+    <value>Écartées, pas plus de voix pour que contre : {0}</value>
+  </data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve">
+    <value>{0} siège(s) vacant(s) : personne d’autre n’a plus de voix pour que contre. Un siège vacant n’est pas une égalité.</value>
+  </data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve">
+    <value>Pour</value>
+  </data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
+    <value>Contre</value>
   </data>
 </root>

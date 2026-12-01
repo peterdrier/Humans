@@ -435,7 +435,7 @@
     <value>Stimme abgeben</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>Du musst nicht alle einordnen. Wen du weglässt, zählt hinter allen, die du eingeordnet hast.</value>
+    <value>Wen du einordnest, dem gibst du eine Ja-Stimme. Wen du weglässt, dem gibst du eine Nein-Stimme.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
     <value>Deine Rangfolge</value>
@@ -923,16 +923,16 @@
     <value>Nicht berücksichtigt, gewählt in „{0}“: {1}</value>
   </data>
   <data name="Governance_Votes_AllElected" xml:space="preserve">
-    <value>{0} Kandidaturen für {1} Sitz(e): alle sind gewählt.</value>
+    <value>{0} mit Mehrheit übrig für {1} Sitz(e): alle sind gewählt.</value>
   </data>
   <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
     <value>So wurde gezählt</value>
   </data>
   <data name="Governance_Votes_PairsRule1" xml:space="preserve">
-    <value>Jeder Stimmzettel stellt alle, die er reiht, über alle, die er auslässt. Ausgelassene sind untereinander gleichauf. Eine Enthaltung reiht niemanden.</value>
+    <value>Wen ein Stimmzettel einordnet, dem gibt er eine Ja-Stimme; wen er weglässt, eine Nein-Stimme. Auf jedem Stimmzettel steht jede eingeordnete Person über allen weggelassenen, und die Weggelassenen liegen untereinander gleichauf. Eine Enthaltung ist weder für noch gegen jemanden.</value>
   </data>
   <data name="Governance_Votes_PairsRule2" xml:space="preserve">
-    <value>Wer in einem früheren Wahlpunkt derselben Versammlung gewählt wurde, wird nicht berücksichtigt. Gibt es nicht mehr Kandidaturen als Sitze, sind alle gewählt.</value>
+    <value>Zuerst bleibt außen vor, wer in einem früheren Rangpunkt derselben Versammlung gewählt wurde. Dann bleibt außen vor, wer nicht mehr Ja- als Nein-Stimmen hat (Satzung Art. 11.2); Gleichstand reicht nicht. Bleiben nicht mehr Personen als Sitze, sind alle gewählt, und übrige Sitze bleiben unbesetzt.</value>
   </data>
   <data name="Governance_Votes_PairsRule3" xml:space="preserve">
     <value>Für jedes Paar werden die Stimmzettel gezählt, die die eine Person über die andere stellen. Die Paarsiege werden nach Vorsprung, dann nach Stimmen für den Sieg sortiert und in dieser Reihenfolge übernommen; übersprungen wird jeder, der den bereits übernommenen widersprechen würde. Wen in der übernommenen Liste niemand schlägt, erhält den Sitz; diese Person fällt heraus und es wird für den nächsten Sitz wiederholt.</value>
@@ -990,5 +990,26 @@
   </data>
   <data name="Governance_Votes_NextItem" xml:space="preserve">
     <value>Nächster Tagesordnungspunkt: {0}</value>
+  </data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve">
+    <value>Ja und Nein</value>
+  </data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve">
+    <value>{0}: {1} Ja, {2} Nein. Eine Mehrheit.</value>
+  </data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve">
+    <value>{0}: {1} Ja, {2} Nein. Keine Mehrheit.</value>
+  </data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve">
+    <value>Nicht berücksichtigt, nicht mehr Ja- als Nein-Stimmen: {0}</value>
+  </data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve">
+    <value>{0} Sitz(e) unbesetzt: sonst hat niemand mehr Ja- als Nein-Stimmen. Ein unbesetzter Sitz ist kein Gleichstand.</value>
+  </data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve">
+    <value>Ja</value>
+  </data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
+    <value>Nein</value>
   </data>
 </root>

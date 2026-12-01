@@ -117,6 +117,12 @@ internal static class AssemblyVotePresentation
         string Names(IEnumerable<string> keys) => string.Join(", ", keys.Select(label));
 
         acta.AppendLine(CultureInfo.InvariantCulture, $"Abstentions: {official.Abstained ?? 0}");
+        foreach (var support in official.Support ?? [])
+        {
+            acta.AppendLine(CultureInfo.InvariantCulture,
+                $"{label(support.Key)}: {support.For} for, {support.Against} against");
+        }
+
         foreach (var pair in pairs)
         {
             var (winner, loser, won, lost) = pair.PreferFirst >= pair.PreferSecond
@@ -148,12 +154,24 @@ internal static class AssemblyVotePresentation
             }
 
             var count = branch.Count;
+            if (count.NoMajority.Count > 0)
+            {
+                acta.AppendLine(CultureInfo.InvariantCulture,
+                    $"Left out, not more for than against (Art. 11.2): {Names(count.NoMajority)}");
+            }
+
             acta.AppendLine(CultureInfo.InvariantCulture,
                 $"Elected: {(count.Elected.Count == 0 ? "nobody" : Names(count.Elected))}");
             if (count.TiedSeats > 0)
             {
                 acta.AppendLine(CultureInfo.InvariantCulture,
                     $"Tied for {count.TiedSeats} seat(s): {Names(count.Tied)}. The count does not decide this.");
+            }
+
+            if (count.VacantSeats > 0)
+            {
+                acta.AppendLine(CultureInfo.InvariantCulture,
+                    $"Vacant: {count.VacantSeats} seat(s), no one else has more for than against.");
             }
         }
     }
