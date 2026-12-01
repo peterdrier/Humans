@@ -95,13 +95,13 @@
   <data name="Google_Notification_WorkspaceReadyWithoutCredentialsBody" xml:space="preserve"><value>Je Workspace-e-mailadres {0} is aangemaakt. Neem contact op met een beheerder voor je inloggegevens.</value></data>
   <data name="Google_NobodiesEmailBadge_HasAccount" xml:space="preserve"><value>Heeft een @nobodies.team-e-mailaccount</value></data>
   <data name="Google_Identity_SyncRejectedTitle" xml:space="preserve">
-    <value>Google-synchronisatie gepauzeerd voor dit adres.</value>
+    <value>Google Drive kan niet delen met dit adres.</value>
   </data>
   <data name="Google_Identity_SyncRejectedBody" xml:space="preserve">
-    <value>Google heeft je geselecteerde Google-e-mailadres geweigerd bij een poging om toegang te geven tot Drive of je toe te voegen aan een groep — meestal omdat het adres niet aan een Google-account is gekoppeld. Nieuwe synchronisatiepogingen worden onderdrukt totdat een beheerder dit oplost. Selecteer een ander e-mailadres dat aan een Google-account is gekoppeld en vraag een beheerder om de geweigerde status te wissen.</value>
+    <value>Google Drive heeft je geselecteerde Google-e-mailadres geweigerd, meestal omdat er geen Google-account bij het adres hoort. Drive-mappen worden er pas weer mee gedeeld als je een adres met een Google-account selecteert. Je Google-groepen worden hierdoor niet beïnvloed.</value>
   </data>
   <data name="Google_Identity_Problem" xml:space="preserve">
-    <value>Probleem met Google-synchronisatie</value>
+    <value>Probleem met Google Drive</value>
   </data>
   <data name="Google_Identity_Ok" xml:space="preserve">
     <value>Google OK</value>

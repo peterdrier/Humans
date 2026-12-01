@@ -29,34 +29,33 @@ internal static class GoogleSyncMemberHydration
                 continue;
             if (!identities.TryGetValue(userId, out var identity))
                 continue;
-            if (!CanReceiveAccess(user, identity))
+            if (!CanReceiveAccess(user))
                 continue;
 
             // Both Google APIs reject Gmail "+tag" grants and report the canonical form; other domains keep their
             // exact address. The stored identity address is kept so a verdict lands on the address attempted.
             result[user.Id] = new GoogleSyncMember(
                 user.Id, EmailNormalization.CanonicalizeGmail(identity.Email), user.BurnerName, user.ProfilePictureUrl,
-                identity.Email);
+                identity.Email, DriveRefused: identity.Status == GoogleEmailStatus.Rejected);
         }
 
         return result;
     }
 
-    internal static bool CanReceiveAccess(UserInfo user, WorkspaceIdentity identity) =>
-        AccessBlocker(user, identity) is null;
+    internal static bool CanReceiveAccess(UserInfo user) => AccessBlocker(user) is null;
 
-    /// <summary>The first reason the member may not hold Google access, or null when they may.</summary>
-    internal static string? AccessBlocker(UserInfo user, WorkspaceIdentity identity) =>
+    /// <summary>The first reason the member may not hold Google access, or null when they may. A Drive refusal
+    /// is not one: it only stops Drive adds, and never touches Groups or access already held.</summary>
+    internal static string? AccessBlocker(UserInfo user) =>
         user.State == UserState.Rejected ? "their signup was rejected"
         : user.IsSuspended ? "they are suspended"
         : user.IsDeletionPending ? "their account deletion is pending"
-        : identity.Status == GoogleEmailStatus.Rejected ? "Google rejected their email"
         : null;
 }
 
 /// <summary>One member a Google fan-out grants access to. <c>Email</c> is the Gmail-canonical form
 /// Google is called with; <c>IdentityEmail</c> is the member's Workspace identity address as
 /// stored, which <see cref="IWorkspaceIdentityManagement.SetStatusFromSyncAsync"/> matches a
-/// verdict against.</summary>
+/// verdict against. <c>DriveRefused</c>: Drive refused this address before, so Drive does not try to add it again.</summary>
 internal sealed record GoogleSyncMember(
-    Guid UserId, string Email, string DisplayName, string? ProfilePictureUrl, string IdentityEmail);
+    Guid UserId, string Email, string DisplayName, string? ProfilePictureUrl, string IdentityEmail, bool DriveRefused);

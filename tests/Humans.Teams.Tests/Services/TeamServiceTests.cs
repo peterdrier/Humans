@@ -116,7 +116,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly ITeamResourceManagement _teamResourceService;
     private readonly IGoogleSyncWrite _googleSyncService = Substitute.For<IGoogleSyncWrite>();
-    private readonly IGoogleService _googleIdentities = Substitute.For<IGoogleService>();
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
     private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
 
@@ -160,7 +159,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
             .With(_roleWrite)
             .With(_googleSyncService)
             .With<IGoogleSyncOutboxService>(googleOutboxService)
-            .With(_googleIdentities)
             .With<ITeamResourceService>(_teamResourceService)
             .With(userService)
             .With(userService)
@@ -3268,24 +3266,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var memberInDb = await TeamsDb.TeamMembers
             .FirstOrDefaultAsync(tm => tm.TeamId == team.Id && tm.UserId == target.Id && tm.LeftAt == null, TestContext.Current.CancellationToken);
         memberInDb.Should().NotBeNull();
-    }
-
-    [HumansTheory]
-    [InlineData(GoogleEmailStatus.Valid, 1)]
-    [InlineData(GoogleEmailStatus.Rejected, 0)]
-    public async Task AddMemberToTeamAsync_RejectedGoogleIdentity_SkipsTheOutboxEvent(GoogleEmailStatus status, int events)
-    {
-        var actor = SeedUser(displayName: "Actor");
-        var target = SeedUser(displayName: "Target");
-        var team = SeedTeam("Alpha");
-        await SaveAllAsync(TestContext.Current.CancellationToken);
-        _googleIdentities.GetWorkspaceIdentityAsync(target.Id, Arg.Any<CancellationToken>())
-            .Returns(new WorkspaceIdentity("target@example.org", status));
-
-        await _service.AddMemberToTeamAsync(team.Id, target.Id, actor.Id, TestContext.Current.CancellationToken);
-
-        (await GoogleDb.GoogleSyncOutboxEvents.CountAsync(TestContext.Current.CancellationToken))
-            .Should().Be(events);
     }
 
     [HumansFact]

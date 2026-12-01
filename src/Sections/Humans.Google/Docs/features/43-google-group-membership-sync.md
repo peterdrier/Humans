@@ -11,7 +11,7 @@
   src/Sections/Humans.Google/Controllers/GoogleController.cs
 -->
 <!-- freshness:flag-on-change
-  Source/orchestrator split, ReconcileAll vs ReconcileOne semantics, fail-closed collision rule, capped scoped retries, and Rejected GoogleEmailStatus marking. Review when the group sync service, source interfaces, or scheduler change.
+  Source/orchestrator split, ReconcileAll vs ReconcileOne semantics, fail-closed collision rule, capped scoped retries, and the hourly skip of refused adds. Review when the group sync service, source interfaces, or scheduler change.
 -->
 
 # Google Group Membership Sync
@@ -29,7 +29,7 @@ Google Group membership is reconciled as expected state from application-owned s
 - load all source claims
 - detect duplicate group-key claims
 - hydrate users, Google emails, and profiles
-- filter deleted, merged, suspended, and rejected-email users
+- filter deleted, merged, suspended, and signup-rejected users (a Drive-rejected address stays in)
 - diff expected members against Google group members
 - apply adds/removes according to Google Groups sync mode
 - audit, notify on removals, and schedule scoped retries
@@ -52,4 +52,4 @@ Group-key collisions are fail-closed. If more than one source claims the same ke
 
 Team membership and Google-email changes enqueue scoped group reconciliation after the application write commits. Drive permissions still use the Google sync outbox and `IGoogleSyncWrite`; group membership uses `IGoogleGroupSync`.
 
-When Google rejects a target member email specifically, the member's Workspace identity status (`GoogleEmailStatus` on Google's workspace identity row, via `SetStatusFromSyncAsync`) is marked `Rejected` (#687) and the warning log includes the email address. Generic Google API failures such as billing, quota, and backend errors do not mutate user email state; they leave the group sync eligible for the capped scoped retry path.
+When Google rejects a target member email specifically, the refusal is logged to the sync log and the warning log includes the email address; no retry is scheduled. The hourly system-team run skips an address whose latest add to that group was refused; every other sync of the group tries it again. Group sync never writes or reads the Workspace identity status: that mark is Drive's. Generic Google API failures such as billing, quota, and backend errors do not mutate user email state; they leave the group sync eligible for the capped scoped retry path.

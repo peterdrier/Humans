@@ -39,7 +39,6 @@ internal interface IGoogleSyncManagement : IGoogleSyncService, IGoogleSyncWrite
     Task<int> RequeueAllFailedOutboxEventsAsync(Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Bypasses the <c>GoogleEmailStatus.Rejected</c> guard, so an admin can force a retry after fixing the email.
     /// Audited against <paramref name="actorUserId"/> even when nothing was enqueued.
     /// </summary>
     Task<int> EnqueueUserSyncAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default);
