@@ -327,6 +327,10 @@ namespace Humans.Governance.Data.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
 

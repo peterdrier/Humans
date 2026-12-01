@@ -81,7 +81,12 @@ allowed after the announcement.
 "Add item", and Edit of a draft on an agenda, show the vote form reduced to an agenda item
 (`_AgendaItemSettings.cshtml` in place of the Settings card): "What is this item?" (election, motion,
 bylaw amendment), title, official text, official culture, information link, agenda order (prefilled with
-the next position), and for an election only its seats and candidates. Kind, majority, dates, the
+the next position). An election shows instead only its role (President, Vice-President, Treasurer,
+Secretary, Vocal: saving one sets the title in every culture from the `Governance_Position_*` strings;
+an older election's free title shows as an extra choice that keeps it), seats, "Link to the candidates
+page" (the information link) and one line per candidate (member, name, link), from
+`_ElectionItem.cshtml`. Candidates standing in the assembly's other elections can be added with one
+press, keeping their key. The title and text cards stay in the form, hidden, so they post what is stored. Kind, majority, dates, the
 assembly picker, indicative audience and ballot disclosure are not shown: the last two keep their stored
 values (None and BoardOnly on a new item). The page names the assembly with a link back, and saving or
 cancelling returns to it. A vote not on an agenda keeps the full form.

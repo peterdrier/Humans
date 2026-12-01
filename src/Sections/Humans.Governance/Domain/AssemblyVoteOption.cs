@@ -26,7 +26,10 @@ internal sealed class AssemblyVoteOption
     /// <summary>
     /// The member this candidate is, when the Board linked one; null for a motion's option or an
     /// unlinked name. Display only: the count goes by <see cref="Key"/>. Art. 17 erasure nulls it
-    /// and keeps <see cref="Label"/>, the official record of who stood.
+    /// and <see cref="Url"/>, and keeps <see cref="Label"/>, the official record of who stood.
     /// </summary>
     public Guid? UserId { get; set; }
+
+    /// <summary>The candidate's own page, when the Board gave one. Display only.</summary>
+    public string? Url { get; set; }
 }

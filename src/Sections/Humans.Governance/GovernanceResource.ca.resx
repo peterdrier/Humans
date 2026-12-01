@@ -863,6 +863,8 @@
   <data name="Governance_Position_Secretary" xml:space="preserve"><value>Secretaria</value></data>
   <data name="Governance_Position_Treasurer" xml:space="preserve"><value>Tresoreria</value></data>
   <data name="Governance_Position_None" xml:space="preserve"><value>Sense càrrec</value></data>
+  <data name="Governance_Position_Vocal" xml:space="preserve"><value>Vocal</value></data>
+  <data name="Governance_Votes_CandidateLink" xml:space="preserve"><value>Sobre aquesta candidatura</value></data>
   <data name="Governance_Save" xml:space="preserve"><value>Desa</value></data>
   <data name="Governance_BoardPositionSaved" xml:space="preserve"><value>Càrrec de la Junta desat.</value></data>
   <data name="Governance_BoardPositionNotOnBoard" xml:space="preserve"><value>Només un membre actual de la Junta pot ocupar un càrrec.</value></data>

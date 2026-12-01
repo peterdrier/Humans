@@ -369,6 +369,8 @@
   <data name="Governance_Position_Secretary" xml:space="preserve"><value>Secretary</value></data>
   <data name="Governance_Position_Treasurer" xml:space="preserve"><value>Treasurer</value></data>
   <data name="Governance_Position_None" xml:space="preserve"><value>No office</value></data>
+  <data name="Governance_Position_Vocal" xml:space="preserve"><value>Vocal</value></data>
+  <data name="Governance_Votes_CandidateLink" xml:space="preserve"><value>About this candidate</value></data>
   <data name="Governance_Save" xml:space="preserve"><value>Save</value></data>
   <data name="Governance_BoardPositionSaved" xml:space="preserve"><value>Board office saved.</value></data>
   <data name="Governance_BoardPositionNotOnBoard" xml:space="preserve"><value>Only a current Board member can hold a Board office.</value></data>
