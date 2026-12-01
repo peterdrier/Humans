@@ -66,7 +66,7 @@ public sealed class SurveysEmailsTests
     }
 
     [HumansFact]
-    public void SurveyReminder_LinksTheAnsweringWizardAbsolutely()
+    public void SurveyReminder_Body_LinksAbsoluteWizardUrl()
     {
         var msg = Create().SurveyReminder(Guid.NewGuid(), "a@x.com", "Alice", "Availability", "token + value", "en");
 
