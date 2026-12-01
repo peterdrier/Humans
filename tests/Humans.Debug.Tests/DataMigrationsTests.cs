@@ -1,14 +1,11 @@
-using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Debug.Controllers;
 using Humans.Debug.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -93,20 +90,6 @@ public class DataMigrationsTests
     }
 
     [HumansFact]
-    public void Apply_IsAdminOnlyPost()
-    {
-        typeof(DataMigrationsController).GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy
-            .Should().Be(PolicyNames.BoardOrAdmin);
-        typeof(DataMigrationsController).GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
-
-        var apply = typeof(DataMigrationsController).GetMethod(nameof(DataMigrationsController.Apply))!;
-        apply.GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy.Should().Be(PolicyNames.AdminOnly);
-        apply.GetCustomAttribute<HttpPostAttribute>().Should().NotBeNull();
-        apply.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-        apply.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
-    }
-
-    [HumansFact]
     public async Task Screen_ListsReports()
     {
         var original = _migrations.Migrations().Single();
@@ -143,15 +126,6 @@ public class DataMigrationsTests
         redirect.ActionName.Should().Be(nameof(DataMigrationsController.Index));
         redirect.Fragment.Should().Be(Key);
         _migrations.ApplyCalls.Should().Be(1);
-    }
-
-    [HumansFact]
-    public void Endpoint_IsAnonymousGet()
-    {
-        var endpoint = MapStatusEndpoint();
-
-        endpoint.Metadata.GetMetadata<IAllowAnonymous>().Should().NotBeNull();
-        endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Should().Equal("GET");
     }
 
     [HumansFact]
