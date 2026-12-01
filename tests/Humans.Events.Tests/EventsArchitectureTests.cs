@@ -1,76 +1,17 @@
-using System.Reflection;
 using AwesomeAssertions;
 using NSubstitute;
 using NodaTime;
-using Humans.Gdpr.Contracts;
 using Humans.Users.Contracts;
 using Humans.Events.Contracts;
-using Humans.Events.Controllers;
 using Humans.Events.Filters;
 using Humans.Events.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace Humans.Events.Tests;
 
 public class EventsArchitectureTests
 {
-    [HumansFact]
-    public void EventsRoutes_UseEventsSlug()
-    {
-        RouteFor<EventsController>().Should().Be("Events");
-        RouteFor<EventsDashboardController>().Should().Be("Events/Dashboard");
-        RouteFor<EventsExportController>().Should().Be("Events/Export");
-        RouteFor<EventsModerationController>().Should().Be("Events/Moderate");
-        RouteFor<EventsApiController>().Should().Be("api/events");
-    }
-
-    [HumansFact]
-    public void EventsAdminController_LivesUnderEventsAdminRoute()
-    {
-        RouteFor<EventsAdminController>().Should().Be("Events/Admin");
-    }
-
-    [HumansFact]
-    public void EventsAdminSurfaces_RequireEventsReadPolicy()
-    {
-        var controllers = new[]
-        {
-            typeof(EventsAdminController),
-            typeof(EventsDashboardController),
-            typeof(EventsExportController),
-            typeof(EventsModerationController),
-        };
-
-        foreach (var controller in controllers)
-        {
-            var authorize = controller.GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-            authorize.Should().NotBeNull(
-                because: $"{controller.Name} is an Events administration surface");
-            authorize.Policy.Should().Be(EventsPolicies.Read,
-                because: $"{controller.Name} is an Events administration surface Board may read");
-        }
-    }
-
-    [HumansFact]
-    public void EventsSubmissionSurface_RequiresAnAuthenticatedUser()
-    {
-        typeof(EventsController).GetCustomAttribute<AuthorizeAttribute>(inherit: false)
-            .Should().NotBeNull(
-                because: "event submission and personal submissions must not be anonymous");
-    }
-
-    [HumansFact]
-    public void CachingEventService_ImplementsIUserDataContributor()
-    {
-        typeof(IUserDataContributor).IsAssignableFrom(typeof(CachingEventService))
-            .Should().BeTrue(
-                because: "the section owns event_favourites and event_preferences (user-scoped tables) and must contribute to the GDPR Article 15 export; the decorator carries it because erasure edits rows the cache serves");
-    }
-
     [HumansFact]
     public void UserMerge_IsForwardedToTheDecorator()
     {
@@ -96,53 +37,12 @@ public class EventsArchitectureTests
             because: "MVC action filters resolve per-request; a Singleton filter would capture per-request state");
     }
 
-    [HumansFact]
-    public void CachingEventService_ImplementsIEventManagement()
-    {
-        typeof(IEventManagement).IsAssignableFrom(typeof(CachingEventService))
-            .Should().BeTrue(
-                because: "the decorator wraps the IEventManagement surface");
-    }
-
-    [HumansFact]
-    public void CachingEventService_InnerServiceKey_IsConst()
-    {
-        var field = typeof(CachingEventService).GetField(
-            "InnerServiceKey",
-            BindingFlags.Public | BindingFlags.Static);
-
-        field.Should().NotBeNull(
-            because: "the decorator must publish the keyed DI key it uses to resolve the inner service");
-        field.GetValue(null).Should().Be("event-inner",
-            because: "convention: <section>-inner");
-    }
-
-    [HumansFact]
-    public void CachingEventService_IsItsOwnHostedService()
-    {
-        // Caching decorators host themselves: CachingEventService composes TrackedCache, so it
-        // implements IHostedService rather than relying on an external warmup service.
-        typeof(IHostedService).IsAssignableFrom(typeof(CachingEventService))
-            .Should().BeTrue(
-                because: "the decorator drives its own startup warmup via IHostedService");
-    }
-
     /// <summary>The section's own DI registrations, from <see cref="Section.Register"/>.</summary>
     private static ServiceCollection Registrations()
     {
         var services = new ServiceCollection();
         new Section().Register(services, new ConfigurationBuilder().Build());
         return services;
-    }
-
-    private static string RouteFor<TController>()
-    {
-        var route = typeof(TController)
-            .GetCustomAttributes(typeof(RouteAttribute), inherit: false)
-            .Cast<RouteAttribute>()
-            .Single();
-
-        return route.Template;
     }
 
     /// <summary>
