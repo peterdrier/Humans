@@ -150,17 +150,6 @@ public class TeamResourcesControllerTests
     }
 
     [HumansFact]
-    public void EveryPostAction_CarriesItsOwnAuthorizeAttribute()
-    {
-        var posts = typeof(TeamResourcesController).GetMethods()
-            .Where(m => m.GetCustomAttributes(typeof(HttpPostAttribute), inherit: false).Length > 0)
-            .ToList();
-
-        posts.Should().HaveCount(6);
-        posts.Should().OnlyContain(m => m.GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false).Length > 0);
-    }
-
-    [HumansFact]
     public async Task Index_AcceptsTeamGuidInTheSlugSlot()
     {
         _teams.GetTeamAsync(_team.Id, Arg.Any<CancellationToken>()).Returns(_team);

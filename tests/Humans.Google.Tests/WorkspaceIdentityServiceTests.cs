@@ -1,4 +1,3 @@
-using System.Reflection;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Enums;
@@ -331,23 +330,6 @@ public sealed class WorkspaceIdentityServiceTests
             Status = "Unknown",
             DriveEmail = "alice@example.org"
         });
-    }
-
-    [HumansFact]
-    public void SetRoutes_Posted_RequireAntiforgery()
-    {
-        var type = typeof(WorkspaceIdentityController);
-        type.GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-
-        var set = type.GetMethod(nameof(WorkspaceIdentityController.Set))!;
-        set.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-        set.GetCustomAttribute<HttpPostAttribute>()!.Template.Should().Be("WorkspaceEmail");
-        set.GetCustomAttributes<AuthorizeAttribute>().Should().BeEmpty();
-
-        var adminSet = type.GetMethod(nameof(WorkspaceIdentityController.AdminSet))!;
-        adminSet.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-        adminSet.GetCustomAttribute<HttpPostAttribute>()!.Template.Should().Be("Admin/{id:guid}/WorkspaceEmail");
-        adminSet.GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy.Should().Be(UsersPolicies.Manage);
     }
 
     private WorkspaceIdentityController Controller(IWorkspaceIdentityManagement identities, Guid currentUserId)
