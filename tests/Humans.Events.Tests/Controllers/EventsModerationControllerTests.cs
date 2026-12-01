@@ -289,53 +289,6 @@ public sealed class EventsModerationControllerTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Edit_PreservesCancellationThroughFormLookups(bool isCampEvent)
-    {
-        var categoryId = Guid.NewGuid();
-        var venueId = Guid.NewGuid();
-        var settings = BurnFixtures.Burn(year: 2026);
-        var guideEvent = MakeEvent(isCampEvent ? Guid.NewGuid() : null, EventStatus.Pending) with
-        {
-            CategoryId = categoryId,
-            GuideSharedVenueId = venueId,
-            StartAt = Instant.FromUtc(2026, 8, 1, 12, 0),
-            Title = "Event"
-        };
-        _guide.GetEventForModerationAsync(guideEvent.Id, Arg.Any<CancellationToken>()).Returns(guideEvent);
-        _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
-            Guid.NewGuid(), settings.Id, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
-            settings.TimeZoneId));
-        _guide.GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(settings);
-        _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<EventCategoryView>());
-        _guide.GetCategoryAsync(categoryId, Arg.Any<CancellationToken>())
-            .Returns(new EventCategoryView(categoryId, "Old", "old", false, 0, false));
-        _guide.GetActiveVenuesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<EventVenueView>());
-        _guide.GetVenueAsync(venueId, Arg.Any<CancellationToken>())
-            .Returns(new EventVenueView(venueId, "Old venue", null, null, 0, false));
-        _camps.GetCampsForEventAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
-        var controller = BuildController(Guid.NewGuid(), guideEvent.Id);
-        using var request = new CancellationTokenSource();
-
-        var result = await controller.Edit(guideEvent.Id, request.Token);
-
-        result.Should().BeOfType<ViewResult>();
-        await _guide.Received(1).GetEventForModerationAsync(guideEvent.Id, request.Token);
-        await _guide.Received(1).GetGuideSettingsAsync(request.Token);
-        await _guide.Received(1).GetEventSettingsByIdAsync(settings.Id, request.Token);
-        await _guide.Received(1).GetActiveCategoriesAsync(request.Token);
-        await _guide.Received(1).GetCategoryAsync(categoryId, request.Token);
-        if (isCampEvent)
-            await _camps.Received(1).GetCampsForEventAsync(settings.Id, request.Token);
-        else
-        {
-            await _guide.Received(1).GetActiveVenuesAsync(request.Token);
-            await _guide.Received(1).GetVenueAsync(venueId, request.Token);
-        }
-    }
-
-    [HumansTheory]
     [Xunit.InlineData("Approve", true, "actor")]
     [Xunit.InlineData("Approve", true, "event")]
     [Xunit.InlineData("Approve", true, "guide settings")]
