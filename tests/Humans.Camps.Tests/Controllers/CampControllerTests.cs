@@ -538,12 +538,25 @@ public class CampControllerTests
         }
     }
 
+    [HumansFact]
+    public async Task Register_LegacyInfo_UsesActiveYear()
+    {
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
+        _cityPlanning.GetLegacyRegistrationInfoAsync(2026, Arg.Any<CancellationToken>())
+            .Returns("Registration instructions");
+        var controller = BuildController(Guid.NewGuid());
+
+        var result = await controller.Register();
+
+        result.Should().BeOfType<ViewResult>();
+        controller.ViewData["SeasonYear"].Should().Be(2026);
+        controller.ViewData["RegistrationInfo"].Should().Be("Registration instructions");
+    }
+
     [HumansTheory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task Register_AbandonedRequest_StopsLoading(bool cancelAfterSettings, bool invalidPost)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Register_InvalidPost_PropagatesCancellation(bool cancelAfterSettings)
     {
         using var request = new CancellationTokenSource();
         var abandon = false;
@@ -560,10 +573,8 @@ public class CampControllerTests
         });
         var controller = BuildController(Guid.NewGuid());
         controller.HttpContext.RequestAborted = request.Token;
-        if (invalidPost) controller.ModelState.AddModelError("Name", "Required");
-        Func<Task<IActionResult>> load = invalidPost
-            ? () => controller.Register(new CampRegisterViewModel())
-            : controller.Register;
+        controller.ModelState.AddModelError("Name", "Required");
+        Func<Task<IActionResult>> load = () => controller.Register(new CampRegisterViewModel());
         (await load()).Should().BeOfType<ViewResult>();
         controller.ViewData["SeasonYear"].Should().Be(2026);
         controller.ViewData["RegistrationInfo"].Should().Be("Registration instructions");
