@@ -2939,7 +2939,7 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task StartIdentifiedDraftAsync_DraftExists_ReturnsIt()
+    public async Task StartInvitedAsync_DraftExists_ReturnsIt()
     {
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -2952,8 +2952,8 @@ public class SurveyServiceTests
         };
         _repo.GetDraftResponseAsync(surveyId, userId, Arg.Any<CancellationToken>()).Returns(existing);
 
-        var id = await CreateResponses().StartIdentifiedDraftAsync(
-            surveyId, Guid.NewGuid(), userId, SurveyInputMethod.UserSpecificLink,
+        var id = await CreateResponses().StartInvitedAsync(
+            surveyId, Guid.NewGuid(), userId, ResponseAnonymity.Identified,
             "en", TestContext.Current.CancellationToken);
 
         id.Should().Be(existing.Id);
@@ -2965,7 +2965,7 @@ public class SurveyServiceTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task StartIdentifiedDraftAsync_OverlappingStarts_ShareOneDraft(
+    public async Task StartInvitedAsync_OverlappingStarts_ShareOneDraft(
         bool firstPublic, bool secondPublic)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -2995,10 +2995,10 @@ public class SurveyServiceTests
         {
             var service = CreateResponses();
             return publicStart
-                ? (await service.StartPublicTrackedResponseAsync(
+                ? (await service.StartPublicAsync(
                     surveyId, userId, ResponseAnonymity.Identified, "en", ct))?.DraftResponseId
-                : await service.StartIdentifiedDraftAsync(
-                    surveyId, participation.Id, userId, SurveyInputMethod.UserSpecificLink, "en", ct);
+                : await service.StartInvitedAsync(
+                    surveyId, participation.Id, userId, ResponseAnonymity.Identified, "en", ct);
         }
 
         var first = StartAsync(firstPublic);
@@ -3021,7 +3021,7 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task StartIdentifiedDraftAsync_NoDraft_CreatesOne()
+    public async Task StartInvitedAsync_NoDraft_CreatesOne()
     {
         var surveyId = Guid.NewGuid();
         var invitationId = Guid.NewGuid();
@@ -3031,12 +3031,12 @@ public class SurveyServiceTests
         _repo.When(r => r.AddResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>()))
              .Do(ci => captured = ci.Arg<SurveyResponse>());
 
-        var id = await CreateResponses().StartIdentifiedDraftAsync(
-            surveyId, invitationId, userId, SurveyInputMethod.UserSpecificLink,
+        var id = await CreateResponses().StartInvitedAsync(
+            surveyId, invitationId, userId, ResponseAnonymity.Identified,
             "es", TestContext.Current.CancellationToken);
 
         captured.Should().NotBeNull();
-        captured!.Id.Should().Be(id);
+        id.Should().Be(captured!.Id);
         captured.SurveyId.Should().Be(surveyId);
         captured.InvitationId.Should().Be(invitationId);
         captured.UserId.Should().Be(userId);
@@ -3048,7 +3048,35 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task StartPublicTrackedResponseAsync_Identified_CreatesSlugDraft()
+    public async Task StartInvitedAsync_Anonymous_MarksStartedWithoutDraft()
+    {
+        var invitationId = Guid.NewGuid();
+
+        var id = await CreateResponses().StartInvitedAsync(
+            Guid.NewGuid(), invitationId, Guid.NewGuid(), ResponseAnonymity.Anonymous,
+            "en", TestContext.Current.CancellationToken);
+
+        id.Should().BeNull();
+        await _repo.Received(1).MarkInvitationStartedAsync(invitationId, TestContext.Current.CancellationToken);
+        await _repo.DidNotReceive().AddResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task StartPublicAsync_Anonymous_CountsStart()
+    {
+        var surveyId = Guid.NewGuid();
+
+        var start = await CreateResponses().StartPublicAsync(
+            surveyId, null, ResponseAnonymity.Anonymous, "en", TestContext.Current.CancellationToken);
+
+        start.Should().NotBeNull();
+        start.ParticipationId.Should().BeNull();
+        await _repo.Received(1).IncrementPublicStartedAsync(surveyId, TestContext.Current.CancellationToken);
+        await _repo.DidNotReceiveWithAnyArgs().GetOrCreateParticipationAsync(default, default, default, default);
+    }
+
+    [HumansFact]
+    public async Task StartPublicAsync_Identified_CreatesSlugDraft()
     {
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -3068,7 +3096,7 @@ public class SurveyServiceTests
                 Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>()))
             .Do(call => capturedDraft = call.Arg<SurveyResponse>());
 
-        var result = await CreateResponses().StartPublicTrackedResponseAsync(
+        var result = await CreateResponses().StartPublicAsync(
             surveyId, userId, ResponseAnonymity.Identified, "en",
             TestContext.Current.CancellationToken);
 
@@ -3085,7 +3113,7 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task StartPublicTrackedResponseAsync_Tracked_KeepsDraftAnswers()
+    public async Task StartPublicAsync_Tracked_KeepsDraftAnswers()
     {
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -3112,7 +3140,7 @@ public class SurveyServiceTests
                 Answers = [ChoiceAnswer(questionId, "yes")],
             });
 
-        var result = await CreateResponses().StartPublicTrackedResponseAsync(
+        var result = await CreateResponses().StartPublicAsync(
             surveyId, userId, ResponseAnonymity.CompletionTracked, "en",
             TestContext.Current.CancellationToken);
 
@@ -3126,7 +3154,7 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task StartPublicTrackedResponseAsync_AlreadyCompleted_ReturnsRefusal()
+    public async Task StartPublicAsync_AlreadyCompleted_ReturnsRefusal()
     {
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -3141,13 +3169,14 @@ public class SurveyServiceTests
                 surveyId, userId, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>())
             .Returns(participation);
 
-        var result = await CreateResponses().StartPublicTrackedResponseAsync(
+        var result = await CreateResponses().StartPublicAsync(
             surveyId, userId, ResponseAnonymity.Identified, "en",
             TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
         await _repo.DidNotReceive().AddResponseAsync(
             Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
+        await _repo.DidNotReceiveWithAnyArgs().IncrementPublicStartedAsync(default, default);
     }
 
     [HumansTheory]
@@ -3155,7 +3184,7 @@ public class SurveyServiceTests
     [InlineData(ResponseAnonymity.Identified, true)]
     [InlineData(ResponseAnonymity.CompletionTracked, false)]
     [InlineData(ResponseAnonymity.CompletionTracked, true)]
-    public async Task StartPublicTrackedResponseAsync_MergedAccountCompleted_ReturnsRefusal(ResponseAnonymity anonymity, bool completed)
+    public async Task StartPublicAsync_MergedAccountCompleted_ReturnsRefusal(ResponseAnonymity anonymity, bool completed)
     {
         var surveyId = Guid.NewGuid();
         var survivor = Guid.NewGuid();
@@ -3168,7 +3197,7 @@ public class SurveyServiceTests
         _repo.GetOrCreateParticipationAsync(surveyId, survivor, Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns(new SurveyInvitation { Id = Guid.NewGuid(), SurveyId = surveyId, UserId = survivor });
 
-        var started = await CreateResponses().StartPublicTrackedResponseAsync(
+        var started = await CreateResponses().StartPublicAsync(
             surveyId, survivor, anonymity, "en", TestContext.Current.CancellationToken);
 
         if (completed)
@@ -3229,7 +3258,7 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task StartPublicTrackedResponseAsync_Identified_RestoresDraftAnswers()
+    public async Task StartPublicAsync_Identified_RestoresDraftAnswers()
     {
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -3265,7 +3294,7 @@ public class SurveyServiceTests
         _repo.GetDraftResponseAsync(surveyId, userId, Arg.Any<CancellationToken>())
             .Returns(draft);
 
-        var result = await CreateResponses().StartPublicTrackedResponseAsync(
+        var result = await CreateResponses().StartPublicAsync(
             surveyId, userId, ResponseAnonymity.Identified, "en",
             TestContext.Current.CancellationToken);
 

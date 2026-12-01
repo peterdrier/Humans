@@ -87,15 +87,21 @@ internal sealed class SurveyResponseService(
             IsEligible: isEligible), Failure: null);
     }
 
-    public async Task<Guid> StartIdentifiedDraftAsync(
+    public async Task<Guid?> StartInvitedAsync(
         Guid surveyId,
-        Guid participationId,
+        Guid invitationId,
         Guid userId,
-        SurveyInputMethod inputMethod,
+        ResponseAnonymity anonymity,
         string culture,
         CancellationToken ct = default)
-        => (await GetOrCreateIdentifiedDraftAsync(
-            surveyId, participationId, userId, inputMethod, culture, ct)).Id;
+    {
+        Guid? draftId = anonymity == ResponseAnonymity.Identified
+            ? (await GetOrCreateIdentifiedDraftAsync(
+                surveyId, invitationId, userId, SurveyInputMethod.UserSpecificLink, culture, ct)).Id
+            : null;
+        await repo.MarkInvitationStartedAsync(invitationId, ct);
+        return draftId;
+    }
 
     private async Task<SurveyResponse> GetOrCreateIdentifiedDraftAsync(
         Guid surveyId,
@@ -138,12 +144,32 @@ internal sealed class SurveyResponseService(
         return response;
     }
 
-    public async Task<SurveyPublicStart?> StartPublicTrackedResponseAsync(
+    public async Task<SurveyPublicStart?> StartPublicAsync(
+        Guid surveyId,
+        Guid? userId,
+        ResponseAnonymity anonymity,
+        string culture,
+        CancellationToken ct = default)
+    {
+        var start = anonymity == ResponseAnonymity.Anonymous
+            ? new SurveyPublicStart(ParticipationId: null, DraftResponseId: null, DraftAnswers: [])
+            : await StartPublicTrackedAsync(
+                surveyId,
+                userId ?? throw new ArgumentNullException(nameof(userId)),
+                anonymity,
+                culture,
+                ct);
+        if (start is not null)
+            await repo.IncrementPublicStartedAsync(surveyId, ct);
+        return start;
+    }
+
+    private async Task<SurveyPublicStart?> StartPublicTrackedAsync(
         Guid surveyId,
         Guid userId,
         ResponseAnonymity anonymity,
         string culture,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         if (anonymity is not (ResponseAnonymity.Identified or ResponseAnonymity.CompletionTracked))
         {
@@ -174,9 +200,6 @@ internal sealed class SurveyResponseService(
             anonymity == ResponseAnonymity.Identified ? draft!.Id : null,
             draft is null ? [] : MapDraftAnswers(draft));
     }
-
-    public Task MarkInvitationStartedAsync(Guid invitationId, CancellationToken ct = default)
-        => repo.MarkInvitationStartedAsync(invitationId, ct);
 
     public async Task<SurveyPublicContext?> ResolvePublicContextAsync(
         string slug,
@@ -215,9 +238,6 @@ internal sealed class SurveyResponseService(
             definition,
             isEligible ? SurveyPublicAccess.Allowed : SurveyPublicAccess.Ineligible);
     }
-
-    public Task IncrementPublicStartedAsync(Guid surveyId, CancellationToken ct = default)
-        => repo.IncrementPublicStartedAsync(surveyId, ct);
 
     public async Task SaveDraftAnswersAsync(
         Guid draftResponseId,
