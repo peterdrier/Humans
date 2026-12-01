@@ -758,6 +758,29 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
+    public async Task ReconcileOneAsync_RefusedMember_StillAddsTheOthers()
+    {
+        // Members are added in user id order, so the refused one comes first.
+        var refused = new Guid("00000000-0000-0000-0000-000000000001");
+        var newcomer = new Guid("00000000-0000-0000-0000-000000000002");
+        var service = CreateService(new StaticSource("team@nobodies.team", refused, newcomer));
+        StubUsers((refused, "Alice", "alice@external.test"), (newcomer, "Bob", "bob@nobodies.team"));
+        StubGroup("team@nobodies.team", "group-1");
+        _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(400, "Invalid Input: memberKey")));
+        _membershipClient.CreateMembershipAsync("group-1", "bob@nobodies.team", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Added, null));
+
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute,
+            Xunit.TestContext.Current.CancellationToken);
+
+        diff.ErrorMessage.Should().Contain("Google rejected alice@external.test");
+        await _membershipClient.Received(1)
+            .CreateMembershipAsync("group-1", "bob@nobodies.team", Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task ReconcileAllAsync_HourlyRunAfterRefusal_SkipsTheAdd()
     {
         var userId = Guid.NewGuid();

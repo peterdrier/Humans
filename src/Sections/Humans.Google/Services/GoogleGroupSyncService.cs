@@ -418,6 +418,8 @@ internal sealed class GoogleGroupSyncService(
         CancellationToken ct)
     {
         var members = plan.Members;
+        // A refused address must not hold back the members after it; it is reported once the loop ends.
+        ResourceSyncDiff? refusal = null;
         foreach (var member in members.Where(m => m.State == MemberSyncState.Missing))
         {
             ct.ThrowIfCancellationRequested();
@@ -454,12 +456,14 @@ internal sealed class GoogleGroupSyncService(
                         nextRetryAttempt,
                         member.UserId,
                         commitCt);
-                    if (failure.RejectTarget)
-                        logger.LogWarning(
-                            "Google rejected target member email {Email} while adding to Google Group {GroupKey} ({GroupId}) - HTTP {StatusCode}. " +
-                            "Google error: {ErrorMessage}",
-                            member.Email, claim.GroupKey, resource?.GoogleId, add.Error?.StatusCode, add.Error?.RawMessage);
-                    return diff;
+                    if (!failure.RejectTarget)
+                        return diff;
+                    logger.LogWarning(
+                        "Google rejected target member email {Email} while adding to Google Group {GroupKey} ({GroupId}) - HTTP {StatusCode}. " +
+                        "Google error: {ErrorMessage}",
+                        member.Email, claim.GroupKey, resource?.GoogleId, add.Error?.StatusCode, add.Error?.RawMessage);
+                    refusal ??= diff;
+                    continue;
                 }
 
                 if (add.Outcome == GroupMembershipMutationOutcome.Added)
@@ -483,7 +487,7 @@ internal sealed class GoogleGroupSyncService(
             }
         }
 
-        return null;
+        return refusal;
     }
 
     private async Task<ResourceSyncDiff?> ApplyExtraGroupMembersAsync(
