@@ -327,6 +327,9 @@ namespace Humans.Governance.Data.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("VoteId")
                         .HasColumnType("uuid");
 
