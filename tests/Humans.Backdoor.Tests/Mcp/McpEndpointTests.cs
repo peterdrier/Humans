@@ -263,7 +263,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
 
         var response = await http.GetAsync(
-            AuthorizeUri(baseUri, Challenge(NewVerifier()), "https://elsewhere.example/api/backdoor/mcp"), ct);
+            AuthorizeUri(baseUri, Challenge(NewVerifier()), "https://elsewhere.example/mcp"), ct);
 
         response.Headers.Location!.Query.Should().Contain("error=invalid_target");
         (await _oauth.GetConnectionsAsync(ct)).Should().BeEmpty();

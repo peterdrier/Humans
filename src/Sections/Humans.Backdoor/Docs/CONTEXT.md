@@ -24,7 +24,7 @@ Making a key (for yourself, or Admin for someone else), swapping it for a fresh 
 _Avoid_: make, issue, allocate
 
 **MCP endpoint**:
-`/api/backdoor/mcp`, where an AI client connects with an API key or through Sign in with Humans, and asks which tools it may use.
+`/mcp`, where an AI client connects with an API key or through Sign in with Humans, and asks which tools it may use.
 
 **Sign in with Humans**:
 The way the Claude apps connect: the person signs in to Humans in a browser tab and presses Allow, instead of pasting a key.

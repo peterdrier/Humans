@@ -171,7 +171,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
                 && await http.RequestServices.GetRequiredService<IBackdoorApiKeyService>()
                     .IsEligibleAsync(userId, http.RequestAborted)));
 
-    internal const string McpPath = "/api/backdoor/mcp";
+    internal const string McpPath = "/mcp";
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
