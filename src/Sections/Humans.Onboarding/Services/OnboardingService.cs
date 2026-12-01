@@ -59,7 +59,7 @@ internal sealed class OnboardingService(
 
         logger.LogInformation("Signup rejected for user {UserId} by {ReviewerId}", userId, reviewerId);
 
-        await DeprovisionApprovalGatedSystemTeamsAsync(userId);
+        await syncJob.SyncMembershipForUserAsync(userId, SystemTeamType.Volunteers, CancellationToken.None);
 
         var culture = CultureInfo.GetCultureInfo("en");
         try
@@ -121,11 +121,8 @@ internal sealed class OnboardingService(
             "Cancelled pending deletion request for user {UserId} on profile setup", info.Id);
     }
 
-    public Task ConsentSignedAsync(Guid userId, CancellationToken ct = default) =>
-        SetConsentCheckPendingIfEligibleAsync(userId, ct);
-
     /// <summary>Raises no notification: the queue shows in the sidebar's Review pill.</summary>
-    private async Task SetConsentCheckPendingIfEligibleAsync(Guid userId, CancellationToken ct)
+    public async Task ConsentSignedAsync(Guid userId, CancellationToken ct = default)
     {
         var info = await userService.GetUserInfoAsync(userId, ct);
         if (info is null)
@@ -182,10 +179,5 @@ internal sealed class OnboardingService(
 
         return new NextConsentStepData(
             NextConsentStepOutcome.Document, detail, rows.Count - unsigned.Count + 1, rows.Count);
-    }
-
-    private async Task DeprovisionApprovalGatedSystemTeamsAsync(Guid userId)
-    {
-        await syncJob.SyncMembershipForUserAsync(userId, SystemTeamType.Volunteers, CancellationToken.None);
     }
 }
