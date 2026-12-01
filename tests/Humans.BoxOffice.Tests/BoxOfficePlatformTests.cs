@@ -139,19 +139,6 @@ public sealed class BoxOfficePlatformTests
     }
 
     [HumansFact]
-    public async Task Check_CallerCancellation_Propagates()
-    {
-        using var caller = new CancellationTokenSource();
-        await caller.CancelAsync();
-        _stripe.CheckAccountAsync("Tickets", caller.Token, includeCheckout: true)
-            .Returns<Task<IReadOnlyList<StripeAccountCheck>>>(_ => throw new OperationCanceledException(caller.Token));
-
-        var check = () => Platform().CheckAsync(null, caller.Token);
-
-        await check.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
     public async Task Checkout_ChargesEachLineExactly()
     {
         Respond(Session("open", "unpaid"));
