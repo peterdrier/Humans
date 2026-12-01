@@ -44,12 +44,6 @@ internal static class CantinaRosterAssembler
         return int.MaxValue - 1;
     }
 
-    public static WeeklyRosterDto WithSortedPeople(WeeklyRosterDto roster)
-    {
-        ArgumentNullException.ThrowIfNull(roster);
-        return roster with { People = SortForDisplay(roster.People) };
-    }
-
     /// <summary>
     /// Alphabetical by burner name, deliberately not the weekly multi-key sort: the daily matrix is a look-up surface
     /// ("find this person's row").
