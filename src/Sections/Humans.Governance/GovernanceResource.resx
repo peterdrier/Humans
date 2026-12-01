@@ -167,6 +167,21 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve"><value>Rank</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve"><value>Unranked</value></data>
   <data name="Governance_Votes_Submit" xml:space="preserve"><value>Submit ballot</value></data>
+  <data name="Governance_Votes_RankHelp" xml:space="preserve"><value>You do not have to rank everyone. People you leave out count below everyone you ranked.</value></data>
+  <data name="Governance_Votes_RankYourOrder" xml:space="preserve"><value>Your order</value></data>
+  <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve"><value>Nobody yet. Tap a name below to add it.</value></data>
+  <data name="Governance_Votes_RankCandidates" xml:space="preserve"><value>Candidates</value></data>
+  <data name="Governance_Votes_RankAllRanked" xml:space="preserve"><value>Everyone is in your order.</value></data>
+  <data name="Governance_Votes_RankMoveUp" xml:space="preserve"><value>Move {0} up</value><comment>{0} = option label</comment></data>
+  <data name="Governance_Votes_RankMoveDown" xml:space="preserve"><value>Move {0} down</value><comment>{0} = option label</comment></data>
+  <data name="Governance_Votes_RankRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Governance_Votes_RankRemoveLabel" xml:space="preserve"><value>Remove {0}</value><comment>{0} = option label</comment></data>
+  <data name="Governance_Votes_RankNowNumber" xml:space="preserve"><value>{0} is now number {1}.</value><comment>{0} = option label, {1} = rank</comment></data>
+  <data name="Governance_Votes_RankRemoved" xml:space="preserve"><value>{0} is no longer in your order.</value><comment>{0} = option label</comment></data>
+  <data name="Governance_Votes_RankSummaryOrder" xml:space="preserve"><value>Your order: {0}.</value><comment>{0} = numbered list of ranked options</comment></data>
+  <data name="Governance_Votes_RankSummaryNone" xml:space="preserve"><value>You have not ranked anyone yet.</value></data>
+  <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve"><value>Not ranked: {0}.</value><comment>{0} = list of unranked options</comment></data>
+  <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve"><value>You are abstaining.</value></data>
   <data name="Governance_Votes_IndicativeBallotNotice" xml:space="preserve"><value>Indicative — not counted in the official result.</value></data>
   <data name="Governance_Votes_CannotVoteClosed" xml:space="preserve"><value>This vote no longer accepts ballots.</value></data>
   <data name="Governance_Votes_NotOnRosterNotice" xml:space="preserve"><value>You are not on the roster for this vote.</value></data>
