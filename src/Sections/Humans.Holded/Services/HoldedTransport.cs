@@ -58,7 +58,7 @@ internal sealed class HoldedTransport(
             $"Holded {status} {response.ReasonPhrase}: {MaskDiagnosticBody(body)}");
     }
 
-    public bool IsConfigured => HasBaseAddress && Authorization is not null;
+    public bool IsConfigured => Authorization is not null;
 
     private AuthenticationHeaderValue? Authorization =>
         !string.IsNullOrWhiteSpace(_options.ApiKey)

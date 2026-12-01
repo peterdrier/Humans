@@ -43,7 +43,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
             Convert.ToBase64String(Encoding.UTF8.GetBytes(_options.ApiKey + ":")));
 
-    public bool IsConfigured => HasBaseAddress && MissingSettings is null;
+    public bool IsConfigured => MissingSettings is null;
 
     public string? MissingSettings =>
         (string.IsNullOrWhiteSpace(_options.ApiKey), string.IsNullOrWhiteSpace(_options.CompanyId)) switch
