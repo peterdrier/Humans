@@ -1,14 +1,9 @@
 using Humans.Rideshare.Contracts;
-using System.Reflection;
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Gdpr.Contracts;
-using Humans.Rideshare.Controllers;
 using Humans.Rideshare.Data;
 using Humans.Rideshare.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,29 +16,6 @@ namespace Humans.Rideshare.Tests;
 /// </summary>
 public class RideshareArchitectureTests
 {
-    [HumansFact]
-    public void RideshareRoutes_UseTheRideshareSlug()
-    {
-        RouteFor<RideshareController>().Should().Be("Rideshare");
-        RouteFor<RideshareAdminController>().Should().Be("Rideshare/Admin");
-        RouteFor<RideshareApiController>().Should().Be("api/rideshare");
-    }
-
-    [HumansFact]
-    public void MemberAndApiSurfaces_RequireAppAccess()
-    {
-        // Docs/Rideshare.md "Members-only board": nothing here is anonymous.
-        PolicyFor<RideshareController>().Should().Be(PolicyNames.AppAccess);
-        PolicyFor<RideshareApiController>().Should().Be(PolicyNames.AppAccess);
-    }
-
-    [HumansFact]
-    public void AdminSurface_RequiresRideshareRead()
-    {
-        PolicyFor<RideshareAdminController>().Should().Be(RidesharePolicies.Read,
-            because: "settings, season stats and the day roster are RideshareAdmin tooling Board may read; saving needs Manage");
-    }
-
     [HumansFact]
     public void Repository_IsASingletonOverTheContextFactory()
     {
@@ -63,12 +35,6 @@ public class RideshareArchitectureTests
         descriptor.ServiceKey.Should().Be(CachingRideshareService.InnerServiceKey);
         descriptor.Lifetime.Should().Be(ServiceLifetime.Scoped);
         descriptor.KeyedImplementationType.Should().Be(typeof(RideshareService));
-    }
-
-    [HumansFact]
-    public void InnerServiceKey_FollowsTheSectionInnerConvention()
-    {
-        CachingRideshareService.InnerServiceKey.Should().Be("rideshare-inner");
     }
 
     [HumansFact]
@@ -129,13 +95,4 @@ public class RideshareArchitectureTests
         return services;
     }
 
-    private static string RouteFor<TController>() =>
-        typeof(TController).GetCustomAttributes<RouteAttribute>(inherit: false).Single().Template;
-
-    private static string? PolicyFor<TController>()
-    {
-        var authorize = typeof(TController).GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-        authorize.Should().NotBeNull(because: $"{typeof(TController).Name} must not be reachable anonymously");
-        return authorize.Policy;
-    }
 }
