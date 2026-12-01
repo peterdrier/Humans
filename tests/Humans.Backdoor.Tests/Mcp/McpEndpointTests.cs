@@ -286,7 +286,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     }
 
     // The default 5 s server/discover probe can time out on a slow CI runner, and the SDK's
-    // initialize fallback then sends a stale MCP-Protocol-Version header (peterdrier/Humans#2827).
+    // initialize fallback then sends a stale MCP-Protocol-Version header.
     private static McpClientOptions ProbeWithoutTimeout => new() { DiscoverProbeTimeout = Timeout.InfiniteTimeSpan };
 
     private async Task<McpClient> ConnectAsync(string key, CancellationToken ct, bool extraTool = false)
