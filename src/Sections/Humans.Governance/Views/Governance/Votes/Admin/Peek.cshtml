@@ -51,7 +51,7 @@
                 && (isIndicative ? Model.Elections?.Indicative : Model.Elections?.Official) is { } election)
             {
                 <partial name="~/Views/Governance/Votes/_RankedOutcome.cshtml"
-                         model="new RankedOutcomeViewModel(audience, election, Model.LabelFor)" />
+                         model="new RankedOutcomeViewModel(audience, election, Model.Options)" />
             }
 
             @if (audience.YesNo is { } yn)

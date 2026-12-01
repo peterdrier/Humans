@@ -446,6 +446,9 @@
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
     <value>Fora (vots en contra)</value>
   </data>
+  <data name="Governance_Votes_CandidatesHeading" xml:space="preserve">
+    <value>Candidatures</value>
+  </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Tothom és al teu ordre.</value>
   </data>
@@ -1018,4 +1021,15 @@
   <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
     <value>En contra</value>
   </data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Subject" xml:space="preserve"><value>Votació oberta: Assemblea General del {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Body" xml:space="preserve"><value>&lt;h2&gt;La votació és oberta&lt;/h2&gt;
+&lt;p&gt;Hola {0},&lt;/p&gt;
+&lt;p&gt;La votació és oberta en aquests punts de l'Assemblea General:&lt;/p&gt;
+{1}
+&lt;p&gt;La votació acaba quan la Junta la tanca durant l'assemblea del &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Llegeix l'ordre del dia i vota&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Gràcies,&lt;br/&gt;El Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidatures: {0}</value></data>
+  <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>La votació acaba durant l'assemblea</value></data>
 </root>

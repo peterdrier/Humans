@@ -4,6 +4,8 @@
     ViewData["Title"] = Model.Vote.Title;
     var orgZone = OrgTimeZone.Zone;
     var vote = Model.Vote;
+    // An agenda item's closing time is only a backstop: the Board ends its voting at the assembly.
+    var isAgendaItem = vote.GeneralAssemblyId is not null;
     var optionLabels = vote.Options.ToDictionary(o => o.Key, o => o.Label, StringComparer.Ordinal);
 
     string RankingSummary(IReadOnlyList<string>? ranking)
@@ -25,7 +27,11 @@
 </page-header>
 
 <p class="text-muted">
-    @if (vote.Status == AssemblyVoteStatus.Open)
+    @if (vote.Status == AssemblyVoteStatus.Open && isAgendaItem)
+    {
+        @Localizer["Governance_Votes_EndsDuringAssembly"]
+    }
+    else if (vote.Status == AssemblyVoteStatus.Open)
     {
         @Localizer["Governance_Votes_ClosesAt", vote.ClosesAt.ToDateTime(orgZone)]
     }
@@ -63,6 +69,9 @@
         @Html.SanitizedMarkdown(vote.OfficialText)
     </div>
 </details>
+
+@* Above the ballot, not in the tap cards: those are buttons, and a profile link cannot sit inside one. *@
+<partial name="~/Views/Governance/Votes/_Candidates.cshtml" model="vote.Options" />
 
 @if (vote.CanCastBallot)
 {
@@ -276,7 +285,11 @@ else
             </dd>
 
             <dt class="col-sm-6">@Localizer["Governance_Votes_ClosingTimeLabel"]</dt>
-            <dd class="col-sm-6">@vote.ClosesAt.ToDateTime(orgZone)</dd>
+            <dd class="col-sm-6">
+                @(!isAgendaItem ? vote.ClosesAt.ToDateTime(orgZone)
+                    : vote.ClosedAt is { } closedAt ? closedAt.ToDateTime(orgZone)
+                    : Localizer["Governance_Votes_EndsDuringAssembly"].Value)
+            </dd>
         </dl>
     </div>
 </div>

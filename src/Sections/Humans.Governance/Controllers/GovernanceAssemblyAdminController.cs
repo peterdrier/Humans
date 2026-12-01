@@ -9,6 +9,7 @@ using Humans.Governance.Services.Dtos;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NodaTime;
 
 namespace Humans.Governance.Controllers;
 
@@ -24,6 +25,7 @@ internal sealed class GovernanceAssemblyAdminController(
     IUserService userService,
     IAssemblyVoteService voteService,
     IOrgTimeZone orgTimeZone,
+    IClock clock,
     ILogger<GovernanceAssemblyAdminController> logger) : HumansControllerBase(userService)
 {
     private const string IndexView = "~/Views/Governance/Assembly/Admin/Index.cshtml";
@@ -38,7 +40,11 @@ internal sealed class GovernanceAssemblyAdminController(
     }
 
     [HttpGet("Create")]
-    public IActionResult Create() => View(EditView, new GeneralAssemblyFormViewModel());
+    public IActionResult Create() => View(EditView, new GeneralAssemblyFormViewModel
+    {
+        // Today at 19:00, so the picker opens on a real date instead of year 1.
+        StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0)).ToDateTimeUnspecified()
+    });
 
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
@@ -144,6 +150,50 @@ internal sealed class GovernanceAssemblyAdminController(
                 break;
         }
 
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
+    /// <summary>Opens every draft item in agenda order through the per-vote Open, stopping at the first refusal.</summary>
+    [HttpPost("{assemblyId:guid}/OpenVoting")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> OpenVoting(Guid assemblyId, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var (result, refusedItem, earlierItem, opened) = await voteService.OpenAgendaAsync(assemblyId, actor.Id, ct);
+        switch (result)
+        {
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess(opened == 0 ? "No draft items to open." : $"Opened {opened} item(s) and emailed their electorate.");
+                break;
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            case AssemblyVoteActionResult.NotAnnounced:
+                SetError("Announce the agenda first: the opening email links to it, and members cannot see it until then.");
+                break;
+            default:
+                SetError($"Opened {opened} item(s), then stopped at “{refusedItem}”: "
+                         + GovernanceVotesAdminController.OpenRefusal(result, earlierItem));
+                break;
+        }
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
+    [HttpPost("{assemblyId:guid}/StopVoting")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> StopVoting(Guid assemblyId, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var (result, stopped) = await voteService.StopAgendaAsync(assemblyId, actor.Id, ct);
+        if (result == AssemblyVoteActionResult.NotFound) return NotFound();
+
+        SetSuccess($"Stopped voting on {stopped} item(s).");
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
 

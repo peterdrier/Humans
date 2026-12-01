@@ -8,6 +8,8 @@
     var agenda = Model.Agenda;
     var items = agenda?.Items ?? [];
     var positions = items.Select((item, index) => (item, index)).ToDictionary(p => p.item.VoteId, p => p.index + 1);
+    var drafts = items.Count(i => i.Status == AssemblyVoteStatus.Draft);
+    var open = items.Count(i => i.Status == AssemblyVoteStatus.Open);
 
     Func<GeneralAssemblyAgendaItem, IHtmlContent> titleCell = @<text>
         @if (item.Status == AssemblyVoteStatus.Draft)
@@ -121,10 +123,39 @@
         </div>
         <partial name="_Table" model="table" />
         <div class="card-body small text-muted">
-            Each item is a draft assembly vote, shown to members read-only until it is opened from
-            <a asp-controller="GovernanceVotesAdmin" asp-action="Index">Assembly Votes</a>.
-            An election can be saved with no candidates; it cannot open with fewer than two.
+            <p>
+                Each item is an election, a motion or a bylaw amendment, shown to members read-only until
+                voting opens. An election can be saved with no candidates; it cannot open with fewer than two.
+            </p>
+            <p class="mb-0">
+                Once the agenda is announced, <strong>Open voting</strong> opens every draft item in agenda order
+                and emails the electorate once. If an item cannot open, it stops there and says why; the items before it stay open.
+                Members vote until the Board presses <strong>Stop voting</strong> during the assembly, which
+                ends voting on every open item. An item nobody stops closes by itself a week after the
+                assembly starts.
+            </p>
         </div>
+        @if (drafts > 0 || open > 0)
+        {
+            <div class="card-footer d-flex flex-wrap gap-2" authorize-policy="AdminOnly">
+                @if (drafts > 0)
+                {
+                    <form asp-action="OpenVoting" asp-route-assemblyId="@agenda.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary btn-sm"
+                                data-confirm="Open voting on the @drafts draft item(s) of this assembly now? Each roster is snapshotted, the content is locked, and the electorate is emailed.">Open voting</button>
+                    </form>
+                }
+                @if (open > 0)
+                {
+                    <form asp-action="StopVoting" asp-route-assemblyId="@agenda.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger btn-sm"
+                                data-confirm="Stop voting on all @open open item(s) of this assembly now? Ballots will be rejected from this moment on and this cannot be undone.">Stop voting</button>
+                    </form>
+                }
+            </div>
+        }
     </div>
 
     <div class="card mb-3" authorize-policy="AdminOnly">

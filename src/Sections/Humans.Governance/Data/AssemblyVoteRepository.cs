@@ -490,6 +490,21 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         return rows.Count;
     }
 
+    public async Task<int> UnlinkCandidaciesAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+
+        var options = await ctx.AssemblyVoteOptions
+            .Where(o => o.UserId == userId)
+            .ToListAsync(ct);
+
+        foreach (var option in options)
+            option.UserId = null;
+
+        await ctx.SaveChangesAsync(ct);
+        return options.Count;
+    }
+
     public async Task<IReadOnlyList<Guid>> ReassignVoteActorsToUserAsync(
         Guid sourceUserId, Guid targetUserId, CancellationToken ct = default)
     {
@@ -539,7 +554,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         await InsertAsync(assembly, ct);
 
     public async Task<bool> UpdateAssemblyAsync(
-        GeneralAssembly assembly, LocalDate assemblyDate, CancellationToken ct = default)
+        GeneralAssembly assembly, LocalDate assemblyDate, Instant itemClosesAt, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(assembly);
 
@@ -552,7 +567,10 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .Where(v => v.GeneralAssemblyId == assembly.Id && v.Status == AssemblyVoteStatus.Draft)
             .ToListAsync(ct);
         foreach (var draft in drafts)
+        {
             draft.AssemblyDate = assemblyDate;
+            draft.ClosesAt = itemClosesAt;
+        }
 
         await ctx.SaveChangesAsync(ct);
         return true;

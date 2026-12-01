@@ -20,9 +20,15 @@ press emails it to the association in each person's language.
   written. No title and no user ids; the audit log holds
   who created, edited and announced it.
 - **An agenda item is a draft `AssemblyVote`** with `GeneralAssemblyId` and `AgendaOrder` set. Nothing is
-  copied when voting starts: the Admin opens the same row from Assembly Votes. Saving a vote on an
-  agenda sets its `AssemblyDate` from the assembly's start, and editing the assembly moves its drafts'
-  dates with it.
+  copied when voting starts: the same rows open. An item has no date of its own. Saving a vote on an
+  agenda sets its `AssemblyDate` from the assembly's start and its `ClosesAt` to the start plus 7 days
+  (`AssemblyVoteService.AgendaItemBackstop`), whatever was typed; editing the assembly moves both on its
+  Draft items, and Open or Closed items keep theirs. That `ClosesAt` is only a backstop for a vote nobody
+  stopped: it is never shown to members or mailed as a deadline.
+- What an item is, as the Board names it: an **election** (RankedChoice, simple majority), a **motion**
+  (YesNo, simple majority: the budget, an internal regulation, any other proposal) or a **bylaw
+  amendment** (YesNo, two thirds). No type is stored; the form maps the choice onto `Kind` and
+  `RequiredMajority` and reads it back from them.
 - Supporting documents and the legal-repo pull request go as Markdown links in the official text, plus
   the vote's information link.
 - An election is one RankedChoice item per office, each with its `Seats` (Secretary 1, Vocales 2),
@@ -37,7 +43,8 @@ press emails it to the association in each person's language.
   office needs more votes for than against (Art. 11.2), so a seat can stay vacant. Rules:
   [`assembly-votes.md`](assembly-votes.md#ranked-pairs).
 - The demo story builds one unannounced assembly with Secretary (1 seat), Vocales (2 seats; two of its
-  four made-up candidates also stand for Secretary), a budget motion and a statutes amendment.
+  four made-up candidates also stand for Secretary), a budget motion and a statutes amendment. Each
+  candidate is linked to a demo cast member, the same member under the same key in both elections.
 
 ## Who sees what
 
@@ -68,9 +75,16 @@ A meeting-link place is the item's location link; any other place is its locatio
 ## Admin
 
 `/Governance/Assembly/Admin` (BoardOrAdmin, English only): list, create and edit with **Save & translate
-blanks**, the agenda table, and "Add item", which opens the vote draft form with the assembly and next
-position filled in. An assembly is deleted only once it has no items. Edits stay allowed after the
-announcement.
+blanks**, the agenda table, and "Add item". An assembly is deleted only once it has no items. Edits stay
+allowed after the announcement.
+
+"Add item", and Edit of a draft on an agenda, show the vote form reduced to an agenda item
+(`_AgendaItemSettings.cshtml` in place of the Settings card): "What is this item?" (election, motion,
+bylaw amendment), title, official text, official culture, information link, agenda order (prefilled with
+the next position), and for an election only its seats and candidates. Kind, majority, dates, the
+assembly picker, indicative audience and ballot disclosure are not shown: the last two keep their stored
+values (None and BoardOnly on a new item). The page names the assembly with a link back, and saving or
+cancelling returns to it. A vote not on an agenda keeps the full form.
 
 ## Announce (AdminOnly)
 
@@ -84,7 +98,31 @@ announcement.
 - One `GeneralAssemblyAnnounced` audit entry per press, with the audience and recipient count. A failed
   send is logged and skipped, like the vote-opened email.
 
+## Voting (AdminOnly)
+
+The agenda card carries two buttons, each behind a confirmation:
+
+- **Open voting** (shown while any item is Draft) opens every Draft item in agenda order through the
+  per-vote Open, so every Open guard applies. At the first refusal it stops and shows that item and the
+  same reason the Assembly Votes page gives; items opened before it stay open. Each open writes its own
+  `AssemblyVoteOpened` entry.
+- It then emails each member of the opened items' rosters (official and indicative) once, in their
+  language (`GovernanceEmails.GeneralAssemblyVotingOpened`): the items they may vote on, each election
+  with its candidates, that voting ends when the Board closes it during the assembly on its date and
+  time, and the agenda link `/Governance/Assembly/{id}`. The delivery id hashes assembly, user and the
+  rendered text, as the announcement's does; pressing again after adding a late item mails only for the
+  newly opened items, and a press that opens nothing mails nobody. One `GeneralAssemblyVotingOpened`
+  audit entry per press with the item and recipient counts. A failed send is logged and skipped; there
+  is no retry.
+- An agenda item never sends the per-vote "a vote is open, it closes on" email, whichever button opened
+  it (the per-vote Open on Assembly Votes sends only the in-app alert), and never the T-24h closing-soon
+  reminder.
+- **Stop voting** (shown while any item is Open) stops every Open item through the per-vote Stop, each
+  with its own `AssemblyVoteStopped` entry. It runs to the end even if the request is cancelled, so the
+  agenda never stays half open.
+- While an item is Draft or Open, member pages say "Voting ends during the assembly" instead of a
+  closing date; once closed they show when it closed.
+
 ## Not built
 
-Quorum, proxies, minutes, attendance, an "open all" button, new roles, multi-seat counting, changes to
-the ranking screen.
+Quorum, proxies, minutes, attendance, new roles, multi-seat counting, changes to the ranking screen.

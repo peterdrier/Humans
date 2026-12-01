@@ -37,7 +37,11 @@ else
             </div>
             <div class="card-body">
                 <p class="mb-2 text-muted">
-                    @if (vote.Status == AssemblyVoteStatus.Open)
+                    @if (vote.Status == AssemblyVoteStatus.Open && vote.GeneralAssemblyId is not null)
+                    {
+                        @Localizer["Governance_Votes_EndsDuringAssembly"]
+                    }
+                    else if (vote.Status == AssemblyVoteStatus.Open)
                     {
                         @Localizer["Governance_Votes_ClosesAt", vote.ClosesAt.ToDateTime(orgZone)]
                     }

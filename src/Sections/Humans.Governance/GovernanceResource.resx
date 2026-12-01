@@ -171,6 +171,7 @@
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve"><value>Your order (votes for)</value></data>
   <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve"><value>Nobody yet. Tap a name below to add it.</value></data>
   <data name="Governance_Votes_RankCandidates" xml:space="preserve"><value>Left out (votes against)</value></data>
+  <data name="Governance_Votes_CandidatesHeading" xml:space="preserve"><value>Candidates</value></data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve"><value>Everyone is in your order.</value></data>
   <data name="Governance_Votes_RankMoveUp" xml:space="preserve"><value>Move {0} up</value><comment>{0} = option label</comment></data>
   <data name="Governance_Votes_RankMoveDown" xml:space="preserve"><value>Move {0} down</value><comment>{0} = option label</comment></data>
@@ -448,4 +449,15 @@
   <data name="Governance_Votes_SeatsVacant" xml:space="preserve"><value>{0} seat(s) vacant: nobody else standing has more votes for than against. A vacant seat is not a tie.</value></data>
   <data name="Governance_Votes_CsvFor" xml:space="preserve"><value>For</value></data>
   <data name="Governance_Votes_CsvAgainst" xml:space="preserve"><value>Against</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Subject" xml:space="preserve"><value>Voting is open: General Assembly on {0}</value><comment>{0} = assembly date</comment></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Body" xml:space="preserve"><value>&lt;h2&gt;Voting is open&lt;/h2&gt;
+&lt;p&gt;Hi {0},&lt;/p&gt;
+&lt;p&gt;Voting is open on these items of the General Assembly:&lt;/p&gt;
+{1}
+&lt;p&gt;Voting ends when the Board closes it during the assembly on &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Read the agenda and vote&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} name, {1} open items list HTML, {2} assembly date and time, {3} indicative-ballot note HTML, empty when official, {4} agenda URL</comment></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidates: {0}</value><comment>{0} = candidate names, comma-separated</comment></data>
+  <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>Voting ends during the assembly</value><comment>Shown instead of a closing date for a vote on a General Assembly agenda</comment></data>
 </root>

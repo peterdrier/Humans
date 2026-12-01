@@ -185,4 +185,16 @@ internal interface IAssemblyVoteService : IApplicationService
     /// </summary>
     Task<(AssemblyVoteActionResult Result, int Recipients)> AnnounceAsync(
         Guid assemblyId, Domain.IndicativeAudience audience, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Opens the assembly's draft items in agenda order through <see cref="OpenAsync"/>, stopping at the
+    /// first refusal (items opened before it stay open), then emails each member of their rosters once
+    /// for all the items just opened. Agenda items never mail their own opening.
+    /// </summary>
+    Task<(AssemblyVoteActionResult Result, string? RefusedItem, string? EarlierItem, int Opened)> OpenAgendaAsync(
+        Guid assemblyId, Guid adminUserId, CancellationToken ct = default);
+
+    /// <summary>Stops every open item of the assembly through <see cref="StopAsync"/>; returns how many it stopped.</summary>
+    Task<(AssemblyVoteActionResult Result, int Stopped)> StopAgendaAsync(
+        Guid assemblyId, Guid adminUserId, CancellationToken ct = default);
 }

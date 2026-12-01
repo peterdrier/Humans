@@ -156,7 +156,10 @@ the section's own `GovernanceEmails` builder, `INotificationEmitter`,
 `EraseForUserAsync` nulls the member's `AssemblyVoteRosterEntries.UserId`
 and retains the linked ballot and history rows unlinked — the vote is a
 legal record of the association (GDPR Art. 17(3)(b) / (e)), and the
-tombstone keeps the turnout counts and the stored `ResultJson` valid.
+tombstone keeps the turnout counts and the stored `ResultJson` valid. It also
+nulls `AssemblyVoteOptions.UserId` on every candidate linked to the member
+(`UnlinkCandidaciesAsync`); the label stays. The candidacies export slice reads
+the in-memory `GetAllAsync` set rather than a query of its own.
 `ReassignAsync` (`ReassignVoteActorsToUserAsync`) moves only the vote actor
 columns; roster rows and ballots stay on the merged-away id, audited per
 vote, because they are the record of the vote rather than account state.

@@ -20,6 +20,9 @@ internal sealed class AssemblyVoteOptionConfiguration : IEntityTypeConfiguration
 
         GovernanceJson.LocalizedText(builder, o => o.Label);
 
+        // A bare user id, no foreign key: users belong to another section.
+        builder.Property(o => o.UserId);
+
         builder.HasOne(o => o.Vote)
             .WithMany(v => v.Options)
             .HasForeignKey(o => o.VoteId)

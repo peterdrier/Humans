@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Email.Contracts;
 using Humans.Governance.Contracts;
 using Humans.Governance.Domain;
+using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -325,6 +326,43 @@ public sealed class GeneralAssemblyTests : IDisposable
         (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
     }
 
+    [HumansFact]
+    public async Task OpenAsync_SameMemberUnderTwoKeys_IsRefused()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
+        var member = Guid.NewGuid();
+        await LinkAsync(secretary, "ana", member);
+        await LinkAsync(vocales, "ben", member);
+
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.CandidateUnderTwoKeys);
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_KeyLinkedToTwoMembers_IsRefused()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
+        await LinkAsync(secretary, "ana", Guid.NewGuid());
+        await LinkAsync(vocales, "ana", Guid.NewGuid());
+
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.KeyForTwoCandidates);
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_KeyUnlinkedInOtherItem_Opens()
+    {
+        StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
+        await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
+        await LinkAsync(secretary, "ana", Guid.NewGuid());
+
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.Ok);
+    }
+
     [HumansTheory]
     [InlineData("ana ben carla|ana ben carla|ben carla ana", "Passed")]
     [InlineData("ana|ben|carla", "Failed")]
@@ -339,6 +377,134 @@ public sealed class GeneralAssemblyTests : IDisposable
 
         results!.Result.Official.Verdict.ToString().Should().Be(verdict);
     }
+
+    [HumansFact]
+    public async Task CreateDraftAsync_AgendaItem_ClosesAtAssemblyBackstop()
+    {
+        var id = await AddItemAsync(await CreateAssemblyAsync(), "Budget", 1);
+
+        (await _fx.Service.GetDraftAsync(id, Ct))!.ClosesAt.Should().Be(AssemblyStart + AssemblyVoteService.AgendaItemBackstop);
+    }
+
+    [HumansFact]
+    public async Task UpdateAssemblyAsync_StartMoved_MovesOnlyDraftItemsClosesAt()
+    {
+        StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        var draft = await AddItemAsync(assemblyId, "Budget", 1);
+        var open = await AddItemAsync(assemblyId, "Statutes", 2);
+        await _fx.Service.OpenAsync(open, _actorId, Ct);
+        var moved = AssemblyStart + Duration.FromDays(3);
+
+        await _fx.Service.UpdateAssemblyAsync(
+            assemblyId, new GeneralAssemblyDraft(moved, "Online", new Dictionary<string, string>(StringComparer.Ordinal)), _actorId, Ct);
+
+        (await _fx.Service.GetDraftAsync(draft, Ct))!.ClosesAt.Should().Be(moved + AssemblyVoteService.AgendaItemBackstop);
+        (await _fx.Service.GetDraftAsync(open, Ct))!.ClosesAt.Should().Be(AssemblyStart + AssemblyVoteService.AgendaItemBackstop);
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_AgendaItem_SendsNoEmail()
+    {
+        StubTwoTiers();
+        var id = await AddItemAsync(await CreateAssemblyAsync(), "Budget", 1);
+
+        (await _fx.Service.OpenAsync(id, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.Ok);
+
+        SentMessages().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task OpenAgendaAsync_NotAnnounced_OpensNothing()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var item = await AddItemAsync(assemblyId, "Budget", 1);
+
+        var (result, _, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, _actorId, Ct);
+
+        result.Should().Be(AssemblyVoteActionResult.NotAnnounced);
+        opened.Should().Be(0);
+        (await StatusOfAsync(item)).Should().Be(AssemblyVoteStatus.Draft);
+    }
+
+    [HumansFact]
+    public async Task OpenAgendaAsync_ItemRefused_OpensEarlierItemsThenStops()
+    {
+        StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        var last = await AddItemAsync(assemblyId, "Statutes", 3);
+        var first = await AddItemAsync(assemblyId, "Budget", 1);
+        await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, 2), _actorId, Ct);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+
+        var (result, refused, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, _actorId, Ct);
+
+        result.Should().Be(AssemblyVoteActionResult.Invalid);
+        refused.Should().Be("Treasurer");
+        opened.Should().Be(1);
+        (await StatusOfAsync(first)).Should().Be(AssemblyVoteStatus.Open);
+        (await StatusOfAsync(last)).Should().Be(AssemblyVoteStatus.Draft);
+    }
+
+    [HumansFact]
+    public async Task OpenAgendaAsync_TwoItems_MailsEachRecipientOnceWithCandidates()
+    {
+        var (asociado, _) = StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        await AddItemAsync(assemblyId, "Budget", 1);
+        var label = (string key) => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = key };
+        await _fx.Service.CreateDraftAsync(
+            RankedDraft(assemblyId, 2) with { Options = [new("ana", 0, label("ana")), new("ben", 1, label("ben"))] },
+            _actorId, Ct);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+
+        await _fx.Service.OpenAgendaAsync(assemblyId, _actorId, Ct);
+
+        var message = SentMessages().Should()
+            .ContainSingle(m => m.TemplateName == "general_assembly_voting_opened").Subject;
+        message.UserId.Should().Be(asociado);
+        message.TemplateName.Should().Be("general_assembly_voting_opened");
+        message.HtmlBody.Should().Contain("Budget").And.Contain("Treasurer").And.Contain("Candidates: ana, ben");
+    }
+
+    [HumansFact]
+    public async Task StopAgendaAsync_OpenItems_StopsOnlyThatAssembly()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
+        var other = await AddElectionAsync(await CreateAssemblyAsync(), "Treasurer", 1, 1, AssemblyVoteStatus.Open);
+
+        var (_, stopped) = await _fx.Service.StopAgendaAsync(assemblyId, _actorId, Ct);
+
+        stopped.Should().Be(2);
+        (await StatusOfAsync(secretary)).Should().Be(AssemblyVoteStatus.Closed);
+        (await StatusOfAsync(vocales)).Should().Be(AssemblyVoteStatus.Closed);
+        (await StatusOfAsync(other)).Should().Be(AssemblyVoteStatus.Open);
+    }
+
+    [HumansFact]
+    public async Task RunSweepAsync_AgendaItemClosingSoon_SendsNoReminder()
+    {
+        var member = Guid.NewGuid();
+        _fx.StubActiveUsers(member);
+        var assemblyId = await CreateAssemblyAsync();
+        var vote = await _fx.AddVoteAsync(closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(12));
+        await _fx.AddRosterRowAsync(vote.Id, member, isOfficial: true);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id, Ct);
+        stored.GeneralAssemblyId = assemblyId;
+        await _fx.Db.SaveChangesAsync(Ct);
+        _fx.Db.ChangeTracker.Clear();
+
+        await _fx.Service.RunSweepAsync(Ct);
+
+        SentMessages().Should().BeEmpty();
+    }
+
+    private async Task<AssemblyVoteStatus> StatusOfAsync(Guid voteId) =>
+        (await _fx.Db.AssemblyVotes.AsNoTracking().SingleAsync(v => v.Id == voteId, Ct)).Status;
+
+    private Instant AssemblyStart => _fx.Clock.GetCurrentInstant() + Duration.FromDays(15);
 
     private static readonly string[][] CarlaFirst = [["carla", "ben", "ana"], ["carla", "ben", "ana"]];
 
@@ -386,15 +552,23 @@ public sealed class GeneralAssemblyTests : IDisposable
         return vote.Id;
     }
 
+    private async Task LinkAsync(Guid voteId, string key, Guid userId)
+    {
+        var option = await _fx.Db.AssemblyVoteOptions.SingleAsync(o => o.VoteId == voteId && o.Key == key, Ct);
+        option.UserId = userId;
+        await _fx.Db.SaveChangesAsync(Ct);
+        _fx.Db.ChangeTracker.Clear();
+    }
+
     private async Task<Guid> CreateAssemblyAsync() =>
         (await _fx.Service.CreateAssemblyAsync(
             new GeneralAssemblyDraft(
-                _fx.Clock.GetCurrentInstant() + Duration.FromDays(15),
+                AssemblyStart,
                 "Online",
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Join at 18:00." }),
             _actorId, Ct))!.Value;
 
-    private async Task AddItemAsync(Guid assemblyId, string title, int agendaOrder)
+    private async Task<Guid> AddItemAsync(Guid assemblyId, string title, int agendaOrder)
     {
         var text = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = title };
         var (id, _) = await _fx.Service.CreateDraftAsync(
@@ -404,6 +578,7 @@ public sealed class GeneralAssemblyTests : IDisposable
                 _fx.Clock.GetCurrentInstant() + Duration.FromDays(16), [], assemblyId, agendaOrder),
             _actorId, Ct);
         id.Should().NotBeNull();
+        return id!.Value;
     }
 
     private (Guid Asociado, Guid Colaborador) StubTwoTiers()

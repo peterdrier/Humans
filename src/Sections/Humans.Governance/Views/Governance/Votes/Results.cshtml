@@ -38,6 +38,8 @@
 
 <p class="text-muted">@Localizer["Governance_Votes_Method_" + results.Result.Method]</p>
 
+<partial name="~/Views/Governance/Votes/_Candidates.cshtml" model="vote.Options" />
+
 @foreach (var (audience, headingKey, isOfficial) in audiences)
 {
     <div class="card mb-4">
@@ -128,7 +130,7 @@
                 && (isOfficial ? results.Elections?.Official : results.Elections?.Indicative) is { } election)
             {
                 <partial name="~/Views/Governance/Votes/_RankedOutcome.cshtml"
-                         model="new RankedOutcomeViewModel(audience, election, OptionLabel)" />
+                         model="new RankedOutcomeViewModel(audience, election, vote.Options)" />
             }
 
             @* Official only: the Art. 10.2 tie consequence attaches to the binding result, and

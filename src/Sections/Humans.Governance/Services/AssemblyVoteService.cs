@@ -125,7 +125,8 @@ internal sealed class AssemblyVoteService(
                 IsOnRoster: false,
                 IsOfficial: false,
                 HasBallot: false,
-                await repository.GetParticipationAsync(vote.Id, ct)));
+                await repository.GetParticipationAsync(vote.Id, ct),
+                vote.GeneralAssemblyId));
         }
 
         return items;
@@ -287,6 +288,11 @@ internal sealed class AssemblyVoteService(
                 + "(Ley Organica 1/2002 Art. 14; GDPR Art. 17(3)(b) and (e)). After erasure "
                 + "the ballot can no longer be attributed to the person.",
 
+            [AssemblyVoteCandidacies] =
+                "Partially retained: the link from a candidate to the member's account is "
+                + "removed, but the candidate's label stays, because who stood in an election "
+                + "is part of the association's record of it (GDPR Art. 17(3)(b) and (e)).",
+
             [AssemblyVoteActions] =
                 "Retained: who drafted, opened or closed a vote, and who looked at a live "
                 + "tally before it closed, are part of the association's record of how the "
@@ -303,6 +309,13 @@ internal sealed class AssemblyVoteService(
         {
             logger.LogInformation(
                 "Anonymized {Count} assembly-vote roster row(s) for the erased user.", anonymized);
+        }
+
+        var unlinked = await repository.UnlinkCandidaciesAsync(userId, ct);
+        if (unlinked > 0)
+        {
+            logger.LogInformation(
+                "Unlinked {Count} assembly-vote candidacy(ies) from the erased user.", unlinked);
         }
     }
 
@@ -349,9 +362,13 @@ internal sealed class AssemblyVoteService(
         if (vote.Kind == AssemblyVoteKind.RankedChoice && vote.Options.Count < 2)
             return (AssemblyVoteActionResult.Invalid, null);
 
-        var (place, earlier) = ChainPlace(vote, await repository.GetAllAsync(ct), opening: true);
+        var all = await repository.GetAllAsync(ct);
+        var (place, earlier) = ChainPlace(vote, all, opening: true);
         if (place != AssemblyVoteActionResult.Ok)
             return (place, earlier?.Title.Resolve(earlier.OfficialCulture, earlier.OfficialCulture));
+
+        var links = CandidateLinks(vote, all);
+        if (links != AssemblyVoteActionResult.Ok) return (links, null);
 
         var roster = await BuildRosterAsync(vote, ct);
         if (roster.Count == 0) return (AssemblyVoteActionResult.Invalid, null);
@@ -495,6 +512,7 @@ internal sealed class AssemblyVoteService(
 
     internal const string AssemblyVotes = "AssemblyVotes";
     internal const string AssemblyVoteActions = "AssemblyVoteActions";
+    internal const string AssemblyVoteCandidacies = "AssemblyVoteCandidacies";
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(
         Guid userId, CancellationToken ct)
@@ -574,11 +592,25 @@ internal sealed class AssemblyVoteService(
             })
             .ToList();
 
+        // Every id in the chain: a link set before a merge still names the merged-away id.
+        var chain = (info?.AllUserIds ?? [userId]).ToHashSet();
+        var candidacies = (await repository.GetAllAsync(ct))
+            .SelectMany(v => v.Options
+                .Where(o => o.UserId is { } id && chain.Contains(id))
+                .Select(o => new
+                {
+                    Vote = v.Title.Resolve(v.OfficialCulture, v.OfficialCulture),
+                    Label = o.Label.Resolve(v.OfficialCulture, v.OfficialCulture),
+                    v.Status
+                }))
+            .ToList();
+
         return
         [
             new UserDataSlice(AssemblyVotes, rows),
             new UserDataSlice(AssemblyVoteActions,
-                new { RanVotes = actions, Peeks = peekRows })
+                new { RanVotes = actions, Peeks = peekRows }),
+            new UserDataSlice(AssemblyVoteCandidacies, candidacies)
         ];
     }
 
@@ -611,7 +643,8 @@ internal sealed class AssemblyVoteService(
             vote.ClosesAt,
             vote.Options
                 .Select(o => new AssemblyVoteDraftOption(
-                    o.Key, o.Order, o.Label.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)))
+                    o.Key, o.Order, o.Label.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase),
+                    o.UserId))
                 .ToList(),
             vote.GeneralAssemblyId,
             vote.AgendaOrder,
@@ -621,9 +654,8 @@ internal sealed class AssemblyVoteService(
     public async Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default)
     {
-        if (!IsDraftValid(draft)) return (null, AssemblyVoteActionResult.Invalid);
-        var (assemblyFound, assemblyDate) = await ResolveAssemblyDateAsync(draft, ct);
-        if (!assemblyFound) return (null, AssemblyVoteActionResult.Invalid);
+        var (assemblyFound, resolved) = await ResolveAssemblyAsync(draft, ct);
+        if (!assemblyFound || !IsDraftValid(resolved)) return (null, AssemblyVoteActionResult.Invalid);
 
         var now = clock.GetCurrentInstant();
         var vote = new AssemblyVote
@@ -633,7 +665,7 @@ internal sealed class AssemblyVoteService(
             CreatedAt = now
         };
 
-        ApplyDraft(vote, draft, assemblyDate, now);
+        ApplyDraft(vote, resolved, now);
         var (place, _) = ChainPlace(vote, await repository.GetAllAsync(ct), opening: false);
         if (place != AssemblyVoteActionResult.Ok) return (null, place);
 
@@ -659,11 +691,10 @@ internal sealed class AssemblyVoteService(
 
         // Content is immutable once the electorate has been told what it is voting on.
         if (vote.Status != AssemblyVoteStatus.Draft) return AssemblyVoteActionResult.WrongState;
-        if (!IsDraftValid(draft)) return AssemblyVoteActionResult.Invalid;
-        var (assemblyFound, assemblyDate) = await ResolveAssemblyDateAsync(draft, ct);
-        if (!assemblyFound) return AssemblyVoteActionResult.Invalid;
+        var (assemblyFound, resolved) = await ResolveAssemblyAsync(draft, ct);
+        if (!assemblyFound || !IsDraftValid(resolved)) return AssemblyVoteActionResult.Invalid;
 
-        ApplyDraft(vote, draft, assemblyDate, clock.GetCurrentInstant());
+        ApplyDraft(vote, resolved, clock.GetCurrentInstant());
         var (place, _) = ChainPlace(vote, await repository.GetAllAsync(ct), opening: false);
         if (place != AssemblyVoteActionResult.Ok) return place;
 
@@ -821,7 +852,7 @@ internal sealed class AssemblyVoteService(
             && uri.Scheme is "http" or "https" ? trimmed : null;
     }
 
-    private static void ApplyDraft(AssemblyVote vote, AssemblyVoteDraft draft, LocalDate? assemblyDate, Instant now)
+    private static void ApplyDraft(AssemblyVote vote, AssemblyVoteDraft draft, Instant now)
     {
         vote.Title = new GovernanceLocalizedText(draft.Title.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase));
         vote.OfficialText = new GovernanceLocalizedText(
@@ -832,7 +863,7 @@ internal sealed class AssemblyVoteService(
         vote.RequiredMajority = draft.RequiredMajority;
         vote.IndicativeAudience = draft.IndicativeAudience;
         vote.BallotDisclosure = draft.BallotDisclosure;
-        vote.AssemblyDate = assemblyDate;
+        vote.AssemblyDate = draft.AssemblyDate;
         vote.GeneralAssemblyId = draft.GeneralAssemblyId;
         vote.AgendaOrder = draft.AgendaOrder;
         vote.Seats = draft.Kind == AssemblyVoteKind.RankedChoice ? draft.Seats : null;
@@ -873,6 +904,34 @@ internal sealed class AssemblyVoteService(
         return earlier is null ? (AssemblyVoteActionResult.Ok, null) : (AssemblyVoteActionResult.ChainWaiting, earlier);
     }
 
+    /// <summary>
+    /// The count reads "same key = same person" across an assembly's ranked items, and a linked
+    /// member is shown as that person: each linked member stands under one key, and each key names
+    /// one member. A key linked in one item and left unlinked in another is allowed.
+    /// </summary>
+    private static AssemblyVoteActionResult CandidateLinks(AssemblyVote vote, IReadOnlyList<AssemblyVote> all)
+    {
+        IEnumerable<AssemblyVote> items = vote.Kind == AssemblyVoteKind.RankedChoice
+                                          && vote.GeneralAssemblyId is { } assemblyId
+            ? all.Where(v => v.Id != vote.Id && v.GeneralAssemblyId == assemblyId
+                             && v.Kind == AssemblyVoteKind.RankedChoice && v.Status != AssemblyVoteStatus.Cancelled)
+                .Append(vote)
+            : [vote];
+
+        var links = items
+            .SelectMany(v => v.Options)
+            .Where(o => o.UserId is not null)
+            .Select(o => (o.Key, UserId: o.UserId!.Value))
+            .Distinct()
+            .ToList();
+
+        if (links.GroupBy(l => l.UserId).Any(g => g.Count() > 1))
+            return AssemblyVoteActionResult.CandidateUnderTwoKeys;
+        if (links.GroupBy(l => l.Key, StringComparer.Ordinal).Any(g => g.Count() > 1))
+            return AssemblyVoteActionResult.KeyForTwoCandidates;
+        return AssemblyVoteActionResult.Ok;
+    }
+
     /// <summary>Where a vote sorts on its assembly's agenda; <see cref="AgendaVotes"/> sorts the same way.</summary>
     private static (int Order, Instant CreatedAt) AgendaPosition(AssemblyVote vote) =>
         (vote.AgendaOrder ?? int.MaxValue, vote.CreatedAt);
@@ -887,7 +946,8 @@ internal sealed class AssemblyVoteService(
                     VoteId = voteId,
                     Order = o.Order,
                     Key = o.Key,
-                    Label = new GovernanceLocalizedText(o.Label.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase))
+                    Label = new GovernanceLocalizedText(o.Label.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)),
+                    UserId = o.UserId
                 })
                 .ToList();
 
@@ -999,6 +1059,10 @@ internal sealed class AssemblyVoteService(
         AssemblyVote vote, IReadOnlyList<AssemblyVoteRoster> roster, CancellationToken ct,
         ICollection<Exception>? failures = null)
     {
+        // An agenda item's closing time is only a backstop, never a deadline to mail: its
+        // electorate hears from OpenAgendaAsync once for the whole assembly instead.
+        if (vote.GeneralAssemblyId is not null) return;
+
         var recipients = (await RecipientsAsync(roster, ct))
             .Where(r => r.Rows.All(row => row.NotifiedAt is null))
             .ToList();
@@ -1184,7 +1248,8 @@ internal sealed class AssemblyVoteService(
     {
         var due = await repository.GetOpenVotesClosingBetweenAsync(now, now + ReminderLeadTime, ct);
 
-        foreach (var vote in due)
+        // An agenda item ends when the Board stops it at the assembly; its closing time is a backstop.
+        foreach (var vote in due.Where(v => v.GeneralAssemblyId is null))
         {
             ct.ThrowIfCancellationRequested();
             try
@@ -1329,7 +1394,8 @@ internal sealed class AssemblyVoteService(
                 IsOnRoster: roster is not null,
                 IsOfficial: roster?.IsOfficial ?? false,
                 HasBallot: ballot is not null,
-                await repository.GetParticipationAsync(vote.Id, ct)));
+                await repository.GetParticipationAsync(vote.Id, ct),
+                vote.GeneralAssemblyId));
         }
 
         return items;
@@ -1385,7 +1451,7 @@ internal sealed class AssemblyVoteService(
             CanCastBallot: roster is not null && vote.AcceptsBallotsAt(now),
             vote.Options
                 .Select(o => new AssemblyVoteOptionView(
-                    o.Key, Resolve(o.Label, vote.OfficialCulture), o.Order))
+                    o.Key, Resolve(o.Label, vote.OfficialCulture), o.Order, o.UserId))
                 .ToList(),
             ballot is null ? null : BallotView(ballot),
             await repository.GetParticipationAsync(vote.Id, ct),
@@ -1981,7 +2047,7 @@ internal sealed class AssemblyVoteService(
         if (!IsAssemblyDraftValid(draft)) return AssemblyVoteActionResult.Invalid;
 
         ApplyAssemblyDraft(assembly, draft, clock.GetCurrentInstant());
-        if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ct))
+        if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ItemClosesAt(assembly), ct))
             return AssemblyVoteActionResult.NotFound;
 
         await audit.LogAsync(
@@ -2032,7 +2098,7 @@ internal sealed class AssemblyVoteService(
 
         assembly.Intro = new GovernanceLocalizedText(intro);
         assembly.UpdatedAt = clock.GetCurrentInstant();
-        if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ct)) return 0;
+        if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ItemClosesAt(assembly), ct)) return 0;
 
         logger.LogInformation(
             "General assembly {AssemblyId}: pre-filled {Count} missing intro translations from {Source} for {ActorUserId}",
@@ -2055,7 +2121,7 @@ internal sealed class AssemblyVoteService(
         if (assembly.AnnouncedAt is null)
         {
             assembly.AnnouncedAt = clock.GetCurrentInstant();
-            if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ct))
+            if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ItemClosesAt(assembly), ct))
                 return (AssemblyVoteActionResult.NotFound, 0);
         }
 
@@ -2104,6 +2170,100 @@ internal sealed class AssemblyVoteService(
         return (AssemblyVoteActionResult.Ok, recipients);
     }
 
+    public async Task<(AssemblyVoteActionResult Result, string? RefusedItem, string? EarlierItem, int Opened)> OpenAgendaAsync(
+        Guid assemblyId, Guid adminUserId, CancellationToken ct = default)
+    {
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        if (assembly is null) return (AssemblyVoteActionResult.NotFound, null, null, 0);
+        if (assembly.AnnouncedAt is null) return (AssemblyVoteActionResult.NotAnnounced, null, null, 0);
+
+        var opened = new List<Guid>();
+        try
+        {
+            foreach (var item in AgendaVotes(await repository.GetAllAsync(ct), assemblyId)
+                         .Where(v => v.Status == AssemblyVoteStatus.Draft))
+            {
+                var (result, earlier) = await OpenAsync(item.Id, adminUserId, ct);
+                if (result != AssemblyVoteActionResult.Ok)
+                    return (result, Resolve(item.Title, item.OfficialCulture), earlier, opened.Count);
+                opened.Add(item.Id);
+            }
+
+            return (AssemblyVoteActionResult.Ok, null, null, opened.Count);
+        }
+        finally
+        {
+            // Whatever stopped the loop, the items before it are open and their electorate is owed the email.
+            if (opened.Count > 0) await MailVotingOpenedAsync(assembly, opened, adminUserId);
+        }
+    }
+
+    public async Task<(AssemblyVoteActionResult Result, int Stopped)> StopAgendaAsync(
+        Guid assemblyId, Guid adminUserId, CancellationToken ct = default)
+    {
+        if (await FindAssemblyAsync(assemblyId, ct) is null) return (AssemblyVoteActionResult.NotFound, 0);
+
+        var stopped = 0;
+        foreach (var item in AgendaVotes(await repository.GetAllAsync(ct), assemblyId)
+                     .Where(v => v.Status == AssemblyVoteStatus.Open))
+        {
+            // Not the request's token: a closed tab must not leave half the agenda taking ballots.
+            if (await StopAsync(item.Id, adminUserId, CancellationToken.None) == AssemblyVoteActionResult.Ok)
+                stopped++;
+        }
+
+        return (AssemblyVoteActionResult.Ok, stopped);
+    }
+
+    /// <summary>
+    /// One email per human for the items just opened: the ones they are on the roster of, each
+    /// election with its candidates, and when voting ends. Keyed on the rendered text like the
+    /// announcement, so a repeated send of the same items mails nobody twice.
+    /// </summary>
+    private async Task MailVotingOpenedAsync(GeneralAssembly assembly, IReadOnlyList<Guid> openedIds, Guid actorUserId)
+    {
+        // Not the request's token: the votes are already open.
+        var ct = CancellationToken.None;
+        var votes = new List<AssemblyVote>();
+        var roster = new List<AssemblyVoteRoster>();
+        foreach (var id in openedIds)
+        {
+            if (await repository.GetByIdAsync(id, ct) is not { } vote) continue;
+            votes.Add(vote);
+            roster.AddRange(await repository.GetRosterAsync(id, ct));
+        }
+
+        var startsAt = assembly.StartsAt.InZone(orgTimeZone.Zone).LocalDateTime;
+        var recipients = 0;
+        foreach (var (rosterRow, rows, info, address, language) in await RecipientsAsync(roster, ct))
+        {
+            try
+            {
+                var items = votes
+                    .Where(v => rows.Any(r => r.VoteId == v.Id))
+                    .Select(v => (EmailTitle(v, language), (IReadOnlyList<string>)
+                        [.. v.Options.OrderBy(o => o.Order).Select(o => o.Label.Resolve(language, v.OfficialCulture))]))
+                    .ToList();
+                var message = messages.GeneralAssemblyVotingOpened(
+                    info.Id, address, info.BurnerName, startsAt, items, rosterRow.IsOfficial, AgendaUrl(assembly.Id), language);
+                await email.SendAsync(WithContentDeliveryId(message, assembly.Id, info.Id), ct);
+                recipients++;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex,
+                    "Failed to send the voting-opened email for General Assembly {AssemblyId} to user {UserId}.",
+                    assembly.Id, info.Id);
+            }
+        }
+
+        await audit.LogAsync(
+            GovernanceAuditActions.GeneralAssemblyVotingOpened, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
+            $"Opened voting on {votes.Count} item(s) of the General Assembly of {assembly.StartsAt.ToIso8601()} "
+            + $"and emailed {recipients} member(s). Recipients already sent this exact text are not mailed again.",
+            actorUserId);
+    }
+
     private async Task<GeneralAssembly?> FindAssemblyAsync(Guid assemblyId, CancellationToken ct) =>
         (await repository.GetAssembliesAsync(ct)).FirstOrDefault(a => a.Id == assemblyId);
 
@@ -2128,7 +2288,7 @@ internal sealed class AssemblyVoteService(
                 SafeInfoUrl(v.InfoUrl),
                 v.Status,
                 [.. v.Options.OrderBy(o => o.Order)
-                    .Select(o => new AssemblyVoteOptionView(o.Key, Resolve(o.Label, v.OfficialCulture), o.Order))]))
+                    .Select(o => new AssemblyVoteOptionView(o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId))]))
             .ToList();
 
         return new GeneralAssemblyAgenda(
@@ -2149,20 +2309,32 @@ internal sealed class AssemblyVoteService(
             .ToList();
 
     /// <summary>
-    /// The acta date a vote is saved with: its assembly's start in the org zone, else what was typed.
-    /// <c>Found</c> is false when the draft names an assembly that does not exist.
+    /// The draft as saved: an agenda item takes its acta date and its closing time from its
+    /// assembly, whatever was typed. <c>Found</c> is false when the draft names an assembly that
+    /// does not exist.
     /// </summary>
-    private async Task<(bool Found, LocalDate? Date)> ResolveAssemblyDateAsync(
+    private async Task<(bool Found, AssemblyVoteDraft Draft)> ResolveAssemblyAsync(
         AssemblyVoteDraft draft, CancellationToken ct)
     {
-        if (draft.GeneralAssemblyId is not { } assemblyId) return (true, draft.AssemblyDate);
+        if (draft.GeneralAssemblyId is not { } assemblyId) return (true, draft);
 
         var assembly = await FindAssemblyAsync(assemblyId, ct);
-        return assembly is null ? (false, null) : (true, AssemblyDateOf(assembly));
+        return assembly is null
+            ? (false, draft)
+            : (true, draft with { AssemblyDate = AssemblyDateOf(assembly), ClosesAt = ItemClosesAt(assembly) });
     }
 
     private LocalDate AssemblyDateOf(GeneralAssembly assembly) =>
         assembly.StartsAt.InZone(orgTimeZone.Zone).Date;
+
+    /// <summary>
+    /// How long after its assembly starts an agenda item closes by itself. The Board stops the
+    /// assembly's voting during the meeting; this only ends a vote nobody stopped, and is never
+    /// shown or mailed as a deadline.
+    /// </summary>
+    internal static readonly Duration AgendaItemBackstop = Duration.FromDays(7);
+
+    private static Instant ItemClosesAt(GeneralAssembly assembly) => assembly.StartsAt + AgendaItemBackstop;
 
     private static bool IsAssemblyDraftValid(GeneralAssemblyDraft draft) =>
         !string.IsNullOrWhiteSpace(draft.Location)
