@@ -37,7 +37,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
         inner is null ? new PleoTransientException(message) : new PleoTransientException(message, inner);
 
     protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) =>
-        status is { } code ? new PleoPermanentException(message, (int)code) : new PleoPermanentException(message);
+        new PleoPermanentException(message);
 
     protected override void Authorize(HttpRequestMessage request) =>
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
@@ -125,7 +125,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
     {
         // The signed URLs expire, so each view lists afresh rather than reusing one.
         var receipt = (await ListReceiptsAsync(entryId, ct)).FirstOrDefault(r => string.Equals(r.Id, receiptId, StringComparison.Ordinal))
-            ?? throw new PleoPermanentException($"Pleo receipt {receiptId} is not on entry {entryId}.", 404);
+            ?? throw new PleoPermanentException($"Pleo receipt {receiptId} is not on entry {entryId}.");
         if (!Uri.TryCreate(receipt.Url, UriKind.Absolute, out var url) || !string.Equals(url.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)
             || !url.Host.EndsWith(".pleo.io", StringComparison.OrdinalIgnoreCase))
             throw new PleoPermanentException($"Pleo receipt {receiptId} has no Pleo download URL.");

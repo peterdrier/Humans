@@ -261,7 +261,6 @@ public sealed class PleoClientTests
         var act = () => client.GetBalanceAsync(Xunit.TestContext.Current.CancellationToken);
         var failure = (await act.Should().ThrowAsync<PleoPermanentException>()).Which;
 
-        failure.StatusCode.Should().Be(403);
         var encode = () => new UTF8Encoding(false, true).GetBytes(failure.Message);
         encode.Should().NotThrow();
         failure.Message.Should().EndWith(prefix + suffix);
@@ -275,7 +274,7 @@ public sealed class PleoClientTests
         var ct = Xunit.TestContext.Current.CancellationToken;
 
         (await forbidden.Invoking(c => c.GetBalanceAsync(ct)).Should().ThrowAsync<PleoPermanentException>())
-            .Which.StatusCode.Should().Be(403);
+            .WithMessage("*403*");
         await down.Invoking(c => c.GetBalanceAsync(ct)).Should().ThrowAsync<PleoTransientException>();
     }
 
