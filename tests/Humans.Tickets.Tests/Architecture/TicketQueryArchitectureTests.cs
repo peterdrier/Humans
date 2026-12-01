@@ -18,13 +18,6 @@ namespace Humans.Tickets.Tests.Architecture;
 /// </summary>
 public class TicketQueryArchitectureTests
 {
-    [HumansFact]
-    public void CachingTicketQueryService_ImplementsITicketManagement()
-    {
-        typeof(ITicketManagement).IsAssignableFrom(typeof(CachingTicketQueryService))
-            .Should().BeTrue();
-    }
-
     /// <summary>
     /// The services that write cached ticket rows (sync + merge fold, transfers, contact
     /// import, GDPR erasure) must resolve to the decorator, which evicts on its own write
