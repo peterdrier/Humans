@@ -114,20 +114,17 @@ internal interface ISurveyResponses : IApplicationService
     Task<SurveyAnswerLink> ResolveAnswerContextAsync(string token, CancellationToken ct = default);
 
     /// <summary>
-    /// Creates (or, idempotently, returns the existing) Identified in-progress draft response for the
-    /// Human. Identified is the only resumable tier. The participation id may name an emailed invitation
-    /// or an unsent public-link ledger row. Returns the draft response id.
+    /// Starts an invited respondent from the intro: marks the invitation <c>Started</c> and, for Identified,
+    /// creates (or, idempotently, returns the existing) in-progress draft. Identified is the only resumable
+    /// tier. Returns the draft response id, or null for the other tiers.
     /// </summary>
-    Task<Guid> StartIdentifiedDraftAsync(
+    Task<Guid?> StartInvitedAsync(
         Guid surveyId,
-        Guid participationId,
+        Guid invitationId,
         Guid userId,
-        SurveyInputMethod inputMethod,
+        ResponseAnonymity anonymity,
         string culture,
         CancellationToken ct = default);
-
-    /// <summary>Marks the invitation's funnel <c>Started</c> flag (set when the respondent starts from the intro). No-op if the invitation is gone.</summary>
-    Task MarkInvitationStartedAsync(Guid invitationId, CancellationToken ct = default);
 
     /// <summary>
     /// Resolves a shareable slug into the answering context (survey id + reused definition) and the
@@ -142,19 +139,17 @@ internal interface ISurveyResponses : IApplicationService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Gets or creates the logged-in Human's per-survey participation ledger for a public-link
-    /// Identified/CompletionTracked start. Returns null when that participation is already complete.
-    /// Identified additionally creates/resumes its draft.
+    /// Starts a public-link respondent from the intro and counts the start on the survey. Identified and
+    /// CompletionTracked need the logged-in <paramref name="userId"/>: they get or create the Human's
+    /// per-survey participation ledger, and Identified also creates/resumes its draft. Returns null, counting
+    /// nothing, when that participation is already complete.
     /// </summary>
-    Task<SurveyPublicStart?> StartPublicTrackedResponseAsync(
+    Task<SurveyPublicStart?> StartPublicAsync(
         Guid surveyId,
-        Guid userId,
+        Guid? userId,
         ResponseAnonymity anonymity,
         string culture,
         CancellationToken ct = default);
-
-    /// <summary>Increments the survey's public-path <c>Started</c> funnel counter (slug path has no per-person anchor). No-op if the survey is gone.</summary>
-    Task IncrementPublicStartedAsync(Guid surveyId, CancellationToken ct = default);
 
     /// <summary>
     /// Replaces the answers on an in-progress Identified draft (per-page autosave), together with the
@@ -406,12 +401,12 @@ internal enum SurveyPublicAccess
 }
 
 /// <summary>
-/// The logged-in public-link start result. <c>ParticipationId</c> is the existing or newly-created
-/// survey/user ledger row; <c>DraftResponseId</c> is present only for Identified.
+/// A public-link start result. <c>ParticipationId</c> is the existing or newly-created survey/user ledger
+/// row, absent for Anonymous; <c>DraftResponseId</c> is present only for Identified.
 /// <c>DraftAnswers</c> restores an existing Identified public draft into the wizard session.
 /// </summary>
 internal sealed record SurveyPublicStart(
-    Guid ParticipationId,
+    Guid? ParticipationId,
     Guid? DraftResponseId,
     IReadOnlyList<SurveyDraftAnswer> DraftAnswers);
 
@@ -459,7 +454,7 @@ internal sealed class SurveyWizardState
     public Guid SurveyId { get; set; }
     public Guid? InvitationId { get; set; }   // invite or tracked-public participation row (drives Completed)
     public Guid? UserId { get; set; }          // tracked respondent; the RESPONSE columns are written only for Identified (see submit)
-    public Guid? DraftResponseId { get; set; } // Identified draft only (set by StartIdentifiedDraftAsync)
+    public Guid? DraftResponseId { get; set; } // Identified draft only (set by StartInvitedAsync or StartPublicAsync)
     public ResponseAnonymity Anonymity { get; set; }
     public SurveyInputMethod InputMethod { get; set; } = SurveyInputMethod.UserSpecificLink;
     public string Culture { get; set; } = "en";

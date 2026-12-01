@@ -124,15 +124,8 @@ internal sealed class SurveyController(
         var culture = SurveyPageViewModelFactory.ResolveCulture(model.Culture, editable.DefaultCulture);
 
         var state = BuildState(ctx, anonymity, culture);
-        if (anonymity == ResponseAnonymity.Identified)
-        {
-            state.DraftResponseId = await responses.StartIdentifiedDraftAsync(
-                ctx.SurveyId, ctx.InvitationId, ctx.UserId,
-                SurveyInputMethod.UserSpecificLink, culture, ct);
-        }
-
-        // Flips the invitation's funnel Started flag (all invited tiers).
-        await responses.MarkInvitationStartedAsync(ctx.InvitationId, ct);
+        state.DraftResponseId = await responses.StartInvitedAsync(
+            ctx.SurveyId, ctx.InvitationId, ctx.UserId, anonymity, culture, ct);
 
         // 0 ⇒ no questions or nothing visible.
         state.CurrentPage = SurveyWizardFlow.FirstVisiblePage(
@@ -218,29 +211,21 @@ internal sealed class SurveyController(
             return BadRequest();
         }
 
-        Guid? participationId = null;
-        Guid? draftResponseId = null;
-        var stateAnswers = new Dictionary<string, SurveyWizardAnswer>(StringComparer.Ordinal);
-        if (resolvedAnonymity != ResponseAnonymity.Anonymous)
+        // Counts the start here at intro advance, not at the first page POST, so visitors who abandon on
+        // the first page still count as started.
+        var start = await responses.StartPublicAsync(ctx.SurveyId, userId, resolvedAnonymity, resolvedCulture, ct);
+        if (start is null)
         {
-            var tracked = await responses.StartPublicTrackedResponseAsync(
-                ctx.SurveyId, userId!.Value, resolvedAnonymity, resolvedCulture, ct);
-            if (tracked is null)
-            {
-                return RedirectToAction("PublicThankYou", new { slug });
-            }
-
-            participationId = tracked.ParticipationId;
-            draftResponseId = tracked.DraftResponseId;
-            stateAnswers = SurveyWizardFlow.ToWizardAnswers(tracked.DraftAnswers);
+            return RedirectToAction("PublicThankYou", new { slug });
         }
 
+        var stateAnswers = SurveyWizardFlow.ToWizardAnswers(start.DraftAnswers);
         var state = new SurveyWizardState
         {
             SurveyId = ctx.SurveyId,
-            InvitationId = participationId,
+            InvitationId = start.ParticipationId,
             UserId = resolvedAnonymity == ResponseAnonymity.Anonymous ? null : userId,
-            DraftResponseId = draftResponseId,
+            DraftResponseId = start.DraftResponseId,
             Anonymity = resolvedAnonymity,
             InputMethod = SurveyInputMethod.Slug,
             Culture = resolvedCulture,
@@ -248,10 +233,6 @@ internal sealed class SurveyController(
                 editable.Questions, SurveyWizardFlow.ToAnswerStates(stateAnswers)) ?? 0,
             Answers = stateAnswers,
         };
-
-        // Record the public start at intro advance, not the first page POST, so SlugStarted counts visitors who
-        // abandon on the first page.
-        await responses.IncrementPublicStartedAsync(ctx.SurveyId, ct);
 
         SurveyWizardSession.SaveBySlug(HttpContext.Session, slug, state);
         return RedirectToAction("PublicPage", new { slug });
