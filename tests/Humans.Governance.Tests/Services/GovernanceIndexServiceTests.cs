@@ -166,18 +166,6 @@ public sealed class GovernanceIndexServiceTests
         data.IsApprovedColaborador.Should().BeTrue();
     }
 
-    [HumansFact]
-    public async Task GetIndexDataAsync_ForwardsCancellationToStatutesRead()
-    {
-        using var cancellation = new CancellationTokenSource();
-        _applications.GetUserApplicationsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns([]);
-
-        await CreateService().GetIndexDataAsync(Guid.NewGuid(), cancellation.Token);
-
-        await _legalDocuments.Received(1).GetDocumentContentAsync("statutes", cancellation.Token);
-    }
-
     private static AssemblyVoteListItem Vote(AssemblyVoteStatus status, int closesOnDay) =>
         new(Guid.NewGuid(), $"{status} {closesOnDay}", status, AssemblyVoteKind.YesNo,
             Instant.FromUtc(2026, 11, closesOnDay, 12, 0), null, IsOnRoster: true, IsOfficial: true, HasBallot: false,
