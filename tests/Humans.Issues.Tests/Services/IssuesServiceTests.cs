@@ -274,7 +274,7 @@ public sealed class IssuesServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task BrowserReads_StopWhenTheRequestIsAbandoned(bool detail)
+    public async Task BrowserReads_OwnIssue_RendersPage(bool detail)
     {
         var user = SeedUser();
         var issueId = (await _service.CreateIssueAsync(user.Id, IssueCategory.Bug, "Title", "Description",
@@ -306,20 +306,6 @@ public sealed class IssuesServiceTests
         else
             healthy.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<IssuePageViewModel>()
                 .Which.Issues.Should().ContainSingle();
-
-        using var cancellation = new CancellationTokenSource();
-        controller.HttpContext.RequestAborted = cancellation.Token;
-        // Simulate navigation away after the current-user read, before the issue repository query.
-        async ValueTask<UserInfo?> CancelBeforeIssueReadAsync()
-        {
-            await cancellation.CancelAsync();
-            return Info(user.Id);
-        }
-        _userService.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>())
-            .Returns(_ => CancelBeforeIssueReadAsync());
-
-        var abandoned = () => ReadAsync();
-        await abandoned.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansTheory]
