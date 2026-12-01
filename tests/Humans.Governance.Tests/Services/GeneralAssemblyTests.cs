@@ -75,6 +75,26 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
+    public async Task MailAnnouncementToAsync_OneMember_LeavesAgendaUnpublished()
+    {
+        var (asociado, _) = StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        await AddItemAsync(assemblyId, "Budget", 1);
+
+        var address = await _fx.Service.MailAnnouncementToAsync(assemblyId, asociado, Ct);
+
+        address.Should().NotBeNull();
+        (await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: false, Ct)).Should().BeNull();
+
+        // The trial copy carries no delivery id of the real send, so Announce still mails this member.
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+        SentMessages().Should().HaveCount(2);
+        SentMessages()[0].DeliveryId.Should().BeNull();
+        SentMessages()[1].DeliveryId.Should().NotBeNull();
+        SentMessages()[0].HtmlBody.Should().Be(SentMessages()[1].HtmlBody);
+    }
+
+    [HumansFact]
     public async Task OpenAsync_RankedChoiceUnderTwoOptions_ReturnsInvalid()
     {
         var vote = await _fx.AddVoteAsync(

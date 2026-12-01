@@ -2,6 +2,7 @@ using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
+using Humans.Email.Contracts;
 using Humans.Governance.Domain;
 using Humans.Governance.Models;
 using Humans.Governance.Services;
@@ -149,6 +150,37 @@ internal sealed class GovernanceAssemblyAdminController(
                 SetError("Pick who to email.");
                 break;
         }
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
+    /// <summary>The announcement as the signed-in admin would get it, for the preview dialog. Sends nothing.</summary>
+    [HttpGet("{assemblyId:guid}/AnnouncePreview")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> AnnouncePreview(
+        Guid assemblyId, [FromServices] IEmailPreviewService previews, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        if (await voteService.GetAnnouncementAsync(assemblyId, actor.Id, ct) is not { } message) return NotFound();
+        var preview = previews.RenderSystemMessage(message);
+        return Json(new { subject = preview.Subject, html = preview.HtmlBody });
+    }
+
+    /// <summary>Mails the announcement to the signed-in admin only; members still see nothing.</summary>
+    [HttpPost("{assemblyId:guid}/AnnounceToMe")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> AnnounceToMe(Guid assemblyId, CancellationToken ct)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        if (await voteService.MailAnnouncementToAsync(assemblyId, actor.Id, ct) is { } address)
+            SetSuccess($"Sent to {address} only. Nothing was announced to members.");
+        else
+            SetError("Not sent: your account has no email address.");
 
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
