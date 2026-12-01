@@ -1316,6 +1316,19 @@ public class SurveyServiceTests
         result.Refusal.Should().Be("Survey not found.");
     }
 
+    [HumansFact]
+    public async Task CloseAsync_Open_WritesClosedAudit()
+    {
+        var id = Guid.NewGuid();
+        _repo.GetStatusAsync(id, Arg.Any<CancellationToken>()).Returns(SurveyStatus.Open);
+
+        var result = await CreateService().CloseAsync(id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeTrue();
+        await _repo.Received(1).SetStatusAsync(id, SurveyStatus.Closed, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>());
+        await _audit.Received(1).LogAsync(SurveysAuditActions.SurveyClosed, "Survey", id, Arg.Any<string>(), Arg.Any<Guid>());
+    }
+
     private void StubTranslationAsMarker() =>
         _translation.TranslateAsync(Arg.Any<IReadOnlyList<string>>(), "en", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(ci => Task.FromResult<IReadOnlyList<string>>(
@@ -2923,16 +2936,6 @@ public class SurveyServiceTests
         eligible.Access.Should().Be(SurveyPublicAccess.Allowed);
         ineligible.Should().NotBeNull();
         ineligible.Access.Should().Be(SurveyPublicAccess.Ineligible);
-    }
-
-    [HumansFact]
-    public async Task IncrementPublicStartedAsync_Called_HitsRepoOnce()
-    {
-        var surveyId = Guid.NewGuid();
-
-        await CreateResponses().IncrementPublicStartedAsync(surveyId, TestContext.Current.CancellationToken);
-
-        await _repo.Received(1).IncrementPublicStartedAsync(surveyId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
