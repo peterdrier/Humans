@@ -78,7 +78,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         await _fx.AddBallotAsync(vote.Id, r2.Id, AssemblyBallotChoice.No);
         var adminId = Guid.NewGuid();
 
-        var (tally, recorded) = await _fx.Service.PeekAsync(
+        var (tally, _, recorded) = await _fx.Service.PeekAsync(
             vote.Id, adminId, TestContext.Current.CancellationToken);
 
         tally.Should().NotBeNull();
@@ -102,7 +102,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         var vote = await _fx.AddVoteAsync();
         await _fx.Service.StopAsync(vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        var (tally, recorded) = await _fx.Service.PeekAsync(
+        var (tally, _, recorded) = await _fx.Service.PeekAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         tally.Should().NotBeNull("a peek on a closed vote is just the results page");

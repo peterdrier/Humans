@@ -124,9 +124,17 @@
                 </dl>
             }
 
+            @if (audience.Pairs is not null
+                && (isOfficial ? results.Elections?.Official : results.Elections?.Indicative) is { } election)
+            {
+                <partial name="~/Views/Governance/Votes/_RankedOutcome.cshtml"
+                         model="new RankedOutcomeViewModel(audience, election, OptionLabel)" />
+            }
+
             @* Official only: the Art. 10.2 tie consequence attaches to the binding result, and
-               printing it on the advisory indicative tally would give it a legal effect it has not. *@
-            @if (isOfficial && audience.Verdict == AssemblyVoteVerdict.Tie)
+               printing it on the advisory indicative tally would give it a legal effect it has not.
+               It never applies to an election: the count reports tied seats instead. *@
+            @if (isOfficial && audience.Pairs is null && audience.Verdict == AssemblyVoteVerdict.Tie)
             {
                 <p class="alert alert-warning mt-3 mb-0">@Localizer["Governance_Votes_TieNotice"]</p>
             }
@@ -143,9 +151,11 @@
 <div class="card mb-4">
     @* "as adopted" only when it was. A motion that failed or tied adopted nothing, and a
        heading saying otherwise misstates the legal outcome on the page the Secretary reads
-       into the acta. The official verdict decides, not the indicative one. *@
+       into the acta. The official verdict decides, not the indicative one. An election adopts
+       no text, and who it elects can depend on earlier items, so it is always "voted on". *@
     <div class="card-header">
-        @Localizer[results.Result.Official.Verdict == AssemblyVoteVerdict.Passed
+        @Localizer[results.Result.Method != AssemblyVoteMethod.RankedPairs
+                   && results.Result.Official.Verdict == AssemblyVoteVerdict.Passed
             ? "Governance_Votes_OfficialTextAdoptedHeading"
             : "Governance_Votes_OfficialTextVotedHeading"]
     </div>

@@ -28,7 +28,6 @@ internal sealed class SurveyResultsService(
             s.CreatedByUserId)).ToList();
     }
 
-
     /// <summary>
     /// The machine-readable question graph behind <c>/api/backdoor/surveys/{id}</c>. Built on
     /// <see cref="ISurveyService.GetForEditAsync"/> so there is one read path, then flattened: localized text
@@ -258,7 +257,7 @@ internal sealed class SurveyResultsService(
             })
             .ToList();
 
-        await auditLog.LogAsync(SurveysAuditActions.SurveyResponsesExported, "Survey", surveyId,
+        await auditLog.LogAsync(SurveysAuditActions.SurveyResponsesExported, SurveysAuditSubjectTypes.Survey, surveyId,
             $"Survey responses exported: {rows.Count} rows", actorUserId);
         return new SurveyResponseExport(surveyId, survey.Title.Resolve(culture, culture), culture, questions, rows);
     }

@@ -37,7 +37,7 @@ internal interface ISurveyRepository : IRepository
     /// <summary>PendingApproval → Open: clears <c>SubmittedAt</c>/<c>RejectionNote</c>. No-op if the survey does not exist.</summary>
     Task ApproveAsync(Guid id, Instant approvedAt, CancellationToken ct = default);
 
-    /// <summary>PendingApproval → Draft: records the Board's rejection note and clears <c>SubmittedAt</c>. No-op if the survey does not exist.</summary>
+    /// <summary>PendingApproval → Draft: records the reviewer's rejection note and clears <c>SubmittedAt</c>. No-op if the survey does not exist.</summary>
     Task RejectAsync(Guid id, string note, Instant rejectedAt, CancellationToken ct = default);
 
     /// <summary>Surveys with no invitations are absent.</summary>
@@ -156,7 +156,7 @@ internal interface ISurveyRepository : IRepository
 
     /// <summary>
     /// GDPR Art. 17: drops the authorship link on the person's surveys (<c>CreatedByUserId</c>
-    /// to <see cref="Guid.Empty"/>) and clears any Board rejection note, which is prose about
+    /// to <see cref="Guid.Empty"/>) and clears any rejection note, which is prose about
     /// them. The survey and its questions stay — they are the association's own record.
     /// </summary>
     Task<int> ClearAuthorshipForUserAsync(Guid userId, CancellationToken ct = default);

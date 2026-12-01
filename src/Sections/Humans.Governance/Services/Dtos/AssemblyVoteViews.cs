@@ -45,7 +45,8 @@ internal sealed record AssemblyVoteDetail(
     bool CanCastBallot,
     IReadOnlyList<AssemblyVoteOptionView> Options,
     AssemblyBallotView? OwnBallot,
-    AssemblyVoteParticipation Participation);
+    AssemblyVoteParticipation Participation,
+    Guid? GeneralAssemblyId = null);
 
 /// <summary>One authored option, resolved to the viewer's culture.</summary>
 internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order);
@@ -75,7 +76,8 @@ internal sealed record AssemblyVoteResultsView(
     AssemblyVoteResult Result,
     IReadOnlyList<AssemblyVotePeekView> Peeks,
     IReadOnlyList<AssemblyBallotDisclosureRow>? DisclosedBallots,
-    string ActaText);
+    string ActaText,
+    AssemblyElections? Elections = null);
 
 /// <summary>An Admin who looked at the tally before close. Always visible after close.</summary>
 internal sealed record AssemblyVotePeekView(Guid AdminUserId, Instant PeekedAt);
@@ -111,7 +113,8 @@ internal sealed record AssemblyVoteDraft(
     Instant ClosesAt,
     IReadOnlyList<AssemblyVoteDraftOption> Options,
     Guid? GeneralAssemblyId = null,
-    int? AgendaOrder = null);
+    int? AgendaOrder = null,
+    int? Seats = null);
 
 /// <summary>One authored option on a draft.</summary>
 internal sealed record AssemblyVoteDraftOption(
@@ -135,7 +138,25 @@ internal enum AssemblyVoteActionResult
     WrongState = 2,
 
     /// <summary>The action's own arguments were rejected.</summary>
-    Invalid = 3
+    Invalid = 3,
+
+    /// <summary>
+    /// A ranked agenda item would come before a ranked item of its assembly that has already
+    /// opened or closed. That item's result is fixed, and an earlier item would change it.
+    /// </summary>
+    ChainLocked = 4,
+
+    /// <summary>
+    /// A ranked agenda item cannot open with a blank agenda order, or one another ranked item of
+    /// its assembly shares: the chain follows that order, so it must be explicit.
+    /// </summary>
+    ChainOrderUnclear = 5,
+
+    /// <summary>
+    /// A ranked agenda item cannot open while an earlier ranked item of its assembly is still a
+    /// draft: once this one opened, that draft could never open before it.
+    /// </summary>
+    ChainWaiting = 6
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>

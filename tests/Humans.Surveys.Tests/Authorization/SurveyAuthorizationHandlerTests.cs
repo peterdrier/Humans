@@ -61,7 +61,7 @@ public sealed class SurveyAuthorizationHandlerTests
     [Xunit.InlineData(OwnershipOperation.Preview, OwnershipAccount.Merged)]
     [Xunit.InlineData(OwnershipOperation.Preview, OwnershipAccount.Missing)]
     [Xunit.InlineData(OwnershipOperation.Preview, OwnershipAccount.Stranger)]
-    public async Task Ownership_ResolvesTheAccountWithoutWideningAccess(OwnershipOperation operation, OwnershipAccount account)
+    public async Task Handle_CookieAccount_GrantsOnlyMergedSurvivor(OwnershipOperation operation, OwnershipAccount account)
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();

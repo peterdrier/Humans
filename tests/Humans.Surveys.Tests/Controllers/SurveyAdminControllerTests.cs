@@ -262,7 +262,7 @@ public sealed class SurveyAdminControllerTests
     [Xunit.InlineData(AuthoringAction.ExportJson, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.ExportJson, AccountScenario.Missing)]
     [Xunit.InlineData(AuthoringAction.ExportJson, AccountScenario.Cancelled)]
-    public async Task AuthoringActions_ResolveTheActorBeforeServiceOperations(AuthoringAction action, AccountScenario account)
+    public async Task AuthoringAction_UnresolvedActor_CallsNoService(AuthoringAction action, AccountScenario account)
     {
         using var request = new CancellationTokenSource();
         var cookieId = Guid.NewGuid();
@@ -364,7 +364,7 @@ public sealed class SurveyAdminControllerTests
     [Xunit.InlineData(true, true)]
     [Xunit.InlineData(false, false)]
     [Xunit.InlineData(true, false)]
-    public async Task Export_PassesActorOnlyAfterResultsAuthorization(bool json, bool authorized)
+    public async Task Export_Unauthorized_NeverReadsResults(bool json, bool authorized)
     {
         var actor = Guid.NewGuid();
         var surveyId = Guid.NewGuid();

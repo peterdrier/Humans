@@ -434,6 +434,51 @@
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Stembiljet indienen</value>
   </data>
+  <data name="Governance_Votes_RankHelp" xml:space="preserve">
+    <value>Voeg iedereen toe die je zou accepteren, de beste eerst. Wie je weglaat, krijgt van jou een stem tegen.</value>
+  </data>
+  <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
+    <value>Jouw volgorde (stemmen voor)</value>
+  </data>
+  <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
+    <value>Nog niemand. Tik hieronder op een naam om die toe te voegen.</value>
+  </data>
+  <data name="Governance_Votes_RankCandidates" xml:space="preserve">
+    <value>Weggelaten (stemmen tegen)</value>
+  </data>
+  <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
+    <value>Iedereen staat in je volgorde.</value>
+  </data>
+  <data name="Governance_Votes_RankMoveUp" xml:space="preserve">
+    <value>{0} omhoog</value>
+  </data>
+  <data name="Governance_Votes_RankMoveDown" xml:space="preserve">
+    <value>{0} omlaag</value>
+  </data>
+  <data name="Governance_Votes_RankRemove" xml:space="preserve">
+    <value>Verwijderen</value>
+  </data>
+  <data name="Governance_Votes_RankRemoveLabel" xml:space="preserve">
+    <value>{0} verwijderen</value>
+  </data>
+  <data name="Governance_Votes_RankNowNumber" xml:space="preserve">
+    <value>{0} is nu nummer {1}.</value>
+  </data>
+  <data name="Governance_Votes_RankRemoved" xml:space="preserve">
+    <value>{0} staat niet meer in je volgorde.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryOrder" xml:space="preserve">
+    <value>Jouw volgorde: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryNone" xml:space="preserve">
+    <value>Je hebt nog niemand gerangschikt.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
+    <value>Je stemt tegen: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
+    <value>Je onthoudt je van stemming.</value>
+  </data>
   <data name="Governance_Votes_IndicativeBallotNotice" xml:space="preserve">
     <value>Indicatief — telt niet mee voor de officiële uitslag.</value>
   </data>
@@ -856,4 +901,121 @@
 {4}
 &lt;p&gt;&lt;a href="{5}"&gt;Lees de volledige agenda&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Votes_Method_RankedPairs" xml:space="preserve">
+    <value>Gerangschikte paren</value>
+  </data>
+  <data name="Governance_Votes_SeatsLabel" xml:space="preserve">
+    <value>Zetels</value>
+  </data>
+  <data name="Governance_Votes_ElectedLabel" xml:space="preserve">
+    <value>Gekozen</value>
+  </data>
+  <data name="Governance_Votes_SeatsTied" xml:space="preserve">
+    <value>{0} zetel(s) niet beslist: {1} staan gelijk. De telling kiest nooit zelf.</value>
+  </data>
+  <data name="Governance_Votes_WaitingFor" xml:space="preserve">
+    <value>Wacht tot “{0}” sluit. Wie daar gekozen wordt, kan hier geen zetel krijgen, dus er wordt nog niemand gekozen genoemd.</value>
+  </data>
+  <data name="Governance_Votes_IfTakes" xml:space="preserve">
+    <value>Als {0} de gelijke zetel in “{1}” krijgt:</value>
+  </data>
+  <data name="Governance_Votes_LeftOut" xml:space="preserve">
+    <value>Niet meegeteld, gekozen in “{0}”: {1}</value>
+  </data>
+  <data name="Governance_Votes_AllElected" xml:space="preserve">
+    <value>{0} over met een meerderheid voor {1} zetel(s): ze zijn allemaal gekozen.</value>
+  </data>
+  <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
+    <value>Hoe er geteld is</value>
+  </data>
+  <data name="Governance_Votes_PairsRule1" xml:space="preserve">
+    <value>Iemand rangschikken is een stem voor; iemand weglaten is een stem tegen. Op elk stembiljet staat iedereen die gerangschikt is boven iedereen die is weggelaten, en de weggelatenen staan onderling gelijk. Een onthouding is voor noch tegen iemand.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule2" xml:space="preserve">
+    <value>Eerst valt af wie in een eerder gerangschikt agendapunt van dezelfde vergadering is gekozen. Daarna valt af wie niet meer stemmen voor dan tegen heeft (statuten art. 11.2); gelijk is niet genoeg. Blijven er niet meer mensen over dan zetels, dan zijn ze allemaal gekozen en blijven overige zetels vacant.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule3" xml:space="preserve">
+    <value>Tel voor elk paar de stembiljetten die de een boven de ander zetten. Sorteer de paarwinsten op verschil, dan op winnende stemmen, en houd ze in die volgorde aan, met overslaan van elke winst die de al aangehouden winsten tegenspreekt. Wie in de aangehouden lijst door niemand verslagen wordt, krijgt de zetel; haal die eruit en herhaal voor de volgende zetel.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule4" xml:space="preserve">
+    <value>Kunnen paarwinsten van gelijke sterkte in een andere volgorde een ander resultaat geven, of is meer dan één persoon onverslagen, dan wordt de hele telling herhaald voor elke volgorde van de kandidaten. Alleen wie in elke volgorde gekozen is, is gekozen; overgebleven zetels worden als gelijk gemeld. Het systeem kiest nooit zelf, en de beslissende stem van de voorzitter geldt niet bij verkiezingen. Bij meer dan {0} kandidaten wordt de telling niet herhaald, en elke zetel die een beslissing bij gelijkheid nodig heeft, blijft gelijk.</value>
+  </data>
+  <data name="Governance_Votes_BallotTotals" xml:space="preserve">
+    <value>{0} stembiljetten uitgebracht, waarvan {1} onthoudingen.</value>
+  </data>
+  <data name="Governance_Votes_PairsHeading" xml:space="preserve">
+    <value>Alle paren</value>
+  </data>
+  <data name="Governance_Votes_PairOver" xml:space="preserve">
+    <value>{0} boven {1}: {2} tegen {3}</value>
+  </data>
+  <data name="Governance_Votes_PairLevel" xml:space="preserve">
+    <value>{0} en {1} gelijk: {2} tegen {3}</value>
+  </data>
+  <data name="Governance_Votes_SeatHeading" xml:space="preserve">
+    <value>Zetel {0}</value>
+  </data>
+  <data name="Governance_Votes_StepWin" xml:space="preserve">
+    <value>{0} boven {1} met {2} ({3} tegen {4})</value>
+  </data>
+  <data name="Governance_Votes_StepKept" xml:space="preserve">
+    <value>aangehouden</value>
+  </data>
+  <data name="Governance_Votes_StepSkipped" xml:space="preserve">
+    <value>overgeslagen, die zou de bovenstaande tegenspreken</value>
+  </data>
+  <data name="Governance_Votes_StepLevel" xml:space="preserve">
+    <value>even sterk als een ander paar</value>
+  </data>
+  <data name="Governance_Votes_StepTakes" xml:space="preserve">
+    <value>Niemand in de aangehouden lijst verslaat {0}, dus {0} krijgt zetel {1}.</value>
+  </data>
+  <data name="Governance_Votes_StepUnbeaten" xml:space="preserve">
+    <value>Niemand in de aangehouden lijst verslaat {0}.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakEveryOrder" xml:space="preserve">
+    <value>Hier was een beslissing bij gelijkheid nodig, dus is de hele telling herhaald voor elke volgorde van de kandidaten ({0} volgordes). Alleen wie in elke volgorde gekozen is, is gekozen; de uitkomst staat hierboven.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
+    <value>Hier was een beslissing bij gelijkheid nodig. Bij meer dan {0} kandidaten wordt niet elke volgorde doorgeteld, dus de overige zetels worden als gelijk gemeld.</value>
+  </data>
+  <data name="Governance_Votes_StepOneOrder" xml:space="preserve">
+    <value>Deze lijst zet paarwinsten van gelijke sterkte in de volgorde van het stembiljet, en dat is maar een van de getelde volgordes; een andere volgorde kan andere paren houden of overslaan.</value>
+  </data>
+  <data name="Governance_Votes_LaterSeats" xml:space="preserve">
+    <value>De zetels na zetel {0} worden niet stap voor stap getoond: ze hangen af van hoe deze gelijke stand wordt beslist. Wie ze krijgt, staat in de uitkomst hierboven.</value>
+  </data>
+  <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
+    <value>Kandidaat</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferFirst" xml:space="preserve">
+    <value>Stembiljetten met de eerste boven</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
+    <value>Stembiljetten met de tweede boven</value>
+  </data>
+  <data name="Governance_Votes_NextItem" xml:space="preserve">
+    <value>Volgende agendapunt: {0}</value>
+  </data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve">
+    <value>Voor en tegen</value>
+  </data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve">
+    <value>{0}: {1} voor, {2} tegen. Een meerderheid.</value>
+  </data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve">
+    <value>{0}: {1} voor, {2} tegen. Geen meerderheid.</value>
+  </data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve">
+    <value>Niet meegeteld, niet meer stemmen voor dan tegen: {0}</value>
+  </data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve">
+    <value>{0} zetel(s) vacant: niemand anders heeft meer stemmen voor dan tegen. Een vacante zetel is geen gelijkspel.</value>
+  </data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve">
+    <value>Voor</value>
+  </data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
+    <value>Tegen</value>
+  </data>
 </root>

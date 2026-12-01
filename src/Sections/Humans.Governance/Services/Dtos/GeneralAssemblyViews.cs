@@ -31,9 +31,13 @@ internal sealed record GeneralAssemblyAgenda(
     Instant? AnnouncedAt,
     IReadOnlyList<GeneralAssemblyAgendaItem> Items);
 
-/// <summary>One agenda item: the vote's text and settings, never its participation or tally.</summary>
+/// <summary>
+/// One agenda item: the vote's text and settings, never its participation or tally.
+/// <paramref name="Options"/> are a ranked vote's candidates in authored order; empty otherwise.
+/// </summary>
 internal sealed record GeneralAssemblyAgendaItem(
     Guid VoteId,
+    int? AgendaOrder,
     string Title,
     string OfficialText,
     string OfficialCulture,
@@ -41,7 +45,8 @@ internal sealed record GeneralAssemblyAgendaItem(
     AssemblyVoteKind Kind,
     RequiredMajority RequiredMajority,
     string? InfoUrl,
-    AssemblyVoteStatus Status);
+    AssemblyVoteStatus Status,
+    IReadOnlyList<AssemblyVoteOptionView> Options);
 
 /// <summary>Authored content of an assembly, as submitted by the Board.</summary>
 internal sealed record GeneralAssemblyDraft(

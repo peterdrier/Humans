@@ -39,7 +39,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([boardMember]));
         _fx.StubActiveUsers(asociado, boardMember);
 
-        var result = await _fx.Service.OpenAsync(
+        var (result, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
@@ -145,7 +145,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
         // Deliberately not stubbed active: GetUserInfosAsync returns the fixture's default
         // empty map, so the candidate has no known Active state and is dropped.
 
-        var result = await _fx.Service.OpenAsync(
+        var (result, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         // No survivors at all makes an empty roster, which OpenAsync itself refuses.

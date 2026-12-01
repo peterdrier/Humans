@@ -59,8 +59,11 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>The authored content of a draft, for the edit form.</summary>
     Task<AssemblyVoteDraft?> GetDraftAsync(Guid voteId, CancellationToken ct = default);
 
-    /// <summary>Creates a draft. Returns null when the draft is rejected as invalid.</summary>
-    Task<Guid?> CreateDraftAsync(
+    /// <summary>
+    /// Creates a draft. Returns its id, or a null id with why the draft was rejected
+    /// (<see cref="AssemblyVoteActionResult.Invalid"/> or <see cref="AssemblyVoteActionResult.ChainLocked"/>).
+    /// </summary>
+    Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>
@@ -86,9 +89,11 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Opens a draft: snapshots the roster (active Asociados and Board role holders as
     /// official, the configured indicative audience alongside), emails everyone on it,
-    /// raises the in-app notification, and audits with the roster counts.
+    /// raises the in-app notification, and audits with the roster counts. On
+    /// <see cref="AssemblyVoteActionResult.ChainWaiting"/>, <c>EarlierItem</c> names the earlier
+    /// ranked draft to open first, in its official culture.
     /// </summary>
-    Task<AssemblyVoteActionResult> OpenAsync(
+    Task<(AssemblyVoteActionResult Result, string? EarlierItem)> OpenAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>Closes an open vote now, computing and storing the result. Terminal.</summary>
@@ -115,7 +120,7 @@ internal interface IAssemblyVoteService : IApplicationService
     /// of work. <c>Recorded</c> is false when the vote had already closed, so the caller can send
     /// the reader to the results page instead.
     /// </summary>
-    Task<(AssemblyVoteResult? Result, bool Recorded)> PeekAsync(
+    Task<(AssemblyVoteResult? Result, AssemblyElections? Elections, bool Recorded)> PeekAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>

@@ -43,8 +43,7 @@ The empty-object default is the backward-compatible representation for existing 
 
 ## Email contract and rendering
 
-`SurveysEmails.SurveyInvitation` is the seam (it was `IEmailMessageFactory.SurveyInvitation` until
-Surveys took its own templates, peterdrier/Humans#1651). It accepts optional custom subject/message
+`SurveysEmails.SurveyInvitation` is the seam. It accepts optional custom subject/message
 values after its existing arguments. No new email type, transport path, template key, category, or
 service is introduced.
 

@@ -41,7 +41,7 @@ public sealed class SurveyControllerTests
     [Xunit.InlineData("Identified")]
     [Xunit.InlineData("CompletionTracked")]
     [Xunit.InlineData("Anonymous")]
-    public async Task InvitedStart_RequiresPostedAnonymityBeforeCreatingWizardState(string? choice)
+    public async Task Start_NoPostedAnonymity_CreatesNoWizardState(string? choice)
     {
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
@@ -94,7 +94,7 @@ public sealed class SurveyControllerTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task InvitedStart_RejectsInvalidAnonymityBeforeStartingWizard(bool bindingFailed)
+    public async Task Start_InvalidAnonymity_CreatesNoWizardState(bool bindingFailed)
     {
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
@@ -700,7 +700,7 @@ public sealed class SurveyControllerTests
             responses,
             new SurveyAudience(Substitute.For<ITeamService>(), Substitute.For<IUserService>(),
                 Substitute.For<IGovernanceService>(), Substitute.For<ITicketService>(), Substitute.For<IShiftView>(),
-                NullLogger.Instance),
+                NullLogger<SurveyAudience>.Instance),
             Substitute.For<IUserService>(),
             new FakeClock(Instant.FromUtc(2026, 8, 27, 9, 0)),
             new SurveyPreviewTokenProvider(DataProtectionProvider.Create("survey-thankyou-tests")),

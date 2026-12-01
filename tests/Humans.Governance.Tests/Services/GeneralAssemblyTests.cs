@@ -4,6 +4,7 @@ using Humans.Governance.Contracts;
 using Humans.Governance.Domain;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
 using Xunit;
@@ -78,7 +79,311 @@ public sealed class GeneralAssemblyTests : IDisposable
         var vote = await _fx.AddVoteAsync(
             status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice, options: [("only", 0)]);
 
-        (await _fx.Service.OpenAsync(vote.Id, _actorId, Ct)).Should().Be(AssemblyVoteActionResult.Invalid);
+        (await _fx.Service.OpenAsync(vote.Id, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.Invalid);
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_EarlierItemOpen_NamesNoWinners()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
+        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+
+        results!.Elections!.Official.WaitingFor!.Shown.Should().Be("Secretary");
+        results.Elections.Official.Branches.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_EarlierItemClosed_LeavesOutItsWinner()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
+        await _fx.Service.StopAsync(secretary, _actorId, Ct);
+        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+
+        results!.Result.Method.Should().Be(AssemblyVoteMethod.RankedPairs);
+        results.Result.Official.Pairs.Should().Contain(new PairCount("ana", "ben", 2, 1));
+        results.Result.Official.Support.Should().Contain(new CandidateSupport("ana", 3, 0));
+        var branch = results.Elections!.Official.Branches.Should().ContainSingle().Subject;
+        branch.Excluded.Should().ContainSingle().Which.Should().BeEquivalentTo(new ChainExclusion(new ChainTitle("Secretary", "Secretary"), ["ana"]));
+        branch.Count.Elected.Should().Equal("ben", "carla");
+        results.ActaText.Should().Contain("Left out, elected in \"Secretary\": ana")
+            .And.NotContain("Art. 10.2");
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_EarlierItemCancelled_IsSkipped()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
+        await _fx.Service.CancelAsync(secretary, "Postponed", _actorId, Ct);
+        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+
+        var branch = results!.Elections!.Official.Branches.Should().ContainSingle().Subject;
+        branch.Excluded.Should().BeEmpty();
+        branch.Count.Elected.Should().Equal("ana", "ben");
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_StoredInstantRunoffResult_StillReads()
+    {
+        var vote = await _fx.AddVoteAsync(
+            AssemblyVoteStatus.Closed, AssemblyVoteKind.RankedChoice, options: [("a", 0), ("b", 1)]);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id, Ct);
+        stored.ResultJson = """
+            {"Official":{"RosterSize":3,"BallotsCast":3,"YesNo":null,
+            "Rounds":[{"Number":1,"Counts":{"a":2,"b":1},"Exhausted":0,"EliminatedKey":null,"WinnerKey":"a"}],
+            "WinnerKey":"a","Verdict":"Passed","Notes":[]},
+            "Indicative":null,"Method":"InstantRunoff","ComputedAt":"2026-09-01T10:00:00Z"}
+            """;
+        await _fx.Db.SaveChangesAsync(Ct);
+
+        var results = await _fx.Service.GetResultsAsync(vote.Id, _actorId, viewerIsBoardOrAdmin: false, Ct);
+
+        results!.Result.Official.WinnerKey.Should().Be("a");
+        results.Result.Official.Pairs.Should().BeNull();
+        results.Elections.Should().BeNull();
+        results.ActaText.Should().Contain("Winning option: a");
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_LaterItemWinner_IsNotLeftOut()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
+        await _fx.Service.StopAsync(secretary, _actorId, Ct);
+        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+
+        var results = await _fx.Service.GetResultsAsync(secretary, _actorId, viewerIsBoardOrAdmin: false, Ct);
+
+        var branch = results!.Elections!.Official.Branches.Should().ContainSingle().Subject;
+        branch.Excluded.Should().BeEmpty();
+        branch.Count.Elected.Should().Equal("ana");
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_OtherAssemblyItem_IsNotInChain()
+    {
+        var secretary = await AddElectionAsync(await CreateAssemblyAsync(), "Secretary", 1, 1, AssemblyVoteStatus.Open);
+        var vocales = await AddElectionAsync(await CreateAssemblyAsync(), "Vocales", 2, 2, AssemblyVoteStatus.Open);
+        await _fx.Service.StopAsync(secretary, _actorId, Ct);
+        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+
+        var branch = results!.Elections!.Official.Branches.Should().ContainSingle().Subject;
+        branch.Excluded.Should().BeEmpty();
+        branch.Count.Elected.Should().Equal("ana", "ben");
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_EarlierItemDraft_WaitsRatherThanSkips()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
+        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+
+        results!.Elections!.Official.WaitingFor!.Shown.Should().Be("Secretary");
+        results.Elections.Official.Branches.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_EachAudience_LeavesOutItsOwnEarlierWinners()
+    {
+        // Officially Secretary elects ana; indicatively carla.
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open, indicative: CarlaFirst);
+        var vocal = await AddElectionAsync(assemblyId, "Vocal", 2, 1, AssemblyVoteStatus.Open, indicative: CarlaFirst);
+        await _fx.Service.StopAsync(secretary, _actorId, Ct);
+        await _fx.Service.StopAsync(vocal, _actorId, Ct);
+
+        var elections = (await _fx.Service.GetResultsAsync(vocal, _actorId, viewerIsBoardOrAdmin: false, Ct))!.Elections!;
+
+        elections.Official.Branches.Single().Excluded.Single().Keys.Should().Equal("ana");
+        elections.Indicative!.Branches.Single().Excluded.Single().Keys.Should().Equal("carla");
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_EarlierWithoutIndicative_LendsOfficialWinners()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
+        var vocal = await AddElectionAsync(assemblyId, "Vocal", 2, 1, AssemblyVoteStatus.Open, indicative: CarlaFirst);
+        await _fx.Service.StopAsync(secretary, _actorId, Ct);
+        await _fx.Service.StopAsync(vocal, _actorId, Ct);
+
+        var elections = (await _fx.Service.GetResultsAsync(vocal, _actorId, viewerIsBoardOrAdmin: false, Ct))!.Elections!;
+
+        elections.Indicative!.Branches.Single().Excluded.Single().Keys.Should().Equal("ana");
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_EarlierStoredInstantRunoffWinner_IsLeftOut()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Closed);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == secretary, Ct);
+        stored.ResultJson = """
+            {"Official":{"RosterSize":3,"BallotsCast":3,"YesNo":null,
+            "Rounds":[{"Number":1,"Counts":{"ana":1,"ben":2,"carla":0},"Exhausted":0,"EliminatedKey":null,"WinnerKey":"ben"}],
+            "WinnerKey":"ben","Verdict":"Passed","Notes":[]},
+            "Indicative":null,"Method":"InstantRunoff","ComputedAt":"2026-09-01T10:00:00Z"}
+            """;
+        await _fx.Db.SaveChangesAsync(Ct);
+        _fx.Db.ChangeTracker.Clear();
+        var vocal = await AddElectionAsync(assemblyId, "Vocal", 2, 1, AssemblyVoteStatus.Open);
+        await _fx.Service.StopAsync(vocal, _actorId, Ct);
+
+        var results = await _fx.Service.GetResultsAsync(vocal, _actorId, viewerIsBoardOrAdmin: false, Ct);
+
+        var branch = results!.Elections!.Official.Branches.Should().ContainSingle().Subject;
+        branch.Excluded.Single().Keys.Should().Equal("ben");
+        branch.Count.Elected.Should().Equal("ana");
+    }
+
+    [HumansTheory]
+    [InlineData(1, false)]
+    [InlineData(3, true)]
+    public async Task CreateDraftAsync_RankedBeforeOpenRankedItem_IsRefused(int agendaOrder, bool created)
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
+
+        var (id, result) = await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, agendaOrder), _actorId, Ct);
+
+        id.HasValue.Should().Be(created);
+        result.Should().Be(created ? AssemblyVoteActionResult.Ok : AssemblyVoteActionResult.ChainLocked);
+    }
+
+    [HumansFact]
+    public async Task UpdateDraftAsync_RankedMovedBeforeClosedRankedItem_IsRefused()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
+        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+        var (id, _) = await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, 3), _actorId, Ct);
+
+        var result = await _fx.Service.UpdateDraftAsync(id!.Value, RankedDraft(assemblyId, 1), _actorId, Ct);
+
+        result.Should().Be(AssemblyVoteActionResult.ChainLocked);
+        (await _fx.Service.GetDraftAsync(id.Value, Ct))!.AgendaOrder.Should().Be(3);
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_RankedBeforeOpenRankedItem_IsRefused()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
+        await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
+
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainLocked);
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpenAsync_EarlierRankedDraft_BlocksUnlessCancelled(bool cancelled)
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        await AddElectionAsync(assemblyId, "Secretary", 1, 1, cancelled ? AssemblyVoteStatus.Cancelled : AssemblyVoteStatus.Draft);
+        var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
+
+        var (result, earlier) = await _fx.Service.OpenAsync(vocales, _actorId, Ct);
+
+        (result == AssemblyVoteActionResult.ChainWaiting).Should().Be(!cancelled);
+        earlier.Should().Be(cancelled ? null : "Secretary");
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_RankedWithBlankAgendaOrder_IsRefused()
+    {
+        var secretary = await AddElectionAsync(await CreateAssemblyAsync(), "Secretary", null, 1, AssemblyVoteStatus.Draft);
+
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_RankedSharingAgendaOrder_IsRefused()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
+        await AddElectionAsync(assemblyId, "Vocales", 1, 2, AssemblyVoteStatus.Draft);
+
+        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
+    }
+
+    [HumansTheory]
+    [InlineData("ana ben carla|ana ben carla|ben carla ana", "Passed")]
+    [InlineData("ana|ben|carla", "Failed")]
+    [InlineData("ana ben|ben ana", "Tie")]
+    public async Task StopAsync_RankedResult_StoresItsStandAloneVerdict(string ballots, string verdict)
+    {
+        var vote = await AddElectionAsync(await CreateAssemblyAsync(), "Secretary", 1, 1, AssemblyVoteStatus.Open,
+            official: [.. ballots.Split('|').Select(b => b.Split(' '))]);
+        await _fx.Service.StopAsync(vote, _actorId, Ct);
+
+        var results = await _fx.Service.GetResultsAsync(vote, _actorId, viewerIsBoardOrAdmin: false, Ct);
+
+        results!.Result.Official.Verdict.ToString().Should().Be(verdict);
+    }
+
+    private static readonly string[][] CarlaFirst = [["carla", "ben", "ana"], ["carla", "ben", "ana"]];
+
+    private AssemblyVoteDraft RankedDraft(Guid assemblyId, int agendaOrder)
+    {
+        var text = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Treasurer" };
+        return new AssemblyVoteDraft(
+            text, text, "en", null, AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
+            IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
+            _fx.Clock.GetCurrentInstant() + Duration.FromDays(16), [], assemblyId, agendaOrder);
+    }
+
+    /// <summary>
+    /// A ranked item standing ana, ben, carla. Official ballots default to ana, ben, carla twice
+    /// and ben, carla, ana once; indicative ballots, when given, add an indicative audience.
+    /// </summary>
+    private async Task<Guid> AddElectionAsync(
+        Guid assemblyId, string title, int? agendaOrder, int seats, AssemblyVoteStatus status,
+        string[][]? official = null, string[][]? indicative = null)
+    {
+        var vote = await _fx.AddVoteAsync(
+            status, AssemblyVoteKind.RankedChoice,
+            indicativeAudience: indicative is null ? IndicativeAudience.None : IndicativeAudience.Colaboradores,
+            options: [("ana", 0), ("ben", 1), ("carla", 2)]);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id, Ct);
+        stored.Title = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = title });
+        stored.GeneralAssemblyId = assemblyId;
+        stored.AgendaOrder = agendaOrder;
+        stored.Seats = seats;
+        await _fx.Db.SaveChangesAsync(Ct);
+        _fx.Db.ChangeTracker.Clear();
+
+        foreach (var ranking in official ?? [["ana", "ben", "carla"], ["ana", "ben", "carla"], ["ben", "carla", "ana"]])
+        {
+            var row = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
+            await _fx.AddBallotAsync(vote.Id, row.Id, AssemblyBallotChoice.Ranked, ranking);
+        }
+
+        foreach (var ranking in indicative ?? [])
+        {
+            var row = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: false);
+            await _fx.AddBallotAsync(vote.Id, row.Id, AssemblyBallotChoice.Ranked, ranking);
+        }
+
+        return vote.Id;
     }
 
     private async Task<Guid> CreateAssemblyAsync() =>
@@ -92,7 +397,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     private async Task AddItemAsync(Guid assemblyId, string title, int agendaOrder)
     {
         var text = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = title };
-        var id = await _fx.Service.CreateDraftAsync(
+        var (id, _) = await _fx.Service.CreateDraftAsync(
             new AssemblyVoteDraft(
                 text, text, "en", null, AssemblyVoteKind.YesNo, RequiredMajority.Simple,
                 IndicativeAudience.None, BallotDisclosure.BoardOnly, null,

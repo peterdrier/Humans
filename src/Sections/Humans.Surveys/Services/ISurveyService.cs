@@ -6,7 +6,7 @@ using NodaTime;
 
 namespace Humans.Surveys.Services;
 
-/// <summary>Authoring, approval, opening and closing, invitations and the admin lists.</summary>
+/// <summary>Authoring, approval, opening and closing, and the admin lists.</summary>
 internal interface ISurveyService : IApplicationService
 {
     Task<SurveyDetail?> GetForEditAsync(Guid surveyId, CancellationToken ct = default);
@@ -32,16 +32,16 @@ internal interface ISurveyService : IApplicationService
     Task<int> PreFillTranslationsAsync(
         Guid surveyId, IReadOnlyList<string> targetCultures, SurveyViewer viewer, CancellationToken ct = default);
 
-    /// <summary>Transitions Draft → Open.</summary>
+    /// <summary>Opens a Draft or Closed survey (a closed Asociado vote cannot reopen); refuses PendingApproval, which only approval opens.</summary>
     Task<SurveyReviewResult> OpenAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
 
-    /// <summary>Transitions Open → Closed.</summary>
+    /// <summary>Closes a Draft or Open survey; refuses PendingApproval.</summary>
     Task<SurveyReviewResult> CloseAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>Survey list scoped to the viewer: Surveys Admin, Board and Admin see every survey; anyone else sees only their own.</summary>
     Task<IReadOnlyList<SurveyAdminSummary>> GetAdminSummariesAsync(SurveyViewer viewer, CancellationToken ct = default);
 
-    /// <summary>Surveys awaiting Surveys Admin approval, oldest submission first, with the author's display name.</summary>
+    /// <summary>Surveys awaiting Surveys Admin approval, as author id and submission time; the caller sorts and resolves names.</summary>
     Task<IReadOnlyList<SurveyPendingApprovalItem>> GetPendingApprovalQueueAsync(CancellationToken ct = default);
 
     /// <summary>Transitions Draft → PendingApproval. Author-only — enforced here as the state machine's source of truth.</summary>
@@ -126,7 +126,7 @@ internal interface ISurveyResponses : IApplicationService
         string culture,
         CancellationToken ct = default);
 
-    /// <summary>Marks the invitation's funnel <c>Started</c> flag (set on the first advance past the intro). No-op if the invitation is gone.</summary>
+    /// <summary>Marks the invitation's funnel <c>Started</c> flag (set when the respondent starts from the intro). No-op if the invitation is gone.</summary>
     Task MarkInvitationStartedAsync(Guid invitationId, CancellationToken ct = default);
 
     /// <summary>
@@ -170,10 +170,9 @@ internal interface ISurveyResponses : IApplicationService
 
     /// <summary>
     /// Advances the answering wizard one step from a posted page: captures the page's visible answers
-    /// into <paramref name="state"/>, fires the path-specific first-advance funnel side effect,
-    /// autosaves Identified drafts, validates required-visible questions, then navigates
+    /// into <paramref name="state"/>, autosaves Identified drafts, validates required-visible questions, then navigates
     /// back/next — or submits when no visible page remains. Mutates <paramref name="state"/>
-    /// (answers, <c>CurrentPage</c>, <c>Started</c>); the caller persists it per the outcome.
+    /// (answers, <c>CurrentPage</c>); the caller persists it per the outcome.
     /// </summary>
     Task<SurveyWizardAdvanceResult> AdvanceWizardAsync(
         SurveyWizardState state, int page, bool back, IReadOnlyList<SurveyAnswerInput> postedAnswers,
@@ -458,14 +457,13 @@ internal sealed record SurveyAnswerInput(
 internal sealed class SurveyWizardState
 {
     public Guid SurveyId { get; set; }
-    public Guid? InvitationId { get; set; }   // invite or tracked-public participation row (drives Completed; Started is invite-path only)
+    public Guid? InvitationId { get; set; }   // invite or tracked-public participation row (drives Completed)
     public Guid? UserId { get; set; }          // tracked respondent; the RESPONSE columns are written only for Identified (see submit)
     public Guid? DraftResponseId { get; set; } // Identified draft only (set by StartIdentifiedDraftAsync)
     public ResponseAnonymity Anonymity { get; set; }
     public SurveyInputMethod InputMethod { get; set; } = SurveyInputMethod.UserSpecificLink;
     public string Culture { get; set; } = "en";
     public int CurrentPage { get; set; }
-    public bool Started { get; set; }
     public Dictionary<string, SurveyWizardAnswer> Answers { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>
