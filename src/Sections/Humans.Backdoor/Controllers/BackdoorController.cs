@@ -35,7 +35,7 @@ internal sealed class BackdoorController(
 
         if (!await SeesEveryKeyAsync() && !await keys.IsEligibleAsync(me.Id, ct)) return Forbid();
 
-        return View(await BuildViewModelAsync(me.Id, TempData[NewKeyTempDataKey] as string, ct));
+        return View(await BuildViewModelAsync(TempData[NewKeyTempDataKey] as string, ct));
     }
 
     /// <summary>No owner means the caller's own key; naming someone else is Admin-only.</summary>
@@ -47,13 +47,7 @@ internal sealed class BackdoorController(
         if (userMissing is not null) return userMissing;
 
         var owner = ownerUserId ?? actor.Id;
-        if (!await MayHandleKeysOfAsync(owner, actor.Id))
-        {
-            SetError(localizer["Backdoor_Error_NotAllowed"]);
-            return RedirectToAction(nameof(Index));
-        }
-
-        var result = await keys.CreateAsync(owner, label ?? string.Empty, actor.Id, ct);
+        var result = await keys.CreateAsync(owner, label ?? string.Empty, User, ct);
         return RedirectAfter(result);
     }
 
@@ -61,13 +55,10 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Rotate(Guid id, CancellationToken ct)
     {
-        var (userMissing, actor) = await RequireCurrentUserAsync(ct);
+        var (userMissing, _) = await RequireCurrentUserAsync(ct);
         if (userMissing is not null) return userMissing;
 
-        if (await KeyAccessErrorAsync(id, actor.Id, ct) is { } denied)
-            return RedirectAfter(BackdoorKeyCreateResult.Failed(denied));
-
-        var result = await keys.RotateAsync(id, actor.Id, ct);
+        var result = await keys.RotateAsync(id, User, ct);
         return RedirectAfter(result);
     }
 
@@ -75,10 +66,10 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Revoke(Guid id, CancellationToken ct)
     {
-        var (userMissing, actor) = await RequireCurrentUserAsync(ct);
+        var (userMissing, _) = await RequireCurrentUserAsync(ct);
         if (userMissing is not null) return userMissing;
 
-        if ((await KeyAccessErrorAsync(id, actor.Id, ct) ?? await keys.RevokeAsync(id, actor.Id, ct)) is { } error)
+        if (await keys.RevokeAsync(id, User, ct) is { } error)
             SetError(localizer[$"Backdoor_Error_{error}"]);
         else
             SetSuccess(localizer["Backdoor_Revoked"]);
@@ -91,13 +82,10 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevokeConnection(Guid id, CancellationToken ct)
     {
-        var (userMissing, actor) = await RequireCurrentUserAsync(ct);
+        var (userMissing, _) = await RequireCurrentUserAsync(ct);
         if (userMissing is not null) return userMissing;
 
-        var connection = (await connections.ListAsync(ct)).FirstOrDefault(c => c.Id == id);
-        if (connection is not null
-            && await MayHandleKeysOfAsync(connection.UserId, actor.Id)
-            && await connections.RevokeAsync(id, actor.Id, ct))
+        if (await connections.RevokeAsync(id, User, ct))
             SetSuccess(localizer["Backdoor_Connections_Revoked"]);
         else
             SetError(localizer["Backdoor_Connections_Error_NotFound"]);
@@ -126,49 +114,22 @@ internal sealed class BackdoorController(
     private async Task<bool> IsAdminAsync() =>
         (await authorization.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded;
 
-    /// <summary>Your own keys always; anyone's only as a full Admin. Someone else's key reads as missing.</summary>
-    private async Task<bool> MayHandleKeysOfAsync(Guid ownerUserId, Guid actorUserId) =>
-        ownerUserId == actorUserId || await IsAdminAsync();
-
-    private async Task<BackdoorKeyError?> KeyAccessErrorAsync(Guid keyId, Guid actorUserId, CancellationToken ct)
-    {
-        if ((await keys.ListAsync(ct)).FirstOrDefault(k => k.Id == keyId) is not { } key)
-            return BackdoorKeyError.NotFound;
-        return await MayHandleKeysOfAsync(key.UserId, actorUserId) ? null : BackdoorKeyError.NotAllowed;
-    }
-
     private async Task<BackdoorKeysViewModel> BuildViewModelAsync(
-        Guid me, string? newPlaintextKey, CancellationToken ct)
+        string? newPlaintextKey, CancellationToken ct)
     {
-        var rows = await keys.ListAsync(ct);
+        var rows = await keys.ListAsync(User, ct);
         var seesEveryKey = await SeesEveryKeyAsync();
-        if (!seesEveryKey)
-            rows = [.. rows.Where(r => r.UserId == me)];
         var isAdmin = await IsAdminAsync();
-        var connectionRows = await connections.ListAsync(ct);
-        if (!seesEveryKey)
-            connectionRows = [.. connectionRows.Where(c => c.UserId == me)];
+        var connectionRows = await connections.ListAsync(User, ct);
 
         return new BackdoorKeysViewModel
         {
-            Keys = [.. rows.OrderByDescending(r => r.CreatedAt).Select(r => new BackdoorKeyListItem(
-                r.Id,
-                r.UserId,
-                r.Label,
-                r.DisplayPrefix,
-                r.CreatedAt,
-                r.LastUsedAt,
-                r.RevokedAt,
-                r.ExpiresAt,
-                r.IsOwnerEligible,
-                r.IsExpired,
-                isAdmin || r.UserId == me))],
+            Keys = [.. rows.OrderByDescending(r => r.CreatedAt)],
             EligibleUsers = isAdmin ? await OwnerCandidatesAsync(ct) : [],
             NewPlaintextKey = newPlaintextKey,
             ShortKeyLifetimeDays = (int)BackdoorApiKeyService.ShortKeyLifetime.TotalDays,
             ShowsOwners = seesEveryKey,
-            Connections = [.. connectionRows.OrderByDescending(c => c.CreatedAt).Select(c => new BackdoorConnectionListItem(
-                c.Id, c.UserId, c.ClientName, c.CreatedAt, isAdmin || c.UserId == me))],
+            Connections = [.. connectionRows.OrderByDescending(c => c.CreatedAt)],
             McpAddress = Section.McpResource(Request),
             ClaudeClientId = BackdoorOAuthClients.Claude.ClientId,
         };

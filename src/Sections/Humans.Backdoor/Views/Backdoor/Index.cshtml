@@ -1,4 +1,5 @@
 @model BackdoorKeysViewModel
+@using Humans.Backdoor.Services
 @using NodaTime
 @inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
 @{
@@ -9,16 +10,16 @@
         ? Localizer["Backdoor_Never"]
         : at.Value.ToDateTime(orgZone);
 
-    Func<BackdoorKeyListItem, IHtmlContent> keyCell = @<text><code>@item.DisplayPrefix…</code></text>;
-    Func<BackdoorKeyListItem, IHtmlContent> createdCell = @<text>@Stamp(item.CreatedAt)</text>;
-    Func<BackdoorKeyListItem, IHtmlContent> lastUsedCell = @<text>@Stamp(item.LastUsedAt)</text>;
-    Func<BackdoorKeyListItem, IHtmlContent> expiresCell = @<text>@Stamp(item.ExpiresAt)</text>;
-    Func<BackdoorKeyListItem, IHtmlContent> statusCell = @<text>
+    Func<BackdoorKeyRow, IHtmlContent> keyCell = @<text><code>@item.DisplayPrefix…</code></text>;
+    Func<BackdoorKeyRow, IHtmlContent> createdCell = @<text>@Stamp(item.CreatedAt)</text>;
+    Func<BackdoorKeyRow, IHtmlContent> lastUsedCell = @<text>@Stamp(item.LastUsedAt)</text>;
+    Func<BackdoorKeyRow, IHtmlContent> expiresCell = @<text>@Stamp(item.ExpiresAt)</text>;
+    Func<BackdoorKeyRow, IHtmlContent> statusCell = @<text>
         @if (item.IsRevoked)
         {
             <span class="badge bg-secondary">@Localizer["Backdoor_Status_Revoked", Stamp(item.RevokedAt)]</span>
         }
-        else if (!item.OwnerEligible)
+        else if (!item.IsOwnerEligible)
         {
             <span class="badge bg-warning text-dark" title="@Localizer["Backdoor_Status_DisabledHint"]">@Localizer["Backdoor_Status_Disabled"]</span>
         }
@@ -31,7 +32,7 @@
             <span class="badge bg-success">@Localizer["Backdoor_Status_Active"]</span>
         }
     </text>;
-    Func<BackdoorKeyListItem, IHtmlContent> actionsCell = @<text>
+    Func<BackdoorKeyRow, IHtmlContent> actionsCell = @<text>
         @if (item.IsRotatable)
         {
             <form asp-action="Rotate" asp-route-id="@item.Id" method="post" class="d-inline">
@@ -60,8 +61,8 @@
         .Css("align-middle")
         .Build();
 
-    Func<BackdoorConnectionListItem, IHtmlContent> connectedCell = @<text>@Stamp(item.CreatedAt)</text>;
-    Func<BackdoorConnectionListItem, IHtmlContent> connectionActionsCell = @<text>
+    Func<BackdoorConnectionRow, IHtmlContent> connectedCell = @<text>@Stamp(item.CreatedAt)</text>;
+    Func<BackdoorConnectionRow, IHtmlContent> connectionActionsCell = @<text>
         @if (item.ViewerMayManage)
         {
             <form asp-action="RevokeConnection" asp-route-id="@item.Id" method="post" class="d-inline">

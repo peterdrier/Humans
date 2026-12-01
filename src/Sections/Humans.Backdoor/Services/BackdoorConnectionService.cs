@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Humans.Base.Authorization;
 using System.Security.Claims;
 using Humans.Audit.Contracts;
 using Humans.Backdoor.Data;
@@ -20,6 +22,7 @@ internal sealed class BackdoorConnectionService(
     IBackdoorApiKeyService keys,
     INotificationEmitter notifications,
     IAuditLogService audit,
+    IAuthorizationService authorization,
     IStringLocalizer<BackdoorResource> localizer,
     ILogger<BackdoorConnectionService> logger) : IBackdoorConnectionService, IUserDataContributor, IUserMerge
 {
@@ -79,13 +82,20 @@ internal sealed class BackdoorConnectionService(
         return identity;
     }
 
-    public async Task<IReadOnlyList<BackdoorConnectionRow>> ListAsync(CancellationToken ct = default) =>
-        [.. (await repository.GetConnectionsAsync(ct))
-            .Where(c => string.Equals(c.Status, Statuses.Valid, StringComparison.Ordinal))
+    public async Task<IReadOnlyList<BackdoorConnectionRow>> ListAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
+    {
+        var viewerId = viewer.GetUserId();
+        var seesEveryConnection = (await authorization.AuthorizeAsync(viewer, PolicyNames.BoardOrAdmin)).Succeeded;
+        var isAdmin = (await authorization.AuthorizeAsync(viewer, PolicyNames.AdminOnly)).Succeeded;
+        return [.. (await repository.GetConnectionsAsync(ct))
+            .Where(c => string.Equals(c.Status, Statuses.Valid, StringComparison.Ordinal)
+                && (seesEveryConnection || c.UserId == viewerId))
             .Select(c => new BackdoorConnectionRow(
-                c.Id, c.UserId, BackdoorOAuthClients.Find(c.ClientId)?.ClientName ?? c.ClientId, c.CreatedAt))];
+                c.Id, c.UserId, BackdoorOAuthClients.Find(c.ClientId)?.ClientName ?? c.ClientId, c.CreatedAt,
+                isAdmin || c.UserId == viewerId))];
+    }
 
-    public async Task<bool> RevokeAsync(Guid connectionId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<bool> RevokeAsync(Guid connectionId, ClaimsPrincipal actor, CancellationToken ct = default)
     {
         var connection = await repository.GetConnectionAsync(connectionId, ct);
         if (connection is null)
@@ -99,6 +109,11 @@ internal sealed class BackdoorConnectionService(
             logger.LogWarning("Connection {ConnectionId} is already revoked", connectionId);
             return false;
         }
+
+        if (actor.GetUserId() is not { } actorUserId
+            || (actorUserId != connection.UserId
+                && !(await authorization.AuthorizeAsync(actor, PolicyNames.AdminOnly)).Succeeded))
+            return false;
 
         await RevokeWithTokensAsync([connectionId], ct);
         await audit.LogAsync(

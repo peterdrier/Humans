@@ -6,6 +6,7 @@ using Humans.Base;
 using Humans.Base.Extensions;
 using Humans.Base.ViewComponents;
 using Humans.Backdoor.Models;
+using Humans.Backdoor.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -39,8 +40,8 @@ public sealed class BackdoorIdentityViewTests
         {
             ShowsOwners = true,
             Keys = [
-                new BackdoorKeyListItem(Guid.NewGuid(), known, "laptop", "hum_active", at, null, null, null, true, false, true),
-                new BackdoorKeyListItem(Guid.NewGuid(), missing, "retired", "hum_revoked", at, null, at, null, false, false, true),
+                new BackdoorKeyRow(Guid.NewGuid(), known, "laptop", "hum_active", at, null, null, null, true, false, true),
+                new BackdoorKeyRow(Guid.NewGuid(), missing, "retired", "hum_revoked", at, null, at, null, false, false, true),
             ],
         };
         var html = await RenderAsync("Index", model, users);

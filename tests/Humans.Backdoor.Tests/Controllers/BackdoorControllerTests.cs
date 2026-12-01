@@ -17,7 +17,7 @@ using NSubstitute;
 namespace Humans.Backdoor.Tests.Controllers;
 
 /// <summary>
-/// The section's one page, at <c>/Backdoor</c>: key visibility and management permissions.
+/// The section's one page, at <c>/Backdoor</c>: page admission and service-provided key status.
 /// </summary>
 public class BackdoorControllerTests
 {
@@ -31,7 +31,7 @@ public class BackdoorControllerTests
 
     public BackdoorControllerTests()
     {
-        _keys.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _keys.ListAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>()).Returns([]);
         _keys.GetOwnerCandidatesAsync(Arg.Any<CancellationToken>()).Returns([_activeAdmin]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
@@ -50,48 +50,6 @@ public class BackdoorControllerTests
                 new DefaultHttpContext(), Substitute.For<ITempDataProvider>()),
         };
         SignIn(_activeAdmin, RoleNames.Admin);
-    }
-
-    [HumansFact]
-    public async Task Index_BelowBoard_ShowsOnlyOwnKeys()
-    {
-        var me = Guid.NewGuid();
-        SignIn(me);
-        _keys.IsEligibleAsync(me, Arg.Any<CancellationToken>()).Returns(true);
-        var mine = Guid.NewGuid();
-        _keys.ListAsync(Arg.Any<CancellationToken>()).Returns([
-            Row(mine, me, ownerEligible: true),
-            Row(Guid.NewGuid(), _activeAdmin, ownerEligible: true),
-        ]);
-
-        var model = await IndexModelAsync();
-
-        model.Keys.Should().ContainSingle().Which.Id.Should().Be(mine);
-        model.ShowsOwners.Should().BeFalse();
-        model.EligibleUsers.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task Revoke_BoardForSomeoneElse_IsRefused()
-    {
-        var me = Guid.NewGuid();
-        SignIn(me, RoleNames.Board);
-        var theirs = Guid.NewGuid();
-        _keys.ListAsync(Arg.Any<CancellationToken>()).Returns([Row(theirs, _activeAdmin, ownerEligible: true)]);
-
-        await _sut.Revoke(theirs, Xunit.TestContext.Current.CancellationToken);
-
-        await _keys.DidNotReceiveWithAnyArgs().RevokeAsync(default, default);
-    }
-
-    [HumansFact]
-    public async Task Create_BoardForSomeoneElse_IsRefused()
-    {
-        SignIn(Guid.NewGuid(), RoleNames.Board);
-
-        await _sut.Create(_activeAdmin, "laptop", Xunit.TestContext.Current.CancellationToken);
-
-        await _keys.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default);
     }
 
     [HumansFact]
@@ -131,7 +89,7 @@ public class BackdoorControllerTests
     {
         var goodKey = Guid.NewGuid();
         var strandedKey = Guid.NewGuid();
-        _keys.ListAsync(Arg.Any<CancellationToken>()).Returns([
+        _keys.ListAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>()).Returns([
             Row(goodKey, _activeAdmin, ownerEligible: true),
             Row(strandedKey, _suspendedAdmin, ownerEligible: false),
         ]);
@@ -155,7 +113,7 @@ public class BackdoorControllerTests
     }
 
     private static BackdoorKeyRow Row(Guid id, Guid ownerId, bool ownerEligible) => new(
-        id, ownerId, "laptop", "hum_abcd", Instant.FromUnixTimeSeconds(0), null, null, null, ownerEligible, false);
+        id, ownerId, "laptop", "hum_abcd", Instant.FromUnixTimeSeconds(0), null, null, null, ownerEligible, false, true);
 
     private static UserInfo Info(Guid id, UserState state) => UserInfo.Create(
         new User { Id = id, State = state, PreferredLanguage = "en" },

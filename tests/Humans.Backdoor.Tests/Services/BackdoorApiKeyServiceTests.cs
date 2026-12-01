@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
@@ -29,6 +31,7 @@ public class BackdoorApiKeyServiceTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly IAuthorizationService _authorization = Substitute.For<IAuthorizationService>();
     private readonly BackdoorApiKeyService _sut;
 
     private readonly Guid _owner = Guid.NewGuid();
@@ -37,10 +40,78 @@ public class BackdoorApiKeyServiceTests
     public BackdoorApiKeyServiceTests()
     {
         _sut = new BackdoorApiKeyService(
-            _repository, _roles, _permissions, _users, _audit, new FakeClock(Now),
+            _repository, _roles, _permissions, _users, _audit, new FakeClock(Now), _authorization,
             NullLogger<BackdoorApiKeyService>.Instance);
+        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
+            .Returns(call => call.Arg<ClaimsPrincipal>().IsInRole(RoleNames.Admin)
+                || (string.Equals(call.Arg<string>(), PolicyNames.BoardOrAdmin, StringComparison.Ordinal) && call.Arg<ClaimsPrincipal>().IsInRole(RoleNames.Board))
+                ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         MakeEligible(_actor);
         _permissions.GetOwnersAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
+    }
+
+    private static ClaimsPrincipal Principal(Guid userId, params string[] roles) =>
+        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+            .. roles.Select(role => new Claim(ClaimTypes.Role, role))], "test"));
+
+    [HumansFact]
+    public async Task Create_BoardForOther_IsRefused()
+    {
+        MakeEligible(_owner);
+
+        var result = await _sut.CreateAsync(_owner, "laptop", Principal(_actor, RoleNames.Board));
+
+        result.Error.Should().Be(BackdoorKeyError.NotAllowed);
+        await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!);
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Rotate_BoardForOther_IsRefused()
+    {
+        var key = ExistingKey();
+        MakeEligible(key.UserId);
+        _repository.GetByIdAsync(key.Id, Arg.Any<CancellationToken>()).Returns(key);
+
+        var result = await _sut.RotateAsync(key.Id, Principal(_actor, RoleNames.Board));
+
+        result.Error.Should().Be(BackdoorKeyError.NotAllowed);
+        await _repository.DidNotReceiveWithAnyArgs().RotateAsync(default, default, default, default!);
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Revoke_BoardForOther_IsRefused()
+    {
+        var key = ExistingKey();
+        _repository.GetByIdAsync(key.Id, Arg.Any<CancellationToken>()).Returns(key);
+
+        var error = await _sut.RevokeAsync(key.Id, Principal(_actor, RoleNames.Board));
+
+        error.Should().Be(BackdoorKeyError.NotAllowed);
+        await _repository.DidNotReceiveWithAnyArgs().RevokeAsync(default, default, default);
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(RoleNames.Admin, 2, true)]
+    [Xunit.InlineData(RoleNames.Board, 2, false)]
+    [Xunit.InlineData("", 1, false)]
+    public async Task List_Viewer_RestrictsKeys(string role, int count, bool mayManageOther)
+    {
+        MakeEligible(_actor);
+        MakeEligible(_owner);
+        var mine = ExistingKey();
+        mine.UserId = _actor;
+        var theirs = ExistingKey();
+        _repository.GetAllAsync(Arg.Any<CancellationToken>()).Returns([mine, theirs]);
+
+        var rows = await _sut.ListAsync(Principal(_actor, role), Xunit.TestContext.Current.CancellationToken);
+
+        rows.Should().HaveCount(count);
+        rows.Single(r => r.Id == mine.Id).ViewerMayManage.Should().BeTrue();
+        if (count > 1)
+            rows.Single(r => r.Id == theirs.Id).ViewerMayManage.Should().Be(mayManageOther);
     }
 
     [HumansFact]
@@ -70,7 +141,7 @@ public class BackdoorApiKeyServiceTests
         BackdoorApiKey? stored = null;
         await _repository.AddAsync(Arg.Do<BackdoorApiKey>(k => stored = k), Arg.Any<CancellationToken>());
 
-        var result = await _sut.CreateAsync(_owner, "tasks agent", _owner);
+        var result = await _sut.CreateAsync(_owner, "tasks agent", Principal(_owner));
 
         result.Succeeded.Should().BeTrue();
         stored!.ExpiresAt.Should().Be(Now + BackdoorApiKeyService.ShortKeyLifetime);
@@ -100,7 +171,7 @@ public class BackdoorApiKeyServiceTests
         var stranded = new BackdoorApiKey { Id = Guid.NewGuid(), UserId = suspended, Label = "b", KeyHash = "h2", DisplayPrefix = "hmn_b" };
         _repository.GetAllAsync(Arg.Any<CancellationToken>()).Returns([good, stranded]);
 
-        var rows = await _sut.ListAsync(Xunit.TestContext.Current.CancellationToken);
+        var rows = await _sut.ListAsync(Principal(_actor, RoleNames.Admin), Xunit.TestContext.Current.CancellationToken);
 
         rows.Single(r => r.Id == good.Id).IsOwnerEligible.Should().BeTrue();
         rows.Single(r => r.Id == stranded.Id).IsOwnerEligible.Should().BeFalse();
@@ -114,7 +185,7 @@ public class BackdoorApiKeyServiceTests
         key.CreatedAt = Now - BackdoorApiKeyService.ShortKeyLifetime;
         _repository.GetAllAsync(Arg.Any<CancellationToken>()).Returns([key]);
 
-        var row = (await _sut.ListAsync(Xunit.TestContext.Current.CancellationToken)).Single();
+        var row = (await _sut.ListAsync(Principal(_actor, RoleNames.Admin), Xunit.TestContext.Current.CancellationToken)).Single();
 
         row.ExpiresAt.Should().Be(Now);
         row.IsExpired.Should().BeTrue();
@@ -127,7 +198,7 @@ public class BackdoorApiKeyServiceTests
         BackdoorApiKey? stored = null;
         await _repository.AddAsync(Arg.Do<BackdoorApiKey>(k => stored = k), Arg.Any<CancellationToken>());
 
-        var result = await _sut.CreateAsync(_owner, "triage agent", _actor);
+        var result = await _sut.CreateAsync(_owner, "triage agent", Principal(_actor, RoleNames.Admin));
 
         result.Succeeded.Should().BeTrue();
         result.PlaintextKey.Should().StartWith("hmn_");
@@ -146,7 +217,7 @@ public class BackdoorApiKeyServiceTests
     {
         MakeEligible(_owner, admin: false, board: true);
 
-        var result = await _sut.CreateAsync(_owner, "board laptop", _actor);
+        var result = await _sut.CreateAsync(_owner, "board laptop", Principal(_actor, RoleNames.Admin));
 
         result.Succeeded.Should().BeTrue();
     }
@@ -158,7 +229,7 @@ public class BackdoorApiKeyServiceTests
         BackdoorApiKey? stored = null;
         await _repository.AddAsync(Arg.Do<BackdoorApiKey>(k => stored = k), Arg.Any<CancellationToken>());
 
-        var result = await _sut.CreateAsync(_owner, "board laptop", _owner);
+        var result = await _sut.CreateAsync(_owner, "board laptop", Principal(_owner));
 
         result.Succeeded.Should().BeTrue();
         stored!.ExpiresAt.Should().BeNull();
@@ -182,7 +253,7 @@ public class BackdoorApiKeyServiceTests
     {
         MakeEligible(_owner, admin: false, board: false);
 
-        var result = await _sut.CreateAsync(_owner, "triage agent", _actor);
+        var result = await _sut.CreateAsync(_owner, "triage agent", Principal(_actor, RoleNames.Admin));
 
         result.Succeeded.Should().BeFalse();
         result.PlaintextKey.Should().BeNull();
@@ -194,7 +265,7 @@ public class BackdoorApiKeyServiceTests
     {
         MakeEligible(_owner);
 
-        var result = await _sut.CreateAsync(_owner, "  ", _actor);
+        var result = await _sut.CreateAsync(_owner, "  ", Principal(_actor, RoleNames.Admin));
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!);
@@ -207,7 +278,7 @@ public class BackdoorApiKeyServiceTests
 
         // The form caps this at 100, but the endpoint is reachable without the form and the
         // column is varchar(100) — an unvalidated label would be a 500 from the insert.
-        var result = await _sut.CreateAsync(_owner, new string('x', 101), _actor);
+        var result = await _sut.CreateAsync(_owner, new string('x', 101), Principal(_actor, RoleNames.Admin));
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!);
@@ -218,7 +289,7 @@ public class BackdoorApiKeyServiceTests
     {
         MakeEligible(_owner);
 
-        await _sut.CreateAsync(_owner, "triage agent", _actor);
+        await _sut.CreateAsync(_owner, "triage agent", Principal(_actor, RoleNames.Admin));
 
         await _audit.Received(1).LogAsync(
             BackdoorAuditActions.BackdoorApiKeyCreated,
@@ -235,8 +306,8 @@ public class BackdoorApiKeyServiceTests
     {
         MakeEligible(_owner);
 
-        var first = await _sut.CreateAsync(_owner, "one", _actor);
-        var second = await _sut.CreateAsync(_owner, "two", _actor);
+        var first = await _sut.CreateAsync(_owner, "one", Principal(_actor, RoleNames.Admin));
+        var second = await _sut.CreateAsync(_owner, "two", Principal(_actor, RoleNames.Admin));
 
         first.PlaintextKey.Should().NotBe(second.PlaintextKey);
     }
@@ -248,7 +319,7 @@ public class BackdoorApiKeyServiceTests
         _repository.GetByIdAsync(key.Id, Arg.Any<CancellationToken>()).Returns(key);
         _repository.RevokeAsync(key.Id, _actor, Now, Arg.Any<CancellationToken>()).Returns(true);
 
-        (await _sut.RevokeAsync(key.Id, _actor)).Should().BeNull();
+        (await _sut.RevokeAsync(key.Id, Principal(_actor, RoleNames.Admin))).Should().BeNull();
 
         await _audit.Received(1).LogAsync(
             BackdoorAuditActions.BackdoorApiKeyRevoked, BackdoorAuditSubjectTypes.BackdoorApiKey, key.Id,
@@ -262,7 +333,7 @@ public class BackdoorApiKeyServiceTests
         key.RevokedAt = Now;
         _repository.GetByIdAsync(key.Id, Arg.Any<CancellationToken>()).Returns(key);
 
-        (await _sut.RevokeAsync(key.Id, _actor)).Should().Be(BackdoorKeyError.AlreadyRevoked);
+        (await _sut.RevokeAsync(key.Id, Principal(_actor, RoleNames.Admin))).Should().Be(BackdoorKeyError.AlreadyRevoked);
 
         await _repository.DidNotReceiveWithAnyArgs().RevokeAsync(default, default, default);
     }
@@ -279,7 +350,7 @@ public class BackdoorApiKeyServiceTests
         _repository.RotateAsync(key.Id, _actor, Now, Arg.Do<BackdoorApiKey>(k => replacement = k), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var result = await _sut.RotateAsync(key.Id, _actor);
+        var result = await _sut.RotateAsync(key.Id, Principal(_actor, RoleNames.Admin));
 
         result.Succeeded.Should().BeTrue();
         replacement.Should().NotBeNull();
@@ -302,7 +373,7 @@ public class BackdoorApiKeyServiceTests
         _repository.RotateAsync(key.Id, _actor, Now, Arg.Any<BackdoorApiKey>(), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        (await _sut.RotateAsync(key.Id, _actor)).Succeeded.Should().BeTrue();
+        (await _sut.RotateAsync(key.Id, Principal(_actor, RoleNames.Admin))).Succeeded.Should().BeTrue();
 
         Received.InOrder(() =>
         {
@@ -322,7 +393,7 @@ public class BackdoorApiKeyServiceTests
         MakeEligible(key.UserId, admin: false, board: false);
         _repository.GetByIdAsync(key.Id, Arg.Any<CancellationToken>()).Returns(key);
 
-        var result = await _sut.RotateAsync(key.Id, _actor);
+        var result = await _sut.RotateAsync(key.Id, Principal(_actor, RoleNames.Admin));
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceiveWithAnyArgs().RotateAsync(default, default, default, default!);
@@ -335,7 +406,7 @@ public class BackdoorApiKeyServiceTests
         MakeEligible(key.UserId, admin: true, state: UserState.Suspended);
         _repository.GetByIdAsync(key.Id, Arg.Any<CancellationToken>()).Returns(key);
 
-        var result = await _sut.RotateAsync(key.Id, _actor);
+        var result = await _sut.RotateAsync(key.Id, Principal(_actor, RoleNames.Admin));
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceiveWithAnyArgs().RotateAsync(default, default, default, default!);
@@ -347,7 +418,7 @@ public class BackdoorApiKeyServiceTests
         MakeEligible(_owner);
         BackdoorApiKey? stored = null;
         await _repository.AddAsync(Arg.Do<BackdoorApiKey>(k => stored = k), Arg.Any<CancellationToken>());
-        var plaintext = (await _sut.CreateAsync(_owner, "triage agent", _actor)).PlaintextKey!;
+        var plaintext = (await _sut.CreateAsync(_owner, "triage agent", Principal(_actor, RoleNames.Admin))).PlaintextKey!;
 
         _repository.FindActiveByHashAsync(stored!.KeyHash, Arg.Any<CancellationToken>()).Returns(stored);
 
@@ -398,7 +469,7 @@ public class BackdoorApiKeyServiceTests
     {
         MakeEligible(_owner, admin: true, state: UserState.Suspended);
 
-        var result = await _sut.CreateAsync(_owner, "triage agent", _actor);
+        var result = await _sut.CreateAsync(_owner, "triage agent", Principal(_actor, RoleNames.Admin));
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!);
