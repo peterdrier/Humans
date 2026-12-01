@@ -179,7 +179,7 @@ email template is copied into audit. Refused mutations emit no success entry.
 - Controller and view-component reads observe request cancellation, including reloading the edit form after a validation refusal.
 - **Cross-section reads** route through `ITeamService.GetTeamsAsync` / `GetTeamAsync` and `IUserService.GetUserInfoAsync` / `GetUserInfosAsync` for recipient addresses and display data. Outbound email queueing goes through `IEmailService.SendAsync` with `CampaignsEmails.CampaignCode` (the outbox service owns the email_outbox_messages table and applies opt-out/unsubscribe policy itself — `CampaignService` does not call `ICommunicationPreferenceService`).
 - **No cross-domain navs:** `Campaign.CreatedByUserId` and `CampaignGrant.UserId` are bare Guid columns — no nav property, no DB-level FK constraint: the section assembly cannot name `User`, so `CampaignConfiguration` / `CampaignGrantConfiguration` declare no relationship at all. All callers — including `TicketQueryService.GetCodeTrackingDataAsync` via `ICampaignService.GetCodeTrackingAsync` — resolve display names through `IUserService`.
-- **Architecture test** — `tests/Humans.Campaigns.Tests/Architecture/CampaignsArchitectureTests.cs`, alongside the cross-cutting analyzer coverage (`HUM0009`, `HUM0034`).
+- **Architecture enforcement** — cross-cutting analyzers (`HUM0009`, `HUM0034`).
 
 ### User parts
 
