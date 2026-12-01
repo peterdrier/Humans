@@ -12,31 +12,12 @@ namespace Humans.Teams.Models;
 
 internal sealed class TeamIndexViewModel
 {
-    public List<TeamSummaryViewModel> MyTeams { get; set; } = [];
-    public List<TeamSummaryViewModel> Departments { get; set; } = [];
-    public List<TeamSummaryViewModel> SystemTeams { get; set; } = [];
-    public List<TeamSummaryViewModel> HiddenTeams { get; set; } = [];
+    public List<TeamDirectorySummary> MyTeams { get; set; } = [];
+    public List<TeamDirectorySummary> Departments { get; set; } = [];
+    public List<TeamDirectorySummary> SystemTeams { get; set; } = [];
+    public List<TeamDirectorySummary> HiddenTeams { get; set; } = [];
     public bool CanCreateTeam { get; set; }
     public bool IsAuthenticated { get; set; }
-}
-
-internal sealed class TeamSummaryViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string? Description { get; set; }
-    public string Slug { get; set; } = string.Empty;
-    public int MemberCount { get; set; }
-    public bool IsSystemTeam { get; set; }
-    public bool IsHidden { get; set; }
-    public bool RequiresApproval { get; set; }
-    public bool IsCurrentUserMember { get; set; }
-    public bool IsCurrentUserCoordinator { get; set; }
-    public string? ParentTeamName { get; set; }
-    public string? ParentTeamSlug { get; set; }
-
-    /// <summary>Groups sub-teams under their parent.</summary>
-    public string SortKey => ParentTeamName is not null ? $"{ParentTeamName} - {Name}" : Name;
 }
 
 internal sealed class TeamDetailViewModel
