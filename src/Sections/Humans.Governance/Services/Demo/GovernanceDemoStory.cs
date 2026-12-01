@@ -10,7 +10,8 @@ namespace Humans.Governance.Services.Demo;
 /// A General Assembly sixteen days out on a video call (its place is the meeting link), with four
 /// agenda items in order: the Secretary election (1 seat), the Vocales election (2 seats; two of its
 /// four candidates also stand for Secretary, so the chain matters), a budget motion (simple majority)
-/// and a statutes amendment (two-thirds). The candidates are made up.
+/// and a statutes amendment (two-thirds). The candidates' labels are made up; each is linked to a
+/// demo cast member, so the ballot and results show the member's hover card.
 /// Left unannounced: announcing emails the host's real Asociados and Board, so an Admin presses
 /// Announce when they want to see the member view and the email.
 /// </summary>
@@ -23,7 +24,7 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
 
     public DemoStoryKey Key => StoryKey;
 
-    public IReadOnlyList<DemoStoryKey> After => [];
+    public IReadOnlyList<DemoStoryKey> After => [DemoCast.StoryKey];
 
     public async Task TellAsync(IDemoWorld world, CancellationToken ct)
     {
@@ -43,8 +44,15 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
                 ?? throw new InvalidOperationException("Could not make the demo General Assembly."),
             ct);
 
+        // The first cast members, one per candidate key: the same person under the same key in both elections.
+        var crowd = await world.MadeAsync(DemoCast.HumanKeyPrefix, ct);
+        var people = Names.Keys.Order(StringComparer.Ordinal)
+            .Select((key, i) => (Key: key, Id: crowd.GetValueOrDefault(DemoCast.HumanKey(i + 1))))
+            .Where(p => p.Id != Guid.Empty)
+            .ToDictionary(p => p.Key, p => p.Id, StringComparer.Ordinal);
+
         var order = 0;
-        foreach (var item in Items())
+        foreach (var item in Items(people))
         {
             order++;
             await world.EnsureAsync(
@@ -84,18 +92,18 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
         }
     }
 
-    private static IEnumerable<AgendaItemSpec> Items() =>
+    private static IEnumerable<AgendaItemSpec> Items(IReadOnlyDictionary<string, Guid> people) =>
     [
         new("secretary", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
             Text("Election of the Secretary", "Elección de la Secretaría"),
             Text("The Asociados elect the Secretary of the Board. Rank the candidates you support.",
                 "Los Asociados eligen la Secretaría de la Junta. Ordena las candidaturas que apoyas."),
-            Candidates("ana", "ben", "carla"), Seats: 1),
+            Candidates(people, "ana", "ben", "carla"), Seats: 1),
         new("vocales", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
             Text("Election of two Vocales", "Elección de dos Vocales"),
             Text("The Asociados elect two Vocales. Whoever is elected Secretary cannot also take a Vocal seat.",
                 "Los Asociados eligen dos Vocales. Quien salga elegido Secretaría no puede ocupar también una vocalía."),
-            Candidates("ben", "carla", "dani", "eli"), Seats: 2),
+            Candidates(people, "ben", "carla", "dani", "eli"), Seats: 2),
         new("budget", AssemblyVoteKind.YesNo, RequiredMajority.Simple,
             Text("Approval of the budget", "Aprobación del presupuesto"),
             Text("The Board proposes the budget for the coming year. See the linked spreadsheet.",
@@ -110,8 +118,10 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
         new(StringComparer.OrdinalIgnoreCase) { ["en"] = en, ["es"] = es };
 
     /// <summary>Same key in two items = same person: the chain leaves an earlier winner out.</summary>
-    private static IReadOnlyList<AssemblyVoteDraftOption> Candidates(params string[] keys) =>
-        [.. keys.Select((key, i) => new AssemblyVoteDraftOption(key, i, Text(Names[key], Names[key])))];
+    private static IReadOnlyList<AssemblyVoteDraftOption> Candidates(
+        IReadOnlyDictionary<string, Guid> people, params string[] keys) =>
+        [.. keys.Select((key, i) => new AssemblyVoteDraftOption(
+            key, i, Text(Names[key], Names[key]), people.TryGetValue(key, out var id) ? id : null))];
 
     private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
     {
