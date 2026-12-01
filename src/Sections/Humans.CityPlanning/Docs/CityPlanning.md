@@ -41,6 +41,8 @@ Interactive map surface: a read-only overview, barrio polygon editing, and conta
 
 ### CityPlanningSettings
 
+The internal settings read model omits storage identity and container-phase timestamps; those remain on the owned settings row for persistence and auditing.
+
 Per-year singleton controlling the placement phase and map overlays. The current year is the active event's (`ISettingsService.GetActiveEventSettings().Year`). Reads never create the row: a year with no row reads as the unpersisted defaults; the first admin write creates it.
 
 **Table:** `city_settings`
@@ -192,7 +194,7 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - The schedule's days must run open ≤ close ≤ changeable-until, within 366 days of gate opening, and a changeable-until day needs a closing day; anything else is refused without a write or an audit entry.
 - Camp leads can only place, annotate or clear their camp's container placements when container placement is open; container CRUD is not phase-gated. City-planning team members and CampsAdmin are exempt.
 - City planning's current year is the active event's year. With no active event there is no current year: the map pages (index, barrio map, container map), the admin page and the state API answer 404, the `/Settings#city-planning` tab says so in place of the placement cards, the Camps details page shows placement as closed, and a settings write throws.
-- Settings reads are side-effect free: `GetSettingsAsync` and `GetLegacyRegistrationInfoAsync` never write. A year with no row reads as the defaults (closed, no dates, no zones) with `Id = Guid.Empty`; the row is created by the first admin write (`GetOrCreateSettingsAsync` on the write paths only).
+- Settings reads are side-effect free: `GetSettingsAsync` and `GetLegacyRegistrationInfoAsync` never write. A year with no row reads as the defaults (closed, no dates, no zones) without exposing storage identity; the row is created by the first admin write (`GetOrCreateSettingsAsync` on the write paths only).
 - Barrio add controls refresh from loaded and broadcast placement state. The admin dropdown removes already mapped camps and hides when empty; an idle toolbar then hides, while active edit controls stay visible. The member add button retains its placement-open and own-season gates.
 - After connecting or reconnecting, the barrio map reloads placements through the existing state endpoint to recover missed updates. Broadcasts received during that refresh take precedence over its snapshot; a newer refresh supersedes an older request. Only placement data and its map source/add controls refresh, preserving active drafts and previews. A failed refresh retains the current placements and shows localized reload guidance.
 - SignalR broadcasts polygon updates to all connected clients in real time. A first placement retains its loaded season metadata, including the camp link and space requirement, so popup links and size warnings work before a reload. Later updates retain that metadata while replacing geometry and area.

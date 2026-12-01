@@ -351,7 +351,6 @@ internal sealed class CityPlanningService(
         var changeableUntilOn = DayFromGate(gateOpening, settings.PlacementChangeableUntilOffset);
 
         return new CityPlanningSettingsDto(
-            settings.Id,
             settings.Year,
             GetPlacementState(settings.PlacementOverride, opensOn, closesOn, changeableUntilOn, scheduleAnchor),
             settings.PlacementOverride,
@@ -365,9 +364,7 @@ internal sealed class CityPlanningService(
             changeableUntilOn,
             settings.LimitZoneGeoJson,
             settings.OfficialZonesGeoJson,
-            settings.IsContainerPlacementOpen,
-            settings.ContainerPlacementOpenedAt,
-            settings.ContainerPlacementClosedAt);
+            settings.IsContainerPlacementOpen);
     }
 
     private static LocalDate? DayFromGate(LocalDate? gateOpening, int? offset) =>
