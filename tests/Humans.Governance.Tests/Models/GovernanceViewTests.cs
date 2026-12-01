@@ -131,6 +131,32 @@ public sealed class GovernanceViewTests
     }
 
     [HumansFact]
+    public async Task Results_LinkedCandidate_ShowsMemberBesideLabel()
+    {
+        using var culture = new CultureScope("en");
+        var member = Guid.NewGuid();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(member, Arg.Any<CancellationToken>()).Returns(
+            UserInfo.Create(new User { Id = member, BurnerName = "Sparkle Fox" }, [], [], null));
+        string[] keys = ["ana", "ben"];
+        AssemblyVoteCounting.CountableBallot[] ballots = [new(AssemblyBallotChoice.Ranked, ["ana", "ben"])];
+        var audience = new AssemblyVoteAudienceResult(1, 1, null, null, null, AssemblyVoteVerdict.Passed, [],
+            AssemblyVoteCounting.CountPairs(ballots, keys), 0, AssemblyVoteCounting.CountSupport(ballots, keys));
+        var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem(new ChainTitle("Secretary", "Secretary"), audience, keys, 1));
+        var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)),
+            new AssemblyElections(election, null));
+        results = results with
+        {
+            Vote = results.Vote with { Options = [new("ana", "Ana", 0, member), new("ben", "Ben", 1)] }
+        };
+
+        var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, users);
+
+        html.Should().Contain(Text("Governance_Votes_CandidatesHeading"))
+            .And.MatchRegex(@"badge bg-success"">Ana</span>\s*<span>Sparkle Fox</span>");
+    }
+
+    [HumansFact]
     public async Task Results_StoredInstantRunoff_StillRenders()
     {
         using var culture = new CultureScope("en");
@@ -171,7 +197,8 @@ public sealed class GovernanceViewTests
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(GovernanceResource).Assembly)
-            .AddApplicationPart(typeof(HumanViewComponent).Assembly);
+            .AddApplicationPart(typeof(HumanViewComponent).Assembly)
+            .AddViewLocalization();
         builder.Services.AddSingleton(users);
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns("/");

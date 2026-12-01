@@ -64,6 +64,9 @@
     </div>
 </details>
 
+@* Above the ballot, not in the tap cards: those are buttons, and a profile link cannot sit inside one. *@
+<partial name="~/Views/Governance/Votes/_Candidates.cshtml" model="vote.Options" />
+
 @if (vote.CanCastBallot)
 {
     <div class="card mb-4">

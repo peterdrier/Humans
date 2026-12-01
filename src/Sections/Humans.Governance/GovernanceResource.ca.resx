@@ -446,6 +446,9 @@
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
     <value>Fora (vots en contra)</value>
   </data>
+  <data name="Governance_Votes_CandidatesHeading" xml:space="preserve">
+    <value>Candidatures</value>
+  </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Tothom és al teu ordre.</value>
   </data>

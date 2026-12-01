@@ -171,6 +171,7 @@
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve"><value>Your order (votes for)</value></data>
   <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve"><value>Nobody yet. Tap a name below to add it.</value></data>
   <data name="Governance_Votes_RankCandidates" xml:space="preserve"><value>Left out (votes against)</value></data>
+  <data name="Governance_Votes_CandidatesHeading" xml:space="preserve"><value>Candidates</value></data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve"><value>Everyone is in your order.</value></data>
   <data name="Governance_Votes_RankMoveUp" xml:space="preserve"><value>Move {0} up</value><comment>{0} = option label</comment></data>
   <data name="Governance_Votes_RankMoveDown" xml:space="preserve"><value>Move {0} down</value><comment>{0} = option label</comment></data>

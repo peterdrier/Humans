@@ -259,6 +259,6 @@ internal sealed class AssemblyVoteCancelFormModel
 /// <summary>One audience's ranked outcome and its hand-checkable count, rendered by <c>_RankedOutcome</c>.</summary>
 /// <param name="Audience">The stored tally, for the pair counts and ballot totals.</param>
 /// <param name="Election">Who the count elects after the earlier items of its assembly.</param>
-/// <param name="Label">An option's display label from its key.</param>
+/// <param name="Options">The vote's options, for each key's label and linked member.</param>
 internal sealed record RankedOutcomeViewModel(
-    AssemblyVoteAudienceResult Audience, AssemblyElection Election, Func<string, string> Label);
+    AssemblyVoteAudienceResult Audience, AssemblyElection Election, IReadOnlyList<AssemblyVoteOptionView> Options);

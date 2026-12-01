@@ -446,6 +446,9 @@
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
     <value>Weggelassen (Nein-Stimmen)</value>
   </data>
+  <data name="Governance_Votes_CandidatesHeading" xml:space="preserve">
+    <value>Kandidaturen</value>
+  </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Alle sind in deiner Rangfolge.</value>
   </data>

@@ -446,6 +446,9 @@
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
     <value>Fuera (votos en contra)</value>
   </data>
+  <data name="Governance_Votes_CandidatesHeading" xml:space="preserve">
+    <value>Candidaturas</value>
+  </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Todas las candidaturas están en tu orden.</value>
   </data>

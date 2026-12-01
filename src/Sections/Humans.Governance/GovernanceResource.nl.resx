@@ -446,6 +446,9 @@
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
     <value>Weggelaten (stemmen tegen)</value>
   </data>
+  <data name="Governance_Votes_CandidatesHeading" xml:space="preserve">
+    <value>Kandidaten</value>
+  </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Iedereen staat in je volgorde.</value>
   </data>
