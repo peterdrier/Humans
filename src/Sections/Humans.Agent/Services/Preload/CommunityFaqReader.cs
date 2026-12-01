@@ -26,7 +26,7 @@ internal sealed class CommunityFaqReader(
     private readonly Lock _cacheGate = new();
     private long _cacheGeneration;
 
-    internal sealed record IndexEntry(string Topic, string Title, string? LastUpdated, string Summary, string Keywords);
+    internal sealed record IndexEntry(string Topic, string? LastUpdated, string Summary, string Keywords);
 
     public async Task<(IReadOnlyList<IndexEntry> Entries, bool IsComplete)> ListTopicsAsync(CancellationToken cancellationToken)
     {
@@ -202,7 +202,7 @@ internal sealed class CommunityFaqReader(
         }
 
         var summary = ExtractOverview(lines) ?? title;
-        return new IndexEntry(topic, title, ExtractLastUpdated(body), summary, ExtractKeywords(lines));
+        return new IndexEntry(topic, ExtractLastUpdated(body), summary, ExtractKeywords(lines));
     }
 
     /// <summary>

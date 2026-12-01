@@ -61,11 +61,11 @@ public class CommunityFaqReaderTests
         source.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult("# Restored"));
         var (topics, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
-        topics.Should().ContainSingle().Which.Title.Should().Be(reload ? "Original" : "Restored");
+        topics.Should().ContainSingle().Which.Summary.Should().Be(reload ? "Original" : "Restored");
     }
 
     [HumansFact]
-    public async Task ListTopicsAsync_Document_ParsesTitleDateSummary()
+    public async Task ListTopics_Document_ParsesOverview()
     {
         var source = new FakeSource { Files = { ["FAQ-general"] = GeneralBody } };
         var reader = MakeReader(source);
@@ -75,7 +75,6 @@ public class CommunityFaqReaderTests
         entries.Should().ContainSingle();
         var e = entries[0];
         e.Topic.Should().Be("FAQ-general");
-        e.Title.Should().Be("General & Community — NCA");
         e.LastUpdated.Should().Contain("2026-02-01");
         e.Summary.Should().Be("What the NCA is and how to join.");
     }
@@ -213,7 +212,7 @@ public class CommunityFaqReaderTests
         body.Should().Contain("Fresh content.");
 
         var (entries, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
-        entries[0].Title.Should().Be("New Title");
+        entries[0].Summary.Should().Be("Fresh content.");
 
         source.RawFetches["FAQ-general"].Should().Be(2); // one initial list, one reload
     }
@@ -333,7 +332,7 @@ public class CommunityFaqReaderTests
         await oldRead.WaitAsync(token);
 
         var (entries, _) = await reader.ListTopicsAsync(token);
-        entries.Should().ContainSingle().Which.Title.Should().Be("Fresh");
+        entries.Should().ContainSingle().Which.Summary.Should().Be("Fresh");
         (await reader.ReadAsync("topic", token)).Should().Be("# Fresh");
     }
 
