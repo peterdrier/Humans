@@ -19,6 +19,11 @@
 <form asp-action="Create" method="post">
     @Html.AntiForgeryToken()
 
+    @if (Model.IsAgendaItem)
+    {
+        <partial name="~/Views/Governance/Votes/Admin/_AgendaItemSettings.cshtml" model="Model" />
+    }
+
     <div class="card mb-3">
         <div class="card-header fw-semibold">Title</div>
         <div class="card-body">
@@ -67,11 +72,7 @@
         </div>
     </div>
 
-    @if (Model.IsAgendaItem)
-    {
-        <partial name="~/Views/Governance/Votes/Admin/_AgendaItemSettings.cshtml" model="Model" />
-    }
-    else
+    @if (!Model.IsAgendaItem)
     {
         <div class="card mb-3">
             <div class="card-header fw-semibold">Settings</div>
