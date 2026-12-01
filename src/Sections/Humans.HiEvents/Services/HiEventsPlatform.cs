@@ -654,8 +654,6 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
 
     private sealed record PageMeta(int LastPage, int Total);
 
-    private sealed record HiEventsAttendee(int Id);
-
     private sealed record HiEventsProduct(int Id, string? ProductType, bool? IsHidden);
 
     private sealed record RefundEnvelope(RefundMeta? Meta);
@@ -677,7 +675,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         string? ReservedUntil, // UTC, "yyyy-MM-dd HH:mm:ss" with no offset
         string? ExternalReference = null,
         string? CreatedAt = null,
-        List<HiEventsAttendee>? Attendees = null,
+        List<JsonElement>? Attendees = null,
         decimal? TotalDisputed = null,
         string? PaymentProcessingAt = null);
 }
