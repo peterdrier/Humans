@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 12
-inbox:
-  - added: 2026-11-30
-    id: EXPENSES-11
-    what: "The review-queue scoping of ExpensesController (finance-admin bypass, submitter or no-preapproval or active-year category pre-filter, then ExpenseReportView per report) is copied line for line into BackdoorFinanceController.ReadVisibleReviewQueueAsync, and the report field gating of ExpensesController.Detail (payee and timeline for submitter or finance admin, push half and Holded ids for finance admin) into its report projections. IExpenseReportService.GetReviewQueueAsync takes no viewer, so neither caller can ask Expenses; a viewer-scoped read (new public surface, needs Peter) would let both call one rule. Found by section-doctor (Backdoor) 2026-11-30."
-    review: panel
+inbox: []

@@ -80,9 +80,6 @@ internal sealed record NotificationInboxResult
     public List<NotificationRowDto> Informational { get; init; } = [];
     public List<NotificationRowDto> Resolved { get; init; } = [];
     public int UnreadCount { get; init; }
-    public IReadOnlyList<NotificationMeter> Meters { get; init; } = [];
-    public string? SearchTerm { get; init; }
-    public string ActiveFilter { get; init; } = "all";
 
     /// <summary>
     /// The tab actually queried: the Resolved filter forces "all". The view highlights this one, so the pill
@@ -93,7 +90,6 @@ internal sealed record NotificationInboxResult
 
 internal sealed record NotificationPopupResult
 {
-    public IReadOnlyList<NotificationMeter> Meters { get; init; } = [];
     public List<NotificationRowDto> Actionable { get; init; } = [];
     public List<NotificationRowDto> Informational { get; init; } = [];
 }

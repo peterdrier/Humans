@@ -111,7 +111,8 @@ named by `SectionMigrationsHistory.TableFor`.
 | Any authenticated member | Views the active event's values, read-only, on the `/Settings#event` tab |
 | Admin | Edits event rows, starts a new cycle, makes an event active and sets the timezone, from the `/Settings#event` tab, and sets the retention period from the admin-only `/Settings#retention` tab (both post to `SettingsAdminController`) |
 
-`SettingsAdminController` is `PolicyNames.AdminOnly`, class-level (per-route detail in
+`SettingsAdminController` is `PolicyNames.AdminOnly`, class-level (pinned in
+`EndpointAuthorizationTests.CriticalEndpointPolicies`; per-route detail in
 [`authorization.md`](authorization.md)); `/Settings` itself is `[Authorize]` only.
 
 ## Invariants
@@ -200,8 +201,6 @@ too wide to keep in step by hand. Derive it from the call sites.
 - **Audit actions:** declared on `SettingsAuditActions` (`src/Sections/Humans.Settings/SettingsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `EventSettingsUpdated`, `RetentionPeriodChanged`, `RetentionPeriodDeleted`.
 
 ## Architecture
-
-Per-key cache misses forward cancellation to their loaders through Base's `TrackedCache`. Completed reads may populate the cache after the caller stops waiting; mutation-generation protection and committed-write refresh boundaries remain.
 
 **Owning services:** `Service`, behind `CachingSettingsService` (the Singleton
 registered as `ISettingsService`, `ISettingsWriteService` and `IEventSettingsSeeding`)

@@ -1,5 +1,6 @@
 using Humans.Notifications.Contracts;
 using Humans.Base.Constants;
+using Humans.Notifications.Models;
 using Humans.Notifications.Data;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -113,7 +114,7 @@ public sealed class NotificationsControllerTests
                 if (action is InboxAction.Index or InboxAction.Popup)
                 {
                     var model = result is ViewResult view ? view.Model : ((PartialViewResult)result).Model;
-                    var rows = model is NotificationInboxResult list ? list.Meters : ((NotificationPopupResult)model!).Meters;
+                    var rows = model is NotificationInboxViewModel list ? list.Meters : ((NotificationPopupViewModel)model!).Meters;
                     rows.Select(m => (m.Title, m.Count)).Should().Equal(("Pending", 4), ("Middle", 2), ("Low", 1));
                 }
             }

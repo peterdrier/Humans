@@ -480,8 +480,6 @@ The Board-voting dashboard controller orders member columns by display name with
 
 ## Architecture
 
-Per-key cache misses forward cancellation to their loaders through Base's `TrackedCache`. Completed reads may populate the cache after the caller stops waiting; mutation-generation protection and committed-write refresh boundaries remain.
-
 `AssemblyVoteService` owns draft read/create/update/delete, blank-only translation filling, validation and option construction. `AssemblyVoteService` forwards the existing authoring methods and reuses the same text bounds and safe-URL policy. Draft-state/revision guards, official-culture rules, ranked-option validation and cancellation remain unchanged.
 
 `ApplicationDecisionService` owns member application history/detail, filtered admin lists/detail, pending snapshots, Board dashboard/detail and summary counts, including shared history/vote projections. Admin application statistics are calculated there from the repository's materialized non-withdrawn applications: total, approval/rejection counts and tier application counts count applications rather than distinct people. The repository returns entities rather than the statistics DTO. `ApplicationDecisionService` retains application reads, voting-badge cache clearing, decisions, approval-time tier grants, reminder workflows, GDPR and expiry repair. Ownership checks, filter/paging behavior, applicant fallbacks, vote/history ordering and cancellation are unchanged.

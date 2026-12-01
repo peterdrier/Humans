@@ -15,7 +15,7 @@
 | `TicketController.ExportAttendees` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |
 | `TicketController.ExportOrders` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |
 | `TicketController.ExportAccountantReport` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |
-| `TicketController.ExportDonations` | Action | `Admin` | `PolicyNames.AdminOnly` (donor-list CSV with buyer PII) |
+| `TicketController.ExportDonations` | Action | `Admin` | `PolicyNames.AdminOnly` (donor-list CSV with buyer PII; pinned by `EndpointAuthorizationTests.CriticalEndpointPolicies`) |
 | `TicketParticipationController` (`/Tickets/DeclareNotAttending`, `/Tickets/UndoNotAttending`) | Class | `[Authorize]` (authenticated; acts on the signed-in member only, antiforgery POSTs) | — (both actions carry `[AllowBeforeActiveMembership]`, as when Users served them) |
 | `TicketsContactsAdminController` | Class | `TicketsAdmin, Board, Admin` | `TicketsPolicies.Read`; `Apply` carries `TicketsPolicies.Manage` |
 | `TicketsOnsiteAdminController` | Class | `TicketsAdmin, Admin, Board` OR the gate-terminal shared account (by well-known id) | `PolicyNames.ScannerAccess` (gate staff check the onsite roster from the door alongside the scanner) |

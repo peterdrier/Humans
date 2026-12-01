@@ -41,7 +41,8 @@ Docs/                                    LowIncome.md (invariants), authorizatio
 - Admin only, on the class and on each POST:
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:14`,
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:29`,
-  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:39`.
+  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:39`; the class policy is pinned by
+  `EndpointAuthorizationTests.CriticalEndpointPolicies`.
 - Every write goes through `IGrantWrite` with `Section.SourceKey`:
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:34`,
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:44`.

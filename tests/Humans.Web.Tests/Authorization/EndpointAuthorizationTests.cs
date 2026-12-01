@@ -1,5 +1,6 @@
 using Humans.Finance.Contracts;
 using Humans.Shifts.Contracts;
+using Humans.Surveys.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Controllers;
 using Humans.Users.Contracts;
@@ -79,6 +80,20 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), null, ShiftsPolicies.DepartmentRead },
         { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), "SearchVolunteers", ShiftsPolicies.Manage },
         { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), "Voluntell", ShiftsPolicies.Manage },
+        { SectionType("Humans.Email.Controllers.MemberOutboxController"), "AdminOutbox", UsersPolicies.Read },
+        { SectionType("Humans.Users.Controllers.ProfileViewController"), "RevealMedical", UsersPolicies.MedicalDataViewer },
+        { SectionType("Humans.Tickets.Controllers.TicketController"), "ExportDonations", "AdminOnly" },
+        { SectionType("Humans.LowIncome.Controllers.LowIncomeAdminController"), null, "AdminOnly" },
+        { SectionType("Humans.Preapprovals.Controllers.PreapprovalsAdminController"), "New", FinancePolicies.Manage },
+        { SectionType("Humans.Settings.Controllers.SettingsAdminController"), null, "AdminOnly" },
+        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Approve", SurveysPolicies.Manage },
+        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Reject", SurveysPolicies.Manage },
+        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Open", SurveysPolicies.Manage },
+        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Close", SurveysPolicies.Manage },
+        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "SendInvites", SurveysPolicies.Manage },
+        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "RankedAvailability", SurveysPolicies.Manage },
+        { SectionType("Humans.Finance.Controllers.FinanceController"), null, FinancePolicies.Read },
+        { SectionType("Humans.Finance.Controllers.PaymentDetailsAdminController"), null, "AdminOnly" },
     };
 
     [HumansTheory]
