@@ -14,5 +14,6 @@ public sealed class Section : SectionBase
     {
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        services.AddHostedService<OwnerKindCheck>();
     }
 }

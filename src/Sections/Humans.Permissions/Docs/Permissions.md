@@ -14,6 +14,7 @@ Answers one question for the whole app: may this person do this on this owner?
 - An **owner** (`Owner(Kind, Id)`, in Base) is what a role, task or permission belongs to: a `Team`, later a `Camp`. The owner's section registers its kind.
 - A **permission** (`Permission`) is something a person may do on an owner, such as `Shifts.Manage`. The section that checks it declares it through `ISectionPermissions`. Its title and blurb are keys in the declaring section's resource set (`Resource`), so they show in every culture.
 - An **owner kind** (`IOwnerKind`) gives the tree of owners of that kind: id, parent, active, system.
+- An owner kind's **key** (`Team`) is chosen by its section and declared as a const in that section's contracts (`TeamOwner.Kind`). A section registers a kind only when something else points at its things as owners; nothing gets a key for its own sake. Owners are stored as two plain columns, `OwnerKind` and `OwnerId`, never a database foreign key.
 - A **permission source** (`IPermissionSource`) says what a person holds on which owners, and why: Roles, later Tasks, and for now Teams (today's coordinators, until departments move to Roles). A holding is either the owner's coordinator role (every permission) or a list of keys.
 - A **system role** (Auth's roles: Admin, ShiftsAdmin, FinanceAdmin…) is tied to a section, not an owner. A permission lists the system roles that hold it on every owner (`AdminRoles`).
 
@@ -32,6 +33,7 @@ None. Nothing is stored: every answer is worked out from Auth's system roles and
 ## Invariants
 
 - A permission key is declared by exactly one section; a second declaration fails the first check.
+- An owner kind key is 1 to 50 letters or digits, is registered once (ignoring case), and never changes once owners are stored under it. A bad or duplicate key stops the app at startup (`OwnerKindCheck`).
 - Checking an undeclared key throws: it is a programming error.
 - Admin, and every system role in a permission's `AdminRoles`, hold it on every owner of its kinds. No other system role does: TeamsAdmin holds only the permissions that list it.
 - The coordinator role on an owner holds every permission that applies to that owner's kind, including ones declared later.

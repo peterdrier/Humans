@@ -14,3 +14,8 @@ from every `ISectionPermissions` registration, reads each owner tree through the
 checks admin roles through Auth's `ISystemRoleService` (`GetActiveForUserAsync`). No direct DB
 access, no `IMemoryCache`. `PermissionHandler` (Scoped `IAuthorizationHandler`) is its only
 in-section caller.
+
+### OwnerKindCheck (Singleton, hosted)
+
+No repository. Built once at startup from every `IOwnerKind` registration; a key that isn't 1 to 50
+letters or digits, or that two sections register (ignoring case), stops the start.
