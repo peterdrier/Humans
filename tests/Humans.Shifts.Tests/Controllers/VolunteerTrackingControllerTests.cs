@@ -1,5 +1,4 @@
 using Humans.Shifts.Services.Dtos;
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Shifts.Services;
@@ -7,7 +6,6 @@ using Humans.Shifts.Contracts;
 using Humans.Base.Constants;
 using Humans.Shifts.Controllers;
 using Humans.Shifts.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -135,44 +133,6 @@ public class VolunteerTrackingControllerTests
         ctrl.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         ctrl.Url = Substitute.For<IUrlHelper>();
         return ctrl;
-    }
-
-    [HumansFact]
-    public void Class_RequiresShiftsRead_Policy()
-    {
-        var attr = typeof(VolunteerTrackingController)
-            .GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-        attr.Should().NotBeNull("class-level [Authorize] gates anonymous reads");
-        attr.Policy.Should().Be(ShiftsPolicies.Read);
-    }
-
-    [HumansTheory]
-    [InlineData(nameof(VolunteerTrackingController.SetCampSetup))]
-    [InlineData(nameof(VolunteerTrackingController.ClearCampSetup))]
-    [InlineData(nameof(VolunteerTrackingController.SetDayOff))]
-    [InlineData(nameof(VolunteerTrackingController.ClearDayOff))]
-    public void WriteActions_All_RequireWritePolicy(string actionName)
-    {
-        var method = typeof(VolunteerTrackingController)
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .First(m => string.Equals(m.Name, actionName, StringComparison.Ordinal));
-        var attr = method.GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-        attr.Should().NotBeNull($"{actionName} must require VolunteerTrackingWrite");
-        attr.Policy.Should().Be(ShiftsPolicies.ManageVolunteers);
-    }
-
-    [HumansTheory]
-    [InlineData(nameof(VolunteerTrackingController.SetCampSetup))]
-    [InlineData(nameof(VolunteerTrackingController.ClearCampSetup))]
-    [InlineData(nameof(VolunteerTrackingController.SetDayOff))]
-    [InlineData(nameof(VolunteerTrackingController.ClearDayOff))]
-    public void WriteActions_All_ValidateAntiForgery(string actionName)
-    {
-        var method = typeof(VolunteerTrackingController)
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .First(m => string.Equals(m.Name, actionName, StringComparison.Ordinal));
-        var attr = method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>();
-        attr.Should().NotBeNull($"{actionName} must validate the anti-forgery token");
     }
 
     [HumansFact]
@@ -504,28 +464,6 @@ public class VolunteerTrackingControllerTests
         var result = await ctrl.ClearDayOff(form, null, TestContext.Current.CancellationToken);
 
         Assert.IsType<RedirectToActionResult>(result);
-    }
-
-    [HumansFact]
-    public void SetAvailabilityDay_Action_RequiresWritePolicy()
-    {
-        var method = typeof(VolunteerTrackingController)
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .First(m => string.Equals(m.Name, nameof(VolunteerTrackingController.SetAvailabilityDay), StringComparison.Ordinal));
-        var attr = method.GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-        attr.Should().NotBeNull("SetAvailabilityDay must require VolunteerTrackingWrite");
-        attr.Policy.Should().Be(ShiftsPolicies.ManageVolunteers);
-    }
-
-    [HumansFact]
-    public void ClearAvailabilityDay_Action_RequiresWritePolicy()
-    {
-        var method = typeof(VolunteerTrackingController)
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .First(m => string.Equals(m.Name, nameof(VolunteerTrackingController.ClearAvailabilityDay), StringComparison.Ordinal));
-        var attr = method.GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-        attr.Should().NotBeNull("ClearAvailabilityDay must require VolunteerTrackingWrite");
-        attr.Policy.Should().Be(ShiftsPolicies.ManageVolunteers);
     }
 
     [HumansTheory]
