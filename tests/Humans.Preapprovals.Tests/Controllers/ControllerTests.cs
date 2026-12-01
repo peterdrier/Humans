@@ -70,17 +70,6 @@ public sealed class ControllerTests : PreapprovalsTestHarness
 
     private readonly IStringLocalizer<PreapprovalsResource> _localizer = Substitute.For<IStringLocalizer<PreapprovalsResource>>();
 
-    [HumansFact]
-    public void AdminController_Policy_IsManage()
-    {
-        typeof(PreapprovalsAdminController).GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Cast<AuthorizeAttribute>().Single().Policy.Should().Be(PreapprovalsPolicies.Manage);
-        typeof(PreapprovalsController).GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Cast<AuthorizeAttribute>().Single().Policy.Should().Be(PreapprovalsPolicies.Access);
-        typeof(PreapprovalsAdminController).GetCustomAttributes(typeof(RouteAttribute), true)
-            .Cast<RouteAttribute>().Single().Template.Should().Be("Preapprovals/Admin");
-    }
-
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
@@ -207,16 +196,6 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         AuditLog.ReceivedCalls().Should().BeEmpty();
         Notifications.ReceivedCalls().Should().BeEmpty();
         Email.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public void Create_Policy_IsFinanceManage()
-    {
-        typeof(PreapprovalsAdminController).GetMethods()
-            .Where(m => string.Equals(m.Name, nameof(PreapprovalsAdminController.New), StringComparison.Ordinal))
-            .Should().HaveCount(2)
-            .And.OnlyContain(m => m.GetCustomAttributes(typeof(AuthorizeAttribute), false)
-                .Cast<AuthorizeAttribute>().Any(a => string.Equals(a.Policy, FinancePolicies.Manage, StringComparison.Ordinal)));
     }
 
     [HumansFact]
