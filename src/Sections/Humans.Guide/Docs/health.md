@@ -79,8 +79,7 @@ derivation matches because each step of the pipeline has exactly one home.
    file, including a domain admin who reached the Board/Admin block through its parenthetical
    (`src/Sections/Humans.Guide/Services/GuideFilter.cs:15`, `:39`).
 7. Refresh is admin-only and reading is anonymous
-   (`src/Sections/Humans.Guide/Controllers/GuideController.cs:20`, `:25`, `:30`;
-   `GuideArchitectureTests.Refresh_IsAdminOnly`).
+   (`src/Sections/Humans.Guide/Controllers/GuideController.cs:20`, `:25`, `:30`).
 8. A cached stem is served without touching GitHub, and only a successful fetch overwrites a
    cache entry, so a failed refresh keeps the copy already cached. A stem that is not cached and
    whose fetch fails is a 503, however many other stems are cached
