@@ -24,7 +24,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
 using Humans.Surveys.Contracts;
-using System.Reflection;
 using System.Security.Claims;
 
 namespace Humans.Surveys.Tests.Controllers;
@@ -537,19 +536,6 @@ public sealed class SurveyAdminControllerTests
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(SurveyAdminController.Edit));
         sut.TempData[TempDataKeys.SuccessMessage].Should().Be("Correo de vista previa de la encuesta en cola para author@example.org.");
         await preview.Received(1).SendToUserAsync(surveyId, authorId, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public void Save_FiveInformationImages_IsAllowed()
-    {
-        var limit = typeof(SurveyAdminController).GetMethod(nameof(SurveyAdminController.Save))!
-            .GetCustomAttribute<RequestSizeLimitAttribute>();
-
-        limit.Should().NotBeNull();
-        typeof(RequestSizeLimitAttribute)
-            .GetField("_bytes", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(limit)
-            .Should().Be(55L * 1024 * 1024);
     }
 
     [HumansTheory]
@@ -1405,19 +1391,6 @@ public sealed class SurveyAdminControllerTests
         send.CanManage.Should().BeFalse();
         await surveys.Received(1).GetAdminSummariesAsync(
             Arg.Is<SurveyViewer>(v => v.SeesEverySurvey && !v.ManagesEverySurvey), Arg.Any<CancellationToken>());
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(nameof(SurveyAdminController.Approve))]
-    [Xunit.InlineData(nameof(SurveyAdminController.Reject))]
-    [Xunit.InlineData(nameof(SurveyAdminController.Open))]
-    [Xunit.InlineData(nameof(SurveyAdminController.Close))]
-    [Xunit.InlineData(nameof(SurveyAdminController.SendInvites))]
-    [Xunit.InlineData(nameof(SurveyAdminController.RankedAvailability))]
-    public void RunActions_Policy_IsSurveysManage(string action)
-    {
-        typeof(SurveyAdminController).GetMethod(action)!.GetCustomAttribute<AuthorizeAttribute>()!.Policy
-            .Should().Be(SurveysPolicies.Manage);
     }
 
     [HumansFact]

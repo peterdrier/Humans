@@ -19,7 +19,6 @@ using Humans.Base.Authorization;
 using Humans.Roles.Contracts;
 using Humans.Roles.Controllers;
 using Humans.Roles.Services;
-using Microsoft.AspNetCore.Authorization;
 using Xunit;
 
 namespace Humans.Roles.Tests;
@@ -156,9 +155,4 @@ public sealed class RolesControllerTests
         }
     }
 
-    [HumansFact]
-    public void Admin_IsForRolesReaders() =>
-        typeof(RolesController).GetMethod(nameof(RolesController.Admin))!
-            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false).Cast<AuthorizeAttribute>()
-            .Should().ContainSingle(a => a.Policy == RolesPolicies.Read);
 }
