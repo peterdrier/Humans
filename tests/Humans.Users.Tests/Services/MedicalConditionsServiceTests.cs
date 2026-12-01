@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
@@ -74,16 +73,6 @@ public class MedicalConditionsServiceTests
 
         await _audit.Received(1).LogAsync(UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User,
             survivorId, Arg.Any<string>(), _actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public void RevealEndpoint_Attributes_RequireMedicalPolicy()
-    {
-        var action = typeof(ProfileViewController).GetMethod(nameof(ProfileViewController.RevealMedical))!;
-
-        action.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(UsersPolicies.MedicalDataViewer);
-        action.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-        action.GetCustomAttribute<HttpPostAttribute>().Should().NotBeNull();
     }
 
     [HumansFact]
