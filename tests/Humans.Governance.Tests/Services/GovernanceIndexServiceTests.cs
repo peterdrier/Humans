@@ -286,6 +286,7 @@ public sealed class GovernanceIndexServiceTests
                 new GovernanceBodySync(_bodies, Substitute.For<IGoogleGroupSync>(), Substitute.For<IGoogleSyncWrite>()),
                 SystemClock.Instance),
             BodyLinks(),
+            Substitute.For<IAssemblyVoteService>(),
             authorization,
             Substitute.For<Microsoft.Extensions.Localization.IStringLocalizer<GovernanceResource>>())
         {

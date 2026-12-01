@@ -41,7 +41,7 @@ public sealed class SurveyControllerTests
     [Xunit.InlineData("Identified")]
     [Xunit.InlineData("CompletionTracked")]
     [Xunit.InlineData("Anonymous")]
-    public async Task InvitedStart_RequiresPostedAnonymityBeforeCreatingWizardState(string? choice)
+    public async Task Start_NoPostedAnonymity_CreatesNoWizardState(string? choice)
     {
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
@@ -85,16 +85,15 @@ public sealed class SurveyControllerTests
         {
             result.Should().BeOfType<RedirectToActionResult>();
             SurveyWizardSession.Load(session, Token)!.Anonymity.Should().Be(Enum.Parse<ResponseAnonymity>(choice));
-            await responses.Received(1).MarkInvitationStartedAsync(invitationId, Xunit.TestContext.Current.CancellationToken);
-            if (!string.Equals(choice, "Identified", StringComparison.Ordinal))
-                await responses.DidNotReceiveWithAnyArgs().StartIdentifiedDraftAsync(default, default, default, default, default!);
+            await responses.Received(1).StartInvitedAsync(Arg.Any<Guid>(), invitationId, Arg.Any<Guid>(),
+                Enum.Parse<ResponseAnonymity>(choice), "en", Xunit.TestContext.Current.CancellationToken);
         }
     }
 
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task InvitedStart_RejectsInvalidAnonymityBeforeStartingWizard(bool bindingFailed)
+    public async Task Start_InvalidAnonymity_CreatesNoWizardState(bool bindingFailed)
     {
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
@@ -114,9 +113,7 @@ public sealed class SurveyControllerTests
 
         result.Should().BeOfType<BadRequestResult>();
         SurveyWizardSession.Load(session, Token).Should().BeNull();
-        await responses.DidNotReceive().MarkInvitationStartedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await responses.DidNotReceive().StartIdentifiedDraftAsync(Arg.Any<Guid>(), Arg.Any<Guid>(),
-            Arg.Any<Guid>(), Arg.Any<SurveyInputMethod>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await responses.DidNotReceiveWithAnyArgs().StartInvitedAsync(default, default, default, default, default!);
     }
 
     [HumansTheory]
@@ -140,8 +137,9 @@ public sealed class SurveyControllerTests
         responses.ResolvePublicContextAsync("volunteer-survey", userId, Arg.Any<CancellationToken>()).Returns(
             new SurveyPublicContext(surveyId, Detail(surveyId, "Thanks!", allowAnonymous: allowAnonymous,
                 publicSlug: "volunteer-survey", isAsociadoVote: asociadoVote)));
-        responses.StartPublicTrackedResponseAsync(surveyId, Arg.Any<Guid>(), Arg.Any<ResponseAnonymity>(), "en", Arg.Any<CancellationToken>())
-            .Returns(call => new SurveyPublicStart(participationId,
+        responses.StartPublicAsync(surveyId, Arg.Any<Guid?>(), Arg.Any<ResponseAnonymity>(), "en", Arg.Any<CancellationToken>())
+            .Returns(call => new SurveyPublicStart(
+                call.Arg<ResponseAnonymity>() == ResponseAnonymity.Anonymous ? null : participationId,
                 call.Arg<ResponseAnonymity>() == ResponseAnonymity.Identified ? draftId : null, []));
         var sut = CreateController(surveys, responses, out var session, userId);
         var registrations = new ServiceCollection().AddLogging();
@@ -178,8 +176,7 @@ public sealed class SurveyControllerTests
             result.Should().BeOfType<BadRequestResult>();
             session.Keys.Should().BeEmpty();
             responses.ReceivedCalls().Select(call => call.GetMethodInfo().Name).Should()
-                .NotContain(nameof(ISurveyResponses.StartPublicTrackedResponseAsync))
-                .And.NotContain(nameof(ISurveyResponses.IncrementPublicStartedAsync));
+                .NotContain(nameof(ISurveyResponses.StartPublicAsync));
         }
         else
         {
@@ -189,13 +186,8 @@ public sealed class SurveyControllerTests
             state.Anonymity.Should().Be(expected.Value);
             state.UserId.Should().Be(expected == ResponseAnonymity.Anonymous ? null : userId);
             state.DraftResponseId.Should().Be(expected == ResponseAnonymity.Identified ? draftId : null);
-            await responses.Received(1).IncrementPublicStartedAsync(surveyId, Xunit.TestContext.Current.CancellationToken);
-            if (expected == ResponseAnonymity.Anonymous)
-                await responses.DidNotReceive().StartPublicTrackedResponseAsync(surveyId, Arg.Any<Guid>(),
-                    Arg.Any<ResponseAnonymity>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-            else
-                await responses.Received(1).StartPublicTrackedResponseAsync(surveyId, userId!.Value,
-                    expected.Value, "en", Xunit.TestContext.Current.CancellationToken);
+            await responses.Received(1).StartPublicAsync(surveyId, userId,
+                expected.Value, "en", Xunit.TestContext.Current.CancellationToken);
         }
     }
 
@@ -426,7 +418,7 @@ public sealed class SurveyControllerTests
             surveyId, "Thanks!", allowAnonymous: false, publicSlug: "board-vote");
         responses.ResolvePublicContextAsync("board-vote", userId, Arg.Any<CancellationToken>())
             .Returns(new SurveyPublicContext(surveyId, detail));
-        responses.StartPublicTrackedResponseAsync(
+        responses.StartPublicAsync(
                 surveyId,
                 userId,
                 ResponseAnonymity.Identified,
@@ -466,7 +458,7 @@ public sealed class SurveyControllerTests
             isAsociadoVote: true);
         responses.ResolvePublicContextAsync("asociado-vote", userId, Arg.Any<CancellationToken>())
             .Returns(new SurveyPublicContext(surveyId, detail));
-        responses.StartPublicTrackedResponseAsync(
+        responses.StartPublicAsync(
                 surveyId,
                 userId,
                 ResponseAnonymity.CompletionTracked,
@@ -525,13 +517,13 @@ public sealed class SurveyControllerTests
         state.UserId.Should().Be(userId);
         state.InvitationId.Should().Be(invitationId);
         state.DraftResponseId.Should().BeNull();
-        await responses.DidNotReceive().StartIdentifiedDraftAsync(
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<SurveyInputMethod>(),
-            Arg.Any<string>(),
-            Arg.Any<CancellationToken>());
+        await responses.Received(1).StartInvitedAsync(
+            surveyId,
+            invitationId,
+            userId,
+            ResponseAnonymity.CompletionTracked,
+            "en",
+            Xunit.TestContext.Current.CancellationToken);
     }
 
     [HumansFact]
@@ -561,13 +553,7 @@ public sealed class SurveyControllerTests
         state.Anonymity.Should().Be(ResponseAnonymity.CompletionTracked);
         state.DraftResponseId.Should().BeNull();
         state.Answers[questionId.ToString()].SelectedOptionValues.Should().ContainSingle("yes");
-        await responses.DidNotReceive().StartIdentifiedDraftAsync(
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<SurveyInputMethod>(),
-            Arg.Any<string>(),
-            Arg.Any<CancellationToken>());
+        await responses.DidNotReceiveWithAnyArgs().StartInvitedAsync(default, default, default, default, default!);
     }
 
     [HumansFact]
@@ -593,13 +579,7 @@ public sealed class SurveyControllerTests
         var state = SurveyWizardSession.Load(session, Token);
         state!.Anonymity.Should().Be(ResponseAnonymity.Identified);
         state.DraftResponseId.Should().Be(draftId);
-        await responses.DidNotReceive().StartIdentifiedDraftAsync(
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<SurveyInputMethod>(),
-            Arg.Any<string>(),
-            Arg.Any<CancellationToken>());
+        await responses.DidNotReceiveWithAnyArgs().StartInvitedAsync(default, default, default, default, default!);
     }
 
     [HumansFact]
@@ -700,7 +680,7 @@ public sealed class SurveyControllerTests
             responses,
             new SurveyAudience(Substitute.For<ITeamService>(), Substitute.For<IUserService>(),
                 Substitute.For<IGovernanceService>(), Substitute.For<ITicketService>(), Substitute.For<IShiftView>(),
-                NullLogger.Instance),
+                NullLogger<SurveyAudience>.Instance),
             Substitute.For<IUserService>(),
             new FakeClock(Instant.FromUtc(2026, 8, 27, 9, 0)),
             new SurveyPreviewTokenProvider(DataProtectionProvider.Create("survey-thankyou-tests")),

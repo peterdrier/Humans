@@ -394,11 +394,7 @@ internal sealed class GoogleWorkspaceSyncService(
                     updatedCount++;
                 }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(ex,
                     "Failed to resolve Drive folder path for resource {ResourceId} ({GoogleId})",
@@ -492,11 +488,7 @@ internal sealed class GoogleWorkspaceSyncService(
                     correctedCount++;
                 }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(ex,
                     "Failed to check/enforce inherited access restriction for resource {ResourceId} ({GoogleId})",

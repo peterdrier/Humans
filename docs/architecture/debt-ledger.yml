@@ -23,7 +23,7 @@
 # citing its id in the PR. Shape, `status:` values and `root:` linking:
 # memory/process/debt-ledger-additions.md.
 version: 1
-next_id: 116
+next_id: 118
 recent_sections: [Campaigns, Feedback, Governance]
 themes:
   - id: grandfathered-hum0028-invalidators
@@ -161,6 +161,16 @@ themes:
       memory/process/debt-ledger-additions.md. Count re-measured 2026-11-05
       across the central ledger plus every src/Sections/*/Docs/debt.yml.
 inbox:
+  - added: 2026-12-01
+    id: CENTRAL-117
+    what: "Humans.Base UserInfo and Tickets GateTerminalAccountSeeder comments still call the consent reviewer the Consent Coordinator; the role is Consent Admin (ConsentRoles). Found by section-doctor (Surveys) 2026-12-01."
+    review: light
+  - added: 2026-11-30
+    id: CENTRAL-116
+    what: "section-conformance.yml section-file-layout detector 1b admits only Section*.cs, the csproj and resource files at a section root, but most sections keep <Name>AuditActions.cs and <Name>NotificationSources.cs contributors there (Backdoor among them). The rule and the codebase disagree; either the allow-set widens to these contributors or they fold into Section.cs. Their names are stored on audit and notification rows, so a move is a file move only. Found by section-doctor (Backdoor) 2026-11-30."
+    review: panel
+    status: needs-detail
+    blocked_on: "Peter's call on which way the rule goes."
   - added: 2026-11-22
     id: CENTRAL-114
     what: "src/Sections/Humans.Tickets: the 2027 ticketing types keep the TicketCheckout prefix (TicketCheckoutOrder, TicketCheckoutTicket, TicketCheckoutRefund, TicketCheckoutOrderEvent, TicketCheckoutService, TicketCheckoutRepository, ITicketCheckoutService, ITicketCheckoutRepository, TicketCheckoutConfiguration and their siblings) because TicketTailor's TicketOrder holds the plain name; the glossary words are order, ticket, refund (CONTEXT.md, Ticketing). Peter chose (2026-11-22) to rename them when the TicketTailor code retires, about January 2027. Table names stay through EF mapping."

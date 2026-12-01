@@ -8,11 +8,12 @@ internal sealed class EmailProblemsListViewModel
 {
     public Instant ScannedAt { get; init; }
     public int TotalProblems =>
-        SingleUserIssues.Count + SystemLevelIssues.Count + LegacyEmailRows.Count;
+        SingleUserIssues.Count + SystemLevelIssues.Count + LegacyEmailRows.Count + MailDomainRows.Count;
 
     public IReadOnlyList<SingleUserIssueRow> SingleUserIssues { get; init; } = [];
     public IReadOnlyList<SystemLevelIssueRow> SystemLevelIssues { get; init; } = [];
     public IReadOnlyList<LegacyEmailRow> LegacyEmailRows { get; init; } = [];
+    public IReadOnlyList<MailDomainRow> MailDomainRows { get; init; } = [];
 
     public static EmailProblemsListViewModel From(
         EmailProblemsReport report,
@@ -24,6 +25,7 @@ internal sealed class EmailProblemsListViewModel
         var singleUserMap = new Dictionary<Guid, List<string>>();
         var systemLevel = new List<SystemLevelIssueRow>();
         var legacyEmails = new List<LegacyEmailRow>();
+        var mailDomains = new List<MailDomainRow>();
 
         foreach (var p in report.Problems)
         {
@@ -62,6 +64,18 @@ internal sealed class EmailProblemsListViewModel
                 case EmailProblemKind.LegacyIdentityEmailNotInUserEmails when p.UserId is { } uid:
                     legacyEmails.Add(new LegacyEmailRow(uid, DisplayName(uid), p.Email ?? "(unknown)"));
                     break;
+
+                case EmailProblemKind.DomainNotFound
+                    or EmailProblemKind.DomainHasNoMailServer
+                    or EmailProblemKind.DomainLookupFailed
+                    when p.UserId is { } mailUserId:
+                    mailDomains.Add(new MailDomainRow(mailUserId, p.Email ?? "(unknown)", p.Kind switch
+                    {
+                        EmailProblemKind.DomainNotFound => "Domain does not exist",
+                        EmailProblemKind.DomainHasNoMailServer => "Domain has no mail server",
+                        _ => "DNS lookup failed",
+                    }));
+                    break;
             }
         }
 
@@ -77,6 +91,9 @@ internal sealed class EmailProblemsListViewModel
             SystemLevelIssues = systemLevel,
             LegacyEmailRows = legacyEmails
                 .OrderBy(r => r.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList(),
+            MailDomainRows = mailDomains
+                .OrderBy(r => r.Email[(r.Email.LastIndexOf('@') + 1)..], StringComparer.OrdinalIgnoreCase)
                 .ToList()
         };
     }
@@ -96,3 +113,8 @@ internal sealed record LegacyEmailRow(
     Guid UserId,
     string DisplayName,
     string LegacyEmail);
+
+internal sealed record MailDomainRow(
+    Guid UserId,
+    string Email,
+    string Problem);

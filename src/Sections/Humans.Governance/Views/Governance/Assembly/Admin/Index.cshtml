@@ -1,0 +1,30 @@
+@model IReadOnlyList<GeneralAssemblyListItem>
+@inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
+@{
+    ViewData["Title"] = "General Assemblies";
+    var orgZone = OrgTimeZone.Zone;
+    var table = TableModel.For(Model)
+        .Link($"Starts ({orgZone.Id})", a => a.StartsAt.ToDateTime(orgZone),
+            a => Url.Action("Edit", new { assemblyId = a.Id }), o => o.NoSort())
+        .Column("Place", a => a.Location)
+        .Column("Announced", a => a.AnnouncedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
+        .Column("Agenda items", a => a.ItemCount)
+        .Empty("No assemblies yet.")
+        .Build();
+}
+
+@* Admin routes are localization-exempt — plain English literals throughout. *@
+
+@section Crumbs {
+    <a asp-controller="Governance" asp-action="Index">Governance</a>
+    <a asp-controller="GovernanceVotesAdmin" asp-action="Index">Assembly Votes</a>
+    <span>General Assemblies</span>
+}
+
+<page-header title="General Assemblies" subtitle="An assembly's agenda items are draft assembly votes; members see the agenda once it is announced.">
+    <a asp-action="Create" class="btn btn-primary btn-sm">New assembly</a>
+</page-header>
+
+<div class="card">
+    <partial name="_Table" model="table" />
+</div>

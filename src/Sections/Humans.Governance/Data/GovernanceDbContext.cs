@@ -17,6 +17,7 @@ internal sealed class GovernanceDbContext(DbContextOptions<GovernanceDbContext> 
     public DbSet<AssemblyBallot> AssemblyBallots => Set<AssemblyBallot>();
     public DbSet<AssemblyBallotHistory> AssemblyBallotHistories => Set<AssemblyBallotHistory>();
     public DbSet<AssemblyVotePeek> AssemblyVotePeeks => Set<AssemblyVotePeek>();
+    public DbSet<GeneralAssembly> GeneralAssemblies => Set<GeneralAssembly>();
     public DbSet<MembershipTierRecord> MembershipTiers => Set<MembershipTierRecord>();
     public DbSet<GovernanceBodyLinks> GovernanceBodyLinks => Set<GovernanceBodyLinks>();
     public DbSet<GovernanceBodyFile> GovernanceBodyFiles => Set<GovernanceBodyFile>();
@@ -35,6 +36,7 @@ internal sealed class GovernanceDbContext(DbContextOptions<GovernanceDbContext> 
         builder.ApplyConfiguration(new AssemblyBallotConfiguration());
         builder.ApplyConfiguration(new AssemblyBallotHistoryConfiguration());
         builder.ApplyConfiguration(new AssemblyVotePeekConfiguration());
+        builder.ApplyConfiguration(new GeneralAssemblyConfiguration());
         builder.ApplyConfiguration(new MembershipTierRecordConfiguration());
         builder.ApplyConfiguration(new GovernanceBodyLinksConfiguration());
         builder.ApplyConfiguration(new GovernanceBodyFileConfiguration());

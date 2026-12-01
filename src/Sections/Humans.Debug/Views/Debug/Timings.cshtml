@@ -1,4 +1,5 @@
-@model IReadOnlyList<TimingEntryViewModel>
+@using Humans.Base.Diagnostics
+@model IReadOnlyList<OperationTimingSnapshot>
 @{
     ViewData["Title"] = "Operation Timings";
 }
@@ -19,14 +20,14 @@
 else
 {
     var timingsTable = TableModel.For(Model)
-        .Column("Operation", r => r.Operation)
+        .Column("Operation", r => r.Key)
         .Column("Count", r => r.Count, c => c.Number().End())
-        .Column("Last (ms)", r => r.LastMs.ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
-        .Column("Avg (ms)", r => r.AvgMs.ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
-        .Column("Min (ms)", r => r.MinMs.ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
-        .Column("Max (ms)", r => r.MaxMs.ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
-        .Column("Total (ms)", r => r.TotalMs.ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
-        .Column("Last At (UTC)", r => r.LastAtUtc == default ? "—" : r.LastAtUtc.ToInvariantTimestamp(), c => c.End())
+        .Column("Last (ms)", r => Math.Round(r.LastMs, 2).ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
+        .Column("Avg (ms)", r => Math.Round(r.AvgMs, 2).ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
+        .Column("Min (ms)", r => Math.Round(r.MinMs, 2).ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
+        .Column("Max (ms)", r => Math.Round(r.MaxMs, 2).ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
+        .Column("Total (ms)", r => Math.Round(r.TotalMs, 2).ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
+        .Column("Last At (UTC)", r => r.LastAt.ToDateTimeUtc() == default ? "—" : r.LastAt.ToInvariantTimestamp(), c => c.End())
         .Id("timingsTable")
         .Build();
     <partial name="_Table" model="timingsTable" />

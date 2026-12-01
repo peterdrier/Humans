@@ -1,4 +1,4 @@
-@model List<Humans.Governance.Models.ApplicationHistoryViewModel>
+@model IReadOnlyList<ApplicationStateHistoryDto>
 
 <div class="card-header">@Localizer["Governance_ApplicationDetail_History"]</div>
 <div class="card-body">
@@ -14,7 +14,7 @@
                 <li class="mb-3 pb-3 border-bottom">
                     <div class="d-flex justify-content-between">
                         <strong>@SharedLocalizer["ApplicationStatus_" + entry.Status.ToString()]</strong>
-            <small class="text-muted">@entry.ChangedAt.ToDate()</small>
+            <small class="text-muted">@entry.ChangedAt.ToDateTimeUtc().ToDate()</small>
                     </div>
                     <small class="text-muted">@Localizer["Governance_ApplicationDetail_By"] <vc:human user-id="@entry.ChangedByUserId" /></small>
                     @if (!string.IsNullOrEmpty(entry.Notes))

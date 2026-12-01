@@ -490,6 +490,21 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         return rows.Count;
     }
 
+    public async Task<int> UnlinkCandidaciesAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+
+        var options = await ctx.AssemblyVoteOptions
+            .Where(o => o.UserId == userId)
+            .ToListAsync(ct);
+
+        foreach (var option in options)
+            option.UserId = null;
+
+        await ctx.SaveChangesAsync(ct);
+        return options.Count;
+    }
+
     public async Task<IReadOnlyList<Guid>> ReassignVoteActorsToUserAsync(
         Guid sourceUserId, Guid targetUserId, CancellationToken ct = default)
     {
@@ -528,6 +543,50 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
 
         await ctx.SaveChangesAsync(ct);
         return rostered;
+    }
+
+    public async Task<IReadOnlyList<GeneralAssembly>> GetAssembliesAsync(CancellationToken ct = default) =>
+        await WithContextAsync(async ctx => await ctx.GeneralAssemblies
+            .AsNoTracking()
+            .ToListAsync(ct), ct);
+
+    public async Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default) =>
+        await InsertAsync(assembly, ct);
+
+    public async Task<bool> UpdateAssemblyAsync(
+        GeneralAssembly assembly, LocalDate assemblyDate, Instant itemClosesAt, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+
+        await using var ctx = await CreateDbContextAsync(ct);
+        if (!await ctx.GeneralAssemblies.AnyAsync(a => a.Id == assembly.Id, ct)) return false;
+
+        ctx.GeneralAssemblies.Update(assembly);
+
+        var drafts = await ctx.AssemblyVotes
+            .Where(v => v.GeneralAssemblyId == assembly.Id && v.Status == AssemblyVoteStatus.Draft)
+            .ToListAsync(ct);
+        foreach (var draft in drafts)
+        {
+            draft.AssemblyDate = assemblyDate;
+            draft.ClosesAt = itemClosesAt;
+        }
+
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<bool> DeleteAssemblyAsync(Guid assemblyId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+
+        var assembly = await ctx.GeneralAssemblies.FirstOrDefaultAsync(a => a.Id == assemblyId, ct);
+        if (assembly is null || await ctx.AssemblyVotes.AnyAsync(v => v.GeneralAssemblyId == assemblyId, ct))
+            return false;
+
+        ctx.GeneralAssemblies.Remove(assembly);
+        await ctx.SaveChangesAsync(ct);
+        return true;
     }
 
     private async Task<T> WithContextAsync<T>(

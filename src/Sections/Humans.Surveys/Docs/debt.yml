@@ -1,5 +1,17 @@
 # Section debt ledger for Humans.Surveys. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 6
-inbox: []
+next_id: 9
+inbox:
+  - added: 2026-12-01
+    id: SURVEYS-6
+    what: "SurveyController works out facts the response service also decides: Asociado-vote eligibility in RenderPage (by injecting SurveyAudience directly, the same predicate SurveyResponseService.AdvanceWizardAsync checks), the answerable window, the anonymity tier a ballot is stored under, the visible-page list, and the ineligible-reason mapping twice (PublicThankYou and ResolvePublicAccessAsync). SurveyAdminController.ValidateAudience repeats the team and cutoff checks SurveyDefinitionValidation already makes, only to place the error on a field. The service should carry these on the context DTOs it already returns, which adds members to ISurveyResponses results. Found by section-doctor 2026-12-01."
+    review: panel
+  - added: 2026-12-01
+    id: SURVEYS-7
+    what: "/Survey/Admin is not an exempt admin path, yet SurveyAdminController sets hardcoded English messages (Official, translation, send and ranked-availability results) and shows Error.DiagnosticMessage to the user; Official is reachable by Read roles. These need Surveys_ resource keys in every culture. Found by section-doctor 2026-12-01."
+    review: light
+  - added: 2026-12-01
+    id: SURVEYS-8
+    what: "Surveys behaviours no test pins: erasure and merge at SurveyRepository (anonymise responses, delete invitation rows, move authorship; EraseForUserAsync_Author_DropsAuthorship and ReassignAsync_AuthoredSurveys_MoveToSurvivor assert only the mock, and the first tests two rules), losing Asociado status mid-wizard on a Next rather than at submit, the preview page writing nothing, the results page labelling Ranked Pairs as official, a mixed-tier drill-down showing only Identified rows, and a structural guard that SurveyResponseService takes no audit dependency. Found by section-doctor 2026-12-01."
+    review: light

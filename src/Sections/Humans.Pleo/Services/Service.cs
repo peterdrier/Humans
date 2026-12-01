@@ -276,7 +276,7 @@ internal sealed class Service(
         var entry = m.Entries.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.Ordinal));
         if (entry is null) return null;
 
-        IReadOnlyList<PleoReceiptView> receipts = [];
+        IReadOnlyList<PleoReceiptWire> receipts = [];
         string? receiptError = null;
         if (entry.ReceiptCount > 0)
         {
@@ -288,8 +288,7 @@ internal sealed class Service(
             {
                 try
                 {
-                    receipts = (await client.ListReceiptsAsync(id, ct))
-                        .Select(r => new PleoReceiptView(r.Id, r.MimeType)).ToList();
+                    receipts = await client.ListReceiptsAsync(id, ct);
                 }
                 catch (PleoApiException ex)
                 {

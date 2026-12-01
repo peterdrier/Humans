@@ -441,12 +441,11 @@ internal sealed class CalendarController : HumansControllerBase
         return RedirectToAction(nameof(Event), new { id });
     }
 
-    private async Task<IReadOnlyList<TeamOption>> GetSelectableTeamsAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<TeamInfo>> GetSelectableTeamsAsync(CancellationToken ct)
     {
         return (await _teams.GetTeamsAsync(ct))
             .Values
             .Where(CalendarService.CanOwnEvents)
-            .Select(t => new TeamOption(t.Id, t.Name))
             .OrderBy(t => t.Name, StringComparer.CurrentCulture)
             .ToList();
     }

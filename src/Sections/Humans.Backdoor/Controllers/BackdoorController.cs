@@ -16,8 +16,8 @@ namespace Humans.Backdoor.Controllers;
 /// A freshly created plaintext rides one redirect in TempData and is shown once. It is never stored, so a lost key is
 /// rotated, not recovered.
 /// Anyone a <see cref="BackdoorScope"/> admits makes, rotates and revokes their own keys here. Board and Admin read
-/// every key (whose it is, never the key itself); only Admin creates, rotates or revokes someone else's. The page is
-/// not linked for anyone but Admin and Board.
+/// every key (whose it is, never the key itself); only Admin creates, rotates or revokes someone else's. The admin
+/// nav links it for Admin and Board; the connection-approved notification links it for the person who approved.
 /// </summary>
 [Route("Backdoor")]
 internal sealed class BackdoorController(

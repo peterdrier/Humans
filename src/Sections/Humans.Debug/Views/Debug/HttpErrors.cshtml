@@ -1,3 +1,4 @@
+@using Humans.Base.Interfaces
 @model HttpErrorsViewModel
 @{
     ViewData["Title"] = "HTTP Errors";
@@ -40,7 +41,7 @@
     }
     else
     {
-        Func<HttpErrorRow, IHtmlContent> userCell = @<text>
+        Func<ClientErrorEntry, IHtmlContent> userCell = @<text>
             @if (item.UserId.HasValue)
             {
                 <vc:human user-id="@item.UserId.Value" />
@@ -50,10 +51,10 @@
                 <span class="text-muted">—</span>
             }
         </text>;
-        Func<HttpErrorRow, IHtmlContent> timestampCell = @<text>@item.Timestamp.ToInvariantTimestamp()</text>;
-        Func<HttpErrorRow, IHtmlContent> clientCell = @<text><span title="@item.UserAgent">@item.ClientLabel</span></text>;
+        Func<ClientErrorEntry, IHtmlContent> timestampCell = @<text>@item.Timestamp.ToInvariantTimestamp()</text>;
+        Func<ClientErrorEntry, IHtmlContent> clientCell = @<text><span title="@item.UserAgent">@item.ClientLabel</span></text>;
         var errorsTable = TableModel.For(Model.Entries)
-            .Template("Timestamp (UTC)", timestampCell, o => o.Css("text-nowrap"), sortBy: e => e.Timestamp)
+            .Template("Timestamp (UTC)", timestampCell, o => o.Css("text-nowrap"), sortBy: e => e.Timestamp.ToDateTimeUtc())
             .Column("Code", e => e.StatusCode)
             .Column("Method", e => e.Method)
             .Column("URL", e => e.Url, o => o.Css("text-break"))

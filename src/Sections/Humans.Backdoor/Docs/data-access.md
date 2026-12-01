@@ -5,7 +5,7 @@
 Project: `src/Sections/Humans.Backdoor` — service under `Services/`,
 repository under `Data/`. **DbContext:** `BackdoorDbContext`.
 `BackdoorApiKeyRepository` injects `IDbContextFactory<BackdoorDbContext>`
-directly (Singleton, per design-rules.md, *Section caching pattern*). Owns `backdoor_api_keys`.
+directly (Singleton, per design-rules.md, *Repository rules*). Owns `backdoor_api_keys`.
 `BackdoorOAuthRepository` likewise owns `backdoor_oauth_connections` and `backdoor_oauth_tokens`.
 
 ### BackdoorApiKeyService (Scoped)
@@ -20,7 +20,8 @@ No `IMemoryCache` — a cache would have to be invalidated on every revoke to
 stay correct about the thing that matters most, and key lookups are one
 indexed hash probe per API request at a handful of requests per minute.
 
-Cross-section calls via `ISystemRoleService` (Admin/Board eligibility),
+Cross-section calls via `ISystemRoleService` (roles for the Admin and Board scope),
+`IPermissionService` (Tasks scope admission),
 `IUserService` (account-state check, display-name stitching),
 `IAuditLogService` (key lifecycle). Implements `IUserDataContributor`
 (GDPR export slice `BackdoorApiKeyService.BackdoorApiKeys`, hash excluded),
@@ -47,7 +48,9 @@ The `/api/backdoor/*` machine APIs that serve another section (`agent`,
 `issues`, `store`, `surveys`, `finance`, `notifications`, `tasks`) are thin controller orchestrators over that
 section's contracts interface (`IAgentTranscriptRead`, `IIssueTriage`,
 `IStoreAccountingRead`, `ISurveyAnalysisRead`, `ITaskWrite`,
-`IExpenseReportService`, `IFinanceService`, `IBudgetService`, `INotificationInboxRead`) — Backdoor's own repository is
+`IExpenseReportService`, `IFinanceService`, `IBudgetService`, `IHoldedService`
+(finance holded-sync), `ITeamService` and `IPermissionService` (tasks bulk load),
+`INotificationInboxRead`) — Backdoor's own repository is
 never touched by them, and they carry no `###` heading here since each is
 documented in the section that owns the interface. `logs` alone reads
 `InMemoryLogSink` from `Humans.Base` and owns no data either.

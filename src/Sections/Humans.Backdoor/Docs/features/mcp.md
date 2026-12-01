@@ -24,9 +24,9 @@ Peter's rules for it (2026-11-26): nobody gets more through MCP than they have i
 
 ### One sign-in scheme for keys
 
-The key check moves out of the MVC filter into an ASP.NET authentication scheme, `BackdoorApiKey`. The handler reads `X-Api-Key`, resolves it through `IBackdoorApiKeyService.ResolveOwnerAsync` (unchanged: hash lookup, active account, some scope admits, not expired, last-used stamped) and returns a principal carrying only the owner's id. The Shell's claims transformation then adds roles and account state, exactly as for a cookie sign-in, so a key principal and a browser principal for the same person are the same shape.
+The key check is an ASP.NET authentication scheme, `BackdoorApiKey`. The handler reads `X-Api-Key`, resolves it through `IBackdoorApiKeyService.ResolveOwnerAsync` (hash lookup, active account, some scope admits, not expired, last-used stamped) and returns a principal carrying only the owner's id. The Shell's claims transformation then adds roles and account state, exactly as for a cookie sign-in, so a key principal and a browser principal for the same person are the same shape.
 
-The REST controllers keep `[AllowAnonymous]` and the filter, so the onboarding gates and every route answer as today. The filter now asks the scheme for the principal instead of resolving the key itself, then checks the controller's scope.
+The REST controllers are `[AllowAnonymous]` and carry the filter, so the onboarding gates skip them. The filter asks the scheme for the principal, then checks the controller's scope.
 
 ### The MCP endpoint
 
@@ -35,7 +35,7 @@ The REST controllers keep `[AllowAnonymous]` and the filter, so the onboarding g
 - Tools are hand-written classes in Backdoor, each carrying `[BackdoorScope]`, calling the same section interfaces the REST routes call. Two request filters enforce scope on every `tools/list` and `tools/call`: a tool with no scope is hidden and refused, a tool whose scope does not admit the caller is hidden and refused.
 - `hello` (scope Admin and Board) returns a greeting, which server answered (its address, environment and version, so production and staging can't be mixed up), and the caller's id, name, active roles, and which way they came in.
 
-### "Sign in with Humans" (OAuth), second PR
+### "Sign in with Humans" (OAuth)
 
 Humans becomes an OAuth authorization server for the Claude apps only, using OpenIddict, with its data in Backdoor's own tables (Peter's choice, below).
 
@@ -59,7 +59,7 @@ GDPR: export lists a person's connections; erasure deletes them; an account merg
 
 ## Data Model
 
-- Keys: unchanged.
+- Keys: `backdoor_api_keys`, columns in [`Backdoor.md`](../Backdoor.md).
 - Sign-in: applications come from code; authorizations (`backdoor_oauth_connections`) and tokens (`backdoor_oauth_tokens`) in Backdoor tables, carrying the person's id as subject. Columns in [`Backdoor.md`](../Backdoor.md).
 
 ## Not in v0.1

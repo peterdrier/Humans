@@ -31,7 +31,7 @@ public class GateControllerOverridePinTests
         _users.GetUserInfoAsync(_gateAccount, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _gateAccount }, [], [], null));
         _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new GateDecisionResult(GateVerdict.AdmittedEarlyOverride, "Guest", IsEarly: true, null));
+            .Returns(new GateDecisionResult(GateVerdict.AdmittedEarlyOverride, "Guest", IsEarly: true));
     }
 
     [HumansTheory]
@@ -120,7 +120,7 @@ public class GateControllerOverridePinTests
     public async Task Decision_OverlongInput_ReturnsBadRequest()
     {
         _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false, null, InputTooLong: true));
+            .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false, InputTooLong: true));
         var controller = BuildController();
 
         var result = await controller.Decision(Barcode, true, false, false, null, null,
@@ -165,7 +165,7 @@ public class GateControllerOverridePinTests
     {
         var failure = (GateOverrideFailure)failureValue;
         _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false, null,
+            .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false,
                 OverrideFailure: failure, RetryAfterSeconds: failure == GateOverrideFailure.LockedOut ? 60 : null));
 
         var card = CardOf(await DecideAsync(BuildController(), overrideEarly: !child, child: child, pin: "0000"));

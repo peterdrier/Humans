@@ -18,7 +18,8 @@ internal sealed record AssemblyVoteListItem(
     bool IsOnRoster,
     bool IsOfficial,
     bool HasBallot,
-    AssemblyVoteParticipation Participation);
+    AssemblyVoteParticipation Participation,
+    Guid? GeneralAssemblyId = null);
 
 /// <summary>
 /// A vote as shown on its own page; only the ballot-form fields differ by roster membership.
@@ -45,10 +46,11 @@ internal sealed record AssemblyVoteDetail(
     bool CanCastBallot,
     IReadOnlyList<AssemblyVoteOptionView> Options,
     AssemblyBallotView? OwnBallot,
-    AssemblyVoteParticipation Participation);
+    AssemblyVoteParticipation Participation,
+    Guid? GeneralAssemblyId = null);
 
-/// <summary>One authored option, resolved to the viewer's culture.</summary>
-internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order);
+/// <summary>One authored option, resolved to the viewer's culture; <paramref name="UserId"/> is the linked member, if any.</summary>
+internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order, Guid? UserId = null);
 
 /// <summary>A member's own ballot, with the full revision history they are entitled to see.</summary>
 internal sealed record AssemblyBallotView(
@@ -75,7 +77,8 @@ internal sealed record AssemblyVoteResultsView(
     AssemblyVoteResult Result,
     IReadOnlyList<AssemblyVotePeekView> Peeks,
     IReadOnlyList<AssemblyBallotDisclosureRow>? DisclosedBallots,
-    string ActaText);
+    string ActaText,
+    AssemblyElections? Elections = null);
 
 /// <summary>An Admin who looked at the tally before close. Always visible after close.</summary>
 internal sealed record AssemblyVotePeekView(Guid AdminUserId, Instant PeekedAt);
@@ -94,6 +97,10 @@ internal sealed record AssemblyBallotDisclosureRow(
     int Revision);
 
 /// <summary>Authored content for a draft vote, as submitted by the Board.</summary>
+/// <remarks>
+/// With <paramref name="GeneralAssemblyId"/> set, the saved <c>AssemblyDate</c> comes from that
+/// assembly and <paramref name="AssemblyDate"/> is ignored.
+/// </remarks>
 internal sealed record AssemblyVoteDraft(
     IReadOnlyDictionary<string, string> Title,
     IReadOnlyDictionary<string, string> OfficialText,
@@ -105,13 +112,17 @@ internal sealed record AssemblyVoteDraft(
     BallotDisclosure BallotDisclosure,
     LocalDate? AssemblyDate,
     Instant ClosesAt,
-    IReadOnlyList<AssemblyVoteDraftOption> Options);
+    IReadOnlyList<AssemblyVoteDraftOption> Options,
+    Guid? GeneralAssemblyId = null,
+    int? AgendaOrder = null,
+    int? Seats = null);
 
-/// <summary>One authored option on a draft.</summary>
+/// <summary>One authored option on a draft; <paramref name="UserId"/> optionally links the member it is.</summary>
 internal sealed record AssemblyVoteDraftOption(
     string Key,
     int Order,
-    IReadOnlyDictionary<string, string> Label);
+    IReadOnlyDictionary<string, string> Label,
+    Guid? UserId = null);
 
 /// <summary>
 /// Why a lifecycle action did or did not happen. The controller maps these to status codes;
@@ -129,7 +140,43 @@ internal enum AssemblyVoteActionResult
     WrongState = 2,
 
     /// <summary>The action's own arguments were rejected.</summary>
-    Invalid = 3
+    Invalid = 3,
+
+    /// <summary>
+    /// A ranked agenda item would come before a ranked item of its assembly that has already
+    /// opened or closed. That item's result is fixed, and an earlier item would change it.
+    /// </summary>
+    ChainLocked = 4,
+
+    /// <summary>
+    /// A ranked agenda item cannot open with a blank agenda order, or one another ranked item of
+    /// its assembly shares: the chain follows that order, so it must be explicit.
+    /// </summary>
+    ChainOrderUnclear = 5,
+
+    /// <summary>
+    /// A ranked agenda item cannot open while an earlier ranked item of its assembly is still a
+    /// draft: once this one opened, that draft could never open before it.
+    /// </summary>
+    ChainWaiting = 6,
+
+    /// <summary>
+    /// One linked member stands under two keys across the ranked items of an assembly (or within
+    /// one item). The count reads "same key = same person", so they would be counted as two.
+    /// </summary>
+    CandidateUnderTwoKeys = 7,
+
+    /// <summary>
+    /// One key is linked to two different members across the ranked items of an assembly, so the
+    /// count would treat two people as one.
+    /// </summary>
+    KeyForTwoCandidates = 8,
+
+    /// <summary>
+    /// Voting on an assembly's agenda cannot open before the agenda is announced: the opening
+    /// email links to the agenda page, which members cannot see until then.
+    /// </summary>
+    NotAnnounced = 9
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>

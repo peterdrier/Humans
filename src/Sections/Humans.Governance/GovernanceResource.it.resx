@@ -434,6 +434,54 @@
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Invia voto</value>
   </data>
+  <data name="Governance_Votes_RankHelp" xml:space="preserve">
+    <value>Aggiungi tutte le persone che accetteresti, la migliore per prima. Chi lasci fuori riceve da te un voto contro.</value>
+  </data>
+  <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
+    <value>Il tuo ordine (voti a favore)</value>
+  </data>
+  <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
+    <value>Ancora nessuno. Tocca un nome qui sotto per aggiungerlo.</value>
+  </data>
+  <data name="Governance_Votes_RankCandidates" xml:space="preserve">
+    <value>Lasciati fuori (voti contro)</value>
+  </data>
+  <data name="Governance_Votes_CandidatesHeading" xml:space="preserve">
+    <value>Candidature</value>
+  </data>
+  <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
+    <value>Tutti sono nel tuo ordine.</value>
+  </data>
+  <data name="Governance_Votes_RankMoveUp" xml:space="preserve">
+    <value>Sposta {0} su</value>
+  </data>
+  <data name="Governance_Votes_RankMoveDown" xml:space="preserve">
+    <value>Sposta {0} giù</value>
+  </data>
+  <data name="Governance_Votes_RankRemove" xml:space="preserve">
+    <value>Rimuovi</value>
+  </data>
+  <data name="Governance_Votes_RankRemoveLabel" xml:space="preserve">
+    <value>Rimuovi {0}</value>
+  </data>
+  <data name="Governance_Votes_RankNowNumber" xml:space="preserve">
+    <value>{0} ora è il numero {1}.</value>
+  </data>
+  <data name="Governance_Votes_RankRemoved" xml:space="preserve">
+    <value>{0} non è più nel tuo ordine.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryOrder" xml:space="preserve">
+    <value>Il tuo ordine: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryNone" xml:space="preserve">
+    <value>Non hai ancora messo in ordine nessuno.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
+    <value>Voti contro: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
+    <value>Ti stai astenendo.</value>
+  </data>
   <data name="Governance_Votes_IndicativeBallotNotice" xml:space="preserve">
     <value>Indicativo — non conteggiato nel risultato ufficiale.</value>
   </data>
@@ -832,4 +880,156 @@
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Un altro organo usa già questo gruppo.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Questa cartella o file di Drive è già nell'elenco.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Quella cartella o file di Drive non è più nell'elenco.</value></data>
+  <data name="Governance_Assembly_Title" xml:space="preserve"><value>Assemblea generale</value></data>
+  <data name="Governance_Assembly_NotAnnounced" xml:space="preserve"><value>Non ancora annunciata</value></data>
+  <data name="Governance_Assembly_FullAgenda" xml:space="preserve"><value>Ordine del giorno completo</value></data>
+  <data name="Governance_Assembly_Date" xml:space="preserve"><value>Data</value></data>
+  <data name="Governance_Assembly_Time" xml:space="preserve"><value>Ora</value></data>
+  <data name="Governance_Assembly_Place" xml:space="preserve"><value>Luogo</value></data>
+  <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>Partecipa alla riunione</value></data>
+  <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Leggi qui la modifica proposta</value></data>
+  <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>File modificati</value></data>
+  <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub non mostra differenze per questo file.</value></data>
+  <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Ordine del giorno</value></data>
+  <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>L'ordine del giorno non ha ancora punti.</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Votazione sì/no, maggioranza semplice</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_TwoThirds" xml:space="preserve"><value>Votazione sì/no, maggioranza dei due terzi</value></data>
+  <data name="Governance_Assembly_Kind_RankedChoice" xml:space="preserve"><value>Elezione</value></data>
+  <data name="Governance_Email_GeneralAssembly_Subject" xml:space="preserve"><value>Assemblea generale del {0}</value></data>
+  <data name="Governance_Email_GeneralAssembly_Body" xml:space="preserve"><value>&lt;h2&gt;Assemblea generale&lt;/h2&gt;
+&lt;p&gt;Ciao {0},&lt;/p&gt;
+&lt;p&gt;L'Assemblea generale di Nobodies Collective si riunisce il &lt;strong&gt;{1}&lt;/strong&gt; presso &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;h3&gt;Ordine del giorno&lt;/h3&gt;
+{4}
+&lt;p&gt;&lt;a href="{5}"&gt;Leggi l'ordine del giorno completo&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Votes_Method_RankedPairs" xml:space="preserve">
+    <value>Coppie classificate</value>
+  </data>
+  <data name="Governance_Votes_SeatsLabel" xml:space="preserve">
+    <value>Seggi</value>
+  </data>
+  <data name="Governance_Votes_ElectedLabel" xml:space="preserve">
+    <value>Elette</value>
+  </data>
+  <data name="Governance_Votes_SeatsTied" xml:space="preserve">
+    <value>{0} seggio/i non deciso/i: {1} sono alla pari. Il conteggio non sceglie mai.</value>
+  </data>
+  <data name="Governance_Votes_WaitingFor" xml:space="preserve">
+    <value>In attesa della chiusura di “{0}”. Chi viene eletto lì non può avere un seggio qui, quindi nessuno è ancora indicato come eletto.</value>
+  </data>
+  <data name="Governance_Votes_IfTakes" xml:space="preserve">
+    <value>Se {0} ottiene il seggio in parità in “{1}”:</value>
+  </data>
+  <data name="Governance_Votes_LeftOut" xml:space="preserve">
+    <value>Escluse perché elette in “{0}”: {1}</value>
+  </data>
+  <data name="Governance_Votes_AllElected" xml:space="preserve">
+    <value>Restano {0} con la maggioranza per {1} seggio/i: sono tutte elette.</value>
+  </data>
+  <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
+    <value>Come è stato contato</value>
+  </data>
+  <data name="Governance_Votes_PairsRule1" xml:space="preserve">
+    <value>Mettere qualcuno in classifica è un voto a favore; lasciarlo fuori è un voto contro. Su ogni scheda chi è in classifica sta sopra chi è lasciato fuori, e chi è lasciato fuori è alla pari con gli altri esclusi. Un’astensione non è né a favore né contro nessuno.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule2" xml:space="preserve">
+    <value>Prima si escludono le persone elette in un punto precedente a classifica della stessa assemblea. Poi si esclude chi non ha più voti a favore che contro (statuto, art. 11.2); la parità non basta. Se non restano più persone che seggi, sono tutte elette e i seggi in più restano vacanti.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule3" xml:space="preserve">
+    <value>Per ogni coppia si contano le schede che mettono una persona sopra l’altra. Le vittorie si ordinano per margine, poi per voti a favore, e si tengono in quest’ordine, saltando quelle che contraddirebbero le già tenute. Chi non è battuto da nessuno nella lista tenuta ottiene il seggio; si toglie e si ripete per il seggio successivo.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule4" xml:space="preserve">
+    <value>Se vittorie di pari forza potrebbero essere tenute in un altro ordine con un altro risultato, o se più di una persona resta imbattuta, l’intero conteggio si ripete per ogni ordine delle candidature. È eletto solo chi è eletto in ogni ordine; i seggi restanti risultano in parità. Il sistema non sceglie mai, e il voto decisivo della Presidenza non si applica alle elezioni. Con più di {0} candidature il conteggio non si ripete, e ogni seggio che richiede uno spareggio resta in parità.</value>
+  </data>
+  <data name="Governance_Votes_BallotTotals" xml:space="preserve">
+    <value>{0} schede espresse, di cui {1} astensioni.</value>
+  </data>
+  <data name="Governance_Votes_PairsHeading" xml:space="preserve">
+    <value>Tutte le coppie</value>
+  </data>
+  <data name="Governance_Votes_PairOver" xml:space="preserve">
+    <value>{0} su {1}: {2} a {3}</value>
+  </data>
+  <data name="Governance_Votes_PairLevel" xml:space="preserve">
+    <value>{0} e {1} alla pari: {2} a {3}</value>
+  </data>
+  <data name="Governance_Votes_SeatHeading" xml:space="preserve">
+    <value>Seggio {0}</value>
+  </data>
+  <data name="Governance_Votes_StepWin" xml:space="preserve">
+    <value>{0} su {1} di {2} ({3} a {4})</value>
+  </data>
+  <data name="Governance_Votes_StepKept" xml:space="preserve">
+    <value>tenuta</value>
+  </data>
+  <data name="Governance_Votes_StepSkipped" xml:space="preserve">
+    <value>saltata, contraddirebbe le precedenti</value>
+  </data>
+  <data name="Governance_Votes_StepLevel" xml:space="preserve">
+    <value>forte quanto un’altra coppia</value>
+  </data>
+  <data name="Governance_Votes_StepTakes" xml:space="preserve">
+    <value>Nessuno nella lista tenuta batte {0}, quindi {0} ottiene il seggio {1}.</value>
+  </data>
+  <data name="Governance_Votes_StepUnbeaten" xml:space="preserve">
+    <value>Nessuno nella lista tenuta batte {0}.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakEveryOrder" xml:space="preserve">
+    <value>Qui serviva uno spareggio, quindi l’intero conteggio è stato ripetuto per ogni ordine delle candidature ({0} ordini). È eletto solo chi è eletto in tutti; il risultato è sopra.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
+    <value>Qui serviva uno spareggio. Con più di {0} candidature il conteggio non si ripete per ogni ordine, quindi i seggi restanti risultano in parità.</value>
+  </data>
+  <data name="Governance_Votes_StepOneOrder" xml:space="preserve">
+    <value>Questa lista mette le vittorie di pari forza nell’ordine della scheda, che è solo uno degli ordini contati; un altro ordine può tenere o saltare coppie diverse.</value>
+  </data>
+  <data name="Governance_Votes_LaterSeats" xml:space="preserve">
+    <value>I seggi dopo il seggio {0} non sono mostrati passo per passo: dipendono da come si risolve questa parità. Chi li ottiene è nel risultato qui sopra.</value>
+  </data>
+  <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
+    <value>Candidatura</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferFirst" xml:space="preserve">
+    <value>Schede con la prima sopra</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
+    <value>Schede con la seconda sopra</value>
+  </data>
+  <data name="Governance_Votes_NextItem" xml:space="preserve">
+    <value>Prossimo punto all’ordine del giorno: {0}</value>
+  </data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve">
+    <value>A favore e contro</value>
+  </data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve">
+    <value>{0}: {1} a favore, {2} contro. Ha la maggioranza.</value>
+  </data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve">
+    <value>{0}: {1} a favore, {2} contro. Senza maggioranza.</value>
+  </data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve">
+    <value>Escluse perché senza più voti a favore che contro: {0}</value>
+  </data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve">
+    <value>{0} seggio/i vacante/i: nessun altro ha più voti a favore che contro. Un seggio vacante non è una parità.</value>
+  </data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve">
+    <value>A favore</value>
+  </data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
+    <value>Contro</value>
+  </data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Subject" xml:space="preserve"><value>Votazione aperta: Assemblea generale del {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Body" xml:space="preserve"><value>&lt;h2&gt;La votazione è aperta&lt;/h2&gt;
+&lt;p&gt;Ciao {0},&lt;/p&gt;
+&lt;p&gt;La votazione è aperta su questi punti dell'Assemblea generale:&lt;/p&gt;
+{1}
+&lt;p&gt;La votazione termina quando il Consiglio la chiude durante l'assemblea del &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Leggi l'ordine del giorno e vota&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidature: {0}</value></data>
+  <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>La votazione termina durante l'assemblea</value></data>
 </root>

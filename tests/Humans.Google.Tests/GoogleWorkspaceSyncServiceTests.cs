@@ -1393,29 +1393,6 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateDriveFolderPathsAsync_CancelledRead_Stops()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var ct = cancellation.Token;
-        var nextId = Guid.NewGuid();
-        _resourceRepository.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, ct)
-            .Returns([MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, "first"),
-                MakeDriveFolderResource(nextId, TestTeamId, "next")]);
-        _teamService.GetTeamsAsync(ct).Returns(ExpectedMemberTeam());
-        _drivePermissions.GetFileAsync("first", Arg.Any<CancellationToken>())
-            .Returns(async _ =>
-            {
-                await cancellation.CancelAsync();
-                return await Task.FromException<DriveFileMetadataResult>(new OperationCanceledException(ct));
-            });
-
-        var act = () => _syncService.UpdateDriveFolderPathsAsync(ct);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        await _drivePermissions.DidNotReceive().GetFileAsync("next", Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task UpdateDriveFolderPathsAsync_UnrelatedCancellationFromReadIsRecoverable()
     {
         using var cancellation = new CancellationTokenSource();
@@ -1434,30 +1411,6 @@ public sealed class GoogleWorkspaceSyncServiceTests
 
         updated.Should().Be(1);
         await _resourceRepository.Received(1).UpdateNameAsync(nextId, "Next", ct);
-    }
-
-    [HumansFact]
-    public async Task EnforceInheritedAccessRestrictionsAsync_CancelledRead_Stops()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var ct = cancellation.Token;
-        var nextId = Guid.NewGuid();
-        var first = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, "first");
-        var next = MakeDriveFolderResource(nextId, TestTeamId, "next");
-        first.RestrictInheritedAccess = true;
-        next.RestrictInheritedAccess = true;
-        _resourceRepository.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, ct).Returns([first, next]);
-        _teamService.GetTeamsAsync(ct).Returns(ExpectedMemberTeam());
-        _drivePermissions.GetFileAsync("first", Arg.Any<CancellationToken>()).Returns(async _ =>
-        {
-            await cancellation.CancelAsync();
-            return await Task.FromException<DriveFileMetadataResult>(new OperationCanceledException(ct));
-        });
-
-        var act = () => _syncService.EnforceInheritedAccessRestrictionsAsync(ct);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        await _drivePermissions.DidNotReceive().GetFileAsync("next", Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

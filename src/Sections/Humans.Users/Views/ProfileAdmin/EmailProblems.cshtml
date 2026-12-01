@@ -31,6 +31,25 @@ else
     <partial name="_Table" model="singleUserTable" />
 }
 
+<h2>Email domains with no mail server</h2>
+@if (Model.MailDomainRows.Count == 0)
+{
+    <p class="text-success">No problems found</p>
+}
+else
+{
+    var mailDomainTable = TableModel.For(Model.MailDomainRows)
+        .Human("User", r => r.UserId, HumanLink.Admin)
+        .Column("Email", r => r.Email, o => o.Code())
+        .Column("Problem", r => r.Problem)
+        .Build();
+    <partial name="_Table" model="mailDomainTable" />
+}
+<p class="text-muted">
+    Every domain in a live account's email addresses, looked up live in DNS on each page load:
+    a domain passes with an MX record, or with an A/AAAA address when it has none.
+</p>
+
 <h2>Legacy User.Email column not in user_emails</h2>
 <p class="text-muted">
     Pre-decoupling users whose <code>User.Email</code> AspNetIdentity column was populated but

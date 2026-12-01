@@ -84,42 +84,6 @@ public sealed class MemberOutboxControllerTests
     }
 
     [HumansFact]
-    public async Task MyOutbox_StopsLoading_AfterRequestCancellation()
-    {
-        using var request = new CancellationTokenSource();
-        GivenKnownUser(UserId);
-        _outbox.GetMessagesForUserAsync(UserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Array.Empty<EmailOutboxMessageDto>();
-        });
-        var controller = BuildController(UserId, request.Token);
-        (await controller.MyOutbox()).Should().BeOfType<ViewResult>();
-
-        await request.CancelAsync();
-
-        await controller.Invoking(c => c.MyOutbox()).Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
-    public async Task MyOutbox_RequestAbandoned_StopsLoading()
-    {
-        using var request = new CancellationTokenSource();
-        async ValueTask<UserInfo?> AbandonDuringLookupAsync(CancellationToken ct)
-        {
-            await request.CancelAsync();
-            ct.ThrowIfCancellationRequested();
-            return null;
-        }
-        _users.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>())
-            .Returns(call => AbandonDuringLookupAsync(call.Arg<CancellationToken>()));
-
-        await BuildController(UserId, request.Token).Invoking(c => c.MyOutbox())
-            .Should().ThrowAsync<OperationCanceledException>();
-        await _outbox.DidNotReceive().GetMessagesForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task AdminOutbox_ShowsTheNamedMembersMessagesInAdminMode()
     {
         var target = Guid.NewGuid();

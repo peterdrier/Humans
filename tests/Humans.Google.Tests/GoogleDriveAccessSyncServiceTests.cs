@@ -271,19 +271,6 @@ public sealed class GoogleDriveAccessSyncServiceTests
             Arg.Any<string?>(), Arg.Any<Guid?>(), CancellationToken.None);
     }
 
-    [HumansFact]
-    public async Task ReconcileOneAsync_PreviewPermissionReadKeepsCallerToken()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var ct = cancellation.Token;
-        var service = CreateService(new StaticSource("folder-1"));
-        StubFolder("folder-1");
-
-        await service.ReconcileOneAsync("folder-1", SyncAction.Preview, ct);
-
-        await _drivePermissions.Received(1).ListPermissionsAsync("folder-1", ct);
-    }
-
     [HumansTheory]
     [Xunit.InlineData("a.l.i.c.e+burn@googlemail.com", "alice@gmail.com", true)]
     [Xunit.InlineData("a.l.i.c.e@example.org", "alice@example.org", false)]

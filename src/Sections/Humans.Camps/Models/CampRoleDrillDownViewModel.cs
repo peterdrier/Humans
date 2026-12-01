@@ -19,7 +19,4 @@ internal sealed class CampRoleDrillDownViewModel
 internal sealed record CampRoleDrillDownCampRowViewModel(
     string CampName,
     string CampSlug,
-    IReadOnlyList<CampRoleDrillDownAssigneeViewModel> Assignees);
-
-internal sealed record CampRoleDrillDownAssigneeViewModel(
-    Guid UserId);
+    IReadOnlyList<Guid> Assignees);

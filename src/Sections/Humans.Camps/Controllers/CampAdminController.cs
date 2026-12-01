@@ -330,7 +330,7 @@ internal sealed class CampAdminController(
                 .Select(r => new CampRoleDrillDownCampRowViewModel(
                     r.CampName, r.CampSlug, r.Assignees
                         .OrderBy(a => a.AssignedAt)
-                        .Select(a => new CampRoleDrillDownAssigneeViewModel(a.UserId))
+                        .Select(a => a.UserId)
                         .ToList()))
                 .ToList(),
         };

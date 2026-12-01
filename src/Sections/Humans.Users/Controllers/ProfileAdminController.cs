@@ -19,7 +19,8 @@ internal sealed class ProfileAdminController(
     [HttpGet("EmailProblems")]
     public async Task<IActionResult> EmailProblems(CancellationToken ct)
     {
-        var report = await emailProblems.ScanAsync(ct);
+        var scan = await emailProblems.ScanAsync(ct);
+        var report = scan with { Problems = [.. scan.Problems, .. await emailProblems.CheckMailDomainsAsync(ct)] };
 
         // Raw: the report names the exact rows holding each address, tombstones included, and the page deletes by them.
         var allInvolvedUserIds = report.Problems

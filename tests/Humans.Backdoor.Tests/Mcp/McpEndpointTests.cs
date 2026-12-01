@@ -232,6 +232,40 @@ public sealed class McpEndpointTests : IAsyncDisposable
     }
 
     [HumansFact]
+    public async Task Decide_Deny_Refused()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var baseUri = await StartAsync(ct);
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new() });
+        var authorize = AuthorizeUri(baseUri, Challenge(NewVerifier()));
+        var html = await (await http.GetAsync(authorize, ct)).Content.ReadAsStringAsync(ct);
+        var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["token"].Value;
+        var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Query)
+            .Select(p => new KeyValuePair<string, string>(p.Key, p.Value.ToString()))
+            .Append(new("decision", "deny"))
+            .Append(new("__RequestVerificationToken", antiforgery));
+
+        var response = await http.PostAsync(new Uri(baseUri, "/" + Section.AuthorizePath), new FormUrlEncodedContent(form), ct);
+
+        response.Headers.Location!.Query.Should().Contain("error=access_denied");
+        (await _oauth.GetConnectionsAsync(ct)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Authorize_OtherResource_Refused()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var baseUri = await StartAsync(ct);
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+
+        var response = await http.GetAsync(
+            AuthorizeUri(baseUri, Challenge(NewVerifier()), "https://elsewhere.example/api/backdoor/mcp"), ct);
+
+        response.Headers.Location!.Query.Should().Contain("error=invalid_target");
+        (await _oauth.GetConnectionsAsync(ct)).Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task Authorize_PersonNoScopeAdmits_Forbidden()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
@@ -332,7 +366,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         return new Tokens(body.GetProperty("access_token").GetString()!, body.GetProperty("refresh_token").GetString()!);
     }
 
-    private static Uri AuthorizeUri(Uri baseUri, string challenge) =>
+    private static Uri AuthorizeUri(Uri baseUri, string challenge, string? resource = null) =>
         new(Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
             new Uri(baseUri, "/" + Section.AuthorizePath).ToString(),
             new Dictionary<string, string?>(StringComparer.Ordinal)
@@ -344,7 +378,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
                 ["code_challenge_method"] = "S256",
                 ["state"] = "state-1",
                 ["scope"] = "claudeai",
-                ["resource"] = new Uri(baseUri, Section.McpPath).ToString(),
+                ["resource"] = resource ?? new Uri(baseUri, Section.McpPath).ToString(),
             }));
 
     private static string NewVerifier() => Base64Url(RandomNumberGenerator.GetBytes(32));

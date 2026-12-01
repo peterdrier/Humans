@@ -1,5 +1,9 @@
 # Section debt ledger for Humans.Agent. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 3
-inbox: []
+next_id: 4
+inbox:
+  - added: 2026-11-30
+    id: AGENT-3
+    what: "A conversation's unanswered and handoff counts (Agent.md's meaning) are computed from the messages by BackdoorAgentController, twice (Get and ToSummary), not carried by the IAgentTranscriptRead snapshot. Computed properties on the snapshot would give every surface one answer. Found by section-doctor (Backdoor) 2026-11-30."
+    review: light

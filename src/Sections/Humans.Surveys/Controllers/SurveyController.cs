@@ -66,7 +66,6 @@ internal sealed class SurveyController(
             // eventual submission to CompletionTracked. Finalisation removes the old linked draft.
             var resumeAnonymity = SurveyWizardFlow.ResolveInvitedAnonymity(editable, ResponseAnonymity.Identified);
             var resumeState = BuildState(ctx, resumeAnonymity, culture);
-            resumeState.Started = true;
             if (resumeAnonymity == ResponseAnonymity.Identified)
                 resumeState.DraftResponseId = ctx.DraftResponseId;
             resumeState.Answers = SurveyWizardFlow.ToWizardAnswers(ctx.DraftAnswers);
@@ -125,17 +124,8 @@ internal sealed class SurveyController(
         var culture = SurveyPageViewModelFactory.ResolveCulture(model.Culture, editable.DefaultCulture);
 
         var state = BuildState(ctx, anonymity, culture);
-        state.Started = true;
-
-        if (anonymity == ResponseAnonymity.Identified)
-        {
-            state.DraftResponseId = await responses.StartIdentifiedDraftAsync(
-                ctx.SurveyId, ctx.InvitationId, ctx.UserId,
-                SurveyInputMethod.UserSpecificLink, culture, ct);
-        }
-
-        // Flips the invitation's funnel Started flag (all invited tiers).
-        await responses.MarkInvitationStartedAsync(ctx.InvitationId, ct);
+        state.DraftResponseId = await responses.StartInvitedAsync(
+            ctx.SurveyId, ctx.InvitationId, ctx.UserId, anonymity, culture, ct);
 
         // 0 ⇒ no questions or nothing visible.
         state.CurrentPage = SurveyWizardFlow.FirstVisiblePage(
@@ -221,29 +211,21 @@ internal sealed class SurveyController(
             return BadRequest();
         }
 
-        Guid? participationId = null;
-        Guid? draftResponseId = null;
-        var stateAnswers = new Dictionary<string, SurveyWizardAnswer>(StringComparer.Ordinal);
-        if (resolvedAnonymity != ResponseAnonymity.Anonymous)
+        // Counts the start here at intro advance, not at the first page POST, so visitors who abandon on
+        // the first page still count as started.
+        var start = await responses.StartPublicAsync(ctx.SurveyId, userId, resolvedAnonymity, resolvedCulture, ct);
+        if (start is null)
         {
-            var tracked = await responses.StartPublicTrackedResponseAsync(
-                ctx.SurveyId, userId!.Value, resolvedAnonymity, resolvedCulture, ct);
-            if (tracked is null)
-            {
-                return RedirectToAction("PublicThankYou", new { slug });
-            }
-
-            participationId = tracked.ParticipationId;
-            draftResponseId = tracked.DraftResponseId;
-            stateAnswers = SurveyWizardFlow.ToWizardAnswers(tracked.DraftAnswers);
+            return RedirectToAction("PublicThankYou", new { slug });
         }
 
+        var stateAnswers = SurveyWizardFlow.ToWizardAnswers(start.DraftAnswers);
         var state = new SurveyWizardState
         {
             SurveyId = ctx.SurveyId,
-            InvitationId = participationId,
+            InvitationId = start.ParticipationId,
             UserId = resolvedAnonymity == ResponseAnonymity.Anonymous ? null : userId,
-            DraftResponseId = draftResponseId,
+            DraftResponseId = start.DraftResponseId,
             Anonymity = resolvedAnonymity,
             InputMethod = SurveyInputMethod.Slug,
             Culture = resolvedCulture,
@@ -251,11 +233,6 @@ internal sealed class SurveyController(
                 editable.Questions, SurveyWizardFlow.ToAnswerStates(stateAnswers)) ?? 0,
             Answers = stateAnswers,
         };
-
-        // Record the public start at intro advance, not the first page POST, so SlugStarted counts visitors who
-        // abandon on the first page.
-        state.Started = true;
-        await responses.IncrementPublicStartedAsync(ctx.SurveyId, ct);
 
         SurveyWizardSession.SaveBySlug(HttpContext.Session, slug, state);
         return RedirectToAction("PublicPage", new { slug });
@@ -426,7 +403,7 @@ internal sealed class SurveyController(
         _ => "invalid",
     });
 
-    /// <summary>The service re-enforces the same rule at submit.</summary>
+    /// <summary>The service re-enforces the same rule on every wizard step.</summary>
     private bool IsAnswerable(SurveyDetail definition)
         => SurveyWizardFlow.IsAnswerable(
             definition.Status, definition.Editable.OpensAt, definition.Editable.ClosesAt,
@@ -572,8 +549,8 @@ internal sealed class SurveyController(
     }
 
     /// <summary>
-    /// The invitation and user ids are carried for all invited tiers: they drive the <c>Started</c> and
-    /// <c>Completed</c> funnel flags. Only an Identified response gets them written onto it, at submit.
+    /// The invitation and user ids are carried for all invited tiers: they drive the
+    /// <c>Completed</c> funnel flag. Only an Identified response gets them written onto it, at submit.
     /// </summary>
     private static SurveyWizardState BuildState(SurveyAnswerContext ctx, ResponseAnonymity anonymity, string culture)
         => new()

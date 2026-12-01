@@ -438,7 +438,7 @@ internal sealed class GoogleGroupSyncService(
                 if (add.Outcome == GroupMembershipMutationOutcome.Failed)
                 {
                     var failure = DescribeGroupAddFailure(resource, claim.GroupKey, member.Email, add.Error);
-                    // Preserve the vendor failure and its retry before the separate Users write.
+                    // Record the vendor failure before persisting its address verdict.
                     var diff = await BuildMemberMutationErrorDiffAsync(
                         claim,
                         resource,
@@ -446,7 +446,7 @@ internal sealed class GoogleGroupSyncService(
                         failure.Error,
                         GoogleSyncLogAction.AccessGranted,
                         members,
-                        scheduleRetryOnFailure,
+                        scheduleRetryOnFailure && !failure.RejectTarget,
                         nextRetryAttempt,
                         member.UserId,
                         commitCt);
@@ -652,7 +652,7 @@ internal sealed class GoogleGroupSyncService(
 
         if (IsTargetMemberRejection(rawMessage))
         {
-            return ($"Google rejected {email} for group membership - no Google account for this address (HTTP {statusCode})", true);
+            return (FormatGoogleError($"Google rejected {email} for group membership", error), true);
         }
 
         return (FormatGoogleError($"Google group add failed for {email}", error), false);
@@ -661,6 +661,7 @@ internal sealed class GoogleGroupSyncService(
     /// <summary>Group path only: Drive has its own predicate.</summary>
     internal static bool IsTargetMemberRejection(string rawMessage)
         => rawMessage.Contains("invalid member", StringComparison.OrdinalIgnoreCase)
+            || rawMessage.Contains("invalid input: memberKey", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("invalid email", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("invalid user", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("does not have a google account", StringComparison.OrdinalIgnoreCase)

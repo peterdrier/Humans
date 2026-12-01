@@ -28,16 +28,7 @@ public sealed class SystemRolesCardViewComponent(
 
         return View(new SystemRolesCardViewModel(
             userId,
-            [.. assignments.Select(ra => new AdminSystemRoleViewModel
-            {
-                Id = ra.Id,
-                UserId = ra.UserId,
-                RoleName = ra.RoleName,
-                ValidFrom = ra.ValidFrom.ToDateTimeUtc(),
-                ValidTo = ra.ValidTo?.ToDateTimeUtc(),
-                Notes = ra.Notes,
-                IsActive = ra.IsActive(now)
-            })]));
+            [.. assignments.Select(ra => new AdminSystemRoleViewModel(ra, ra.IsActive(now)))]));
     }
 }
 

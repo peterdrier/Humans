@@ -48,7 +48,7 @@ public sealed class SystemRolesCardViewComponentTests
         var model = result.Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
             .Should().BeOfType<SystemRolesCardViewModel>().Subject;
         model.UserId.Should().Be(_userId);
-        model.Roles.Select(r => (r.RoleName, r.IsActive))
+        model.Roles.Select(r => (r.Assignment.RoleName, r.IsActive))
             .Should().Equal((RoleNames.Board, true), (TeamsRoles.TeamsAdmin, false));
     }
 

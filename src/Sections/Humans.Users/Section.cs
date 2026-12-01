@@ -1,3 +1,4 @@
+using DnsClient;
 using Humans.Base.Extensions;
 using System.Globalization;
 using System.Security.Claims;
@@ -129,6 +130,11 @@ public sealed class Section :
         services.AddScoped<IEmailPreviewContributor, UsersEmailPreviews>();
 
         services.AddScoped<IEmailProblemsService, EmailProblemsService>();
+        services.AddSingleton<ILookupClient>(new LookupClient(new LookupClientOptions
+        {
+            Timeout = TimeSpan.FromSeconds(3),
+            Retries = 1,
+        }));
         services.AddScoped<IProfileEditorService, ProfileEditorService>();
         services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
 

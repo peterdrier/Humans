@@ -20,6 +20,9 @@ internal sealed class AssemblyVoteDetailViewModel
     /// </summary>
     public AssemblyBallotChoice? SelectedChoice { get; init; }
 
+    /// <summary>The next published item of the same assembly, linked once the viewer has a ballot here.</summary>
+    public GeneralAssemblyAgendaItem? NextItem { get; init; }
+
     /// <summary>The choice the radios render as checked: the rejected submission's, else the standing ballot's.</summary>
     public AssemblyBallotChoice? ChoiceToShow => SelectedChoice ?? Vote.OwnBallot?.Choice;
 }
@@ -117,25 +120,58 @@ internal sealed class AssemblyVoteDraftFormViewModel
     /// <summary>RankedChoice options only; ignored for a YesNo vote (fixed Yes/No/Abstain).</summary>
     public List<AssemblyVoteDraftOptionFormRow> Options { get; set; } = [];
 
+    /// <summary>The General Assembly whose agenda this vote is an item of; null for a standalone vote.</summary>
+    public Guid? GeneralAssemblyId { get; set; }
+
+    public int? AgendaOrder { get; set; }
+
+    /// <summary>The agenda-item form's one choice; when posted it decides <see cref="Kind"/> and <see cref="RequiredMajority"/>.</summary>
+    public AgendaItemType? ItemType { get; set; }
+
+    /// <summary>Shows the reduced agenda-item form: everything about "when" comes from the assembly.</summary>
+    public bool IsAgendaItem => GeneralAssemblyId is not null;
+
+    /// <summary>RankedChoice only: how many people the vote elects; blank means one.</summary>
+    public int? Seats { get; set; }
+
+    /// <summary>The assembly select's options; filled by the controller, never posted.</summary>
+    [BindNever]
+    public IReadOnlyList<GeneralAssemblyListItem> Assemblies { get; set; } = [];
+
+    /// <summary>The other items of this vote's assembly, to show which candidates also stand there.</summary>
+    [BindNever]
+    public IReadOnlyList<GeneralAssemblyAgendaItem> OtherAgendaItems { get; set; } = [];
+
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
 
     /// <summary>Builds the service DTO from the posted form. Authored order is the row order posted.</summary>
     public AssemblyVoteDraft ToDraft(DateTimeZone orgZone)
     {
+        var (kind, majority) = ItemType switch
+        {
+            AgendaItemType.Election => (AssemblyVoteKind.RankedChoice, RequiredMajority.Simple),
+            AgendaItemType.Motion => (AssemblyVoteKind.YesNo, RequiredMajority.Simple),
+            AgendaItemType.BylawAmendment => (AssemblyVoteKind.YesNo, RequiredMajority.TwoThirds),
+            _ => (Kind, RequiredMajority)
+        };
+
         return new AssemblyVoteDraft(
             Title,
             OfficialText,
             OfficialCulture,
             string.IsNullOrWhiteSpace(InfoUrl) ? null : InfoUrl,
-            Kind,
-            RequiredMajority,
+            kind,
+            majority,
             IndicativeAudience,
             BallotDisclosure,
             AssemblyDate is { } assemblyDate ? LocalDate.FromDateTime(assemblyDate) : null,
             LocalDateTime.FromDateTime(ClosesAt).InZoneLeniently(orgZone).ToInstant(),
             Options
-                .Select((row, order) => new AssemblyVoteDraftOption(row.Key, order, row.Label))
-                .ToList());
+                .Select((row, order) => new AssemblyVoteDraftOption(row.Key, order, row.Label, row.UserId))
+                .ToList(),
+            GeneralAssemblyId,
+            AgendaOrder,
+            Seats);
     }
 
     /// <summary>Rehydrates the form from a stored draft, for the Edit GET.</summary>
@@ -161,18 +197,43 @@ internal sealed class AssemblyVoteDraftFormViewModel
                 .Select(o => new AssemblyVoteDraftOptionFormRow
                 {
                     Key = o.Key,
-                    Label = new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase)
+                    Label = new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase),
+                    UserId = o.UserId
                 })
-                .ToList()
+                .ToList(),
+            GeneralAssemblyId = draft.GeneralAssemblyId,
+            AgendaOrder = draft.AgendaOrder,
+            ItemType = draft.GeneralAssemblyId is null ? null
+                : draft.Kind == AssemblyVoteKind.RankedChoice ? AgendaItemType.Election
+                : draft.RequiredMajority == RequiredMajority.TwoThirds ? AgendaItemType.BylawAmendment
+                : AgendaItemType.Motion,
+            Seats = draft.Seats
         };
     }
 }
 
-/// <summary>One repeatable RankedChoice option row on the draft form: a stable key plus a per-culture label.</summary>
+/// <summary>What an agenda item is, as the Board names it; never stored, only mapped onto Kind and RequiredMajority.</summary>
+internal enum AgendaItemType
+{
+    /// <summary>RankedChoice, simple majority.</summary>
+    Election,
+
+    /// <summary>YesNo, simple majority: the budget, an internal regulation, any other proposal.</summary>
+    Motion,
+
+    /// <summary>YesNo, two thirds.</summary>
+    BylawAmendment
+}
+
+/// <summary>
+/// One repeatable RankedChoice option row on the draft form: a stable key, a per-culture label and,
+/// optionally, the member the candidate is.
+/// </summary>
 internal sealed class AssemblyVoteDraftOptionFormRow
 {
     public string Key { get; set; } = string.Empty;
     public Dictionary<string, string> Label { get; set; } = [];
+    public Guid? UserId { get; set; }
 }
 
 /// <summary>Admin Peek: the live tally, rendered exactly as the results page would, before close.</summary>
@@ -180,6 +241,9 @@ internal sealed class AssemblyVotePeekViewModel
 {
     public Guid VoteId { get; init; }
     public required AssemblyVoteResult Result { get; init; }
+
+    /// <summary>Who the live count elects on a ranked vote, after the earlier items of its assembly.</summary>
+    public AssemblyElections? Elections { get; init; }
 
     /// <summary>
     /// The authored options, so the rounds table can print labels instead of the raw keys the
@@ -222,3 +286,10 @@ internal sealed class AssemblyVoteCancelFormModel
     public Guid VoteId { get; set; }
     public string Reason { get; set; } = string.Empty;
 }
+
+/// <summary>One audience's ranked outcome and its hand-checkable count, rendered by <c>_RankedOutcome</c>.</summary>
+/// <param name="Audience">The stored tally, for the pair counts and ballot totals.</param>
+/// <param name="Election">Who the count elects after the earlier items of its assembly.</param>
+/// <param name="Options">The vote's options, for each key's label and linked member.</param>
+internal sealed record RankedOutcomeViewModel(
+    AssemblyVoteAudienceResult Audience, AssemblyElection Election, IReadOnlyList<AssemblyVoteOptionView> Options);
