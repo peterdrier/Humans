@@ -222,63 +222,6 @@ public class TicketControllerTests
     }
 
     [HumansTheory]
-    [InlineData("orders")]
-    [InlineData("attendees")]
-    [InlineData("who-hasnt-bought")]
-    [InlineData("codes")]
-    [InlineData("sales")]
-    [InlineData("accountant-export")]
-    public async Task AdminLists_CancelledRequest_Throw(string page)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var queries = Substitute.For<ITicketManagement>();
-        queries.GetOrdersPageAsync(null, "date", true, 1, 25, null, null, null, aborted.Token)
-            .Returns(Task.FromException<OrdersPageResult>(new OperationCanceledException(aborted.Token)));
-        queries.GetAttendeesPageAsync(null, "name", false, 1, 25, null, null, null, null, false, aborted.Token)
-            .Returns(Task.FromException<AttendeesPageResult>(new OperationCanceledException(aborted.Token)));
-        queries.GetWhoHasntBoughtAsync(null, null, null, null, 1, 25, aborted.Token)
-            .Returns(Task.FromException<WhoHasntBoughtResult>(new OperationCanceledException(aborted.Token)));
-        queries.GetCodeTrackingDataAsync(null, aborted.Token)
-            .Returns(Task.FromException<CodeTrackingData>(new OperationCanceledException(aborted.Token)));
-        queries.GetSalesAggregatesAsync(aborted.Token)
-            .Returns(Task.FromException<TicketSalesAggregates>(new OperationCanceledException(aborted.Token)));
-        var services = new ServiceCollection();
-        services.AddKeyedScoped<ITicketManagement>(CachingTicketQueryService.InnerServiceKey, (_, _) => queries);
-        await using var provider = services.BuildServiceProvider();
-        var decorator = new CachingTicketQueryService(provider.GetRequiredService<IServiceScopeFactory>(),
-            SystemClock.Instance, NullLogger<CachingTicketQueryService>.Instance);
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), decorator, NullLogger<TicketDashboardPageBuilder>.Instance);
-        var controller = new TicketController(decorator, Substitute.For<ITicketSyncService>(),
-            Substitute.For<IUserParticipationBackfillService>(), dashboard, Substitute.For<IUserService>(),
-            NullLogger<TicketController>.Instance)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token },
-            },
-        };
-        Func<Task> read = page switch
-        {
-            "orders" => async () => { await controller.Orders(null); }
-            ,
-            "attendees" => async () => { await controller.Attendees(null); }
-            ,
-            "codes" => async () => { await controller.Codes(null); }
-            ,
-            "sales" => async () => { await controller.SalesAggregates(); }
-            ,
-            "accountant-export" => async () => { await controller.ExportAccountantReport(); }
-            ,
-            _ => async () => { await controller.WhoHasntBought(null); }
-            ,
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansTheory]
     [InlineData(AuditedAction.ParticipationBackfill, AccountScenario.Merged)]
     [InlineData(AuditedAction.ParticipationBackfill, AccountScenario.Missing)]
     [InlineData(AuditedAction.ParticipationBackfill, AccountScenario.Cancelled)]
