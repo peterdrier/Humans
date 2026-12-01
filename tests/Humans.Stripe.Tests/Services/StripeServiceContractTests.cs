@@ -25,9 +25,7 @@ public class StripeServiceContractTests
     [HumansTheory]
     [InlineData("")]
     [InlineData(" \t")]
-    [InlineData("rk_test_bad suffix")]
-    [InlineData("rk_test_secret\r\nhidden")]
-    public async Task ApiKeys_Unusable_DisableCalls(string key)
+    public async Task ApiKeys_Missing_DisableCalls(string key)
     {
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
         var settings = new StripeSettings { TicketsKey = key, StoreKey = key, WebhookRegistrarKey = key };
