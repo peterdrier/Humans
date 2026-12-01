@@ -187,7 +187,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
             LocalDateTime.FromDateTime(ClosesAt).InZoneLeniently(orgZone).ToInstant(),
             Options
                 .Select((row, order) => new AssemblyVoteDraftOption(
-                    row.Key, order, row.Label, row.UserId, string.IsNullOrWhiteSpace(row.Url) ? null : row.Url))
+                    row.Key ?? string.Empty, order, row.Label, row.UserId, string.IsNullOrWhiteSpace(row.Url) ? null : row.Url))
                 .ToList(),
             GeneralAssemblyId,
             AgendaOrder,
@@ -253,7 +253,8 @@ internal enum AgendaItemType
 /// </summary>
 internal sealed class AssemblyVoteDraftOptionFormRow
 {
-    public string Key { get; set; } = string.Empty;
+    /// <summary>Blank on a new election candidate; the service fills it.</summary>
+    public string? Key { get; set; }
     public Dictionary<string, string> Label { get; set; } = [];
     public Guid? UserId { get; set; }
     public string? Url { get; set; }

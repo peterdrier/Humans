@@ -837,7 +837,9 @@ internal sealed class AssemblyVoteService(
             return $"The title is empty in the official language ({draft.OfficialCulture}).";
         if (draft.Title.Values.Any(t => !Fits(t, MaxTitleLength)))
             return $"A title is longer than {MaxTitleLength} characters.";
-        if (draft.Kind != AssemblyVoteKind.RankedChoice
+        // An election on an agenda is its role and its candidates; anything else states what is voted on.
+        var isElection = draft.Kind == AssemblyVoteKind.RankedChoice && draft.GeneralAssemblyId is not null;
+        if (!isElection
             && (!draft.OfficialText.TryGetValue(draft.OfficialCulture, out var text) || string.IsNullOrWhiteSpace(text)))
             return $"The text is empty in the official language ({draft.OfficialCulture}).";
         if (draft.ClosesAt <= clock.GetCurrentInstant())

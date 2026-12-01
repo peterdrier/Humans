@@ -106,7 +106,7 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpdateDraftAsync_RankedEmptyText_Saves()
+    public async Task FindDraftProblemAsync_StandaloneRankedEmptyText_Refuses()
     {
         var vote = await _fx.AddVoteAsync(AssemblyVoteStatus.Draft, AssemblyVoteKind.RankedChoice);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, ["ana", "ben"]) with
@@ -114,8 +114,8 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
             OfficialText = new Dictionary<string, string>(StringComparer.Ordinal)
         };
 
-        (await _fx.Service.UpdateDraftAsync(vote.Id, draft, Guid.NewGuid(), Ct))
-            .Should().Be(AssemblyVoteActionResult.Ok);
+        (await _fx.Service.FindDraftProblemAsync(draft, Ct))
+            .Should().Be("The text is empty in the official language (en).");
     }
 
     [HumansFact]
