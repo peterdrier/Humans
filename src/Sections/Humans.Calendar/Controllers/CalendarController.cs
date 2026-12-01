@@ -224,7 +224,7 @@ internal sealed class CalendarController : HumansControllerBase
     [HttpGet("Event/{id:guid}")]
     public async Task<IActionResult> Event(Guid id, CancellationToken ct)
     {
-        var ev = await _calendarRead.GetEventByIdAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
         if (ev is null) return NotFound();
 
         var zone = GetViewerZone();
@@ -290,7 +290,7 @@ internal sealed class CalendarController : HumansControllerBase
     [HttpGet("Event/{id:guid}/Edit")]
     public async Task<IActionResult> Edit(Guid id, CancellationToken ct)
     {
-        var ev = await _calendarRead.GetEventByIdAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
         if (ev is null) return NotFound();
 
         // One-off events store no zone, and a stored zone may be unknown: both render in the viewer's zone.
@@ -327,7 +327,7 @@ internal sealed class CalendarController : HumansControllerBase
         var (userError, user) = await RequireCurrentUserAsync(ct);
         if (userError is not null) return userError;
 
-        var ev = await _calendarRead.GetEventByIdAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
         if (ev is null) return NotFound();
         if (await _teams.GetTeamAsync(form.OwningTeamId, ct) is null) return NotFound();
 
@@ -362,7 +362,7 @@ internal sealed class CalendarController : HumansControllerBase
         var (userError, user) = await RequireCurrentUserAsync(ct);
         if (userError is not null) return userError;
 
-        var ev = await _calendarRead.GetEventByIdAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
         if (ev is null) return NotFound();
 
         await _calendar.DeleteEventAsync(id, deletedByUserId: user.Id, ct);
@@ -376,7 +376,7 @@ internal sealed class CalendarController : HumansControllerBase
         var (userError, user) = await RequireCurrentUserAsync(ct);
         if (userError is not null) return userError;
 
-        var ev = await _calendarRead.GetEventByIdAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
         if (ev is null) return NotFound();
 
         var original = ev.IsAllDay ? null : OccurrenceOverrideFormViewModel.TryParseOriginal(originalStartUtc);
@@ -391,7 +391,7 @@ internal sealed class CalendarController : HumansControllerBase
     [HttpGet("Event/{id:guid}/Occurrence/{originalStartUtc}/Edit")]
     public async Task<IActionResult> EditOccurrence(Guid id, string originalStartUtc, CancellationToken ct)
     {
-        var ev = await _calendarRead.GetEventByIdAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
         if (ev is null) return NotFound();
         if (ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) is null
             : OccurrenceOverrideFormViewModel.TryParseOriginal(originalStartUtc) is null) return NotFound();
@@ -412,7 +412,7 @@ internal sealed class CalendarController : HumansControllerBase
         var (userError, user) = await RequireCurrentUserAsync(ct);
         if (userError is not null) return userError;
 
-        var ev = await _calendarRead.GetEventByIdAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
         if (ev is null) return NotFound();
         var original = ev.IsAllDay ? null : OccurrenceOverrideFormViewModel.TryParseOriginal(originalStartUtc);
         var originalDate = ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) : null;

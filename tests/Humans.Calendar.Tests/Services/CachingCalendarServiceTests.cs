@@ -153,7 +153,7 @@ public sealed class CachingCalendarServiceTests
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         var sut = CreateSut();
         await WarmAsync(sut);
-        var detail = await sut.GetEventByIdAsync(before.Id, TestContext.Current.CancellationToken);
+        var detail = await sut.GetEventInfoAsync(before.Id, TestContext.Current.CancellationToken);
         detail!.StartDate.Should().Be(day);
         detail.EndDateExclusive.Should().Be(day.PlusDays(1));
         detail.StartUtc.Should().BeNull();
@@ -180,7 +180,7 @@ public sealed class CachingCalendarServiceTests
     }
 
     [HumansFact]
-    public async Task GetEventByIdAsync_AfterWarmup_AnswersFromCache()
+    public async Task GetEventInfoAsync_AfterWarmup_AnswersFromCache()
     {
         var info = BuildInfo(title: "Cached event");
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>())
@@ -189,7 +189,7 @@ public sealed class CachingCalendarServiceTests
         var sut = CreateSut();
         await WarmAsync(sut);
 
-        var detail = await sut.GetEventByIdAsync(info.Id, TestContext.Current.CancellationToken);
+        var detail = await sut.GetEventInfoAsync(info.Id, TestContext.Current.CancellationToken);
 
         detail.Should().NotBeNull();
         detail.Id.Should().Be(info.Id);
@@ -595,7 +595,7 @@ public sealed class CachingCalendarServiceTests
 
         await _inner.Received(1).CancelOccurrenceAsync(
             before.Id, occurrence, Arg.Any<Guid>(), cancellation.Token);
-        var reloaded = await sut.GetEventByIdAsync(before.Id, TestContext.Current.CancellationToken);
+        var reloaded = await sut.GetEventInfoAsync(before.Id, TestContext.Current.CancellationToken);
         reloaded!.Title.Should().Be(after.Title, because: "the parent entry is reloaded after a per-occurrence write");
     }
 
@@ -624,7 +624,7 @@ public sealed class CachingCalendarServiceTests
 
         await _inner.Received(1).OverrideOccurrenceAsync(
             before.Id, occurrence, dto, Arg.Any<Guid>(), cancellation.Token);
-        var reloaded = await sut.GetEventByIdAsync(before.Id, TestContext.Current.CancellationToken);
+        var reloaded = await sut.GetEventInfoAsync(before.Id, TestContext.Current.CancellationToken);
         reloaded!.Title.Should().Be(after.Title, because: "the parent entry is reloaded after a per-occurrence write");
     }
 

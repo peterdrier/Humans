@@ -90,9 +90,9 @@ public class CalendarControllerICalTests
         var id = Guid.NewGuid();
         var teamId = Guid.NewGuid();
         var start = Instant.FromUtc(2026, 6, 2, 10, 0);
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Existing", null, null, null, teamId, start, start.Plus(Duration.FromHours(1)),
-            IsAllDay: false, RecurrenceRule: "FREQ=DAILY", RecurrenceTimezone: "UTC", _now, _now));
+            IsAllDay: false, RecurrenceRule: "FREQ=DAILY", RecurrenceTimezone: "UTC", RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(
             new TeamInfo(teamId, "Team", null, "team", true, false, SystemTeamType.None,
                 false, false, false, false, _now, []));
@@ -169,9 +169,9 @@ public class CalendarControllerICalTests
         var id = Guid.NewGuid();
         var teamId = Guid.NewGuid();
         var start = Instant.FromUtc(2026, 6, 2, 10, 0);
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Existing", null, null, null, teamId, start, start.Plus(Duration.FromHours(1)),
-            IsAllDay: false, RecurrenceRule: "FREQ=WEEKLY", RecurrenceTimezone: "UTC", _now, _now));
+            IsAllDay: false, RecurrenceRule: "FREQ=WEEKLY", RecurrenceTimezone: "UTC", RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(
             new TeamInfo(teamId, "Team", null, "team", true, false, SystemTeamType.None,
                 false, false, false, false, _now, []));
@@ -254,9 +254,9 @@ public class CalendarControllerICalTests
         var teamId = Guid.NewGuid();
         var start = Instant.FromUtc(2026, 6, 2, 10, 0);
         var date = new LocalDate(2026, 6, 2);
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Existing", null, null, null, teamId, allDay ? null : start, allDay ? null : start.Plus(Duration.FromHours(1)),
-            IsAllDay: allDay, RecurrenceRule: allDay ? "FREQ=DAILY" : "FREQ=WEEKLY", RecurrenceTimezone: allDay ? null : "UTC", _now, _now));
+            IsAllDay: allDay, RecurrenceRule: allDay ? "FREQ=DAILY" : "FREQ=WEEKLY", RecurrenceTimezone: allDay ? null : "UTC", RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(
             new TeamInfo(teamId, "Team", null, "team", true, false, SystemTeamType.None,
                 false, false, false, false, _now, []));
@@ -369,9 +369,9 @@ public class CalendarControllerICalTests
         var missingEvent = string.Equals(scenario, "missing-event", StringComparison.Ordinal);
         var validTeam = string.Equals(scenario, "valid", StringComparison.Ordinal);
         if (!missingEvent)
-            _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+            _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
                 id, "Existing", null, null, null, originalTeamId, start, start.Plus(Duration.FromHours(1)),
-                IsAllDay: false, RecurrenceRule: null, RecurrenceTimezone: null, _now, _now));
+                IsAllDay: false, RecurrenceRule: null, RecurrenceTimezone: null, RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
         if (validTeam)
             _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(
                 new TeamInfo(teamId, "Team", null, "team", true, false, SystemTeamType.None,
@@ -433,9 +433,9 @@ public class CalendarControllerICalTests
             CreatedAt = _now,
             UpdatedAt = _now
         }, ct);
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Daily", null, null, null, teamId, null, null,
-            IsAllDay: true, RecurrenceRule: "FREQ=DAILY", RecurrenceTimezone: null, _now, _now));
+            IsAllDay: true, RecurrenceRule: "FREQ=DAILY", RecurrenceTimezone: null, RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
         var implicitEnd = string.Equals(scenario, "implicit-max", StringComparison.Ordinal);
         var valid = string.Equals(scenario, "valid", StringComparison.Ordinal);
         var form = new OccurrenceOverrideFormViewModel
@@ -480,9 +480,9 @@ public class CalendarControllerICalTests
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(
             new TeamInfo(teamId, "Team", null, "team", true, false, SystemTeamType.None,
                 false, false, false, false, _now, []));
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Existing", null, null, null, teamId, null, null,
-            IsAllDay: true, RecurrenceRule: null, RecurrenceTimezone: null, _now, _now));
+            IsAllDay: true, RecurrenceRule: null, RecurrenceTimezone: null, RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
         var saved = new CalendarEvent { Id = id, Title = "Last day", OwningTeamId = teamId, IsAllDay = true };
         _calendar.CreateEventWithResultAsync(Arg.Any<CreateCalendarEventDto>(), _viewer, Arg.Any<CancellationToken>())
             .Returns(CalendarEventMutationResult.Success(saved));
@@ -640,9 +640,9 @@ public class CalendarControllerICalTests
     {
         var id = Guid.NewGuid();
         var teamId = Guid.NewGuid();
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Recurring", null, null, null, teamId, _now, _now.Plus(Duration.FromHours(1)),
-            false, "FREQ=DAILY", "UTC", _now, _now));
+            false, "FREQ=DAILY", "UTC", RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
         var occurrences = Enumerable.Range(1, 6).Reverse().Select(day =>
         {
             var start = _now.Plus(Duration.FromDays(day));
@@ -687,10 +687,10 @@ public class CalendarControllerICalTests
     {
         _session.SetString(DateTimeDisplayExtensions.SessionKey, "Asia/Tokyo");
         var id = Guid.NewGuid();
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Talk", null, null, null, Guid.NewGuid(),
             Instant.FromUtc(2026, 6, 1, 10, 0), Instant.FromUtc(2026, 6, 1, 11, 0),
-            IsAllDay: false, RecurrenceRule: null, RecurrenceTimezone: null, _now, _now));
+            IsAllDay: false, RecurrenceRule: null, RecurrenceTimezone: null, RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
 
         var result = await CreateController().Edit(id, Xunit.TestContext.Current.CancellationToken);
 
@@ -708,9 +708,9 @@ public class CalendarControllerICalTests
     {
         var id = Guid.NewGuid();
         var original = Instant.FromUtc(2026, 6, 2, 17, 0);
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Weekly", null, null, null, Guid.NewGuid(), original, original.Plus(Duration.FromHours(1)),
-            IsAllDay: false, RecurrenceRule: "FREQ=WEEKLY", RecurrenceTimezone: "UTC", _now, _now));
+            IsAllDay: false, RecurrenceRule: "FREQ=WEEKLY", RecurrenceTimezone: "UTC", RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
         var failure = new InvalidOperationException("Private occurrence persistence diagnostic");
         _calendar.OverrideOccurrenceAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<OverrideOccurrenceDto>(),
             Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
@@ -738,9 +738,9 @@ public class CalendarControllerICalTests
     {
         var id = Guid.NewGuid();
         var original = Instant.FromUtc(2026, 6, 2, 17, 0);
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Weekly", null, null, null, Guid.NewGuid(), original, original.Plus(Duration.FromHours(1)),
-            IsAllDay: false, RecurrenceRule: "FREQ=WEEKLY", RecurrenceTimezone: "Europe/Madrid", _now, _now));
+            IsAllDay: false, RecurrenceRule: "FREQ=WEEKLY", RecurrenceTimezone: "Europe/Madrid", RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
 
         await CreateController().EditOccurrence(id, "2026-06-02T17:00:00Z", new OccurrenceOverrideFormViewModel
         {
@@ -765,9 +765,9 @@ public class CalendarControllerICalTests
         var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
         var id = Guid.NewGuid();
         var original = Instant.FromUtc(2026, 6, 2, 17, 0);
-        _calendarRead.GetEventByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventDetail(
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Weekly", null, null, null, Guid.NewGuid(), original, original.Plus(Duration.FromHours(1)),
-            IsAllDay: false, RecurrenceRule: "FREQ=WEEKLY", RecurrenceTimezone: "Europe/Madrid", _now, _now));
+            IsAllDay: false, RecurrenceRule: "FREQ=WEEKLY", RecurrenceTimezone: "Europe/Madrid", RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
 
         async Task AssertRejectedAsync(OccurrenceOverrideFormViewModel form, string field, string key, params object[] arguments)
         {

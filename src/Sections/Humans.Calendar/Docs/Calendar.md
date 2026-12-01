@@ -14,6 +14,8 @@ Bulk cache warmups publish through the shared mutation guard. A refresh, deletio
 
 ## Concepts
 
+Detail pages and edit forms read the cached `CalendarEventInfo` snapshot through `ICalendarQueries.GetEventInfoAsync`; no separate detail projection is built.
+
 - **CalendarEvent** — a single scheduled event or recurring event series belonging to a team. Can be a one-time event or repeat according to an RFC 5545 recurrence rule.
 - **CalendarEventException** — a per-occurrence override or cancellation for a recurring event. Allows changing title, time, or marking a specific occurrence as cancelled without deleting the entire series.
 - **Personal iCal feed** — a per-user subscribable `VCALENDAR` of that user's dated commitments, assembled by `ICalFeedService` fanning out over `ICalendarFeedContributor.GetCalendarItemsForUserAsync`. Calendar owns the whole feature: the subscription card below the month grid on `/Calendar`, the feed token in its own `calendar_feed_tokens` table (minted only by the card's create button — a POST; viewing `/Calendar` never mints — and rotated from the card), and the anonymous `.ics` endpoint. Contributing sections only implement the interface. Separate concept from `CalendarEvent`: the feed contains no calendar events at all, only Shifts' signups, Events' favourited entries, Workgroups' meetings and announced General Assemblies. Design: [`2026-06-09-ical-feed-design.md`](2026-06-09-ical-feed-design.md).
