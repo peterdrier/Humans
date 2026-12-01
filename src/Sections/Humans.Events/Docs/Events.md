@@ -18,6 +18,8 @@ Event programming: submission, moderation, browsing, export, and preference mana
 
 ## Concepts
 
+Category and venue pickers reuse the management read records. Linked-event counts are populated by management reads and fetched fresh for admin pages; cache warmups reuse those records without a second projection.
+
 Guide API start timestamps use `DateFormattingExtensions.ToIso8601`, the shared
 seconds-precision UTC format, for both approved and moderation projections.
 

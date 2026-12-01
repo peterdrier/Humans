@@ -414,13 +414,13 @@ public sealed class EventServiceTests
         using var request = new CancellationTokenSource();
         await request.CancelAsync();
         guide.GetAllCategoriesAsync(Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Array.Empty<EventCategoryManageInfo>(); });
+            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Array.Empty<EventCategoryView>(); });
         guide.GetNextCategoryOrderAsync(Arg.Any<CancellationToken>())
             .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return 0; });
         guide.GetCategoryAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return (EventCategoryView?)null; });
         guide.GetAllVenuesAsync(Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Array.Empty<EventVenueManageInfo>(); });
+            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Array.Empty<EventVenueView>(); });
         guide.GetNextVenueOrderAsync(Arg.Any<CancellationToken>())
             .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return 0; });
         guide.GetVenueAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
