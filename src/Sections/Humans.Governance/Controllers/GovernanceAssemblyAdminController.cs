@@ -9,6 +9,7 @@ using Humans.Governance.Services.Dtos;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NodaTime;
 
 namespace Humans.Governance.Controllers;
 
@@ -24,6 +25,7 @@ internal sealed class GovernanceAssemblyAdminController(
     IUserService userService,
     IAssemblyVoteService voteService,
     IOrgTimeZone orgTimeZone,
+    IClock clock,
     ILogger<GovernanceAssemblyAdminController> logger) : HumansControllerBase(userService)
 {
     private const string IndexView = "~/Views/Governance/Assembly/Admin/Index.cshtml";
@@ -38,7 +40,11 @@ internal sealed class GovernanceAssemblyAdminController(
     }
 
     [HttpGet("Create")]
-    public IActionResult Create() => View(EditView, new GeneralAssemblyFormViewModel());
+    public IActionResult Create() => View(EditView, new GeneralAssemblyFormViewModel
+    {
+        // Today at 19:00, so the picker opens on a real date instead of year 1.
+        StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0)).ToDateTimeUnspecified()
+    });
 
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
