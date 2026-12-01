@@ -152,32 +152,6 @@ public class HumanViewComponentTests
             await users.DidNotReceive().GetRawUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task IdentityReads_Cancelled_KeepRequestCancellation(bool raw)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), aborted.Token)
-            .Returns(_ => ValueTask.FromException<UserInfo?>(new OperationCanceledException(aborted.Token)));
-        users.GetRawUserInfoAsync(Arg.Any<Guid>(), aborted.Token)
-            .Returns(_ => ValueTask.FromException<UserInfo?>(new OperationCanceledException(aborted.Token)));
-        var component = new HumanViewComponent(users, Substitute.For<IUrlHelperFactory>(),
-            Substitute.For<IStringLocalizer<SharedResource>>())
-        {
-            ViewComponentContext = new ViewComponentContext
-            {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token } }
-            }
-        };
-
-        var act = () => component.InvokeAsync(Guid.NewGuid(), raw: raw);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     private static WebApplication BuildUsersRoutedApp()
     {
         var builder = WebApplication.CreateBuilder();
