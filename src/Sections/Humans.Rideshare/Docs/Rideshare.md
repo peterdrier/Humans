@@ -84,7 +84,7 @@ a map board lets people spot each other by eye. No booking, no payment, no autom
 
 **Indexes / constraints:** non-unique on `UserId`, `Year` and `EventSettingsId`; no database FK to users.
 
-**Derived (not stored):** `SeatsRemaining`, `IsFull`, `LastTravelDate`, `IsJoinable`.
+**Derived (not stored):** `SeatsRemaining`, `IsFull`, travel-date coverage and `IsJoinable`.
 
 ### RideshareRequest
 
