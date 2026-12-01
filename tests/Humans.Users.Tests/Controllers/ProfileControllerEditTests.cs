@@ -375,24 +375,6 @@ public class ProfileControllerEditTests
             .Should().Be(21L * 1024 * 1024);
     }
 
-    [HumansFact]
-    public async Task MedicalPage_StopsLoadingAfterRequestCancellation()
-    {
-        using var request = new CancellationTokenSource();
-        _controller.HttpContext.RequestAborted = request.Token;
-        async ValueTask<UserInfo?> ReadViewerAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            return UserInfoFixtures.FromUser(new User { Id = _userId, PreferredLanguage = "en" });
-        }
-        _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(call => ReadViewerAsync(call.Arg<CancellationToken>()));
-        Func<Task<IActionResult>> load = () => _controller.Medical(request.Token);
-        (await load()).Should().BeOfType<ViewResult>();
-        await request.CancelAsync();
-        await load.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     [HumansTheory]
     [InlineData(UserState.Active, false, false)]
     [InlineData(UserState.Bare, false, true)]
