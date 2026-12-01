@@ -126,7 +126,7 @@ internal interface ISurveyResponses : IApplicationService
         string culture,
         CancellationToken ct = default);
 
-    /// <summary>Marks the invitation's funnel <c>Started</c> flag (set on the first advance past the intro). No-op if the invitation is gone.</summary>
+    /// <summary>Marks the invitation's funnel <c>Started</c> flag (set when the respondent starts from the intro). No-op if the invitation is gone.</summary>
     Task MarkInvitationStartedAsync(Guid invitationId, CancellationToken ct = default);
 
     /// <summary>
@@ -170,10 +170,9 @@ internal interface ISurveyResponses : IApplicationService
 
     /// <summary>
     /// Advances the answering wizard one step from a posted page: captures the page's visible answers
-    /// into <paramref name="state"/>, fires the path-specific first-advance funnel side effect,
-    /// autosaves Identified drafts, validates required-visible questions, then navigates
+    /// into <paramref name="state"/>, autosaves Identified drafts, validates required-visible questions, then navigates
     /// back/next — or submits when no visible page remains. Mutates <paramref name="state"/>
-    /// (answers, <c>CurrentPage</c>, <c>Started</c>); the caller persists it per the outcome.
+    /// (answers, <c>CurrentPage</c>); the caller persists it per the outcome.
     /// </summary>
     Task<SurveyWizardAdvanceResult> AdvanceWizardAsync(
         SurveyWizardState state, int page, bool back, IReadOnlyList<SurveyAnswerInput> postedAnswers,
@@ -458,14 +457,13 @@ internal sealed record SurveyAnswerInput(
 internal sealed class SurveyWizardState
 {
     public Guid SurveyId { get; set; }
-    public Guid? InvitationId { get; set; }   // invite or tracked-public participation row (drives Completed; Started is invite-path only)
+    public Guid? InvitationId { get; set; }   // invite or tracked-public participation row (drives Completed)
     public Guid? UserId { get; set; }          // tracked respondent; the RESPONSE columns are written only for Identified (see submit)
     public Guid? DraftResponseId { get; set; } // Identified draft only (set by StartIdentifiedDraftAsync)
     public ResponseAnonymity Anonymity { get; set; }
     public SurveyInputMethod InputMethod { get; set; } = SurveyInputMethod.UserSpecificLink;
     public string Culture { get; set; } = "en";
     public int CurrentPage { get; set; }
-    public bool Started { get; set; }
     public Dictionary<string, SurveyWizardAnswer> Answers { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>
