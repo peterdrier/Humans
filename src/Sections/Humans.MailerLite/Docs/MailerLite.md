@@ -46,7 +46,7 @@ The section owns `mailerlite_sync_states` (`MailerLiteDbContext`, nobodies-colle
 
 All routes are `AdminOnly`.
 
-An invalid `MailerLite:BaseUrl` does not prevent client resolution. Reads and writes reject missing or non-HTTP(S) endpoints with `HttpRequestException` before sending a request, so the dashboard uses its existing API-unavailable handling. Failed reads publish no cache snapshot; writes report failure.
+`MailerLite:BaseUrl` is applied when an API call creates its HTTP client. URI and HTTP failures use the framework behavior; registration adds no URL validation or tolerance. Failed reads publish no cache snapshot; writes report failure.
 
 Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at the API-call boundary with `HttpRequestException`, before any request. The diagnostic names the settings and omits the raw parsing exception and header values, so a failed dashboard read reports unavailable without exposing credentials.
 
