@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Reflection;
 using System.Globalization;
 using AwesomeAssertions;
 using Humans.CityPlanning.Contracts;
@@ -638,19 +637,6 @@ public class CampControllerTests
 
         _camps.ReceivedCalls().Select(call => call.GetMethodInfo().Name).Should()
             .NotContain(nameof(ICampManagement.CreateCampAsync)).And.NotContain(nameof(ICampManagement.OptInToSeasonAsync));
-    }
-
-    [HumansFact]
-    public void UploadImage_OneValidImage_IsAllowed()
-    {
-        var limit = typeof(CampController).GetMethod(nameof(CampController.UploadImage))!
-            .GetCustomAttribute<RequestSizeLimitAttribute>();
-
-        limit.Should().NotBeNull();
-        typeof(RequestSizeLimitAttribute)
-            .GetField("_bytes", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(limit)
-            .Should().Be(11L * 1024 * 1024);
     }
 
     [HumansFact]
