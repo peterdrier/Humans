@@ -901,4 +901,94 @@
 {4}
 &lt;p&gt;&lt;a href="{5}"&gt;Lee el orden del día completo&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Gracias,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Votes_Method_RankedPairs" xml:space="preserve">
+    <value>Pares clasificados</value>
+  </data>
+  <data name="Governance_Votes_SeatsLabel" xml:space="preserve">
+    <value>Puestos</value>
+  </data>
+  <data name="Governance_Votes_ElectedLabel" xml:space="preserve">
+    <value>Elegidas</value>
+  </data>
+  <data name="Governance_Votes_SeatsTied" xml:space="preserve">
+    <value>{0} puesto(s) sin decidir: {1} están empatadas. El recuento nunca elige a nadie.</value>
+  </data>
+  <data name="Governance_Votes_WaitingFor" xml:space="preserve">
+    <value>A la espera de que cierre “{0}”. Quien salga elegida allí no puede ocupar un puesto aquí, así que aún no se nombra a nadie.</value>
+  </data>
+  <data name="Governance_Votes_IfTakes" xml:space="preserve">
+    <value>Si {0} ocupa el puesto empatado en “{1}”:</value>
+  </data>
+  <data name="Governance_Votes_LeftOut" xml:space="preserve">
+    <value>Excluidas por salir elegidas en “{0}”: {1}</value>
+  </data>
+  <data name="Governance_Votes_AllElected" xml:space="preserve">
+    <value>{0} candidatura(s) para {1} puesto(s): salen elegidas todas.</value>
+  </data>
+  <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
+    <value>Cómo se ha contado</value>
+  </data>
+  <data name="Governance_Votes_PairsRule1" xml:space="preserve">
+    <value>Cada papeleta pone a todas las personas que ordena por encima de las que deja fuera. Las que quedan fuera están empatadas entre sí. Una abstención no ordena a nadie.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule2" xml:space="preserve">
+    <value>Quedan fuera las personas elegidas en un punto anterior de la misma asamblea. Si no hay más candidaturas que puestos, salen elegidas todas.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule3" xml:space="preserve">
+    <value>Para cada par, se cuentan las papeletas que ponen a una por encima de la otra. Las victorias se ordenan por diferencia y después por votos a favor, y se mantienen en ese orden, saltando las que contradirían a las ya mantenidas. La persona a la que nadie gana en la lista mantenida ocupa el puesto; se retira y se repite para el siguiente puesto.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule4" xml:space="preserve">
+    <value>Si victorias de igual fuerza podrían mantenerse en otro orden con otro resultado, o si más de una persona queda invicta, el recuento entero se repite para cada orden posible de las candidaturas. Solo sale elegida quien sale elegida en todos los órdenes; los puestos restantes se indican como empatados. El sistema nunca elige, y el voto de calidad de la Presidencia no se aplica a las elecciones.</value>
+  </data>
+  <data name="Governance_Votes_BallotTotals" xml:space="preserve">
+    <value>{0} papeletas emitidas, {1} de ellas abstenciones.</value>
+  </data>
+  <data name="Governance_Votes_PairsHeading" xml:space="preserve">
+    <value>Todos los pares</value>
+  </data>
+  <data name="Governance_Votes_PairOver" xml:space="preserve">
+    <value>{0} sobre {1}: {2} a {3}</value>
+  </data>
+  <data name="Governance_Votes_PairLevel" xml:space="preserve">
+    <value>{0} y {1} empatan: {2} a {3}</value>
+  </data>
+  <data name="Governance_Votes_SeatHeading" xml:space="preserve">
+    <value>Puesto {0}</value>
+  </data>
+  <data name="Governance_Votes_StepWin" xml:space="preserve">
+    <value>{0} sobre {1} por {2} ({3} a {4})</value>
+  </data>
+  <data name="Governance_Votes_StepKept" xml:space="preserve">
+    <value>se mantiene</value>
+  </data>
+  <data name="Governance_Votes_StepSkipped" xml:space="preserve">
+    <value>se salta, contradiría a las anteriores</value>
+  </data>
+  <data name="Governance_Votes_StepLevel" xml:space="preserve">
+    <value>igual de fuerte que otro par</value>
+  </data>
+  <data name="Governance_Votes_StepTakes" xml:space="preserve">
+    <value>Nadie gana a {0} en la lista mantenida, así que {0} ocupa el puesto {1}.</value>
+  </data>
+  <data name="Governance_Votes_StepUnbeaten" xml:space="preserve">
+    <value>Nadie en la lista mantenida gana a {0}.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakEveryOrder" xml:space="preserve">
+    <value>Aquí hacía falta un desempate, así que el recuento entero se repitió para cada orden de las candidaturas ({0} órdenes). Solo sale elegida quien sale elegida en todos; el resultado está arriba.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
+    <value>Aquí hacía falta un desempate. Con más de {0} candidaturas el recuento no se repite para cada orden, así que los puestos restantes se indican como empatados.</value>
+  </data>
+  <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
+    <value>Candidatura</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferFirst" xml:space="preserve">
+    <value>Papeletas con la primera por encima</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
+    <value>Papeletas con la segunda por encima</value>
+  </data>
+  <data name="Governance_Votes_NextItem" xml:space="preserve">
+    <value>Siguiente punto del orden del día: {0}</value>
+  </data>
 </root>

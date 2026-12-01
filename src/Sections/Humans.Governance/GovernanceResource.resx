@@ -409,4 +409,34 @@
 {4}
 &lt;p&gt;&lt;a href="{5}"&gt;Read the full agenda&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} name, {1} date and time, {2} place HTML (the meeting link when the place is one), {3} intro HTML, {4} agenda list HTML, {5} agenda URL</comment></data>
+  <data name="Governance_Votes_Method_RankedPairs" xml:space="preserve"><value>Ranked pairs</value></data>
+  <data name="Governance_Votes_SeatsLabel" xml:space="preserve"><value>Seats</value></data>
+  <data name="Governance_Votes_ElectedLabel" xml:space="preserve"><value>Elected</value></data>
+  <data name="Governance_Votes_SeatsTied" xml:space="preserve"><value>{0} seat(s) not decided: {1} are level for them. The count never picks a winner.</value></data>
+  <data name="Governance_Votes_WaitingFor" xml:space="preserve"><value>Waiting for “{0}” to close. Nobody elected there can take a seat here, so no one is named elected yet.</value></data>
+  <data name="Governance_Votes_IfTakes" xml:space="preserve"><value>If {0} takes the tied seat in “{1}”:</value></data>
+  <data name="Governance_Votes_LeftOut" xml:space="preserve"><value>Left out, elected in “{0}”: {1}</value></data>
+  <data name="Governance_Votes_AllElected" xml:space="preserve"><value>{0} standing for {1} seat(s): everyone standing is elected.</value></data>
+  <data name="Governance_Votes_HowCountedHeading" xml:space="preserve"><value>How this was counted</value></data>
+  <data name="Governance_Votes_PairsRule1" xml:space="preserve"><value>Each ballot puts everyone it ranks above everyone it leaves out. People left out are level with each other. An abstention ranks nobody.</value></data>
+  <data name="Governance_Votes_PairsRule2" xml:space="preserve"><value>People elected in an earlier ranked item of the same assembly are left out. If no more people are standing than there are seats, all are elected.</value></data>
+  <data name="Governance_Votes_PairsRule3" xml:space="preserve"><value>For every pair, count the ballots that put one above the other. Sort the pair wins by margin, then by winning votes, and keep them in that order, skipping any that would contradict the ones already kept. The person nobody beats in the kept list takes the seat; remove them and repeat for the next seat.</value></data>
+  <data name="Governance_Votes_PairsRule4" xml:space="preserve"><value>If pair wins of equal strength could be kept in a different order with a different result, or more than one person is unbeaten, the whole count is repeated for every order of the candidates. Someone is elected only if elected in every order; seats left over are reported as tied. The system never picks a winner, and the President's casting vote does not apply to elections.</value></data>
+  <data name="Governance_Votes_BallotTotals" xml:space="preserve"><value>{0} ballots cast, {1} of them abstentions.</value></data>
+  <data name="Governance_Votes_PairsHeading" xml:space="preserve"><value>Every pair</value></data>
+  <data name="Governance_Votes_PairOver" xml:space="preserve"><value>{0} over {1}: {2} to {3}</value></data>
+  <data name="Governance_Votes_PairLevel" xml:space="preserve"><value>{0} and {1} level: {2} to {3}</value></data>
+  <data name="Governance_Votes_SeatHeading" xml:space="preserve"><value>Seat {0}</value></data>
+  <data name="Governance_Votes_StepWin" xml:space="preserve"><value>{0} over {1} by {2} ({3} to {4})</value></data>
+  <data name="Governance_Votes_StepKept" xml:space="preserve"><value>kept</value></data>
+  <data name="Governance_Votes_StepSkipped" xml:space="preserve"><value>skipped, it would contradict the ones above</value></data>
+  <data name="Governance_Votes_StepLevel" xml:space="preserve"><value>level in strength with another pair</value></data>
+  <data name="Governance_Votes_StepTakes" xml:space="preserve"><value>{0} is beaten by nobody in the kept list, so {0} takes seat {1}.</value></data>
+  <data name="Governance_Votes_StepUnbeaten" xml:space="preserve"><value>Nobody in the kept list beats {0}.</value></data>
+  <data name="Governance_Votes_TieBreakEveryOrder" xml:space="preserve"><value>A tie-break was needed here, so the whole count was repeated for every order of the candidates ({0} orders). Only someone elected in every one is elected; the outcome is above.</value></data>
+  <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve"><value>A tie-break was needed here. With more than {0} candidates the count is not repeated for every order, so the seats left are reported as tied.</value></data>
+  <data name="Governance_Votes_CsvCandidate" xml:space="preserve"><value>Candidate</value></data>
+  <data name="Governance_Votes_CsvPreferFirst" xml:space="preserve"><value>Ballots putting the first above</value></data>
+  <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve"><value>Ballots putting the second above</value></data>
+  <data name="Governance_Votes_NextItem" xml:space="preserve"><value>Next on the agenda: {0}</value></data>
 </root>

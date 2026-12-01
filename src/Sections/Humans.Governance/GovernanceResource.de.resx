@@ -901,4 +901,94 @@
 {4}
 &lt;p&gt;&lt;a href="{5}"&gt;Vollständige Tagesordnung lesen&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Votes_Method_RankedPairs" xml:space="preserve">
+    <value>Rangierte Paare</value>
+  </data>
+  <data name="Governance_Votes_SeatsLabel" xml:space="preserve">
+    <value>Sitze</value>
+  </data>
+  <data name="Governance_Votes_ElectedLabel" xml:space="preserve">
+    <value>Gewählt</value>
+  </data>
+  <data name="Governance_Votes_SeatsTied" xml:space="preserve">
+    <value>{0} Sitz(e) nicht entschieden: {1} liegen gleichauf. Die Auszählung wählt nie selbst aus.</value>
+  </data>
+  <data name="Governance_Votes_WaitingFor" xml:space="preserve">
+    <value>Warten auf den Abschluss von „{0}“. Wer dort gewählt wird, kann hier keinen Sitz bekommen, daher wird noch niemand als gewählt genannt.</value>
+  </data>
+  <data name="Governance_Votes_IfTakes" xml:space="preserve">
+    <value>Falls {0} den unentschiedenen Sitz in „{1}“ erhält:</value>
+  </data>
+  <data name="Governance_Votes_LeftOut" xml:space="preserve">
+    <value>Nicht berücksichtigt, gewählt in „{0}“: {1}</value>
+  </data>
+  <data name="Governance_Votes_AllElected" xml:space="preserve">
+    <value>{0} Kandidaturen für {1} Sitz(e): alle sind gewählt.</value>
+  </data>
+  <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
+    <value>So wurde gezählt</value>
+  </data>
+  <data name="Governance_Votes_PairsRule1" xml:space="preserve">
+    <value>Jeder Stimmzettel stellt alle, die er reiht, über alle, die er auslässt. Ausgelassene sind untereinander gleichauf. Eine Enthaltung reiht niemanden.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule2" xml:space="preserve">
+    <value>Wer in einem früheren Wahlpunkt derselben Versammlung gewählt wurde, wird nicht berücksichtigt. Gibt es nicht mehr Kandidaturen als Sitze, sind alle gewählt.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule3" xml:space="preserve">
+    <value>Für jedes Paar werden die Stimmzettel gezählt, die die eine Person über die andere stellen. Die Paarsiege werden nach Vorsprung, dann nach Stimmen für den Sieg sortiert und in dieser Reihenfolge übernommen; übersprungen wird jeder, der den bereits übernommenen widersprechen würde. Wen in der übernommenen Liste niemand schlägt, erhält den Sitz; diese Person fällt heraus und es wird für den nächsten Sitz wiederholt.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule4" xml:space="preserve">
+    <value>Könnten gleich starke Paarsiege in anderer Reihenfolge ein anderes Ergebnis geben, oder ist mehr als eine Person ungeschlagen, wird die ganze Auszählung für jede Reihenfolge der Kandidaturen wiederholt. Gewählt ist nur, wer in jeder Reihenfolge gewählt ist; übrige Sitze werden als unentschieden ausgewiesen. Das System wählt nie selbst aus, und die entscheidende Stimme des Vorsitzes gilt nicht für Wahlen.</value>
+  </data>
+  <data name="Governance_Votes_BallotTotals" xml:space="preserve">
+    <value>{0} Stimmzettel abgegeben, davon {1} Enthaltungen.</value>
+  </data>
+  <data name="Governance_Votes_PairsHeading" xml:space="preserve">
+    <value>Alle Paare</value>
+  </data>
+  <data name="Governance_Votes_PairOver" xml:space="preserve">
+    <value>{0} vor {1}: {2} zu {3}</value>
+  </data>
+  <data name="Governance_Votes_PairLevel" xml:space="preserve">
+    <value>{0} und {1} gleichauf: {2} zu {3}</value>
+  </data>
+  <data name="Governance_Votes_SeatHeading" xml:space="preserve">
+    <value>Sitz {0}</value>
+  </data>
+  <data name="Governance_Votes_StepWin" xml:space="preserve">
+    <value>{0} vor {1} mit {2} ({3} zu {4})</value>
+  </data>
+  <data name="Governance_Votes_StepKept" xml:space="preserve">
+    <value>übernommen</value>
+  </data>
+  <data name="Governance_Votes_StepSkipped" xml:space="preserve">
+    <value>übersprungen, sie widerspräche den obigen</value>
+  </data>
+  <data name="Governance_Votes_StepLevel" xml:space="preserve">
+    <value>gleich stark wie ein anderes Paar</value>
+  </data>
+  <data name="Governance_Votes_StepTakes" xml:space="preserve">
+    <value>Niemand in der übernommenen Liste schlägt {0}, daher erhält {0} Sitz {1}.</value>
+  </data>
+  <data name="Governance_Votes_StepUnbeaten" xml:space="preserve">
+    <value>Niemand in der übernommenen Liste schlägt {0}.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakEveryOrder" xml:space="preserve">
+    <value>Hier war ein Stichentscheid nötig, daher wurde die ganze Auszählung für jede Reihenfolge der Kandidaturen wiederholt ({0} Reihenfolgen). Gewählt ist nur, wer in jeder gewählt ist; das Ergebnis steht oben.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
+    <value>Hier war ein Stichentscheid nötig. Bei mehr als {0} Kandidaturen wird nicht jede Reihenfolge durchgezählt, daher gelten die übrigen Sitze als unentschieden.</value>
+  </data>
+  <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
+    <value>Kandidatur</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferFirst" xml:space="preserve">
+    <value>Stimmzettel mit der ersten vorn</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
+    <value>Stimmzettel mit der zweiten vorn</value>
+  </data>
+  <data name="Governance_Votes_NextItem" xml:space="preserve">
+    <value>Nächster Tagesordnungspunkt: {0}</value>
+  </data>
 </root>

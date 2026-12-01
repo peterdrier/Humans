@@ -306,6 +306,11 @@ internal sealed class GovernanceVotesAdminController(
     private async Task<IActionResult> FormAsync(string view, AssemblyVoteDraftFormViewModel model, CancellationToken ct)
     {
         model.Assemblies = [.. (await voteService.GetAssembliesAsync(ct)).OrderByDescending(a => a.StartsAt)];
+        if (model.GeneralAssemblyId is { } assemblyId
+            && await voteService.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: true, ct) is { } agenda)
+        {
+            model.OtherAgendaItems = [.. agenda.Items.Where(i => i.VoteId != model.VoteId)];
+        }
         return View(view, model);
     }
 

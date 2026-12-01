@@ -1343,7 +1343,8 @@ internal sealed class AssemblyVoteService(
                     o.Key, Resolve(o.Label, vote.OfficialCulture), o.Order))
                 .ToList(),
             ballot is null ? null : BallotView(ballot),
-            await repository.GetParticipationAsync(vote.Id, ct));
+            await repository.GetParticipationAsync(vote.Id, ct),
+            vote.GeneralAssemblyId);
     }
 
     private static AssemblyBallotView BallotView(AssemblyBallot ballot) =>
@@ -2078,7 +2079,9 @@ internal sealed class AssemblyVoteService(
                 v.Kind,
                 v.RequiredMajority,
                 SafeInfoUrl(v.InfoUrl),
-                v.Status))
+                v.Status,
+                [.. v.Options.OrderBy(o => o.Order)
+                    .Select(o => new AssemblyVoteOptionView(o.Key, Resolve(o.Label, v.OfficialCulture), o.Order))]))
             .ToList();
 
         return new GeneralAssemblyAgenda(

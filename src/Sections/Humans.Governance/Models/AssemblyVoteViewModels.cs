@@ -20,6 +20,9 @@ internal sealed class AssemblyVoteDetailViewModel
     /// </summary>
     public AssemblyBallotChoice? SelectedChoice { get; init; }
 
+    /// <summary>The next published item of the same assembly, linked once the viewer has a ballot here.</summary>
+    public GeneralAssemblyAgendaItem? NextItem { get; init; }
+
     /// <summary>The choice the radios render as checked: the rejected submission's, else the standing ballot's.</summary>
     public AssemblyBallotChoice? ChoiceToShow => SelectedChoice ?? Vote.OwnBallot?.Choice;
 }
@@ -128,6 +131,10 @@ internal sealed class AssemblyVoteDraftFormViewModel
     /// <summary>The assembly select's options; filled by the controller, never posted.</summary>
     [BindNever]
     public IReadOnlyList<GeneralAssemblyListItem> Assemblies { get; set; } = [];
+
+    /// <summary>The other items of this vote's assembly, to show which candidates also stand there.</summary>
+    [BindNever]
+    public IReadOnlyList<GeneralAssemblyAgendaItem> OtherAgendaItems { get; set; } = [];
 
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
 
@@ -243,3 +250,10 @@ internal sealed class AssemblyVoteCancelFormModel
     public Guid VoteId { get; set; }
     public string Reason { get; set; } = string.Empty;
 }
+
+/// <summary>One audience's ranked outcome and its hand-checkable count, rendered by <c>_RankedOutcome</c>.</summary>
+/// <param name="Audience">The stored tally, for the pair counts and ballot totals.</param>
+/// <param name="Election">Who the count elects after the earlier items of its assembly.</param>
+/// <param name="Label">An option's display label from its key.</param>
+internal sealed record RankedOutcomeViewModel(
+    AssemblyVoteAudienceResult Audience, AssemblyElection Election, Func<string, string> Label);

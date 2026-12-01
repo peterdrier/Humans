@@ -124,9 +124,17 @@
                 </dl>
             }
 
+            @if (audience.Pairs is not null
+                && (isOfficial ? results.Elections?.Official : results.Elections?.Indicative) is { } election)
+            {
+                <partial name="~/Views/Governance/Votes/_RankedOutcome.cshtml"
+                         model="new RankedOutcomeViewModel(audience, election, OptionLabel)" />
+            }
+
             @* Official only: the Art. 10.2 tie consequence attaches to the binding result, and
-               printing it on the advisory indicative tally would give it a legal effect it has not. *@
-            @if (isOfficial && audience.Verdict == AssemblyVoteVerdict.Tie)
+               printing it on the advisory indicative tally would give it a legal effect it has not.
+               It never applies to an election: the count reports tied seats instead. *@
+            @if (isOfficial && audience.Pairs is null && audience.Verdict == AssemblyVoteVerdict.Tie)
             {
                 <p class="alert alert-warning mt-3 mb-0">@Localizer["Governance_Votes_TieNotice"]</p>
             }

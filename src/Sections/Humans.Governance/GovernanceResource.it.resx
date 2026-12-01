@@ -901,4 +901,94 @@
 {4}
 &lt;p&gt;&lt;a href="{5}"&gt;Leggi l'ordine del giorno completo&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Votes_Method_RankedPairs" xml:space="preserve">
+    <value>Coppie classificate</value>
+  </data>
+  <data name="Governance_Votes_SeatsLabel" xml:space="preserve">
+    <value>Seggi</value>
+  </data>
+  <data name="Governance_Votes_ElectedLabel" xml:space="preserve">
+    <value>Elette</value>
+  </data>
+  <data name="Governance_Votes_SeatsTied" xml:space="preserve">
+    <value>{0} seggio/i non deciso/i: {1} sono alla pari. Il conteggio non sceglie mai.</value>
+  </data>
+  <data name="Governance_Votes_WaitingFor" xml:space="preserve">
+    <value>In attesa della chiusura di “{0}”. Chi viene eletto lì non può avere un seggio qui, quindi nessuno è ancora indicato come eletto.</value>
+  </data>
+  <data name="Governance_Votes_IfTakes" xml:space="preserve">
+    <value>Se {0} ottiene il seggio in parità in “{1}”:</value>
+  </data>
+  <data name="Governance_Votes_LeftOut" xml:space="preserve">
+    <value>Escluse perché elette in “{0}”: {1}</value>
+  </data>
+  <data name="Governance_Votes_AllElected" xml:space="preserve">
+    <value>{0} candidature per {1} seggio/i: sono tutte elette.</value>
+  </data>
+  <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
+    <value>Come è stato contato</value>
+  </data>
+  <data name="Governance_Votes_PairsRule1" xml:space="preserve">
+    <value>Ogni scheda mette chi ordina sopra chi lascia fuori. Chi resta fuori è alla pari con gli altri esclusi. Un’astensione non ordina nessuno.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule2" xml:space="preserve">
+    <value>Chi è stato eletto in un punto precedente della stessa assemblea resta fuori. Se le candidature non superano i seggi, sono tutte elette.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule3" xml:space="preserve">
+    <value>Per ogni coppia si contano le schede che mettono una persona sopra l’altra. Le vittorie si ordinano per margine, poi per voti a favore, e si tengono in quest’ordine, saltando quelle che contraddirebbero le già tenute. Chi non è battuto da nessuno nella lista tenuta ottiene il seggio; si toglie e si ripete per il seggio successivo.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule4" xml:space="preserve">
+    <value>Se vittorie di pari forza potrebbero essere tenute in un altro ordine con un altro risultato, o se più di una persona resta imbattuta, l’intero conteggio si ripete per ogni ordine delle candidature. È eletto solo chi è eletto in ogni ordine; i seggi restanti risultano in parità. Il sistema non sceglie mai, e il voto decisivo della Presidenza non si applica alle elezioni.</value>
+  </data>
+  <data name="Governance_Votes_BallotTotals" xml:space="preserve">
+    <value>{0} schede espresse, di cui {1} astensioni.</value>
+  </data>
+  <data name="Governance_Votes_PairsHeading" xml:space="preserve">
+    <value>Tutte le coppie</value>
+  </data>
+  <data name="Governance_Votes_PairOver" xml:space="preserve">
+    <value>{0} su {1}: {2} a {3}</value>
+  </data>
+  <data name="Governance_Votes_PairLevel" xml:space="preserve">
+    <value>{0} e {1} alla pari: {2} a {3}</value>
+  </data>
+  <data name="Governance_Votes_SeatHeading" xml:space="preserve">
+    <value>Seggio {0}</value>
+  </data>
+  <data name="Governance_Votes_StepWin" xml:space="preserve">
+    <value>{0} su {1} di {2} ({3} a {4})</value>
+  </data>
+  <data name="Governance_Votes_StepKept" xml:space="preserve">
+    <value>tenuta</value>
+  </data>
+  <data name="Governance_Votes_StepSkipped" xml:space="preserve">
+    <value>saltata, contraddirebbe le precedenti</value>
+  </data>
+  <data name="Governance_Votes_StepLevel" xml:space="preserve">
+    <value>forte quanto un’altra coppia</value>
+  </data>
+  <data name="Governance_Votes_StepTakes" xml:space="preserve">
+    <value>Nessuno nella lista tenuta batte {0}, quindi {0} ottiene il seggio {1}.</value>
+  </data>
+  <data name="Governance_Votes_StepUnbeaten" xml:space="preserve">
+    <value>Nessuno nella lista tenuta batte {0}.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakEveryOrder" xml:space="preserve">
+    <value>Qui serviva uno spareggio, quindi l’intero conteggio è stato ripetuto per ogni ordine delle candidature ({0} ordini). È eletto solo chi è eletto in tutti; il risultato è sopra.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
+    <value>Qui serviva uno spareggio. Con più di {0} candidature il conteggio non si ripete per ogni ordine, quindi i seggi restanti risultano in parità.</value>
+  </data>
+  <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
+    <value>Candidatura</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferFirst" xml:space="preserve">
+    <value>Schede con la prima sopra</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
+    <value>Schede con la seconda sopra</value>
+  </data>
+  <data name="Governance_Votes_NextItem" xml:space="preserve">
+    <value>Prossimo punto all’ordine del giorno: {0}</value>
+  </data>
 </root>

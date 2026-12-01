@@ -52,8 +52,18 @@ internal sealed class GovernanceVotesController(
         return View("~/Views/Governance/Votes/Details.cshtml", new AssemblyVoteDetailViewModel
         {
             Vote = vote,
-            RankedOptions = rankedOptions
+            RankedOptions = rankedOptions,
+            NextItem = await NextItemAsync(vote, ct)
         });
+    }
+
+    private async Task<GeneralAssemblyAgendaItem?> NextItemAsync(AssemblyVoteDetail vote, CancellationToken ct)
+    {
+        if (vote.OwnBallot is null || vote.GeneralAssemblyId is not { } assemblyId) return null;
+        var agenda = await voteService.GetAgendaAsync(assemblyId, IsViewerBoardOrAdmin(), ct);
+        return agenda?.Items
+            .SkipWhile(i => i.VoteId != vote.Id).Skip(1)
+            .FirstOrDefault(i => i.Status != AssemblyVoteStatus.Draft);
     }
 
     /// <summary>
@@ -127,7 +137,7 @@ internal sealed class GovernanceVotesController(
         return View("~/Views/Governance/Votes/Results.cshtml", results);
     }
 
-    /// <summary>The same stored tally as <see cref="Results"/>, as a CSV of the YesNo counts or IRV rounds.</summary>
+    /// <summary>The same stored tally as <see cref="Results"/>, as a CSV of the YesNo counts, pair counts or IRV rounds.</summary>
     /// <remarks>
     /// Asks as a plain member even for Board or Admin: requesting disclosure would load every
     /// ballot and write an <c>AssemblyBallotsViewed</c> audit entry for a download that shows
@@ -231,10 +241,12 @@ internal sealed class GovernanceVotesController(
             csv.WriteBlankLine();
 
             WriteAudienceCsv(csv, Text("Governance_Votes_OfficialRosterLabel"), results.Result.Official, OptionLabel, optionKeys);
+            WriteElectionCsv(csv, results.Elections?.Official, OptionLabel);
             if (results.Result.Indicative is { } indicative)
             {
                 csv.WriteBlankLine();
                 WriteAudienceCsv(csv, Text("Governance_Votes_IndicativeRosterLabel"), indicative, OptionLabel, optionKeys);
+                WriteElectionCsv(csv, results.Elections?.Indicative, OptionLabel);
             }
         });
     }
@@ -246,6 +258,21 @@ internal sealed class GovernanceVotesController(
         Func<string?, string> optionLabel,
         IReadOnlyList<string> optionKeys)
     {
+        if (audience.Pairs is { } pairs)
+        {
+            // No verdict column: who is elected depends on the earlier agenda items, written below.
+            csv.WriteRow(
+                rosterLabel, audience.RosterSize,
+                Text("Governance_Votes_BallotsCastLabel"), audience.BallotsCast);
+            csv.WriteRow(Text("Governance_Votes_BallotTotals", audience.BallotsCast, audience.Abstained ?? 0));
+            csv.WriteRow(
+                Text("Governance_Votes_CsvCandidate"), Text("Governance_Votes_CsvCandidate"),
+                Text("Governance_Votes_CsvPreferFirst"), Text("Governance_Votes_CsvPreferSecond"));
+            foreach (var pair in pairs)
+                csv.WriteRow(optionLabel(pair.First), optionLabel(pair.Second), pair.PreferFirst, pair.PreferSecond);
+            return;
+        }
+
         csv.WriteRow(
             rosterLabel, audience.RosterSize,
             Text("Governance_Votes_BallotsCastLabel"), audience.BallotsCast,
@@ -278,5 +305,47 @@ internal sealed class GovernanceVotesController(
         }
     }
 
+    /// <summary>The same sentences as the results page's outcome and count, one per row.</summary>
+    private void WriteElectionCsv(CsvWriter csv, AssemblyElection? election, Func<string?, string> optionLabel)
+    {
+        if (election is null) return;
+        string Names(IEnumerable<string> keys) => string.Join(", ", keys.Select(optionLabel));
+
+        if (election.WaitingFor is { } waitingFor) csv.WriteRow(Text("Governance_Votes_WaitingFor", waitingFor));
+        foreach (var branch in election.Branches)
+        {
+            var count = branch.Count;
+            foreach (var assumed in branch.Assumed)
+                csv.WriteRow(Text("Governance_Votes_IfTakes", Names(assumed.Keys), assumed.Item));
+            foreach (var excluded in branch.Excluded)
+                csv.WriteRow(Text("Governance_Votes_LeftOut", excluded.Item, Names(excluded.Keys)));
+            csv.WriteRow(Text("Governance_Votes_SeatsLabel"), count.Seats);
+            csv.WriteRow([Text("Governance_Votes_ElectedLabel"), .. count.Elected.Select(optionLabel)]);
+            if (count.TiedSeats > 0)
+                csv.WriteRow(Text("Governance_Votes_SeatsTied", count.TiedSeats, Names(count.Tied)));
+
+            foreach (var step in count.Steps)
+            {
+                var seat = Text("Governance_Votes_SeatHeading", step.Seat);
+                foreach (var l in step.Locks)
+                {
+                    var mark = Text(l.Kept ? "Governance_Votes_StepKept" : "Governance_Votes_StepSkipped");
+                    if (l.LevelStrength) mark += "; " + Text("Governance_Votes_StepLevel");
+                    csv.WriteRow(seat, Text("Governance_Votes_StepWin",
+                        optionLabel(l.Winner), optionLabel(l.Loser), l.Margin, l.For, l.Against), mark);
+                }
+                csv.WriteRow(seat, step.NeedsTieBreak
+                    ? Text("Governance_Votes_StepUnbeaten", Names(step.Unbeaten))
+                    : Text("Governance_Votes_StepTakes", optionLabel(step.Unbeaten[0]), step.Seat));
+            }
+            if (count.EveryOrderRuns > 0)
+                csv.WriteRow(Text("Governance_Votes_TieBreakEveryOrder", count.EveryOrderRuns));
+            else if (count.Steps.Any(s => s.NeedsTieBreak))
+                csv.WriteRow(Text("Governance_Votes_TieBreakTooMany", AssemblyVoteCounting.MaxEveryOrderCandidates));
+        }
+    }
+
     private string Text(string key) => localizer[key].Value;
+
+    private string Text(string key, params object[] args) => localizer[key, args].Value;
 }

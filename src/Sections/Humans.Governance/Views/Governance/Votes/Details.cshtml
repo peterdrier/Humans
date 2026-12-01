@@ -208,6 +208,11 @@ else
                 <dd class="col-sm-8">@Localizer["Governance_Votes_UpdatedAtLabel", ownBallot.UpdatedAt.ToDateTime(orgZone)]</dd>
             </dl>
 
+            @if (Model.NextItem is { } next)
+            {
+                <a asp-action="Details" asp-route-voteId="@next.VoteId" class="btn btn-primary btn-sm mt-3">@Localizer["Governance_Votes_NextItem", next.Title]</a>
+            }
+
             @if (ownBallot.History.Count > 0)
             {
                 <hr />

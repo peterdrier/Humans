@@ -45,7 +45,8 @@ internal sealed record AssemblyVoteDetail(
     bool CanCastBallot,
     IReadOnlyList<AssemblyVoteOptionView> Options,
     AssemblyBallotView? OwnBallot,
-    AssemblyVoteParticipation Participation);
+    AssemblyVoteParticipation Participation,
+    Guid? GeneralAssemblyId = null);
 
 /// <summary>One authored option, resolved to the viewer's culture.</summary>
 internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order);
