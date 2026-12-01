@@ -45,14 +45,18 @@ internal sealed class GovernanceVotesAdminController(
         if (actor is null) return Challenge();
 
         if (!ModelState.IsValid)
+        {
+            SetError(BindingProblem());
             return await FormAsync(CreateView, model, ct);
+        }
 
-        var (voteId, result) = await voteService.CreateDraftAsync(model.ToDraft(orgTimeZone.Zone), actor.Id, ct);
+        var draft = model.ToDraft(orgTimeZone.Zone);
+        var (voteId, result) = await voteService.CreateDraftAsync(draft, actor.Id, ct);
         if (voteId is null)
         {
             SetError(result == AssemblyVoteActionResult.ChainLocked
                 ? ChainLockedMessage
-                : "That draft was rejected — check the required fields and options.");
+                : await voteService.FindDraftProblemAsync(draft, ct) ?? NotSaved);
             return await FormAsync(CreateView, model, ct);
         }
 
@@ -86,9 +90,10 @@ internal sealed class GovernanceVotesAdminController(
         if (actor is null) return Challenge();
 
         if (!ModelState.IsValid)
-            return await RedisplayEditAsync(voteId, model, "That draft was rejected — check the required fields and options.", ct);
+            return await RedisplayEditAsync(voteId, model, BindingProblem(), ct);
 
-        var result = await voteService.UpdateDraftAsync(voteId, model.ToDraft(orgTimeZone.Zone), actor.Id, ct);
+        var draft = model.ToDraft(orgTimeZone.Zone);
+        var result = await voteService.UpdateDraftAsync(voteId, draft, actor.Id, ct);
         if (result == AssemblyVoteActionResult.Ok && IsTranslate(submitAction))
         {
             // Saved already, so a translation failure reports rather than re-rendering.
@@ -108,7 +113,8 @@ internal sealed class GovernanceVotesAdminController(
             case AssemblyVoteActionResult.ChainLocked:
                 return await RedisplayEditAsync(voteId, model, ChainLockedMessage, ct);
             default:
-                return await RedisplayEditAsync(voteId, model, "That draft was rejected — check the required fields and options.", ct);
+                return await RedisplayEditAsync(
+                    voteId, model, await voteService.FindDraftProblemAsync(draft, ct) ?? NotSaved, ct);
         }
     }
 
@@ -322,6 +328,14 @@ internal sealed class GovernanceVotesAdminController(
         model.VoteId = voteId;
         return FormAsync(EditView, model, ct);
     }
+
+    private const string NotSaved = "The draft was not saved.";
+
+    /// <summary>Names every posted field the form could not read, with what was wrong with it.</summary>
+    private string BindingProblem() =>
+        "Not saved. " + string.Join(" ", ModelState
+            .Where(entry => entry.Value is { Errors.Count: > 0 })
+            .Select(entry => $"{entry.Key}: {entry.Value!.Errors[0].ErrorMessage}"));
 
     private const string CreateView = "~/Views/Governance/Votes/Admin/Create.cshtml";
     private const string EditView = "~/Views/Governance/Votes/Admin/Edit.cshtml";

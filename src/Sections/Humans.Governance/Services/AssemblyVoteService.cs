@@ -808,40 +808,62 @@ internal sealed class AssemblyVoteService(
     /// each labelled in the official culture. The label is what a voter reads on the ballot;
     /// a keyed-but-unlabelled option would open as a blank line on a binding vote.
     /// </summary>
-    private bool IsDraftValid(AssemblyVoteDraft draft)
+    public async Task<string?> FindDraftProblemAsync(AssemblyVoteDraft draft, CancellationToken ct = default)
+    {
+        var (assemblyFound, resolved) = await ResolveAssemblyAsync(draft, ct);
+        return assemblyFound ? DraftProblem(resolved) : "That General Assembly no longer exists.";
+    }
+
+    private bool IsDraftValid(AssemblyVoteDraft draft) => DraftProblem(draft) is null;
+
+    /// <summary>The one reason a draft is refused, in words for the form; null when it is valid.</summary>
+    private string? DraftProblem(AssemblyVoteDraft draft)
     {
         // An out-of-range numeric enum binds silently and falls through to the wrong default — an
         // undefined Kind opens with no options yet counts as ranked. Content locks at open.
-        if (!Enum.IsDefined(draft.Kind)) return false;
-        if (!Enum.IsDefined(draft.RequiredMajority)) return false;
-        if (!Enum.IsDefined(draft.IndicativeAudience)) return false;
-        if (!Enum.IsDefined(draft.BallotDisclosure)) return false;
-        if (string.IsNullOrWhiteSpace(draft.OfficialCulture)) return false;
-        if (!Fits(draft.OfficialCulture, MaxCultureLength)) return false;
-        if (!Fits(draft.InfoUrl, MaxInfoUrlLength)) return false;
-        if (!string.IsNullOrWhiteSpace(draft.InfoUrl) && SafeInfoUrl(draft.InfoUrl) is null) return false;
+        if (!Enum.IsDefined(draft.Kind)) return "The vote kind is not one of the choices.";
+        if (!Enum.IsDefined(draft.RequiredMajority)) return "The required majority is not one of the choices.";
+        if (!Enum.IsDefined(draft.IndicativeAudience)) return "The indicative audience is not one of the choices.";
+        if (!Enum.IsDefined(draft.BallotDisclosure)) return "The ballot disclosure is not one of the choices.";
+        if (string.IsNullOrWhiteSpace(draft.OfficialCulture)) return "Choose the official language.";
+        if (!Fits(draft.OfficialCulture, MaxCultureLength)) return "The official language code is too long.";
+        if (!Fits(draft.InfoUrl, MaxInfoUrlLength)) return $"The link is longer than {MaxInfoUrlLength} characters.";
+        if (!string.IsNullOrWhiteSpace(draft.InfoUrl) && SafeInfoUrl(draft.InfoUrl) is null)
+            return "The link must be a full web address starting with http:// or https://.";
         if (!draft.Title.TryGetValue(draft.OfficialCulture, out var title)
-            || string.IsNullOrWhiteSpace(title)) return false;
-        if (draft.Title.Values.Any(t => !Fits(t, MaxTitleLength))) return false;
+            || string.IsNullOrWhiteSpace(title))
+            return $"The title is empty in the official language ({draft.OfficialCulture}).";
+        if (draft.Title.Values.Any(t => !Fits(t, MaxTitleLength)))
+            return $"A title is longer than {MaxTitleLength} characters.";
         if (!draft.OfficialText.TryGetValue(draft.OfficialCulture, out var text)
-            || string.IsNullOrWhiteSpace(text)) return false;
-        if (draft.ClosesAt <= clock.GetCurrentInstant()) return false;
+            || string.IsNullOrWhiteSpace(text))
+            return $"The text is empty in the official language ({draft.OfficialCulture}).";
+        if (draft.ClosesAt <= clock.GetCurrentInstant())
+        {
+            return draft.GeneralAssemblyId is null
+                ? "The closing time is in the past."
+                : $"This assembly started more than {AgendaItemBackstop.Days} days ago, so its agenda can no longer change.";
+        }
 
-        if (draft.Kind != AssemblyVoteKind.RankedChoice) return true;
+        if (draft.Kind != AssemblyVoteKind.RankedChoice) return null;
 
         // A 2/3 threshold has no defined meaning in a ranked count, and the acta would claim a
         // threshold the count never applied. Qualified majorities are asked as YesNo questions.
-        if (draft.RequiredMajority != RequiredMajority.Simple) return false;
-        if (draft.Seats is < 1) return false;
-        if (draft.Options.Count == 0) return true;
+        if (draft.RequiredMajority != RequiredMajority.Simple)
+            return "A ranked vote can only use a simple majority.";
+        if (draft.Seats is < 1) return "Seats must be 1 or more.";
+        if (draft.Options.Count == 0) return null;
 
-        return draft.Options.Count >= 2
-               && draft.Options.All(o => !string.IsNullOrWhiteSpace(o.Key)
-                                         && Fits(o.Key, MaxOptionKeyLength))
-               && draft.Options.All(o => o.Label.TryGetValue(draft.OfficialCulture, out var label)
-                                         && !string.IsNullOrWhiteSpace(label))
-               && draft.Options.Select(o => o.Key).Distinct(StringComparer.Ordinal).Count()
-                  == draft.Options.Count;
+        if (draft.Options.Count < 2) return "An election needs at least two candidates, or none yet.";
+        if (draft.Options.Any(o => string.IsNullOrWhiteSpace(o.Key))) return "A candidate has no key.";
+        if (draft.Options.Any(o => !Fits(o.Key, MaxOptionKeyLength)))
+            return $"A candidate key is longer than {MaxOptionKeyLength} characters.";
+        if (draft.Options.Any(o => !o.Label.TryGetValue(draft.OfficialCulture, out var label)
+                                   || string.IsNullOrWhiteSpace(label)))
+            return $"A candidate has no name in the official language ({draft.OfficialCulture}).";
+        return draft.Options.Select(o => o.Key).Distinct(StringComparer.Ordinal).Count() == draft.Options.Count
+            ? null
+            : "Two candidates have the same key.";
     }
 
     // Used on reads too: older rows may predate URL validation.

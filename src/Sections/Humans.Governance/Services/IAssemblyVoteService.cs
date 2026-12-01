@@ -66,6 +66,9 @@ internal interface IAssemblyVoteService : IApplicationService
     Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default);
 
+    /// <summary>Why a draft would be refused as <see cref="AssemblyVoteActionResult.Invalid"/>, in words for the form; null when it is valid.</summary>
+    Task<string?> FindDraftProblemAsync(AssemblyVoteDraft draft, CancellationToken ct = default);
+
     /// <summary>
     /// Replaces a draft's authored content. Draft-only: content is immutable once the vote
     /// is Open, where the sole permitted change is extending <c>ClosesAt</c>.
