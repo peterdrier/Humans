@@ -41,8 +41,7 @@ Docs/                                    LowIncome.md (invariants), authorizatio
 - Admin only, on the class and on each POST:
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:14`,
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:29`,
-  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:39`; pinned by
-  `LowIncomeAdminControllerTests.EveryAction_IsAdminOnly`.
+  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:39`.
 - Every write goes through `IGrantWrite` with `Section.SourceKey`:
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:34`,
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:44`.
