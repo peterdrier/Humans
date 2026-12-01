@@ -73,22 +73,20 @@ public class BackdoorIssuesControllerTests
         deserialize.Should().Throw<JsonException>().Which.Message.Should().Contain("ReporterUserId");
     }
 
-    [HumansTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Create_EmptyOrUnknownReporter_IsRejected(bool emptyId)
+    [HumansFact]
+    public async Task Create_UnknownReporter_IsRejected()
     {
+        _issues.CreateIssueAsync(default, default, default!, default!, default)
+            .ReturnsForAnyArgs(Task.FromResult<Guid?>(null));
         var result = await _sut.Create(new ApiCreateIssueModel
         {
-            ReporterUserId = emptyId ? Guid.Empty : Guid.NewGuid(),
+            ReporterUserId = Guid.NewGuid(),
             Category = IssueCategory.Bug,
             Title = "T",
             Description = "D",
         });
 
         result.Should().BeOfType<BadRequestObjectResult>();
-        await _issues.DidNotReceiveWithAnyArgs().CreateIssueAsync(
-            default, default, default!, default!, default);
     }
 
     public BackdoorIssuesControllerTests()
@@ -379,12 +377,10 @@ public class BackdoorIssuesControllerTests
     {
         var reporterId = Guid.NewGuid();
         var newIssueId = Guid.NewGuid();
-        _users.GetUserInfoAsync(reporterId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = reporterId }, [], [], profile: null));
         _issues.CreateIssueAsync(
                 reporterId, IssueCategory.Bug, "T", "D", "Tickets", null, KeyOwnerId,
                 Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(newIssueId));
+            .Returns(Task.FromResult<Guid?>(newIssueId));
 
         var result = await _sut.Create(new ApiCreateIssueModel
         {

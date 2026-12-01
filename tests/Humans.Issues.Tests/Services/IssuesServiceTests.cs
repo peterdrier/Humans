@@ -277,8 +277,8 @@ public sealed class IssuesServiceTests
     public async Task BrowserReads_StopWhenTheRequestIsAbandoned(bool detail)
     {
         var user = SeedUser();
-        var issueId = await _service.CreateIssueAsync(user.Id, IssueCategory.Bug, "Title", "Description",
-            section: "Tickets", actorUserId: user.Id, ct: TestContext.Current.CancellationToken);
+        var issueId = (await _service.CreateIssueAsync(user.Id, IssueCategory.Bug, "Title", "Description",
+            section: "Tickets", actorUserId: user.Id, ct: TestContext.Current.CancellationToken))!.Value;
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
@@ -322,6 +322,20 @@ public sealed class IssuesServiceTests
         await abandoned.Should().ThrowAsync<OperationCanceledException>();
     }
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateIssue_UnknownReporter_IsRefused(bool emptyId)
+    {
+        var issueId = await _service.CreateIssueAsync(
+            emptyId ? Guid.Empty : Guid.NewGuid(), IssueCategory.Bug, "Title", "Description", null,
+            ct: TestContext.Current.CancellationToken);
+
+        issueId.Should().BeNull();
+        _issuesDb.Issues.Should().BeEmpty();
+        _auditLog.ReceivedCalls().Should().BeEmpty();
+    }
+
     [HumansFact]
     public async Task CreateIssueAsync_Filer_IsAudited()
     {
@@ -330,10 +344,10 @@ public sealed class IssuesServiceTests
         await _db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var filerId = Guid.NewGuid();
 
-        var issueId = await _service.CreateIssueAsync(
+        var issueId = (await _service.CreateIssueAsync(
             reporterId, IssueCategory.Bug, "Title", "Desc",
             section: "Tickets",
-            actorUserId: filerId, ct: TestContext.Current.CancellationToken);
+            actorUserId: filerId, ct: TestContext.Current.CancellationToken))!.Value;
 
         // The issue row records only the reporter, so the audit entry is the filer's one record.
         await _auditLog.Received().LogAsync(

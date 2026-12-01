@@ -271,7 +271,7 @@ internal sealed class IssuesService(
         return new IssueCommentResult(new IssueCommentInfo(comment.Id, comment.Content, comment.CreatedAt));
     }
 
-    public async Task<Guid> CreateIssueAsync(
+    public async Task<Guid?> CreateIssueAsync(
         Guid reporterUserId,
         IssueCategory category,
         string title,
@@ -281,6 +281,9 @@ internal sealed class IssuesService(
         Guid? actorUserId = null,
         CancellationToken ct = default)
     {
+        if (reporterUserId == Guid.Empty || await users.GetUserInfoAsync(reporterUserId, ct) is null)
+            return null;
+
         var submission = await SubmitIssueAsync(
             reporterUserId, category, title, description, section,
             pageUrl: null, userAgent: null, additionalContext: null, screenshot: null,
