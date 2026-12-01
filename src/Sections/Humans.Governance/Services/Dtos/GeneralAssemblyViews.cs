@@ -34,7 +34,6 @@ internal sealed record GeneralAssemblyAgenda(
 /// <summary>One agenda item: the vote's text and settings, never its participation or tally.</summary>
 internal sealed record GeneralAssemblyAgendaItem(
     Guid VoteId,
-    int? AgendaOrder,
     string Title,
     string OfficialText,
     string OfficialCulture,

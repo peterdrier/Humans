@@ -2006,7 +2006,6 @@ internal sealed class AssemblyVoteService(
         var items = AgendaVotes(await SettleAllAsync(ct), assembly.Id)
             .Select(v => new GeneralAssemblyAgendaItem(
                 v.Id,
-                v.AgendaOrder,
                 Resolve(v.Title, v.OfficialCulture),
                 Resolve(v.OfficialText, v.OfficialCulture),
                 v.OfficialCulture,
