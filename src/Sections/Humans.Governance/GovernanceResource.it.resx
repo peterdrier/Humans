@@ -1021,4 +1021,15 @@
   <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
     <value>Contro</value>
   </data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Subject" xml:space="preserve"><value>Votazione aperta: Assemblea generale del {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Body" xml:space="preserve"><value>&lt;h2&gt;La votazione è aperta&lt;/h2&gt;
+&lt;p&gt;Ciao {0},&lt;/p&gt;
+&lt;p&gt;La votazione è aperta su questi punti dell'Assemblea generale:&lt;/p&gt;
+{1}
+&lt;p&gt;La votazione termina quando il Consiglio la chiude durante l'assemblea del &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Leggi l'ordine del giorno e vota&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidature: {0}</value></data>
+  <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>La votazione termina durante l'assemblea</value></data>
 </root>

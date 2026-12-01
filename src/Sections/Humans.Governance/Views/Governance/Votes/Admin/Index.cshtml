@@ -40,7 +40,16 @@
                             <td>@vote.Title</td>
                             <td><span class="badge @EnumBadgeMap.For(vote.Status)">@vote.Status</span></td>
                             <td>@vote.Kind</td>
-                            <td>@vote.ClosesAt.ToDateTime(orgZone)</td>
+                            <td>
+                                @if (vote.GeneralAssemblyId is null)
+                                {
+                                    @vote.ClosesAt.ToDateTime(orgZone)
+                                }
+                                else
+                                {
+                                    <span title="Closes by itself at @vote.ClosesAt.ToDateTime(orgZone) if nobody stops it">During the assembly</span>
+                                }
+                            </td>
                             <td>@(vote.ClosedAt.HasValue ? vote.ClosedAt.Value.ToDateTime(orgZone) : "—")</td>
                             <td>
                                 <span title="Official roster / cast">O: @p.OfficialCast/@p.OfficialRoster</span>

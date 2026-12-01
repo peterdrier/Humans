@@ -80,6 +80,28 @@ internal sealed class GovernanceEmails(
                 PlaceHtml(location), SanitizedMarkdownRenderer.Render(intro), AgendaList(items), AbsoluteUrl(agendaUrl)],
             "general_assembly_announced", MessageCategory.System));
 
+    /// <summary>
+    /// Voting on an assembly's agenda is open: the items, each election's candidates, and that the
+    /// Board ends it during the assembly. Never a closing date: an agenda item has none to announce.
+    /// </summary>
+    public EmailMessage GeneralAssemblyVotingOpened(
+        Guid userId, string toEmail, string userName, LocalDateTime startsAt,
+        IReadOnlyList<(string Title, IReadOnlyList<string> Candidates)> items, bool isOfficial, string agendaUrl,
+        string? culture = null)
+        => Localized(culture, () => new EmailMessage(
+            toEmail, userName, userId,
+            localizer["Governance_Email_GeneralAssemblyVotingOpened_Subject", startsAt.Date.ToDate()],
+            localizer["Governance_Email_GeneralAssemblyVotingOpened_Body", Encode(userName), OpenItemList(items),
+                Encode(startsAt.ToDateTime()), IndicativeNote(isOfficial), AbsoluteUrl(agendaUrl)],
+            "general_assembly_voting_opened", MessageCategory.System));
+
+    private string OpenItemList(IReadOnlyList<(string Title, IReadOnlyList<string> Candidates)> items) =>
+        "<ul>" + string.Concat(items.Select(i => i.Candidates.Count == 0
+            ? $"<li><strong>{Encode(i.Title)}</strong></li>"
+            : $"<li><strong>{Encode(i.Title)}</strong><br/>"
+              + $"{Encode(localizer["Governance_Email_GeneralAssemblyVotingOpened_Candidates", string.Join(", ", i.Candidates)])}</li>"))
+        + "</ul>";
+
     /// <summary>The meeting link itself when the place is one, so the call is one click away.</summary>
     private static string PlaceHtml(string location) =>
         AssemblyVoteService.SafeInfoUrl(location) is { } url

@@ -57,4 +57,6 @@ internal sealed class GovernanceAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition GeneralAssemblyDeleted = new("GeneralAssemblyDeleted", AuditKept.Forever);
 
     public static readonly AuditActionDefinition GeneralAssemblyAnnounced = new("GeneralAssemblyAnnounced", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition GeneralAssemblyVotingOpened = new("GeneralAssemblyVotingOpened", AuditKept.Forever);
 }

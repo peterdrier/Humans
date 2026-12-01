@@ -1021,4 +1021,15 @@
   <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
     <value>Tegen</value>
   </data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Subject" xml:space="preserve"><value>Stemming geopend: algemene vergadering op {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Body" xml:space="preserve"><value>&lt;h2&gt;De stemming is geopend&lt;/h2&gt;
+&lt;p&gt;Hoi {0},&lt;/p&gt;
+&lt;p&gt;De stemming over deze punten van de algemene vergadering is geopend:&lt;/p&gt;
+{1}
+&lt;p&gt;De stemming eindigt wanneer het bestuur haar tijdens de vergadering op &lt;strong&gt;{2}&lt;/strong&gt; sluit.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Lees de agenda en stem&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Kandidaten: {0}</value></data>
+  <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>De stemming eindigt tijdens de vergadering</value></data>
 </root>

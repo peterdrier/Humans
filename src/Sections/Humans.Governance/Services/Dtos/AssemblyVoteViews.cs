@@ -18,7 +18,8 @@ internal sealed record AssemblyVoteListItem(
     bool IsOnRoster,
     bool IsOfficial,
     bool HasBallot,
-    AssemblyVoteParticipation Participation);
+    AssemblyVoteParticipation Participation,
+    Guid? GeneralAssemblyId = null);
 
 /// <summary>
 /// A vote as shown on its own page; only the ballot-form fields differ by roster membership.

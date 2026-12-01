@@ -52,6 +52,13 @@ internal sealed class GovernanceEmailPreviews(GovernanceEmails emails) : IEmailP
                         ("Amend Article 12 of the statutes", AssemblyVoteKind.YesNo, RequiredMajority.TwoThirds),
                     ],
                     $"/Governance/Assembly/{SampleVoteId}", culture)),
+            new EmailPreviewSample("general-assembly-voting-opened", "General Assembly Voting Opened",
+                emails.GeneralAssemblyVotingOpened(Guid.Empty, email, name, SampleAssemblyStartsAt,
+                    [
+                        ("Election of the Secretary and two Vocales", ["Ana García", "Ben Ortiz", "Carla Ruiz"]),
+                        (SampleVoteTitle, []),
+                    ],
+                    isOfficial: true, $"/Governance/Assembly/{SampleVoteId}", culture)),
         ];
     }
 }

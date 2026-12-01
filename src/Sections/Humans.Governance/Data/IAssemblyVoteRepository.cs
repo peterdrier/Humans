@@ -199,12 +199,13 @@ internal interface IAssemblyVoteRepository : IRepository
     Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default);
 
     /// <summary>
-    /// Saves the assembly and copies <paramref name="assemblyDate"/> onto its draft agenda items in
-    /// one unit of work, so an item's acta date never drifts from its assembly. Opened items keep
-    /// theirs: content is locked at open. False when the assembly no longer exists.
+    /// Saves the assembly and copies <paramref name="assemblyDate"/> and <paramref name="itemClosesAt"/>
+    /// onto its draft agenda items in one unit of work, so an item's acta date and closing time never
+    /// drift from its assembly. Opened items keep theirs: content is locked at open. False when the
+    /// assembly no longer exists.
     /// </summary>
     Task<bool> UpdateAssemblyAsync(
-        GeneralAssembly assembly, LocalDate assemblyDate, CancellationToken ct = default);
+        GeneralAssembly assembly, LocalDate assemblyDate, Instant itemClosesAt, CancellationToken ct = default);
 
     /// <summary>Deletes an assembly with an empty agenda. False when it is missing or still has items.</summary>
     Task<bool> DeleteAssemblyAsync(Guid assemblyId, CancellationToken ct = default);

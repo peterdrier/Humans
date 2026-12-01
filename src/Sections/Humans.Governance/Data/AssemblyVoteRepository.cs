@@ -554,7 +554,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         await InsertAsync(assembly, ct);
 
     public async Task<bool> UpdateAssemblyAsync(
-        GeneralAssembly assembly, LocalDate assemblyDate, CancellationToken ct = default)
+        GeneralAssembly assembly, LocalDate assemblyDate, Instant itemClosesAt, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(assembly);
 
@@ -567,7 +567,10 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .Where(v => v.GeneralAssemblyId == assembly.Id && v.Status == AssemblyVoteStatus.Draft)
             .ToListAsync(ct);
         foreach (var draft in drafts)
+        {
             draft.AssemblyDate = assemblyDate;
+            draft.ClosesAt = itemClosesAt;
+        }
 
         await ctx.SaveChangesAsync(ct);
         return true;

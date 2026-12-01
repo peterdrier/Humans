@@ -132,6 +132,8 @@ public sealed class GovernanceEmailsTests
         if (type == typeof(LocalDate)) return ClosesAt.Date;
         if (type == typeof(IReadOnlyList<(string Title, AssemblyVoteKind Kind, RequiredMajority Majority)>))
             return new List<(string, AssemblyVoteKind, RequiredMajority)> { ("sample", AssemblyVoteKind.YesNo, RequiredMajority.Simple) };
+        if (type == typeof(IReadOnlyList<(string Title, IReadOnlyList<string> Candidates)>))
+            return new List<(string, IReadOnlyList<string>)> { ("sample", ["ana"]) };
         throw new NotSupportedException(
             $"GovernanceEmails.{parameter.Member.Name} takes a {type.Name}; teach this test how to sample one.");
     }
