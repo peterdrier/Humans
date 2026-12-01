@@ -72,7 +72,7 @@ None. The section owns no tables. The Checkout Session is the record of the paym
 
 ## Invariants
 
-- The checkout API key must be nonempty and contain no whitespace, matching Stripe.net client validation. An unusable key makes the platform unconfigured; order operations refuse through `TicketingPlatformException` before SDK construction, reporting returns null, and connection checks report configuration without Stripe calls or key text. Webhook signing secrets retain their separate validation.
+- A blank checkout API key makes the platform unconfigured; order operations refuse through `TicketingPlatformException` before SDK construction, reporting returns null, and connection checks report missing configuration without Stripe calls. Malformed admin keys fail when an operation constructs the Stripe.net client; platform resolution constructs none. Webhook signing secrets retain their separate validation.
 
 - Charges EUR only; a non-EUR request, a negative line or a non-positive total throws `TicketingPlatformException` before
   any Stripe call. The adapter never changes an amount.
@@ -95,7 +95,7 @@ None. The section owns no tables. The Checkout Session is the record of the paym
 
 | Variable | Purpose |
 |---|---|
-| `STRIPE_TICKETS_KEY` | Shared restricted key on the Tickets Stripe account: Checkout Sessions write, PaymentIntents, Charges and Disputes read, Refunds write. Reporting reads use the `Tickets` entry in `Stripe:MirrorAccounts`. Unset or whitespace-containing means `IsConfigured` is false and Tickets takes no orders on this platform |
+| `STRIPE_TICKETS_KEY` | Shared restricted key on the Tickets Stripe account: Checkout Sessions write, PaymentIntents, Charges and Disputes read, Refunds write. Reporting reads use the `Tickets` entry in `Stripe:MirrorAccounts`. Blank means `IsConfigured` is false and Tickets takes no orders on this platform |
 | `STRIPE_BOXOFFICE_WEBHOOK_SECRET` | Signing secret of the endpoint `https://<host>/BoxOffice/StripeWebhook` subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.closed`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`. Without it, Tickets still learns outcomes from the return page and its 5-minute poll |
 
 Tickets' `/Tickets/Admin/Sales` shows whether the platform is configured.

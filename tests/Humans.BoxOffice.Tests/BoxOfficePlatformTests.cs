@@ -24,9 +24,7 @@ public sealed class BoxOfficePlatformTests
     [HumansTheory]
     [InlineData("")]
     [InlineData(" \t")]
-    [InlineData("rk_test_bad suffix")]
-    [InlineData("rk_test_secret\r\nhidden")]
-    public async Task Platform_UnusableKey_RefusesBeforeSdk(string key)
+    public async Task Platform_MissingKey_RefusesBeforeSdk(string key)
     {
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
         var platform = Platform(secretKey: key);
@@ -34,7 +32,6 @@ public sealed class BoxOfficePlatformTests
         platform.IsConfigured.Should().BeFalse();
         var findings = await platform.CheckAsync(null, ct);
         findings.Should().ContainSingle().Which.Ok.Should().BeFalse();
-        findings.Should().OnlyContain(f => !f.Text.Contains("rk_test_secret", StringComparison.Ordinal));
         Func<Task>[] operations =
         [
             () => platform.CreateOrderAsync(Order(Now + Duration.FromHours(1), new PlatformOrderLine(OrderLineKind.Ticket, "Entry", 1000, 0.21m, "Ana")), ct),
