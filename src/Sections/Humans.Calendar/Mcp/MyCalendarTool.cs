@@ -11,7 +11,8 @@ namespace Humans.Calendar.Mcp;
 
 /// <summary>
 /// The caller's own feed, the same items their calendar subscription gets. A repeating item is returned once with its
-/// rule, since it may have started long before the window.
+/// rule and the time zone it repeats in, since it may have started long before the window. Times are ISO text: the
+/// MCP library's serializer does not know NodaTime.
 /// </summary>
 [McpServerToolType]
 [Authorize]
@@ -33,10 +34,12 @@ internal sealed class MyCalendarTool(IICalFeedService feed, IClock clock)
         return [.. (await feed.GetFeedItemsAsync(userId, ct))
             .Where(i => i.RecurrenceRule is not null || (i.End >= now && i.Start <= until))
             .OrderBy(i => i.Start)
-            .Select(i => new CalendarItem(i.Summary, i.Source, i.Start, i.End, i.Location, i.Url, i.RecurrenceRule))];
+            .Select(i => new CalendarItem(
+                i.Summary, i.Source, i.Start.ToIso8601(), i.End.ToIso8601(), i.Location, i.Url, i.RecurrenceRule,
+                i.RecurrenceTimezone))];
     }
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CalendarItem(
-    string Title, string Source, Instant Start, Instant End, string? Location, string? Link, string? Repeats);
+    string Title, string Source, string Start, string End, string? Location, string? Link, string? Repeats, string? Zone);

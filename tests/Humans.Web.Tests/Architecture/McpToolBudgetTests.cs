@@ -26,6 +26,34 @@ public sealed class McpToolBudgetTests
     public void ToolList_AllTools_StaysUnderBudget() =>
         Tokens(ToolTypes()).Should().BeLessThanOrEqualTo(AllToolsBudget);
 
+    /// <summary>
+    /// The MCP library serializes results with its own options, which know no NodaTime or <see cref="DateTime"/> and
+    /// write an <c>Instant</c> as <c>{}</c>. Tools give dates as ISO text instead.
+    /// </summary>
+    [HumansFact]
+    public void ToolResults_AnyTool_HoldNoDateTypes()
+    {
+        var dateTypes = ToolTypes()
+            .SelectMany(t => t.GetMethods())
+            .Where(m => m.GetCustomAttribute<McpServerToolAttribute>() is not null)
+            .SelectMany(m => Reachable(m.ReturnType, []))
+            .Where(t => string.Equals(t.Namespace, "NodaTime", StringComparison.Ordinal) || t == typeof(DateTime) || t == typeof(DateTimeOffset))
+            .Distinct();
+
+        dateTypes.Should().BeEmpty();
+    }
+
+    private static IEnumerable<Type> Reachable(Type type, HashSet<Type> seen)
+    {
+        if (!seen.Add(type)) yield break;
+        yield return type;
+        var next = type.IsGenericType ? type.GetGenericArguments()
+            : type.Assembly == typeof(string).Assembly ? []
+            : type.GetProperties().Select(p => p.PropertyType).ToArray();
+        foreach (var t in next.SelectMany(n => Reachable(n, seen)))
+            yield return t;
+    }
+
     private static IEnumerable<Type> ToolTypes() =>
         SectionDiscoveryExtensions.SectionAssemblies()
             .SelectMany(a => a.GetTypes())

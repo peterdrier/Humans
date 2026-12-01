@@ -23,7 +23,7 @@ public sealed class NotificationsToolTests
 
         result.Unread.Should().Be(3);
         result.Sources.Should().Equal(new SourceCount("Shifts", 2), new SourceCount("Camps", 1));
-        result.Items.Select(i => i.Date.Day).Should().Equal(3);
+        result.Items.Select(i => i.Date).Should().Equal("2026-12-03T00:00:00Z");
     }
 
     private RequestContext<CallToolRequestParams> Context() =>

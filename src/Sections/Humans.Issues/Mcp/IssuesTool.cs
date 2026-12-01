@@ -7,7 +7,7 @@ using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using NodaTime;
+using NodaTime.Text;
 
 namespace Humans.Issues.Mcp;
 
@@ -40,7 +40,7 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
         var rows = await issues.GetIssueListAsync(filter, Viewer(context), ct);
         return [.. rows.Select(r => new IssueRow(
             r.Id, r.Status, r.Category, r.Section, r.Title, r.ReporterDisplayName, r.AssigneeDisplayName,
-            r.CreatedAt, r.UpdatedAt, r.CommentCount, r.GitHubIssueNumber))];
+            r.CreatedAt.ToIso8601(), r.UpdatedAt.ToIso8601(), r.CommentCount, r.GitHubIssueNumber))];
     }
 
     [McpServerTool(Name = "issue", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -62,11 +62,12 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
             issue.Id, issue.Status, issue.Category, issue.Section, issue.Title, issue.Description, issue.PageUrl,
             names.GetValueOrDefault(issue.ReporterUserId)?.BurnerName,
             issue.AssigneeUserId is { } assignee ? names.GetValueOrDefault(assignee)?.BurnerName : null,
-            issue.DueDate, issue.GitHubIssueNumber, issue.CreatedAt,
+            issue.DueDate is { } due ? LocalDatePattern.Iso.Format(due) : null, issue.GitHubIssueNumber,
+            issue.CreatedAt.ToIso8601(),
             [.. thread.Select(e => e switch
             {
-                IssueCommentEvent c => new ThreadEntry(c.At, c.ActorDisplayName, c.ActorIsReporter, c.Content),
-                IssueAuditEvent h => new ThreadEntry(h.At, h.ActorDisplayName, false, h.Description),
+                IssueCommentEvent c => new ThreadEntry(c.At.ToIso8601(), c.ActorDisplayName, c.ActorIsReporter, c.Content),
+                IssueAuditEvent h => new ThreadEntry(h.At.ToIso8601(), h.ActorDisplayName, false, h.Description),
                 _ => throw new InvalidOperationException($"Unknown issue thread event {e.GetType().Name}."),
             })]);
     }
@@ -82,13 +83,13 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record IssueRow(
     Guid Id, IssueStatus Status, IssueCategory Category, string? Section, string Title, string? Reporter,
-    string? Assignee, Instant Created, Instant Updated, int Comments, int? GitHub);
+    string? Assignee, string Created, string Updated, int Comments, int? GitHub);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record IssueView(
     Guid Id, IssueStatus Status, IssueCategory Category, string? Section, string Title, string Description,
-    string? Page, string? Reporter, string? Assignee, LocalDate? Due, int? GitHub, Instant Created,
+    string? Page, string? Reporter, string? Assignee, string? Due, int? GitHub, string Created,
     IReadOnlyList<ThreadEntry> Thread);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-internal sealed record ThreadEntry(Instant At, string? Who, bool Reporter, string Text);
+internal sealed record ThreadEntry(string At, string? Who, bool Reporter, string Text);
