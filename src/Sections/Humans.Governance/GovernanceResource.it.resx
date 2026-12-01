@@ -435,16 +435,16 @@
     <value>Invia voto</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>Mettere qualcuno in classifica è un voto a favore. Lasciare fuori qualcuno è un voto contro.</value>
+    <value>Aggiungi tutte le persone che accetteresti, la migliore per prima. Chi lasci fuori riceve da te un voto contro.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
-    <value>Il tuo ordine</value>
+    <value>Il tuo ordine (voti a favore)</value>
   </data>
   <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
     <value>Ancora nessuno. Tocca un nome qui sotto per aggiungerlo.</value>
   </data>
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
-    <value>Candidature</value>
+    <value>Lasciati fuori (voti contro)</value>
   </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Tutti sono nel tuo ordine.</value>
@@ -474,7 +474,7 @@
     <value>Non hai ancora messo in ordine nessuno.</value>
   </data>
   <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
-    <value>Non in ordine: {0}.</value>
+    <value>Voti contro: {0}.</value>
   </data>
   <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
     <value>Ti stai astenendo.</value>
@@ -938,7 +938,7 @@
     <value>Per ogni coppia si contano le schede che mettono una persona sopra l’altra. Le vittorie si ordinano per margine, poi per voti a favore, e si tengono in quest’ordine, saltando quelle che contraddirebbero le già tenute. Chi non è battuto da nessuno nella lista tenuta ottiene il seggio; si toglie e si ripete per il seggio successivo.</value>
   </data>
   <data name="Governance_Votes_PairsRule4" xml:space="preserve">
-    <value>Se vittorie di pari forza potrebbero essere tenute in un altro ordine con un altro risultato, o se più di una persona resta imbattuta, l’intero conteggio si ripete per ogni ordine delle candidature. È eletto solo chi è eletto in ogni ordine; i seggi restanti risultano in parità. Il sistema non sceglie mai, e il voto decisivo della Presidenza non si applica alle elezioni.</value>
+    <value>Se vittorie di pari forza potrebbero essere tenute in un altro ordine con un altro risultato, o se più di una persona resta imbattuta, l’intero conteggio si ripete per ogni ordine delle candidature. È eletto solo chi è eletto in ogni ordine; i seggi restanti risultano in parità. Il sistema non sceglie mai, e il voto decisivo della Presidenza non si applica alle elezioni. Con più di {0} candidature il conteggio non si ripete, e ogni seggio che richiede uno spareggio resta in parità.</value>
   </data>
   <data name="Governance_Votes_BallotTotals" xml:space="preserve">
     <value>{0} schede espresse, di cui {1} astensioni.</value>
@@ -978,6 +978,12 @@
   </data>
   <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
     <value>Qui serviva uno spareggio. Con più di {0} candidature il conteggio non si ripete per ogni ordine, quindi i seggi restanti risultano in parità.</value>
+  </data>
+  <data name="Governance_Votes_StepOneOrder" xml:space="preserve">
+    <value>Questa lista mette le vittorie di pari forza nell’ordine della scheda, che è solo uno degli ordini contati; un altro ordine può tenere o saltare coppie diverse.</value>
+  </data>
+  <data name="Governance_Votes_LaterSeats" xml:space="preserve">
+    <value>I seggi dopo il seggio {0} non sono mostrati passo per passo: dipendono da come si risolve questa parità. Chi li ottiene è nel risultato qui sopra.</value>
   </data>
   <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
     <value>Candidatura</value>

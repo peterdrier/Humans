@@ -6,8 +6,9 @@ namespace Humans.Governance.Services.Dtos;
 
 /// <summary>
 /// The outcome of an assembly vote, computed once at close and stored on the vote as
-/// <c>ResultJson</c>. The results page renders the stored copy, so a later change to the
-/// counting code can never restate a decision the association already took.
+/// <c>ResultJson</c>. What is stored never changes: yes/no tallies, and for a ranked vote its
+/// for/against and pair counts. Who a ranked vote elects is not stored; every read works it out
+/// from those counts, so a change to <see cref="AssemblyVoteCounting.Elect"/> would change it.
 /// </summary>
 /// <param name="Official">The binding result: Asociados and Board members only.</param>
 /// <param name="Indicative">
@@ -31,7 +32,8 @@ internal sealed record AssemblyVoteResult(
 /// <param name="WinnerKey">The instant-runoff winner of a result stored before ranked pairs; else null.</param>
 /// <param name="Verdict">
 /// The outcome. A tie is reported, never resolved. On a ranked-pairs result it is the vote counted
-/// on its own; who is elected depends on the earlier items of its assembly, so pages read
+/// on its own: Tie when seats are tied, Failed when nobody is elected, otherwise Passed. Who is
+/// elected depends on the earlier items of its assembly, so pages read
 /// <see cref="AssemblyVoteCounting.ElectInChain"/>, never this.
 /// </param>
 /// <param name="Notes">
@@ -180,6 +182,10 @@ internal enum AssemblyVoteVerdict
 /// <param name="EveryOrderRuns">How many tie-break orders were counted; 0 when none was needed or checked.</param>
 /// <param name="NoMajority">Left out for not having more for than against, in authored order.</param>
 /// <param name="VacantSeats">Seats nobody with a majority was left to take. Not a tie.</param>
+/// <param name="TieOutcomes">
+/// Each distinct way the tie-break orders fill the tied seats: who takes them, in authored order.
+/// Null when the orders were not counted.
+/// </param>
 internal sealed record ElectionCount(
     IReadOnlyList<string> Candidates,
     int Seats,
@@ -189,7 +195,8 @@ internal sealed record ElectionCount(
     IReadOnlyList<SeatStep> Steps,
     int EveryOrderRuns,
     IReadOnlyList<string> NoMajority,
-    int VacantSeats);
+    int VacantSeats,
+    IReadOnlyList<IReadOnlyList<string>>? TieOutcomes = null);
 
 /// <summary>One seat's count: the pair wins in the order taken, and who nobody beats.</summary>
 internal sealed record SeatStep(int Seat, IReadOnlyList<LockStep> Locks, IReadOnlyList<string> Unbeaten)
@@ -213,7 +220,7 @@ internal sealed record LockStep(string Winner, string Loser, int For, int Agains
 /// item is undecided, <paramref name="WaitingFor"/> names it and there are no branches; when an
 /// earlier item left a seat tied, there is one branch per way that tie could fall.
 /// </summary>
-internal sealed record AssemblyElection(string? WaitingFor, IReadOnlyList<ElectionBranch> Branches);
+internal sealed record AssemblyElection(ChainTitle? WaitingFor, IReadOnlyList<ElectionBranch> Branches);
 
 /// <summary>
 /// One way the chain could stand: what is assumed about earlier ties, who is left out because an
@@ -225,7 +232,13 @@ internal sealed record ElectionBranch(
     ElectionCount Count);
 
 /// <summary>People elected, or assumed elected, in the earlier agenda item <paramref name="Item"/>.</summary>
-internal sealed record ChainExclusion(string Item, IReadOnlyList<string> Keys);
+internal sealed record ChainExclusion(ChainTitle Item, IReadOnlyList<string> Keys);
+
+/// <summary>
+/// An earlier agenda item's title: <paramref name="Shown"/> in the viewer's culture for the page and
+/// CSV, <paramref name="Acta"/> in the item's official culture for the acta.
+/// </summary>
+internal sealed record ChainTitle(string Shown, string Acta);
 
 /// <summary>Both audiences' outcomes; null on a vote that is not counted by ranked pairs.</summary>
 internal sealed record AssemblyElections(AssemblyElection Official, AssemblyElection? Indicative);

@@ -7,7 +7,7 @@
 
 @if (election.WaitingFor is { } waitingFor)
 {
-    <p class="alert alert-info mb-3">@Localizer["Governance_Votes_WaitingFor", waitingFor]</p>
+    <p class="alert alert-info mb-3">@Localizer["Governance_Votes_WaitingFor", waitingFor.Shown]</p>
 }
 
 @foreach (var branch in election.Branches)
@@ -16,11 +16,11 @@
     <div class="@(election.Branches.Count > 1 ? "border-start border-3 ps-3 mb-3" : "mb-3")">
         @foreach (var assumed in branch.Assumed)
         {
-            <p class="fw-semibold mb-1">@Localizer["Governance_Votes_IfTakes", Names(assumed.Keys), assumed.Item]</p>
+            <p class="fw-semibold mb-1">@Localizer["Governance_Votes_IfTakes", Names(assumed.Keys), assumed.Item.Shown]</p>
         }
         @foreach (var excluded in branch.Excluded)
         {
-            <p class="text-muted small mb-1">@Localizer["Governance_Votes_LeftOut", excluded.Item, Names(excluded.Keys)]</p>
+            <p class="text-muted small mb-1">@Localizer["Governance_Votes_LeftOut", excluded.Item.Shown, Names(excluded.Keys)]</p>
         }
         @if (count.NoMajority.Count > 0)
         {
@@ -63,7 +63,7 @@
             <li>@Localizer["Governance_Votes_PairsRule1"]</li>
             <li>@Localizer["Governance_Votes_PairsRule2"]</li>
             <li>@Localizer["Governance_Votes_PairsRule3"]</li>
-            <li>@Localizer["Governance_Votes_PairsRule4"]</li>
+            <li>@Localizer["Governance_Votes_PairsRule4", Humans.Governance.Services.AssemblyVoteCounting.MaxEveryOrderCandidates]</li>
         </ol>
         <p class="small">@Localizer["Governance_Votes_BallotTotals", audience.BallotsCast, audience.Abstained ?? 0]</p>
 
@@ -91,11 +91,11 @@
         {
             @foreach (var assumed in branch.Assumed)
             {
-                <p class="fw-semibold small mb-1">@Localizer["Governance_Votes_IfTakes", Names(assumed.Keys), assumed.Item]</p>
+                <p class="fw-semibold small mb-1">@Localizer["Governance_Votes_IfTakes", Names(assumed.Keys), assumed.Item.Shown]</p>
             }
             @foreach (var excluded in branch.Excluded)
             {
-                <p class="small mb-1">@Localizer["Governance_Votes_LeftOut", excluded.Item, Names(excluded.Keys)]</p>
+                <p class="small mb-1">@Localizer["Governance_Votes_LeftOut", excluded.Item.Shown, Names(excluded.Keys)]</p>
             }
             @if (branch.Count.NoMajority.Count > 0)
             {
@@ -120,12 +120,17 @@
                     @if (step.NeedsTieBreak)
                     {
                         @Localizer["Governance_Votes_StepUnbeaten", Names(step.Unbeaten)]
+                        <text> </text>@Localizer["Governance_Votes_StepOneOrder"]
                     }
                     else
                     {
                         @Localizer["Governance_Votes_StepTakes", Model.Label(step.Unbeaten[0]), step.Seat]
                     }
                 </p>
+                @if (step.NeedsTieBreak && step.Seat < branch.Count.Seats)
+                {
+                    <p class="small mb-1">@Localizer["Governance_Votes_LaterSeats", step.Seat]</p>
+                }
             }
             @if (branch.Count.EveryOrderRuns > 0)
             {

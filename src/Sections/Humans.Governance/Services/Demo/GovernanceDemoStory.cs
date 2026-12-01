@@ -50,12 +50,12 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
             await world.EnsureAsync(
                 ItemKeyPrefix + item.Slug,
                 async (id, token) => await votes.GetDraftAsync(id, token) is not null,
-                async (_, token) => await votes.CreateDraftAsync(
+                async (_, token) => (await votes.CreateDraftAsync(
                     new AssemblyVoteDraft(
                         item.Title, item.Text, "en", null, item.Kind, item.Majority,
                         IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
                         startsAt.Plus(Duration.FromHours(3)), item.Options, assemblyId, order, item.Seats),
-                    world.ActorUserId, token)
+                    world.ActorUserId, token)).VoteId
                     ?? throw new InvalidOperationException($"Could not make the demo agenda item '{item.Slug}'."),
                 ct);
         }

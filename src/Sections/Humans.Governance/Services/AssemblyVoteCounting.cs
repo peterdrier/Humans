@@ -171,8 +171,12 @@ internal static class AssemblyVoteCounting
             .Concat(candidates.Where(c => !elected.Contains(c) && outcomes.All(o => o.Contains(c))))
             .ToList();
         var tied = candidates.Where(c => !sure.Contains(c) && outcomes.Any(o => o.Contains(c))).ToList();
+        var tieOutcomes = outcomes
+            .Select(o => (IReadOnlyList<string>)[.. tied.Where(o.Contains)])
+            .DistinctBy(pick => string.Join('\n', pick), StringComparer.Ordinal)
+            .ToList();
 
-        return new ElectionCount(candidates, seats, sure, tied, seats - sure.Count, steps, outcomes.Count, noMajority, 0);
+        return new ElectionCount(candidates, seats, sure, tied, seats - sure.Count, steps, outcomes.Count, noMajority, 0, tieOutcomes);
     }
 
     /// <summary>Every pair one candidate wins outright; a level pair is nobody's win.</summary>
@@ -277,12 +281,13 @@ internal static class AssemblyVoteCounting
     /// while the item is still Draft or Open.
     /// </summary>
     internal sealed record ChainItem(
-        string Title, AssemblyVoteAudienceResult? Result, IReadOnlyList<string> Options, int Seats);
+        ChainTitle Title, AssemblyVoteAudienceResult? Result, IReadOnlyList<string> Options, int Seats);
 
     /// <summary>
     /// Elects <paramref name="item"/> after the earlier ranked items of its assembly, in agenda
     /// order: anyone elected earlier cannot take a seat here. An earlier tied seat splits the
-    /// outcome into one branch per way the tie could fall; an undecided earlier item names nobody.
+    /// outcome into one branch per joint outcome its tie-break orders produce (any choice among
+    /// the tied when the orders were not counted); an undecided earlier item names nobody.
     /// </summary>
     public static AssemblyElection ElectInChain(IReadOnlyList<ChainItem> earlier, ChainItem item)
     {
@@ -302,7 +307,7 @@ internal static class AssemblyVoteCounting
                     continue;
                 }
 
-                foreach (var pick in Subsets(count.Tied, count.TiedSeats, 0))
+                foreach (var pick in count.TieOutcomes ?? Subsets(count.Tied, count.TiedSeats, 0))
                 {
                     next.Add((
                         [.. assumed, new ChainExclusion(link.Title, pick)],
@@ -336,7 +341,7 @@ internal static class AssemblyVoteCounting
         return new ElectionCount(item.Options, 1, winner, [], 0, [], EveryOrderRuns: 0, [], 0);
     }
 
-    private static IEnumerable<List<string>> Subsets(IReadOnlyList<string> items, int size, int from)
+    private static IEnumerable<IReadOnlyList<string>> Subsets(IReadOnlyList<string> items, int size, int from)
     {
         if (size == 0)
         {

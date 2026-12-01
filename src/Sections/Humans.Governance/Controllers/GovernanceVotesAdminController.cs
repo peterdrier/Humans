@@ -47,10 +47,12 @@ internal sealed class GovernanceVotesAdminController(
         if (!ModelState.IsValid)
             return await FormAsync(CreateView, model, ct);
 
-        var voteId = await voteService.CreateDraftAsync(model.ToDraft(orgTimeZone.Zone), actor.Id, ct);
+        var (voteId, result) = await voteService.CreateDraftAsync(model.ToDraft(orgTimeZone.Zone), actor.Id, ct);
         if (voteId is null)
         {
-            SetError("That draft was rejected — check the required fields and options.");
+            SetError(result == AssemblyVoteActionResult.ChainLocked
+                ? ChainLockedMessage
+                : "That draft was rejected — check the required fields and options.");
             return await FormAsync(CreateView, model, ct);
         }
 
@@ -103,6 +105,8 @@ internal sealed class GovernanceVotesAdminController(
                 return NotFound();
             case AssemblyVoteActionResult.WrongState:
                 return await RedisplayEditAsync(voteId, model, "This vote is no longer a draft — content is locked once it opens.", ct);
+            case AssemblyVoteActionResult.ChainLocked:
+                return await RedisplayEditAsync(voteId, model, ChainLockedMessage, ct);
             default:
                 return await RedisplayEditAsync(voteId, model, "That draft was rejected — check the required fields and options.", ct);
         }
@@ -139,6 +143,10 @@ internal sealed class GovernanceVotesAdminController(
             AssemblyVoteActionResult.Ok => Success("Vote opened.", nameof(Index)),
             AssemblyVoteActionResult.NotFound => NotFound(),
             AssemblyVoteActionResult.WrongState => Error("Only a draft can be opened.", nameof(Index)),
+            AssemblyVoteActionResult.ChainLocked => Error(ChainLockedMessage, nameof(Index)),
+            AssemblyVoteActionResult.ChainOrderUnclear => Error(
+                "A ranked item needs its own agenda order before it opens: blank, or the same as another ranked item of this assembly, leaves the election order unclear.",
+                nameof(Index)),
             _ => Error("That draft could not be opened.", nameof(Index))
         };
     }
@@ -252,6 +260,10 @@ internal sealed class GovernanceVotesAdminController(
             Options = vote?.Options ?? []
         });
     }
+
+    private const string ChainLockedMessage =
+        "A ranked item cannot come before a ranked item of this assembly that has already opened or closed: "
+        + "its result would change. Give this item a later agenda order.";
 
     /// <summary>The draft forms' second submit button: save, then fill the empty cultures.</summary>
     private const string TranslateAction = "save-translate";

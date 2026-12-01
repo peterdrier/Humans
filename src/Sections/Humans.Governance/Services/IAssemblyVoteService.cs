@@ -59,8 +59,11 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>The authored content of a draft, for the edit form.</summary>
     Task<AssemblyVoteDraft?> GetDraftAsync(Guid voteId, CancellationToken ct = default);
 
-    /// <summary>Creates a draft. Returns null when the draft is rejected as invalid.</summary>
-    Task<Guid?> CreateDraftAsync(
+    /// <summary>
+    /// Creates a draft. Returns its id, or a null id with why the draft was rejected
+    /// (<see cref="AssemblyVoteActionResult.Invalid"/> or <see cref="AssemblyVoteActionResult.ChainLocked"/>).
+    /// </summary>
+    Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>

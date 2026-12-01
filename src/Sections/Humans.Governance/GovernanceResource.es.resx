@@ -435,16 +435,16 @@
     <value>Enviar voto</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>Ordenar a alguien es un voto a favor. Dejar a alguien fuera es un voto en contra.</value>
+    <value>Añade a todas las personas que aceptarías, la mejor primero. Quien dejes fuera recibe tu voto en contra.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
-    <value>Tu orden</value>
+    <value>Tu orden (votos a favor)</value>
   </data>
   <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
     <value>Nadie todavía. Toca un nombre de abajo para añadirlo.</value>
   </data>
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
-    <value>Candidaturas</value>
+    <value>Fuera (votos en contra)</value>
   </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Todas las candidaturas están en tu orden.</value>
@@ -474,7 +474,7 @@
     <value>Todavía no has ordenado a nadie.</value>
   </data>
   <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
-    <value>Sin ordenar: {0}.</value>
+    <value>Votas en contra de: {0}.</value>
   </data>
   <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
     <value>Te abstienes.</value>
@@ -938,7 +938,7 @@
     <value>Para cada par, se cuentan las papeletas que ponen a una por encima de la otra. Las victorias se ordenan por diferencia y después por votos a favor, y se mantienen en ese orden, saltando las que contradirían a las ya mantenidas. La persona a la que nadie gana en la lista mantenida ocupa el puesto; se retira y se repite para el siguiente puesto.</value>
   </data>
   <data name="Governance_Votes_PairsRule4" xml:space="preserve">
-    <value>Si victorias de igual fuerza podrían mantenerse en otro orden con otro resultado, o si más de una persona queda invicta, el recuento entero se repite para cada orden posible de las candidaturas. Solo sale elegida quien sale elegida en todos los órdenes; los puestos restantes se indican como empatados. El sistema nunca elige, y el voto de calidad de la Presidencia no se aplica a las elecciones.</value>
+    <value>Si victorias de igual fuerza podrían mantenerse en otro orden con otro resultado, o si más de una persona queda invicta, el recuento entero se repite para cada orden posible de las candidaturas. Solo sale elegida quien sale elegida en todos los órdenes; los puestos restantes se indican como empatados. El sistema nunca elige, y el voto de calidad de la Presidencia no se aplica a las elecciones. Con más de {0} candidaturas el recuento no se repite, y cualquier puesto que necesite un desempate queda empatado.</value>
   </data>
   <data name="Governance_Votes_BallotTotals" xml:space="preserve">
     <value>{0} papeletas emitidas, {1} de ellas abstenciones.</value>
@@ -978,6 +978,12 @@
   </data>
   <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
     <value>Aquí hacía falta un desempate. Con más de {0} candidaturas el recuento no se repite para cada orden, así que los puestos restantes se indican como empatados.</value>
+  </data>
+  <data name="Governance_Votes_StepOneOrder" xml:space="preserve">
+    <value>Esta lista pone las victorias de igual fuerza en el orden de la papeleta, que es solo uno de los órdenes contados; otro orden puede mantener u omitir otros pares.</value>
+  </data>
+  <data name="Governance_Votes_LaterSeats" xml:space="preserve">
+    <value>Los puestos después del puesto {0} no se detallan paso a paso: dependen de cómo se rompa este empate. Quién los ocupa está en el resultado de arriba.</value>
   </data>
   <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
     <value>Candidatura</value>

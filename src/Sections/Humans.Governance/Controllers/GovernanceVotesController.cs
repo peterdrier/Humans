@@ -315,14 +315,14 @@ internal sealed class GovernanceVotesController(
         if (election is null) return;
         string Names(IEnumerable<string> keys) => string.Join(", ", keys.Select(optionLabel));
 
-        if (election.WaitingFor is { } waitingFor) csv.WriteRow(Text("Governance_Votes_WaitingFor", waitingFor));
+        if (election.WaitingFor is { } waitingFor) csv.WriteRow(Text("Governance_Votes_WaitingFor", waitingFor.Shown));
         foreach (var branch in election.Branches)
         {
             var count = branch.Count;
             foreach (var assumed in branch.Assumed)
-                csv.WriteRow(Text("Governance_Votes_IfTakes", Names(assumed.Keys), assumed.Item));
+                csv.WriteRow(Text("Governance_Votes_IfTakes", Names(assumed.Keys), assumed.Item.Shown));
             foreach (var excluded in branch.Excluded)
-                csv.WriteRow(Text("Governance_Votes_LeftOut", excluded.Item, Names(excluded.Keys)));
+                csv.WriteRow(Text("Governance_Votes_LeftOut", excluded.Item.Shown, Names(excluded.Keys)));
             if (count.NoMajority.Count > 0)
                 csv.WriteRow(Text("Governance_Votes_NoMajority", Names(count.NoMajority)));
             csv.WriteRow(Text("Governance_Votes_SeatsLabel"), count.Seats);
@@ -352,8 +352,10 @@ internal sealed class GovernanceVotesController(
                     optionLabel(l.Winner), optionLabel(l.Loser), l.Margin, l.For, l.Against), mark);
             }
             csv.WriteRow(seat, step.NeedsTieBreak
-                ? Text("Governance_Votes_StepUnbeaten", Names(step.Unbeaten))
+                ? Text("Governance_Votes_StepUnbeaten", Names(step.Unbeaten)) + " " + Text("Governance_Votes_StepOneOrder")
                 : Text("Governance_Votes_StepTakes", optionLabel(step.Unbeaten[0]), step.Seat));
+            if (step.NeedsTieBreak && step.Seat < count.Seats)
+                csv.WriteRow(Text("Governance_Votes_LaterSeats", step.Seat));
         }
         if (count.EveryOrderRuns > 0)
             csv.WriteRow(Text("Governance_Votes_TieBreakEveryOrder", count.EveryOrderRuns));

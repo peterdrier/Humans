@@ -161,10 +161,14 @@
             @foreach (var item in Model.OtherAgendaItems.Where(i => i.Kind == AssemblyVoteKind.RankedChoice))
             {
                 var shared = item.Options.Where(o => keys.Contains(o.Key)).Select(o => o.Label).ToList();
+                @* Only an earlier item's winners are left out here; Open refuses a blank or shared order. *@
+                var place = item.AgendaOrder is { } other && Model.AgendaOrder is { } own && other != own
+                    ? (other < own ? "earlier in the chain" : "later in the chain")
+                    : "order unclear, give each ranked item its own agenda order";
                 @if (shared.Count > 0)
                 {
                     @* Same key = same person: a mistyped key would let someone win twice. *@
-                    <p class="small mb-1">Also standing in “@item.Title”: @string.Join(", ", shared)</p>
+                    <p class="small mb-1">Also standing in “@item.Title” (@place): @string.Join(", ", shared)</p>
                 }
             }
             <p class="text-muted small">

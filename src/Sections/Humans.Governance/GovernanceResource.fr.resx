@@ -435,16 +435,16 @@
     <value>Envoyer le vote</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>Classer quelqu’un, c’est voter pour cette personne. La laisser de côté, c’est voter contre elle.</value>
+    <value>Ajoutez toutes les personnes que vous accepteriez, la meilleure en premier. Toute personne laissée de côté reçoit votre vote contre.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
-    <value>Votre classement</value>
+    <value>Votre classement (votes pour)</value>
   </data>
   <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
     <value>Personne pour l'instant. Touchez un nom ci-dessous pour l'ajouter.</value>
   </data>
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
-    <value>Candidatures</value>
+    <value>Laissés de côté (votes contre)</value>
   </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Tout le monde est dans votre classement.</value>
@@ -474,7 +474,7 @@
     <value>Vous n'avez encore classé personne.</value>
   </data>
   <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
-    <value>Non classés : {0}.</value>
+    <value>Vous votez contre : {0}.</value>
   </data>
   <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
     <value>Vous vous abstenez.</value>
@@ -938,7 +938,7 @@
     <value>Pour chaque paire, on compte les bulletins qui placent l’une au-dessus de l’autre. Les victoires sont triées par écart, puis par voix gagnantes, et retenues dans cet ordre, en sautant celles qui contrediraient celles déjà retenues. La personne que personne ne bat dans la liste retenue obtient le siège ; on la retire et on recommence pour le siège suivant.</value>
   </data>
   <data name="Governance_Votes_PairsRule4" xml:space="preserve">
-    <value>Si des victoires de même force pouvaient être retenues dans un autre ordre avec un autre résultat, ou si plus d’une personne reste invaincue, tout le décompte est refait pour chaque ordre des candidatures. Une personne n’est élue que si elle l’est dans chaque ordre ; les sièges restants sont déclarés à égalité. Le système ne choisit jamais, et la voix prépondérante de la présidence ne s’applique pas aux élections.</value>
+    <value>Si des victoires de même force pouvaient être retenues dans un autre ordre avec un autre résultat, ou si plus d’une personne reste invaincue, tout le décompte est refait pour chaque ordre des candidatures. Une personne n’est élue que si elle l’est dans chaque ordre ; les sièges restants sont déclarés à égalité. Le système ne choisit jamais, et la voix prépondérante de la présidence ne s’applique pas aux élections. Au-delà de {0} candidatures, le décompte n’est pas refait, et tout siège qui demande un départage reste à égalité.</value>
   </data>
   <data name="Governance_Votes_BallotTotals" xml:space="preserve">
     <value>{0} bulletins exprimés, dont {1} abstentions.</value>
@@ -978,6 +978,12 @@
   </data>
   <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
     <value>Un départage était nécessaire ici. Au-delà de {0} candidatures, le décompte n’est pas refait pour chaque ordre, donc les sièges restants sont déclarés à égalité.</value>
+  </data>
+  <data name="Governance_Votes_StepOneOrder" xml:space="preserve">
+    <value>Cette liste range les victoires de même force dans l’ordre du bulletin, qui n’est qu’un des ordres comptés ; un autre ordre peut retenir ou écarter d’autres paires.</value>
+  </data>
+  <data name="Governance_Votes_LaterSeats" xml:space="preserve">
+    <value>Les sièges après le siège {0} ne sont pas détaillés pas à pas : ils dépendent de la façon dont cette égalité est départagée. Qui les obtient figure dans le résultat ci-dessus.</value>
   </data>
   <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
     <value>Candidature</value>

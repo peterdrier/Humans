@@ -435,16 +435,16 @@
     <value>Envia el vot</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>Ordenar algú és un vot a favor. Deixar algú fora és un vot en contra.</value>
+    <value>Afegeix totes les persones que acceptaries, la millor primer. Qui deixis fora rep el teu vot en contra.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
-    <value>El teu ordre</value>
+    <value>El teu ordre (vots a favor)</value>
   </data>
   <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
     <value>Encara ningú. Toca un nom de sota per afegir-lo.</value>
   </data>
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
-    <value>Candidatures</value>
+    <value>Fora (vots en contra)</value>
   </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Tothom és al teu ordre.</value>
@@ -474,7 +474,7 @@
     <value>Encara no has ordenat ningú.</value>
   </data>
   <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
-    <value>Sense ordenar: {0}.</value>
+    <value>Votes en contra de: {0}.</value>
   </data>
   <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
     <value>T'abstens.</value>
@@ -938,7 +938,7 @@
     <value>Per a cada parell, es compten les paperetes que posen una persona per sobre de l’altra. Les victòries s’ordenen per diferència i després per vots a favor, i es mantenen en aquest ordre, saltant les que contradirien les ja mantingudes. La persona a qui ningú no guanya a la llista mantinguda ocupa el lloc; es retira i es repeteix per al lloc següent.</value>
   </data>
   <data name="Governance_Votes_PairsRule4" xml:space="preserve">
-    <value>Si victòries d’igual força es podrien mantenir en un altre ordre amb un altre resultat, o si més d’una persona queda invicta, el recompte sencer es repeteix per a cada ordre de les candidatures. Només surt elegida qui surt elegida en tots els ordres; els llocs restants s’indiquen com a empatats. El sistema mai no tria, i el vot de qualitat de la Presidència no s’aplica a les eleccions.</value>
+    <value>Si victòries d’igual força es podrien mantenir en un altre ordre amb un altre resultat, o si més d’una persona queda invicta, el recompte sencer es repeteix per a cada ordre de les candidatures. Només surt elegida qui surt elegida en tots els ordres; els llocs restants s’indiquen com a empatats. El sistema mai no tria, i el vot de qualitat de la Presidència no s’aplica a les eleccions. Amb més de {0} candidatures el recompte no es repeteix, i qualsevol lloc que necessiti un desempat queda empatat.</value>
   </data>
   <data name="Governance_Votes_BallotTotals" xml:space="preserve">
     <value>{0} paperetes emeses, {1} d’elles abstencions.</value>
@@ -978,6 +978,12 @@
   </data>
   <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
     <value>Aquí calia un desempat. Amb més de {0} candidatures el recompte no es repeteix per a cada ordre, així que els llocs restants s’indiquen com a empatats.</value>
+  </data>
+  <data name="Governance_Votes_StepOneOrder" xml:space="preserve">
+    <value>Aquesta llista posa les victòries d’igual força en l’ordre de la papereta, que és només un dels ordres comptats; un altre ordre pot mantenir o ometre altres parells.</value>
+  </data>
+  <data name="Governance_Votes_LaterSeats" xml:space="preserve">
+    <value>Els llocs després del lloc {0} no es detallen pas a pas: depenen de com es resolgui aquest empat. Qui els ocupa és al resultat de dalt.</value>
   </data>
   <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
     <value>Candidatura</value>

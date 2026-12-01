@@ -435,16 +435,16 @@
     <value>Stembiljet indienen</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
-    <value>Iemand rangschikken is een stem voor die persoon. Iemand weglaten is een stem tegen die persoon.</value>
+    <value>Voeg iedereen toe die je zou accepteren, de beste eerst. Wie je weglaat, krijgt van jou een stem tegen.</value>
   </data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
-    <value>Jouw volgorde</value>
+    <value>Jouw volgorde (stemmen voor)</value>
   </data>
   <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
     <value>Nog niemand. Tik hieronder op een naam om die toe te voegen.</value>
   </data>
   <data name="Governance_Votes_RankCandidates" xml:space="preserve">
-    <value>Kandidaten</value>
+    <value>Weggelaten (stemmen tegen)</value>
   </data>
   <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
     <value>Iedereen staat in je volgorde.</value>
@@ -474,7 +474,7 @@
     <value>Je hebt nog niemand gerangschikt.</value>
   </data>
   <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
-    <value>Niet gerangschikt: {0}.</value>
+    <value>Je stemt tegen: {0}.</value>
   </data>
   <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
     <value>Je onthoudt je van stemming.</value>
@@ -938,7 +938,7 @@
     <value>Tel voor elk paar de stembiljetten die de een boven de ander zetten. Sorteer de paarwinsten op verschil, dan op winnende stemmen, en houd ze in die volgorde aan, met overslaan van elke winst die de al aangehouden winsten tegenspreekt. Wie in de aangehouden lijst door niemand verslagen wordt, krijgt de zetel; haal die eruit en herhaal voor de volgende zetel.</value>
   </data>
   <data name="Governance_Votes_PairsRule4" xml:space="preserve">
-    <value>Kunnen paarwinsten van gelijke sterkte in een andere volgorde een ander resultaat geven, of is meer dan één persoon onverslagen, dan wordt de hele telling herhaald voor elke volgorde van de kandidaten. Alleen wie in elke volgorde gekozen is, is gekozen; overgebleven zetels worden als gelijk gemeld. Het systeem kiest nooit zelf, en de beslissende stem van de voorzitter geldt niet bij verkiezingen.</value>
+    <value>Kunnen paarwinsten van gelijke sterkte in een andere volgorde een ander resultaat geven, of is meer dan één persoon onverslagen, dan wordt de hele telling herhaald voor elke volgorde van de kandidaten. Alleen wie in elke volgorde gekozen is, is gekozen; overgebleven zetels worden als gelijk gemeld. Het systeem kiest nooit zelf, en de beslissende stem van de voorzitter geldt niet bij verkiezingen. Bij meer dan {0} kandidaten wordt de telling niet herhaald, en elke zetel die een beslissing bij gelijkheid nodig heeft, blijft gelijk.</value>
   </data>
   <data name="Governance_Votes_BallotTotals" xml:space="preserve">
     <value>{0} stembiljetten uitgebracht, waarvan {1} onthoudingen.</value>
@@ -978,6 +978,12 @@
   </data>
   <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
     <value>Hier was een beslissing bij gelijkheid nodig. Bij meer dan {0} kandidaten wordt niet elke volgorde doorgeteld, dus de overige zetels worden als gelijk gemeld.</value>
+  </data>
+  <data name="Governance_Votes_StepOneOrder" xml:space="preserve">
+    <value>Deze lijst zet paarwinsten van gelijke sterkte in de volgorde van het stembiljet, en dat is maar een van de getelde volgordes; een andere volgorde kan andere paren houden of overslaan.</value>
+  </data>
+  <data name="Governance_Votes_LaterSeats" xml:space="preserve">
+    <value>De zetels na zetel {0} worden niet stap voor stap getoond: ze hangen af van hoe deze gelijke stand wordt beslist. Wie ze krijgt, staat in de uitkomst hierboven.</value>
   </data>
   <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
     <value>Kandidaat</value>

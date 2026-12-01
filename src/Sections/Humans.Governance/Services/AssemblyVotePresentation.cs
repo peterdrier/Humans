@@ -135,7 +135,7 @@ internal static class AssemblyVotePresentation
         if (election?.WaitingFor is { } waiting)
         {
             acta.AppendLine(CultureInfo.InvariantCulture,
-                $"Waiting for \"{waiting}\" to close: nobody is named elected yet.");
+                $"Waiting for \"{waiting.Acta}\" to close: nobody is named elected yet.");
             return;
         }
 
@@ -144,13 +144,13 @@ internal static class AssemblyVotePresentation
             if (branch.Assumed.Count > 0)
             {
                 acta.AppendLine(CultureInfo.InvariantCulture, $"If {string.Join("; ",
-                    branch.Assumed.Select(a => $"{Names(a.Keys)} take(s) the tied seat in \"{a.Item}\""))}:");
+                    branch.Assumed.Select(a => $"{Names(a.Keys)} take(s) the tied seat in \"{a.Item.Acta}\""))}:");
             }
 
             foreach (var excluded in branch.Excluded)
             {
                 acta.AppendLine(CultureInfo.InvariantCulture,
-                    $"Left out, elected in \"{excluded.Item}\": {Names(excluded.Keys)}");
+                    $"Left out, elected in \"{excluded.Item.Acta}\": {Names(excluded.Keys)}");
             }
 
             var count = branch.Count;

@@ -138,7 +138,19 @@ internal enum AssemblyVoteActionResult
     WrongState = 2,
 
     /// <summary>The action's own arguments were rejected.</summary>
-    Invalid = 3
+    Invalid = 3,
+
+    /// <summary>
+    /// A ranked agenda item would come before a ranked item of its assembly that has already
+    /// opened or closed. That item's result is fixed, and an earlier item would change it.
+    /// </summary>
+    ChainLocked = 4,
+
+    /// <summary>
+    /// A ranked agenda item cannot open with a blank agenda order, or one another ranked item of
+    /// its assembly shares: the chain follows that order, so it must be explicit.
+    /// </summary>
+    ChainOrderUnclear = 5
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>
