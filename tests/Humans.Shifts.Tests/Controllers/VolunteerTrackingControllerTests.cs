@@ -209,15 +209,15 @@ public class VolunteerTrackingControllerTests
         // earlier last-signup → ties beat Alice.
         var rows = new List<VolunteerHeatmapRow>
         {
-            new(aliceId, FirstSignupDay: -10, LastEligibleSignupOffset: -2,
+            new(aliceId, LastEligibleSignupOffset: -2,
                 BarrioSetupStartDate: null, GapCount: 2,
                 Cells: [],
                 DayOffs: []),
-            new(bobId, FirstSignupDay: -10, LastEligibleSignupOffset: -1,
+            new(bobId, LastEligibleSignupOffset: -1,
                 BarrioSetupStartDate: null, GapCount: 3,
                 Cells: [],
                 DayOffs: []),
-            new(carolId, FirstSignupDay: -10, LastEligibleSignupOffset: -5,
+            new(carolId, LastEligibleSignupOffset: -5,
                 BarrioSetupStartDate: null, GapCount: 2,
                 Cells: [],
                 DayOffs: []),
@@ -248,8 +248,8 @@ public class VolunteerTrackingControllerTests
         var a = Guid.NewGuid(); var b = Guid.NewGuid();
         var rows = new List<VolunteerHeatmapRow>
         {
-            new(a, -10, -2, null, GapCount: 0, [], []),
-            new(b, -10, -2, null, GapCount: 1, [], []),
+            new(a, -2, null, GapCount: 0, [], []),
+            new(b, -2, null, GapCount: 1, [], []),
         };
         _service.GetTrackingDataAsync(Arg.Any<CancellationToken>())
             .Returns(new VolunteerTrackingViewModel(true, -10, new LocalDate(2026, 6, 24), new LocalDate(2026, 6, 15), rows,
@@ -270,9 +270,9 @@ public class VolunteerTrackingControllerTests
         var a = Guid.NewGuid(); var b = Guid.NewGuid();
         var rows = new List<VolunteerHeatmapRow>
         {
-            new(a, -10, -2, BarrioSetupStartDate: new LocalDate(2026, 6, 14),
+            new(a, -2, BarrioSetupStartDate: new LocalDate(2026, 6, 14),
                 GapCount: 5, [], []),
-            new(b, -10, -2, null, GapCount: 5, [], []),
+            new(b, -2, null, GapCount: 5, [], []),
         };
         _service.GetTrackingDataAsync(Arg.Any<CancellationToken>())
             .Returns(new VolunteerTrackingViewModel(true, -10, new LocalDate(2026, 6, 24), new LocalDate(2026, 6, 15), rows,
@@ -317,7 +317,7 @@ public class VolunteerTrackingControllerTests
         _service.SetCampSetupAsync(
                 target, Arg.Any<LocalDate>(), Arg.Any<string?>(),
                 current.Id, Arg.Any<CancellationToken>())
-            .Returns(new SetCampSetupResult(Ok: true, ErrorMessageKey: null, AutoClearedDayOffs: []));
+            .Returns(new SetCampSetupResult(Ok: true, ErrorMessageKey: null));
         var ctrl = BuildSut(current);
         var form = new SetCampSetupForm { UserId = target, Date = "2026-06-14", Notes = "early" };
 
@@ -383,7 +383,7 @@ public class VolunteerTrackingControllerTests
         _service.SetCampSetupAsync(
                 target, Arg.Any<LocalDate>(), Arg.Any<string?>(),
                 current.Id, Arg.Any<CancellationToken>())
-            .Returns(new SetCampSetupResult(Ok: false, ErrorMessageKey: "VolTrack_Err_DateOutsideWindow", AutoClearedDayOffs: null));
+            .Returns(new SetCampSetupResult(Ok: false, ErrorMessageKey: "VolTrack_Err_DateOutsideWindow"));
         var ctrl = BuildSut(current);
         var form = new SetCampSetupForm { UserId = target, Date = "2026-06-14" };
 
@@ -560,7 +560,7 @@ public class VolunteerTrackingControllerTests
         var actor = new User { Id = Guid.NewGuid() };
         var ctrl = BuildSut(actor);
         _service.SetCampSetupAsync(Guid.Empty, new LocalDate(2026, 7, 7), null, actor.Id, Arg.Any<CancellationToken>())
-            .Returns(new SetCampSetupResult(true, null, []));
+            .Returns(new SetCampSetupResult(true, null));
         _service.SetDayOffAsync(Guid.Empty, -2, null, actor.Id, Arg.Any<CancellationToken>())
             .Returns(new SetDayOffResult(true, null));
 

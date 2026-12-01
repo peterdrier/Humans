@@ -180,7 +180,6 @@ public class VolunteerTrackingServiceTests
         var row = result.MainCohort[0];
         row.UserId.Should().Be(userId);
         row.GapCount.Should().Be(0);
-        row.FirstSignupDay.Should().Be(-5);
         row.LastEligibleSignupOffset.Should().Be(-1);
         row.Cells.Should().HaveCount(5);
         row.Cells.Single(c => c.DayOffset == -5).State.Should().Be(VolunteerCellState.Confirmed);
@@ -774,7 +773,6 @@ public class VolunteerTrackingServiceTests
             userId, es.GateOpeningDate.PlusDays(-7), notes: null, coordId, ct: Xunit.TestContext.Current.CancellationToken);
 
         result.Ok.Should().BeTrue();
-        result.AutoClearedDayOffs.Should().Equal(-6);
         bs.DayOffs.Select(d => d.DayOffset).Should().Equal(-9);
     }
 
@@ -801,7 +799,6 @@ public class VolunteerTrackingServiceTests
             userId, es.GateOpeningDate.PlusDays(-3), notes: null, Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
 
         result.Ok.Should().BeTrue();
-        result.AutoClearedDayOffs.Should().BeEmpty();
         bs.DayOffs.Should().HaveCount(1);
     }
 

@@ -104,7 +104,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             staffing));
 
         result.Succeeded.Should().BeTrue();
-        result.CreatedCount.Should().Be(3);
 
         // StartTime/Duration are stored as the midnight/24h sentinel (don't-care for IsAllDay rows).
         var shifts = await ShiftsDb.Shifts.Where(s => s.RotaId == rota.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
@@ -315,7 +314,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             5));
 
         result.Succeeded.Should().BeTrue();
-        result.CreatedCount.Should().Be(6);
 
         var shifts = await ShiftsDb.Shifts.Where(s => s.RotaId == rota.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
         shifts.Should().HaveCount(6);

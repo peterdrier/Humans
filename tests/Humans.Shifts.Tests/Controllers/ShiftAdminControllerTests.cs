@@ -312,9 +312,9 @@ public class ShiftAdminControllerTests
         var staffing = string.Equals(action, "Staffing", StringComparison.Ordinal);
         var rotaId = Guid.NewGuid();
         _shiftMgmt.CreateBuildStrikeShiftsAsync(Arg.Any<ConfigureBuildStrikeStaffingInput>())
-            .Returns(ShiftGenerationResult.Success("Created", 1));
+            .Returns(ShiftGenerationResult.Success("Created"));
         _shiftMgmt.GenerateEventShiftsAsync(Arg.Any<GenerateEventShiftsInput>())
-            .Returns(ShiftGenerationResult.Success("Created", 1));
+            .Returns(ShiftGenerationResult.Success("Created"));
         var controller = BuildSut();
         if (malformed)
             controller.ModelState.AddModelError(staffing ? "Days[0].MinVolunteers" : "StartDayOffset",
@@ -366,9 +366,9 @@ public class ShiftAdminControllerTests
         var rotaId = Guid.NewGuid();
         _permissions.HasAsync(UserId, Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(allowed);
         _shiftMgmt.CreateBuildStrikeShiftsAsync(Arg.Any<ConfigureBuildStrikeStaffingInput>())
-            .Returns(ShiftGenerationResult.Success("Created", 2));
+            .Returns(ShiftGenerationResult.Success("Created"));
         _shiftMgmt.GenerateEventShiftsAsync(Arg.Any<GenerateEventShiftsInput>())
-            .Returns(ShiftGenerationResult.Success("Created", 2));
+            .Returns(ShiftGenerationResult.Success("Created"));
         var controller = BuildSut();
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();

@@ -91,7 +91,7 @@ Per-user per-event day availability. `AvailableDayOffsets` stored as jsonb. Uniq
 
 ### VolunteerBuildStatus
 
-Coordinator camp-setup and day-off forms reject empty member IDs before creating tracking rows or audit entries.
+Coordinator camp-setup and day-off forms reject empty member IDs before creating tracking rows or audit entries. Internal results carry only consumed feedback; generation counts stay in messages, cleared days in persistence/audits, and first-signup boundaries in cell calculation.
 
 Per-user per-event build-period coordination state. Drives the Volunteer Tracking sub-page (gap detection, "went to camp set-up" marker, day-off list). Tracks two orthogonal facts that the schedule itself cannot infer:
 
