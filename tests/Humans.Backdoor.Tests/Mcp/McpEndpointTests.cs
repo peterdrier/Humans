@@ -285,6 +285,10 @@ public sealed class McpEndpointTests : IAsyncDisposable
             await _app.DisposeAsync();
     }
 
+    // The default 5 s server/discover probe can time out on a slow CI runner, and the SDK's
+    // initialize fallback then sends a stale MCP-Protocol-Version header (peterdrier/Humans#2827).
+    private static McpClientOptions ProbeWithoutTimeout => new() { DiscoverProbeTimeout = Timeout.InfiniteTimeSpan };
+
     private async Task<McpClient> ConnectAsync(string key, CancellationToken ct, bool extraTool = false)
     {
         var baseUri = await StartAsync(ct, extraTool);
@@ -293,7 +297,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
             Endpoint = new Uri(baseUri, Section.McpPath),
             AdditionalHeaders = new Dictionary<string, string>(StringComparer.Ordinal) { [BackdoorApiKeyHandler.HeaderName] = key },
         });
-        return await McpClient.CreateAsync(transport, cancellationToken: ct);
+        return await McpClient.CreateAsync(transport, ProbeWithoutTimeout, cancellationToken: ct);
     }
 
     private async Task<Uri> StartAsync(CancellationToken ct, bool extraTool = false)
@@ -394,7 +398,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
             Endpoint = new Uri(baseUri, Section.McpPath),
             AdditionalHeaders = new Dictionary<string, string>(StringComparer.Ordinal) { ["Authorization"] = $"Bearer {accessToken}" },
         });
-        return await McpClient.CreateAsync(transport, cancellationToken: ct);
+        return await McpClient.CreateAsync(transport, ProbeWithoutTimeout, cancellationToken: ct);
     }
 
     private static Task<HttpResponseMessage> PostToolsListAsync(HttpClient http, Uri baseUri, CancellationToken ct)
