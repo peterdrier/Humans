@@ -169,7 +169,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
         string endpoint, Func<string?, HttpRequestMessage> request, CancellationToken ct)
     {
         var items = new List<JsonElement>();
-        await foreach (var page in GetPagesAsync(endpoint, cursor => ReadPageAsync(endpoint, request(cursor), ct), PageSafetyCap, ct))
+        await foreach (var page in GetPagesAsync(endpoint, cursor => ReadPageAsync(endpoint, request(cursor), ct), PageSafetyCap))
             items.AddRange(page);
         return items;
     }

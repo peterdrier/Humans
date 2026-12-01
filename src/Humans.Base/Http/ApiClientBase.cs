@@ -112,17 +112,15 @@ public abstract class ApiClientBase
     /// <summary>
     /// Follows the cursor <paramref name="fetch"/> returns until it returns none. Throws at
     /// <paramref name="pageCap"/> or on a repeated cursor rather than ending early: these lists feed sweeps that
-    /// delete whatever a fetch leaves out.
+    /// delete whatever a fetch leaves out. The fetch delegate owns request cancellation.
     /// </summary>
     protected async IAsyncEnumerable<TPage> GetPagesAsync<TPage>(
-        string endpoint, Func<string?, Task<(TPage Page, string? Next)>> fetch, int pageCap,
-        [EnumeratorCancellation] CancellationToken ct = default)
+        string endpoint, Func<string?, Task<(TPage Page, string? Next)>> fetch, int pageCap)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         string? cursor = null;
         for (var page = 1; page <= pageCap; page++)
         {
-            ct.ThrowIfCancellationRequested();
             var (items, next) = await fetch(cursor);
             yield return items;
             if (next is null)
