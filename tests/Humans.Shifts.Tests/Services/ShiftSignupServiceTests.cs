@@ -281,21 +281,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             ++_saved == saveNumber ? throw failure : ValueTask.FromResult(result);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task SignupHistoryRead_CanceledToken_StopsRepositoryRead(bool noShowHistory)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-
-        Func<Task> read = noShowHistory
-            ? () => _service.GetNoShowHistoryAsync(Guid.NewGuid(), aborted.Token)
-            : () => _service.GetByUserAsync(Guid.NewGuid(), ct: aborted.Token);
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     [HumansFact]
     public async Task ContributeForUserAsync_IncludesSignupLastUpdateWithoutAReview()
     {

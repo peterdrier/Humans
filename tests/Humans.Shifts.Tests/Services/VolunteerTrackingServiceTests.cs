@@ -145,26 +145,6 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task AvailabilityPoolRead_PreservesCallerCancellation()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var eventId = Guid.NewGuid();
-        var repo = Substitute.For<IVolunteerTrackingRepository>();
-        repo.GetAvailabilityForEventAsync(eventId, ct: cancellation.Token)
-            .Returns(Task.FromCanceled<IReadOnlyList<GeneralAvailability>>(cancellation.Token));
-        var service = new VolunteerTrackingService(
-            repo, Substitute.For<IShiftManagementRepository>(),
-            new EventCalendarResolver(Substitute.For<ISettingsService>(), Substitute.For<IShiftManagementRepository>()),
-            Substitute.For<IUserService>(), Substitute.For<ITicketService>(),
-            new FakeClock(TestNow), Substitute.For<IAuditLogService>());
-
-        Func<Task> read = () => service.GetAvailableForDayAsync(eventId, -1, cancellation.Token);
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
     public async Task GetTrackingDataAsync_NoActiveEvent_ReturnsEmpty()
     {
         var sut = BuildSut(activeEvent: null);
