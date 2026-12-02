@@ -167,7 +167,7 @@ inbox:
     review: panel
   - added: 2026-12-02
     id: CENTRAL-119
-    what: "Ten separate .Contracts projects remain under src/Sections (Camps, CityPlanning, Email, Finance, Governance, Notifications, Onboarding, Teams, Tickets, Users). A .Contracts project is only for breaking a dependency cycle: for each one, check whether folding it into its section would close a cycle; fold the ones where it would not (Shifts was folded in peterdrier/Humans#2509). One section per PR is fine where the fold is large. From nobodies-collective/Humans#1041."
+    what: "Separate .Contracts projects remain under src/Sections (Camps, CityPlanning, Email, Finance, Governance, Notifications, Onboarding, Teams, Tickets, Users). A .Contracts project is only for breaking a dependency cycle: for each one, check whether folding it into its section would close a cycle; fold the ones where it would not (Shifts was folded in peterdrier/Humans#2509). One section per PR is fine where the fold is large. From nobodies-collective/Humans#1041."
     review: panel
   - added: 2026-12-02
     id: CENTRAL-120
