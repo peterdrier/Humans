@@ -1,4 +1,3 @@
-using JetBrains.Annotations;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
@@ -56,8 +55,11 @@ internal sealed class OpenRouteServiceClient(
             using var request = new HttpRequestMessage(HttpMethod.Post,
                 $"{options.Value.BaseUrl.TrimEnd('/')}/v2/directions/driving-car/geojson");
             request.Headers.TryAddWithoutValidation("Authorization", key);
-            request.Content = JsonContent.Create(new DirectionsRequest(
-                points.Select(p => new[] { p.Longitude, p.Latitude }).ToArray()));
+            // ORS expects lower-case "coordinates"; JsonContent's default web options camel-case it.
+            request.Content = JsonContent.Create(new
+            {
+                Coordinates = points.Select(p => new[] { p.Longitude, p.Latitude }).ToArray()
+            });
 
             using var response = await httpClient.SendAsync(request, ct);
             if (!await IsSuccessAsync(response, "directions", ct)) return null;
@@ -114,8 +116,4 @@ internal sealed class OpenRouteServiceClient(
     private static bool IsExpectedProviderFailure(Exception ex) =>
         ex is HttpRequestException or IOException or OperationCanceledException or JsonException
             or KeyNotFoundException or InvalidOperationException or FormatException or OverflowException;
-
-    // ORS expects lower-case "coordinates"; JsonContent's default web options camel-case it.
-    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-    private sealed record DirectionsRequest(double[][] Coordinates);
 }
