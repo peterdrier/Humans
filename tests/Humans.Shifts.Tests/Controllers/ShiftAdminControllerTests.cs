@@ -1066,12 +1066,6 @@ public class ShiftAdminControllerTests
         MaxVolunteers = 5,
     };
 
-    private static IReadOnlyList<ShiftAdminRota> RecipientRows(Rota rota) =>
-    [
-        new(ToInfo(rota), [new ShiftAdminShift(ToShiftInfo(MakeShift(rota)),
-            [new ShiftAdminSignup(Guid.NewGuid(), UserId, null, SignupStatus.Confirmed, Instant.MinValue)])])
-    ];
-
     private static RotaInfo ToInfo(Rota rota) => new(
         rota.Id, rota.EventSettingsId, rota.TeamId, rota.Name, rota.Description, rota.PracticalInfo,
         rota.Priority, rota.Policy, rota.Period, rota.IsVisibleToVolunteers, []);

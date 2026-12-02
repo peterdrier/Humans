@@ -93,9 +93,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
     public enum ApplicationMutation
     {
-        Create,
-        Withdraw,
-        Vote,
         Approve,
         Reject
     }

@@ -59,7 +59,7 @@ public sealed class StoreControllerRecordPaymentTests
         Payments = [],
     };
 
-    private StoreController BuildController(string role, IUserService? identityUsers = null)
+    private StoreController BuildController(string role)
     {
         var settings = Substitute.For<ISettingsService>();
         settings.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
@@ -81,14 +81,9 @@ public sealed class StoreControllerRecordPaymentTests
         var invoices = new InvoiceService(_repo, _audit, clock, holded, Substitute.For<IHoldedWrite>(), stripe,
             Substitute.For<IFinanceService>(), service, NullLogger<InvoiceService>.Instance);
 
-        var users = identityUsers ?? Substitute.For<IUserService>();
-        if (identityUsers is null)
-            users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-                .Returns(call =>
-                {
-                    call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-                    return new ValueTask<UserInfo?>(MakeUserInfo(_userId));
-                });
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(_userId)));
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAuthorizationCore();

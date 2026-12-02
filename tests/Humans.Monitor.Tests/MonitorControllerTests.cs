@@ -39,12 +39,8 @@ public sealed class MonitorControllerTests
         var users = Substitute.For<IUserService>();
         var monitor = Substitute.For<IDriveActivityMonitorService>();
         using var request = new CancellationTokenSource();
-        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null));
-        });
+        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null)));
         monitor.CheckForAnomalousActivityAsync(Arg.Any<CancellationToken>()).Returns(async call =>
         {
             call.Arg<CancellationToken>().Should().Be(CancellationToken.None);

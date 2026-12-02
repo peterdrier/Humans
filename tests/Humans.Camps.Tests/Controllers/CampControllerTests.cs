@@ -7,7 +7,6 @@ using Humans.Base.Enums;
 using Humans.Base.Constants;
 using Humans.Base;
 using Humans.Base.Extensions;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

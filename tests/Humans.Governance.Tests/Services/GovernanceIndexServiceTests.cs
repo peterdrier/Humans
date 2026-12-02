@@ -237,7 +237,7 @@ public sealed class GovernanceIndexServiceTests
             new GovernanceBodySync(_bodies, Substitute.For<IGoogleGroupSync>(), Substitute.For<IGoogleSyncWrite>()),
             SystemClock.Instance);
 
-    private GovernanceController CreateController(Guid userId, IAuthorizationService authorization, CancellationToken ct = default) =>
+    private GovernanceController CreateController(Guid userId, IAuthorizationService authorization) =>
         new(_users, CreateService(),
             new GovernanceBoardSeats(_roles, Substitute.For<ISystemRoleWrite>(), _users, _bodies,
                 Substitute.For<IAuditLogService>(),
@@ -252,7 +252,6 @@ public sealed class GovernanceIndexServiceTests
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    RequestAborted = ct,
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
                 }
             },
