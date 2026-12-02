@@ -171,7 +171,7 @@ inbox:
     review: panel
   - added: 2026-12-02
     id: CENTRAL-120
-    what: "RedirectToAction and RedirectToPage calls name their controller and action as string literals and nothing checks the target exists, so a rename leaves a redirect to a 404. No rule covers it (tests/Humans.Web.Tests/Architecture/Rules has none; no analyzer). Per the hard rules this is analyzer-shaped: flag a string-literal target that resolves to no action, or move the call sites to nameof. From nobodies-collective/Humans#1042."
+    what: "RedirectToAction and RedirectToPage calls name their controller and action as string literals and nothing checks the target exists, so a rename leaves a redirect to a 404. No rule covers it (tests/Humans.Web.Tests/Architecture/Rules has none; no analyzer). An analyzer cannot do it: no single compilation sees both a section's call site and a controller in another assembly. So: one source-scanning rule beside the others in tests/Humans.Web.Tests/Architecture/Rules that fails when a literal controller/action pair (RedirectToAction, RedirectToActionPermanent, and the one-argument form against its own controller) resolves to nothing, with no call-site changes needed; literals inside one assembly can then go back to nameof. From nobodies-collective/Humans#1042."
     review: panel
   - added: 2026-12-02
     id: CENTRAL-121
