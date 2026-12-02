@@ -46,7 +46,7 @@
     Func<CronJobRow, IHtmlContent> actionCell = @<text>
         <form authorize-policy="@PolicyNames.AdminOnly" asp-action="RunNow" asp-route-id="@item.Id" method="post" class="d-inline">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-sm btn-outline-secondary" disabled="@(item.IsRunning)">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">
                 <i class="fa-solid fa-play me-1"></i>Run now
             </button>
         </form>

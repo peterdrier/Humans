@@ -1,6 +1,7 @@
 using Humans.Base.Interfaces;
 using Humans.Cron.Domain;
 using Humans.Cron.Models;
+using NodaTime;
 
 namespace Humans.Cron.Services;
 
@@ -16,8 +17,8 @@ internal interface ICronService : IApplicationService
     /// <summary>A tick that found the job's previous run still going.</summary>
     Task RecordSkippedAsync(string jobId, CancellationToken ct = default);
 
-    /// <summary>The scheduled jobs whose schedule fell due while the app was down, each once.</summary>
-    Task<IReadOnlyList<CronJob>> GetMissedAsync(CancellationToken ct = default);
+    /// <summary>The scheduled jobs whose schedule fell due between their last run and <paramref name="until"/>, each once.</summary>
+    Task<IReadOnlyList<CronJob>> GetMissedAsync(Instant until, CancellationToken ct = default);
 
     /// <summary>Runs the app stopped in the middle of are interrupted, not running.</summary>
     Task CloseInterruptedRunsAsync(CancellationToken ct = default);

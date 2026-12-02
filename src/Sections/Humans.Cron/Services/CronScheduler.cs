@@ -21,18 +21,19 @@ internal sealed class CronScheduler(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await StartUpAsync(stoppingToken);
+        // One cutoff for catch-up and the schedule, so a due time during start-up falls to exactly one of them.
+        var cutoff = clock.GetCurrentInstant();
+        await StartUpAsync(cutoff, stoppingToken);
 
-        var now = clock.GetCurrentInstant();
         var next = jobs.Scheduled
-            .Select(j => (Job: j, At: j.NextAfter(now)))
+            .Select(j => (Job: j, At: j.NextAfter(cutoff)))
             .Where(x => x.At is not null)
             .ToDictionary(x => x.Job, x => x.At!.Value);
         logger.LogInformation("Cron scheduled {Count} job(s)", next.Count);
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            now = clock.GetCurrentInstant();
+            var now = clock.GetCurrentInstant();
             foreach (var job in next.Where(x => x.Value <= now).Select(x => x.Key).ToList())
             {
                 runner.TryStart(job, CronRunTrigger.Schedule);
@@ -61,14 +62,14 @@ internal sealed class CronScheduler(
     }
 
     /// <summary>Closes runs a previous process died in, then runs once each job whose schedule fell due while it was down.</summary>
-    private async Task StartUpAsync(CancellationToken ct)
+    private async Task StartUpAsync(Instant cutoff, CancellationToken ct)
     {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             var cron = scope.ServiceProvider.GetRequiredService<ICronService>();
             await cron.CloseInterruptedRunsAsync(ct);
-            foreach (var job in await cron.GetMissedAsync(ct))
+            foreach (var job in await cron.GetMissedAsync(cutoff, ct))
             {
                 logger.LogInformation("Cron job {JobId} fell due while the app was down; running it now", job.Id);
                 runner.TryStart(job, CronRunTrigger.CatchUp);

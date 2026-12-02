@@ -54,7 +54,7 @@ public sealed class CronServiceTests
             Run("notifications-cleanup", Instant.FromUtc(2026, 12, 2, 4, 30)),
         ]);
 
-        var missed = await CreateService().GetMissedAsync(Xunit.TestContext.Current.CancellationToken);
+        var missed = await CreateService().GetMissedAsync(Now, Xunit.TestContext.Current.CancellationToken);
 
         missed.Select(j => j.Id).Should().Equal("cron-runs-prune");
     }
@@ -64,7 +64,7 @@ public sealed class CronServiceTests
     {
         _repo.GetLatestPerJobAsync(Arg.Any<CancellationToken>()).Returns([]);
 
-        var missed = await CreateService().GetMissedAsync(Xunit.TestContext.Current.CancellationToken);
+        var missed = await CreateService().GetMissedAsync(Now, Xunit.TestContext.Current.CancellationToken);
 
         missed.Should().BeEmpty();
     }

@@ -23,7 +23,7 @@
     {
         <form authorize-policy="@PolicyNames.AdminOnly" asp-action="RunNow" asp-route-id="@job.Id" asp-route-returnTo="job" method="post" class="d-inline">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-primary" disabled="@(job.IsRunning)"><i class="fa-solid fa-play me-1"></i>Run now</button>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-play me-1"></i>Run now</button>
         </form>
     }
     <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
