@@ -1,4 +1,3 @@
-using JetBrains.Annotations;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -93,17 +92,19 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         }
 
         var (firstName, lastName) = SplitBuyerName(request.BuyerName);
-        var body = new CheckoutOrderBody(
-            ExternalReference: request.OrderId.ToString("N"),
-            FirstName: firstName,
-            LastName: lastName,
-            Email: request.BuyerEmail,
-            Locale: ToLocale(request.Culture),
-            ExpiresAt: InstantPattern.ExtendedIso.Format(request.ExpiresAt),
-            ReturnUrl: request.ReturnUrl.AbsoluteUri,
+        var body = new
+        {
+            ExternalReference = request.OrderId.ToString("N"),
+            FirstName = firstName,
+            LastName = lastName,
+            Email = request.BuyerEmail,
+            Locale = ToLocale(request.Culture),
+            ExpiresAt = InstantPattern.ExtendedIso.Format(request.ExpiresAt),
+            ReturnUrl = request.ReturnUrl.AbsoluteUri,
             // Humans sends the buyer's ticket, receipt and refund emails itself.
-            SendBuyerEmails: false,
-            Items: request.Lines.Select(line => ToItem(line, eventId, products)).ToList());
+            SendBuyerEmails = false,
+            Items = request.Lines.Select(line => ToItem(line, eventId, products)).ToList(),
+        };
 
         using var response = await _http.Value.PostAsJsonAsync($"events/{eventId}/orders/checkout", body, JsonOptions, ct);
 
@@ -167,11 +168,13 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         EnsureConfigured();
         var (eventId, orderId) = ParsePlatformOrderId(request.PlatformOrderId);
 
-        var body = new RefundBody(
-            Amount: request.AmountMinor / 100m,
-            NotifyBuyer: false,
-            CancelOrder: false,
-            IdempotencyKey: request.RefundId.ToString("N"));
+        var body = new
+        {
+            Amount = request.AmountMinor / 100m,
+            NotifyBuyer = false,
+            CancelOrder = false,
+            IdempotencyKey = request.RefundId.ToString("N"),
+        };
 
         using var response = await _http.Value.PostAsJsonAsync($"events/{eventId}/orders/{orderId}/refund", body, JsonOptions, ct);
 
@@ -514,7 +517,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     /// carry taxes or fees in Hi.Events, or the order total stops matching the lines and the order is refused. Both must
     /// be hidden: the pay page needs the event live, and a visible carrier would sell on its public page at its base price.
     /// </summary>
-    private static CheckoutOrderItem ToItem(PlatformOrderLine line, int eventId, IReadOnlyList<HiEventsProduct> products)
+    private static object ToItem(PlatformOrderLine line, int eventId, IReadOnlyList<HiEventsProduct> products)
     {
         var productType = line.Kind == OrderLineKind.Ticket ? "TICKET" : "GENERAL";
         var carriers = CarriersOf(products, productType);
@@ -524,10 +527,12 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 $"Hi.Events event {eventId} needs exactly one {productType} product to carry {line.Kind} lines; it has {carriers.Count}.");
         }
 
-        return new CheckoutOrderItem(
-            ProductId: carriers[0].Id,
-            Price: line.AmountMinor / 100m,
-            Attendee: line.HolderName is null ? null : new CheckoutAttendee(line.HolderName));
+        return new
+        {
+            ProductId = carriers[0].Id,
+            Price = line.AmountMinor / 100m,
+            Attendee = line.HolderName is null ? null : new { FirstName = line.HolderName },
+        };
     }
 
     private static List<HiEventsProduct> CarriersOf(IReadOnlyList<HiEventsProduct> products, string productType) =>
@@ -610,27 +615,6 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
 
         throw new ArgumentException($"'{platformOrderId}' is not a Hi.Events order id.", nameof(platformOrderId));
     }
-
-    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-    private sealed record CheckoutOrderBody(
-        string ExternalReference,
-        string FirstName,
-        string? LastName,
-        string Email,
-        string Locale,
-        string ExpiresAt,
-        string ReturnUrl,
-        bool SendBuyerEmails,
-        IReadOnlyList<CheckoutOrderItem> Items);
-
-    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-    private sealed record CheckoutOrderItem(int ProductId, decimal Price, CheckoutAttendee? Attendee);
-
-    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-    private sealed record CheckoutAttendee(string FirstName);
-
-    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-    private sealed record RefundBody(decimal Amount, bool NotifyBuyer, bool CancelOrder, string IdempotencyKey);
 
     private sealed record Envelope(HiEventsOrder? Data);
 
