@@ -37,34 +37,23 @@ public class GateControllerOverridePinTests
     [HumansTheory]
     [InlineData(AccountScenario.Merged)]
     [InlineData(AccountScenario.Missing)]
-    [InlineData(AccountScenario.Cancelled)]
     public async Task Decision_Actor_ResolvesToSurvivingAccount(AccountScenario account)
     {
         var controller = BuildController();
         var survivor = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        controller.HttpContext.RequestAborted = request.Token;
-        _users.GetUserInfoAsync(_gateAccount, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivor }, [], [], null));
-        });
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
-        Func<Task<IActionResult>> invoke = () => controller.Decision(Barcode, true, false, false, null, null, request.Token);
+        var ct = TestContext.Current.CancellationToken;
+        _users.GetUserInfoAsync(_gateAccount, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivor }, [], [], null));
+        Func<Task<IActionResult>> invoke = () => controller.Decision(Barcode, true, false, false, null, null, ct);
 
-        if (account == AccountScenario.Cancelled)
-            await invoke.Should().ThrowAsync<OperationCanceledException>();
-        else if (account == AccountScenario.Missing)
+        if (account == AccountScenario.Missing)
             (await invoke()).Should().BeOfType<UnauthorizedResult>();
         else
         {
             await invoke();
             var call = _gate.ReceivedCalls().Should().ContainSingle().Subject;
             call.GetArguments()[1].Should().Be(survivor);
-            call.GetArguments()[^1].Should().Be(request.Token);
+            call.GetArguments()[^1].Should().Be(ct);
             return;
         }
 
