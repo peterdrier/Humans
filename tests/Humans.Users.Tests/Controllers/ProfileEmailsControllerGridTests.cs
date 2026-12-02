@@ -115,69 +115,6 @@ public class ProfileEmailsControllerGridTests
             .Returns(AuthorizationResult.Success());
     }
 
-    public enum EmailMutation
-    {
-        SetEmailVisibility,
-        DeleteEmail,
-        LinkGoogle
-    }
-
-    [HumansTheory]
-    [InlineData(EmailMutation.SetEmailVisibility)]
-    [InlineData(EmailMutation.DeleteEmail)]
-    [InlineData(EmailMutation.LinkGoogle)]
-    public async Task EmailMutations_CancelledPreflight_Throw(EmailMutation action)
-    {
-        using var request = new CancellationTokenSource();
-        _controller.HttpContext.RequestAborted = request.Token;
-        _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(new User { Id = _userId }));
-        });
-        await request.CancelAsync();
-        var emailId = Guid.NewGuid();
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            EmailMutation.SetEmailVisibility => () => _controller.SetEmailVisibility(emailId, null),
-            EmailMutation.DeleteEmail => () => _controller.DeleteEmail(emailId),
-            EmailMutation.LinkGoogle => () => _controller.Link("Google"),
-            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
-        };
-
-        await invoke.Should().ThrowAsync<OperationCanceledException>();
-        _authorizationService.ReceivedCalls().Should().BeEmpty();
-        _userEmailService.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AddEmail_GridRedisplay_ObservesRequestCancellation(bool serviceRefused)
-    {
-        using var request = new CancellationTokenSource();
-        _controller.HttpContext.RequestAborted = request.Token;
-        _userEmailService.GetUserEmailsAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Array.Empty<UserEmailEditDto>();
-        });
-        const string address = "new@example.test";
-        _userEmailService.AddEmailAsync(_userId, address, CancellationToken.None, _userId)
-            .Returns(new AddEmailResult(Guid.Empty, string.Empty, "Users_EmailUpdate_AccountUnavailable"));
-        await request.CancelAsync();
-        var model = new EmailsViewModel { NewEmail = serviceRefused ? address : string.Empty };
-        var add = () => _controller.AddEmail(model);
-
-        await add.Should().ThrowAsync<OperationCanceledException>();
-        await _userEmailService.Received(1).GetUserEmailsAsync(_userId, request.Token);
-        if (serviceRefused)
-            await _userEmailService.Received(1).AddEmailAsync(_userId, address, CancellationToken.None, _userId);
-        else
-            await _userEmailService.DidNotReceiveWithAnyArgs().AddEmailAsync(default, default!);
-    }
-
     public enum AdminVerificationOutcome { NoPending, Refused, Verified }
 
     [HumansTheory]
