@@ -34,7 +34,7 @@
         }
         else
         {
-            <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Admin" />
+            <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Public" />
         }
         @if (!string.IsNullOrEmpty(Model.City) || !string.IsNullOrEmpty(Model.CountryCode))
         {

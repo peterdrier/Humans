@@ -27,21 +27,17 @@
                         <h4><vc:human user-id="@Model.UserId" /></h4>
                         <p class="text-muted mb-1">@Model.Email</p>
                         <span class="badge @stateBadgeClass">@stateLabel</span>
+                        <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Admin" />
+                        @if ((await AuthService.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded)
+                        {
+                            <a asp-controller="GovernanceApplications" asp-action="Admin" asp-route-userId="@Model.UserId" class="ms-2 small">@Localizer["Users_AdminHuman_Applications"]</a>
+                        }
                     </div>
                 </div>
 
                 <hr />
 
                 <dl class="row mb-0">
-                    <dt class="col-sm-3">@SharedLocalizer["AdminHuman_MembershipTier"]</dt>
-                    <dd class="col-sm-9">
-                        <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Admin" />
-                        @if ((await AuthService.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded)
-                        {
-                            <a asp-controller="GovernanceApplications" asp-action="Admin" asp-route-userId="@Model.UserId" class="ms-2 small">@Localizer["Users_AdminHuman_Applications"]</a>
-                        }
-                    </dd>
-
                     <dt class="col-sm-3">Language</dt>
                     <dd class="col-sm-9"><span class="@Model.PreferredLanguage.ToFlagClass() me-1"></span>@Model.PreferredLanguage.ToDisplayLanguageName()</dd>
 
