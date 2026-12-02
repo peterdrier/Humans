@@ -9,7 +9,6 @@ internal sealed class GovernanceDbContext(DbContextOptions<GovernanceDbContext> 
     : DbContext(options)
 {
     public DbSet<MemberApplication> Applications => Set<MemberApplication>();
-    public DbSet<ApplicationStateHistory> ApplicationStateHistories => Set<ApplicationStateHistory>();
     public DbSet<BoardVote> BoardVotes => Set<BoardVote>();
     public DbSet<AssemblyVote> AssemblyVotes => Set<AssemblyVote>();
     public DbSet<AssemblyVoteOption> AssemblyVoteOptions => Set<AssemblyVoteOption>();
@@ -28,7 +27,6 @@ internal sealed class GovernanceDbContext(DbContextOptions<GovernanceDbContext> 
         base.OnModelCreating(builder);
 
         builder.ApplyConfiguration(new ApplicationConfiguration());
-        builder.ApplyConfiguration(new ApplicationStateHistoryConfiguration());
         builder.ApplyConfiguration(new BoardVoteConfiguration());
         builder.ApplyConfiguration(new AssemblyVoteConfiguration());
         builder.ApplyConfiguration(new AssemblyVoteOptionConfiguration());

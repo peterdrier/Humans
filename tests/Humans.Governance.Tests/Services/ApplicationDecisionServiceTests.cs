@@ -651,11 +651,10 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         await approve.Should().ThrowAsync<InvalidOperationException>().WithMessage("Tier grant save failed");
         await using var verify = await factory.CreateDbContextAsync(ct);
-        var saved = await verify.Applications.Include(a => a.StateHistory).SingleAsync(ct);
+        var saved = await verify.Applications.SingleAsync(ct);
         saved.Status.Should().Be(ApplicationStatus.Submitted);
         saved.ResolvedAt.Should().BeNull();
         saved.TermExpiresAt.Should().BeNull();
-        saved.StateHistory.Should().BeEmpty();
         (await verify.BoardVotes.SingleAsync(ct)).BoardMemberUserId.Should().Be(voterId);
         var tier = await verify.MembershipTiers.SingleOrDefaultAsync(ct);
         if (existingTier)
