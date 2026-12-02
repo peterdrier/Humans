@@ -157,7 +157,7 @@ for writes. No cache.
 ### ConsentReviewQueueService (Scoped, internal; implements `IConsentReviewQueueService`)
 
 No repository. The Consent Admin review queue: reads reviews through `IConsentService`, people
-through `IUserService`, tiers through `IGovernanceService`, signed/required counts
+through `IUserService`, signed/required counts
 through `IConsentService.GetConsentProgressAsync`, and clears or flags through the section's internal `ConsentReviewService`. No cache.
 
 ### ConsentReminderService (Scoped, internal; implements `IUserDataContributor`)

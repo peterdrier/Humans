@@ -22,7 +22,6 @@ internal sealed class UsersGalleryViewComponent(IUserService userService) : View
             UserId = currentUserId,
             Email = info?.Email,
             MembershipStatus = "Active",
-            MembershipTier = "Volunteer",
             IsSuspended = false,
             PreferredLanguage = info?.PreferredLanguage,
             Teams = ["Fire Conclave"],

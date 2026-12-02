@@ -54,7 +54,7 @@ public sealed class Section :
     IUserPart
 {
     IEnumerable<UserPart> IUserPart.Parts() =>
-        [new(UserPartSlots.DashboardHeading, typeof(MembershipTierBadgeViewComponent))];
+        [new(UserPartSlots.NameBadge, typeof(MembershipTierBadgeViewComponent))];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {

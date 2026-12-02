@@ -278,7 +278,6 @@
         <ul class="list-group mb-3">
             @foreach (var m in members)
             {
-                var info = Model.People.TryGetValue(m.UserId, out var i) ? i : null;
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     <span>
                         <vc:human user-id="@m.UserId" layout="AvatarName" size="28" />
@@ -288,14 +287,7 @@
                         {
                             <span class="badge bg-primary">@Localizer.EnumDisplay(WorkgroupMemberRole.Coordinator)</span>
                         }
-                        @if (Model.BoardUserIds.Contains(m.UserId))
-                        {
-                            <span class="badge bg-dark">@Localizer["Workgroups_Board"]</span>
-                        }
-                        else if (info?.Profile is not null)
-                        {
-                            <span class="badge bg-light text-dark border">@Localizer.EnumDisplay(Model.Tiers.GetValueOrDefault(m.UserId, MembershipTier.Volunteer))</span>
-                        }
+                        <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@m.UserId" view-mode="@Humans.Base.Enums.ProfileCardViewMode.Public" />
                     </span>
                 </li>
             }

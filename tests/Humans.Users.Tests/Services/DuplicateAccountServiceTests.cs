@@ -1,4 +1,3 @@
-using Humans.Governance.Contracts;
 using Humans.Audit.Contracts;
 using AwesomeAssertions;
 using Humans.Users.Services;
@@ -15,7 +14,7 @@ public sealed class DuplicateAccountServiceTests
     private readonly IAuditViewerService _auditViewer = Substitute.For<IAuditViewerService>();
     private static readonly Instant Now = Instant.FromUtc(2026, 6, 6, 12, 0);
 
-    private DuplicateAccountService Sut => new(_userService, Substitute.For<IGovernanceService>(), _audit, _auditViewer);
+    private DuplicateAccountService Sut => new(_userService, _audit, _auditViewer);
 
     private void SetUsers(params UserInfo[] infos) =>
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())

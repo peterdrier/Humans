@@ -10,7 +10,7 @@
         <div class="mt-2">
             @if (Model.MembershipStatus == "Active")
             {
-                <span class="badge bg-success me-1">@Model.MembershipTier</span>
+                <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Public" />
             }
             else if (Model.MembershipStatus == "Suspended")
             {
