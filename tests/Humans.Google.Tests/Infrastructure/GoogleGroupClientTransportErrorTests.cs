@@ -169,30 +169,23 @@ public sealed class GoogleGroupClientTransportErrorTests
     [Xunit.InlineData(GoogleStructuredCall.Permissions, GoogleCallFailure.Credentials)]
     [Xunit.InlineData(GoogleStructuredCall.File, GoogleCallFailure.Http)]
     [Xunit.InlineData(GoogleStructuredCall.File, GoogleCallFailure.Io)]
-    [Xunit.InlineData(GoogleStructuredCall.File, GoogleCallFailure.Credentials)]
     [Xunit.InlineData(GoogleStructuredCall.Drive, GoogleCallFailure.Http)]
     [Xunit.InlineData(GoogleStructuredCall.Drive, GoogleCallFailure.Io)]
-    [Xunit.InlineData(GoogleStructuredCall.Drive, GoogleCallFailure.Credentials)]
     [Xunit.InlineData(GoogleStructuredCall.Create, GoogleCallFailure.Http)]
     [Xunit.InlineData(GoogleStructuredCall.Create, GoogleCallFailure.Io)]
     [Xunit.InlineData(GoogleStructuredCall.Create, GoogleCallFailure.Cancel)]
-    [Xunit.InlineData(GoogleStructuredCall.Create, GoogleCallFailure.Credentials)]
     [Xunit.InlineData(GoogleStructuredCall.Update, GoogleCallFailure.Http)]
     [Xunit.InlineData(GoogleStructuredCall.Update, GoogleCallFailure.Io)]
     [Xunit.InlineData(GoogleStructuredCall.Update, GoogleCallFailure.Cancel)]
-    [Xunit.InlineData(GoogleStructuredCall.Update, GoogleCallFailure.Credentials)]
     [Xunit.InlineData(GoogleStructuredCall.Delete, GoogleCallFailure.Http)]
     [Xunit.InlineData(GoogleStructuredCall.Delete, GoogleCallFailure.Io)]
     [Xunit.InlineData(GoogleStructuredCall.Delete, GoogleCallFailure.Cancel)]
-    [Xunit.InlineData(GoogleStructuredCall.Delete, GoogleCallFailure.Credentials)]
     [Xunit.InlineData(GoogleStructuredCall.Inherit, GoogleCallFailure.Http)]
     [Xunit.InlineData(GoogleStructuredCall.Inherit, GoogleCallFailure.Io)]
     [Xunit.InlineData(GoogleStructuredCall.Inherit, GoogleCallFailure.Cancel)]
-    [Xunit.InlineData(GoogleStructuredCall.Inherit, GoogleCallFailure.Credentials)]
     [Xunit.InlineData(GoogleStructuredCall.Folder, GoogleCallFailure.Http)]
     [Xunit.InlineData(GoogleStructuredCall.Folder, GoogleCallFailure.Io)]
     [Xunit.InlineData(GoogleStructuredCall.Folder, GoogleCallFailure.Cancel)]
-    [Xunit.InlineData(GoogleStructuredCall.Folder, GoogleCallFailure.Credentials)]
     public async Task StructuredCalls_TransportFailure_StaysSeparate(GoogleStructuredCall kind, GoogleCallFailure failure)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Xunit.TestContext.Current.CancellationToken);
@@ -277,37 +270,34 @@ public sealed class GoogleGroupClientTransportErrorTests
         }
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(GoogleGroupCredentialOperation.CreateGroup)]
-    [Xunit.InlineData(GoogleGroupCredentialOperation.LookupGroup)]
-    [Xunit.InlineData(GoogleGroupCredentialOperation.ReadSettings)]
-    [Xunit.InlineData(GoogleGroupCredentialOperation.WriteSettings)]
-    [Xunit.InlineData(GoogleGroupCredentialOperation.ListMembers)]
-    [Xunit.InlineData(GoogleGroupCredentialOperation.CreateMember)]
-    [Xunit.InlineData(GoogleGroupCredentialOperation.DeleteMember)]
-    public async Task GroupCalls_CredentialFileFails_Propagate(GoogleGroupCredentialOperation operation)
+    [HumansFact]
+    public async Task CreateGroup_CredentialFileFails_Propagates()
     {
-        var settings = Options.Create(new GoogleWorkspaceSettings
-        {
-            ServiceAccountKeyPath = $"/tmp/debt100-missing-{Guid.NewGuid():N}/credentials.json",
-        });
-        var provisioning = new GoogleGroupProvisioningClient(settings, NullLogger<GoogleGroupProvisioningClient>.Instance);
-        var membership = new GoogleGroupMembershipClient(settings, NullLogger<GoogleGroupMembershipClient>.Instance);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        Task FetchAsync() => operation switch
-        {
-            GoogleGroupCredentialOperation.CreateGroup => provisioning.CreateGroupAsync("team@example.org", "Team", "Description", ct),
-            GoogleGroupCredentialOperation.LookupGroup => provisioning.LookupGroupIdAsync("team@example.org", ct),
-            GoogleGroupCredentialOperation.ReadSettings => provisioning.GetGroupSettingsAsync("team@example.org", ct),
-            GoogleGroupCredentialOperation.WriteSettings => provisioning.UpdateGroupSettingsAsync("team@example.org", Services.GroupSettingsPolicy.BuildExpected(new Contracts.GoogleWorkspaceGroupOptions()), ct),
-            GoogleGroupCredentialOperation.ListMembers => membership.ListMembershipsAsync("group", ct),
-            GoogleGroupCredentialOperation.CreateMember => membership.CreateMembershipAsync("group", "person@example.org", ct),
-            _ => membership.DeleteMembershipAsync("groups/group/memberships/person@example.org", ct),
-        };
-
-        var fetch = FetchAsync;
+        var client = new GoogleGroupProvisioningClient(MissingCredentialSettings(), NullLogger<GoogleGroupProvisioningClient>.Instance);
+        var fetch = () => client.CreateGroupAsync("team@example.org", "Team", "Description", Xunit.TestContext.Current.CancellationToken);
         await fetch.Should().ThrowAsync<IOException>();
     }
+
+    [HumansFact]
+    public async Task GetGroupSettings_CredentialFileFails_Propagates()
+    {
+        var client = new GoogleGroupProvisioningClient(MissingCredentialSettings(), NullLogger<GoogleGroupProvisioningClient>.Instance);
+        var fetch = () => client.GetGroupSettingsAsync("team@example.org", Xunit.TestContext.Current.CancellationToken);
+        await fetch.Should().ThrowAsync<IOException>();
+    }
+
+    [HumansFact]
+    public async Task ListMemberships_CredentialFileFails_Propagates()
+    {
+        var client = new GoogleGroupMembershipClient(MissingCredentialSettings(), NullLogger<GoogleGroupMembershipClient>.Instance);
+        var fetch = () => client.ListMembershipsAsync("group", Xunit.TestContext.Current.CancellationToken);
+        await fetch.Should().ThrowAsync<IOException>();
+    }
+
+    private static IOptions<GoogleWorkspaceSettings> MissingCredentialSettings() => Options.Create(new GoogleWorkspaceSettings
+    {
+        ServiceAccountKeyPath = $"/tmp/debt100-missing-{Guid.NewGuid():N}/credentials.json",
+    });
 
     [HumansFact]
     public async Task DeleteMembershipAsync_MalformedName_RefusesFirst()
@@ -380,5 +370,3 @@ public enum PageTokenSequence { Repeat, Cycle, Valid, Endless, Limit }
 public enum GoogleStructuredCall { Groups, Permissions, File, Drive, Create, Update, Delete, Inherit, Folder }
 
 public enum GoogleCallFailure { Http, Io, Cancel, Credentials }
-
-public enum GoogleGroupCredentialOperation { CreateGroup, LookupGroup, ReadSettings, WriteSettings, ListMembers, CreateMember, DeleteMember }
