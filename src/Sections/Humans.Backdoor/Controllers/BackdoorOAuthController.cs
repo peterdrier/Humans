@@ -24,13 +24,13 @@ internal sealed class BackdoorOAuthController(
     IUserService users) : HumansControllerBase(users)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Authorize(CancellationToken ct)
+    public async Task<IActionResult> Authorize()
     {
         var (request, client) = ReadRequest();
         if (request is null || client is null) return BadRequest();
 
         var userId = GetCurrentUserId();
-        if (userId is null || !await keys.MayConnectAsync(userId.Value, ct)) return Forbid();
+        if (userId is null || !await keys.MayConnectAsync(userId.Value)) return Forbid();
 
         if (!AsksForThisServer(request)) return Refuse(Errors.InvalidTarget);
 
@@ -45,7 +45,7 @@ internal sealed class BackdoorOAuthController(
 
     [HttpPost("")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Decide(CancellationToken ct)
+    public async Task<IActionResult> Decide()
     {
         var (request, client) = ReadRequest();
         if (request is null || client is null) return BadRequest();
@@ -59,7 +59,7 @@ internal sealed class BackdoorOAuthController(
             return Refuse(Errors.AccessDenied);
         if (!AsksForThisServer(request)) return Refuse(Errors.InvalidTarget);
 
-        var identity = await connections.ApproveAsync(userId.Value, client, Section.McpResource(Request), ct);
+        var identity = await connections.ApproveAsync(userId.Value, client, Section.McpResource(Request));
         if (identity is null) return Refuse(Errors.AccessDenied);
 
         return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);

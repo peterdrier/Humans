@@ -22,14 +22,14 @@ internal sealed class EventsDashboardController(IEventManagement guide, ICampSer
     : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
+        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
         var tz = eventSettings?.TimeZone;
 
-        var allEvents = await guide.GetAllEventsForDashboardAsync(ct);
-        var statusCounts = await guide.GetEventStatusCountsAsync(ct);
+        var allEvents = await guide.GetAllEventsForDashboardAsync();
+        var statusCounts = await guide.GetEventStatusCountsAsync();
 
         var model = new EventsDashboardViewModel
         {
@@ -70,7 +70,7 @@ internal sealed class EventsDashboardController(IEventManagement guide, ICampSer
                 }).ToList();
         }
 
-        var categories = await guide.GetActiveCategoriesAsync(ct);
+        var categories = await guide.GetActiveCategoriesAsync();
         model.CoverageByCategory = categories.OrderBy(c => c.DisplayOrder).Select(cat =>
         {
             var catEvents = allEvents.Where(e => e.CategoryId == cat.Id).ToList();
@@ -85,7 +85,7 @@ internal sealed class EventsDashboardController(IEventManagement guide, ICampSer
         }).ToList();
 
         var campEvents = allEvents.Where(e => e.CampId.HasValue).ToList();
-        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id, ct);
+        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
         model.TopCamps = campEvents
             .GroupBy(e => e.CampId!.Value)
             .Select(g =>

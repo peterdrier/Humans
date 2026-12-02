@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Camps.Authorization;
 
-internal sealed class CampAuthorizationHandler(ICampService campService, IUserService users, IHttpContextAccessor httpContextAccessor) : AuthorizationHandler<CampOperationRequirement>
+internal sealed class CampAuthorizationHandler(ICampService campService, IUserService users) : AuthorizationHandler<CampOperationRequirement>
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, CampOperationRequirement requirement)
     {
@@ -36,12 +36,11 @@ internal sealed class CampAuthorizationHandler(ICampService campService, IUserSe
             return;
         }
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        var viewer = await users.GetUserInfoAsync(userId, ct);
+        var viewer = await users.GetUserInfoAsync(userId);
         if (viewer is null) return;
         userId = viewer.Id;
 
-        var camp = resourceCamp ?? await GetActiveEventCampAsync(campId.Value, ct);
+        var camp = resourceCamp ?? await GetActiveEventCampAsync(campId.Value);
         var allowed = requirement.OperationName switch
         {
             nameof(CampOperationRequirement.Manage) =>
@@ -57,11 +56,11 @@ internal sealed class CampAuthorizationHandler(ICampService campService, IUserSe
         }
     }
 
-    private async Task<CampInfo?> GetActiveEventCampAsync(Guid campId, CancellationToken ct)
+    private async Task<CampInfo?> GetActiveEventCampAsync(Guid campId)
     {
-        var activeEventId = (await campService.GetSettingsAsync(ct)).ActiveEventSettingsId;
+        var activeEventId = (await campService.GetSettingsAsync()).ActiveEventSettingsId;
         return activeEventId is { } eventId
-            ? (await campService.GetCampsForEventAsync(eventId, ct)).FirstOrDefault(c => c.Id == campId)
+            ? (await campService.GetCampsForEventAsync(eventId)).FirstOrDefault(c => c.Id == campId)
             : null;
     }
 }

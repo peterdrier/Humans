@@ -16,9 +16,9 @@ internal sealed class TicketsContactsAdminController(
     IUserService userService) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var plan = await import.BuildPlanAsync(ct);
+        var plan = await import.BuildPlanAsync();
         var rows = plan.Decisions
             .OrderBy(d => d.Outcome switch
             {
@@ -41,8 +41,7 @@ internal sealed class TicketsContactsAdminController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(
-        [FromForm(Name = "selected")] Guid[]? selected,
-        CancellationToken ct)
+        [FromForm(Name = "selected")] Guid[]? selected)
     {
         if (selected is null || selected.Length == 0)
         {
@@ -50,15 +49,15 @@ internal sealed class TicketsContactsAdminController(
             return RedirectToAction(nameof(Index));
         }
 
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null)
         {
             SetError("Could not resolve current user.");
             return RedirectToAction(nameof(Index));
         }
 
-        var fresh = await import.BuildPlanAsync(ct);
-        var result = await import.ApplyAsync(fresh, new HashSet<Guid>(selected), actor.Id, ct);
+        var fresh = await import.BuildPlanAsync();
+        var result = await import.ApplyAsync(fresh, new HashSet<Guid>(selected), actor.Id);
         SetInfo($"Attendee contact import: {result.FormatSummary()}");
         return RedirectToAction(nameof(Index));
     }

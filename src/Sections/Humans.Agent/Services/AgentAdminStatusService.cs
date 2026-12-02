@@ -16,7 +16,7 @@ internal sealed class AgentAdminStatusService(
     IOptions<AnthropicOptions> anthropicOptions,
     IClock clock) : IAgentAdminStatusService
 {
-    public async Task<AgentAdminStatusReport> GetStatusAsync(CancellationToken cancellationToken)
+    public async Task<AgentAdminStatusReport> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var now = clock.GetCurrentInstant();
         var window24Hours = now - Duration.FromDays(1);

@@ -13,13 +13,12 @@ internal sealed class VolunteerBuildStripViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId)
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var strip = await tracking.GetUserBuildStripAsync(userId, ct);
+            var strip = await tracking.GetUserBuildStripAsync(userId);
             if (strip is null) return Content(string.Empty);
 
-            var info = await userService.GetUserInfoAsync(userId, ct);
+            var info = await userService.GetUserInfoAsync(userId);
             var names = new Dictionary<Guid, string> { [userId] = info?.BurnerName ?? string.Empty };
 
             var model = new HeatmapPartialModel(
@@ -31,7 +30,7 @@ internal sealed class VolunteerBuildStripViewComponent(
 
             return View("~/Views/VolunteerTracking/_VolunteerHeatmap.cshtml", model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading build strip for user {UserId}", userId);
             return Content(string.Empty);

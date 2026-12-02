@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace Humans.Users.Authorization;
 
 /// <summary>Self, or Users Admin / Admin; Board for View only. Service signatures stay auth-free.</summary>
-internal sealed class UserEmailAuthorizationHandler(IUserService users, IHttpContextAccessor httpContextAccessor)
+internal sealed class UserEmailAuthorizationHandler(IUserService users)
     : AuthorizationHandler<UserEmailOperationRequirement, Guid>
 {
     protected override async Task HandleRequirementAsync(
@@ -24,8 +24,7 @@ internal sealed class UserEmailAuthorizationHandler(IUserService users, IHttpCon
 
         if (context.User.GetUserId() is not { } actorId) return;
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        var actor = await users.GetUserInfoAsync(actorId, ct);
+        var actor = await users.GetUserInfoAsync(actorId);
         if (actor is not null && actor.Id == targetUserId)
             context.Succeed(requirement);
     }

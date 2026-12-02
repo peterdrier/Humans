@@ -10,7 +10,6 @@ internal sealed class OnboardingProgressBannerViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var ct = HttpContext.RequestAborted;
 
         if (User.Identity?.IsAuthenticated != true)
             return View(false);
@@ -27,9 +26,9 @@ internal sealed class OnboardingProgressBannerViewComponent(
         OnboardingWidgetStep step;
         try
         {
-            step = await state.GetCurrentStepAsync(userId, ct);
+            step = await state.GetCurrentStepAsync(userId);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogWarning(ex, "OnboardingProgressBanner: GetCurrentStepAsync failed for user {UserId}; suppressing banner", userId);
             return View(false);

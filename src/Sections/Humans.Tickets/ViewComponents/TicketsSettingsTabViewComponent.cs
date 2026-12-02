@@ -8,8 +8,8 @@ internal sealed class TicketsSettingsTabViewComponent(ITicketSyncService sync) :
 {
     public async Task<IViewComponentResult> InvokeAsync() =>
         View(new TicketsSettingsTabModel(
-            await sync.IsScheduledSyncEnabledAsync(HttpContext.RequestAborted),
-            await sync.GetPostEventHoldDaysAsync(HttpContext.RequestAborted)));
+            await sync.IsScheduledSyncEnabledAsync(),
+            await sync.GetPostEventHoldDaysAsync()));
 }
 
 internal sealed record TicketsSettingsTabModel(bool IsScheduledSyncEnabled, int PostEventHoldDays);

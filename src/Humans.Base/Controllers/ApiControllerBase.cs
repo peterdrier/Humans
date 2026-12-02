@@ -20,15 +20,15 @@ public abstract class ApiControllerBase(IUserService userService) : ControllerBa
 
     protected Guid? GetCurrentUserId() => User.GetUserId();
 
-    protected async Task<UserInfo?> GetCurrentUserInfoAsync(CancellationToken ct = default)
+    protected async Task<UserInfo?> GetCurrentUserInfoAsync()
     {
         var id = GetCurrentUserId();
-        return id is null ? null : await userService.GetUserInfoAsync(id.Value, ct);
+        return id is null ? null : await userService.GetUserInfoAsync(id.Value);
     }
 
-    protected async Task<UserInfo?> FindUserInfoByIdAsync(Guid userId, CancellationToken ct = default)
+    protected async Task<UserInfo?> FindUserInfoByIdAsync(Guid userId)
     {
-        return await userService.GetUserInfoAsync(userId, ct);
+        return await userService.GetUserInfoAsync(userId);
     }
 
     /// <summary>
@@ -39,9 +39,9 @@ public abstract class ApiControllerBase(IUserService userService) : ControllerBa
     /// handles the no-cookie case at the framework layer; this helper
     /// covers deleted accounts whose sessions remain valid at the action layer.
     /// </summary>
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrUnauthorizedAsync(CancellationToken ct = default)
+    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrUnauthorizedAsync()
     {
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is not null && user.IsTombstone)
         {
             HttpContext.RequestServices?.GetService<ILogger<ApiControllerBase>>()?

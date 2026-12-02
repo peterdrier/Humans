@@ -30,7 +30,7 @@ internal sealed class TicketController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        return View(await dashboardPageBuilder.BuildAsync(FinanceRoles.IsFinanceAdmin(User), HttpContext.RequestAborted));
+        return View(await dashboardPageBuilder.BuildAsync(FinanceRoles.IsFinanceAdmin(User)));
     }
 
     [HttpGet("Orders")]
@@ -44,7 +44,7 @@ internal sealed class TicketController(
 
         var result = await ticketQueryService.GetOrdersPageAsync(
             search, sortBy, sortDesc, page, pageSize,
-            filterPaymentStatus, filterTicketType, filterMatched, HttpContext.RequestAborted);
+            filterPaymentStatus, filterTicketType, filterMatched);
 
         var model = new TicketOrdersViewModel
         {
@@ -58,7 +58,7 @@ internal sealed class TicketController(
             FilterPaymentStatus = filterPaymentStatus,
             FilterTicketType = filterTicketType,
             FilterMatched = filterMatched,
-            AvailableTicketTypes = (await ticketQueryService.GetAvailableTicketTypesAsync(HttpContext.RequestAborted))
+            AvailableTicketTypes = (await ticketQueryService.GetAvailableTicketTypesAsync())
                 .OrderBy(t => t, StringComparer.Ordinal)
                 .ToList(),
         };
@@ -78,7 +78,7 @@ internal sealed class TicketController(
 
         var result = await ticketQueryService.GetAttendeesPageAsync(
             search, sortBy, sortDesc, page, pageSize,
-            filterTicketType, filterStatus, filterMatched, filterOrderId, filterMultipleTickets, HttpContext.RequestAborted);
+            filterTicketType, filterStatus, filterMatched, filterOrderId, filterMultipleTickets);
 
         var model = new TicketAttendeesViewModel
         {
@@ -94,7 +94,7 @@ internal sealed class TicketController(
             FilterMatched = filterMatched,
             FilterOrderId = filterOrderId,
             FilterMultipleTickets = filterMultipleTickets,
-            AvailableTicketTypes = (await ticketQueryService.GetAvailableTicketTypesAsync(HttpContext.RequestAborted))
+            AvailableTicketTypes = (await ticketQueryService.GetAvailableTicketTypesAsync())
                 .OrderBy(t => t, StringComparer.Ordinal)
                 .ToList(),
         };
@@ -105,7 +105,7 @@ internal sealed class TicketController(
     [HttpGet("Codes")]
     public async Task<IActionResult> Codes(string? search)
     {
-        var data = await ticketQueryService.GetCodeTrackingDataAsync(search, HttpContext.RequestAborted);
+        var data = await ticketQueryService.GetCodeTrackingDataAsync(search);
 
         var model = new TicketCodeTrackingViewModel
         {
@@ -126,7 +126,7 @@ internal sealed class TicketController(
         pageSize = pageSize.ClampPageSize();
 
         var result = await ticketQueryService.GetWhoHasntBoughtAsync(
-            search, filterTeam, filterTier, filterTicketStatus, page, pageSize, HttpContext.RequestAborted);
+            search, filterTeam, filterTier, filterTicketStatus, page, pageSize);
 
         var model = new WhoHasntBoughtViewModel
         {
@@ -147,7 +147,7 @@ internal sealed class TicketController(
     [HttpGet("SalesAggregates")]
     public async Task<IActionResult> SalesAggregates()
     {
-        var aggregates = await ticketQueryService.GetSalesAggregatesAsync(HttpContext.RequestAborted);
+        var aggregates = await ticketQueryService.GetSalesAggregatesAsync();
 
         var model = new TicketSalesAggregates
         {
@@ -193,7 +193,7 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public async Task<IActionResult> ScheduledSync(bool enabled)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
         if (!ModelState.IsValid)
         {
@@ -201,7 +201,7 @@ internal sealed class TicketController(
             return BadRequest(ModelState);
         }
 
-        await ticketSyncService.SetScheduledSyncEnabledAsync(enabled, user.Id, HttpContext.RequestAborted);
+        await ticketSyncService.SetScheduledSyncEnabledAsync(enabled, user.Id);
         SetSuccess(enabled ? "Scheduled ticket sync turned on." : "Scheduled ticket sync turned off.");
         return Redirect("/Settings#tickets");
     }
@@ -211,7 +211,7 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public async Task<IActionResult> PostEventHold([Range(0, 3650)] int days)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
         if (!ModelState.IsValid)
         {
@@ -219,7 +219,7 @@ internal sealed class TicketController(
             return BadRequest(ModelState);
         }
 
-        await ticketSyncService.SetPostEventHoldDaysAsync(days, user.Id, HttpContext.RequestAborted);
+        await ticketSyncService.SetPostEventHoldDaysAsync(days, user.Id);
         SetSuccess($"Post-event hold set to {days} day(s).");
         return Redirect("/Settings#tickets");
     }
@@ -240,7 +240,7 @@ internal sealed class TicketController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> ParticipationBackfill(ParticipationBackfillViewModel model)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Forbid();
 
         if (!ModelState.IsValid)
@@ -284,11 +284,11 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public async Task<IActionResult> ExportAttendees()
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null)
             return Forbid();
 
-        var rows = await ticketQueryService.GetAttendeeExportDataAsync(actor.Id, HttpContext.RequestAborted);
+        var rows = await ticketQueryService.GetAttendeeExportDataAsync(actor.Id);
 
         var bytes = HumansCsv.WriteBytes(csv =>
         {
@@ -305,11 +305,11 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public async Task<IActionResult> ExportOrders()
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null)
             return Forbid();
 
-        var rows = await ticketQueryService.GetOrderExportDataAsync(actor.Id, HttpContext.RequestAborted);
+        var rows = await ticketQueryService.GetOrderExportDataAsync(actor.Id);
 
         var bytes = HumansCsv.WriteBytes(csv =>
         {
@@ -343,7 +343,7 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public async Task<IActionResult> ExportAccountantReport()
     {
-        var months = (await ticketQueryService.GetSalesAggregatesAsync(HttpContext.RequestAborted)).MonthlySales;
+        var months = (await ticketQueryService.GetSalesAggregatesAsync()).MonthlySales;
 
         var bytes = HumansCsv.WriteBytes(csv =>
         {
@@ -369,11 +369,11 @@ internal sealed class TicketController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> ExportDonations()
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null)
             return Forbid();
 
-        var rows = await ticketQueryService.GetDonationExportDataAsync(actor.Id, HttpContext.RequestAborted);
+        var rows = await ticketQueryService.GetDonationExportDataAsync(actor.Id);
 
         var bytes = HumansCsv.WriteBytes(csv =>
         {

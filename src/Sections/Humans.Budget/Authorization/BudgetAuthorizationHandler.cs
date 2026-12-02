@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Budget.Authorization;
 
-internal sealed class BudgetAuthorizationHandler(IPermissionService permissions, IUserService users, IHttpContextAccessor httpContextAccessor)
+internal sealed class BudgetAuthorizationHandler(IPermissionService permissions, IUserService users)
     : AuthorizationHandler<BudgetOperationRequirement, BudgetCategorySnapshot>
 {
     protected override async Task HandleRequirementAsync(
@@ -36,12 +36,11 @@ internal sealed class BudgetAuthorizationHandler(IPermissionService permissions,
         if (context.User.GetUserId() is not { } userId)
             return;
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        var viewer = await users.GetUserInfoAsync(userId, ct);
+        var viewer = await users.GetUserInfoAsync(userId);
         if (viewer is null) return;
         if (viewing
-                ? (await permissions.GetOwnersAsync(viewer.Id, BudgetPermissions.Edit, ct)).Count > 0
-                : await permissions.HasAsync(viewer.Id, BudgetPermissions.Edit, new Owner(TeamOwner.Kind, resource.TeamId!.Value), ct))
+                ? (await permissions.GetOwnersAsync(viewer.Id, BudgetPermissions.Edit)).Count > 0
+                : await permissions.HasAsync(viewer.Id, BudgetPermissions.Edit, new Owner(TeamOwner.Kind, resource.TeamId!.Value)))
         {
             context.Succeed(requirement);
         }

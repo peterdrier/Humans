@@ -12,7 +12,7 @@ internal static class MailerLiteAudienceDebugSnapshotBuilder
         IMailerLiteService ml,
         IUserService users,
         ILogger logger,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         var expectedIds = await audience.ComputeMemberUserIdsAsync(ct);
 

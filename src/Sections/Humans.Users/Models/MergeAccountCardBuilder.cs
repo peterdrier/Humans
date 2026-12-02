@@ -21,7 +21,7 @@ internal sealed class MergeAccountCardBuilder(
     ITicketService ticketService,
     IClock clock)
 {
-    public async Task<MergeAccountCardViewModel?> BuildAsync(Guid userId, bool isSignedIn, CancellationToken ct)
+    public async Task<MergeAccountCardViewModel?> BuildAsync(Guid userId, bool isSignedIn, CancellationToken ct = default)
     {
         // Raw: the card describes this one account, not whatever it may resolve to.
         var info = await userService.GetRawUserInfoAsync(userId, ct);

@@ -20,11 +20,10 @@ internal sealed class CampPlacementPhaseViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid campId)
     {
-        var ct = HttpContext.RequestAborted;
-        if (await cityPlanning.GetSettingsAsync(ct) is not { } settings)
+        if (await cityPlanning.GetSettingsAsync() is not { } settings)
             return Content(string.Empty);
 
-        if (!await CanSeeAsync(campId, settings.Year, ct))
+        if (!await CanSeeAsync(campId, settings.Year))
             return Content(string.Empty);
 
         return View(new CampPlacementPhaseViewModel(
@@ -32,16 +31,16 @@ internal sealed class CampPlacementPhaseViewComponent(
             (settings.PlacementOpensOn, settings.PlacementClosesOn, settings.PlacementChangeableUntilOn)));
     }
 
-    private async Task<bool> CanSeeAsync(Guid campId, int year, CancellationToken ct)
+    private async Task<bool> CanSeeAsync(Guid campId, int year)
     {
         if ((await authorization.AuthorizeAsync(UserClaimsPrincipal, PolicyNames.CityPlanningMapAdmin)).Succeeded)
             return true;
 
         if (!Guid.TryParse(UserClaimsPrincipal.FindFirstValue(ClaimTypes.NameIdentifier), out var claimedId)
-            || await users.GetUserInfoAsync(claimedId, ct) is not { } viewer)
+            || await users.GetUserInfoAsync(claimedId) is not { } viewer)
             return false;
 
-        return (await cityPlanning.GetLeadCampsAsync(viewer.Id, year, ct))
+        return (await cityPlanning.GetLeadCampsAsync(viewer.Id, year))
             .Any(camp => camp.Id == campId);
     }
 }

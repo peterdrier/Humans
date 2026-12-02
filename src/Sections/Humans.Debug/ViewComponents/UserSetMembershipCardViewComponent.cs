@@ -18,9 +18,8 @@ internal sealed class UserSetMembershipCardViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var ct = HttpContext.RequestAborted;
-        var snapshot = await userService.GetAllUserInfosAsync(ct);
-        var membership = await UserSetMembershipCalculator.BuildAsync(snapshot, settingsService, shiftView, tickets, preferences, ct);
+        var snapshot = await userService.GetAllUserInfosAsync();
+        var membership = await UserSetMembershipCalculator.BuildAsync(snapshot, settingsService, shiftView, tickets, preferences);
         return membership.TotalUsers == 0 ? Content(string.Empty) : View(membership);
     }
 }

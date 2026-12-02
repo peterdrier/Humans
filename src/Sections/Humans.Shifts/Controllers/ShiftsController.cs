@@ -34,7 +34,7 @@ internal sealed class ShiftsController(
     [HttpGet("")]
     public async Task<IActionResult> Index(Guid? departmentId, string? fromDate, string? toDate, string? period, string? day = null, [FromQuery(Name = "tags")] List<Guid>? tagIds = null, string? sort = null, [FromQuery(Name = "periods")] List<string>? periods = null)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync(HttpContext.RequestAborted);
+        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
         if (currentUserNotFound is not null)
         {
             return currentUserNotFound;
@@ -42,12 +42,12 @@ internal sealed class ShiftsController(
 
         if (RedirectIfNameMissing(user) is { } nameGate) return nameGate;
 
-        var es = await burnSettings.GetActiveAsync(HttpContext.RequestAborted);
+        var es = await burnSettings.GetActiveAsync();
         if (es is null) return View("NoActiveEvent");
 
-        var isPrivileged = await shiftMgmt.CanManageOrApproveAnyShiftsAsync(user.Id, HttpContext.RequestAborted);
+        var isPrivileged = await shiftMgmt.CanManageOrApproveAnyShiftsAsync(user.Id);
 
-        var userView = await shiftView.GetUserAsync(user.Id, HttpContext.RequestAborted);
+        var userView = await shiftView.GetUserAsync(user.Id);
         var userSignups = userView.Signups;
         var hasSignups = userSignups.Count > 0;
         var userActiveSignupsForUi = await LoadUserActiveSignupsForUiAsync(user.Id);
@@ -68,8 +68,7 @@ internal sealed class ShiftsController(
             tagIds,
             sort,
             periods,
-            isPrivileged),
-            HttpContext.RequestAborted);
+            isPrivileged));
 
         model.UserId = user.Id;
         model.EarlyEntrySignupsClosed = es.IsEarlyEntrySignupsClosedFor(isPrivileged, clock.GetCurrentInstant());
@@ -101,10 +100,10 @@ internal sealed class ShiftsController(
 
     private async Task<IActionResult> RenderSummaryAsync(string? teamSlug, Guid? rotaId)
     {
-        var es = await burnSettings.GetActiveAsync(HttpContext.RequestAborted);
+        var es = await burnSettings.GetActiveAsync();
         if (es is null) return View("NoActiveEvent");
 
-        var summary = await shiftMgmt.BuildSummaryAsync(es, teamSlug, rotaId, HttpContext.RequestAborted);
+        var summary = await shiftMgmt.BuildSummaryAsync(es, teamSlug, rotaId);
         if (summary is null) return NotFound();
 
         var model = new ShiftSummaryViewModel(es.EventName, summary with
@@ -134,26 +133,26 @@ internal sealed class ShiftsController(
     // the name gate returns 204 with X-Redirect so the client navigates instead of swapping a row.
     [HttpPost("ToggleDay")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleDay(Guid shiftId, CancellationToken ct)
+    public async Task<IActionResult> ToggleDay(Guid shiftId)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync(HttpContext.RequestAborted);
+        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
         if (currentUserNotFound is not null) return currentUserNotFound;
 
         if (RedirectIfNameMissing(user) is not null)
             return RedirectHeader(Url.Action(
                 "Index", "OnboardingWidget"));
 
-        var es = await burnSettings.GetActiveAsync(ct);
+        var es = await burnSettings.GetActiveAsync();
         if (es is null)
             return RedirectHeader(Url.Action(nameof(Index)));
 
         // Narrow flag for auto-confirm. The service widens it to CanViewRestricted, as the browse page does, so a
         // coordinator's row for a hidden shift still renders instead of 500-ing after the write committed.
         var privileged = ShiftsRoles.IsPrivilegedSignupApprover(User);
-        var outcome = await signupService.ToggleDayAsync(user.Id, shiftId, es.Id, privileged, ct);
+        var outcome = await signupService.ToggleDayAsync(user.Id, shiftId, es.Id, privileged);
 
         var result = outcome.Result;
-        var row = await browsePageBuilder.BuildRowAsync(shiftId, outcome.SignupsAfter.Select(s => (s.ShiftId, s.Status)), outcome.CanViewRestricted, ct);
+        var row = await browsePageBuilder.BuildRowAsync(shiftId, outcome.SignupsAfter.Select(s => (s.ShiftId, s.Status)), outcome.CanViewRestricted);
         // The shift closed or vanished between write and re-read: resync the page rather than swap a missing row.
         if (row is null)
             return RedirectHeader(Url.Action(nameof(Index)));
@@ -213,7 +212,7 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BailRange(Guid signupBlockId)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync(HttpContext.RequestAborted);
+        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
         if (currentUserNotFound is not null)
         {
             return currentUserNotFound;
@@ -237,7 +236,7 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Bail(Guid signupId, string? reason)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync(HttpContext.RequestAborted);
+        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
         if (currentUserNotFound is not null)
         {
             return currentUserNotFound;
@@ -258,15 +257,15 @@ internal sealed class ShiftsController(
     [HttpGet("Mine")]
     public async Task<IActionResult> Mine()
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync(HttpContext.RequestAborted);
+        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
         if (currentUserNotFound is not null)
         {
             return currentUserNotFound;
         }
 
-        var es = await burnSettings.GetActiveAsync(HttpContext.RequestAborted);
+        var es = await burnSettings.GetActiveAsync();
 
-        var userView = await shiftView.GetUserAsync(user.Id, HttpContext.RequestAborted);
+        var userView = await shiftView.GetUserAsync(user.Id);
         var signups = userView.Signups;
 
         var now = clock.GetCurrentInstant();
@@ -285,7 +284,7 @@ internal sealed class ShiftsController(
         {
             foreach (var teamId in teamIds)
             {
-                if (!await shiftMgmt.CanApproveSignupsAsync(user.Id, teamId, HttpContext.RequestAborted))
+                if (!await shiftMgmt.CanApproveSignupsAsync(user.Id, teamId))
                     bailLockedTeamIds.Add(teamId);
             }
         }
@@ -293,7 +292,7 @@ internal sealed class ShiftsController(
         IReadOnlyDictionary<Guid, string> mineTeamNames = new Dictionary<Guid, string>();
         if (teamIds.Count > 0)
         {
-            var teamsById = await teamService.GetTeamsAsync(HttpContext.RequestAborted);
+            var teamsById = await teamService.GetTeamsAsync();
             mineTeamNames = teamIds
                 .Where(teamsById.ContainsKey)
                 .ToDictionary(id => id, id => teamsById[id].Name);
@@ -318,7 +317,7 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveAvailability(List<int>? dayOffsets)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync(HttpContext.RequestAborted);
+        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
         if (currentUserNotFound is not null)
         {
             return currentUserNotFound;
@@ -330,7 +329,7 @@ internal sealed class ShiftsController(
             return BadRequest(ModelState);
         }
 
-        var es = await burnSettings.GetActiveAsync(HttpContext.RequestAborted);
+        var es = await burnSettings.GetActiveAsync();
         if (es is null) return BadRequest(localizer["Shifts_VolTrack_NoActiveEvent"].Value);
 
         if (!await volunteerTrackingService.SetAvailabilityAsync(user.Id, es.Id, dayOffsets ?? []))
@@ -346,7 +345,7 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveTagPreferences([FromForm(Name = "tagIds")] List<Guid>? tagIds)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync(HttpContext.RequestAborted);
+        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
         if (currentUserNotFound is not null)
         {
             return currentUserNotFound;
@@ -378,11 +377,11 @@ internal sealed class ShiftsController(
             return Redirect("/Settings#shifts");
         }
 
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Challenge();
 
         // Shifts keeps only its own knobs, created on demand for Settings' active event.
-        var active = await burnSettings.GetActiveAsync(HttpContext.RequestAborted);
+        var active = await burnSettings.GetActiveAsync();
         if (active is null)
         {
             SetError("No active event configured — set one at /Settings#event first.");
@@ -403,15 +402,14 @@ internal sealed class ShiftsController(
     // the projection would be an N+1.
     private async Task<IReadOnlyList<UserSignupConflictItem>> LoadUserActiveSignupsForUiAsync(Guid userId)
     {
-        var ct = HttpContext.RequestAborted;
-        var active = (await signupService.GetByUserAsync(userId, ct: ct))
+        var active = (await signupService.GetByUserAsync(userId))
             .Where(s => s.IsActive)
             .ToList();
 
         var burns = new Dictionary<Guid, BurnSettingsInfo>();
         foreach (var burnId in active.Select(s => s.EventSettingsId).Distinct())
         {
-            if (await burnSettings.GetByIdAsync(burnId, ct) is { } burn)
+            if (await burnSettings.GetByIdAsync(burnId) is { } burn)
                 burns[burnId] = burn;
         }
 

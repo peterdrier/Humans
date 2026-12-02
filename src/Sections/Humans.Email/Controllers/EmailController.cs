@@ -29,8 +29,8 @@ internal sealed class EmailController(
     [HttpGet("EmailOutbox")]
     public async Task<IActionResult> EmailOutbox()
     {
-        var stats = await outboxService.GetOutboxStatsAsync(cancellationToken: HttpContext.RequestAborted);
-        var dailyCounts = await outboxService.GetDailySendCountsAsync(cancellationToken: HttpContext.RequestAborted);
+        var stats = await outboxService.GetOutboxStatsAsync();
+        var dailyCounts = await outboxService.GetDailySendCountsAsync();
 
         var viewModel = new EmailOutboxViewModel(
             stats,
@@ -44,7 +44,7 @@ internal sealed class EmailController(
     [HttpGet("EmailOutbox/BackfillDailyCounts")]
     public async Task<IActionResult> BackfillDailyCountsPreview()
     {
-        var preview = await outboxService.PreviewDailySendCountBackfillAsync(HttpContext.RequestAborted);
+        var preview = await outboxService.PreviewDailySendCountBackfillAsync();
         return View(preview);
     }
 
@@ -52,7 +52,7 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BackfillDailyCounts()
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
 
         var added = await outboxService.BackfillDailySendCountsAsync(user.Id);
@@ -67,7 +67,7 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PauseEmailSending()
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
 
         await outboxService.SetEmailPausedAsync(true, user.Id);
@@ -81,7 +81,7 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResumeEmailSending()
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
 
         await outboxService.SetEmailPausedAsync(false, user.Id);
@@ -94,7 +94,7 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RetryEmailOutboxMessage(Guid id)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
 
         var recipient = await outboxService.RetryMessageAsync(id, user.Id);
@@ -108,7 +108,7 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DiscardEmailOutboxMessage(Guid id)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
 
         var recipient = await outboxService.DiscardMessageAsync(id, user.Id);

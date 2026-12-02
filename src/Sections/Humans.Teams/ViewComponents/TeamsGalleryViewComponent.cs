@@ -11,7 +11,7 @@ internal sealed class TeamsGalleryViewComponent(ITeamService teamService) : View
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var teams = await teamService.GetTeamsAsync(HttpContext.RequestAborted);
+        var teams = await teamService.GetTeamsAsync();
         return View(new TeamsGalleryViewModel(teams.Values.FirstOrDefault()?.Id));
     }
 }

@@ -10,8 +10,7 @@ internal sealed class EventGuideSettingsTabViewComponent(IEventManagement guide)
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var ct = ViewComponentContext.ViewContext?.HttpContext?.RequestAborted ?? default;
-        var existing = await guide.GetGuideSettingsAsync(ct);
+        var existing = await guide.GetGuideSettingsAsync();
         var eventSettingsOptions = guide.GetEventSettingsOptions();
 
         if (existing == null)
@@ -23,7 +22,7 @@ internal sealed class EventGuideSettingsTabViewComponent(IEventManagement guide)
             });
         }
 
-        var eventSettings = await guide.GetEventSettingsByIdAsync(existing.EventSettingsId, ct);
+        var eventSettings = await guide.GetEventSettingsByIdAsync(existing.EventSettingsId);
         var tz = eventSettings?.TimeZone;
         return View(new GuideSettingsViewModel
         {

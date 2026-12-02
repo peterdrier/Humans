@@ -19,7 +19,7 @@ internal sealed class OutboxCardViewComponent(
             || !(await authorization.AuthorizeAsync(UserClaimsPrincipal, UsersPolicies.Read)).Succeeded)
             return Content(string.Empty);
 
-        var count = await outbox.GetMessageCountForUserAsync(userId, HttpContext.RequestAborted);
+        var count = await outbox.GetMessageCountForUserAsync(userId);
         return View(new OutboxCardViewModel(userId, count));
     }
 }

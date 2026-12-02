@@ -26,7 +26,7 @@ internal sealed class PretixWebhookController(
 {
     [HttpPost]
     [IgnoreAntiforgeryToken]
-    public async Task<IActionResult> Receive([FromQuery] string? secret, [FromBody] PretixNotification notification, CancellationToken ct)
+    public async Task<IActionResult> Receive([FromQuery] string? secret, [FromBody] PretixNotification notification)
     {
         var settings = options.Value;
         if (string.IsNullOrEmpty(settings.WebhookSecret))
@@ -47,8 +47,7 @@ internal sealed class PretixWebhookController(
         // Applying an order change can write to the platform; a sender that hangs up must not tear it.
         await platformEvents.PlatformOrderChangedAsync(
             PretixPlatform.PlatformKey,
-            PretixPlatform.FormatPlatformOrderId(notification.Event, notification.Code),
-            CancellationToken.None);
+            PretixPlatform.FormatPlatformOrderId(notification.Event, notification.Code));
         return Ok();
     }
 

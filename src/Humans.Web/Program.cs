@@ -450,7 +450,7 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
             if (context.User.GetUserId() is { } userId)
             {
                 var users = context.RequestServices.GetRequiredService<IUserService>();
-                var user = await users.GetUserInfoAsync(userId, context.RequestAborted);
+                var user = await users.GetUserInfoAsync(userId);
                 if (user is not null && !string.IsNullOrEmpty(user.PreferredLanguage))
                 {
                     return new ProviderCultureResult(culture: "en", uiCulture: user.PreferredLanguage);

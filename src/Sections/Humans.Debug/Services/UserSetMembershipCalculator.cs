@@ -25,7 +25,7 @@ internal static class UserSetMembershipCalculator
         IShiftView shiftView,
         ITicketService tickets,
         ICommunicationPreferenceService preferences,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         var activeEvent = settingsService.GetActiveEventSettings();
         var activeYear = activeEvent?.Year ?? 0;

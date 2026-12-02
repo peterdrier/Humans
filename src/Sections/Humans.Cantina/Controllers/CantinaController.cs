@@ -34,11 +34,11 @@ internal sealed class CantinaController : HumansControllerBase
     }
 
     [HttpGet("Roster")]
-    public async Task<IActionResult> Roster(int? weekStartOffset = null, CancellationToken ct = default)
+    public async Task<IActionResult> Roster(int? weekStartOffset = null)
     {
         if (!ModelState.IsValid) return InvalidOffset(nameof(weekStartOffset));
         // No sort: the weekly page renders none of People; the CSV sorts for itself.
-        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, ct: ct).ConfigureAwait(false);
+        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset).ConfigureAwait(false);
         if (roster is null) return InvalidOffset(nameof(weekStartOffset));
         ViewData[HealthRevealedKey] = TakeReveal(RevealToken("week", roster.WeekStartOffset));
         return View(roster);
@@ -47,13 +47,13 @@ internal sealed class CantinaController : HumansControllerBase
     /// <summary>Shows the week's free-text allergy and intolerance entries on the next render, audited.</summary>
     [HttpPost("Roster/RevealHealth")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevealHealth(int? weekStartOffset = null, CancellationToken ct = default)
+    public async Task<IActionResult> RevealHealth(int? weekStartOffset = null)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Unauthorized();
         if (!ModelState.IsValid) return InvalidOffset(nameof(weekStartOffset));
 
-        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.HealthReveal(actor.Id), ct).ConfigureAwait(false);
+        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.HealthReveal(actor.Id)).ConfigureAwait(false);
         if (roster is null) return InvalidOffset(nameof(weekStartOffset));
         TempData[HealthRevealedKey] = RevealToken("week", roster.WeekStartOffset);
         return RedirectToAction(nameof(Roster), new { weekStartOffset = roster.WeekStartOffset });
@@ -61,13 +61,13 @@ internal sealed class CantinaController : HumansControllerBase
 
     [HttpGet("Roster/Csv")]
     [Authorize(Policy = CantinaPolicies.Manage)]
-    public async Task<IActionResult> Csv(int? weekStartOffset = null, CancellationToken ct = default)
+    public async Task<IActionResult> Csv(int? weekStartOffset = null)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Unauthorized();
         if (!ModelState.IsValid) return InvalidOffset(nameof(weekStartOffset));
 
-        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.Export(actor.Id), ct).ConfigureAwait(false);
+        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.Export(actor.Id)).ConfigureAwait(false);
         if (roster is null) return InvalidOffset(nameof(weekStartOffset));
         roster = roster with { People = CantinaRosterAssembler.SortForDisplay(roster.People) };
 
@@ -81,10 +81,10 @@ internal sealed class CantinaController : HumansControllerBase
     }
 
     [HttpGet("Roster/Day")]
-    public async Task<IActionResult> Day(int? dayOffset = null, CancellationToken ct = default)
+    public async Task<IActionResult> Day(int? dayOffset = null)
     {
         if (!ModelState.IsValid) return InvalidOffset(nameof(dayOffset));
-        var matrix = await _roster.GetDailyRosterAsync(dayOffset, ct: ct).ConfigureAwait(false);
+        var matrix = await _roster.GetDailyRosterAsync(dayOffset).ConfigureAwait(false);
         if (matrix is null) return InvalidOffset(nameof(dayOffset));
         ViewData[HealthRevealedKey] = TakeReveal(RevealToken("day", matrix.DayOffset));
         return View(CantinaRosterAssembler.WithSortedPeople(matrix));
@@ -93,13 +93,13 @@ internal sealed class CantinaController : HumansControllerBase
     /// <summary>Shows the day matrix's allergy and intolerance columns on the next render, audited.</summary>
     [HttpPost("Roster/Day/RevealHealth")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevealDayHealth(int? dayOffset = null, CancellationToken ct = default)
+    public async Task<IActionResult> RevealDayHealth(int? dayOffset = null)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Unauthorized();
         if (!ModelState.IsValid) return InvalidOffset(nameof(dayOffset));
 
-        var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.HealthReveal(actor.Id), ct).ConfigureAwait(false);
+        var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.HealthReveal(actor.Id)).ConfigureAwait(false);
         if (matrix is null) return InvalidOffset(nameof(dayOffset));
         TempData[HealthRevealedKey] = RevealToken("day", matrix.DayOffset);
         return RedirectToAction(nameof(Day), new { dayOffset = matrix.DayOffset });
@@ -107,13 +107,13 @@ internal sealed class CantinaController : HumansControllerBase
 
     [HttpGet("Roster/Day/Csv")]
     [Authorize(Policy = CantinaPolicies.Manage)]
-    public async Task<IActionResult> DayCsv(int? dayOffset = null, CancellationToken ct = default)
+    public async Task<IActionResult> DayCsv(int? dayOffset = null)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Unauthorized();
         if (!ModelState.IsValid) return InvalidOffset(nameof(dayOffset));
 
-        var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.Export(actor.Id), ct).ConfigureAwait(false);
+        var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.Export(actor.Id)).ConfigureAwait(false);
         if (matrix is null) return InvalidOffset(nameof(dayOffset));
         matrix = CantinaRosterAssembler.WithSortedPeople(matrix);
 

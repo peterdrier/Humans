@@ -27,15 +27,15 @@ internal sealed class TeamResourcesController(
     [HttpGet("")]
     public async Task<IActionResult> Index(string slug)
     {
-        var (error, _, team) = await ResolveManageableTeamAsync(slug, HttpContext.RequestAborted, allowTeamsReaders: true);
+        var (error, _, team) = await ResolveManageableTeamAsync(slug, allowTeamsReaders: true);
         if (error is not null)
         {
             return error;
         }
 
         var canManage = (await authorizationService.AuthorizeAsync(User, team, TeamResourceManageRequirement.Instance)).Succeeded;
-        var resources = await teamResources.GetTeamResourcesAsync(team.Id, HttpContext.RequestAborted);
-        var serviceAccountEmail = await teamResources.GetServiceAccountEmailAsync(HttpContext.RequestAborted);
+        var resources = await teamResources.GetTeamResourcesAsync(team.Id);
+        var serviceAccountEmail = await teamResources.GetServiceAccountEmailAsync();
 
         var viewModel = new TeamResourcesViewModel
         {
@@ -150,8 +150,7 @@ internal sealed class TeamResourcesController(
         var result = await teamResources.SetRestrictInheritedAccessWithResultAsync(
             resourceId,
             restrict,
-            user.Id,
-            CancellationToken.None);
+            user.Id);
         if (result.Succeeded)
         {
             var label = restrict ? "enabled" : "disabled";
@@ -201,11 +200,9 @@ internal sealed class TeamResourcesController(
 
         try
         {
-            // Not RequestAborted: navigating away mid-reconcile would leave the resource half-synced.
             var diff = await googleSync.SyncSingleResourceAsync(
                 resourceId,
-                SyncAction.Execute,
-                CancellationToken.None);
+                SyncAction.Execute);
             if (diff.ErrorMessage is not null)
                 SetError(localizer["Google_TeamResources_ResourceSyncFailed", diff.ErrorMessage]);
             else
@@ -225,18 +222,18 @@ internal sealed class TeamResourcesController(
     /// <paramref name="allowTeamsReaders"/>, Teams readers (Board) pass the gate to view.
     /// </summary>
     private async Task<(IActionResult? Error, UserInfo User, TeamInfo Team)> ResolveManageableTeamAsync(
-        string slug, CancellationToken ct = default, bool allowTeamsReaders = false)
+        string slug, bool allowTeamsReaders = false)
     {
-        var (currentUserNotFound, user) = await RequireCurrentUserAsync(ct);
+        var (currentUserNotFound, user) = await RequireCurrentUserAsync();
         if (currentUserNotFound is not null)
         {
             return (currentUserNotFound, user, null!);
         }
 
         // Slug first, then the GUID in the same slot (slug-routes-fallback-to-guid).
-        var team = await teamService.GetTeamBySlugAsync(slug, ct);
+        var team = await teamService.GetTeamBySlugAsync(slug);
         if (team is null && Guid.TryParse(slug, out var teamId))
-            team = await teamService.GetTeamAsync(teamId, ct);
+            team = await teamService.GetTeamAsync(teamId);
         if (team is null)
         {
             return (NotFound(), user, null!);
@@ -253,7 +250,7 @@ internal sealed class TeamResourcesController(
 
     private async Task<bool> ResourceMatchesTeamAsync(Guid resourceId, Guid teamId)
     {
-        var resource = await teamResources.GetResourceByIdAsync(resourceId, HttpContext.RequestAborted);
+        var resource = await teamResources.GetResourceByIdAsync(resourceId);
         if (resource?.TeamId == teamId) return true;
         logger.LogWarning("Rejected resource {ResourceId} outside requested team {TeamId}", resourceId, teamId);
         return false;

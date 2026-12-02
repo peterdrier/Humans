@@ -25,13 +25,13 @@ internal sealed class GrantsAdminController(
     ILogger<GrantsAdminController> logger) : HumansControllerBase(users)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var (error, _) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (error, _) = await ResolveCurrentUserOrChallengeAsync();
         if (error is not null) return error;
 
         var programs = new List<ProgramInfo>();
-        foreach (var program in await grants.GetProgramsAsync(ct))
+        foreach (var program in await grants.GetProgramsAsync())
         {
             if ((await authorization.AuthorizeAsync(User, program, ProgramOperationRequirement.View)).Succeeded)
                 programs.Add(program);
@@ -46,35 +46,35 @@ internal sealed class GrantsAdminController(
 
     [HttpGet("New")]
     [Authorize(Policy = GrantsPolicies.Manage)]
-    public async Task<IActionResult> New(CancellationToken ct)
+    public async Task<IActionResult> New()
     {
         var active = settings.GetActiveEventSettings();
-        return View("Form", await FillAsync(new ProgramFormViewModel { EventSettingsId = active?.Id }, ct));
+        return View("Form", await FillAsync(new ProgramFormViewModel { EventSettingsId = active?.Id }));
     }
 
     [HttpPost("New")]
     [Authorize(Policy = GrantsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> New(ProgramFormViewModel model, CancellationToken ct)
+    public async Task<IActionResult> New(ProgramFormViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
         if (error is not null) return error;
-        if (!ModelState.IsValid) return View("Form", await FillAsync(model, ct));
+        if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await grants.CreateProgramAsync(model.ToSave(), user.Id, ct);
+        var result = await grants.CreateProgramAsync(model.ToSave(), user.Id);
         if (result.Refusal is { } refusal)
         {
             ModelState.AddModelError(string.Empty, refusal);
-            return View("Form", await FillAsync(model, ct));
+            return View("Form", await FillAsync(model));
         }
         SetSuccess("Program created");
         return RedirectToAction(nameof(Program), new { programId = result.Value });
     }
 
     [HttpGet("{programId:guid}")]
-    public async Task<IActionResult> Program(Guid programId, CancellationToken ct)
+    public async Task<IActionResult> Program(Guid programId)
     {
-        var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.View, ct);
+        var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.View);
         if (forbidden is not null) return forbidden;
 
         return View(new AdminProgramViewModel
@@ -88,30 +88,30 @@ internal sealed class GrantsAdminController(
 
     [HttpGet("{programId:guid}/Edit")]
     [Authorize(Policy = GrantsPolicies.Manage)]
-    public async Task<IActionResult> Edit(Guid programId, CancellationToken ct)
+    public async Task<IActionResult> Edit(Guid programId)
     {
-        var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Administer, ct);
+        var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Administer);
         if (forbidden is not null) return forbidden;
-        return View("Form", await FillAsync(ProgramFormViewModel.From(program!), ct));
+        return View("Form", await FillAsync(ProgramFormViewModel.From(program!)));
     }
 
     [HttpPost("{programId:guid}/Edit")]
     [Authorize(Policy = GrantsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(Guid programId, ProgramFormViewModel model, CancellationToken ct)
+    public async Task<IActionResult> Edit(Guid programId, ProgramFormViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
         if (error is not null) return error;
-        var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Administer, ct);
+        var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Administer);
         if (forbidden is not null) return forbidden;
         model.Id = programId;
-        if (!ModelState.IsValid) return View("Form", await FillAsync(model, ct));
+        if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await grants.UpdateProgramAsync(programId, model.ToSave(), user.Id, ct);
+        var result = await grants.UpdateProgramAsync(programId, model.ToSave(), user.Id);
         if (result.Refusal is { } refusal)
         {
             ModelState.AddModelError(string.Empty, refusal);
-            return View("Form", await FillAsync(model, ct));
+            return View("Form", await FillAsync(model));
         }
         SetSuccess("Program saved");
         return RedirectToAction(nameof(Program), new { programId });
@@ -120,32 +120,32 @@ internal sealed class GrantsAdminController(
     [HttpPost("{programId:guid}/Issue")]
     [Authorize(Policy = GrantProgramsPolicy.Name)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Issue(Guid programId, Guid[] userIds, LocalDate? expiresOn, CancellationToken ct) =>
+    public Task<IActionResult> Issue(Guid programId, Guid[] userIds, LocalDate? expiresOn) =>
         ManageAsync(programId, async actor =>
         {
-            var result = await grants.IssueToAsync(programId, userIds, expiresOn, actor, ct);
+            var result = await grants.IssueToAsync(programId, userIds, expiresOn, actor);
             return (result, $"{result.Value?.Count ?? 0} granted");
-        }, ct);
+        });
 
     [HttpPost("{programId:guid}/Grants/{grantId:guid}/Revoke")]
     [Authorize(Policy = GrantProgramsPolicy.Name)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Revoke(Guid programId, Guid grantId, string? reason, CancellationToken ct) =>
+    public Task<IActionResult> Revoke(Guid programId, Guid grantId, string? reason) =>
         ManageAsync(programId, async actor =>
-            (await grants.RevokeGrantAsync(programId, grantId, reason, actor, ct), "Grant revoked"), ct);
+            (await grants.RevokeGrantAsync(programId, grantId, reason, actor), "Grant revoked"));
 
     [HttpPost("{programId:guid}/Grants/{grantId:guid}/Resend")]
     [Authorize(Policy = GrantProgramsPolicy.Name)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Resend(Guid programId, Guid grantId, CancellationToken ct) =>
+    public Task<IActionResult> Resend(Guid programId, Guid grantId) =>
         ManageAsync(programId, async actor =>
-            (await grants.ResendNoticeAsync(programId, grantId, actor, ct), "Notice sent again"), ct);
+            (await grants.ResendNoticeAsync(programId, grantId, actor), "Notice sent again"));
 
     /// <summary>Loads the program and checks the operation against it; 404 and 403 as results.</summary>
     private async Task<(ProgramInfo? Program, IActionResult? Error)> AuthorizedAsync(
-        Guid programId, ProgramOperationRequirement requirement, CancellationToken ct)
+        Guid programId, ProgramOperationRequirement requirement)
     {
-        var program = await grants.GetProgramAsync(programId, ct);
+        var program = await grants.GetProgramAsync(programId);
         if (program is null) return (null, NotFound());
         var allowed = await authorization.AuthorizeAsync(User, program, requirement);
         return allowed.Succeeded ? (program, null) : (null, Forbid());
@@ -153,11 +153,11 @@ internal sealed class GrantsAdminController(
 
     /// <summary>A grant of another program is 404, so a manager of A never acts on B's grants.</summary>
     private async Task<IActionResult> ManageAsync(
-        Guid programId, Func<Guid, Task<(GrantMutationResult Result, string Success)>> act, CancellationToken ct)
+        Guid programId, Func<Guid, Task<(GrantMutationResult Result, string Success)>> act)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
         if (error is not null) return error;
-        var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Manage, ct);
+        var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Manage);
         if (forbidden is not null) return forbidden;
         if (!ModelState.IsValid)
         {
@@ -174,9 +174,9 @@ internal sealed class GrantsAdminController(
         return RedirectToAction(nameof(Program), new { programId });
     }
 
-    private async Task<ProgramFormViewModel> FillAsync(ProgramFormViewModel model, CancellationToken ct)
+    private async Task<ProgramFormViewModel> FillAsync(ProgramFormViewModel model)
     {
-        model.Events = (await settings.GetAllEventSettingsAsync(ct))
+        model.Events = (await settings.GetAllEventSettingsAsync())
             .Where(e => e.Status != EventSettingsStatus.Deleted)
             .OrderByDescending(e => e.GateOpeningDate)
             .ToList();

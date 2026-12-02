@@ -16,7 +16,7 @@ public class FileStatsApiController(FileStatsService fileStats, IClock clock) : 
 
     /// <summary>One row per UTC day from <paramref name="asOfDate"/> through yesterday (yesterday alone when omitted).</summary>
     [HttpGet]
-    public async Task<IActionResult> Get([FromQuery] string? asOfDate, CancellationToken ct)
+    public async Task<IActionResult> Get([FromQuery] string? asOfDate)
     {
         var yesterday = clock.GetCurrentInstant().InUtc().Date.PlusDays(-1);
         var from = yesterday;
@@ -30,7 +30,7 @@ public class FileStatsApiController(FileStatsService fileStats, IClock clock) : 
         if (Period.Between(from, yesterday, PeriodUnits.Days).Days >= MaxDays)
             return BadRequest(new { error = $"At most {MaxDays} days per request." });
 
-        var days = await fileStats.GetDailyAsync(from, yesterday, ct);
+        var days = await fileStats.GetDailyAsync(from, yesterday);
         return Ok(days.Select(d => new
         {
             date = LocalDatePattern.Iso.Format(d.Date),

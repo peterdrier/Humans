@@ -16,7 +16,7 @@ internal sealed class UsersGalleryViewComponent(IUserService userService) : View
         if (UserClaimsPrincipal.GetUserId() is not { } currentUserId)
             return Content(string.Empty);
 
-        var info = await userService.GetUserInfoAsync(currentUserId, HttpContext.RequestAborted);
+        var info = await userService.GetUserInfoAsync(currentUserId);
         var sample = new ProfileSummaryViewModel
         {
             UserId = currentUserId,

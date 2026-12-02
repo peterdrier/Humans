@@ -41,20 +41,19 @@ internal sealed class UsersAdminController(
         string? filter,
         string sort = "name",
         string dir = "asc",
-        int page = 1,
-        CancellationToken ct = default)
+        int page = 1)
     {
         search = search?.Trim();
-        var allUsers = await _userService.GetAllRawUserInfosAsync(ct).ConfigureAwait(false);
+        var allUsers = await _userService.GetAllRawUserInfosAsync().ConfigureAwait(false);
         var allUserIds = allUsers.Select(u => u.Id).ToList();
         var notificationEmails =
-            await userEmailService.GetNotificationEmailsByUserIdsAsync(allUserIds, ct);
+            await userEmailService.GetNotificationEmailsByUserIdsAsync(allUserIds);
 
         IReadOnlySet<Guid>? searchUserIds = null;
         if (!string.IsNullOrWhiteSpace(search))
         {
             var searchResults = await _userService.SearchUsersAsync(
-                search, PersonSearchFields.AdminAll, limit: int.MaxValue, ct);
+                search, PersonSearchFields.AdminAll, limit: int.MaxValue);
 
             var byEmail = allUsers
                 .Where(u =>
@@ -72,7 +71,7 @@ internal sealed class UsersAdminController(
         IReadOnlySet<Guid>? googleRejectedUserIds = null;
         if (string.Equals(filter, AdminHumanListAssembler.GoogleRejectedFilter, StringComparison.OrdinalIgnoreCase))
         {
-            googleRejectedUserIds = (await googleIdentities.GetWorkspaceIdentitiesAsync(allUserIds, ct))
+            googleRejectedUserIds = (await googleIdentities.GetWorkspaceIdentitiesAsync(allUserIds))
                 .Where(kv => kv.Value.Status == GoogleEmailStatus.Rejected)
                 .Select(kv => kv.Key)
                 .ToHashSet();
@@ -97,15 +96,15 @@ internal sealed class UsersAdminController(
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> AdminDetail(Guid id, CancellationToken ct)
+    public async Task<IActionResult> AdminDetail(Guid id)
     {
-        var info = await _userService.GetRawUserInfoAsync(id, ct);
+        var info = await _userService.GetRawUserInfoAsync(id);
         if (info is null)
             return NotFound();
 
-        var membershipTier = await governanceService.GetMembershipTierAsync(id, ct);
-        var userEmails = await userEmailService.GetEntitiesByUserIdAsync(id, ct);
-        var consentCount = await consentService.GetConsentRecordCountAsync(id, ct);
+        var membershipTier = await governanceService.GetMembershipTierAsync(id);
+        var userEmails = await userEmailService.GetEntitiesByUserIdAsync(id);
+        var consentCount = await consentService.GetConsentRecordCountAsync(id);
 
         var viewModel = AdminHumanDetailViewModelBuilder.Build(
             info,
@@ -121,7 +120,7 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SuspendHuman(Guid id, string? notes)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
 
@@ -138,7 +137,7 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnsuspendHuman(Guid id)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
 
@@ -155,7 +154,7 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RejectSignup(Guid id, string? reason)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return Unauthorized();
 
@@ -182,11 +181,11 @@ internal sealed class UsersAdminController(
     // Stricter than the class-level Board-or-Admin gate.
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [HttpGet("Audience")]
-    public async Task<IActionResult> Audience(int? year, CancellationToken ct)
+    public async Task<IActionResult> Audience(int? year)
     {
         try
         {
-            var segmentation = await audienceService.GetAudienceSegmentationAsync(year, ct);
+            var segmentation = await audienceService.GetAudienceSegmentationAsync(year);
 
             var model = new AudienceSegmentationViewModel
             {
@@ -201,7 +200,7 @@ internal sealed class UsersAdminController(
 
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading audience segmentation data");
             SetError("Failed to load audience segmentation data.");
@@ -216,8 +215,8 @@ internal sealed class UsersAdminController(
     public async Task<IActionResult> PurgeHuman(Guid id)
     {
         // Before the purge collapses the identity.
-        var displayName = (await _userService.GetRawUserInfoAsync(id, HttpContext.RequestAborted))?.BurnerName;
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var displayName = (await _userService.GetRawUserInfoAsync(id))?.BurnerName;
+        var currentUser = await GetCurrentUserInfoAsync();
 
         // AccountDeletionService.PurgeAsync owns the production and self-purge refusals.
         var result = await accountDeletionService.PurgeAsync(id, currentUser?.Id);

@@ -24,26 +24,26 @@ internal sealed class UserEmailConfirmationController(
 {
     [HttpGet("Confirm")]
     [AllowBeforeActiveMembership]
-    public async Task<IActionResult> Confirm(string? token, CancellationToken ct)
+    public async Task<IActionResult> Confirm(string? token)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
         if (error is not null) return error;
 
-        return await PageAsync(token, user.Id, await confirmation.ReadAsync(token, user.Id, ct), choiceMissing: false, ct);
+        return await PageAsync(token, user.Id, await confirmation.ReadAsync(token, user.Id), choiceMissing: false);
     }
 
     [HttpPost("Confirm")]
     [ValidateAntiForgeryToken]
     [AllowBeforeActiveMembership]
-    public async Task<IActionResult> ConfirmAddress(string? token, CancellationToken ct)
+    public async Task<IActionResult> ConfirmAddress(string? token)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
         if (error is not null) return error;
 
         // Once pressed, finish even if the browser goes away.
-        var result = await confirmation.ConfirmAsync(token, user.Id, CancellationToken.None);
+        var result = await confirmation.ConfirmAsync(token, user.Id);
         if (result.State != EmailConfirmationState.Confirm)
-            return await PageAsync(token, user.Id, result, choiceMissing: false, ct);
+            return await PageAsync(token, user.Id, result, choiceMissing: false);
 
         SetSuccess(localizer["Users_Profile_EmailVerified", result.Email]);
         return RedirectToAction(nameof(ProfileEmailsController.Emails), "ProfileEmails");
@@ -52,19 +52,19 @@ internal sealed class UserEmailConfirmationController(
     [HttpPost("Merge")]
     [ValidateAntiForgeryToken]
     [AllowBeforeActiveMembership]
-    public async Task<IActionResult> Merge(string? token, Guid? keepUserId, CancellationToken ct)
+    public async Task<IActionResult> Merge(string? token, Guid? keepUserId)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
         if (error is not null) return error;
 
-        var outcome = await confirmation.MergeAsync(token, user.Id, keepUserId, CancellationToken.None);
+        var outcome = await confirmation.MergeAsync(token, user.Id, keepUserId);
         if (outcome.KeptUserId is not { } keptUserId)
             return await PageAsync(
                 token, user.Id,
                 outcome.ChoiceMissing
-                    ? await confirmation.ReadAsync(token, user.Id, ct)
+                    ? await confirmation.ReadAsync(token, user.Id)
                     : new EmailConfirmation(outcome.State),
-                outcome.ChoiceMissing, ct);
+                outcome.ChoiceMissing);
 
         // The other account was kept: this session's account no longer exists.
         if (keptUserId != user.Id)
@@ -75,11 +75,11 @@ internal sealed class UserEmailConfirmationController(
     }
 
     private async Task<IActionResult> PageAsync(
-        string? token, Guid signedInUserId, EmailConfirmation state, bool choiceMissing, CancellationToken ct)
+        string? token, Guid signedInUserId, EmailConfirmation state, bool choiceMissing)
     {
         var merging = state is { State: EmailConfirmationState.Merge, OtherUserId: not null };
-        var mine = merging ? await cards.BuildAsync(signedInUserId, isSignedIn: true, ct) : null;
-        var other = merging ? await cards.BuildAsync(state.OtherUserId!.Value, isSignedIn: false, ct) : null;
+        var mine = merging ? await cards.BuildAsync(signedInUserId, isSignedIn: true) : null;
+        var other = merging ? await cards.BuildAsync(state.OtherUserId!.Value, isSignedIn: false) : null;
         foreach (var card in new[] { mine, other })
             card?.MustChoose = state.OtherHasNames;
 

@@ -23,9 +23,9 @@ internal sealed class CampAdminController(
     {
         try
         {
-            return View(await campAdminPageBuilder.BuildAsync(HttpContext.RequestAborted));
+            return View(await campAdminPageBuilder.BuildAsync());
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load Barrios admin page");
             SetError("Failed to load Barrios admin page.");
@@ -38,7 +38,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(Guid seasonId, string? notes)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         var result = await campService.ApproveSeasonAsync(seasonId, user.Id, notes);
@@ -60,7 +60,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(Guid seasonId, string notes)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         if (string.IsNullOrWhiteSpace(notes))
@@ -88,7 +88,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OpenSeason(Guid eventSettingsId)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         try
@@ -110,7 +110,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegistrationInfo(Guid eventSettingsId, string? registrationInfo)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         try
@@ -131,7 +131,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CloseSeason(Guid eventSettingsId)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         try
@@ -153,7 +153,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetNameLockDate([BindRequired] Guid eventSettingsId, string lockDate)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -181,14 +181,14 @@ internal sealed class CampAdminController(
     [Authorize(Policy = CampsPolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetCampSeasonEeSlotCount(
-        Guid seasonId, [BindRequired] int slotCount, CancellationToken cancellationToken)
+        Guid seasonId, [BindRequired] int slotCount)
     {
-        var user = await GetCurrentUserInfoAsync(cancellationToken);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var result = await campService.SetCampSeasonEeSlotCountAsync(
-            seasonId, slotCount, user.Id, cancellationToken);
+            seasonId, slotCount, user.Id);
         if (result.Succeeded)
         {
             SetSuccess($"EE slot count set to {slotCount}.");
@@ -209,7 +209,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reactivate(Guid seasonId, string? returnSlug)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         var result = await campService.ReactivateSeasonAsync(seasonId, actorUserId: user.Id);
@@ -232,15 +232,15 @@ internal sealed class CampAdminController(
     [Authorize(Policy = CampsPolicies.Manage)]
     public async Task<IActionResult> ExportCamps()
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Unauthorized();
 
         try
         {
-            var export = await campCsvExportBuilder.BuildAsync(actor.Id, HttpContext.RequestAborted);
+            var export = await campCsvExportBuilder.BuildAsync(actor.Id);
             return File(export.Content, export.ContentType, export.FileName);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to export barrios");
             SetError("Failed to export barrios.");
@@ -253,7 +253,7 @@ internal sealed class CampAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Delete([FromForm] Guid campId)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         var result = await campService.DeleteCampAsync(campId, actorUserId: user.Id);
@@ -271,12 +271,12 @@ internal sealed class CampAdminController(
     }
 
     [HttpGet("Roles")]
-    public async Task<IActionResult> Roles(CancellationToken ct)
+    public async Task<IActionResult> Roles()
     {
-        var defs = (await campRoleService.ListDefinitionsAsync(includeDeactivated: true, ct))
+        var defs = (await campRoleService.ListDefinitionsAsync(includeDeactivated: true))
             .OrderBy(d => d.SortOrder).ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var settings = await campService.GetSettingsAsync(ct);
+        var settings = await campService.GetSettingsAsync();
         var year = settings.PublicYear;
         CampRoleDefinitionListRowViewModel MapRow(CampRoleDefinitionInfo d) =>
             new(d.Id, d.Name, d.Slug, d.Description, d.SlotCount, d.MinimumRequired, d.SortOrder,
@@ -292,24 +292,24 @@ internal sealed class CampAdminController(
     }
 
     [HttpGet("Roles/{slug}")]
-    public async Task<IActionResult> RolesDrillDown(string slug, Guid? eventSettingsId, CancellationToken ct)
+    public async Task<IActionResult> RolesDrillDown(string slug, Guid? eventSettingsId)
     {
         if (string.IsNullOrWhiteSpace(slug)) return NotFound();
 
         // Slugs are user-controlled and may be empty ("" = no group yet), so the GUID form stays reachable.
-        var info = await campRoleService.GetDefinitionBySlugAsync(slug, ct);
+        var info = await campRoleService.GetDefinitionBySlugAsync(slug);
         if (info is null && Guid.TryParse(slug, out var roleId))
-            info = await campRoleService.GetDefinitionByIdAsync(roleId, ct);
+            info = await campRoleService.GetDefinitionByIdAsync(roleId);
         if (info is null) return NotFound();
 
-        var settings = await campService.GetSettingsAsync(ct);
+        var settings = await campService.GetSettingsAsync();
         var events = settings.Events.OrderByDescending(e => e.GateOpeningDate).ToList();
         var resolvedEventId = eventSettingsId
             ?? settings.ActiveEventSettingsId
             ?? events.FirstOrDefault()?.EventSettingsId;
         if (resolvedEventId is null) return NotFound();
 
-        var data = await campRoleService.BuildDrillDownAsync(info.Id, resolvedEventId.Value, ct);
+        var data = await campRoleService.BuildDrillDownAsync(info.Id, resolvedEventId.Value);
         if (data is null) return NotFound();
 
         var vm = new CampRoleDrillDownViewModel
@@ -344,19 +344,19 @@ internal sealed class CampAdminController(
     [HttpPost("Roles/Create")]
     [Authorize(Policy = CampsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateRole(CampRoleDefinitionFormViewModel form, CancellationToken ct)
+    public async Task<IActionResult> CreateRole(CampRoleDefinitionFormViewModel form)
     {
         if (!ModelState.IsValid)
             return View("RoleForm", form);
 
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         try
         {
             var input = new CampRoleDefinitionInput(
                 form.Name, form.Slug, form.Description, form.SlotCount, form.MinimumRequired, form.SortOrder);
-            var result = await campRoleService.CreateDefinitionAsync(input, user.Id, ct);
+            var result = await campRoleService.CreateDefinitionAsync(input, user.Id);
             if (!result.Succeeded)
             {
                 logger.LogWarning("CreateRole rejected for actor {UserId}: {Reason}", user.Id, result.ErrorMessage);
@@ -366,7 +366,7 @@ internal sealed class CampAdminController(
             SetSuccess($"Created camp role '{form.Name}'.");
             return RedirectToAction(nameof(Roles));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "CreateRole failed.");
             ModelState.AddModelError(string.Empty, "Failed to create role definition.");
@@ -376,9 +376,9 @@ internal sealed class CampAdminController(
 
     [HttpGet("Roles/{id:guid}/Edit")]
     [Authorize(Policy = CampsPolicies.Manage)]
-    public async Task<IActionResult> EditRole(Guid id, CancellationToken ct)
+    public async Task<IActionResult> EditRole(Guid id)
     {
-        var def = await campRoleService.GetDefinitionByIdAsync(id, ct);
+        var def = await campRoleService.GetDefinitionByIdAsync(id);
         if (def is null) return NotFound();
         return View("RoleForm", new CampRoleDefinitionFormViewModel
         {
@@ -395,20 +395,20 @@ internal sealed class CampAdminController(
     [HttpPost("Roles/{id:guid}/Edit")]
     [Authorize(Policy = CampsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditRole(Guid id, CampRoleDefinitionFormViewModel form, CancellationToken ct)
+    public async Task<IActionResult> EditRole(Guid id, CampRoleDefinitionFormViewModel form)
     {
         form.Id = id;
         if (!ModelState.IsValid)
             return View("RoleForm", form);
 
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         try
         {
             var input = new CampRoleDefinitionInput(
                 form.Name, form.Slug, form.Description, form.SlotCount, form.MinimumRequired, form.SortOrder);
-            var result = await campRoleService.UpdateDefinitionAsync(id, input, user.Id, ct);
+            var result = await campRoleService.UpdateDefinitionAsync(id, input, user.Id);
             if (result.Status == UpdateCampRoleDefinitionStatus.Updated)
             {
                 SetSuccess(result.SuccessMessage);
@@ -429,7 +429,7 @@ internal sealed class CampAdminController(
 
             throw new System.Diagnostics.UnreachableException($"Unexpected camp role update status '{result.Status}'.");
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "EditRole failed for {RoleId}.", id);
             ModelState.AddModelError(string.Empty, "Failed to update role definition.");
@@ -440,18 +440,18 @@ internal sealed class CampAdminController(
     [HttpPost("Roles/{id:guid}/Deactivate")]
     [Authorize(Policy = CampsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeactivateRole(Guid id, CancellationToken ct)
+    public async Task<IActionResult> DeactivateRole(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         try
         {
-            var ok = await campRoleService.DeactivateDefinitionAsync(id, user.Id, ct);
+            var ok = await campRoleService.DeactivateDefinitionAsync(id, user.Id);
             if (!ok) return NotFound();
             SetSuccess("Camp role deactivated.");
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "DeactivateRole failed for {RoleId}.", id);
             SetError("Failed to deactivate camp role.");
@@ -462,18 +462,18 @@ internal sealed class CampAdminController(
     [HttpPost("Roles/{id:guid}/Reactivate")]
     [Authorize(Policy = CampsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ReactivateRole(Guid id, CancellationToken ct)
+    public async Task<IActionResult> ReactivateRole(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         try
         {
-            var ok = await campRoleService.ReactivateDefinitionAsync(id, user.Id, ct);
+            var ok = await campRoleService.ReactivateDefinitionAsync(id, user.Id);
             if (!ok) return NotFound();
             SetSuccess("Camp role reactivated.");
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "ReactivateRole failed for {RoleId}.", id);
             SetError("Failed to reactivate camp role.");
@@ -484,17 +484,17 @@ internal sealed class CampAdminController(
     [HttpPost("SeedSystemRoles")]
     [Authorize(Policy = CampsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SeedSystemRoles(CancellationToken ct)
+    public async Task<IActionResult> SeedSystemRoles()
     {
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
         try
         {
-            var definitionsCreated = await campRoleService.SeedSystemRolesAsync(user.Id, ct);
+            var definitionsCreated = await campRoleService.SeedSystemRolesAsync(user.Id);
             SetSuccess($"System roles: {definitionsCreated} created.");
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "SeedSystemRoles failed.");
             SetError("Failed to seed system roles.");

@@ -20,7 +20,7 @@ internal sealed class BoxOfficeStripeWebhookController(
 {
     [HttpPost("")]
     [IgnoreAntiforgeryToken]
-    public async Task<IActionResult> Receive(CancellationToken ct)
+    public async Task<IActionResult> Receive()
     {
         if (!platform.IsWebhookConfigured || !platform.IsConfigured)
         {
@@ -30,14 +30,14 @@ internal sealed class BoxOfficeStripeWebhookController(
 
         string body;
         using (var reader = new StreamReader(Request.Body))
-            body = await reader.ReadToEndAsync(ct);
+            body = await reader.ReadToEndAsync();
 
-        var sessionIds = await platform.ParseWebhookAsync(body, Request.Headers["Stripe-Signature"].ToString(), ct);
+        var sessionIds = await platform.ParseWebhookAsync(body, Request.Headers["Stripe-Signature"].ToString());
         if (sessionIds is null)
             return BadRequest();
         // Applying an order change can write to the platform; a sender that hangs up must not tear it.
         foreach (var sessionId in sessionIds)
-            await platformEvents.PlatformOrderChangedAsync(BoxOfficePlatform.PlatformKey, sessionId, CancellationToken.None);
+            await platformEvents.PlatformOrderChangedAsync(BoxOfficePlatform.PlatformKey, sessionId);
 
         return Ok();
     }

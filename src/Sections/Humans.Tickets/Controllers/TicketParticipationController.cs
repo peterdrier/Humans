@@ -24,7 +24,7 @@ internal sealed class TicketParticipationController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> DeclareNotAttending()
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         try
@@ -40,7 +40,7 @@ internal sealed class TicketParticipationController(
             else
                 SetError(localizer["Tickets_NotAttending_AlreadyAttended"].Value);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to declare not attending for user {UserId}", user.Id);
             SetError(localizer["Tickets_NotAttending_Failed"].Value);
@@ -54,7 +54,7 @@ internal sealed class TicketParticipationController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> UndoNotAttending()
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         try
@@ -70,7 +70,7 @@ internal sealed class TicketParticipationController(
             else
                 SetError(localizer["Tickets_NotAttending_UndoFailed"].Value);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to undo not attending for user {UserId}", user.Id);
             SetError(localizer["Tickets_NotAttending_Failed"].Value);

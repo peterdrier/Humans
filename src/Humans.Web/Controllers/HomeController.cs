@@ -25,8 +25,7 @@ public class HomeController(
             return View();
         }
 
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
         {
             return View();

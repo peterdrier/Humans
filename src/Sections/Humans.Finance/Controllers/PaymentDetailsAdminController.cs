@@ -18,13 +18,13 @@ internal sealed class PaymentDetailsAdminController(
     /// <summary>Hands the unmasked IBAN to the card's next render through TempData, audited.</summary>
     [HttpPost("{id:guid}/RevealIban")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevealIban(Guid id, CancellationToken ct)
+    public async Task<IActionResult> RevealIban(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Forbid();
         var actorUserId = actor.Id;
 
-        var iban = await paymentDetails.RevealIbanAsync(id, actorUserId, ct);
+        var iban = await paymentDetails.RevealIbanAsync(id, actorUserId);
         if (iban is null)
             SetError("No IBAN on record for this user.");
         else

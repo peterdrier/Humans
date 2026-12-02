@@ -26,24 +26,24 @@ internal sealed class EventsExportController(
 
     [HttpGet("Csv")]
     [Authorize(Policy = EventsPolicies.Manage)]
-    public async Task<IActionResult> DownloadCsv(CancellationToken ct)
+    public async Task<IActionResult> DownloadCsv()
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Unauthorized();
 
-        var bytes = await guide.GetApprovedEventsForExportAsync(actor.Id, ct);
+        var bytes = await guide.GetApprovedEventsForExportAsync(actor.Id);
         return File(bytes, "text/csv", "event-guide-export.csv");
     }
 
     [HttpGet("PrintGuide")]
-    public async Task<IActionResult> PrintGuide(CancellationToken ct)
+    public async Task<IActionResult> PrintGuide()
     {
-        var events = await guide.GetApprovedEventsAsync(null, null, null, null, [], ct);
-        var settings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, settings, ct);
+        var events = await guide.GetApprovedEventsAsync(null, null, null, null, []);
+        var settings = await guide.GetGuideSettingsAsync();
+        var eventSettings = await LoadBurnSettingsAsync(guide, settings);
         var tz = eventSettings?.TimeZone;
         var maxSlots = settings?.MaxPrintSlots;
-        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id, ct);
+        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
 
         var gateOpeningDate = eventSettings?.GateOpeningDate;
         var allOccurrences = new List<PrintGuideEntry>();

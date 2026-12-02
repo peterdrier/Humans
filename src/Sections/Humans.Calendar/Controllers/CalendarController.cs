@@ -54,16 +54,15 @@ internal sealed class CalendarController : HumansControllerBase
     public async Task<IActionResult> Index(
         [FromQuery] int? year,
         [FromQuery] int? month,
-        [FromQuery] Guid? teamId,
-        CancellationToken ct)
+        [FromQuery] Guid? teamId)
     {
-        var model = await BuildMonthViewAsync(year, month, teamId, ct);
+        var model = await BuildMonthViewAsync(year, month, teamId);
         if (model is null) return BadRequest();
 
         // An unavailable viewer gets no feed card rather than a broken calendar. GET never mints a token.
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null || user.IsTombstone) return View(model);
-        var token = await _feedTokens.GetAsync(user.Id, ct);
+        var token = await _feedTokens.GetAsync(user.Id);
         return View(token is { } t
             ? model with { ICalUrl = $"{Request.Scheme}://{Request.Host}/api/ical/{user.Id}/{t}.ics" }
             : model with { CanCreateICal = true });
@@ -71,23 +70,23 @@ internal sealed class CalendarController : HumansControllerBase
 
     [HttpPost("Ical/Create")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateIcal(CancellationToken ct)
+    public async Task<IActionResult> CreateIcal()
     {
-        var (errorResult, user) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (errorResult, user) = await ResolveCurrentUserOrChallengeAsync();
         if (errorResult is not null) return errorResult;
 
-        await _feedTokens.EnsureAsync(user.Id, ct);
+        await _feedTokens.EnsureAsync(user.Id);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("Ical/Regenerate")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RegenerateIcal(CancellationToken ct)
+    public async Task<IActionResult> RegenerateIcal()
     {
-        var (errorResult, user) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (errorResult, user) = await ResolveCurrentUserOrChallengeAsync();
         if (errorResult is not null) return errorResult;
 
-        await _feedTokens.RotateAsync(user.Id, ct);
+        await _feedTokens.RotateAsync(user.Id);
         SetSuccess(_localizer["Calendar_IcalRegenerated"].Value);
         return RedirectToAction(nameof(Index));
     }
@@ -96,15 +95,14 @@ internal sealed class CalendarController : HumansControllerBase
     public async Task<IActionResult> List(
         [FromQuery] int? year,
         [FromQuery] int? month,
-        [FromQuery] Guid? teamId,
-        CancellationToken ct)
+        [FromQuery] Guid? teamId)
     {
-        var model = await BuildMonthViewAsync(year, month, teamId, ct);
+        var model = await BuildMonthViewAsync(year, month, teamId);
         return model is null ? BadRequest() : View(model);
     }
 
     private async Task<CalendarMonthViewModel?> BuildMonthViewAsync(
-        int? year, int? month, Guid? teamId, CancellationToken ct)
+        int? year, int? month, Guid? teamId)
     {
         var zone = GetViewerZone();
         var resolvedMonth = ResolveMonth(year, month, zone);
@@ -116,7 +114,7 @@ internal sealed class CalendarController : HumansControllerBase
         var from = gridStart.AtMidnight().InZoneLeniently(zone).ToInstant();
         var to = gridEnd.PlusDays(1).AtMidnight().InZoneLeniently(zone).ToInstant();
 
-        var occ = OrderForDisplay(await _calendarRead.GetOccurrencesInWindowAsync(from, to, zone, teamId, ct), zone);
+        var occ = OrderForDisplay(await _calendarRead.GetOccurrencesInWindowAsync(from, to, zone, teamId), zone);
 
         return new CalendarMonthViewModel(
             Month: ym,
@@ -157,8 +155,7 @@ internal sealed class CalendarController : HumansControllerBase
     public async Task<IActionResult> Agenda(
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,
-        [FromQuery] Guid? teamId,
-        CancellationToken ct)
+        [FromQuery] Guid? teamId)
     {
         if (!ModelState.IsValid)
         {
@@ -187,7 +184,7 @@ internal sealed class CalendarController : HumansControllerBase
             return BadRequest();
         }
 
-        var occ = OrderForDisplay(await _calendarRead.GetOccurrencesInWindowAsync(fromUtc, toUtc, zone, teamId, ct), zone);
+        var occ = OrderForDisplay(await _calendarRead.GetOccurrencesInWindowAsync(fromUtc, toUtc, zone, teamId), zone);
         return View(new CalendarAgendaViewModel(fromUtc, toUtc, occ, zone.Id));
     }
 
@@ -195,10 +192,9 @@ internal sealed class CalendarController : HumansControllerBase
     public async Task<IActionResult> Team(
         Guid teamId,
         [FromQuery] int? year,
-        [FromQuery] int? month,
-        CancellationToken ct)
+        [FromQuery] int? month)
     {
-        var team = await _teams.GetTeamAsync(teamId, ct);
+        var team = await _teams.GetTeamAsync(teamId);
         if (team is null) return NotFound();
 
         var zone = GetViewerZone();
@@ -211,7 +207,7 @@ internal sealed class CalendarController : HumansControllerBase
         var from = firstOfMonth.AtMidnight().InZoneLeniently(zone).ToInstant();
         var to = firstOfMonth.PlusDays(daysInMonth).AtMidnight().InZoneLeniently(zone).ToInstant();
 
-        var occ = OrderForDisplay(await _calendarRead.GetOccurrencesInWindowAsync(from, to, zone, teamId, ct), zone);
+        var occ = OrderForDisplay(await _calendarRead.GetOccurrencesInWindowAsync(from, to, zone, teamId), zone);
 
         ViewData["TeamName"] = team.Name;
         return View(new CalendarMonthViewModel(
@@ -222,30 +218,30 @@ internal sealed class CalendarController : HumansControllerBase
     }
 
     [HttpGet("Event/{id:guid}")]
-    public async Task<IActionResult> Event(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Event(Guid id)
     {
-        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
 
         var zone = GetViewerZone();
         var now = _clock.GetCurrentInstant();
         var horizon = now.Plus(Duration.FromDays(180));
         var upcoming = OrderForDisplay(
-                await _calendarRead.GetOccurrencesInWindowAsync(now, horizon, zone, ev.OwningTeamId, ct), zone)
+                await _calendarRead.GetOccurrencesInWindowAsync(now, horizon, zone, ev.OwningTeamId), zone)
             .Where(o => o.EventId == id)
             .Take(5)
             .ToList();
 
-        var owningTeam = await _teams.GetTeamAsync(ev.OwningTeamId, ct);
+        var owningTeam = await _teams.GetTeamAsync(ev.OwningTeamId);
         var owningTeamName = owningTeam?.Name ?? string.Empty;
 
         return View(new CalendarEventViewModel(ev, owningTeamName, upcoming, zone.Id));
     }
 
     [HttpGet("Event/Create")]
-    public async Task<IActionResult> Create([FromQuery] Guid? teamId, CancellationToken ct)
+    public async Task<IActionResult> Create([FromQuery] Guid? teamId)
     {
-        var teams = await GetSelectableTeamsAsync(ct);
+        var teams = await GetSelectableTeamsAsync();
         if (teams.Count == 0) return NotFound();
 
         var zone = GetViewerZone();
@@ -258,24 +254,24 @@ internal sealed class CalendarController : HumansControllerBase
 
     [HttpPost("Event/Create")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CalendarEventFormViewModel form, CancellationToken ct)
+    public async Task<IActionResult> Create(CalendarEventFormViewModel form)
     {
-        var (userError, user) = await RequireCurrentUserAsync(ct);
+        var (userError, user) = await RequireCurrentUserAsync();
         if (userError is not null) return userError;
 
-        var team = await _teams.GetTeamAsync(form.OwningTeamId, ct);
+        var team = await _teams.GetTeamAsync(form.OwningTeamId);
         if (team is null) return NotFound();
 
         var times = CalendarEventForm.Resolve(form, ModelState, _localizer);
         if (times is null || !ModelState.IsValid)
         {
             _logger.LogWarning("Rejected invalid calendar creation form for user {UserId}", user.Id);
-            form.TeamOptions = await GetSelectableTeamsAsync(ct);
+            form.TeamOptions = await GetSelectableTeamsAsync();
             return View(form);
         }
 
         var result = await _calendar.CreateEventWithResultAsync(ToDto(form, times),
-            createdByUserId: user.Id, ct);
+            createdByUserId: user.Id);
 
         if (result.Succeeded && result.Event is not null)
         {
@@ -283,14 +279,14 @@ internal sealed class CalendarController : HumansControllerBase
         }
 
         AddCalendarEventMutationError(result);
-        form.TeamOptions = await GetSelectableTeamsAsync(ct);
+        form.TeamOptions = await GetSelectableTeamsAsync();
         return View(form);
     }
 
     [HttpGet("Event/{id:guid}/Edit")]
-    public async Task<IActionResult> Edit(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Edit(Guid id)
     {
-        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
 
         // One-off events store no zone, and a stored zone may be unknown: both render in the viewer's zone.
@@ -306,7 +302,7 @@ internal sealed class CalendarController : HumansControllerBase
             IsRecurring = ev.RecurrenceRule is not null,
             RecurrenceRule = ev.RecurrenceRule,
             TimeZoneId = zone.Id,
-            TeamOptions = await GetSelectableTeamsAsync(ct),
+            TeamOptions = await GetSelectableTeamsAsync(),
         };
         if (ev.IsAllDay)
         {
@@ -322,31 +318,31 @@ internal sealed class CalendarController : HumansControllerBase
 
     [HttpPost("Event/{id:guid}/Edit")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(Guid id, CalendarEventFormViewModel form, CancellationToken ct)
+    public async Task<IActionResult> Edit(Guid id, CalendarEventFormViewModel form)
     {
-        var (userError, user) = await RequireCurrentUserAsync(ct);
+        var (userError, user) = await RequireCurrentUserAsync();
         if (userError is not null) return userError;
 
-        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
-        if (await _teams.GetTeamAsync(form.OwningTeamId, ct) is null) return NotFound();
+        if (await _teams.GetTeamAsync(form.OwningTeamId) is null) return NotFound();
 
         var times = CalendarEventForm.Resolve(form, ModelState, _localizer);
         if (times is null || !ModelState.IsValid)
         {
             _logger.LogWarning("Rejected invalid calendar edit form for user {UserId}", user.Id);
-            form.TeamOptions = await GetSelectableTeamsAsync(ct);
+            form.TeamOptions = await GetSelectableTeamsAsync();
             return View(form);
         }
 
         var result = await _calendar.UpdateEventWithResultAsync(id, ToDto(form, times),
-            updatedByUserId: user.Id, ct);
+            updatedByUserId: user.Id);
 
         if (result.NotFound) return NotFound();
         if (result.Succeeded) return RedirectToAction(nameof(Event), new { id });
 
         AddCalendarEventMutationError(result);
-        form.TeamOptions = await GetSelectableTeamsAsync(ct);
+        form.TeamOptions = await GetSelectableTeamsAsync();
         return View(form);
     }
 
@@ -357,41 +353,41 @@ internal sealed class CalendarController : HumansControllerBase
 
     [HttpPost("Event/{id:guid}/Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Delete(Guid id)
     {
-        var (userError, user) = await RequireCurrentUserAsync(ct);
+        var (userError, user) = await RequireCurrentUserAsync();
         if (userError is not null) return userError;
 
-        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
 
-        await _calendar.DeleteEventAsync(id, deletedByUserId: user.Id, ct);
+        await _calendar.DeleteEventAsync(id, deletedByUserId: user.Id);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("Event/{id:guid}/Occurrence/{originalStartUtc}/Cancel")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelOccurrence(Guid id, string originalStartUtc, CancellationToken ct)
+    public async Task<IActionResult> CancelOccurrence(Guid id, string originalStartUtc)
     {
-        var (userError, user) = await RequireCurrentUserAsync(ct);
+        var (userError, user) = await RequireCurrentUserAsync();
         if (userError is not null) return userError;
 
-        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
 
         var original = ev.IsAllDay ? null : OccurrenceOverrideFormViewModel.TryParseOriginal(originalStartUtc);
         var originalDate = ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) : null;
         if (original is null && originalDate is null) return NotFound();
 
-        if (!await _calendar.CancelOccurrenceAsync(id, original, user.Id, ct, originalDate))
+        if (!await _calendar.CancelOccurrenceAsync(id, original, user.Id, originalDate: originalDate))
             SetError(_localizer["Calendar_InvalidOccurrenceOverride"]);
         return RedirectToAction(nameof(Event), new { id });
     }
 
     [HttpGet("Event/{id:guid}/Occurrence/{originalStartUtc}/Edit")]
-    public async Task<IActionResult> EditOccurrence(Guid id, string originalStartUtc, CancellationToken ct)
+    public async Task<IActionResult> EditOccurrence(Guid id, string originalStartUtc)
     {
-        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
         if (ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) is null
             : OccurrenceOverrideFormViewModel.TryParseOriginal(originalStartUtc) is null) return NotFound();
@@ -407,12 +403,12 @@ internal sealed class CalendarController : HumansControllerBase
 
     [HttpPost("Event/{id:guid}/Occurrence/{originalStartUtc}/Edit")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditOccurrence(Guid id, string originalStartUtc, OccurrenceOverrideFormViewModel form, CancellationToken ct)
+    public async Task<IActionResult> EditOccurrence(Guid id, string originalStartUtc, OccurrenceOverrideFormViewModel form)
     {
-        var (userError, user) = await RequireCurrentUserAsync(ct);
+        var (userError, user) = await RequireCurrentUserAsync();
         if (userError is not null) return userError;
 
-        var ev = await _calendarRead.GetEventInfoAsync(id, ct);
+        var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
         var original = ev.IsAllDay ? null : OccurrenceOverrideFormViewModel.TryParseOriginal(originalStartUtc);
         var originalDate = ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) : null;
@@ -431,7 +427,7 @@ internal sealed class CalendarController : HumansControllerBase
             return View("OccurrenceEdit", form);
         }
         if (!await _calendar.OverrideOccurrenceAsync(id, original,
-                dto, user.Id, ct, originalDate))
+                dto, user.Id, originalDate: originalDate))
         {
             _logger.LogWarning("Rejected calendar occurrence override for event {EventId}", id);
             ModelState.AddModelError(string.Empty, _localizer["Calendar_InvalidOccurrenceOverride"]);
@@ -441,9 +437,9 @@ internal sealed class CalendarController : HumansControllerBase
         return RedirectToAction(nameof(Event), new { id });
     }
 
-    private async Task<IReadOnlyList<TeamInfo>> GetSelectableTeamsAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<TeamInfo>> GetSelectableTeamsAsync()
     {
-        return (await _teams.GetTeamsAsync(ct))
+        return (await _teams.GetTeamsAsync())
             .Values
             .Where(CalendarService.CanOwnEvents)
             .OrderBy(t => t.Name, StringComparer.CurrentCulture)

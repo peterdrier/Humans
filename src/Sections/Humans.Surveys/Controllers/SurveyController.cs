@@ -27,7 +27,7 @@ internal sealed class SurveyController(
     ILogger<SurveyController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("Answer")]
-    public async Task<IActionResult> Answer(string t, CancellationToken ct)
+    public async Task<IActionResult> Answer(string t)
     {
         if (previewTokens.Resolve(t) is { } preview)
         {
@@ -37,7 +37,7 @@ internal sealed class SurveyController(
                 new { id = preview.SurveyId, culture = preview.Culture });
         }
 
-        var link = await responses.ResolveAnswerContextAsync(t, ct);
+        var link = await responses.ResolveAnswerContextAsync(t);
         if (link.Context is not { } ctx)
         {
             return LinkFailed(link.Failure);
@@ -84,7 +84,7 @@ internal sealed class SurveyController(
 
     [HttpPost("Answer/Start")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Start(SurveyStartViewModel model, CancellationToken ct)
+    public async Task<IActionResult> Start(SurveyStartViewModel model)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(model.Anonymity))
         {
@@ -92,7 +92,7 @@ internal sealed class SurveyController(
             return BadRequest();
         }
 
-        var link = await responses.ResolveAnswerContextAsync(model.Token, ct);
+        var link = await responses.ResolveAnswerContextAsync(model.Token);
         if (link.Context is not { } ctx)
         {
             return LinkFailed(link.Failure);
@@ -118,35 +118,35 @@ internal sealed class SurveyController(
 
         var state = BuildState(ctx, anonymity, culture);
         state.DraftResponseId = await responses.StartInvitedAsync(
-            ctx.SurveyId, ctx.InvitationId, ctx.UserId, anonymity, culture, ct);
+            ctx.SurveyId, ctx.InvitationId, ctx.UserId, anonymity, culture);
 
         SurveyWizardSession.Save(HttpContext.Session, model.Token, state);
         return RedirectToAction("Page", new { t = model.Token });
     }
 
     [HttpGet("Answer/Page")]
-    public async Task<IActionResult> Page(string t, CancellationToken ct)
+    public async Task<IActionResult> Page(string t)
     {
         var state = SurveyWizardSession.Load(HttpContext.Session, t);
         if (state is null) return RedirectToAction("Answer", new { t });
-        return await RenderPage(state, WizardRoute.Invited(t), ct);
+        return await RenderPage(state, WizardRoute.Invited(t));
     }
 
     [HttpPost("Answer/Page")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SubmitPage(SurveyPageInputModel model, CancellationToken ct)
+    public async Task<IActionResult> SubmitPage(SurveyPageInputModel model)
     {
         var state = SurveyWizardSession.Load(HttpContext.Session, model.Token);
         if (state is null) return RedirectToAction("Answer", new { t = model.Token });
-        return await ProcessPage(state, model, WizardRoute.Invited(model.Token), ct);
+        return await ProcessPage(state, model, WizardRoute.Invited(model.Token));
     }
 
     [HttpGet("{slug}")]
-    public async Task<IActionResult> Public(string slug, CancellationToken ct)
+    public async Task<IActionResult> Public(string slug)
     {
         if (IsInvalidSlug(slug)) return NotFound();
 
-        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug, ct);
+        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug);
         if (accessFailure is not null) return accessFailure;
 
         var editable = ctx!.Definition.Editable;
@@ -177,12 +177,11 @@ internal sealed class SurveyController(
     public async Task<IActionResult> PublicStart(
         string slug,
         string culture,
-        ResponseAnonymity? anonymity,
-        CancellationToken ct)
+        ResponseAnonymity? anonymity)
     {
         if (IsInvalidSlug(slug)) return NotFound();
 
-        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug, ct);
+        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug);
         if (accessFailure is not null) return accessFailure;
 
         var editable = ctx!.Definition.Editable;
@@ -202,7 +201,7 @@ internal sealed class SurveyController(
 
         // Counts the start here at intro advance, not at the first page POST, so visitors who abandon on
         // the first page still count as started.
-        var start = await responses.StartPublicAsync(ctx.SurveyId, userId, resolvedAnonymity, resolvedCulture, ct);
+        var start = await responses.StartPublicAsync(ctx.SurveyId, userId, resolvedAnonymity, resolvedCulture);
         if (start is null)
         {
             return RedirectToAction("PublicThankYou", new { slug });
@@ -226,7 +225,7 @@ internal sealed class SurveyController(
     }
 
     [HttpGet("{slug}/Page")]
-    public async Task<IActionResult> PublicPage(string slug, CancellationToken ct)
+    public async Task<IActionResult> PublicPage(string slug)
     {
         if (IsInvalidSlug(slug)) return NotFound();
 
@@ -238,7 +237,7 @@ internal sealed class SurveyController(
             return RedirectToAction("Public", new { slug });
         }
 
-        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug, ct);
+        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug);
         if (accessFailure is not null)
         {
             SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
@@ -250,12 +249,12 @@ internal sealed class SurveyController(
             return NotFound();
         }
 
-        return await RenderPage(state, WizardRoute.Public(slug), ct);
+        return await RenderPage(state, WizardRoute.Public(slug));
     }
 
     [HttpPost("{slug}/Page")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> PublicSubmitPage(string slug, SurveyPageInputModel model, CancellationToken ct)
+    public async Task<IActionResult> PublicSubmitPage(string slug, SurveyPageInputModel model)
     {
         if (IsInvalidSlug(slug)) return NotFound();
 
@@ -267,7 +266,7 @@ internal sealed class SurveyController(
             return RedirectToAction("Public", new { slug });
         }
 
-        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug, ct);
+        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug);
         if (accessFailure is not null)
         {
             SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
@@ -279,20 +278,20 @@ internal sealed class SurveyController(
             return NotFound();
         }
 
-        return await ProcessPage(state, model, WizardRoute.Public(slug), ct);
+        return await ProcessPage(state, model, WizardRoute.Public(slug));
     }
 
     [HttpGet("{slug}/ThankYou")]
-    public async Task<IActionResult> PublicThankYou(string slug, CancellationToken ct)
+    public async Task<IActionResult> PublicThankYou(string slug)
     {
         if (IsInvalidSlug(slug)) return NotFound();
 
         if (SurveyWizardSession.LoadCompletedBySlug(HttpContext.Session, slug) is { } done)
         {
-            return View("ThankYou", BuildThankYou(await surveyService.GetForEditAsync(done.SurveyId, ct), done.Culture));
+            return View("ThankYou", BuildThankYou(await surveyService.GetForEditAsync(done.SurveyId), done.Culture));
         }
 
-        var ctx = await responses.ResolvePublicContextAsync(slug, GetCurrentUserId(), ct);
+        var ctx = await responses.ResolvePublicContextAsync(slug, GetCurrentUserId());
         if (ctx is null) return View("ThankYou", BuildThankYou(null));
         if (ctx.Access == SurveyPublicAccess.AuthenticationRequired) return Challenge();
         if (ctx.Access == SurveyPublicAccess.Ineligible)
@@ -303,17 +302,17 @@ internal sealed class SurveyController(
     }
 
     [HttpGet("Answer/ThankYou")]
-    public async Task<IActionResult> ThankYou(string t, CancellationToken ct)
+    public async Task<IActionResult> ThankYou(string t)
     {
         // A completed invitation no longer resolves, so the token cannot re-derive the survey here. The completion
         // marker written at submit carries the survey and the answered language; the token is only the fallback (a
         // bookmark, a new session).
         if (SurveyWizardSession.LoadCompleted(HttpContext.Session, t) is { } done)
         {
-            return View("ThankYou", BuildThankYou(await surveyService.GetForEditAsync(done.SurveyId, ct), done.Culture));
+            return View("ThankYou", BuildThankYou(await surveyService.GetForEditAsync(done.SurveyId), done.Culture));
         }
 
-        var link = await responses.ResolveAnswerContextAsync(t, ct);
+        var link = await responses.ResolveAnswerContextAsync(t);
         return View("ThankYou", BuildThankYou(link.Context?.Definition));
     }
 
@@ -361,10 +360,9 @@ internal sealed class SurveyController(
     }
 
     private async Task<(SurveyPublicContext? Context, IActionResult? Failure)> ResolvePublicAccessAsync(
-        string slug,
-        CancellationToken ct)
+        string slug)
     {
-        var ctx = await responses.ResolvePublicContextAsync(slug, GetCurrentUserId(), ct);
+        var ctx = await responses.ResolvePublicContextAsync(slug, GetCurrentUserId());
         if (ctx is null) return (null, NotFound());
 
         return ctx.Access switch
@@ -386,9 +384,9 @@ internal sealed class SurveyController(
         _ => "invalid",
     });
 
-    private async Task<IActionResult> RenderPage(SurveyWizardState state, WizardRoute route, CancellationToken ct)
+    private async Task<IActionResult> RenderPage(SurveyWizardState state, WizardRoute route)
     {
-        var context = await responses.GetWizardContextAsync(state, ct);
+        var context = await responses.GetWizardContextAsync(state);
         if (context.ClosedReason is { } reason) return View("Closed", model: reason);
         if (state.CurrentPage != context.Page)
         {
@@ -401,7 +399,7 @@ internal sealed class SurveyController(
     }
 
     private async Task<IActionResult> ProcessPage(
-        SurveyWizardState state, SurveyPageInputModel model, WizardRoute route, CancellationToken ct)
+        SurveyWizardState state, SurveyPageInputModel model, WizardRoute route)
     {
         if (!ModelState.IsValid)
         {
@@ -427,7 +425,7 @@ internal sealed class SurveyController(
                 ToRankedAnswer(a.RankedOptions)))
             .ToList();
 
-        var result = await responses.AdvanceWizardAsync(state, model.Page, model.Back, posted, ct);
+        var result = await responses.AdvanceWizardAsync(state, model.Page, model.Back, posted);
 
         switch (result.Outcome)
         {
@@ -452,7 +450,7 @@ internal sealed class SurveyController(
                 }
 
                 route.Save(HttpContext.Session, state);
-                return await RenderPage(state, route, ct);
+                return await RenderPage(state, route);
 
             case SurveyWizardOutcome.Submitted:
                 route.SaveCompleted(HttpContext.Session, state);

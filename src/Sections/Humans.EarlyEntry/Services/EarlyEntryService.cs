@@ -5,7 +5,7 @@ namespace Humans.EarlyEntry.Services;
 /// <summary>Scoped, so one request gathers once however many components ask.</summary>
 internal sealed class EarlyEntryService(IEnumerable<IEarlyEntryProvider> providers) : IEarlyEntryService
 {
-    public async Task<IReadOnlyList<EarlyEntryRosterRow>> GetRosterAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<EarlyEntryRosterRow>> GetRosterAsync(CancellationToken ct = default)
     {
         var all = await GatherAsync(ct);
         return all
@@ -14,7 +14,7 @@ internal sealed class EarlyEntryService(IEnumerable<IEarlyEntryProvider> provide
             .ToList();
     }
 
-    public async Task<EarlyEntryRosterRow?> GetForUserAsync(Guid userId, CancellationToken ct)
+    public async Task<EarlyEntryRosterRow?> GetForUserAsync(Guid userId, CancellationToken ct = default)
     {
         var all = await GatherAsync(ct);
         var mine = all.Where(g => g.UserId == userId).ToList();

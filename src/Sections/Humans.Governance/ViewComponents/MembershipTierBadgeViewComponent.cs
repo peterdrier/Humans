@@ -13,11 +13,10 @@ public sealed class MembershipTierBadgeViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId)
     {
-        var ct = HttpContext.RequestAborted;
-        if (await roleAssignments.IsUserBoardMemberAsync(userId, ct))
+        if (await roleAssignments.IsUserBoardMemberAsync(userId))
             return View((object)localizer["Governance_Status_Board"].Value);
 
-        var tier = await governanceService.GetMembershipTierAsync(userId, ct);
+        var tier = await governanceService.GetMembershipTierAsync(userId);
         return tier == MembershipTier.Volunteer ? Content(string.Empty) : View((object)tier.ToString());
     }
 }

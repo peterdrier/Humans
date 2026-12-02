@@ -25,13 +25,13 @@ internal sealed class CommunicationPreferencesController(
     {
         try
         {
-            var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+            var user = await GetCurrentUserInfoAsync();
             if (user is null)
                 return NotFound();
 
             return View(model: user.Id);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load communication preferences");
             SetError(localizer["Email_CommPrefs_LoadFailed"].Value);
@@ -46,7 +46,7 @@ internal sealed class CommunicationPreferencesController(
     {
         try
         {
-            var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+            var user = await GetCurrentUserInfoAsync();
             if (user is null)
                 return Unauthorized();
             if (!ModelState.IsValid)
@@ -66,7 +66,7 @@ internal sealed class CommunicationPreferencesController(
 
             return Ok();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to save communication preference for {Category}", category);
             return StatusCode(500);

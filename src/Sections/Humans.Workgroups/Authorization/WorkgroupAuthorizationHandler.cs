@@ -6,7 +6,7 @@ using Humans.Users.Contracts;
 
 namespace Humans.Workgroups.Authorization;
 
-internal sealed class WorkgroupAuthorizationHandler(IUserService users, IHttpContextAccessor httpContextAccessor)
+internal sealed class WorkgroupAuthorizationHandler(IUserService users)
     : AuthorizationHandler<WorkgroupOperationRequirement, WorkgroupInfo>
 {
     protected override async Task HandleRequirementAsync(
@@ -41,8 +41,7 @@ internal sealed class WorkgroupAuthorizationHandler(IUserService users, IHttpCon
         }
 
         if (context.User.GetUserId() is not { } userId) return;
-        var user = await users.GetUserInfoAsync(userId,
-            httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None);
+        var user = await users.GetUserInfoAsync(userId);
         if (user is not null && (requirement == WorkgroupOperationRequirement.ManageMembership
                 ? resource.IsCoordinator(user.Id)
                 : resource.IsMember(user.Id)))

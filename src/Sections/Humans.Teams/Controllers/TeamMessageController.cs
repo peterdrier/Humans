@@ -23,12 +23,12 @@ internal sealed class TeamMessageController(
     private const string ViewProfileAction = "ViewProfile";
 
     [HttpGet("{teamId:guid}/SendMessage/{id:guid}")]
-    public async Task<IActionResult> SendMessage(Guid teamId, Guid id, CancellationToken ct)
+    public async Task<IActionResult> SendMessage(Guid teamId, Guid id)
     {
-        var currentUser = await GetCurrentUserInfoAsync(ct);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
-        var context = await teamOptions.GetContextAsync(currentUser.Id, id, ct);
+        var context = await teamOptions.GetContextAsync(currentUser.Id, id);
         if (RefusalResponse(context) is { } response)
             return response;
         var team = context.Teams.FirstOrDefault(t => t.TeamId == teamId);
@@ -42,12 +42,12 @@ internal sealed class TeamMessageController(
 
     [HttpPost("{teamId:guid}/SendMessage/{id:guid}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SendMessage(Guid teamId, Guid id, TeamSendMessageViewModel model, CancellationToken ct)
+    public async Task<IActionResult> SendMessage(Guid teamId, Guid id, TeamSendMessageViewModel model)
     {
-        var currentUser = await GetCurrentUserInfoAsync(ct);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
-        var context = await teamOptions.GetContextAsync(currentUser.Id, id, ct);
+        var context = await teamOptions.GetContextAsync(currentUser.Id, id);
         if (RefusalResponse(context) is { } response)
             return response;
         var team = context.Teams.FirstOrDefault(t => t.TeamId == teamId);

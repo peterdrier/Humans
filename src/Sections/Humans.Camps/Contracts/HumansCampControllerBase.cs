@@ -11,9 +11,9 @@ public abstract class HumansCampControllerBase(
 {
     protected ICampService CampService => campService;
 
-    protected Task<CampInfo?> GetCampBySlugAsync(string slug, CancellationToken cancellationToken = default)
+    protected Task<CampInfo?> GetCampBySlugAsync(string slug)
     {
-        return campService.GetCampBySlugAsync(slug, cancellationToken);
+        return campService.GetCampBySlugAsync(slug);
     }
 
     protected async Task<(bool IsLead, bool IsCampAdmin)> ResolveCampViewerStateAsync(CampInfo camp, UserInfo? user)
@@ -37,14 +37,13 @@ public abstract class HumansCampControllerBase(
 
     protected async Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampManagementAsync(string slug)
     {
-        var ct = HttpContext.RequestAborted;
-        var camp = await GetCampBySlugAsync(slug, ct);
+        var camp = await GetCampBySlugAsync(slug);
         if (camp is null)
         {
             return (NotFound(), null!, null!);
         }
 
-        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync(ct);
+        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (currentUserError is not null)
         {
             return (currentUserError, null!, camp);
@@ -65,14 +64,13 @@ public abstract class HumansCampControllerBase(
     /// </summary>
     protected async Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampEventManagementAsync(string slug)
     {
-        var ct = HttpContext.RequestAborted;
-        var camp = await GetCampBySlugAsync(slug, ct);
+        var camp = await GetCampBySlugAsync(slug);
         if (camp is null)
         {
             return (NotFound(), null!, null!);
         }
 
-        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync(ct);
+        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (currentUserError is not null)
         {
             return (currentUserError, null!, camp);

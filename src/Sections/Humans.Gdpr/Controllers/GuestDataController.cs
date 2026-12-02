@@ -24,22 +24,22 @@ internal sealed class GuestDataController(
 {
     [HttpGet("Gdpr/Guest/DownloadData")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public async Task<IActionResult> DownloadData(CancellationToken ct)
+    public async Task<IActionResult> DownloadData()
     {
-        var (noCurrentUser, user) = await ResolveCurrentUserOrChallengeAsync(ct);
+        var (noCurrentUser, user) = await ResolveCurrentUserOrChallengeAsync();
         if (noCurrentUser is not null)
             return noCurrentUser;
 
         try
         {
-            var export = await gdprService.ExportForUserAsync(user.Id, ct);
+            var export = await gdprService.ExportForUserAsync(user.Id);
 
             var bytes = GdprExportSerializer.Serialize(export);
             var fileName = $"nobodies-data-export-{clock.GetCurrentInstant().ToDateTimeUtc().ToInvariantDate()}.json";
 
             return File(bytes, "application/json", fileName);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to export data for user {UserId}", user.Id);
             SetError(sharedLocalizer["Error_TryAgainLater"].Value);
@@ -51,7 +51,7 @@ internal sealed class GuestDataController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestDeletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return Challenge();
 
@@ -76,7 +76,7 @@ internal sealed class GuestDataController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelDeletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return Challenge();
 

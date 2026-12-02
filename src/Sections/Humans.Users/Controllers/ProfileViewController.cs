@@ -35,10 +35,10 @@ internal sealed class ProfileViewController(
 
     [HttpGet("Picture")]
     [AllowAnonymous]
-    public async Task<IActionResult> Picture(Guid id, long? v, CancellationToken ct)
+    public async Task<IActionResult> Picture(Guid id, long? v)
     {
         // The picture service owns the file read and the GDPR gate.
-        var result = await profilePictureService.GetProfilePictureAsync(id, ct);
+        var result = await profilePictureService.GetProfilePictureAsync(id);
         if (result is null)
         {
             return NotFound();
@@ -58,9 +58,9 @@ internal sealed class ProfileViewController(
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> ViewProfile(Guid id, CancellationToken ct)
+    public async Task<IActionResult> ViewProfile(Guid id)
     {
-        var profileInfo = await _userService.GetUserInfoAsync(id, ct);
+        var profileInfo = await _userService.GetUserInfoAsync(id);
         if (profileInfo is null || !profileInfo.IsProfileBrowsable)
         {
             return NotFound();
@@ -70,7 +70,7 @@ internal sealed class ProfileViewController(
         if (profileInfo.Id != id)
             return RedirectToAction(nameof(ViewProfile), new { id = profileInfo.Id });
 
-        var viewer = await GetCurrentUserInfoAsync(ct);
+        var viewer = await GetCurrentUserInfoAsync();
         if (viewer is null)
         {
             return NotFound();
@@ -78,12 +78,12 @@ internal sealed class ProfileViewController(
 
         var isOwnProfile = viewer.Id == id;
         var viewerRunsShifts = !isOwnProfile
-            && await shiftMgmt.CanManageOrApproveAnyShiftsAsync(viewer.Id, ct);
+            && await shiftMgmt.CanManageOrApproveAnyShiftsAsync(viewer.Id);
 
         var canViewSentMessages = await CanViewSentMessagesAsync(isOwnProfile, viewerRunsShifts);
         bool? hasMedicalConditions = !isOwnProfile
             && (await authorizationService.AuthorizeAsync(User, UsersPolicies.MedicalDataViewer)).Succeeded
-                ? await medicalConditions.IsOnFileAsync(id, ct)
+                ? await medicalConditions.IsOnFileAsync(id)
                 : null;
 
         var viewModel = new ProfileViewModel
@@ -113,20 +113,20 @@ internal sealed class ProfileViewController(
     }
 
     [HttpGet("{id:guid}/Popover")]
-    public async Task<IActionResult> Popover(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Popover(Guid id)
     {
-        var info = await _userService.GetUserInfoAsync(id, ct);
+        var info = await _userService.GetUserInfoAsync(id);
         if (info?.Profile is null) return NotFound();
         id = info.Id; // memberships and camp below are keyed by the live id
 
-        var memberships = (await teamService.GetUserTeamMembershipsAsync(id, ct))
+        var memberships = (await teamService.GetUserTeamMembershipsAsync(id))
             .Where(m => m.IsProfileMembership)
             .Select(m => new TeamMembership(m.TeamName, m.Role) { IsHidden = m.IsHidden })
             .ToList();
         // Rendered admin-only in the view.
-        var camp = await campService.GetCampUserInfoAsync(id, ct);
-        var tier = await governanceService.GetMembershipTierAsync(id, ct);
-        var isBoard = await roleAssignments.IsUserBoardMemberAsync(id, ct);
+        var camp = await campService.GetCampUserInfoAsync(id);
+        var tier = await governanceService.GetMembershipTierAsync(id);
+        var isBoard = await roleAssignments.IsUserBoardMemberAsync(id);
         var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships, tier, isBoard, camp);
 
         return PartialView("_HumanPopover", vm);
@@ -136,13 +136,13 @@ internal sealed class ProfileViewController(
     // its coordinators, and 404s otherwise so anonymous probes can't enumerate users.
     [AllowAnonymous]
     [HttpGet("{id:guid}/PublicPopover")]
-    public async Task<IActionResult> PublicPopover(Guid id, CancellationToken ct)
+    public async Task<IActionResult> PublicPopover(Guid id)
     {
-        var info = await _userService.GetUserInfoAsync(id, ct);
+        var info = await _userService.GetUserInfoAsync(id);
         if (info is null) return NotFound();
         id = info.Id;
 
-        var roleLabels = (await teamService.GetTeamsAsync(ct)).Values
+        var roleLabels = (await teamService.GetTeamsAsync()).Values
             .Where(t => t.IsActive
                 && !t.IsHidden
                 && t.IsPublicPage
@@ -170,13 +170,13 @@ internal sealed class ProfileViewController(
     [HttpPost("{id:guid}/Medical/Reveal")]
     [Authorize(Policy = UsersPolicies.MedicalDataViewer)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevealMedical(Guid id, CancellationToken ct)
+    public async Task<IActionResult> RevealMedical(Guid id)
     {
         // Resolved, so a merged-away session audits the survivor and a gone account reads nothing.
-        if (await GetCurrentUserInfoAsync(ct) is not { } actor) return Forbid();
+        if (await GetCurrentUserInfoAsync() is not { } actor) return Forbid();
 
         // The page offers the button only when something is on file; null text still answers a stale page.
-        var text = await medicalConditions.RevealAsync(id, actor.Id, ct);
+        var text = await medicalConditions.RevealAsync(id, actor.Id);
         return Json(new { text });
     }
 }

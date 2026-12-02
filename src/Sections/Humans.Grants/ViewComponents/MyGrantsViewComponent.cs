@@ -17,12 +17,12 @@ internal sealed class MyGrantsViewComponent(IGrantManagement grants, IUserServic
     public async Task<IViewComponentResult> InvokeAsync(Guid userId, ProfileCardViewMode viewMode)
     {
         if (viewMode != ProfileCardViewMode.Self
-            || await GrantsPolicyHandler.ViewerAsync(users, UserClaimsPrincipal, HttpContext.RequestAborted) is not { } viewer
+            || await GrantsPolicyHandler.ViewerAsync(users, UserClaimsPrincipal) is not { } viewer
             || !viewer.AllUserIds.Contains(userId))
             return Content(string.Empty);
 
         var today = grants.Today;
-        var mine = (await grants.GetGrantsForUserAsync(userId, HttpContext.RequestAborted))
+        var mine = (await grants.GetGrantsForUserAsync(userId))
             .Where(g => g.State(today) == GrantState.Active || EndedIn(g) >= today.Year)
             .OrderBy(g => g.State(today)).ThenByDescending(g => g.IssuedAt)
             .ToList();

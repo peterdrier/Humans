@@ -45,14 +45,14 @@ internal sealed class DevSeedController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [HttpPost("demo")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RunDemo(bool reset, CancellationToken cancellationToken)
+    public async Task<IActionResult> RunDemo(bool reset)
     {
         if (!IsDevSeedEnabled())
         {
             return NotFound();
         }
 
-        var (errorResult, user) = await RequireCurrentUserAsync(cancellationToken);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null)
         {
             return errorResult;
@@ -75,14 +75,14 @@ internal sealed class DevSeedController(
     [Authorize(Policy = FinancePolicies.Manage)]
     [HttpPost("budget")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SeedBudget(CancellationToken cancellationToken)
+    public async Task<IActionResult> SeedBudget()
     {
         if (!IsDevSeedEnabled())
         {
             return NotFound();
         }
 
-        var (errorResult, user) = await RequireCurrentUserAsync(cancellationToken);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null)
         {
             return errorResult;
@@ -91,7 +91,7 @@ internal sealed class DevSeedController(
         try
         {
             var seeder = serviceProvider.GetRequiredService<IBudgetDemoSeeder>();
-            SetSuccess(await seeder.SeedAsync(user.Id, cancellationToken));
+            SetSuccess(await seeder.SeedAsync(user.Id));
         }
         catch (Exception ex)
         {
@@ -105,14 +105,14 @@ internal sealed class DevSeedController(
     [Authorize(Policy = CampsPolicies.Manage)]
     [HttpPost("camp-roles")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SeedCampRoles(CancellationToken cancellationToken)
+    public async Task<IActionResult> SeedCampRoles()
     {
         if (!IsDevSeedEnabled())
         {
             return NotFound();
         }
 
-        var (errorResult, user) = await RequireCurrentUserAsync(cancellationToken);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null)
         {
             return errorResult;
@@ -121,7 +121,7 @@ internal sealed class DevSeedController(
         try
         {
             var seeder = serviceProvider.GetRequiredService<DevelopmentCampRoleSeeder>();
-            SetSuccess(await seeder.SeedAsync(user.Id, cancellationToken));
+            SetSuccess(await seeder.SeedAsync(user.Id));
         }
         catch (Exception ex)
         {

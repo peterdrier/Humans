@@ -34,13 +34,13 @@ internal sealed class ScannerController(
     public IActionResult Tickets() => View();
 
     [HttpGet("Tickets/Card")]
-    public async Task<IActionResult> Card(string barcode, CancellationToken ct)
+    public async Task<IActionResult> Card(string barcode)
     {
         var code = barcode?.Trim() ?? string.Empty;
         if (code.Length == 0)
             return PartialView("_TicketCard", new ScannerTicketCardViewModel(false, null, null, null, null, null));
 
-        var hit = await tickets.FindCurrentEventAttendeeByBarcodeAsync(code, ct);
+        var hit = await tickets.FindCurrentEventAttendeeByBarcodeAsync(code);
 
         if (hit is null)
             return PartialView("_TicketCard", new ScannerTicketCardViewModel(false, code, null, null, null, null));
@@ -53,19 +53,19 @@ internal sealed class ScannerController(
 
         if (hit.MatchedUserId is { } userId)
         {
-            ee = await earlyEntry.GetForUserAsync(userId, ct);
-            pendingConsents = (await consents.GetPendingDocumentNamesAsync(userId, ct))
+            ee = await earlyEntry.GetForUserAsync(userId);
+            pendingConsents = (await consents.GetPendingDocumentNamesAsync(userId))
                 .Order(StringComparer.Ordinal).ToList();
 
             var burn = settingsService.GetActiveEventSettings();
             burnTz = burn?.TimeZone;
             if (burn is not null)
             {
-                checkedInAt = (await tickets.GetParticipationsAsync(userId, ct))
+                checkedInAt = (await tickets.GetParticipationsAsync(userId))
                     .FirstOrDefault(p => p.Year == burn.Year)?.CheckedInAt;
             }
 
-            provideItems = await GetProvideItemsAsync(userId, burn, burnTz, ct);
+            provideItems = await GetProvideItemsAsync(userId, burn, burnTz);
         }
 
         var stub = new TicketStubInfo(
@@ -88,12 +88,12 @@ internal sealed class ScannerController(
     /// feed's Events half is favourites, the wrong signal at the door, so only its Shifts items are kept.
     /// </summary>
     private async Task<IReadOnlyList<CalendarFeedItem>> GetProvideItemsAsync(
-        Guid userId, EventSettingsInfo? burn, DateTimeZone? tz, CancellationToken ct)
+        Guid userId, EventSettingsInfo? burn, DateTimeZone? tz)
     {
-        var shiftItems = (await calendarFeed.GetFeedItemsAsync(userId, ct))
+        var shiftItems = (await calendarFeed.GetFeedItemsAsync(userId))
             .Where(i => string.Equals(i.Source, "Shifts", StringComparison.Ordinal));
 
-        var offered = (await events.GetApprovedEventsAsync(null, null, null, null, [], ct))
+        var offered = (await events.GetApprovedEventsAsync(null, null, null, null, []))
             .Where(e => e.SubmitterUserId == userId && e.CampId is null)
             .SelectMany(e =>
             {

@@ -25,18 +25,17 @@ internal sealed class ShiftProfileController(
     [HttpGet("ShiftInfo")]
     public async Task<IActionResult> ShiftInfo()
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var user = await GetCurrentUserInfoAsync(ct);
+            var user = await GetCurrentUserInfoAsync();
             if (user is null)
                 return NotFound();
-            var profile = await shiftMgmt.GetShiftProfileAsync(user.Id, ct);
+            var profile = await shiftMgmt.GetShiftProfileAsync(user.Id);
             var model = ShiftInfoViewModel.FromProfile(profile);
-            await PopulateTagsAsync(model, user.Id, ct);
+            await PopulateTagsAsync(model, user.Id);
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load shift info for user");
             SetError(shiftsLocalizer["Shifts_ShiftProfile_LoadFailed"].Value);
@@ -50,22 +49,22 @@ internal sealed class ShiftProfileController(
     {
         if (!ModelState.IsValid)
         {
-            await PopulateCatalogAsync(model, HttpContext.RequestAborted);
+            await PopulateCatalogAsync(model);
             return View(model);
         }
 
         try
         {
-            var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+            var user = await GetCurrentUserInfoAsync();
             if (user is null)
                 return NotFound();
 
-            var existing = await shiftMgmt.GetShiftProfileAsync(user.Id, HttpContext.RequestAborted);
+            var existing = await shiftMgmt.GetShiftProfileAsync(user.Id);
 
             if (!await shiftProfiles.SetVolunteerTagPreferencesAsync(user.Id, model.EditableShiftTagIds))
             {
                 SetError(shiftsLocalizer["Shifts_TagPreferencesInvalid"].Value);
-                await PopulateCatalogAsync(model, HttpContext.RequestAborted);
+                await PopulateCatalogAsync(model);
                 return View(model);
             }
 
@@ -81,24 +80,24 @@ internal sealed class ShiftProfileController(
             SetSuccess(localizer["Profile_Updated"].Value);
             return RedirectToAction(nameof(ShiftInfo));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to save shift info for user");
             SetError(shiftsLocalizer["Shifts_ShiftProfile_SaveFailed"].Value);
-            await PopulateCatalogAsync(model, HttpContext.RequestAborted);
+            await PopulateCatalogAsync(model);
             return View(model);
         }
     }
 
-    private async Task PopulateTagsAsync(ShiftInfoViewModel model, Guid userId, CancellationToken ct)
+    private async Task PopulateTagsAsync(ShiftInfoViewModel model, Guid userId)
     {
-        await PopulateCatalogAsync(model, ct);
-        var summary = await shiftView.GetUserAsync(userId, ct);
+        await PopulateCatalogAsync(model);
+        var summary = await shiftView.GetUserAsync(userId);
         model.EditableShiftTagIds = summary.TagPreferences.Select(t => t.ShiftTagId).ToList();
     }
 
-    private async Task PopulateCatalogAsync(ShiftInfoViewModel model, CancellationToken ct) =>
-        model.AllShiftTags = (await shiftProfiles.GetTagsAsync(ct: ct))
+    private async Task PopulateCatalogAsync(ShiftInfoViewModel model) =>
+        model.AllShiftTags = (await shiftProfiles.GetTagsAsync())
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 }

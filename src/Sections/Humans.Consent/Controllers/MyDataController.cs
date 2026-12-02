@@ -21,12 +21,11 @@ internal sealed class MyDataController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Index()
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
-        var (_, history) = await consentService.GetConsentDashboardAsync(user.Id, ct);
+        var (_, history) = await consentService.GetConsentDashboardAsync(user.Id);
 
         var viewModel = new MyDataViewModel
         {

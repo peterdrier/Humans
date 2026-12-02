@@ -27,7 +27,7 @@ public enum HumanLink
     Kiosk,
 }
 
-/// <summary>Renders a member’s name and picture, localizing missing names; its read honors browser cancellation.</summary>
+/// <summary>Renders a member’s name and picture, localizing missing names.</summary>
 public class HumanViewComponent(
     IUserService userService,
     IUrlHelperFactory urlHelperFactory,
@@ -51,8 +51,8 @@ public class HumanViewComponent(
         if (userId != Guid.Empty)
         {
             var info = raw
-                ? await userService.GetRawUserInfoAsync(userId, HttpContext.RequestAborted)
-                : await userService.GetUserInfoAsync(userId, HttpContext.RequestAborted);
+                ? await userService.GetRawUserInfoAsync(userId)
+                : await userService.GetUserInfoAsync(userId);
             if (info is not null)
             {
                 displayName = info.BurnerName;

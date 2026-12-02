@@ -11,7 +11,7 @@ internal sealed class PullRequestPreviewViewComponent(GitHubPullRequestSource pu
 {
     public async Task<IViewComponentResult> InvokeAsync(string? url)
     {
-        var preview = await pullRequests.FindAsync(url, HttpContext.RequestAborted);
+        var preview = await pullRequests.FindAsync(url);
         return preview is null ? Content(string.Empty) : View(preview);
     }
 }
