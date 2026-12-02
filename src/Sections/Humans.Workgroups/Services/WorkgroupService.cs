@@ -1435,8 +1435,6 @@ internal sealed class WorkgroupService(
         return info?.BurnerName ?? "A member";
     }
 
-    private static string PageUrl(WorkgroupInfo w) => $"/Workgroups/{w.Slug}";
-
     private static readonly System.Resources.ResourceManager NoticeResources = new(typeof(WorkgroupsResource));
 
     // Returns successful dispatch requests for the rhythm audit; Notifications applies inbox preferences.
@@ -1475,7 +1473,7 @@ internal sealed class WorkgroupService(
                 var ids = group.Select(person => person.Id).ToList();
                 await notificationEmitter.SendAsync(source, NotificationClass.Informational, NotificationPriority.Normal,
                     title, ids, body,
-                    actionUrl: PageUrl(w), sourceKey: w.Id.ToString(), cancellationToken: ct);
+                    actionUrl: $"/Workgroups/{w.Slug}", sourceKey: w.Id.ToString(), cancellationToken: ct);
                 dispatched += ids.Count;
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
