@@ -8,7 +8,7 @@ namespace Humans.Web.ModelBinders;
 /// <summary>
 /// Gives each number, date and time field a binding error that names the format it reads and an example, so a
 /// member who types "60,50" learns the form wants "60.50" instead of seeing "Enter a valid value."
-/// (peterdrier/Humans#2581). Other types keep the generic messages set on <c>MvcOptions</c>.
+///. Other types keep the generic messages set on <c>MvcOptions</c>.
 /// </summary>
 public sealed class FormatMessageBindingMetadataProvider(IStringLocalizer<SharedResource> localizer)
     : IBindingMetadataProvider

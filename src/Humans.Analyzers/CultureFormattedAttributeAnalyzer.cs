@@ -9,7 +9,7 @@ namespace Humans.Analyzers;
 /// <summary>
 /// HUM0047 — a view writes a number or date straight into an HTML attribute, where it formats with the member's
 /// culture: <c>value="@price"</c> renders <c>60,5</c> for a Spanish member, which a <c>type="number"</c> input
-/// shows empty and a form posts back as the wrong number (peterdrier/Humans#2581).
+/// shows empty and a form posts back as the wrong number.
 /// </summary>
 /// <remarks>
 /// Views are Razor-generated code, so this analyzer opts in to generated code and reports only generated code that

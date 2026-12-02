@@ -13,7 +13,7 @@ namespace Humans.Web.Localization;
 /// <summary>
 /// Writes text and hidden form values in the invariant culture, the one forms bind in
 /// (<see cref="InvariantFormValueProviderFactory"/>). MVC formats them in <see cref="CultureInfo.CurrentCulture"/>,
-/// so a Spanish member's hidden latitude would render <c>40,4168</c> and post back as 404168 (peterdrier/Humans#2581).
+/// so a Spanish member's hidden latitude would render <c>40,4168</c> and post back as 404168.
 /// MVC already writes number and date inputs invariant; this covers the rest of <c>asp-for</c> and <c>Html.*For</c>.
 /// </summary>
 internal sealed class InvariantFormHtmlGenerator(
