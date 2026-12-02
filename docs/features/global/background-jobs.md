@@ -3,6 +3,7 @@
   src/Sections/*/Section.cs
   src/Sections/*/Jobs/*Job.cs
   src/Humans.Base/Interfaces/ISectionJobs.cs
+  src/Humans.Base/Interfaces/CronJobIds.cs
 -->
 <!-- freshness:flag-on-change
   Job catalog, schedules, sync-mode gating, and per-job process descriptions — review whenever a job is added, removed, renamed, or has its schedule/behavior changed.
@@ -12,7 +13,7 @@
 
 ## Business Context
 
-Several system operations need to run automatically without user interaction: syncing legal documents from GitHub, sending compliance reminders, enforcing membership rules, and maintaining system team membership. Hangfire provides reliable job scheduling and execution.
+Several system operations need to run automatically without user interaction: syncing legal documents from GitHub, sending compliance reminders, enforcing membership rules, and maintaining system team membership. Two schedulers run them while Hangfire is being replaced: the Cron section (`/Cron`, [`Cron.md`](../../../src/Sections/Humans.Cron/Docs/Cron.md)) runs the job ids listed in `CronJobIds`, and Hangfire runs every other job. Each job runs in exactly one of them. Jobs move to Cron in batches; the last batch deletes Hangfire.
 
 ## Job Overview
 
@@ -35,7 +36,7 @@ Several system operations need to run automatically without user interaction: sy
 | TicketEventErasureJob | Daily 5:00 AM | `tickets-event-erasure`: erase each event's personal data at its ticketing platform once the post-event hold has passed |
 | TicketingBudgetSyncJob | Daily 4:30 AM | Materialize weekly ticket actuals into budget line items |
 | SendSurveyReminderJob | Daily 9:00 AM | Send 7-day reminder to survey invitees who haven't responded |
-| CleanupNotificationsJob | Daily | Delete resolved (>7 days), stale informational (>30 days), and retired-source unresolved notifications |
+| CleanupNotificationsJob | Daily 4:30 AM (Cron) | `notifications-cleanup`: delete resolved (>7 days), stale informational (>30 days), and retired-source unresolved notifications |
 | CleanupIssuesJob | Daily 5:00 AM | Purge issues that entered a terminal state (Resolved/WontFix/Duplicate) at least 6 months ago, plus their screenshot directories |
 | SystemTeamSyncJob | Hourly | Sync system team membership + Google permissions |
 | GoogleResourceReconciliationJob | Daily 3:00 AM | Full Google resource reconciliation |
@@ -51,6 +52,7 @@ Several system operations need to run automatically without user interaction: sy
 | MailerLiteAudienceSyncJob | Opt-in; no default schedule | Sync all MailerLite audiences. Always contributed, scheduled only when `MailerLite:AudienceSyncCron` is set to a cron expression; the setting ships empty, so by default syncing is on demand via the `/MailerLite/Admin` "Push Now" button |
 | WorkgroupRhythmJob | Daily 6:00 AM | Workgroups' daily reporting-rhythm pass (design §13) |
 | PreapprovalRemindersJob | Daily 5:00 AM | `preapprovals-reminders`: 14-day and 3-day claim-deadline reminders to Open pre-approval holders, each recorded once per `(grant, kind, deadline)` in `preapproval_sent_reminders`; never changes a grant |
+| CronRunsPruneJob | Daily 3:50 AM (Cron) | `cron-runs-prune` (Cron): delete Cron's run history older than 90 days |
 | SepaBankBookingJob | Every 2 hours at :17 | `sepa-bank-booking`: the SEPA bank-line sweep — book the transfers whose Sabadell line has landed and retry pending reconciles |
 
 > **Note:** `SystemTeamSyncJob` and `GoogleResourceReconciliationJob` were historically disabled by default because they modify Google Shared Drive and Group permissions; both are now registered as normal scheduled jobs (`teams-system-sync` hourly, `google-resource-reconciliation` daily at 03:00) in `RecurringJobExtensions.UseHumansRecurringJobs`. `GoogleResourceReconciliationJob` still no-ops per service when that service's sync mode is `None` (configured at `/Settings#google-sync`). The manual "Sync Now" button at `/Google/Sync` remains available for on-demand runs. `SendAdminDailyDigestJob` / `SendBoardDailyDigestJob` have been retired and their job types no longer exist; deleting a job needs no cleanup step, because startup removes every stored Hangfire schedule that is not in the roll-call.
@@ -293,7 +295,7 @@ public sealed class Section : SectionBase, ISectionJobs
 
 Job ids are section-first (`consent-legal-document-sync`, `issues-cleanup`, `tickets-vendor-sync`) so the owning section is obvious from the id alone. Ids are stored in Hangfire and must never change — a rename is a new job plus a swept-away old one.
 
-Startup schedules every contributed job and then deletes any stored Hangfire schedule whose id is not in the contributed set (skipped if any job failed to register, since a stale entry might be the only working copy of a schedule that couldn't be rewritten). Renaming or deleting a job therefore needs nothing beyond editing its section's `ISectionJobs.Jobs` — the old entry goes away on the next boot, taking its dashboard history with it. An opt-in job (empty `Cron`) keeps its place in the contributed set even when its schedule is switched off, so turning one off never gets it swept away; `RecurringJob.RemoveIfExists` drops any stored schedule left from when it was on.
+Startup skips every id in `CronJobIds` (and removes any stored Hangfire schedule for it, so a moved job never runs twice), schedules every other contributed job, and then deletes any stored Hangfire schedule whose id is not in the contributed set (skipped if any job failed to register, since a stale entry might be the only working copy of a schedule that couldn't be rewritten). Renaming or deleting a job therefore needs nothing beyond editing its section's `ISectionJobs.Jobs` — the old entry goes away on the next boot, taking its dashboard history with it. An opt-in job (empty `Cron`) keeps its place in the contributed set even when its schedule is switched off, so turning one off never gets it swept away; `RecurringJob.RemoveIfExists` drops any stored schedule left from when it was on.
 
 ### Dashboard
 - URL: `/hangfire`
