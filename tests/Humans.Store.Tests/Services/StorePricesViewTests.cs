@@ -173,7 +173,7 @@ public class StorePricesViewTests
         int status, bool orphan, bool expectedSuccess)
     {
         var now = Instant.FromUtc(2026, 6, 4, 12, 0);
-        var row = new StripeReconciliationRow("cs", "pi", 100m, now, Guid.NewGuid(), "Camp", (StripeReconciliationStatus)status);
+        var row = new StripeReconciliationRow("pi", 100m, now, Guid.NewGuid(), "Camp", (StripeReconciliationStatus)status);
         var report = new StripeReconciliationReport(true, true, true, [row],
             orphan ? [new StripeOrphanPayment("pi_orphan", Guid.NewGuid(), "Camp", 100m, now)] : []);
         report.IsReconciled.Should().Be(expectedSuccess);
