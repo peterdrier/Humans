@@ -55,7 +55,7 @@ public sealed class WorkgroupAuthorizationHandlerTests
         });
         using var services = new ServiceCollection().AddSingleton(users)
             .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
-            { HttpContext = new DefaultHttpContext () }).BuildServiceProvider();
+            { HttpContext = new DefaultHttpContext() }).BuildServiceProvider();
         var handler = ActivatorUtilities.CreateInstance<WorkgroupAuthorizationHandler>(services);
         var context = new AuthorizationHandlerContext([WorkgroupOperationRequirement.Member], SignedInAs(cookieId), ActiveWorkgroup());
         await handler.HandleAsync(context);

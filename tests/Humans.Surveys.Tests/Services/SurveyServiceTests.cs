@@ -532,8 +532,9 @@ public class SurveyServiceTests
             surveyId = existing.Id;
             await repository.AddAsync(existing);
         }
+        var saveAttempted = false;
         _repo.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-            verificationFails && call.ArgAt<CancellationToken>(1) == CancellationToken.None
+            verificationFails && saveAttempted
                 ? Task.FromException<Survey?>(new IOException("Verification unavailable"))
                 : repository.GetByIdAsync(call.ArgAt<Guid>(0), call.ArgAt<CancellationToken>(1)));
         var failure = new IOException("Save acknowledgement lost");
@@ -541,11 +542,13 @@ public class SurveyServiceTests
         {
             var survey = call.ArgAt<Survey>(0);
             surveyId = survey.Id;
+            saveAttempted = true;
             if (committed) await repository.AddAsync(survey, call.ArgAt<CancellationToken>(1));
             throw failure;
         });
         _repo.UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>()).Returns(async call =>
         {
+            saveAttempted = true;
             if (committed) await repository.UpdateAsync(call.ArgAt<Survey>(0), call.ArgAt<CancellationToken>(1));
             throw failure;
         });

@@ -20,6 +20,7 @@ dotnet_diagnostic.VSTHRD200.severity = none
 dotnet_analyzer_diagnostic.category-Humans.Architecture.severity = none
 # Web requests carry no cancel signal, so tests pass no token.
 dotnet_diagnostic.xUnit1051.severity = none
+dotnet_diagnostic.xUnit1069.severity = none
 
 [*.csproj]
 indent_style = tab

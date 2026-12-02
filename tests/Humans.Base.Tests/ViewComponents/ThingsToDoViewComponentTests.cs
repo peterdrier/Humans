@@ -32,7 +32,7 @@ public class ThingsToDoViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext () },
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
             },
         };
         var load = () => component.InvokeAsync();

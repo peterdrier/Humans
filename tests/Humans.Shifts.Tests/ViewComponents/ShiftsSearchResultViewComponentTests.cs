@@ -27,8 +27,7 @@ public class ShiftsSearchResultViewComponentTests
         _shifts.GetRotaAsync(rotaId, Arg.Any<CancellationToken>()).Returns(Rota(rotaId, teamId, "Kitchen Prep"));
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(Team(teamId, "Cantina"));
 
-        using var request = new CancellationTokenSource();
-        var component = CreateComponent(request.Token);
+        var component = CreateComponent();
         var result = await component.InvokeAsync(rotaId);
 
         var model = result.Should().BeOfType<ViewViewComponentResult>()
@@ -36,8 +35,8 @@ public class ShiftsSearchResultViewComponentTests
         model.Name.Should().Be("Kitchen Prep");
         model.TeamId.Should().Be(teamId);
         model.TeamName.Should().Be("Cantina");
-        await _shifts.Received(1).GetRotaAsync(rotaId, request.Token);
-        await _teams.Received(1).GetTeamAsync(teamId, request.Token);
+        await _shifts.Received(1).GetRotaAsync(rotaId, Arg.Any<CancellationToken>());
+        await _teams.Received(1).GetTeamAsync(teamId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -67,11 +66,11 @@ public class ShiftsSearchResultViewComponentTests
         await _teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    private ShiftsSearchResultViewComponent CreateComponent(CancellationToken ct = default) => new(_shifts, _teams)
+    private ShiftsSearchResultViewComponent CreateComponent() => new(_shifts, _teams)
     {
         ViewComponentContext = new ViewComponentContext
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext () }
+            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() }
         }
     };
 

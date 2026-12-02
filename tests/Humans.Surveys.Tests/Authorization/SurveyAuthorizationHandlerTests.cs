@@ -73,7 +73,7 @@ public sealed class SurveyAuthorizationHandlerTests
         });
         using var services = new ServiceCollection().AddSingleton(users)
             .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
-            { HttpContext = new DefaultHttpContext () }).BuildServiceProvider();
+            { HttpContext = new DefaultHttpContext() }).BuildServiceProvider();
         var handler = ActivatorUtilities.CreateInstance<SurveyAuthorizationHandler>(services);
         var op = operation switch
         {

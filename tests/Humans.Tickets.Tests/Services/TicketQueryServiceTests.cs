@@ -113,7 +113,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var controller = new TicketController(decorator, Substitute.For<ITicketSyncService>(),
             Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, NullLogger<TicketController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext () }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
         var load = () => controller.Index();
 

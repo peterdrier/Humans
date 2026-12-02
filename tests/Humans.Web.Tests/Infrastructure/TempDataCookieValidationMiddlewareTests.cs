@@ -257,7 +257,7 @@ public class TempDataCookieValidationMiddlewareTests
     [HumansFact(Timeout = 10_000)]
     public async Task HostileChunkCount_IsBoundedByCookiesActuallySent()
     {
-        var context = new DefaultHttpContext ();
+        var context = new DefaultHttpContext();
         // The marker is client-supplied, so its declared count must never bound the loop. The xUnit timeout is the
         // assertion here.
         context.Request.Headers.Cookie = $"{CookieName}=chunks-2147483647";
