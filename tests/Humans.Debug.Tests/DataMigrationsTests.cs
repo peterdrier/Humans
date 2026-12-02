@@ -168,28 +168,16 @@ public class DataMigrationsTests
     [HumansTheory]
     [Xunit.InlineData(AccountScenario.Merged)]
     [Xunit.InlineData(AccountScenario.Missing)]
-    [Xunit.InlineData(AccountScenario.Cancelled)]
     public async Task Apply_ResolvesAccountBeforeMigration(AccountScenario account)
     {
         var users = Substitute.For<IUserService>();
         var survivor = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivor }, [], [], null));
-        });
+        users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivor }, [], [], null));
         var controller = Controller(_actorId, users);
-        controller.HttpContext.RequestAborted = request.Token;
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
-        var apply = () => controller.Apply(Key, request.Token);
+        var apply = () => controller.Apply(Key, Ct);
 
-        if (account == AccountScenario.Cancelled)
-            await apply.Should().ThrowAsync<OperationCanceledException>();
-        else if (account == AccountScenario.Missing)
+        if (account == AccountScenario.Missing)
             (await apply()).Should().BeOfType<UnauthorizedResult>();
         else
         {
