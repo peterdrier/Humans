@@ -125,36 +125,7 @@ neither id carries a database FK and neither has a navigation property to
 
 All roles are stored as temporal `SystemRole` records. Role claims are added to the user's identity via `SystemRoleClaimsTransformation` on each request.
 
-### Governance Roles (manage the platform)
-
-| Role | Description | Capabilities |
-|------|-------------|--------------|
-| **Admin** | System administrator | Full platform access, manage all features, Hangfire |
-| **Board** | Board member | Vote on tier applications, view legal names, system oversight |
-
-### Coordinator Roles (operational)
-
-| Role | Description |
-|------|-------------|
-| **ConsentAdmin** | Safety checks on new humans (clear/flag consent checks) |
-| **ShiftsAdmin** | Assists new humans |
-
-### Section Admin Roles (scoped to one functional area)
-
-| Role | Description |
-|------|-------------|
-| **UsersAdmin** | Human management pages, suspend/reject humans, provision @nobodies.team accounts |
-| **TeamsAdmin** | System-wide team management; view sync status but not execute |
-| **CampsAdmin** | Camp management and season approval |
-| **TicketsAdmin** | Ticket vendor integration, discount codes, ticket data export |
-| **FinanceAdmin** | Budget management (years, groups, categories, line items) |
-| **StoreAdmin** | Store-domain superset: catalog, orders, payments, invoices, treasury sync (FinanceAdmin retains parallel access for accounting workflows) |
-| **EventsAdmin** | Approve, reject, and request edits on event guide submissions |
-| **CantinaAdmin** | Read-only cantina roster for meal planning; dietary preferences only, never medical conditions |
-| **RideshareAdmin** | Rideshare settings, season statistics, and the day roster; confers nothing outside Rideshare |
-| **GrantsAdmin** | Grant programs: create, edit, name managers, issue, revoke and resend; confers nothing outside Grants |
-| **SurveysAdmin** | Surveys: approve or reject, edit any survey, open, close, send invitations, download results; confers nothing outside Surveys |
-| **EarlyEntryAdmin** | Cross-team Early-Entry administrator — grant/edit/revoke early-entry on any team with `EarlyEntryEnabled`, and reads the Early entry roster; confers nothing else |
+The role catalog is the `ISectionRoles` contributions in code: each section declares its own roles with their descriptions, shown on the Roles admin page.
 
 ### UserState Access Claim
 

@@ -49,11 +49,11 @@ Nothing. `docs/plans/2026-08-07-fk-cut-inventory.md` is still cited by the NoDes
 
 Unchanged from the last report: the Tickets checkout docs, Stripe mirror, Surveys feature docs, Tasks feature, Backdoor finance API and MCP, SEPA payout, notification API, and the section CONTEXT.md glossaries.
 
-## Questions (Needs Peter, in the PR body)
+## Questions (answered by Peter 2026-12-02)
 
-1. `authentication.md` role tables hand-copy the RoleCatalog and "ShiftsAdmin: Assists new humans" looks stale (pre-existing). Delete the tables or fix the row?
-2. `conventions.md` View Components caching still says aggregate counts use an inline 1-2 minute TTL in the owning service; the only live example is now a decorator. Keep, or reword as "decorator, or an allowlisted short TTL"?
-3. `notification-board.md` migration table lacks the Surveys, Workgroups and Tasks things-to-do sources. Add rows or leave the spec as is?
+1. Hand-copied role tables: deleted from `authentication.md` and `Auth.md`; the role catalog in code is the source.
+2. Short-TTL caches: `conventions.md` and `design-rules.md` now say counts go through the owning section's caching decorator; the allowlisted short-TTL caches are debt being retired.
+3. `notification-board.md` is a living feature spec, not a finished plan: added the Survey, Workgroup and Task things-to-do rows, and dropped `Role:ShiftsAdmin` from the consent-review row.
 
 ## Proposed for review
 

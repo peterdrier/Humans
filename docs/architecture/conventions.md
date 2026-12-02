@@ -165,7 +165,7 @@ Promote a partial to a view component when any of these apply:
 
 Keep as a partial when the rendering is genuinely pure (badges, alerts, validation script tags, language chooser, role/dietary badges driven from a model already loaded by the page).
 
-**Caching at this scale:** view components must **not** inject or use `IMemoryCache` — a documented project rule ([`../../memory/code/viewcomponent-no-cache.md`](../../memory/code/viewcomponent-no-cache.md)), upheld by review rather than tooling: a dedicated analyzer is described in [`roslyn-analysis.md`](roslyn-analysis.md) §"View components may not inject `IMemoryCache`" but is **not yet built** (`Current coverage: none`). When a view component renders an aggregate count that warrants a short cache, the cache lives inline in the owning service (1–2 minute TTL) and that service owns invalidation on writes that affect the aggregate; the view component is a thin pass-through. (The admin-nav pill counts work this way — each is a `PillCount` delegate on the owning section's `ISectionAdminNav` contribution, resolved by `AdminNavItems` for `AdminSidebarViewComponent` and `AdminTabsViewComponent`, and the delegate only calls that section's service interface. The cache lives in the owning section, e.g. the voting count behind the `CachingGovernanceManagement` decorator.)
+**Caching at this scale:** view components must **not** inject or use `IMemoryCache` — a documented project rule ([`../../memory/code/viewcomponent-no-cache.md`](../../memory/code/viewcomponent-no-cache.md)), upheld by review rather than tooling: a dedicated analyzer is described in [`roslyn-analysis.md`](roslyn-analysis.md) §"View components may not inject `IMemoryCache`" but is **not yet built** (`Current coverage: none`). When a view component renders an aggregate count that warrants caching, the owning section's caching decorator holds it and refreshes it on the writes that affect it; the view component is a thin pass-through. An inline short-TTL cache is a rare, allowlisted exception being retired, never the pattern to copy. (The admin-nav pill counts work this way — each is a `PillCount` delegate on the owning section's `ISectionAdminNav` contribution, resolved by `AdminNavItems` for `AdminSidebarViewComponent` and `AdminTabsViewComponent`, and the delegate only calls that section's service interface. The cache lives in the owning section, e.g. the voting count behind the `CachingGovernanceManagement` decorator.)
 
 **Conventions:**
 
@@ -304,7 +304,7 @@ Stop and reconsider when a change introduces any of these:
 - a `.Include()` that navigates across a domain boundary (Profile → User, Team → Profile, Camp → Profile, etc.)
 - a repository method that takes or returns another domain's type
 - a repository method that returns `IQueryable<T>`
-- inline `IMemoryCache.GetOrCreateAsync` caching canonical domain data inside a service method instead of the caching decorator (`design-rules.md`, *Section caching pattern*) (short-TTL request-acceleration counts are the sanctioned exception)
+- inline `IMemoryCache.GetOrCreateAsync` caching canonical domain data inside a service method instead of the caching decorator (`design-rules.md`, *Section caching pattern*) (the few allowlisted short-TTL caches are debt being retired, not an exception to copy)
 - a cache is added without a clear invalidation owner
 - a cross-domain nav property being added to an entity (e.g., `TeamMember.User`)
 
