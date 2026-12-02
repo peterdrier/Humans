@@ -58,7 +58,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     {
         _keys.ResolveOwnerAsync(AdminKey, Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(_admin, []));
         _keys.ResolveOwnerAsync(TasksKey, Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(_tasksManager, []));
-        _keys.IsEligibleAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        _keys.MayConnectAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _keys.AdmitsAsync(_admin, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(true);
         _keys.AdmitsAsync(_tasksManager, BackdoorScope.Tasks, Arg.Any<CancellationToken>()).Returns(true);
     }
@@ -312,7 +312,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     public async Task Authorize_PersonNoScopeAdmits_Forbidden()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
-        _keys.IsEligibleAsync(BrowserSession.UserId, Arg.Any<CancellationToken>()).Returns(false);
+        _keys.MayConnectAsync(BrowserSession.UserId, Arg.Any<CancellationToken>()).Returns(false);
         var baseUri = await StartAsync(ct);
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
 

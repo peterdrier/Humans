@@ -57,11 +57,25 @@ public class BackdoorControllerTests
     {
         var me = Guid.NewGuid();
         SignIn(me);
-        _keys.IsEligibleAsync(me, Arg.Any<CancellationToken>()).Returns(false);
+        _keys.MayConnectAsync(me, Arg.Any<CancellationToken>()).Returns(false);
 
         var result = await _sut.Index(Xunit.TestContext.Current.CancellationToken);
 
         result.Should().BeOfType<ForbidResult>();
+    }
+
+    [HumansFact]
+    public async Task Index_MemberWithoutKeyScope_HidesKeys()
+    {
+        var me = Guid.NewGuid();
+        SignIn(me);
+        _keys.MayConnectAsync(me, Arg.Any<CancellationToken>()).Returns(true);
+        _keys.IsEligibleAsync(me, Arg.Any<CancellationToken>()).Returns(false);
+
+        var result = await _sut.Index(Xunit.TestContext.Current.CancellationToken);
+
+        result.Should().BeOfType<ViewResult>().Which.Model.Should()
+            .BeOfType<BackdoorKeysViewModel>().Which.ShowsKeys.Should().BeFalse();
     }
 
     private void SignIn(Guid userId, params string[] roles)

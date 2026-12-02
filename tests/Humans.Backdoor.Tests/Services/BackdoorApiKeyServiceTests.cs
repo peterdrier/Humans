@@ -262,20 +262,31 @@ public class BackdoorApiKeyServiceTests
     }
 
     [HumansFact]
-    public async Task Issue_NamedMember_KeyExpires()
+    public async Task Create_NamedMember_Refused()
+    {
+        MakeNamedMember();
+
+        var result = await _sut.CreateAsync(_owner, "my agent", Principal(_owner));
+
+        result.Error.Should().Be(BackdoorKeyError.NotEligible);
+        await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [HumansFact]
+    public async Task MayConnect_NamedMember_True()
+    {
+        MakeNamedMember();
+
+        (await _sut.MayConnectAsync(_owner)).Should().BeTrue();
+    }
+
+    private void MakeNamedMember()
     {
         _roles.GetActiveForUserAsync(_owner, Arg.Any<CancellationToken>()).Returns([]);
         _users.GetUserInfoAsync(_owner, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
             UserInfo.Create(
                 new User { Id = _owner, State = UserState.Active, PreferredLanguage = "en", BurnerName = "Sparkle", FirstName = "Ana", LastName = "Ruiz" },
                 [], [], UserFixtures.Profile())));
-        BackdoorApiKey? stored = null;
-        await _repository.AddAsync(Arg.Do<BackdoorApiKey>(k => stored = k), Arg.Any<CancellationToken>());
-
-        var result = await _sut.CreateAsync(_owner, "my agent", Principal(_owner));
-
-        result.Succeeded.Should().BeTrue();
-        stored!.ExpiresAt.Should().Be(Now + BackdoorApiKeyService.ShortKeyLifetime);
     }
 
     [HumansFact]

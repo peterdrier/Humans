@@ -170,7 +170,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
                 context.Resource is HttpContext http
                 && context.User.GetUserId() is { } userId
                 && await http.RequestServices.GetRequiredService<IBackdoorApiKeyService>()
-                    .IsEligibleAsync(userId, http.RequestAborted)));
+                    .MayConnectAsync(userId, http.RequestAborted)));
 
     internal const string McpPath = "/mcp";
 
