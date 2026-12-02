@@ -1398,7 +1398,10 @@ internal sealed class WorkgroupService(
         if (changed.Count == 0)
             return new();
 
-        var names = await NamesOfAsync(wanted, ct);
+        var infos = await users.GetUserInfosAsync(wanted, ct);
+        var names = wanted
+            .Select(id => infos.TryGetValue(id, out var info) ? info.BurnerName : "A member")
+            .ToList();
         await repository.UpdateMembersAsync(changed, ct,
             [SystemEntry(workgroup.Id, WorkgroupLogKind.CoordinatorChanged, now,
                 string.Join(", ", names), authorUserId: logAuthorUserId)]);
@@ -1430,14 +1433,6 @@ internal sealed class WorkgroupService(
     {
         var info = await users.GetUserInfoAsync(userId, ct);
         return info?.BurnerName ?? "A member";
-    }
-
-    private async Task<IReadOnlyList<string>> NamesOfAsync(IReadOnlyList<Guid> userIds, CancellationToken ct)
-    {
-        var infos = await users.GetUserInfosAsync(userIds, ct);
-        return userIds
-            .Select(id => infos.TryGetValue(id, out var info) ? info.BurnerName : "A member")
-            .ToList();
     }
 
     private static string PageUrl(WorkgroupInfo w) => $"/Workgroups/{w.Slug}";
