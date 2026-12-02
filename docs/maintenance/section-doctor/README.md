@@ -427,7 +427,9 @@ test run, `doctor.py push`, and the PR against `peterdrier/Humans` `main`:
 - Body: header paragraph (run, section, run-file link, target link) ending with the `UPCOMING:`
   forecast from `$RUNDIR/selection.txt` (omitted under `--section`); assessment summary;
   worked/skipped bullets; `## Needs Peter`, numbered, citing findings by number, answerable in a
-  word or two. The PR body is the authoritative queue while the PR is open.
+  word or two. The PR body is the authoritative queue while the PR is open. When the block has
+  an unanswered item, add the `question` label to the PR
+  (`memory/process/questions-for-peter.md`) so the morning thread asks it.
 - Cost: `python docs/maintenance/section-doctor/cost-report.py`, posted as one PR comment right
   after creation (`gh pr comment --body-file`, or the MCP comment tool), never into the body or the
   run file, never compared to another run. On failure it prints `Cost: unmeasured (<error>)`;

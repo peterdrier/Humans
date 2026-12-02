@@ -42,6 +42,10 @@ At most one maintenance PR a day. At the first tick at or after 07:00, look up t
 | Friday | Section doctor | `section-doctor/README.md` | open PR branch starts `section-doctor/` |
 | Saturday | Drift radar | `drift-radar.md` | open issue labeled `drift-radar` |
 
+## 5. Questions for Peter
+
+At the first tick at or after 07:00, start **Questions for Peter** (`questions-for-peter.md`) unless it was started today. Start it only when something is waiting: `gh api -X GET search/issues -f q='repo:peterdrier/Humans is:open label:question' --jq .total_count` is above zero. This thread is the one place Peter is asked things, so its doc, not this one, says when it speaks to him.
+
 ## Not dispatched
 
 Prod triage keeps its own scheduled task, because it needs the production API key in its own environment.
