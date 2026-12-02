@@ -1004,8 +1004,7 @@
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve">
-    <value>Format de date invalide.</value>
-    <comment>TODO: translate</comment>
+    <value>Impossible de lire cette date. Utilisez année-mois-jour, par exemple 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
     <value>Une erreur s'est produite. Veuillez réessayer.</value>

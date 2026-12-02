@@ -103,7 +103,7 @@ internal static class EventSettingsFormMapper
 
         var parsedDate = LocalDatePattern.Iso.Parse(model.GateOpeningDate);
         if (!parsedDate.Success)
-            errors.Add("Invalid date format.");
+            errors.Add("Gate opening date could not be read. Use year-month-day, like 2026-06-05.");
 
         Instant? earlyEntryClose = null;
         if (!string.IsNullOrEmpty(model.EarlyEntryClose))
@@ -112,7 +112,7 @@ internal static class EventSettingsFormMapper
             if (parsedInstant.Success)
                 earlyEntryClose = parsedInstant.Value;
             else
-                errors.Add("Invalid UTC instant format.");
+                errors.Add("Early entry close could not be read. Use a UTC time, like 2026-06-05T14:30:00Z.");
         }
 
         var earlyEntryCapacity = ParseDictionary(model.EarlyEntryCapacityJson, errors) ?? [];

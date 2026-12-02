@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Humans.Base.Demo;
 
 /// <summary>
@@ -12,7 +14,7 @@ public static class DemoCast
 
     public const int Size = 200;
 
-    public static string HumanKey(int n) => $"{HumanKeyPrefix}{n:D3}";
+    public static string HumanKey(int n) => string.Create(CultureInfo.InvariantCulture, $"{HumanKeyPrefix}{n:D3}");
 
     /// <summary>
     /// Every 15th human skips the consents and every 25th stops before the profile; the rest are active volunteers

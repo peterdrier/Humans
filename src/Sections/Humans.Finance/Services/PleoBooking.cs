@@ -516,7 +516,7 @@ internal sealed partial class PleoBooking(
             lines.Add(line);
             await AuditAsync(FinanceAuditActions.PleoEntryBooked,
                 $"Pleo {row.Entry.Id} ({row.Entry.MerchantName}, {row.Date.ToInvariantDate()}): purchase {Number(row.Entry.Id)} "
-                + $"on {row.Account} for {row.Amount.ToEuro()}, paid from {PleoTreasury}, {line.Receipts} receipt(s) — "
+                + string.Create(CultureInfo.InvariantCulture, $"on {row.Account} for {row.Amount.ToEuro()}, paid from {PleoTreasury}, {line.Receipts} receipt(s) — ")
                 + $"{line.Outcome}{(line.Error is null ? "" : ": " + line.Error)}", actor);
             progress(null);
             if (stop) return "Stopped: Holded did not answer.";

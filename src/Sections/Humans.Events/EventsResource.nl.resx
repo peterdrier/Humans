@@ -151,10 +151,10 @@
   <data name="Events_Upload_CategoryInvalid" xml:space="preserve"><value>Categorie '{0}' is geen geldige actieve categorie.</value></data>
   <data name="Events_Upload_CategoryAmbiguous" xml:space="preserve"><value>Categorie '{0}' komt overeen met meer dan één actieve categorie.</value></data>
   <data name="Events_Upload_DateRequired" xml:space="preserve"><value>Het veld Date is verplicht.</value></data>
-  <data name="Events_Upload_DateFormat" xml:space="preserve"><value>Date moet de notatie yyyy-MM-dd hebben.</value></data>
+  <data name="Events_Upload_DateFormat" xml:space="preserve"><value>Date moet jaar-maand-dag zijn, bijvoorbeeld 2026-06-05.</value></data>
   <data name="Events_Upload_DateRange" xml:space="preserve"><value>Het begin en einde van het evenement moeten binnen de jaren 0001–9999 vallen, zowel in UTC als in de tijdzone van het evenement.</value></data>
   <data name="Events_Upload_StartTimeRequired" xml:space="preserve"><value>StartTime is verplicht.</value></data>
-  <data name="Events_Upload_StartTimeFormat" xml:space="preserve"><value>StartTime moet de notatie HH:mm hebben.</value></data>
+  <data name="Events_Upload_StartTimeFormat" xml:space="preserve"><value>StartTime moet een tijd in 24-uursnotatie zijn, bijvoorbeeld 14:30.</value></data>
   <data name="Events_Upload_DurationRange" xml:space="preserve"><value>DurationMinutes moet tussen 15 en 480 liggen.</value></data>
   <data name="Events_Upload_DurationIncrement" xml:space="preserve"><value>DurationMinutes moet een veelvoud van 15 zijn.</value></data>
   <data name="Events_Upload_PriorityRange" xml:space="preserve"><value>PriorityRank moet tussen 1 en 100 liggen.</value></data>

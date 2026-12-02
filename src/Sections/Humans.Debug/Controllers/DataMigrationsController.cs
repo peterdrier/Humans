@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Debug.Services;
@@ -34,7 +35,7 @@ internal sealed class DataMigrationsController(
         if (rows is null)
             return NotFound();
 
-        SetSuccess($"{key}: {rows} row(s) written.");
+        SetSuccess(string.Create(CultureInfo.InvariantCulture, $"{key}: {rows} row(s) written."));
         return RedirectToAction(nameof(Index), null, key);
     }
 }

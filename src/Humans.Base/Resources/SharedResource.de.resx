@@ -1549,4 +1549,10 @@
   <data name="A11y_MethodHeading" xml:space="preserve"><value>Wie wir geprüft haben</value></data>
   <data name="A11y_Method" xml:space="preserve"><value>Humans ist mit HTML, CSS, JavaScript und WAI-ARIA gebaut. Wir haben es selbst bewertet, mit dem Prüfwerkzeug axe auf jeder Seite und mit Tests per Tastatur.</value></data>
   <data name="A11y_Reviewed" xml:space="preserve"><value>Diese Erklärung wurde zuletzt am {0} überprüft.</value></data>
+  <data name="Validation_Format_Unreadable" xml:space="preserve"><value>„{0}“ konnte nicht gelesen werden.</value></data>
+  <data name="Validation_Format_Decimal" xml:space="preserve"><value>Verwende einen Punkt für Dezimalstellen und kein Tausendertrennzeichen, z. B. 1234.50.</value></data>
+  <data name="Validation_Format_WholeNumber" xml:space="preserve"><value>Verwende nur Ziffern, z. B. 12.</value></data>
+  <data name="Validation_Format_Date" xml:space="preserve"><value>Verwende Jahr-Monat-Tag, z. B. 2026-06-05.</value></data>
+  <data name="Validation_Format_DateTime" xml:space="preserve"><value>Verwende Jahr-Monat-Tag und die 24-Stunden-Zeit, z. B. 2026-06-05T14:30.</value></data>
+  <data name="Validation_Format_Time" xml:space="preserve"><value>Verwende die 24-Stunden-Zeit, z. B. 14:30.</value></data>
 </root>

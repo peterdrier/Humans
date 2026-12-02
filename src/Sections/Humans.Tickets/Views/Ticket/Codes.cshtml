@@ -38,7 +38,7 @@
                     <h6 class="card-subtitle mb-2 text-muted">Redemption Rate</h6>
                     <h3 class="card-title">@Model.Data.RedemptionRate%</h3>
                     <div class="progress mt-2" style="height: 6px;">
-                        <div class="progress-bar bg-success" style="width: @Model.Data.RedemptionRate%"></div>
+                        <div class="progress-bar bg-success" style="width: @Model.Data.RedemptionRate.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
                     </div>
                 </div>
             </div>
@@ -64,7 +64,7 @@
                                 <small>@campaign.RedemptionRate%</small>
                             </div>
                             <div class="progress" style="height: 8px;">
-                                <div class="progress-bar bg-success" style="width: @campaign.RedemptionRate%"></div>
+                                <div class="progress-bar bg-success" style="width: @campaign.RedemptionRate.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
                             </div>
                         </div>
                     </div>

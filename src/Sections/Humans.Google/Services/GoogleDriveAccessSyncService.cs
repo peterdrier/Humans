@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Base.Extensions;
 using Humans.Google.Domain;
 using Humans.Google.Contracts;
@@ -260,7 +261,7 @@ internal sealed class GoogleDriveAccessSyncService(
             () => drivePermissions.ListPermissionsAsync(claim.FolderId, ct), r => r.Error, ct);
         if (permsResult.Permissions is null)
         {
-            var error = $"Google Drive permission list failed (HTTP {permsResult.Error?.StatusCode}): {permsResult.Error?.RawMessage}";
+            var error = string.Create(CultureInfo.InvariantCulture, $"Google Drive permission list failed (HTTP {permsResult.Error?.StatusCode}): {permsResult.Error?.RawMessage}");
             if (action == SyncAction.Execute && permsResult.Error?.StatusCode == 404)
             {
                 error += "; automatic sync paused. Repair or relink the resource, then retry from Google Sync Status.";
@@ -391,7 +392,7 @@ internal sealed class GoogleDriveAccessSyncService(
                         logger.LogDebug("Permission already exists for {Email} on {FolderId}", grantedEmail, claim.FolderId);
                         break;
                     case DrivePermissionCreateOutcome.Failed:
-                        var error = $"Google Drive add failed for {MaskEmail(member.Email)} (HTTP {result.Error?.StatusCode}): {result.Error?.RawMessage}";
+                        var error = string.Create(CultureInfo.InvariantCulture, $"Google Drive add failed for {MaskEmail(member.Email)} (HTTP {result.Error?.StatusCode}): {result.Error?.RawMessage}");
                         logger.LogWarning("Google Drive access sync failed for {FolderId} member {Email}: {Error}", claim.FolderId, member.Email, error);
                         // An internal error is usually a hiccup, so one run proves nothing; the same refusal on the
                         // next run is how Drive turns away an address it will never accept.
@@ -555,7 +556,7 @@ internal sealed class GoogleDriveAccessSyncService(
                     email, claim.FolderId);
                 break;
             case DrivePermissionDeleteOutcome.Failed:
-                var error = $"Google Drive remove failed for {email} (HTTP {result.Error?.StatusCode}): {result.Error?.RawMessage}";
+                var error = string.Create(CultureInfo.InvariantCulture, $"Google Drive remove failed for {email} (HTTP {result.Error?.StatusCode}): {result.Error?.RawMessage}");
                 logger.LogWarning("Google Drive access sync failed for {FolderId} member {Email}: {Error}", claim.FolderId, email, error);
                 await googleSyncLog.LogAsync(
                     GoogleSyncLogAction.AccessRevoked, claim.ResourceId, error,

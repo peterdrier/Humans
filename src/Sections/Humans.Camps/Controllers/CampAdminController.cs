@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -160,14 +161,14 @@ internal sealed class CampAdminController(
         var parseResult = NodaTime.Text.LocalDatePattern.Iso.Parse(lockDate);
         if (!parseResult.Success)
         {
-            SetError("Invalid date format.");
+            SetError("Name lock date could not be read. Use year-month-day, like 2026-06-05.");
             return RedirectToAction(nameof(Index));
         }
 
         try
         {
             await campService.SetNameLockDateAsync(eventSettingsId, parseResult.Value, user.Id);
-            SetSuccess($"Name lock date set to {parseResult.Value}.");
+            SetSuccess(string.Create(CultureInfo.CurrentCulture, $"Name lock date set to {parseResult.Value}."));
         }
         catch (Exception ex)
         {

@@ -134,7 +134,7 @@ public class TableColumnTests
     public void Template_SortBy_SortsByValue()
     {
         var col = new TableColumn<Row>("H", CellFormat.Template, value: r => r.Amount,
-            template: r => new HtmlString($"<b>{r.Amount} €</b>"), new TableColumnOptions());
+            template: r => new HtmlString(string.Create(CultureInfo.InvariantCulture, $"<b>{r.Amount} €</b>")), new TableColumnOptions());
         col.SortValue(new Row { Amount = 12.5m }).Should().Be("12.5");
         col.SortType.Should().Be("auto");
     }
