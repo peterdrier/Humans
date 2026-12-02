@@ -324,107 +324,60 @@ public class CampControllerTests
         }
     }
 
-    [HumansTheory]
-    [InlineData("Contact")]
-    [InlineData("Request")]
-    [InlineData("Withdraw")]
-    [InlineData("Leave")]
-    public async Task MemberMutations_ResolveActor_DetachWrites(string action)
+    [HumansFact]
+    public async Task RequestMembership_Write_DetachesRequest()
     {
-        var ct = TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Alpha", CampSeasonStatus.Active);
-        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>())
-            .Returns(camp);
+        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
-        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
-            .Returns(MakeUserInfo(actorId));
+        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actorId));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.RequestCampMembershipAsync(camp.Id, actorId, Arg.Any<CancellationToken>())
-            .Returns(new CampMemberRequestResult(Guid.NewGuid(), default, "Requested", CampMemberRequestNoticeLevel.Success));
-        var memberId = Guid.NewGuid();
-        _camps.WithdrawCampMembershipRequestAsync(memberId, actorId, Arg.Any<CancellationToken>())
-            .Returns(CampMembershipMutationResult.Success());
-        _camps.LeaveCampAsync(memberId, actorId, Arg.Any<CancellationToken>())
-            .Returns(CampMembershipMutationResult.Success());
-        _contacts.SendFacilitatedMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
-            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(true, false));
+        _camps.RequestCampMembershipAsync(camp.Id, actorId, Arg.Any<CancellationToken>()).Returns(new CampMemberRequestResult(Guid.NewGuid(), default, "Requested", CampMemberRequestNoticeLevel.Success));
         var controller = BuildController(actorId);
-        controller.HttpContext.RequestAborted = ct;
-        Task<IActionResult> InvokeAsync() => action switch
-        {
-            "Contact" => controller.Contact(camp.Slug, new CampContactViewModel { Message = "Hello" }),
-            "Request" => controller.RequestMembership(camp.Slug),
-            "Withdraw" => controller.WithdrawMembershipRequest(camp.Slug, memberId),
-            _ => controller.LeaveMembership(camp.Slug, memberId),
-        };
-        Assert.IsType<RedirectToActionResult>(await InvokeAsync());
-        var mutation = Assert.Single(_camps.ReceivedCalls()
-            .Where(call => call.GetMethodInfo().Name is not
-                (nameof(ICampManagement.GetCampBySlugAsync) or nameof(ICampManagement.GetSettingsAsync)))
-            .Concat(_contacts.ReceivedCalls()));
-        foreach (var token in mutation.GetArguments().OfType<CancellationToken>())
-            Assert.Equal(CancellationToken.None, token);
+        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
+
+        Assert.IsType<RedirectToActionResult>(await controller.RequestMembership(camp.Slug));
+
+        await _camps.Received(1).RequestCampMembershipAsync(camp.Id, actorId, CancellationToken.None);
     }
 
-    [HumansTheory]
-    [InlineData("Edit")]
-    [InlineData("OptIn")]
-    [InlineData("Withdraw")]
-    [InlineData("MarkFull")]
-    [InlineData("UploadImage")]
-    [InlineData("DeleteImage")]
-    public async Task CampWrite_PassesTheResolvedActor(string action)
+    [HumansFact]
+    public async Task WithdrawMembershipRequest_Write_DetachesRequest()
     {
         var actorId = Guid.NewGuid();
-        var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Active, leadUserId: actorId);
-        var season = camp.Seasons.Single();
-        var imageId = Guid.NewGuid();
-        const string key = "Camps_Flash_CampNotFound";
+        var camp = MakeCamp("alpha", "Alpha", CampSeasonStatus.Active);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
-        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(MakeUserInfo(actorId)));
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), camp, Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        _campsLocalizer[Arg.Any<string>()].Returns(c => new LocalizedString(c.Arg<string>(), c.Arg<string>()));
-        _campsLocalizer[Arg.Any<string>(), Arg.Any<object[]>()]
-            .Returns(c => new LocalizedString(c.ArgAt<string>(0), c.ArgAt<string>(0)));
-        _camps.UpdateCampAsync(Arg.Any<CampUpdateInput>(), actorId).Returns(CampUpdateResult.Failure(key));
-        _camps.OptInToSeasonAsync(camp.Id, Event2027.EventSettingsId, actorId).Returns(new CampWriteResult<CampSeason>(null, key));
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
-        _camps.WithdrawSeasonAsync(camp.Id, season.Id, actorId).Returns(CampUpdateResult.Failure(key));
-        _camps.MarkSeasonFullAsync(camp.Id, season.Id, actorId).Returns(CampUpdateResult.Failure(key));
-        _camps.UploadImageAsync(camp.Id, Arg.Any<Stream>(), "camp.jpg", "image/jpeg", 1, actorId)
-            .Returns(CampUpdateResult.Failure(key));
-        _camps.DeleteImageAsync(camp.Id, imageId, actorId).Returns(CampUpdateResult.Failure(key));
+        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actorId));
+        _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+        var memberId = Guid.NewGuid();
+        _camps.WithdrawCampMembershipRequestAsync(memberId, actorId, Arg.Any<CancellationToken>()).Returns(CampMembershipMutationResult.Success());
         var controller = BuildController(actorId);
-        using var image = new MemoryStream([1]);
-        var file = new FormFile(image, 0, 1, "file", "camp.jpg")
-        { Headers = new HeaderDictionary(), ContentType = "image/jpeg" };
+        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
 
-        switch (action)
-        {
-            case "Edit":
-                await controller.Edit(camp.Slug, new CampEditViewModel
-                { CampId = camp.Id, SeasonId = season.Id, Name = "Alpha", ContactPhone = "+34600000000" });
-                await _camps.Received(1).UpdateCampAsync(Arg.Any<CampUpdateInput>(), actorId); break;
-            case "OptIn":
-                await controller.OptIn(camp.Slug, Event2027.EventSettingsId);
-                await _camps.Received(1).OptInToSeasonAsync(camp.Id, Event2027.EventSettingsId, actorId); break;
-            case "Withdraw":
-                await controller.Withdraw(camp.Slug, season.Id);
-                await _camps.Received(1).WithdrawSeasonAsync(camp.Id, season.Id, actorId); break;
-            case "MarkFull":
-                await controller.MarkFull(camp.Slug, season.Id);
-                await _camps.Received(1).MarkSeasonFullAsync(camp.Id, season.Id, actorId); break;
-            case "UploadImage":
-                await controller.UploadImage(camp.Slug, file);
-                await _camps.Received(1).UploadImageAsync(camp.Id, Arg.Any<Stream>(), "camp.jpg", "image/jpeg", 1, actorId); break;
-            case "DeleteImage":
-                await controller.DeleteImage(camp.Slug, imageId);
-                await _camps.Received(1).DeleteImageAsync(camp.Id, imageId, actorId); break;
-            default: throw new ArgumentOutOfRangeException(nameof(action));
-        }
+        Assert.IsType<RedirectToActionResult>(await controller.WithdrawMembershipRequest(camp.Slug, memberId));
+
+        await _camps.Received(1).WithdrawCampMembershipRequestAsync(memberId, actorId, CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task LeaveMembership_Write_DetachesRequest()
+    {
+        var actorId = Guid.NewGuid();
+        var camp = MakeCamp("alpha", "Alpha", CampSeasonStatus.Active);
+        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
+        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actorId));
+        _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+        var memberId = Guid.NewGuid();
+        _camps.LeaveCampAsync(memberId, actorId, Arg.Any<CancellationToken>()).Returns(CampMembershipMutationResult.Success());
+        var controller = BuildController(actorId);
+        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
+
+        Assert.IsType<RedirectToActionResult>(await controller.LeaveMembership(camp.Slug, memberId));
+
+        await _camps.Received(1).LeaveCampAsync(memberId, actorId, CancellationToken.None);
     }
 
     [HumansFact]

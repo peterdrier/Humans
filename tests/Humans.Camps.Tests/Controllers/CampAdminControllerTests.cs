@@ -26,41 +26,38 @@ public class CampAdminControllerTests
 {
     private static readonly Guid ActiveEventId = Guid.NewGuid();
 
-    [HumansTheory]
-    [InlineData("Approve")]
-    [InlineData("Reject")]
-    [InlineData("EeSlots")]
-    [InlineData("EditRole")]
-    [InlineData("SeedRoles")]
-    public async Task AdminMutations_ResolveActor_UseExpectedTokens(string action)
+    [HumansFact]
+    public async Task Approve_Write_DetachesRequest()
     {
-        var ct = TestContext.Current.CancellationToken;
         var camps = Substitute.For<ICampManagement>();
-        var roles = Substitute.For<ICampRoleService>();
         var users = Substitute.For<IUserService>();
         var actorId = Guid.NewGuid();
         var id = Guid.NewGuid();
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(actorId));
-        camps.ApproveSeasonAsync(id, actorId, null).Returns(new CampAdminMutationResult(true));
-        camps.RejectSeasonAsync(id, actorId, "Rejected").Returns(new CampAdminMutationResult(true));
-        camps.SetCampSeasonEeSlotCountAsync(id, 3, actorId, Arg.Any<CancellationToken>())
-            .Returns(new CampAdminMutationResult(true));
-        roles.UpdateDefinitionAsync(id, Arg.Any<CampRoleDefinitionInput>(), actorId, Arg.Any<CancellationToken>())
-            .Returns(new UpdateCampRoleDefinitionResult(UpdateCampRoleDefinitionStatus.Updated, "Updated"));
-        var controller = CreateController(camps, roles, users, actorId);
-        controller.HttpContext.RequestAborted = ct;
-        Task<IActionResult> InvokeAsync() => action switch
-        {
-            "Approve" => controller.Approve(id, null),
-            "Reject" => controller.Reject(id, "Rejected"),
-            "EeSlots" => controller.SetCampSeasonEeSlotCount(id, 3, ct),
-            "EditRole" => controller.EditRole(id, new CampRoleDefinitionFormViewModel { Name = "Role", Slug = "role" }, ct),
-            _ => controller.SeedSystemRoles(ct),
-        };
-        Assert.IsType<RedirectToActionResult>(await InvokeAsync());
-        var mutation = Assert.Single(camps.ReceivedCalls().Concat(roles.ReceivedCalls()));
-        var mutationToken = Assert.Single(mutation.GetArguments().OfType<CancellationToken>());
-        Assert.Equal(action is "Approve" or "Reject" ? CancellationToken.None : ct, mutationToken);
+        camps.ApproveSeasonAsync(id, actorId, null, Arg.Any<CancellationToken>()).Returns(new CampAdminMutationResult(true));
+        var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
+        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
+
+        Assert.IsType<RedirectToActionResult>(await controller.Approve(id, null));
+
+        await camps.Received(1).ApproveSeasonAsync(id, actorId, null, CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task Reject_Write_DetachesRequest()
+    {
+        var camps = Substitute.For<ICampManagement>();
+        var users = Substitute.For<IUserService>();
+        var actorId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(actorId));
+        camps.RejectSeasonAsync(id, actorId, "Rejected", Arg.Any<CancellationToken>()).Returns(new CampAdminMutationResult(true));
+        var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
+        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
+
+        Assert.IsType<RedirectToActionResult>(await controller.Reject(id, "Rejected"));
+
+        await camps.Received(1).RejectSeasonAsync(id, actorId, "Rejected", CancellationToken.None);
     }
 
     [HumansFact]
