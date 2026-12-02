@@ -186,7 +186,7 @@ internal sealed class ShiftAdminController(
         {
             if (!slot.StartTime.TryParseInvariantLocalTime(out var parsed))
             {
-                SetError($"Invalid start time: {slot.StartTime}");
+                SetError($"Start time \"{slot.StartTime}\" could not be read. Use 24-hour time, like 14:30.");
                 return RedirectToAction(nameof(Index), new { slug });
             }
 
@@ -227,7 +227,7 @@ internal sealed class ShiftAdminController(
 
         if (!model.StartTime.TryParseInvariantLocalTime(out var parsedTime))
         {
-            SetError("Invalid start time format.");
+            SetError("Start time could not be read. Use 24-hour time, like 14:30.");
             return RedirectToAction(nameof(Index), new { slug });
         }
 
@@ -264,7 +264,7 @@ internal sealed class ShiftAdminController(
         if (shift is null) return NotFound();
 
         if (!model.StartTime.TryParseInvariantLocalTime(out var parsedTime))
-            ModelState.AddModelError(nameof(model.StartTime), "Invalid start time format.");
+            ModelState.AddModelError(nameof(model.StartTime), "Start time could not be read. Use 24-hour time, like 14:30.");
 
         if (!ModelState.IsValid)
         {

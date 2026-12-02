@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.Concurrent;
 using Humans.Base.Extensions;
 using Humans.Holded.Contracts;
@@ -177,7 +178,7 @@ internal sealed class Service(
     {
         var month = s.LastSyncAt?.InZone(OrgZone).Date;
         return new HoldedUsageReading(
-            s.LastCount, month is { } d ? $"{d.Year:D4}-{d.Month:D2}" : null, s.LastSyncAt,
+            s.LastCount, month is { } d ? string.Create(CultureInfo.InvariantCulture, $"{d.Year:D4}-{d.Month:D2}") : null, s.LastSyncAt,
             s.SyncStatus == HoldedSyncStatus.Error ? s.LastError : null);
     }
 
@@ -484,7 +485,7 @@ internal sealed class Service(
                 state.LastError = mismatches.Count == 0
                     ? null
                     : ("Unreconciled after re-pull: " + string.Join("; ",
-                        mismatches.Select(m => $"{m.AccountNum}: holded {m.HoldedBalance:0.00}, local {m.LocalBalance:0.00}"))).Truncate(2000, "…");
+                        mismatches.Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.AccountNum}: holded {m.HoldedBalance:0.00}, local {m.LocalBalance:0.00}")))).Truncate(2000, "…");
                 await SaveCompletedSyncStateAsync(state);
 
                 await DrainCallLogAsync(CancellationToken.None);

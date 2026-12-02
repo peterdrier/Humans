@@ -238,7 +238,7 @@ public sealed class ConsentControllerTests
                 new("A-pending-team", [Document("0-signed-document", true),
                     Document("Zulu-pending-document", false), Document("Alpha-pending-document", false)])
             ], Enumerable.Range(0, 11).Select(i => new ConsentDashboardHistoryItem(
-                Guid.NewGuid(), $"History{i:D2}", "v1", stamp)).ToList()));
+                Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"History{i:D2}"), "v1", stamp)).ToList()));
 
         var result = Assert.IsType<ViewResult>(await BuildSut(userId).Index());
         var html = await RenderIndexAsync(Assert.IsType<ConsentIndexViewModel>(result.Model));

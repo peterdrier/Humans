@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Humans.Consent.Contracts;
 using Humans.Debug.Controllers;
@@ -64,7 +65,7 @@ public class UsersDebugControllerTests
     public async Task Index_ReturnsPagedRows()
     {
         var users = Enumerable.Range(0, 60)
-            .Select(i => MakeUserInfo(Guid.NewGuid(), $"User {i:D3}", hasProfile: i % 2 == 0, hasTicket: i % 3 == 0))
+            .Select(i => MakeUserInfo(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D3}"), hasProfile: i % 2 == 0, hasTicket: i % 3 == 0))
             .ToArray();
 
         var userService = Substitute.For<IUserService>();

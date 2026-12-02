@@ -136,14 +136,14 @@
   <data name="Expenses_Flash_EndorseFailed" xml:space="preserve"><value>De declaratie kon niet worden onderschreven.</value></data>
   <data name="Expenses_Flash_ReportRejected" xml:space="preserve"><value>Declaratie afgewezen.</value></data>
   <data name="Expenses_Flash_RejectFailed" xml:space="preserve"><value>Kan de declaratie niet afwijzen.</value></data>
-  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Ongeldige regelgegevens.</value></data>
+  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Controleer de regel: die heeft een omschrijving nodig en een bedrag van 0.01 tot 1000000, met een punt voor decimalen, bijvoorbeeld 12.50.</value></data>
   <data name="Expenses_Flash_ReceiptAdded" xml:space="preserve"><value>Bon toegevoegd.</value></data>
   <data name="Expenses_Flash_InvoiceAdded" xml:space="preserve"><value>Factuur toegevoegd. Voeg nu de bijbehorende bonnen toe.</value></data>
   <data name="Expenses_Flash_LineAdded" xml:space="preserve"><value>Regel toegevoegd.</value></data>
   <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Kies een bestand.</value></data>
   <data name="Expenses_Flash_AttachmentRemoved" xml:space="preserve"><value>Bijlage verwijderd.</value></data>
   <data name="Expenses_Flash_LoadIbanFailed" xml:space="preserve"><value>IBAN-formulier laden mislukt.</value></data>
-  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Ongeldig maximumbedrag.</value></data>
+  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Voer het maximum in als bedrag van 0.01 tot 1000000, met een punt voor decimalen, bijvoorbeeld 250.00.</value></data>
   <data name="Expenses_Flash_RejectionReasonRequired" xml:space="preserve"><value>Een reden voor afwijzing is verplicht.</value></data>
   <data name="Expenses_Flash_LoadReviewQueueFailed" xml:space="preserve"><value>Beoordelingswachtrij laden mislukt.</value></data>
   <data name="Expenses_Flash_InvalidApprovalInput" xml:space="preserve"><value>Ongeldige invoer voor goedkeuring.</value></data>
@@ -223,7 +223,7 @@
   <data name="Expenses_Save" xml:space="preserve"><value>Opslaan</value></data>
   <data name="Expenses_ReceiptBehindInvoice" xml:space="preserve"><value>Onderliggende bon van de factuur</value></data>
   <data name="Expenses_Iban_ReportNotFound" xml:space="preserve"><value>Declaratie niet gevonden.</value></data>
-  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>Ongeldige IBAN-notatie.</value></data>
+  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>Die IBAN kon niet worden gelezen. Voer de landcode en daarna de cijfers in, bijvoorbeeld ES91 2100 0418 4502 0005 1332.</value></data>
   <data name="Expenses_Iban_RequiredForPendingReport" xml:space="preserve"><value>Deze declaratie wacht op betaling en heeft een IBAN nodig. Vervang het in plaats van het te verwijderen.</value></data>
   <data name="Expenses_Iban_SaveFailed" xml:space="preserve"><value>IBAN opslaan mislukt.</value></data>
   <data name="Expenses_Iban_Removed" xml:space="preserve"><value>IBAN verwijderd.</value></data>

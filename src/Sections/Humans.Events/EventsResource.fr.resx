@@ -151,10 +151,10 @@
   <data name="Events_Upload_CategoryInvalid" xml:space="preserve"><value>La catégorie '{0}' n’est pas une catégorie active valide.</value></data>
   <data name="Events_Upload_CategoryAmbiguous" xml:space="preserve"><value>La catégorie '{0}' correspond à plusieurs catégories actives.</value></data>
   <data name="Events_Upload_DateRequired" xml:space="preserve"><value>Le champ Date est obligatoire.</value></data>
-  <data name="Events_Upload_DateFormat" xml:space="preserve"><value>Date doit respecter le format yyyy-MM-dd.</value></data>
+  <data name="Events_Upload_DateFormat" xml:space="preserve"><value>Date doit être au format année-mois-jour, par exemple 2026-06-05.</value></data>
   <data name="Events_Upload_DateRange" xml:space="preserve"><value>Le début et la fin de l’événement doivent se situer entre les années 0001 et 9999, en UTC comme dans le fuseau horaire de l’événement.</value></data>
   <data name="Events_Upload_StartTimeRequired" xml:space="preserve"><value>Le champ StartTime est obligatoire.</value></data>
-  <data name="Events_Upload_StartTimeFormat" xml:space="preserve"><value>StartTime doit respecter le format HH:mm.</value></data>
+  <data name="Events_Upload_StartTimeFormat" xml:space="preserve"><value>StartTime doit être une heure sur 24 heures, par exemple 14:30.</value></data>
   <data name="Events_Upload_DurationRange" xml:space="preserve"><value>DurationMinutes doit être compris entre 15 et 480.</value></data>
   <data name="Events_Upload_DurationIncrement" xml:space="preserve"><value>DurationMinutes doit être un multiple de 15.</value></data>
   <data name="Events_Upload_PriorityRange" xml:space="preserve"><value>PriorityRank doit être compris entre 1 et 100.</value></data>

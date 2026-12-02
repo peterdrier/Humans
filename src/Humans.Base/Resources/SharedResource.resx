@@ -983,4 +983,10 @@
   <data name="A11y_MethodHeading" xml:space="preserve"><value>How we checked</value></data>
   <data name="A11y_Method" xml:space="preserve"><value>Humans is built with HTML, CSS, JavaScript and WAI-ARIA. We assessed it ourselves, running the axe accessibility checker on every page and testing by keyboard.</value></data>
   <data name="A11y_Reviewed" xml:space="preserve"><value>This statement was last reviewed on {0}.</value></data>
+  <data name="Validation_Format_Unreadable" xml:space="preserve"><value>“{0}” could not be read.</value></data>
+  <data name="Validation_Format_Decimal" xml:space="preserve"><value>Use a dot for decimals and no thousands separator, like 1234.50.</value></data>
+  <data name="Validation_Format_WholeNumber" xml:space="preserve"><value>Use digits only, like 12.</value></data>
+  <data name="Validation_Format_Date" xml:space="preserve"><value>Use year-month-day, like 2026-06-05.</value></data>
+  <data name="Validation_Format_DateTime" xml:space="preserve"><value>Use year-month-day and 24-hour time, like 2026-06-05T14:30.</value></data>
+  <data name="Validation_Format_Time" xml:space="preserve"><value>Use 24-hour time, like 14:30.</value></data>
 </root>

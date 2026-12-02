@@ -1005,8 +1005,7 @@
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve">
-    <value>Ongeldige datumnotatie.</value>
-    <comment>TODO: translate</comment>
+    <value>Die datum kon niet worden gelezen. Gebruik jaar-maand-dag, bijvoorbeeld 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
     <value>Er ging iets mis. Probeer het opnieuw.</value>
