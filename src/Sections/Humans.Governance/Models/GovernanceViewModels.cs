@@ -9,8 +9,6 @@ namespace Humans.Governance.Models;
 
 internal sealed class GovernanceIndexViewModel
 {
-    public Guid UserId { get; set; }
-
     /// <summary>
     /// Statutes content by language code (e.g., "es" → markdown, "en" → markdown).
     /// </summary>
