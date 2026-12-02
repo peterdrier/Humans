@@ -25,8 +25,7 @@ internal sealed class DevSeedController(
     ConfigurationRegistry configRegistry,
     IServiceProvider serviceProvider,
     IBackgroundJobClient backgroundJobs,
-    IUserService userService,
-    ILogger<DevSeedController> logger) : HumansControllerBase(userService)
+    IUserService userService) : HumansControllerBase(userService)
 {
     // The admin nav's landing page for the seed buttons below: the seeds are POST-only.
     [Authorize(Policy = PolicyNames.AdminOnly)]
@@ -88,16 +87,8 @@ internal sealed class DevSeedController(
             return errorResult;
         }
 
-        try
-        {
-            var seeder = serviceProvider.GetRequiredService<IBudgetDemoSeeder>();
-            SetSuccess(await seeder.SeedAsync(user.Id));
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to seed budget demo data for user {UserId}", user.Id);
-            SetError("Budget seeding failed. Check logs for details.");
-        }
+        var seeder = serviceProvider.GetRequiredService<IBudgetDemoSeeder>();
+        SetSuccess(await seeder.SeedAsync(user.Id));
 
         return RedirectToAction("Index", "Admin");
     }
@@ -118,16 +109,8 @@ internal sealed class DevSeedController(
             return errorResult;
         }
 
-        try
-        {
-            var seeder = serviceProvider.GetRequiredService<DevelopmentCampRoleSeeder>();
-            SetSuccess(await seeder.SeedAsync(user.Id));
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to seed camp roles for user {UserId}", user.Id);
-            SetError("Camp role seeding failed. Check logs for details.");
-        }
+        var seeder = serviceProvider.GetRequiredService<DevelopmentCampRoleSeeder>();
+        SetSuccess(await seeder.SeedAsync(user.Id));
 
         return RedirectToAction("Index", "Admin");
     }

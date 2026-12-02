@@ -183,29 +183,20 @@ internal sealed class UsersAdminController(
     [HttpGet("Audience")]
     public async Task<IActionResult> Audience(int? year)
     {
-        try
-        {
-            var segmentation = await audienceService.GetAudienceSegmentationAsync(year);
+        var segmentation = await audienceService.GetAudienceSegmentationAsync(year);
 
-            var model = new AudienceSegmentationViewModel
-            {
-                TotalAccounts = segmentation.TotalAccounts,
-                WithTicket = segmentation.WithTicket,
-                WithProfile = segmentation.WithProfile,
-                WithBoth = segmentation.WithBoth,
-                WithNeither = segmentation.WithNeither,
-                AvailableYears = segmentation.AvailableYears.OrderByDescending(availableYear => availableYear).ToList(),
-                SelectedYear = segmentation.SelectedYear,
-            };
-
-            return View(model);
-        }
-        catch (Exception ex)
+        var model = new AudienceSegmentationViewModel
         {
-            logger.LogError(ex, "Error loading audience segmentation data");
-            SetError("Failed to load audience segmentation data.");
-            return RedirectToAction("Index", "Admin");
-        }
+            TotalAccounts = segmentation.TotalAccounts,
+            WithTicket = segmentation.WithTicket,
+            WithProfile = segmentation.WithProfile,
+            WithBoth = segmentation.WithBoth,
+            WithNeither = segmentation.WithNeither,
+            AvailableYears = segmentation.AvailableYears.OrderByDescending(availableYear => availableYear).ToList(),
+            SelectedYear = segmentation.SelectedYear,
+        };
+
+        return View(model);
     }
 
     // Dev/QA only.

@@ -43,8 +43,7 @@ public sealed class HoldedAdminOverviewTests
     /// <summary>Every non-archived row of /Holded/Accounts, empty ones included, in page order.</summary>
     private async Task<IReadOnlyList<HoldedAccountRow>> ChartRowsAsync()
     {
-        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service,
-            NullLogger<HoldedController>.Instance);
+        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service);
         var page = (await controller.Accounts(empty: true)).Should().BeOfType<ViewResult>().Which.Model
             .Should().BeOfType<HoldedAccountsPage>().Which;
         return page.Groups.SelectMany(group => group.Accounts).ToList();
@@ -106,8 +105,7 @@ public sealed class HoldedAdminOverviewTests
             Call(Instant.FromUtc(2026, 8, 4, 10, 0), "ListLedgerEntriesAsync"),
         ]);
 
-        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service,
-            NullLogger<HoldedController>.Instance);
+        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service);
         var calls = (await controller.Calls()).Should().BeOfType<ViewResult>().Which.Model.Should()
             .BeAssignableTo<IReadOnlyList<HoldedMonthlyCalls>>().Which;
 
@@ -289,8 +287,7 @@ public sealed class HoldedAdminOverviewTests
         await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.FullSync);
         await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Accounts);
 
-        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service,
-            NullLogger<HoldedController>.Instance);
+        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service);
         var summary = (await controller.Index()).Should().BeOfType<ViewResult>().Which.Model.Should()
             .BeOfType<HoldedSummary>().Which;
 

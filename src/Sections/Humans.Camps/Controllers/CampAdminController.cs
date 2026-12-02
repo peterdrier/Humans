@@ -21,16 +21,7 @@ internal sealed class CampAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        try
-        {
-            return View(await campAdminPageBuilder.BuildAsync());
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to load Barrios admin page");
-            SetError("Failed to load Barrios admin page.");
-            return RedirectToAction("Index", "Admin");
-        }
+        return View(await campAdminPageBuilder.BuildAsync());
     }
 
     [HttpPost("Approve/{seasonId:guid}")]
@@ -91,16 +82,8 @@ internal sealed class CampAdminController(
         var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
-        try
-        {
-            await campService.OpenSeasonAsync(eventSettingsId, user.Id);
-            SetSuccess("Camp registration opened.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to open camp registration for event {EventSettingsId}", eventSettingsId);
-            SetError($"Failed to open registration: {ex.Message}");
-        }
+        await campService.OpenSeasonAsync(eventSettingsId, user.Id);
+        SetSuccess("Camp registration opened.");
         // Posted from the /Settings#barrios tab, so post-redirect-get lands back there.
         return Redirect("/Settings#barrios");
     }
@@ -113,16 +96,8 @@ internal sealed class CampAdminController(
         var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
-        try
-        {
-            await campService.SetRegistrationInfoAsync(eventSettingsId, registrationInfo, user.Id);
-            SetSuccess("Registration info saved.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to save registration info for event {EventSettingsId}", eventSettingsId);
-            SetError($"Failed to save registration info: {ex.Message}");
-        }
+        await campService.SetRegistrationInfoAsync(eventSettingsId, registrationInfo, user.Id);
+        SetSuccess("Registration info saved.");
         return Redirect("/Settings#barrios");
     }
 
@@ -134,16 +109,8 @@ internal sealed class CampAdminController(
         var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
-        try
-        {
-            await campService.CloseSeasonAsync(eventSettingsId, user.Id);
-            SetSuccess("Camp registration closed.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to close camp registration for event {EventSettingsId}", eventSettingsId);
-            SetError($"Failed to close registration: {ex.Message}");
-        }
+        await campService.CloseSeasonAsync(eventSettingsId, user.Id);
+        SetSuccess("Camp registration closed.");
         // Posted from the /Settings#barrios tab, so post-redirect-get lands back there.
         return Redirect("/Settings#barrios");
     }
@@ -164,16 +131,8 @@ internal sealed class CampAdminController(
             return RedirectToAction(nameof(Index));
         }
 
-        try
-        {
-            await campService.SetNameLockDateAsync(eventSettingsId, parseResult.Value, user.Id);
-            SetSuccess($"Name lock date set to {parseResult.Value}.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to set name lock date for event {EventSettingsId}", eventSettingsId);
-            SetError($"Failed to set name lock date: {ex.Message}");
-        }
+        await campService.SetNameLockDateAsync(eventSettingsId, parseResult.Value, user.Id);
+        SetSuccess($"Name lock date set to {parseResult.Value}.");
         return RedirectToAction(nameof(Index));
     }
 
@@ -235,17 +194,8 @@ internal sealed class CampAdminController(
         var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Unauthorized();
 
-        try
-        {
-            var export = await campCsvExportBuilder.BuildAsync(actor.Id);
-            return File(export.Content, export.ContentType, export.FileName);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to export barrios");
-            SetError("Failed to export barrios.");
-            return RedirectToAction(nameof(Index));
-        }
+        var export = await campCsvExportBuilder.BuildAsync(actor.Id);
+        return File(export.Content, export.ContentType, export.FileName);
     }
 
     [HttpPost("Delete")]
@@ -445,17 +395,9 @@ internal sealed class CampAdminController(
         var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
-        try
-        {
-            var ok = await campRoleService.DeactivateDefinitionAsync(id, user.Id);
-            if (!ok) return NotFound();
-            SetSuccess("Camp role deactivated.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "DeactivateRole failed for {RoleId}.", id);
-            SetError("Failed to deactivate camp role.");
-        }
+        var ok = await campRoleService.DeactivateDefinitionAsync(id, user.Id);
+        if (!ok) return NotFound();
+        SetSuccess("Camp role deactivated.");
         return RedirectToAction(nameof(Roles));
     }
 
@@ -467,17 +409,9 @@ internal sealed class CampAdminController(
         var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
-        try
-        {
-            var ok = await campRoleService.ReactivateDefinitionAsync(id, user.Id);
-            if (!ok) return NotFound();
-            SetSuccess("Camp role reactivated.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "ReactivateRole failed for {RoleId}.", id);
-            SetError("Failed to reactivate camp role.");
-        }
+        var ok = await campRoleService.ReactivateDefinitionAsync(id, user.Id);
+        if (!ok) return NotFound();
+        SetSuccess("Camp role reactivated.");
         return RedirectToAction(nameof(Roles));
     }
 
@@ -489,16 +423,8 @@ internal sealed class CampAdminController(
         var user = await GetCurrentUserInfoAsync();
         if (user is null) return Unauthorized();
 
-        try
-        {
-            var definitionsCreated = await campRoleService.SeedSystemRolesAsync(user.Id);
-            SetSuccess($"System roles: {definitionsCreated} created.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "SeedSystemRoles failed.");
-            SetError("Failed to seed system roles.");
-        }
+        var definitionsCreated = await campRoleService.SeedSystemRolesAsync(user.Id);
+        SetSuccess($"System roles: {definitionsCreated} created.");
         return RedirectToAction(nameof(Index));
     }
 }

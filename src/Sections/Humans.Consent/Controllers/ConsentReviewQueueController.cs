@@ -18,7 +18,6 @@ internal sealed class ConsentReviewQueueController(
     IUserService userService,
     IConsentReviewQueueService reviewQueue,
     IOnboardingIntake onboarding,
-    ILogger<ConsentReviewQueueController> logger,
     IStringLocalizer<ConsentResource> localizer,
     IStringLocalizer<SharedResource> sharedLocalizer) : HumansControllerBase(userService)
 {
@@ -83,29 +82,21 @@ internal sealed class ConsentReviewQueueController(
         if (currentUser is null)
             return NotFound();
 
-        try
-        {
-            var result = await reviewQueue.ClearAsync(
-                userId, currentUser.Id, notes);
+        var result = await reviewQueue.ClearAsync(
+            userId, currentUser.Id, notes);
 
-            if (!result.Success)
+        if (!result.Success)
+        {
+            SetError(result.ErrorKey switch
             {
-                SetError(result.ErrorKey switch
-                {
-                    "AlreadyRejected" => localizer["Consent_Queue_AlreadyRejected"].Value,
-                    "ReviewTextTooLong" => ReviewTextTooLongMessage,
-                    _ => sharedLocalizer["Common_Error"].Value
-                });
-                return RedirectToAction(nameof(Index));
-            }
+                "AlreadyRejected" => localizer["Consent_Queue_AlreadyRejected"].Value,
+                "ReviewTextTooLong" => ReviewTextTooLongMessage,
+                _ => sharedLocalizer["Common_Error"].Value
+            });
+            return RedirectToAction(nameof(Index));
+        }
 
-            SetSuccess(localizer["Consent_Queue_Cleared"].Value);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to clear consent check for user {UserId}", userId);
-            SetError(sharedLocalizer["Common_Error"].Value);
-        }
+        SetSuccess(localizer["Consent_Queue_Cleared"].Value);
         return RedirectToAction(nameof(Index));
     }
 
@@ -118,20 +109,8 @@ internal sealed class ConsentReviewQueueController(
         if (currentUser is null)
             return NotFound();
 
-        try
-        {
-            var cleared = await reviewQueue.BulkClearAsync(selectedUserIds, currentUser.Id);
-            SetBulkClearResultMessage(cleared, selectedUserIds.Count);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(
-                ex,
-                "Failed to bulk clear consent checks for {Count} users: {UserIds}",
-                selectedUserIds.Count,
-                selectedUserIds);
-            SetError(sharedLocalizer["Common_Error"].Value);
-        }
+        var cleared = await reviewQueue.BulkClearAsync(selectedUserIds, currentUser.Id);
+        SetBulkClearResultMessage(cleared, selectedUserIds.Count);
 
         return RedirectToAction(nameof(Index));
     }
@@ -161,26 +140,18 @@ internal sealed class ConsentReviewQueueController(
         if (currentUser is null)
             return NotFound();
 
-        try
-        {
-            var result = await reviewQueue.FlagAsync(
-                userId, currentUser.Id, notes);
+        var result = await reviewQueue.FlagAsync(
+            userId, currentUser.Id, notes);
 
-            if (!result.Success)
-            {
-                SetError(string.Equals(result.ErrorKey, "ReviewTextTooLong", StringComparison.Ordinal)
-                    ? ReviewTextTooLongMessage
-                    : sharedLocalizer["Common_Error"].Value);
-                return RedirectToAction(nameof(Index));
-            }
-
-            SetSuccess(localizer["Consent_Queue_Flagged"].Value);
-        }
-        catch (Exception ex)
+        if (!result.Success)
         {
-            logger.LogError(ex, "Failed to flag consent check for user {UserId}", userId);
-            SetError(sharedLocalizer["Common_Error"].Value);
+            SetError(string.Equals(result.ErrorKey, "ReviewTextTooLong", StringComparison.Ordinal)
+                ? ReviewTextTooLongMessage
+                : sharedLocalizer["Common_Error"].Value);
+            return RedirectToAction(nameof(Index));
         }
+
+        SetSuccess(localizer["Consent_Queue_Flagged"].Value);
         return RedirectToAction(nameof(Index));
     }
 
@@ -193,18 +164,10 @@ internal sealed class ConsentReviewQueueController(
         if (currentUser is null)
             return NotFound();
 
-        try
-        {
-            var result = await onboarding.RejectSignupAsync(
-                userId, currentUser.Id, reason);
+        var result = await onboarding.RejectSignupAsync(
+            userId, currentUser.Id, reason);
 
-            SetRejectSignupResultMessage(result);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to reject signup for user {UserId}", userId);
-            SetError(sharedLocalizer["Common_Error"].Value);
-        }
+        SetRejectSignupResultMessage(result);
         return RedirectToAction(nameof(Index));
     }
 

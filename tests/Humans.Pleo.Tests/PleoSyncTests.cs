@@ -593,7 +593,7 @@ public sealed class PleoSyncTests
                 [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test"))
         };
         var controller = new PleoController(
-            Substitute.For<IUserService>(), _service, NullLogger<PleoController>.Instance)
+            Substitute.For<IUserService>(), _service)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())

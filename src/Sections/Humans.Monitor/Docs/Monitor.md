@@ -57,8 +57,7 @@ pages and data.
   it records neither a success nor a failure metric. Unexpected failures still log their
   exception and record a failure.
 - When every resource query fails, the service throws so Hangfire records a failed run.
-- The manual controller action catches that exception, logs it, shows an error banner, and
-  redirects to the filtered Audit Log page.
+- The manual controller action lets that exception reach the error page, which logs it.
 
 ## Negative Access Rules
 

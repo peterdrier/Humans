@@ -67,8 +67,7 @@ public class DevSeedControllerTests
             _configRegistry,
             _serviceProvider,
             Substitute.For<Hangfire.IBackgroundJobClient>(),
-            _userService,
-            NullLogger<DevSeedController>.Instance);
+            _userService);
 
         // Resolve ILoggerFactory from RequestServices for SetError (unused on
         // happy path here, but required if the gating path is ever extended).
