@@ -121,6 +121,10 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
 
+    <!-- [CultureInsensitiveType] for MA0011/MA0076; compile-time only. -->
+    <PackageReference Include="Meziantou.Analyzer.Annotations" PrivateAssets="all" />
+    <Compile Include="$(MSBuildThisFileDirectory)CultureInsensitiveTypes.cs" Link="CultureInsensitiveTypes.cs" />
+
     <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

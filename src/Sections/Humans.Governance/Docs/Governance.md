@@ -71,7 +71,7 @@ Tier application entity with state machine workflow. Used for Colaborador and As
 | DecisionNote | string? (4000) | Board's collective decision note (only record after vote deletion); set by `Approve`/`Reject` and shown on the member and admin detail pages |
 | RenewalReminderSentAt | Instant? | When renewal reminder was last sent |
 
-**Aggregate-local navs:** `Application.StateHistory`, `Application.BoardVotes`.
+**Aggregate-local navs:** `Application.BoardVotes`.
 
 ### MembershipTierRecord (`governance_membership_tiers`)
 
@@ -122,12 +122,6 @@ Who holds each Board office (`BoardPosition`: President, VicePresident, Secretar
 `UserId` is unique, so each office has one holder and each person one office; an empty office has no row. An office
 shows only while its holder has an active Board seat, and ending the seat drops it. Set on `/Governance/Board`,
 audited as `BoardPositionSet` against the holder. GDPR: exported as `BoardPosition`, erased in full, moved on merge.
-
-### ApplicationStateHistory
-
-**Retired: nothing writes it.** An application's history line renders from the application row itself: the submission (`SubmittedAt`, by the applicant), then the resolution once `ResolvedAt` is set (`Status`, by `ReviewedByUserId`, or the applicant for a withdrawal, with `DecisionNote`). Old rows stay in the GDPR export and erasure until a later PR drops the table.
-
-**Table:** `governance_application_state_history`
 
 ### BoardVote
 
@@ -403,7 +397,7 @@ Approval and rejection share the same ordered eligibility check (application exi
 - **The chain:** within one General Assembly the RankedChoice items, in agenda order, form a chain: someone elected in an earlier item (same option key) is left out of a later one. A Cancelled earlier item is skipped; an Open or Draft one leaves the later item naming nobody; a tied one splits the later outcome into one branch per joint outcome its tie-break orders produce. A published result must not change, so creating, editing or opening a ranked item before a ranked item of its assembly that is already Open or Closed is refused (`ChainLocked`), and a ranked item opens only with an agenda order no other ranked item of its assembly shares (`ChainOrderUnclear`) and no earlier ranked item of its assembly is still Draft (`ChainWaiting`, naming it; Cancelled ones do not block), so no draft is stranded behind a later open item. Because the chain reads "same key = same person", Open also refuses a ranked item when, across the non-cancelled ranked items of its assembly (or within the item itself, for a standalone vote), one linked member stands under two keys (`CandidateUnderTwoKeys`) or one key is linked to two members (`KeyForTwoCandidates`). A key linked in one item and unlinked in another is allowed.
 - **Ties are reported, never resolved.** A YesNo tie prints statutes Art. 10.2 (the President of the Board's casting vote, recorded by the Secretary in the acta) and stops. A ranked count reports tied seats and the people level for them, and vacant seats apart; Art. 10.2 is never printed for an election.
 - Results stored by the former instant-runoff count still deserialize and render (rounds and winner); in a chain they leave out only their stored winner.
-- `governance_application_state_history` is retired: no new rows; GDPR erasure still nulls `Notes` on old rows until the table is dropped.
+- An application's history line renders from the application row itself: the submission (`SubmittedAt`, by the applicant), then the resolution once `ResolvedAt` is set (`Status`, by `ReviewedByUserId`, or the applicant for a withdrawal, with `DecisionNote`). There is no history table.
 
 The Board-voting dashboard controller orders member columns by display name with ordinal case-insensitive comparison. The decision service returns the member data without presentation ordering.
 
@@ -488,7 +482,7 @@ The Board-voting dashboard controller orders member columns by display name with
 `ApplicationDecisionService` owns member application history/detail, filtered admin lists/detail, pending snapshots, Board dashboard/detail and summary counts, including shared history/vote projections. Admin application statistics are calculated there from the repository's materialized non-withdrawn applications: total, approval/rejection counts and tier application counts count applications rather than distinct people. The repository returns entities rather than the statistics DTO. `ApplicationDecisionService` retains application reads, voting-badge cache clearing, decisions, approval-time tier grants, reminder workflows, GDPR and expiry repair. Ownership checks, filter/paging behavior, applicant fallbacks, vote/history ordering and cancellation are unchanged.
 
 **Owning services:** `ApplicationDecisionService`, `MembershipTierService`, `AssemblyVoteService`, `GovernanceBodyLinksService`, `GovernanceBoardSeats`, `GovernanceBodySync`, `GovernanceBodyGoogleSource`
-**Owned tables:** `governance_applications`, `governance_application_state_history`, `governance_board_votes`, `governance_assembly_votes`, `governance_assembly_vote_options`, `governance_assembly_vote_roster_entries`, `governance_assembly_ballots`, `governance_assembly_ballot_history`, `governance_assembly_vote_peeks`, `governance_membership_tiers`, `governance_body_links`, `governance_body_files`, `governance_board_positions`
+**Owned tables:** `governance_applications`, `governance_board_votes`, `governance_assembly_votes`, `governance_assembly_vote_options`, `governance_assembly_vote_roster_entries`, `governance_assembly_ballots`, `governance_assembly_ballot_history`, `governance_assembly_vote_peeks`, `governance_membership_tiers`, `governance_body_links`, `governance_body_files`, `governance_board_positions`
 **Public surface:** the cross-section surface — `IGovernanceService` and `MembershipTier` — sits on the `Humans.Governance.Contracts` leaf. `ApplicationStatus` is internal to Governance’s domain; its persisted member names and numeric values stay fixed. Everything else is `internal`.
 
 ### Public contract
@@ -510,7 +504,7 @@ The existing `MembershipTierService` implements `IGovernanceService` directly: m
 
 - **Architecture tests:** this section has no architecture test project of its own; the solution-wide rules in `tests/Humans.Web.Tests/Architecture/` cover it, including `ApplicationServicesTakeNoMemoryCacheRule`; nothing in Governance takes `IMemoryCache`.
 - `ApplicationDecisionService` lives in `Humans.Governance/Services/` and depends only on Application-layer abstractions. No `HumansDbContext`. Two `TrackedCache` decorators wrap the section's read interfaces: `CachingGovernanceService` (over `IGovernanceService`) holds each looked-up member's tier, loaded on first read through the inner (which follows merges), so repeat tier pill and popover renders never query; `CachingGovernanceManagement` (over `IGovernanceManagement`) holds each Board member's unvoted-application count, loaded on first read. The full tier list and term reads (`GetActiveApprovedTierUserIdsAsync`, `HasActiveApprovedTierAsync`) are not cached.
-- `IApplicationRepository` (impl `src/Sections/Humans.Governance/Data/ApplicationRepository.cs`) is the only non-test file that touches `DbContext.Applications` / `BoardVotes` / `ApplicationStateHistories`. Aggregate loads include `Application` + `ApplicationStateHistory` + `BoardVote`.
+- `IApplicationRepository` (impl `src/Sections/Humans.Governance/Data/ApplicationRepository.cs`) is the only non-test file that touches `DbContext.Applications` / `BoardVotes`. Aggregate loads include `Application` + `BoardVote`.
 - `FinalizeAsync(app, ct, tierGrant)` is the atomic approve/reject commit: application update, board-vote deletion and (on approval) tier insertion/update share one `SaveChangesAsync`. A failed tier write preserves the submitted application and its votes. Audit, body sync and decision notices follow the successful commit.
 - Application writes update only the root; existing history and Board votes are not rewritten. Finalization still deletes the application's votes in that save.
 - **Decorator decision.** Only the two hot reads are cached: the tier pill (every profile render) and the voting pill (every page for Board members). Applications themselves are not: a handful of Board-driven writes per week and a few admin reads per day.

@@ -1549,4 +1549,10 @@
   <data name="A11y_MethodHeading" xml:space="preserve"><value>Cómo lo hemos revisado</value></data>
   <data name="A11y_Method" xml:space="preserve"><value>Humans está hecho con HTML, CSS, JavaScript y WAI-ARIA. Lo hemos evaluado nosotros mismos, pasando el comprobador de accesibilidad axe por todas las páginas y probando con teclado.</value></data>
   <data name="A11y_Reviewed" xml:space="preserve"><value>Esta declaración se revisó por última vez el {0}.</value></data>
+  <data name="Validation_Format_Unreadable" xml:space="preserve"><value>No se ha podido leer «{0}».</value></data>
+  <data name="Validation_Format_Decimal" xml:space="preserve"><value>Usa un punto para los decimales y ningún separador de miles, por ejemplo 1234.50.</value></data>
+  <data name="Validation_Format_WholeNumber" xml:space="preserve"><value>Usa solo cifras, por ejemplo 12.</value></data>
+  <data name="Validation_Format_Date" xml:space="preserve"><value>Usa año-mes-día, por ejemplo 2026-06-05.</value></data>
+  <data name="Validation_Format_DateTime" xml:space="preserve"><value>Usa año-mes-día y la hora en formato de 24 horas, por ejemplo 2026-06-05T14:30.</value></data>
+  <data name="Validation_Format_Time" xml:space="preserve"><value>Usa la hora en formato de 24 horas, por ejemplo 14:30.</value></data>
 </root>

@@ -36,3 +36,4 @@ HUM0043 | Humans.Naming         | Error    | Test name is not Method_Result / Me
 HUM0044 | Humans.Naming         | Error    | NameBaseline.txt lists a method that is gone or no longer breaks HUM0042/HUM0043
 HUM0045 | Humans.Architecture   | Error    | string.Format over a localized string (LocalizedString or its .Value) — pass the arguments to the localizer indexer, localizer[key, args]; analyzes Razor-generated code mapped to a .cshtml line
 HUM0046 | Humans.Structure      | Error    | A hand-written type is declared in more than one non-generated file — partial is for generated code only (downgrades to Warning for types carrying [Grandfathered("HUM0046", ...)])
+HUM0047 | Humans.Architecture   | Error    | A view writes a decimal, double, float or date into an HTML attribute without formatting it, so it renders in the member's culture; analyzes Razor-generated code mapped to a .cshtml line

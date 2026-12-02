@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Google.Contracts;
 using Humans.Auth.Contracts;
 using JetBrains.Annotations;
@@ -175,7 +176,7 @@ internal sealed partial class TeamResourceService(
             {
                 404 => "The Google Group was not found or the service account does not have access. Please add the service account as a Group Manager.",
                 403 => "The service account does not have permission to access this group. Please add the service account as a Group Manager.",
-                _ => $"Google API error ({err?.StatusCode}): {err?.RawMessage}",
+                _ => string.Create(CultureInfo.InvariantCulture, $"Google API error ({err?.StatusCode}): {err?.RawMessage}"),
             };
             var serviceAccountEmail = await googleClient.GetServiceAccountEmailAsync(ct);
             return new LinkResourceResult(false, ErrorMessage: hint, ServiceAccountEmail: serviceAccountEmail);
@@ -455,7 +456,7 @@ internal sealed partial class TeamResourceService(
         {
             404 => $"The {subject} was not found or the service account does not have access.",
             403 => $"The service account does not have permission to access this {subject}.",
-            _ => $"Google API error ({error?.StatusCode}): {error?.RawMessage}",
+            _ => string.Create(CultureInfo.InvariantCulture, $"Google API error ({error?.StatusCode}): {error?.RawMessage}"),
         };
         var serviceAccountEmail = await googleClient.GetServiceAccountEmailAsync(ct);
         var trailer = isFolder

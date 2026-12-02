@@ -267,7 +267,7 @@ internal sealed partial class StoreTransferBooking(
 
                 results.Add(result);
                 await audit.LogAsync(StoreAuditActions.StoreTransferBooked, AuditSubjectType, row.TeamId,
-                    $"{row.TeamName} / {row.ProductName} {row.Month.Year:D4}-{row.Month.Month:D2} ({row.Date.ToInvariantDate()}): "
+                    string.Create(CultureInfo.InvariantCulture, $"{row.TeamName} / {row.ProductName} {row.Month.Year:D4}-{row.Month.Month:D2} ({row.Date.ToInvariantDate()}): ")
                     + $"Dr {debit} / Cr {credit} {amount.ToEuro()} — {result.Outcome}"
                     + (result.Error is null ? "" : ": " + result.Error),
                     actorUserId);

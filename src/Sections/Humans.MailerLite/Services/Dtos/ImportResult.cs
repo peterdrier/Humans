@@ -1,3 +1,4 @@
+using System.Globalization;
 using NodaTime;
 
 namespace Humans.MailerLite.Services.Dtos;
@@ -28,5 +29,5 @@ internal sealed record ImportResult(
         $"{UnconfirmedSkipped} unconfirmed skipped, " +
         $"{VanishedBetweenPlanAndApply} vanished, " +
         $"{DecisionsThrottled} throttled, " +
-        $"{Elapsed.TotalSeconds:F1}s elapsed, {Errors} errors.";
+        string.Create(CultureInfo.InvariantCulture, $"{Elapsed.TotalSeconds:F1}s elapsed, {Errors} errors.");
 }

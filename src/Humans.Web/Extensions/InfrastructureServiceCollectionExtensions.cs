@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Humans.Base.Interfaces;
 using Humans.Base.Services;
+using Humans.Web.ModelBinders;
 using Humans.Web.Services;
 using Humans.Web.Extensions.Infrastructure;
 using Humans.Web.Extensions.Sections;
@@ -34,6 +35,7 @@ public static class InfrastructureServiceCollectionExtensions
             messages.SetValueIsInvalidAccessor(_ => localizer["Validation_InvalidValue"]);
             messages.SetValueMustBeANumberAccessor(_ => localizer["Validation_Number"]);
             messages.SetNonPropertyValueMustBeANumberAccessor(() => localizer["Validation_Number"]);
+            options.ModelMetadataDetailsProviders.Add(new FormatMessageBindingMetadataProvider(localizer));
         });
 
         services.AddConfigurationMetadata(configuration, configRegistry);

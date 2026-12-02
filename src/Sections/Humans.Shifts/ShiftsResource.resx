@@ -328,7 +328,7 @@
   <data name="Shifts_VolTrack_Popover_MarkAvailable" xml:space="preserve"><value>Mark available</value></data>
   <data name="Shifts_VolTrack_Popover_UnmarkAvailable" xml:space="preserve"><value>Unmark available</value></data>
   <data name="Shifts_VolTrack_Err_BadRequest" xml:space="preserve"><value>Invalid request.</value></data>
-  <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve"><value>Invalid date format.</value></data>
+  <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve"><value>That date could not be read. Use year-month-day, like 2026-06-05.</value></data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve"><value>Something went wrong. Please try again.</value></data>
   <data name="Shifts_VolTrack_Err_SetupAtOrAfterGateOpen" xml:space="preserve"><value>Set-up date must be inside the build period (before gate-open day).</value></data>
   <data name="Shifts_VolTrack_Err_SetupBeforeFirstSignup" xml:space="preserve"><value>Set-up date must be on or after the volunteer's first build signup.</value></data>
