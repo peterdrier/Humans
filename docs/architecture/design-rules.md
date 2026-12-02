@@ -203,7 +203,7 @@ Which fan-outs exist is each hub's business: the hub's `Docs/<Section>.md` names
 
 ## Vendor API clients
 
-A section that calls its vendor's HTTP API directly derives its typed client from `ApiClientBase` (`Humans.Base.Http`): it supplies the vendor name, its own transient/permanent exceptions and credentials, and inherits the base-URL check, transport-failure mapping and cursor paging with its safety cap. Credentials go on only for requests aimed under the base address, so a signed download URL never carries the key. Retry a write only where the vendor documents it as safe; the base never retries.
+A section that calls its vendor's HTTP API directly derives its typed client from `ApiClientBase` (`Humans.Base.Http`): it supplies the vendor name, its own transient/permanent exceptions and credentials, and inherits lazy base-address setup, transport-failure mapping and cursor paging with its safety cap. Credentials go on only for requests aimed under the base address, so a signed download URL never carries the key. Retry a write only where the vendor documents it as safe; the base never retries.
 
 ## Section contributions to the Shell
 
@@ -302,7 +302,7 @@ Caching<Section>Service   (optional decorator)      [Services/ or Data/ — Sing
   ↓ IDbContextFactory<TContext>                     [Singleton — the section's own context]
 ```
 
-The decorator is optional in the sense that removing it leaves the system fully functional: the inner service implements every method against the DB, except declared cache-only reads. The decorator is a pure performance layer. It is registered keyed-inner + factory-forward: the inner is registered against the interface under a key (`AddKeyedScoped<IUserService, UserService>(CachingUserService.InnerServiceKey)`), the decorator as itself, and the interface forwarded to the decorator, so callers inject the interface and get caching transparently. Every section registers its own DI from its `Section.cs`.
+The decorator is optional in the sense that removing it leaves the system fully functional: the inner service implements every method against the DB, except declared cache-only reads. The decorator is a pure performance layer. It is registered keyed-inner + factory-forward: the inner is registered against the interface under a key (`AddKeyedScoped<IUserManagement, UserService>(CachingUserService.InnerServiceKey)`), the decorator as itself, and the interface forwarded to the decorator, so callers inject the interface and get caching transparently. Every section registers its own DI from its `Section.cs`.
 
 ### Repository rules
 

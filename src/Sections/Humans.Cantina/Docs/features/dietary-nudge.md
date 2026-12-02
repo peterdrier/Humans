@@ -50,7 +50,7 @@ Both forms carry `[AllowBeforeActiveMembership]` so a not-yet-Active member can 
 **Acceptance Criteria:**
 - `GET`/`POST /Cantina/Dietary`; full page, works without JS.
 - Fields: **Dietary preference** (required radio: Omnivore, Vegetarian, Vegan, Pescatarian); **Allergies** (chips from `DietaryOptions.AllergyOptions`, `Other` reveals `AllergyOtherText`, ≤ 500); **Intolerances** (chips, `Other` reveals `IntoleranceOtherText`, ≤ 500).
-- POST refuses `Other` without text; chips are filtered against `DietaryOptions`; Other text is kept only while `Other` is selected. Preference values are not restricted to the radio options. After normalization, the service enforces the existing storage bounds: 200 Unicode characters for the preference and 500 for each retained Other text. A refusal preserves the previous answers or opt-out and shows localized feedback.
+- POST refuses `Other` without text; chips are filtered against `DietaryOptions`; Other text is kept only while `Other` is selected. Preference values are not restricted to the radio options. After normalization, the service enforces the existing storage bounds: 200 Unicode characters for the preference and 500 for each retained Other text. Saving or declining resolves the account through `IUserService` and is refused (`Cantina_Dietary_SaveFailed`) for a missing or tombstoned one. A refusal preserves the previous answers or opt-out and shows localized feedback.
 - Says the form is optional and never affects shift signups; shows a note when the member previously declined.
 - A secondary **"I don't want to answer"** button (`DeclineToAnswer=true`, `formnovalidate`) records the opt-out: answers cleared, `DeclinedToAnswer` set, no validation.
 - On success: redirect to `/Shifts` when `returnAction=shifts`, else Home; on failure re-render with values kept. Saving answers clears a prior decline.
@@ -102,8 +102,8 @@ Dietary answers are read only from `cantina_dietary_profiles`. Users' legacy foo
 
 ## Cross-section dependencies
 
-- **Shifts** → Cantina: `ICantinaService` for the banner (`GetDietaryProfileAsync`). Cantina → Shifts: `IShiftService.HasQualifyingCantinaSignupAsync` (nudge copy).
-- **Users** → Cantina: `ICantinaService.GetDietaryProfileAsync` for the medical prompt's "dietary still open" check. Cantina → Users: `IUserService` for the merge chain.
+- **Shifts** ← Cantina: Cantina fills Shifts' `IShiftsPageBanner` slot with its own banner; Shifts calls nothing in Cantina. Cantina → Shifts: `IShiftService.HasQualifyingCantinaSignupAsync` (nudge copy and the banner's gate).
+- **Users** → Cantina: `ICantinaService.GetDietaryProfileAsync` for the medical prompt's "dietary still open" check. Cantina → Users: `IUserService` for the merge chain and to resolve the account a save or decline writes to.
 
 ## Negative access rules
 

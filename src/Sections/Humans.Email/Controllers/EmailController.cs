@@ -32,18 +32,11 @@ internal sealed class EmailController(
         var stats = await outboxService.GetOutboxStatsAsync(cancellationToken: HttpContext.RequestAborted);
         var dailyCounts = await outboxService.GetDailySendCountsAsync(cancellationToken: HttpContext.RequestAborted);
 
-        var viewModel = new EmailOutboxViewModel
-        {
-            TotalMessageCount = stats.TotalCount,
-            QueuedCount = stats.QueuedCount,
-            SentLast24HoursCount = stats.SentLast24HoursCount,
-            FailedCount = stats.FailedCount,
-            OutboxBatchSize = emailSettings.Value.OutboxBatchSize,
-            IsPaused = stats.IsPaused,
-            Messages = stats.RecentMessages.ToList(),
-            DailyCounts = dailyCounts.ByDay.OrderByDescending(r => r.Date).ToList(),
-            TopTemplates = dailyCounts.TopTemplates.ToList(),
-        };
+        var viewModel = new EmailOutboxViewModel(
+            stats,
+            emailSettings.Value.OutboxBatchSize,
+            dailyCounts.ByDay.OrderByDescending(r => r.Date).ToList(),
+            dailyCounts.TopTemplates);
 
         return View(viewModel);
     }
@@ -52,13 +45,7 @@ internal sealed class EmailController(
     public async Task<IActionResult> BackfillDailyCountsPreview()
     {
         var preview = await outboxService.PreviewDailySendCountBackfillAsync(HttpContext.RequestAborted);
-        return View(new BackfillDailyCountsViewModel
-        {
-            RowsToAdd = preview.RowsToAdd,
-            EarliestDate = preview.EarliestDate,
-            LatestDate = preview.LatestDate,
-            Sample = preview.Sample.ToList(),
-        });
+        return View(preview);
     }
 
     [HttpPost("EmailOutbox/BackfillDailyCounts")]
@@ -148,7 +135,7 @@ internal sealed class EmailController(
         [FromServices] IEnumerable<IEmailPreviewContributor> contributors)
     {
         var contributorList = contributors.ToList();
-        var previews = new Dictionary<string, List<EmailPreviewItem>>(StringComparer.Ordinal);
+        var previews = new Dictionary<string, List<EmailPreviewSample>>(StringComparer.Ordinal);
 
         foreach (var culture in CultureCatalog.SupportedCultureCodes)
         {
@@ -156,25 +143,14 @@ internal sealed class EmailController(
 
             previews[culture] = contributorList
                 .SelectMany(c => c.Samples(new EmailPreviewPersona(culture, name, email)))
-                .Select(ToPreviewItem)
                 .OrderBy(item => item.Id, StringComparer.Ordinal)
-                .Select(item =>
+                .Select(item => item with
                 {
-                    item.Body = bodyComposer.Compose(item.Body).HtmlBody;
-                    return item;
+                    Message = item.Message with { HtmlBody = bodyComposer.Compose(item.Message.HtmlBody).HtmlBody }
                 })
                 .ToList();
         }
 
         return View(new EmailPreviewViewModel { Previews = previews, FromAddress = emailSettings.Value.FromAddress });
     }
-
-    private static EmailPreviewItem ToPreviewItem(EmailPreviewSample sample) => new()
-    {
-        Id = sample.Id,
-        Name = sample.Name,
-        Recipient = sample.Message.RecipientEmail,
-        Subject = sample.Message.Subject,
-        Body = sample.Message.HtmlBody
-    };
 }

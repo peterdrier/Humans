@@ -49,7 +49,7 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 | `/Debug/Timings` | GET | Board, Admin | Operation timing table: per-operation call count, last/avg/min/max ms, total ms, last-called timestamp; ordered by total cost descending |
 | `/Debug/Sections` | GET | Board, Admin | The DI-published section catalog: every discovered section with its tables, contracts, resx set, seams, dependencies, and which of guide page / agent doc key / issue queue it has |
 | `/Debug/WidgetGallery` | GET | Board, Admin | Catalog of every reusable widget rendered against sample data and live keys |
-| `/ColorPalette` | GET | Anonymous | Static design reference: colour tokens, controls, typography |
+| `/ColorPalette` | GET | Anonymous | Static design reference: colour tokens, controls, typography; a Normal / High contrast switch previews the page in high contrast without saving |
 
 ## Actors & Roles
 
@@ -66,7 +66,7 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 
 - Shared table currency and number cells use the selected UI culture; numeric sort values stay invariant.
 
-- Every page requires `PolicyNames.BoardOrAdmin` (class-level `[Authorize]` on every controller in the section) and every POST carries its own `PolicyNames.AdminOnly`, so Board sees everything and changes nothing; the forms hide behind `authorize-policy="AdminOnly"`. The deliberate anonymous surfaces: `/Debug/DbVersion`, which returns only migration names and counts, `/api/data-migrations`, which returns only data-migration keys, counts and done flags, and `/ColorPalette`, which renders static markup. Pinned by `DebugArchitectureTests`, which discovers the controllers from the assembly rather than listing them, and by `DataMigrationsTests` for the minimal-API endpoint.
+- Every page requires `PolicyNames.BoardOrAdmin` (class-level `[Authorize]` on every controller in the section) and every POST carries its own `PolicyNames.AdminOnly`, so Board sees everything and changes nothing; the forms hide behind `authorize-policy="AdminOnly"`. The deliberate anonymous surfaces: `/Debug/DbVersion`, which returns only migration names and counts, `/api/data-migrations`, which returns only data-migration keys, counts and done flags, and `/ColorPalette`, which renders static markup. `DataMigrationsTests` exercises the status response, migration execution and audit behavior.
 - Sensitive configuration values never render in full on `/Debug/Configuration`: at most the first four characters, and values of four characters or fewer are fully masked. Pinned by `DebugControllerTests`.
 - Debug owns no domain data; its in-memory telemetry is process-local and resets on restart/redeploy.
 - New developer/diagnostics pages are added here (`/Debug/*`), never under `/Admin/*`.

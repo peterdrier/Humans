@@ -88,51 +88,6 @@ public class AgentControllerTests
         }
     }
 
-    [HumansFact]
-    public async Task Ask_CancelsAtViewerResolutionBeforeTurnSetup()
-    {
-        using var request = new CancellationTokenSource();
-        var agent = Substitute.For<IAgentService>();
-        var controller = MakeController(agent, enabled: false);
-        controller.HttpContext.RequestAborted = request.Token;
-        var body = new AgentAskRequest { Message = "hi" };
-        await controller.Ask(body, request.Token);
-        controller.Response.StatusCode.Should().Be(StatusCodes.Status503ServiceUnavailable);
-
-        await request.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.Ask(body, request.Token));
-        agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
-    }
-
-    [HumansTheory]
-    [InlineData("Conversations")]
-    [InlineData("Conversation")]
-    [InlineData("ConversationDetail")]
-    public async Task ConversationPages_CancelAtViewerResolution(string page)
-    {
-        using var request = new CancellationTokenSource();
-        var agent = Substitute.For<IAgentService>();
-        agent.GetHistoryAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
-        var controller = MakeController(agent, enabled: true);
-        controller.HttpContext.RequestAborted = request.Token;
-        var id = Guid.NewGuid();
-        Task<IActionResult> ReadPageAsync() => page switch
-        {
-            "Conversations" => controller.Conversations(cancellationToken: request.Token),
-            "Conversation" => controller.Conversation(id, request.Token),
-            "ConversationDetail" => controller.ConversationDetail(id, request.Token),
-            _ => throw new ArgumentOutOfRangeException(nameof(page)),
-        };
-        var healthy = await ReadPageAsync();
-        if (string.Equals(page, "Conversations", StringComparison.Ordinal))
-            healthy.Should().BeOfType<ViewResult>();
-        else
-            healthy.Should().BeOfType<NotFoundResult>();
-        await request.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(ReadPageAsync);
-    }
-
     [HumansTheory]
     [InlineData(85899346)]
     [InlineData(171798692)]

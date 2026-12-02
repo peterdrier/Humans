@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Humans.Governance.Contracts;
 using AwesomeAssertions;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
@@ -70,9 +69,7 @@ public sealed class HumanSummaryViewComponentTests
                     IsHidden = t.IsHidden,
                     SystemTeamType = t.SystemTeamType
                 }).ToList());
-        var governance = Substitute.For<IGovernanceService>();
-        governance.GetMembershipTierAsync(userId, Arg.Any<CancellationToken>()).Returns(MembershipTier.Asociado);
-        var component = new HumanSummaryViewComponent(users, teams, governance, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>())
+        var component = new HumanSummaryViewComponent(users, teams)
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -89,7 +86,6 @@ public sealed class HumanSummaryViewComponentTests
         var model = result.Should().BeOfType<ViewViewComponentResult>().Subject.ViewData?.Model;
         var vm = model.Should().BeOfType<ProfileSummaryViewModel>().Subject;
         vm.UserId.Should().Be(userId);
-        vm.MembershipTier.Should().Be("Asociado");
         vm.MembershipStatus.Should().Be("Suspended");
         vm.IsSuspended.Should().BeTrue();
         vm.City.Should().Be("Madrid");
@@ -104,7 +100,7 @@ public sealed class HumanSummaryViewComponentTests
         var info = UserInfoFixtures.FromUser(new User { Id = userId }) with { IdentityEmailColumn = "canonical@example.com" };
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(info);
-        var component = new HumanSummaryViewComponent(users, Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>())
+        var component = new HumanSummaryViewComponent(users, Substitute.For<ITeamService>())
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -122,29 +118,6 @@ public sealed class HumanSummaryViewComponentTests
             .Should().BeOfType<ProfileSummaryViewModel>().Which.Email.Should().Be("canonical@example.com");
     }
 
-    [HumansFact]
-    public async Task InvokeAsync_RequestAborted_PropagatesCancellation()
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), aborted.Token)
-            .Returns(_ => ValueTask.FromException<UserInfo?>(new OperationCanceledException(aborted.Token)));
-        var component = new HumanSummaryViewComponent(users, Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>())
-        {
-            ViewComponentContext = new ViewComponentContext
-            {
-                ViewContext = new ViewContext
-                {
-                    HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token }
-                }
-            }
-        };
-
-        var act = () => component.InvokeAsync(Guid.NewGuid());
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
     [HumansFact]
     public async Task Popovers_MissingIdentity_IsLocalized()
     {

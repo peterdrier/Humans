@@ -237,11 +237,7 @@ internal sealed class ExpenseReportService(
                 logger.LogWarning($"{logMessage}: {{Reason}}", [.. logArgs, refusal.ResourceKey ?? refusal.OperatorMessage]);
             return result;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, logMessage, logArgs);
             // Unexpected diagnostics belong in the log; controllers supply the
@@ -636,11 +632,7 @@ internal sealed class ExpenseReportService(
                 IsValidationError: false,
                 MessageKey: normalized is null ? "Expenses_Iban_Removed" : "Expenses_Iban_Saved");
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Error setting IBAN for user {UserId}", submitterUserId);
             return IbanFailure("Expenses_Iban_SaveFailed", isValidationError: false);
@@ -1073,11 +1065,7 @@ internal sealed class ExpenseReportService(
             }
             return new ExpenseAddLineResult(true, null, lineId);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Error adding line to report {ReportId}", reportId);
             return new ExpenseAddLineResult(false, null, null);

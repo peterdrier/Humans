@@ -7,7 +7,7 @@ namespace Humans.Web.Tests.Services;
 public class HttpStatusTrackerTests
 {
     [HumansFact]
-    public async Task TalliesByStatusCode()
+    public async Task Track_StatusCodes_AreTallied()
     {
         var tracker = new HttpStatusTracker();
         await tracker.StartAsync(Xunit.TestContext.Current.CancellationToken);
@@ -35,7 +35,7 @@ public class HttpStatusTrackerTests
     }
 
     [HumansFact]
-    public async Task IgnoresMeasurementsWithoutStatusCodeTag()
+    public async Task Track_NoStatusCodeTag_IsIgnored()
     {
         var tracker = new HttpStatusTracker();
         await tracker.StartAsync(Xunit.TestContext.Current.CancellationToken);
@@ -52,7 +52,7 @@ public class HttpStatusTrackerTests
     }
 
     [HumansFact]
-    public async Task IgnoresInstrumentsOnOtherMeters()
+    public async Task Track_OtherMeter_IsIgnored()
     {
         var tracker = new HttpStatusTracker();
         await tracker.StartAsync(Xunit.TestContext.Current.CancellationToken);

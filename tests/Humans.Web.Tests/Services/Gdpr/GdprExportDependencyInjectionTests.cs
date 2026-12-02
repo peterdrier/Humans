@@ -29,14 +29,14 @@ public class GdprExportDependencyInjectionTests
     }
 
     [HumansFact]
-    public void ContributorsAreDiscoverable()
+    public void Contributors_Scan_AreDiscovered()
     {
         DiscoverContributorTypes().Should().NotBeEmpty(
             "GDPR export DI coverage is enforced by reflecting over the composed section assemblies");
     }
 
     [HumansFact]
-    public void EveryDiscoveredContributorIsRegisteredInInfrastructure()
+    public void Contributors_Each_IsRegistered()
     {
         // Reads the ServiceDescriptors directly, so no DbContext, Postgres or config is needed.
         var expectedContributorTypes = DiscoverContributorTypes();
@@ -66,7 +66,7 @@ public class GdprExportDependencyInjectionTests
     }
 
     [HumansFact]
-    public void GdprServiceIsRegistered()
+    public void GdprService_Container_IsRegistered()
     {
         var services = new ServiceCollection();
         Extensions.InfrastructureServiceCollectionExtensions
@@ -80,7 +80,7 @@ public class GdprExportDependencyInjectionTests
     }
 
     [HumansFact]
-    public void EveryIUserDataContributorFactoryForwardsToADistinctDiscoveredConcreteType()
+    public void ContributorFactories_Each_ForwardsDistinctType()
     {
         // Counting descriptors misses one factory duplicated and another omitted, so invoke the real factories against
         // uninitialized fakes and compare the resolved types with the roster.

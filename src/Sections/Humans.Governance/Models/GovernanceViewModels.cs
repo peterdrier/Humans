@@ -9,8 +9,6 @@ namespace Humans.Governance.Models;
 
 internal sealed class GovernanceIndexViewModel
 {
-    public Guid UserId { get; set; }
-
     /// <summary>
     /// Statutes content by language code (e.g., "es" → markdown, "en" → markdown).
     /// </summary>
@@ -40,6 +38,9 @@ internal sealed class GovernanceIndexViewModel
     public IReadOnlyList<Guid> BoardMemberIds { get; set; } = [];
     public IReadOnlyDictionary<Guid, BoardPosition> BoardPositions { get; set; } = new Dictionary<Guid, BoardPosition>();
     public IReadOnlyList<AssemblyVoteListItem> OpenVotes { get; set; } = [];
+
+    /// <summary>The next upcoming General Assembly this viewer may see, for the home card.</summary>
+    public GeneralAssemblyAgenda? NextAssembly { get; set; }
     public int UnvotedApplicationCount { get; set; }
 
     /// <summary>The group and files of each body the viewer is in.</summary>

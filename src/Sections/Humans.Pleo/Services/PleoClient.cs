@@ -37,13 +37,13 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
         inner is null ? new PleoTransientException(message) : new PleoTransientException(message, inner);
 
     protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) =>
-        status is { } code ? new PleoPermanentException(message, (int)code) : new PleoPermanentException(message);
+        new PleoPermanentException(message);
 
     protected override void Authorize(HttpRequestMessage request) =>
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
             Convert.ToBase64String(Encoding.UTF8.GetBytes(_options.ApiKey + ":")));
 
-    public bool IsConfigured => HasBaseAddress && MissingSettings is null;
+    public bool IsConfigured => MissingSettings is null;
 
     public string? MissingSettings =>
         (string.IsNullOrWhiteSpace(_options.ApiKey), string.IsNullOrWhiteSpace(_options.CompanyId)) switch
@@ -125,7 +125,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
     {
         // The signed URLs expire, so each view lists afresh rather than reusing one.
         var receipt = (await ListReceiptsAsync(entryId, ct)).FirstOrDefault(r => string.Equals(r.Id, receiptId, StringComparison.Ordinal))
-            ?? throw new PleoPermanentException($"Pleo receipt {receiptId} is not on entry {entryId}.", 404);
+            ?? throw new PleoPermanentException($"Pleo receipt {receiptId} is not on entry {entryId}.");
         if (!Uri.TryCreate(receipt.Url, UriKind.Absolute, out var url) || !string.Equals(url.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)
             || !url.Host.EndsWith(".pleo.io", StringComparison.OrdinalIgnoreCase))
             throw new PleoPermanentException($"Pleo receipt {receiptId} has no Pleo download URL.");
@@ -169,7 +169,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
         string endpoint, Func<string?, HttpRequestMessage> request, CancellationToken ct)
     {
         var items = new List<JsonElement>();
-        await foreach (var page in GetPagesAsync(endpoint, cursor => ReadPageAsync(endpoint, request(cursor), ct), PageSafetyCap, ct))
+        await foreach (var page in GetPagesAsync(endpoint, cursor => ReadPageAsync(endpoint, request(cursor), ct), PageSafetyCap))
             items.AddRange(page);
         return items;
     }

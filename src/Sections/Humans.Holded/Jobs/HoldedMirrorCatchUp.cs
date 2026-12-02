@@ -39,11 +39,7 @@ internal sealed class HoldedMirrorCatchUp(
                     _ => "contact mirror has"
                 });
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             logger.LogError(ex, "Holded startup catch-up skipped; scheduled and manual sync remain available");
         }

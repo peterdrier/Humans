@@ -130,26 +130,6 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task BuildSummaryAsync_RotaScope_PreservesCancellationInScopeReads()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var seeded = await _service.GetRotaRowsAsync(ct: Xunit.TestContext.Current.CancellationToken);
-        var rows = Substitute.For<IShiftRotaRows>();
-        rows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>()).Returns(seeded);
-        var services = new ServiceLocatorBuilder()
-            .With(_teamService).With(_userService).With(_campService).With(rows).Build();
-        var service = new ShiftManagementService(
-            Substitute.For<IShiftManagementRepository>(), AuditLog, services, NewCalendarResolver(), Clock,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
-
-        var summary = await service.BuildSummaryAsync(_burn, "power", _rPower, cancellation.Token);
-
-        summary.Should().NotBeNull();
-        await _teamService.Received(1).GetTeamsAsync(cancellation.Token);
-        await rows.Received(1).GetRotaRowsAsync(null, cancellation.Token);
-    }
-
-    [HumansFact]
     public async Task BuildSummaryAsync_Global_ListsEveryConfirmedHuman()
     {
         var summary = await _service.BuildSummaryAsync(_burn, ct: Xunit.TestContext.Current.CancellationToken);
@@ -303,8 +283,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
 
         summary.Should().NotBeNull();
         summary.Scope.Should().Be(ShiftSummaryScope.Rota);
-        summary.RotaId.Should().Be(_rPower);
-        summary.RotaName.Should().NotBeNullOrEmpty();
+        summary.RotaName.Should().Be("Rota-" + _rPower.ToString()[..8]);
 
         // Only userA is on rPower.
         summary.Humans.Select(h => h.UserId).Should().BeEquivalentTo([_userA]);

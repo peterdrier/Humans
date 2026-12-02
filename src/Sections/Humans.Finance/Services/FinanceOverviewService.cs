@@ -364,8 +364,7 @@ internal sealed class FinanceOverviewService(
             .SelectMany(g => g.Categories).Where(c => c.AllocatedAmount < 0m).ToList();
 
         var over = categories
-            .Select(c => new FinanceOverBudgetVm(
-                c.Id, c.Name, actualByCategory.GetValueOrDefault(c.Id) - Math.Abs(c.AllocatedAmount)))
+            .Select(c => new FinanceOverBudgetVm(c.Name, actualByCategory.GetValueOrDefault(c.Id) - Math.Abs(c.AllocatedAmount)))
             .Where(o => o.Over > 0m)
             .OrderByDescending(o => o.Over)
             .Take(3)

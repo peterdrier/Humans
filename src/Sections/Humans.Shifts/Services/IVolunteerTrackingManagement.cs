@@ -24,8 +24,7 @@ internal interface IVolunteerTrackingManagement : IVolunteerTrackingService
         Guid coordinatorUserId, CancellationToken ct = default);
 
     /// <summary>
-    /// Caller has authorized. Day-offs the new span covers are cleared in the same transaction, each audited, and
-    /// returned.
+    /// Caller has authorized. Day-offs the new span covers are cleared in the same transaction and each audited.
     /// </summary>
     Task<SetCampSetupResult> SetCampSetupAsync(
         Guid targetUserId, LocalDate barrioSetupStartDate,
@@ -51,8 +50,7 @@ internal interface IVolunteerTrackingManagement : IVolunteerTrackingService
 
 internal sealed record SetCampSetupResult(
     bool Ok,
-    string? ErrorMessageKey,
-    IReadOnlyList<int>? AutoClearedDayOffs);
+    string? ErrorMessageKey);
 
 internal sealed record SetDayOffResult(bool Ok, string? ErrorMessageKey);
 

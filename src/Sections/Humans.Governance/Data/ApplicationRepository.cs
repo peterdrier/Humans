@@ -266,7 +266,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
             application.SignificantContribution = null;
             application.RoleUnderstanding = null;
             application.DecisionNote = null;
-            ctx.Entry(application).Property(nameof(MemberApplication.ReviewNotes)).CurrentValue = null;
             application.UpdatedAt = updatedAt;
         }
 
@@ -287,7 +286,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         foreach (var application in reviewed)
         {
             application.DecisionNote = null;
-            ctx.Entry(application).Property(nameof(MemberApplication.ReviewNotes)).CurrentValue = null;
             application.UpdatedAt = updatedAt;
         }
 

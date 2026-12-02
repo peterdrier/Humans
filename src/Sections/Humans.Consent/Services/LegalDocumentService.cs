@@ -22,7 +22,6 @@ internal sealed class LegalDocumentService(
 
     public async Task<Dictionary<string, string>> GetDocumentContentAsync(string slug, CancellationToken ct = default)
     {
-        ct.ThrowIfCancellationRequested();
         var cacheKey = CacheKeys.LegalDocument(slug);
         if (cache.TryGetValue<Dictionary<string, string>>(cacheKey, out var cachedContent) &&
             cachedContent is not null)
@@ -43,7 +42,6 @@ internal sealed class LegalDocumentService(
 
             var contentDict = await gitHub.GetFolderContentByPrefixAsync(
                 definition.RepoFolder, definition.FilePrefix, ct);
-            ct.ThrowIfCancellationRequested();
 
             var content = new Dictionary<string, string>(contentDict, StringComparer.Ordinal);
             cache.Set(cacheKey, content, CacheTtl);

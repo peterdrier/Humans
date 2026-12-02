@@ -40,10 +40,8 @@ public class MailerLiteSubscriberConverterTests
         s.Id.Should().Be("187280337252910686");
         s.Email.Should().Be("mail@example.com");
         s.Status.Should().Be("active");
-        s.Source.Should().Be("webform");
         s.SubscribedAt.Should().Be(Instant.FromUtc(2026, 5, 12, 16, 47, 51));
         s.UnsubscribedAt.Should().BeNull();
-        s.OptedInAt.Should().Be(Instant.FromUtc(2026, 5, 12, 16, 47, 51));
     }
 
     [HumansFact]

@@ -73,7 +73,7 @@
                         <th>Languages</th>
                         <th>Effective From</th>
                         <th>Changes Summary</th>
-                        <th></th>
+                        <td></td>
                     </tr>
                 </thead>
                 <tbody>
@@ -93,7 +93,7 @@
                                     <span class="badge bg-light text-dark me-1">@lang</span>
                                 }
                             </td>
-                                    <td>@version.EffectiveFrom.ToDateTime()</td>
+                                    <td>@version.EffectiveFrom.ToDateTimeUtc().ToDateTime()</td>
                             <td colspan="2">
                                 <form asp-controller="AdminLegalDocuments" asp-action="UpdateVersionSummary" asp-route-id="@Model.Id" asp-route-versionId="@version.Id" method="post" class="d-flex gap-2">
                                     @Html.AntiForgeryToken()

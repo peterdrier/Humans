@@ -24,12 +24,8 @@
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <!--
-      The sections the Backdoor API serves. Each is reached only through
-      the public interface in its Contracts/ folder (Agent, Issues,
-      Store, Surveys, Expenses) or its contracts leaf (Notifications, Finance) — HUM0034 keeps everything
-      else in those assemblies internal, so the reference cannot widen past the published
-      surface. Acyclic by construction:
-      nothing references Backdoor. Debug is absent — /api/backdoor/logs reads
+      The sections the Backdoor API serves, each reached only through its published contracts; HUM0034 keeps the
+      rest internal. Acyclic: nothing references Backdoor. Debug is absent — /api/backdoor/logs reads
       InMemoryLogSink, which is Base's.
     -->
     <ProjectReference Include="..\Humans.Agent\Humans.Agent.csproj" />
@@ -38,7 +34,7 @@
     <ProjectReference Include="..\Humans.Store\Humans.Store.csproj" />
     <ProjectReference Include="..\Humans.Surveys\Humans.Surveys.csproj" />
     <!--
-      Expense reports (peterdrier/Humans#1838, #1839): IExpenseReportService. Report/attachment
+      Expense reports: IExpenseReportService. Report/attachment
       routes authorize via PolicyNames.ExpenseReportView — a named policy Expenses' own
       SectionPolicies registers — so the ExpenseReportOperation/ExpenseReportOperationRequirement
       pair and its handler stay internal there rather than becoming published surface here.

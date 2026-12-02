@@ -19,9 +19,11 @@ Store Admin and Finance Admin look after the catalogue, keep an eye on orders, a
 - **Camp orders** (`/Store`) — browse this year's catalogue and manage your camp's orders
 - **Order detail** (`/Store/Order/{id}`) — an order's items, balance, and payment status; pay by card from here
 - **Catalogue** (`/Store/Admin/Catalog`) — create and manage products (Store Admin; Board read-only)
-- **Add / edit a product** (`/Store/Admin/Catalog/Edit`) — product form: name, description, price, VAT, optional deposit, ordering deadline, Holded revenue account (Store Admin)
+- **Add / edit a product** (`/Store/Admin/Catalog/Edit`) — product form: name, description, price, VAT, optional deposit, ordering deadline, Holded income, cost and dept-transfer accounts (Store Admin)
+- **Map accounts** (`/Store/Admin/Catalog/Accounts`): set the Holded accounts for every product of a year on one page (Store Admin, Finance Admin, Admin)
 - **Summary report** (`/Store/Admin/Summary`) — totals by camp and by product for a year (Store Admin, Finance Admin, Admin; Board read-only)
 - **Stripe payments** (`/Store/Admin/Payments`) — reconcile card payments against the ledger and record any that weren't picked up automatically (Store Admin, Finance Admin, Admin; Board read-only)
+- **Team transfers** (`/Store/Admin/Transfers`): book department orders into Holded as internal transfers, month by month (Store Admin, Finance Admin, Admin; Board read-only)
 - **Order years** (`/Store/Admin/OrderYears`) — give legacy orders with no recorded year their year, resolved from their camp season (Store Admin, Finance Admin, Admin; Board read-only)
 - **Payment methods** (`/Store/Admin/PaymentMethods`) — fill in the method name on older payment rows that lack it (Store Admin, Finance Admin, Admin; Board read-only)
 
@@ -33,7 +35,7 @@ Go to `/Store` to see what's available for your camp this year. Prices are shown
 
 Each camp season has a single order.
 
-Coordinators of a department (a top-level team) can order for their department from the same page, one order per department per year. Department orders are non-billable: there is no Pay button, billing details or invoice.
+People with the **Order for the team** permission on a department (a top-level team) can order for their department from the same page, one order per department per year. Department orders are non-billable: there is no Pay button, billing details or invoice.
 
 ### Add and remove items
 
@@ -45,7 +47,7 @@ While your order is open, you can fill in the billing details (name, VAT ID, add
 
 ### Pay
 
-From your order's detail page, use **Pay** to pay by card — the payment is recorded automatically once it goes through. If a payment is already awaiting clearance (e.g. a bank debit mandate that hasn't settled yet), the Pay button is hidden until that payment either confirms or fails; this prevents a double charge. Pressing Pay again for the same amount takes you back to the same Stripe page; paying a different amount closes the earlier page and opens a new one. Bank transfers aren't recorded against the order yet — neither the hand-entry screen nor automatic matching from the org's accounts is switched on.
+From your order's detail page, use **Pay** to pay by card — the payment is recorded automatically once it goes through. If a payment is already awaiting clearance (e.g. a bank debit mandate that hasn't settled yet), the Pay button is hidden until that payment either confirms or fails; this prevents a double charge. Pressing Pay again for the same amount takes you back to the same Stripe page; paying a different amount closes the earlier page and opens a new one. If you pay by bank transfer instead, a Finance Admin records it against your order by hand; there is no automatic matching from the org's accounts yet.
 
 ![TODO: screenshot — order detail page showing items, balance, and the Pay button]
 
@@ -55,7 +57,7 @@ The tasks below need the **Store Admin**, **Finance Admin**, or **Admin** role. 
 
 ### Manage the catalogue
 
-Go to `/Store/Admin/Catalog` to see all products, and add or edit one at `/Store/Admin/Catalog/Edit`. Each product has a name, description, unit price (EUR), VAT rate, an optional per-unit deposit, an ordering deadline, and an active/inactive switch. The product form shows both an ex-VAT and an incl-VAT price field — enter either and the other updates automatically. Each product also carries the **Holded revenue account** — the account number your accountant issued for that item, so its sales land in their own line in the books and you can read per-item break-even straight off the ledger. An item without one can't be invoiced. The matching internal account for department use is worked out from it automatically and shown next to it in the catalogue list. Switching a product off hides it from new orders without touching orders that already include it. Products belong to a year — the current event year decides which catalogue is live.
+Go to `/Store/Admin/Catalog` to see all products, and add or edit one at `/Store/Admin/Catalog/Edit`. Each product has a name, description, unit price (EUR), VAT rate, an optional per-unit deposit, an ordering deadline, and an active/inactive switch. The product form shows both an ex-VAT and an incl-VAT price field — enter either and the other updates automatically. Each product also carries Holded accounts, each picked from a searchable list of the org's chart: the **income account** your accountant issued for that item, so its sales land in their own line in the books and you can read per-item break-even straight off the ledger; the **cost account**; and the **dept transfers** account that department orders are booked against. An item without an income account can't be invoiced, and one without a dept transfers account isn't booked for departments. The catalogue list shows ✓ when a product has all three, else "missing"; **Map accounts** sets them for the whole year's catalogue on one page. Switching a product off hides it from new orders without touching orders that already include it. Products belong to a year — the current event year decides which catalogue is live.
 
 ### Summary report
 
@@ -74,11 +76,13 @@ never be issued a second time.
 Which document you get depends on the billing details on the order. With a name, an address and a
 tax ID (a NIF, or a foreign camp's home-country tax number or passport number) you get a **full
 factura**. Without them you get a **simplified invoice** — but only up to the legal ceiling; above
-it you'll be asked to fill the details in first. Refundable deposits are shown as separate VAT-free
-lines, because a deposit is money held, not money earned.
+it you'll be asked to fill the details in first. Returned deposits are listed in the invoice notes;
+any deposit the camp didn't get back is invoiced as income on the product's own line, at 21% VAT.
 
-If an item is missing its Holded revenue account, or the deposit account hasn't been configured
-yet, nothing is sent to Holded and you're told exactly what to fix.
+If an item is missing its Holded income account, nothing is sent to Holded and you're told exactly
+what to fix. Once issued, the order's card and bank payments are booked onto the invoice in Holded
+and Holded emails the invoice to the camp; a Finance Admin can retry the booking or resend the
+invoice from the order page.
 
 If an earlier attempt already left a document in Holded and its items or totals no longer match the order, issuing is refused and the order stays open.
 
@@ -87,7 +91,7 @@ If an earlier attempt already left a document in Holded and its items or totals 
 
 ### Deposit returns, refunds and payment corrections
 
-On a camp's order page, Store admins can record a **deposit return** (credits a returned deposit to the order, up to the deposit still held) in any order state. **Refunds** — money you have already sent back from the Stripe dashboard — are recorded the same way but only by Finance Admin or Admin; they need a reference such as the Stripe refund id. Neither moves any money itself. A negative balance means the org owes the camp. Only a full Admin can delete a payment row recorded in error, and an order holding any payment can't be deleted.
+On a camp's order page, Store admins can record a **deposit return** (credits a returned deposit to the order, up to the deposit still held) in any order state. **Refunds** — money you have already sent back from the Stripe dashboard — are recorded the same way but only by Finance Admin or Admin; they need a reference such as the Stripe refund id. Neither moves any money itself. Finance Admin or Admin can also record a **bank transfer** received (with the Holded bank movement id and its date), press **Check Stripe for refunds** to book refunds already issued on the Stripe dashboard, and **write off** a camp's shortfall before invoicing, with a reason. A negative balance means the org owes the camp. Only a full Admin can delete a payment row recorded in error, and an order holding any payment can't be deleted.
 
 ### Order years
 

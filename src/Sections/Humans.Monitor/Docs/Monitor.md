@@ -35,8 +35,9 @@ pages and data.
   scanning. Once started, the scan runs independently of the browser request.
 
 - Monitor owns no tables, repository, migrations, resource set, or views.
-- People-id resolution stays in `DriveActivityMonitorService`. Each scan owns only its lookup
-  dictionaries and failure flag, so repeated or concurrent scans do not share resolution state.
+- People-id resolution stays in `DriveActivityMonitorService`. Each scan owns its lookup
+  dictionaries, caching an empty result after a failed Users lookup. Repeated or concurrent
+  scans do not share resolution state.
   Directory-first fallback, raw ambiguous ids and cancellation behavior are unchanged.
 - `DriveActivityMonitorService` calls other sections only through
   `IGoogleDriveActivityClient`, `ITeamResourceService`, `ISettingsService`,
@@ -76,7 +77,7 @@ pages and data.
 | Section | Through |
 |---|---|
 | Google | `IGoogleDriveActivityClient`, `ITeamResourceService` |
-| AuditLog | `IAuditLogService` (append path, declared in `src/Humans.Base/Audit/IAuditLogService.cs`) |
+| Audit | `IAuditLogService` (append path, declared in `src/Humans.Base/Audit/IAuditLogService.cs`) |
 | Settings | `ISettingsService` |
 | Users | `IUserService` |
 

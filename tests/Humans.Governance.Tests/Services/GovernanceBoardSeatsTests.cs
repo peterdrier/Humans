@@ -177,6 +177,7 @@ public sealed class GovernanceBoardSeatsTests
         var controller = new GovernanceController(users, Substitute.For<IGovernanceIndexService>(), Seats(),
             new GovernanceBodyLinksService(_repo, Substitute.For<ITeamResourceService>(),
                 _audit, new GovernanceBodySync(_repo, _groupSync, Substitute.For<IGoogleSyncWrite>()), new FakeClock(Now)),
+            Substitute.For<IAssemblyVoteService>(),
             authorization,
             Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting())
         {

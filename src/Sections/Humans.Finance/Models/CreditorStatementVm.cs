@@ -37,8 +37,6 @@ internal sealed record CreditorStatementVm(
 /// after the row, from the account's first line.</summary>
 internal sealed record CreditorStatementLineVm(IReadOnlyList<CreditorLedgerLine> Lines, string? Description)
 {
-    public CreditorStatementLineVm(CreditorLedgerLine line, string? description) : this([line], description) { }
-
     /// <summary>The row's last line, oldest first, so its running balance is the row's.</summary>
     public CreditorLedgerLine Line => Lines[^1];
 

@@ -251,20 +251,20 @@
                             }
                             <div class="row g-2 align-items-end">
                                 <div class="col-md-3">
-                                    <label class="form-label">Name</label>
-                                    <input type="text" name="Name" value="@EditValue(isEditingRota, "Name", isEditingRota ? invalidRotaEdit!.Name : rota.Name)" class="form-control" required />
+                                    <label for="shiftadmin-name-edit-@rota.Id.ToString("N")" class="form-label">Name</label>
+                                    <input id="shiftadmin-name-edit-@rota.Id.ToString("N")" type="text" name="Name" value="@EditValue(isEditingRota, "Name", isEditingRota ? invalidRotaEdit!.Name : rota.Name)" class="form-control" required />
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="form-label">Priority</label>
-                                    <select name="Priority" class="form-select">
+                                    <label for="shiftadmin-priority-edit-@rota.Id.ToString("N")" class="form-label">Priority</label>
+                                    <select id="shiftadmin-priority-edit-@rota.Id.ToString("N")" name="Priority" class="form-select">
                                         <option value="Normal" selected="@(EditValue(isEditingRota, "Priority", isEditingRota ? invalidRotaEdit!.Priority : rota.Priority) == "Normal" ? "selected" : null)">Normal</option>
                                         <option value="Important" selected="@(EditValue(isEditingRota, "Priority", isEditingRota ? invalidRotaEdit!.Priority : rota.Priority) == "Important" ? "selected" : null)">Important</option>
                                         <option value="Essential" selected="@(EditValue(isEditingRota, "Priority", isEditingRota ? invalidRotaEdit!.Priority : rota.Priority) == "Essential" ? "selected" : null)">Essential</option>
                                     </select>
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="form-label">Policy</label>
-                                    <select name="Policy" class="form-select">
+                                    <label for="shiftadmin-policy-edit-@rota.Id.ToString("N")" class="form-label">Policy</label>
+                                    <select id="shiftadmin-policy-edit-@rota.Id.ToString("N")" name="Policy" class="form-select">
                                         <option value="Public" selected="@(EditValue(isEditingRota, "Policy", isEditingRota ? invalidRotaEdit!.Policy : rota.Policy) == "Public" ? "selected" : null)">Public</option>
                                         <option value="RequireApproval" selected="@(EditValue(isEditingRota, "Policy", isEditingRota ? invalidRotaEdit!.Policy : rota.Policy) == "RequireApproval" ? "selected" : null)">Require Approval</option>
                                     </select>
@@ -272,8 +272,8 @@
                             </div>
                             <div class="row g-2 mt-2 align-items-end">
                                 <div class="col-md-2">
-                                    <label class="form-label">Period</label>
-                                    <select name="Period" class="form-select">
+                                    <label for="shiftadmin-period-edit-@rota.Id.ToString("N")" class="form-label">Period</label>
+                                    <select id="shiftadmin-period-edit-@rota.Id.ToString("N")" name="Period" class="form-select">
                                         <option value="Build" selected="@(EditValue(isEditingRota, "Period", isEditingRota ? invalidRotaEdit!.Period : rota.Period) == "Build" ? "selected" : null)">Set-up</option>
                                         <option value="Event" selected="@(EditValue(isEditingRota, "Period", isEditingRota ? invalidRotaEdit!.Period : rota.Period) == "Event" ? "selected" : null)">Event</option>
                                         <option value="Strike" selected="@(EditValue(isEditingRota, "Period", isEditingRota ? invalidRotaEdit!.Period : rota.Period) == "Strike" ? "selected" : null)">Strike</option>
@@ -281,11 +281,11 @@
                                     </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label">Description</label>
+                                    <label for="edit-rota-description-@rota.Id.ToString("N")" class="form-label">Description</label>
                                     <markdown-editor name="Description" id="edit-rota-description-@rota.Id.ToString("N")" rows="2" value="@(EditValue(isEditingRota, "Description", isEditingRota ? invalidRotaEdit!.Description : rota.Description))" />
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label">Practical Info</label>
+                                    <label for="edit-rota-practical-@rota.Id.ToString("N")" class="form-label">Practical Info</label>
                                     <markdown-editor name="PracticalInfo" id="edit-rota-practical-@rota.Id.ToString("N")" rows="2" placeholder="Meeting point, instructions..." value="@(EditValue(isEditingRota, "PracticalInfo", isEditingRota ? invalidRotaEdit!.PracticalInfo : rota.PracticalInfo))" />
                                 </div>
                                 <div class="col-md-2">
@@ -296,8 +296,8 @@
                             {
                                 <div class="row g-2 mt-2">
                                     <div class="col-md-12">
-                                        <label class="form-label">Tags</label>
-                                        <div class="d-flex flex-wrap gap-2" data-tag-picker="edit-@rota.Id.ToString("N")">
+                                        <div class="form-label" id="shiftadmin-tags-edit-@rota.Id.ToString("N")">Tags</div>
+                                        <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="shiftadmin-tags-edit-@rota.Id.ToString("N")" data-tag-picker="edit-@rota.Id.ToString("N")">
                                             @foreach (var tag in Model.AllTags)
                                             {
                                                 var isSelected = editTags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(tag.Id.ToString(), StringComparer.OrdinalIgnoreCase);
@@ -330,8 +330,8 @@
                                 @Html.AntiForgeryToken()
                                 <div class="row g-2 align-items-end">
                                     <div class="col-md-4">
-                                        <label class="form-label">Move to team</label>
-                                        <select name="TargetTeamId" class="form-select" required>
+                                        <label for="shiftadmin-target-team-id-move-@rota.Id.ToString("N")" class="form-label">Move to team</label>
+                                        <select id="shiftadmin-target-team-id-move-@rota.Id.ToString("N")" name="TargetTeamId" class="form-select" required>
                                             <option value="">Select a team...</option>
                                             @foreach (var dept in Model.AllDepartments)
                                             {
@@ -368,7 +368,7 @@
                                     {
                                         <th>@Localizer["Shifts_SignedUp"]</th>
                                     }
-                                    <th></th>
+                                    <td></td>
                                 </tr>
                             </thead>
                             <tbody>
@@ -509,8 +509,8 @@
                                                     }
                                                     <div class="row g-2 align-items-end">
                                                         <div class="col-md-2">
-                                                            <label class="form-label form-label-sm">Date</label>
-                                                            <select name="DayOffset" class="form-select form-select-sm">
+                                                            <label for="shiftadmin-day-offset-edit-@shift.Id.ToString("N")" class="form-label form-label-sm">Date</label>
+                                                            <select id="shiftadmin-day-offset-edit-@shift.Id.ToString("N")" name="DayOffset" class="form-select form-select-sm">
                                                                 @for (var d = editPeriodStart; d <= editPeriodEnd; d++)
                                                                 {
                                                                     var editDate = Model.EventSettings.GateOpeningDate.PlusDays(d);
@@ -523,7 +523,7 @@
                                                         @if (shift.IsAllDay)
                                                         {
                                                             <div class="col-md-2">
-                                                                <label class="form-label form-label-sm">Time</label>
+                                                                <div class="form-label form-label-sm">Time</div>
                                                                 <span class="form-control form-control-sm text-muted bg-light">All day</span>
                                                                 <input type="hidden" name="StartTime" value="00:00" />
                                                                 <input type="hidden" name="DurationHours" value="@EditValue(isEditingShift, "DurationHours", isEditingShift ? invalidShiftEdit!.DurationHours : shift.DurationHours)" />
@@ -532,26 +532,26 @@
                                                         else
                                                         {
                                                             <div class="col-md-1">
-                                                                <label class="form-label form-label-sm">Start</label>
-                                                                <input type="@EditInputType(isEditingShift, "StartTime", "time")" name="StartTime" value="@EditValue(isEditingShift, "StartTime", isEditingShift ? invalidShiftEdit!.StartTime : DateFormattingExtensions.TimeOfDayPattern.Format(shift.StartTime))" class="form-control form-control-sm" />
+                                                                <label for="shiftadmin-start-time-edit-@shift.Id.ToString("N")" class="form-label form-label-sm">Start</label>
+                                                                <input id="shiftadmin-start-time-edit-@shift.Id.ToString("N")" type="@EditInputType(isEditingShift, "StartTime", "time")" name="StartTime" value="@EditValue(isEditingShift, "StartTime", isEditingShift ? invalidShiftEdit!.StartTime : DateFormattingExtensions.TimeOfDayPattern.Format(shift.StartTime))" class="form-control form-control-sm" />
                                                             </div>
                                                             <div class="col-md-1">
-                                                                <label class="form-label form-label-sm">Hours</label>
-                                                                <input type="@EditInputType(isEditingShift, "DurationHours", "number")" name="DurationHours" value="@EditValue(isEditingShift, "DurationHours", isEditingShift ? invalidShiftEdit!.DurationHours : shift.DurationHours)" class="form-control form-control-sm" step="0.5" min="0.5" />
+                                                                <label for="shiftadmin-duration-hours-edit-@shift.Id.ToString("N")" class="form-label form-label-sm">Hours</label>
+                                                                <input id="shiftadmin-duration-hours-edit-@shift.Id.ToString("N")" type="@EditInputType(isEditingShift, "DurationHours", "number")" name="DurationHours" value="@EditValue(isEditingShift, "DurationHours", isEditingShift ? invalidShiftEdit!.DurationHours : shift.DurationHours)" class="form-control form-control-sm" step="0.5" min="0.5" />
                                                             </div>
                                                         }
                                                         <div class="col-md-1">
-                                                            <label class="form-label form-label-sm">Need</label>
-                                                            <input type="@EditInputType(isEditingShift, "MinVolunteers", "number")" name="MinVolunteers" value="@EditValue(isEditingShift, "MinVolunteers", isEditingShift ? invalidShiftEdit!.MinVolunteers : shift.MinVolunteers)" class="form-control form-control-sm" min="0" />
+                                                            <label for="shiftadmin-min-volunteers-edit-@shift.Id.ToString("N")" class="form-label form-label-sm">Need</label>
+                                                            <input id="shiftadmin-min-volunteers-edit-@shift.Id.ToString("N")" type="@EditInputType(isEditingShift, "MinVolunteers", "number")" name="MinVolunteers" value="@EditValue(isEditingShift, "MinVolunteers", isEditingShift ? invalidShiftEdit!.MinVolunteers : shift.MinVolunteers)" class="form-control form-control-sm" min="0" />
                                                         </div>
                                                         <div class="col-md-1">
-                                                            <label class="form-label form-label-sm">Cap</label>
-                                                            <input type="@EditInputType(isEditingShift, "MaxVolunteers", "number")" name="MaxVolunteers" value="@EditValue(isEditingShift, "MaxVolunteers", isEditingShift ? invalidShiftEdit!.MaxVolunteers : shift.MaxVolunteers)" class="form-control form-control-sm" min="1" />
+                                                            <label for="shiftadmin-max-volunteers-edit-@shift.Id.ToString("N")" class="form-label form-label-sm">Cap</label>
+                                                            <input id="shiftadmin-max-volunteers-edit-@shift.Id.ToString("N")" type="@EditInputType(isEditingShift, "MaxVolunteers", "number")" name="MaxVolunteers" value="@EditValue(isEditingShift, "MaxVolunteers", isEditingShift ? invalidShiftEdit!.MaxVolunteers : shift.MaxVolunteers)" class="form-control form-control-sm" min="1" />
                                                         </div>
                                                         <div class="col-md-1">
                                                             <div class="form-check">
-                                                                <input type="checkbox" name="AdminOnly" value="true" class="form-check-input" checked="@((isEditingShift ? invalidShiftEdit!.AdminOnly : shift.AdminOnly) ? "checked" : null)" />
-                                                                <label class="form-check-label form-label-sm">Admin</label>
+                                                                <input type="checkbox" name="AdminOnly" value="true" class="form-check-input" id="shiftadmin-admin-only-edit-@shift.Id.ToString("N")" checked="@((isEditingShift ? invalidShiftEdit!.AdminOnly : shift.AdminOnly) ? "checked" : null)" />
+                                                                <label class="form-check-label form-label-sm" for="shiftadmin-admin-only-edit-@shift.Id.ToString("N")">Admin</label>
                                                             </div>
                                                         </div>
                                                         <div class="col-md-2">
@@ -685,8 +685,8 @@
 
                         <div class="staffing-step1 row g-2 align-items-end mb-3">
                             <div class="col-auto">
-                                <label class="form-label form-label-sm">Start</label>
-                                <select class="form-select form-select-sm staffing-start">
+                                <label for="shiftadmin-start-staffing-@rota.Id.ToString("N")" class="form-label form-label-sm">Start</label>
+                                <select id="shiftadmin-start-staffing-@rota.Id.ToString("N")" class="form-select form-select-sm staffing-start">
                                     @for (var d = periodRange.Start; d <= periodRange.End; d++)
                                     {
                                         var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
@@ -696,8 +696,8 @@
                                 </select>
                             </div>
                             <div class="col-auto">
-                                <label class="form-label form-label-sm">End</label>
-                                <select class="form-select form-select-sm staffing-end">
+                                <label for="shiftadmin-end-staffing-@rota.Id.ToString("N")" class="form-label form-label-sm">End</label>
+                                <select id="shiftadmin-end-staffing-@rota.Id.ToString("N")" class="form-select form-select-sm staffing-end">
                                     @for (var d = periodRange.Start; d <= periodRange.End; d++)
                                     {
                                         var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
@@ -759,8 +759,8 @@
                                 <input type="hidden" name="userId" value="" class="voluntell-range-userId" />
                                 <div class="row g-2 align-items-end mb-2">
                                     <div class="col-auto">
-                                        <label class="form-label form-label-sm">Start</label>
-                                        <select name="startDayOffset" class="form-select form-select-sm">
+                                        <label for="shiftadmin-start-day-offset-range-@rota.Id.ToString("N")" class="form-label form-label-sm">Start</label>
+                                        <select id="shiftadmin-start-day-offset-range-@rota.Id.ToString("N")" name="startDayOffset" class="form-select form-select-sm">
                                             @for (var d = rvPeriodRange.Start; d <= rvPeriodRange.End; d++)
                                             {
                                                 var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
@@ -770,8 +770,8 @@
                                         </select>
                                     </div>
                                     <div class="col-auto">
-                                        <label class="form-label form-label-sm">End</label>
-                                        <select name="endDayOffset" class="form-select form-select-sm">
+                                        <label for="shiftadmin-end-day-offset-range-@rota.Id.ToString("N")" class="form-label form-label-sm">End</label>
+                                        <select id="shiftadmin-end-day-offset-range-@rota.Id.ToString("N")" name="endDayOffset" class="form-select form-select-sm">
                                             @for (var d = rvPeriodRange.Start; d <= rvPeriodRange.End; d++)
                                             {
                                                 var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
@@ -781,8 +781,8 @@
                                         </select>
                                     </div>
                                     <div class="col-md-3">
-                                        <label class="form-label form-label-sm">Human</label>
-                                        <input type="text" class="form-control form-control-sm voluntell-range-search"
+                                        <label for="shiftadmin-human-range-@rota.Id.ToString("N")" class="form-label form-label-sm">Human</label>
+                                        <input id="shiftadmin-human-range-@rota.Id.ToString("N")" type="text" class="form-control form-control-sm voluntell-range-search"
                                                data-shift-id="@firstShiftId"
                                                data-rota-id="@rota.Id.ToString("N")"
                                                placeholder="Search by name (min 2 chars)..." />
@@ -824,8 +824,8 @@
                                 }
                                 <div class="row g-2 align-items-end mb-2">
                                     <div class="col-md-2">
-                                        <label class="form-label form-label-sm">Start Day</label>
-                                        <select name="StartDayOffset" class="form-select form-select-sm">
+                                        <label for="shiftadmin-start-day-offset-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">Start Day</label>
+                                        <select id="shiftadmin-start-day-offset-generate-@rota.Id.ToString("N")" name="StartDayOffset" class="form-select form-select-sm">
                                             @for (var d = genPeriodStart; d <= genPeriodEnd; d++)
                                             {
                                                 var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
@@ -835,8 +835,8 @@
                                         </select>
                                     </div>
                                     <div class="col-md-2">
-                                        <label class="form-label form-label-sm">End Day</label>
-                                        <select name="EndDayOffset" class="form-select form-select-sm">
+                                        <label for="shiftadmin-end-day-offset-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">End Day</label>
+                                        <select id="shiftadmin-end-day-offset-generate-@rota.Id.ToString("N")" name="EndDayOffset" class="form-select form-select-sm">
                                             @for (var d = genPeriodStart; d <= genPeriodEnd; d++)
                                             {
                                                 var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
@@ -846,23 +846,23 @@
                                         </select>
                                     </div>
                                     <div class="col-md-1">
-                                        <label class="form-label form-label-sm">Need</label>
-                                        <input type="number" name="MinVolunteers" class="form-control form-control-sm" value="2" min="0" />
+                                        <label for="shiftadmin-min-volunteers-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">Need</label>
+                                        <input id="shiftadmin-min-volunteers-generate-@rota.Id.ToString("N")" type="number" name="MinVolunteers" class="form-control form-control-sm" value="2" min="0" />
                                     </div>
                                     <div class="col-md-1">
-                                        <label class="form-label form-label-sm">Cap</label>
-                                        <input type="number" name="MaxVolunteers" class="form-control form-control-sm" value="5" min="1" />
+                                        <label for="shiftadmin-max-volunteers-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">Cap</label>
+                                        <input id="shiftadmin-max-volunteers-generate-@rota.Id.ToString("N")" type="number" name="MaxVolunteers" class="form-control form-control-sm" value="5" min="1" />
                                     </div>
                                 </div>
-                                <div class="mb-2" id="time-slots-@rota.Id.ToString("N")">
-                                    <label class="form-label form-label-sm">Time Slots</label>
+                                <div class="mb-2" id="time-slots-@rota.Id.ToString("N")" role="group" aria-labelledby="time-slots-label-@rota.Id.ToString("N")">
+                                    <div class="form-label form-label-sm" id="time-slots-label-@rota.Id.ToString("N")">Time Slots</div>
                                     <div class="slot-row row g-2 align-items-end mb-1">
                                         <div class="col-auto">
-                                            <input type="time" name="TimeSlots[0].StartTime" class="form-control form-control-sm" value="08:00" />
+                                            <input type="time" name="TimeSlots[0].StartTime" class="form-control form-control-sm" value="08:00" aria-label="Start time" />
                                         </div>
                                         <div class="col-auto">
                                             <input type="hidden" name="__Invariant" value="TimeSlots[0].DurationHours" />
-                                            <input type="number" name="TimeSlots[0].DurationHours" class="form-control form-control-sm" value="4" step="0.5" min="0.5" style="width:80px" />
+                                            <input type="number" name="TimeSlots[0].DurationHours" class="form-control form-control-sm" value="4" step="0.5" min="0.5" style="width:80px" aria-label="Hours" />
                                             <small class="text-muted">hours</small>
                                         </div>
                                     </div>
@@ -898,8 +898,8 @@
                             }
                             <div class="row g-2 align-items-end">
                                 <div class="col-md-2">
-                                    <label class="form-label form-label-sm">Date</label>
-                                    <select name="DayOffset" class="form-select form-select-sm">
+                                    <label for="shiftadmin-day-offset-new-@rota.Id.ToString("N")" class="form-label form-label-sm">Date</label>
+                                    <select id="shiftadmin-day-offset-new-@rota.Id.ToString("N")" name="DayOffset" class="form-select form-select-sm">
                                         @for (var d = createPeriodStart; d <= createPeriodEnd; d++)
                                         {
                                             var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
@@ -909,21 +909,21 @@
                                     </select>
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="form-label form-label-sm">Start time</label>
-                                    <input type="time" name="StartTime" class="form-control form-control-sm" value="08:00" />
+                                    <label for="shiftadmin-start-time-new-@rota.Id.ToString("N")" class="form-label form-label-sm">Start time</label>
+                                    <input id="shiftadmin-start-time-new-@rota.Id.ToString("N")" type="time" name="StartTime" class="form-control form-control-sm" value="08:00" />
                                 </div>
                                 <div class="col-md-1">
-                                    <label class="form-label form-label-sm">Hours</label>
+                                    <label for="shiftadmin-duration-hours-new-@rota.Id.ToString("N")" class="form-label form-label-sm">Hours</label>
                                     <input type="hidden" name="__Invariant" value="DurationHours" />
-                                    <input type="number" name="DurationHours" class="form-control form-control-sm" value="4" step="0.5" min="0.5" />
+                                    <input id="shiftadmin-duration-hours-new-@rota.Id.ToString("N")" type="number" name="DurationHours" class="form-control form-control-sm" value="4" step="0.5" min="0.5" />
                                 </div>
                                 <div class="col-md-1">
-                                    <label class="form-label form-label-sm">Need</label>
-                                    <input type="number" name="MinVolunteers" class="form-control form-control-sm" value="2" min="0" title="Minimum humans needed" />
+                                    <label for="shiftadmin-min-volunteers-new-@rota.Id.ToString("N")" class="form-label form-label-sm">Need</label>
+                                    <input id="shiftadmin-min-volunteers-new-@rota.Id.ToString("N")" type="number" name="MinVolunteers" class="form-control form-control-sm" value="2" min="0" title="Minimum humans needed" />
                                 </div>
                                 <div class="col-md-1">
-                                    <label class="form-label form-label-sm">Cap</label>
-                                    <input type="number" name="MaxVolunteers" class="form-control form-control-sm" value="5" min="1" title="Maximum humans allowed" />
+                                    <label for="shiftadmin-max-volunteers-new-@rota.Id.ToString("N")" class="form-label form-label-sm">Cap</label>
+                                    <input id="shiftadmin-max-volunteers-new-@rota.Id.ToString("N")" type="number" name="MaxVolunteers" class="form-control form-control-sm" value="5" min="1" title="Maximum humans allowed" />
                                 </div>
                                 <div class="col-md-2">
                                     <button type="submit" class="btn btn-sm btn-primary">Add</button>
@@ -945,27 +945,27 @@
                     @Html.AntiForgeryToken()
                     <div class="row g-2 align-items-end">
                         <div class="col-md-3">
-                            <label class="form-label">Name</label>
-                            <input type="text" name="Name" class="form-control" required />
+                            <label for="shiftadmin-name" class="form-label">Name</label>
+                            <input id="shiftadmin-name" type="text" name="Name" class="form-control" required />
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Priority</label>
-                            <select name="Priority" class="form-select">
+                            <label for="shiftadmin-priority" class="form-label">Priority</label>
+                            <select id="shiftadmin-priority" name="Priority" class="form-select">
                                 <option value="Normal">Normal</option>
                                 <option value="Important">Important</option>
                                 <option value="Essential">Essential</option>
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Policy</label>
-                            <select name="Policy" class="form-select">
+                            <label for="shiftadmin-policy" class="form-label">Policy</label>
+                            <select id="shiftadmin-policy" name="Policy" class="form-select">
                                 <option value="Public">Public</option>
                                 <option value="RequireApproval">Require Approval</option>
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Period</label>
-                            <select name="Period" class="form-select">
+                            <label for="shiftadmin-period" class="form-label">Period</label>
+                            <select id="shiftadmin-period" name="Period" class="form-select">
                                 <option value="Build">Set-up</option>
                                 <option value="Event" selected>Event</option>
                                 <option value="Strike">Strike</option>
@@ -975,11 +975,11 @@
                     </div>
                     <div class="row g-2 mt-2">
                         <div class="col-md-6">
-                            <label class="form-label">Description</label>
+                            <label for="create-rota-description" class="form-label">Description</label>
                             <markdown-editor name="Description" id="create-rota-description" rows="2" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Practical Info</label>
+                            <label for="create-rota-practical" class="form-label">Practical Info</label>
                             <markdown-editor name="PracticalInfo" id="create-rota-practical" rows="2" placeholder="Meeting point, instructions..." />
                         </div>
                     </div>
@@ -987,8 +987,8 @@
                     {
                         <div class="row g-2 mt-2">
                             <div class="col-md-12">
-                                <label class="form-label">Tags</label>
-                                <div class="d-flex flex-wrap gap-2" data-tag-picker="create">
+                                <div class="form-label" id="shiftadmin-tags-create">Tags</div>
+                                <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="shiftadmin-tags-create" data-tag-picker="create">
                                     @foreach (var tag in Model.AllTags)
                                     {
                                         <div class="form-check form-check-inline">
@@ -1144,8 +1144,8 @@
             var idx = rows.length;
             var row = document.createElement('div');
             row.className = 'slot-row row g-2 align-items-end mb-1';
-            row.innerHTML = '<div class="col-auto"><input type="time" name="TimeSlots[' + idx + '].StartTime" class="form-control form-control-sm" value="08:00" /></div>'
-                + '<div class="col-auto"><input type="hidden" name="__Invariant" value="TimeSlots[' + idx + '].DurationHours" /><input type="number" name="TimeSlots[' + idx + '].DurationHours" class="form-control form-control-sm" value="4" step="0.5" min="0.5" style="width:80px" /><small class="text-muted">hours</small></div>'
+            row.innerHTML = '<div class="col-auto"><input type="time" name="TimeSlots[' + idx + '].StartTime" class="form-control form-control-sm" value="08:00" aria-label="Start time" /></div>'
+                + '<div class="col-auto"><input type="hidden" name="__Invariant" value="TimeSlots[' + idx + '].DurationHours" /><input type="number" name="TimeSlots[' + idx + '].DurationHours" class="form-control form-control-sm" value="4" step="0.5" min="0.5" style="width:80px" aria-label="Hours" /><small class="text-muted">hours</small></div>'
                 + '<div class="col-auto"><button type="button" class="btn btn-sm btn-outline-danger remove-slot-btn">Remove</button></div>';
             container.appendChild(row);
             row.querySelector('.remove-slot-btn').addEventListener('click', function() {

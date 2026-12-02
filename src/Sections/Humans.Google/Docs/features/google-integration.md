@@ -4,7 +4,7 @@
   src/Sections/Humans.Google/Views/Google/**
   src/Sections/Humans.Google/Contracts/TeamGoogleResource.cs
   src/Sections/Humans.Google/Contracts/GoogleSyncOutboxEvent.cs
-  src/Sections/Humans.Google/Contracts/SyncServiceSettings.cs
+  src/Sections/Humans.Google/Domain/SyncServiceSettings.cs
   src/Sections/Humans.Google/Contracts/GoogleSyncOutboxEventTypes.cs
   src/Sections/Humans.Google/Data/Configurations/GoogleResourceConfiguration.cs
   src/Sections/Humans.Google/Data/Configurations/GoogleSyncOutboxEventConfiguration.cs
@@ -146,7 +146,11 @@ Nobodies Collective uses Google Workspace for collaboration. The system integrat
 **Acceptance Criteria:**
 - Controlled by `TeamResourceManagement:AllowCoordinatorsToManageResources` config setting
 - Default: false (only TeamsAdmins and Admins can manage)
-- When enabled, Coordinators can link/unlink/sync resources for their teams
+- When enabled, holders of `Google.ManageResources` on a department (its coordinators) can link/unlink/sync resources for that department and its sub-teams; a holding on a sub-team grants nothing
+
+## Missing Drive Resources
+
+A permission-list 404 on execution records a rejection by Google item ID. The first pass reports the error; scheduled passes then skip that item without repeating phase-failure notifications. This includes Workgroup claims without a registered resource row. Linked resources show the paused error on their audit page and retain a `ResourceRejected` sync entry. Manual scoped or bulk execution retries and clears the rejection when permission listing succeeds; successful reconciliation clears the displayed failure. A new folder reference is independent of the old rejection. Preview does not persist or clear rejections, and other HTTP failures remain retryable.
 
 ## Google Group Membership Sync Architecture
 
@@ -154,7 +158,7 @@ Google Group membership is reconciled by `IGoogleGroupSync`, not by the Drive-or
 
 When a team prefix points back to an inactive group resource, the existing team-edit form requests explicit reactivation confirmation. Recovery recognizes both legacy email-valued IDs and numeric IDs through their canonical group URL. Confirmation restores the same row with the current team name and URL, atomically retires the selected previous group link, and audits both changes. Other manually linked group resources remain active; no duplicate row or provisioning call is needed.
 
-`TeamService` directly implements `IGoogleGroupMembershipSource` for team Google Groups, and Camps' `CampRoleService` implements it for camp role groups. `ITeamService` intentionally does not inherit the source interface; Teams registers the concrete service as a source so group membership ownership remains explicit and does not expand the general Teams boundary.
+`TeamService` directly implements `IGoogleGroupMembershipSource` for team Google Groups, Camps' `CampRoleService` implements it for camp role groups, and Workgroups' `WorkgroupGoogleGroupSource` for a workgroup's optional email group. `ITeamService` intentionally does not inherit the source interface; Teams registers the concrete service as a source so group membership ownership remains explicit and does not expand the general Teams boundary.
 
 Collision handling is fail-closed. If more than one source claims the same group key, `IGoogleGroupSync` logs and audits the collision and skips mutation for that group. First-wins would be unsafe because one source could silently remove members owned by another source.
 
@@ -393,7 +397,7 @@ When `GoogleGroupPrefix` is set on a team, `EnsureTeamGroupAsync` is called to:
 When `GoogleGroupPrefix` is cleared, the existing Group resource is deactivated (soft unlink). The Google Group itself is not deleted.
 
 ### Group Settings
-Group creation applies all expected settings via `BuildExpectedGroupSettings()` — the same method used by drift detection, ensuring creation and detection share a single source of truth.
+Group creation applies all expected settings via `GroupSettingsPolicy.BuildExpected` — the same method used by drift detection, ensuring creation and detection share a single source of truth.
 
 ### Group Settings Drift Detection
 Settings applied at group creation can drift if someone changes them manually in Google Admin. The system detects this drift:
@@ -423,7 +427,7 @@ Instead of creating resources with domain-wide delegation, admins can link exist
 
 ### ITeamResourceService / ITeamResourceManagement
 Separate from the IGoogleSync* interfaces: linking/validation, not provisioning.
-- `ITeamResourceService` (public reads): `GetTeamResourcesAsync`, `GetResourcesByTeamIdsAsync`, `GetTeamResourceSummariesAsync`, `GetActiveDriveFoldersAsync`.
+- `ITeamResourceService` (public reads): `LookUpDriveLinkAsync`, `GetTeamResourcesAsync`, `GetResourcesByTeamIdsAsync`, `GetTeamResourceSummariesAsync`, `GetActiveDriveFoldersAsync`.
 - `ITeamResourceManagement` (internal): resource permission checks (`CanManageTeamResourcesAsync`), service-account email (`GetServiceAccountEmailAsync`) and single-resource lookup (`GetResourceByIdAsync`), alongside resource mutations.
 - `ITeamResourceManagement : ITeamResourceService` (internal): `LinkDriveResourceAsync`, `LinkGroupAsync`, `UnlinkResourceAsync`, `UpdatePermissionLevelAsync`, `SetRestrictInheritedAccessWithResultAsync`, `GetActiveResourceCountsByTeamAsync`, `MarkResourceSyncedAsync`, `RecordResourceErrorAsync`, `GetResourceCountAsync`, `DeactivateResourcesForTeamAsync`, `GetResourceNamesByIdsAsync`.
 
@@ -579,7 +583,7 @@ email valid. Admin rerun events are distinguished by their existing deduplicatio
 shapes (`admin-resync:` prefix for a per-human rerun, `:resync:` for an account link) and
 record `ManualSync`; membership add events record `TeamMemberJoined`.
 
-**Permanent failures (HTTP 400, 403, 404):** User-level errors — invalid email format, no Google account for that address, or user not found. The outbox event is marked `FailedPermanently = true` and the user's `GoogleEmailStatus` is set to `Rejected`. While rejected, no new sync events are enqueued for that user and the user is excluded from all sync paths (reconciliation, outbox, direct add). Failures surface via the "Failed Google sync events" meter and the `/Google/SyncOutbox` admin page (per-event Retry). The user must update their Google email (Profile → Emails), which resets `GoogleEmailStatus` to `Unknown` and triggers re-sync for all current team memberships. Permanently-failed outbox events can be requeued individually via `POST /Google/SyncOutbox/{id}/Requeue` or in bulk via `POST /Google/SyncOutbox/RequeueAll`.
+**Permanent failures (HTTP 400, 403, 404):** User-level errors — invalid email format, no Google account for that address, or user not found. The outbox event is marked `FailedPermanently = true`; a Drive target rejection also sets the address's `GoogleEmailStatus` to `Rejected`. While rejected, Drive does not try to add the address again; access it already holds stays, and Google Group membership is unaffected (Groups accept addresses without a Google account). Teams still enqueues every event; Google skips the Drive grants. Failures surface via the "Failed Google sync events" meter and the `/Google/SyncOutbox` admin page (per-event Retry). The user must update their Google email (Profile → Emails), which resets `GoogleEmailStatus` to `Unknown` and triggers re-sync for all current team memberships. Permanently-failed outbox events can be requeued individually via `POST /Google/SyncOutbox/{id}/Requeue` or in bulk via `POST /Google/SyncOutbox/RequeueAll`.
 
 **Transient failures (all other errors including 429, 5xx):** Retried on each drain run, up to 10 times. When the retry budget is exhausted (dead-lettered), the event is marked `FailedPermanently` and surfaces via the "Failed Google sync events" meter and the `/Google/SyncOutbox` admin page with Retry.
 
@@ -602,9 +606,9 @@ On Google API error (resource sync):
 | Rate limit exceeded (429, or a 403 whose message says "rate limit exceeded") | Transient — Drive permission listing, create and role change retry in-pass with backoff |
 | Dropped connection (reset, I/O error) in a Group client | One group's failed call, never the pass's; Execute schedules a scoped retry |
 | Drive 400 "internal error" on a grant | Transient in-pass; the same refusal on the member's next run marks the address rejected |
-| User not found (404) | Permanent — mark user email rejected |
-| Invalid email (400) | Permanent — mark user email rejected |
-| Permission denied (403, other than rate limit) | Permanent — no Google account for address, mark rejected |
+| User not found (404) | Permanent — Drive marks the address rejected |
+| Invalid email (400) | Permanent — Drive marks the address rejected; a Group refusal is only logged |
+| Permission denied (403, other than rate limit) | Permanent — no Google account for address; Drive marks it rejected |
 | Folder not found | Resource marked inactive — an admin re-links the folder |
 | Inherited permission delete | Any permission with an inherited component is excluded from deletion. Source-owned Drive reconciliation can instead reduce a direct elevation to the inherited floor, as described above. If Drive still 403s on a delete race (inheritance changed between list and delete), the failure is classified terminal, logged once, and not retried until the next reconciliation pass (nobodies-collective/Humans#945) |
 

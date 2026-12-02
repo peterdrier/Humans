@@ -11,7 +11,7 @@
 
 ## Business Context
 
-The association hands individual people entitlements: a cheaper ticket, early entry for build, staying late for strike. Campaigns did this with imported codes and email waves; from 2027 a grant records the entitlement itself, and how the thing is delivered is a separate, later concern (nobodies-collective/Humans#2099). Some programs are filled by people (a team lead picks who stays for strike); others follow from another section's decision (Low Income decides who qualifies).
+The association hands individual people entitlements: a cheaper ticket, early entry for build, staying late for strike. Campaigns did this with imported codes and email waves; from 2027 a grant records the entitlement itself, and the delivering section decides how the thing is delivered (Tickets prices a ticket from a person's active grants) (nobodies-collective/Humans#2099). Some programs are filled by people (a team lead picks who stays for strike); others follow from another section's decision (Low Income decides who qualifies).
 
 ## User Stories
 

@@ -1,5 +1,4 @@
 using Humans.Consent.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
 
@@ -9,7 +8,6 @@ internal sealed class ConsentReviewQueueService(
     IUserService userService,
     IConsentService consentService,
     ConsentReviewService consentWrite,
-    IGovernanceService governanceService,
     ILogger<ConsentReviewQueueService> logger) : IConsentReviewQueueService
 {
     public async Task<ReviewQueueData> GetReviewQueueAsync(CancellationToken ct = default)
@@ -22,18 +20,13 @@ internal sealed class ConsentReviewQueueService(
 
         var allUserIds = flagged.Concat(pending).Select(u => u.Id).ToList();
 
-        var consentProgress = new Dictionary<Guid, ConsentProgressInfo>();
+        var consentProgress = new Dictionary<Guid, ConsentProgress>();
         foreach (var userId in allUserIds)
         {
-            var progress = await consentService.GetConsentProgressAsync(userId, ct);
-            consentProgress[userId] = new ConsentProgressInfo(
-                progress.RequiredCount - progress.PendingCount,
-                progress.RequiredCount);
+            consentProgress[userId] = await consentService.GetConsentProgressAsync(userId, ct);
         }
 
-        var tiers = await governanceService.GetMembershipTiersAsync(ct);
-
-        return new ReviewQueueData(pending, flagged, consentProgress, tiers);
+        return new ReviewQueueData(pending, flagged, consentProgress);
     }
 
     // Bulk clear's eligibility is defined as "a row in the queue", so it partitions here too and the two can't
@@ -68,17 +61,14 @@ internal sealed class ConsentReviewQueueService(
 
         var progress = await consentService.GetConsentProgressAsync(userId, ct);
 
-        var tier = await governanceService.GetMembershipTierAsync(userId, ct);
-
         return new ReviewDetailData(
             new ReviewProfileDetail(
                 info!.FirstName,
                 info.LastName,
-                tier,
                 review.Status,
                 review.Notes,
                 profile.CreatedAt),
-            progress.RequiredCount - progress.PendingCount,
+            progress.SignedCount,
             progress.RequiredCount);
     }
 

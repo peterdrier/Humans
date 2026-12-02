@@ -383,9 +383,6 @@ public sealed class ApplicationRepositoryTests : IDisposable
         ownApplication.SignificantContribution = "private contribution";
         ownApplication.RoleUnderstanding = "private understanding";
         ownApplication.DecisionNote = "private decision";
-        // ReviewNotes has a private setter, so it is seeded through the change tracker.
-        _dbContext.Entry(ownApplication).Property(application => application.ReviewNotes)
-            .CurrentValue = "private state note";
         ownApplication.StateHistory.Add(new ApplicationStateHistory
         {
             ApplicationId = ownApplication.Id,
@@ -419,7 +416,6 @@ public sealed class ApplicationRepositoryTests : IDisposable
         own.SignificantContribution.Should().BeNull();
         own.RoleUnderstanding.Should().BeNull();
         own.DecisionNote.Should().BeNull();
-        own.ReviewNotes.Should().BeNull();
         own.UpdatedAt.Should().Be(scrubbedAt);
         own.UserId.Should().Be(erasedUserId);
         own.StateHistory.Should().AllSatisfy(history => history.Notes.Should().BeNull());
@@ -429,7 +425,6 @@ public sealed class ApplicationRepositoryTests : IDisposable
         reviewed.UserId.Should().Be(otherUserId);
         reviewed.Motivation.Should().Be("m");
         reviewed.DecisionNote.Should().BeNull();
-        reviewed.ReviewNotes.Should().BeNull();
         reviewed.StateHistory.Should().AllSatisfy(history => history.Notes.Should().BeNull());
 
         var vote = await _dbContext.BoardVotes.SingleAsync(item => item.ApplicationId == reviewedApplication.Id,

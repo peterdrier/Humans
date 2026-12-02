@@ -35,10 +35,6 @@
   <!-- ======================== -->
   <!-- Common / Shared          -->
   <!-- ======================== -->
-  <data name="Onboarding_ReviewProfileSummary" xml:space="preserve"><value>Profile Summary</value></data>
-  <data name="Onboarding_ReviewLegalName" xml:space="preserve"><value>Legal Name</value></data>
-  <data name="Onboarding_ReviewApplicationMotivation" xml:space="preserve"><value>Application Motivation</value></data>
-  <data name="Onboarding_ReviewNotesPlaceholder" xml:space="preserve"><value>Optional notes...</value></data>
   <data name="Onboarding_BannerText" xml:space="preserve"><value>Finish setting up your account to access shifts and team features.</value></data>
   <data name="Onboarding_BannerCta" xml:space="preserve"><value>Continue setup →</value></data>
   <data name="Onboarding_BurnerNameExplainer" xml:space="preserve"><value>The name everyone in the system sees. Uniqueness helps but isn't required, though it may be hard to find "Bob" among the few thousand humans here if someone comes looking for you.</value></data>

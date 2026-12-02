@@ -114,7 +114,7 @@ dotnet run --project src/Humans.Web
 - XML documentation is generated during builds, so malformed comments and unresolved `cref` links fail compilation; missing documentation remains exempt (`CS1591`).
 - Analyzers enforce the call-site rules (repository access, service boundaries). A red analyzer is the answer, not an obstacle — grandfathered and baselined violations are documented tech debt and never justify a new one.
 - Version check on a deployed instance: `GET /api/version`.
-- Every PR whose branch lives in `peterdrier/Humans` gets a preview deploy at `https://{pr_id}.n.burn.camp` with its own database cloned from QA and dev login enabled — the place to verify user-visible changes for real. Fork PRs get no preview; a maintainer can deploy one by hand.
+- Every ready-for-review PR whose branch lives in `peterdrier/Humans` and changes the app image gets a preview deploy at `https://{pr_id}.n.burn.camp`, once its tests pass, with its own database cloned from QA and dev login enabled — the place to verify user-visible changes for real. Draft, docs-only and fork PRs get no preview; a maintainer can push a fork's branch to `peterdrier/Humans` to give it one.
 
 ## Pull requests
 

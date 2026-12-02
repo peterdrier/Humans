@@ -133,8 +133,8 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ICampService
         var model = new BrowseViewModel
         {
             TimeZoneId = eventSettings?.TimeZoneId,
-            Categories = categories.OrderBy(c => c.DisplayOrder).Select(c => new CategoryOptionViewModel { Id = c.Id, Name = c.Name }).ToList(),
-            Venues = venues.OrderBy(v => v.DisplayOrder).Select(v => new VenueOptionViewModel { Id = v.Id, Name = v.Name }).ToList(),
+            Categories = categories.OrderBy(c => c.DisplayOrder).ToList(),
+            Venues = venues.OrderBy(v => v.DisplayOrder).ToList(),
             Days = eventDays,
             FilterDays = filterDays ?? [],
             FilterCategoryId = categoryId,

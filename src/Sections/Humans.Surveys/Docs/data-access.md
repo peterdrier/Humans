@@ -40,22 +40,7 @@ Direct cross-section calls use `IUserService`, `IGoogleTranslationService`, `IAu
 `IFileStorage` (Information-block images under `uploads/surveys/`). The scoped `SurveyAudience`
 supplies audience and access predicates; approval sends through `ISurveyInvitations`.
 
-### SurveyResponseService (Scoped — `ISurveyResponses`)
-
-Answering: invitation and public starts, tracked drafts, the wizard, submission. The only writer of
-`survey_responses` and `survey_answers`; marks `survey_invitations` started and completed. Holds the
-static response-finalization lock. Reads definitions through `ISurveyService.GetForEditAsync` and
-eligibility through `SurveyAudience`; uses `ISurveyInviteTokenProvider`, `IUserService` and `IClock`.
-No audit dependency: individual responses are never audited.
-
-### SurveyResultsService (Scoped — `ISurveyResults`, `ISurveyAnalysisRead`)
-
-Read-only analysis: survey summaries, the flattened question graph, results, scoped results and
-the response export. Implements `ISurveyAnalysisRead` — Backdoor's and Workgroups' machine-readable
-surface (nobodies-collective/Humans#1128). Reads definitions through `ISurveyService.GetForEditAsync`;
-uses `IUserService` (respondent names for Identified rows) and `IAuditLogService` (export audit).
-
-Implements `IUserDataContributor` (three GDPR export slices:
+Implements `IUserDataContributor` (GDPR export slices:
 `SurveyService.SurveyResponses` — identified responses only; anonymous
 and CompletionTracked rows carry no `UserId` and are excluded —
 `SurveyService.AuthoredSurveys`, the surveys the person wrote, and
@@ -64,13 +49,32 @@ only record of someone who was only invited or answered CompletionTracked).
 Implements
 `IUserMerge`: authorship follows the surviving account. No `IMemoryCache`.
 
+### SurveyResponseService (Scoped — `ISurveyResponses`)
+
+Repository: `ISurveyRepository`.
+
+Answering: invitation and public starts, tracked drafts, the wizard, submission. The only writer of
+`survey_answers`; erasure in `SurveyService` is the other path that changes `survey_responses`. Marks `survey_invitations` started and completed. Holds the
+static response-finalization lock. Reads definitions through `ISurveyService.GetForEditAsync` and
+eligibility through `SurveyAudience`; uses `ISurveyInviteTokenProvider`, `IUserService` and `IClock`.
+No audit dependency: individual responses are never audited.
+
+### SurveyResultsService (Scoped — `ISurveyResults`, `ISurveyAnalysisRead`)
+
+Repository: `ISurveyRepository` (read-only: summaries, response and invitation counts, responses for results).
+
+Read-only analysis: survey summaries, the flattened question graph, results, scoped results and
+the response export. Implements `ISurveyAnalysisRead` — Backdoor's and Workgroups' machine-readable
+surface (nobodies-collective/Humans#1128). Reads definitions through `ISurveyService.GetForEditAsync`;
+uses `IUserService` (respondent names for Identified rows) and `IAuditLogService` (export audit).
+
 A `LoggedInSince` audience type (`surveys.AudienceLoggedInSince` cutoff
 column) resolves from the cached `UserInfo.LastSignInAt` via the existing
 `IUserService` fan-out.
 
 ### SurveyAudience (Scoped)
 
-No repository or table access. Owns the six audience predicates and Asociado eligibility using
+No repository or table access. Owns the audience predicates and Asociado eligibility using
 `ITeamService`, `IUserService`, `IGovernanceService`, `ITicketService` and `IShiftView`.
 The same scoped instance serves survey access/approval checks and invitation delivery.
 

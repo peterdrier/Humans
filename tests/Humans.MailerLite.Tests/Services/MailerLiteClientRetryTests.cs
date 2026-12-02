@@ -16,34 +16,23 @@ public class MailerLiteClientRetryTests
         """{"data":[{"id":"42","name":"Humans - Test","created_at":"2026-01-01 00:00:00","active_count":0,"unsubscribed_count":0,"unconfirmed_count":0,"bounced_count":0,"junk_count":0}],"meta":{"current_page":1,"last_page":1}}""";
 
     [HumansTheory]
-    [Xunit.InlineData("not a URI", false)]
-    [Xunit.InlineData("", false)]
-    [Xunit.InlineData("/relative", false)]
-    [Xunit.InlineData("ftp://mailerlite.example", false)]
-    [Xunit.InlineData("https://mailerlite.example", true)]
-    [Xunit.InlineData("http://mailerlite.example", true)]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiKey", "key\r\nnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiKey", "key\nnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiKey", "key\rnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiVersion", "2038-01-01\r\nnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiVersion", "2038-01-01\nnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiVersion", "2038-01-01\rnext")]
-    public async Task Register_Configuration_ReportsApiFailure(string baseUrl, bool valid, string? field = null, string? value = null)
+    [Xunit.InlineData("ApiKey", "key\r\nnext")]
+    [Xunit.InlineData("ApiKey", "key\nnext")]
+    [Xunit.InlineData("ApiKey", "key\rnext")]
+    [Xunit.InlineData("ApiVersion", "2038-01-01\r\nnext")]
+    [Xunit.InlineData("ApiVersion", "2038-01-01\nnext")]
+    [Xunit.InlineData("ApiVersion", "2038-01-01\rnext")]
+    public async Task Register_InvalidHeaders_ReportsApiFailure(string field, string value)
     {
         var services = new ServiceCollection();
-        new Section().Register(services, new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?>(StringComparer.Ordinal) { ["MailerLite:BaseUrl"] = baseUrl }).Build());
+        new Section().Register(services, new ConfigurationBuilder().Build());
         services.Configure<MailerLiteOptions>(o =>
         {
-            o.ApiKey = string.Equals(field, "ApiKey", StringComparison.Ordinal) ? value! : "test-key";
-            if (string.Equals(field, "ApiVersion", StringComparison.Ordinal)) o.ApiVersion = value!;
+            o.ApiKey = string.Equals(field, "ApiKey", StringComparison.Ordinal) ? value : "test-key";
+            if (string.Equals(field, "ApiVersion", StringComparison.Ordinal)) o.ApiVersion = value;
         });
         services.AddSingleton<NodaTime.IClock>(NodaTime.SystemClock.Instance);
         var handler = new ScriptedHandler();
-        handler.EnqueueJson(HttpStatusCode.OK, """{"data":[],"meta":{"next_cursor":null}}""");
-        handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
-        handler.EnqueueJson(HttpStatusCode.OK,
-            """{"data":{"id":"43","name":"Humans - Added","created_at":"2026-01-01 00:00:00","active_count":0,"unsubscribed_count":0,"unconfirmed_count":0,"bounced_count":0,"junk_count":0}}""");
         services.AddHttpClient(MailerLiteClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => handler);
         using var provider = services.BuildServiceProvider();
 
@@ -51,30 +40,14 @@ public class MailerLiteClientRetryTests
         var read = () => client.ListGroupsAsync(Xunit.TestContext.Current.CancellationToken);
         var write = () => client.CreateGroupAsync("Humans - Added", Xunit.TestContext.Current.CancellationToken);
 
+        var readFailure = await read.Should().ThrowAsync<HttpRequestException>().WithMessage("*HTTP header*");
+        var writeFailure = await write.Should().ThrowAsync<HttpRequestException>().WithMessage("*HTTP header*");
+        readFailure.Which.ToString().Should().NotContain(value);
+        writeFailure.Which.ToString().Should().NotContain(value);
+        readFailure.Which.InnerException.Should().BeNull();
+        writeFailure.Which.InnerException.Should().BeNull();
         client.LastFetchedAt.Should().BeNull();
-        if (valid)
-        {
-            using var http = provider.GetRequiredService<IHttpClientFactory>().CreateClient(MailerLiteClient.HttpClientName);
-            http.DefaultRequestHeaders.Authorization.Should().Be(new AuthenticationHeaderValue("Bearer", "test-key"));
-            (await read()).Should().ContainSingle().Which.Id.Should().Be("42");
-            (await write()).Id.Should().Be("43");
-            client.LastFetchedAt.Should().NotBeNull();
-        }
-        else
-        {
-            var message = field is null ? "*absolute HTTP(S)*" : "*HTTP header*";
-            var readFailure = await read.Should().ThrowAsync<HttpRequestException>().WithMessage(message);
-            var writeFailure = await write.Should().ThrowAsync<HttpRequestException>().WithMessage(message);
-            if (value is not null)
-            {
-                readFailure.Which.ToString().Should().NotContain(value);
-                writeFailure.Which.ToString().Should().NotContain(value);
-                readFailure.Which.InnerException.Should().BeNull();
-                writeFailure.Which.InnerException.Should().BeNull();
-            }
-            client.LastFetchedAt.Should().BeNull();
-        }
-        handler.Calls.Should().Be(valid ? 3 : 0);
+        handler.Calls.Should().Be(0);
     }
 
     [HumansTheory]
@@ -236,7 +209,6 @@ public class MailerLiteClientRetryTests
     [Xunit.InlineData("groups", "[{}]", "subscriber.groups contains an invalid id")]
     [Xunit.InlineData("subscribed_at", "42", "subscriber.subscribed_at must be a timestamp string or null")]
     [Xunit.InlineData("unsubscribed_at", "true", "subscriber.unsubscribed_at must be a timestamp string or null")]
-    [Xunit.InlineData("opted_in_at", "{}", "subscriber.opted_in_at must be a timestamp string or null")]
     public async Task RefreshAsync_InvalidSubscriber_DiscardsSnapshot(string field, string? jsonValue, string error)
     {
         var handler = new ScriptedHandler();

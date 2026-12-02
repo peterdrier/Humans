@@ -129,7 +129,6 @@ graph LR
     CityPlanning -.-> Teams
     Consent --> Auth
     Consent -.-> Email
-    Consent -.-> Governance
     Consent -.-> Notifications
     Consent -.-> Onboarding
     Consent -.-> Teams
@@ -176,7 +175,6 @@ graph LR
     Gate --> Settings
     Gate -.-> Tickets
     Gdpr -.-> Users
-    Google --> Audit
     Google --> Auth
     Google --> Permissions
     Google --> Settings
@@ -185,9 +183,9 @@ graph LR
     Google -.-> Teams
     Google -.-> Users
     Governance --> Auth
+    Governance --> Calendar
     Governance --> Consent
     Governance --> Google
-    Governance --> Onboarding
     Governance -.-> Email
     Governance -.-> Notifications
     Governance -.-> Teams
@@ -283,7 +281,6 @@ graph LR
     Teams --> Settings
     Teams -.-> Camps
     Teams -.-> Email
-    Teams -.-> Governance
     Teams -.-> Notifications
     Teams -.-> Tickets
     TicketTailor --> Tickets
@@ -312,7 +309,6 @@ graph LR
     Users --> Shifts
     Users -.-> Camps
     Users -.-> Email
-    Users -.-> Governance
     Users -.-> Notifications
     Users -.-> Onboarding
     Users -.-> Teams
@@ -325,9 +321,7 @@ graph LR
     Workgroups --> Surveys
     Workgroups -.-> Email
     Workgroups -.-> Finance
-    Workgroups -.-> Governance
     Workgroups -.-> Notifications
-    Workgroups -.-> Teams
 ```
 
 <!-- END GENERATED -->

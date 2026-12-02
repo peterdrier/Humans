@@ -544,7 +544,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             new ConfigureBuildStrikeStaffingInput(rota.Id, rota.TeamId, [new DayStaffingInput(-3, 4, 4)]));
 
         result.Succeeded.Should().BeTrue();
-        result.CreatedCount.Should().Be(1);
+        (await ShiftsDb.Shifts.CountAsync(s => s.RotaId == rota.Id, Ct)).Should().Be(1);
     }
 
     [HumansTheory]
@@ -655,7 +655,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             ]));
 
         result.Succeeded.Should().BeTrue();
-        result.CreatedCount.Should().Be(1);
         ShiftsDb.ChangeTracker.Clear();
         var shifts = await ShiftsDb.Shifts.AsNoTracking().OrderBy(s => s.DayOffset).ToListAsync(Ct);
         shifts.Select(s => s.DayOffset).Should().Equal(-3, -2);
@@ -708,7 +707,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             rota.Id, rota.TeamId, 6, 6, [new ShiftTimeSlotInput(new LocalTime(8, 0), 4)], 1, 2));
 
         result.Succeeded.Should().BeTrue();
-        result.CreatedCount.Should().Be(1);
         (await ShiftsDb.Shifts.AsNoTracking().SingleAsync(Ct)).DayOffset.Should().Be(6);
     }
 

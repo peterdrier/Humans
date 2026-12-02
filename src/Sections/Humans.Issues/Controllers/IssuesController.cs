@@ -100,11 +100,9 @@ internal sealed class IssuesController(
                 .ToList();
         }
 
-        var rows = matches.Select(MapListItem).ToList();
-
         var vm = new IssuePageViewModel
         {
-            Issues = rows,
+            Issues = matches,
             View = viewMode,
             CategoryFilter = category,
             SectionFilter = section,
@@ -114,8 +112,8 @@ internal sealed class IssuesController(
             SelectedIssueId = selected,
             SectionOptions = sectionOptions,
             Reporters = reporterOptions,
-            OpenCount = rows.Count(r => !r.Status.IsTerminal()),
-            TotalCount = rows.Count
+            OpenCount = matches.Count(r => !r.Status.IsTerminal()),
+            TotalCount = matches.Count
         };
 
         return View(vm);
@@ -436,20 +434,6 @@ internal sealed class IssuesController(
         return RedirectToAction(nameof(Index), new { selected = id });
     }
 
-    private IssueListItemViewModel MapListItem(IssueListSnapshot i) => new()
-    {
-        Id = i.Id,
-        Status = i.Status,
-        Category = i.Category,
-        AreaLabel = AreaLabelMap.LabelFor(i.Section, localizer, routing),
-        Title = i.Title,
-        ReporterUserId = i.ReporterUserId,
-        LastUpdate = i.UpdatedAt.ToDateTimeUtc(),
-        CommentCount = i.CommentCount,
-        AssigneeUserId = i.AssigneeUserId,
-        GitHubIssueNumber = i.GitHubIssueNumber
-    };
-
     private IssueDetailViewModel MapDetailViewModel(
         IssueDetail i,
         IReadOnlyList<IssueThreadEvent> thread,
@@ -465,9 +449,6 @@ internal sealed class IssuesController(
             AreaLabel = AreaLabelMap.LabelFor(i.Section, localizer, routing),
             Title = i.Title,
             Description = i.Description,
-            PageUrl = i.PageUrl,
-            UserAgent = i.UserAgent,
-            AdditionalContext = i.AdditionalContext,
             ScreenshotUrl = i.ScreenshotStoragePath is not null ? Url.Action(nameof(Screenshot), "Issues", new { id = i.Id }) : null,
             ReporterUserId = i.ReporterUserId,
             AssigneeUserId = i.AssigneeUserId,

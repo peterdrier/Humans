@@ -25,7 +25,7 @@
 
 Your profile is how the organization knows you and how other humans reach you. It holds your name, city, country, birthday (month and day only), profile picture, contact handles, email addresses, shift preferences, and communication settings. Every authenticated human has a profile, and you can edit yours at any time — including while onboarding.
 
-Each contact field has its own visibility setting, so you can share your Signal handle with every active human while keeping your phone number visible only to the [Board](Glossary.md#board). Your [membership tier](Glossary.md#membership-tier) (Volunteer, Colaborador, or Asociado) is recorded here, and this is where you go to export your data or request deletion under GDPR.
+Each contact field has its own visibility setting, so you can share your Signal handle with every active human while keeping your phone number visible only to the [Board](Glossary.md#board). This is where you go to export your data or request deletion under GDPR.
 
 ## Key pages at a glance
 
@@ -44,11 +44,11 @@ Each contact field has its own visibility setting, so you can share your Signal 
 
 ### View your profile
 
-Go to `/Profile/Me`. You see every field you have filled in, including anything marked board-only — on your own profile, visibility limits do not hide things from you. If you have a pending tier application, a banner links to its status page.
+Go to `/Profile/Me`. You see every field you have filled in, including anything marked board-only — on your own profile, visibility limits do not hide things from you. If you have consents still to sign, a banner links to the consent page.
 
 ### Edit your profile
 
-From your profile, click Edit (or go to `/Profile/Me/Edit`). The edit page is organised into cards: general information, contributor information, your membership tier (with a link to apply for Colaborador or Asociado), and private information (legal name, emergency contact, board notes). Dietary preferences and allergies are edited on `/Cantina/Dietary`, shift preferences on `/Shifts/ShiftInfo`, and medical conditions on `/Profile/Me/Medical` (linked from your profile) — each opens its own page. Fill in what you want and save — changes take effect immediately. As you type a burner name, the page warns you live if it exactly matches another human's burner name, so you can pick something that tells you apart.
+From your profile, click Edit (or go to `/Profile/Me/Edit`). The edit page is organised into cards: general information, contributor information, and private information (legal name, emergency contact, board notes). Applying for Colaborador or Asociado happens on the Governance pages, not here. Dietary preferences and allergies are edited on `/Cantina/Dietary`, shift preferences on `/Shifts/ShiftInfo`, and medical conditions on `/Profile/Me/Medical` (linked from your profile) — each opens its own page. Fill in what you want and save — changes take effect immediately. As you type a burner name, the page warns you live if it exactly matches another human's burner name, so you can pick something that tells you apart.
 
 ### Manage your contact fields and their visibility
 

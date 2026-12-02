@@ -1,4 +1,5 @@
 @model Humans.Issues.Models.IssuePageViewModel
+@inject IssueSectionRouting Routing
 @{
     ViewData["Title"] = Localizer["Issue_PageTitle"].Value;
 }
@@ -126,7 +127,7 @@
                                 </span>
                             </div>
                             <div class="text-muted small">
-                                <span class="badge bg-light text-muted border">@issue.AreaLabel</span>
+                                <span class="badge bg-light text-muted border">@AreaLabelMap.LabelFor(issue.Section, Localizer, Routing)</span>
                                 @if (issue.GitHubIssueNumber.HasValue)
                                 {
                                     <span class="ms-1">GH #@issue.GitHubIssueNumber</span>
@@ -141,7 +142,7 @@
                             </div>
                         </td>
                         <td class="text-muted small text-end">
-                            <div>@issue.LastUpdate.ToWeekdayDayMonth()</div>
+                            <div>@issue.UpdatedAt.ToDateTimeUtc().ToWeekdayDayMonth()</div>
                             @if (issue.CommentCount > 0)
                             {
                                 <div><i class="fa-solid fa-comment fa-xs"></i> @issue.CommentCount</div>

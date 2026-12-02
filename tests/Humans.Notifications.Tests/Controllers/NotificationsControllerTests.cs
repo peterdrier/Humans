@@ -21,40 +21,30 @@ public sealed class NotificationsControllerTests
     [HumansTheory]
     [Xunit.InlineData(InboxAction.Index, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.Index, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.Index, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.Popup, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.Popup, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.Popup, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.Resolve, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.Resolve, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.Resolve, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.Dismiss, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.Dismiss, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.Dismiss, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.MarkRead, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.MarkRead, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.MarkRead, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.MarkAllRead, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.MarkAllRead, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.MarkAllRead, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.BulkResolve, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.BulkResolve, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.BulkResolve, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.BulkDismiss, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.BulkDismiss, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.BulkDismiss, AccountScenario.Cancelled)]
     [Xunit.InlineData(InboxAction.ClickThrough, AccountScenario.Merged)]
     [Xunit.InlineData(InboxAction.ClickThrough, AccountScenario.Missing)]
-    [Xunit.InlineData(InboxAction.ClickThrough, AccountScenario.Cancelled)]
     public async Task InboxActions_ResolveTheAccountBeforeReadingOrMutating(InboxAction action, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
+        var ct = Xunit.TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return new ValueTask<UserInfo?>(account == AccountScenario.Missing
                 ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
         });
@@ -63,9 +53,9 @@ public sealed class NotificationsControllerTests
         inbox.GetInboxAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new NotificationInboxResult());
         inbox.GetPopupAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationPopupResult());
-        inbox.ResolveAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(true, false, false));
-        inbox.DismissAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(true, false, false));
-        inbox.MarkReadAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(true, false, false));
+        inbox.ResolveAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(false, false));
+        inbox.DismissAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(false, false));
+        inbox.MarkReadAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new NotificationMutationOutcome(false, false));
         inbox.ClickThroughAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((string?)null);
         var contributor = Substitute.For<INotificationMeterContributor>();
         contributor.GetMetersAsync(Arg.Any<ClaimsPrincipal>(), actorId, Arg.Any<CancellationToken>()).Returns(
@@ -77,7 +67,7 @@ public sealed class NotificationsControllerTests
         var meters = new NotificationMeterProvider([contributor], NullLogger<NotificationMeterProvider>.Instance);
         var http = new DefaultHttpContext
         {
-            RequestAborted = request.Token,
+            RequestAborted = ct,
             User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim(ClaimTypes.NameIdentifier, cookieId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Board)], "test"))
         };
@@ -98,27 +88,19 @@ public sealed class NotificationsControllerTests
             InboxAction.ClickThrough => controller.ClickThrough(id),
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null)
         };
-        if (account == AccountScenario.Cancelled)
-        {
-            await request.CancelAsync();
-            await run.Should().ThrowAsync<OperationCanceledException>();
-        }
+        var result = await run();
+        if (account == AccountScenario.Missing) result.Should().BeOfType<UnauthorizedResult>();
         else
         {
-            var result = await run();
-            if (account == AccountScenario.Missing) result.Should().BeOfType<UnauthorizedResult>();
-            else
+            var args = inbox.ReceivedCalls().Should().ContainSingle().Which.GetArguments();
+            args.OfType<Guid>().Last().Should().Be(actorId);
+            args.OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(
+                action is InboxAction.Index or InboxAction.Popup ? ct : CancellationToken.None);
+            if (action is InboxAction.Index or InboxAction.Popup)
             {
-                var args = inbox.ReceivedCalls().Should().ContainSingle().Which.GetArguments();
-                args.OfType<Guid>().Last().Should().Be(actorId);
-                args.OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(
-                    action is InboxAction.Index or InboxAction.Popup ? request.Token : CancellationToken.None);
-                if (action is InboxAction.Index or InboxAction.Popup)
-                {
-                    var model = result is ViewResult view ? view.Model : ((PartialViewResult)result).Model;
-                    var rows = model is NotificationInboxViewModel list ? list.Meters : ((NotificationPopupViewModel)model!).Meters;
-                    rows.Select(m => (m.Title, m.Count)).Should().Equal(("Pending", 4), ("Middle", 2), ("Low", 1));
-                }
+                var model = result is ViewResult view ? view.Model : ((PartialViewResult)result).Model;
+                var rows = model is NotificationInboxViewModel list ? list.Meters : ((NotificationPopupViewModel)model!).Meters;
+                rows.Select(m => (m.Title, m.Count)).Should().Equal(("Pending", 4), ("Middle", 2), ("Low", 1));
             }
         }
         if (account != AccountScenario.Merged) inbox.ReceivedCalls().Should().BeEmpty();

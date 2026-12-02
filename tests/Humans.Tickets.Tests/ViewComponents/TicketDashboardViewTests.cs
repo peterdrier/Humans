@@ -57,11 +57,14 @@ public class TicketDashboardViewTests
         var html = await RenderAsync("Index", new TicketDashboardViewModel
         {
             IsConfigured = true,
-            FeesByPaymentMethod =
-            [
-                new() { PaymentMethod = "Lower fees", TotalStripeFees = 2m },
-                new() { PaymentMethod = "Higher fees", TotalStripeFees = 20m }
-            ]
+            Stats = new TicketDashboardStats
+            {
+                FeesByPaymentMethod =
+                [
+                    new() { PaymentMethod = "Lower fees", TotalStripeFees = 2m },
+                    new() { PaymentMethod = "Higher fees", TotalStripeFees = 20m }
+                ]
+            }
         });
 
         var higher = html.IndexOf("Higher fees", StringComparison.Ordinal);
@@ -84,10 +87,10 @@ public class TicketDashboardViewTests
             "Codes" => new TicketCodeTrackingViewModel
             {
                 Campaigns = [new CampaignCodeSummaryDto { CampaignTitle = "Example campaign" }],
-                Codes = [new CodeDetailDto { Code = expected }],
+                Data = new CodeTrackingData { Codes = [new CodeDetailDto { Code = expected }] },
             },
             "WhoHasntBought" => new WhoHasntBoughtViewModel { Humans = [new WhoHasntBoughtRowDto { Email = expected }] },
-            "SalesAggregates" => new TicketSalesAggregatesViewModel
+            "SalesAggregates" => new TicketSalesAggregates
             {
                 WeeklySales = [new WeeklySalesAggregate { WeekLabel = "Example week" }],
                 QuarterlySales = [new QuarterlySalesAggregate { QuarterLabel = "Example quarter" }],
@@ -155,22 +158,25 @@ public class TicketDashboardViewTests
         var index = await RenderAsync("Index", new TicketDashboardViewModel
         {
             IsConfigured = true,
-            TicketsSold = 1234,
             TicketsRemaining = 1234,
             TotalCapacity = 1234,
             BreakEvenTarget = 1234,
-            Revenue = 1234,
-            NetRevenue = 1234,
-            AveragePrice = 1234.5m,
-            TotalStripeFees = 1234,
-            TotalApplicationFees = 1234,
-            FeesByPaymentMethod = [new FeeBreakdownByMethod
+            Stats = new TicketDashboardStats
             {
-                TotalAmount = 1234, TotalStripeFees = 1234.5m, TotalApplicationFees = 1234.5m,
-                EffectiveRate = 12.5m,
-            }],
-            RecentOrders = [new RecentOrder { Amount = 1234 }],
-            DailySales = [new DailySales { Date = "2026-07-01", RollingAverage = 12.5m }],
+                TicketsSold = 1234,
+                Revenue = 1234,
+                NetRevenue = 1234,
+                GrossAveragePrice = 1234.5m,
+                TotalStripeFees = 1234,
+                TotalApplicationFees = 1234,
+                FeesByPaymentMethod = [new FeeBreakdownByMethod
+                {
+                    TotalAmount = 1234, TotalStripeFees = 1234.5m, TotalApplicationFees = 1234.5m,
+                    EffectiveRate = 12.5m,
+                }],
+                RecentOrders = [new RecentOrder { Amount = 1234 }],
+                DailySalesPoints = [new DailySales { Date = "2026-07-01", RollingAverage = 12.5m }],
+            },
         }, language);
         Assert.True(index.Split(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(count)).Length >= 8);
         Assert.True(index.Split(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(amount)).Length >= 4);
@@ -195,7 +201,7 @@ public class TicketDashboardViewTests
         Assert.Contains(taxable, attendees);
         Assert.Contains(vip, attendees);
 
-        var aggregates = await RenderAsync("SalesAggregates", new TicketSalesAggregatesViewModel
+        var aggregates = await RenderAsync("SalesAggregates", new TicketSalesAggregates
         {
             WeeklySales = [new WeeklySalesAggregate
             {

@@ -50,7 +50,9 @@ internal sealed class Service(
         int accountNum, CancellationToken ct = default)
     {
         var lines = await repo.GetLedgerLinesByAccountNumAsync(accountNum, ct: ct);
-        return lines.Select(ToInfo).ToList();
+        return lines.Select(l => new HoldedLedgerLineInfo(
+            l.EntryNumber, l.Line, l.AccountNum, l.Date, l.Type, l.Description, l.Debit, l.Credit,
+            l.EntryId, l.Checked)).ToList();
     }
 
     public async Task<Instant?> GetLedgerSyncedAtAsync(CancellationToken ct = default) =>
@@ -74,9 +76,10 @@ internal sealed class Service(
             state?.LastError,
             state?.LastCount ?? 0,
             state?.StatusChangedAt,
+            // Holded has no stable per-document page; its purchase list opens one from this fragment.
             docs.Select(d => new HoldedPurchaseDocInfo(
                     d.Id, d.DocNumber, d.ContactName, d.ContactId, d.Description, d.Date, d.Total,
-                    d.IsApproved, d.Notes, d.Tags, d.BookedAccountId, PurchaseDocUrl(d.Id),
+                    d.IsApproved, d.Notes, d.Tags, d.BookedAccountId, $"https://app.holded.com/expenses/list#open:purchase-{d.Id}",
                     d.PaymentsPending))
                 .ToList());
     }
@@ -120,9 +123,6 @@ internal sealed class Service(
             })
             .ToList());
     }
-
-    // Holded has no stable per-document page; its purchase list opens one from this fragment.
-    private static string PurchaseDocUrl(string id) => $"https://app.holded.com/expenses/list#open:purchase-{id}";
 
     public async Task<HoldedSummary> GetSummaryAsync(CancellationToken ct = default)
     {
@@ -210,10 +210,6 @@ internal sealed class Service(
             return (name, null);
         }
     }
-
-    private static HoldedLedgerLineInfo ToInfo(HoldedLedgerLine l) => new(
-        l.EntryNumber, l.Line, l.AccountNum, l.Date, l.Type, l.Description, l.Debit, l.Credit,
-        l.EntryId, l.Checked);
 
     public async Task<IReadOnlyDictionary<int, decimal>> GetAccountBalancesAsync(
         CancellationToken ct = default) =>

@@ -39,13 +39,13 @@ Either way, after review and QA we promote tested changes to production via a se
 
 ### Why Fork PRs Get No Preview Environment
 
-Preview environments are provisioned by Coolify off the `pull_request` webhook, and it refuses PRs whose head branch lives outside `peterdrier/Humans`. Fork code is untrusted, and the preview runs on our hardware against a database cloned from QA. Coolify's trust check (`author_association`) is never reached for a fork PR, so **collaborator status alone does not restore the preview — the branch has to live in `peterdrier/Humans`.**
+A preview runs the image CI builds for the PR: once the tests pass, the **Build and Test** workflow pushes `ghcr.io/peterdrier/humans:pr-<N>` and tells Coolify to deploy it. CI builds no image for a PR whose head branch lives outside `peterdrier/Humans`, or for a draft. Fork code is untrusted, and the preview runs on our hardware against a database cloned from QA, so **collaborator status alone does not restore the preview — the branch has to live in `peterdrier/Humans`.**
 
-To get a preview on a fork PR, a maintainer deploys it manually: first run the **Preview Database** workflow (Actions → Run workflow, with the PR number) so the self-hosted clone exists, then Coolify → Humans → **Previews** → Load PRs → Deploy. That is per-push, not automatic.
+To get a preview of a fork PR, a maintainer who has read the code pushes the fork's branch to `peterdrier/Humans` and opens a PR from it; that PR gets its image, database and preview like any other. Each new fork commit needs pushing again. The **Preview Database** workflow can also be run by hand (Actions → Run workflow, with the PR number) to re-create a preview's database.
 
 ### Why Not PR Directly to Production?
 
-- QA auto-deploys from `peterdrier/Humans` via Coolify
+- QA auto-deploys every push to `main` on `peterdrier/Humans`: CI builds the image and Coolify runs it
 - Preview environments are only provisioned for PRs on the QA repo
 - We review, test, and batch changes before promoting to upstream
 

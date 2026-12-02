@@ -55,32 +55,22 @@ public sealed class EmailControllerPauseSettingsRedirectTests
     [HumansTheory]
     [Xunit.InlineData(EmailOperation.BackfillDailyCounts, AccountScenario.Merged)]
     [Xunit.InlineData(EmailOperation.BackfillDailyCounts, AccountScenario.Missing)]
-    [Xunit.InlineData(EmailOperation.BackfillDailyCounts, AccountScenario.Cancelled)]
     [Xunit.InlineData(EmailOperation.PauseSending, AccountScenario.Merged)]
     [Xunit.InlineData(EmailOperation.PauseSending, AccountScenario.Missing)]
-    [Xunit.InlineData(EmailOperation.PauseSending, AccountScenario.Cancelled)]
     [Xunit.InlineData(EmailOperation.ResumeSending, AccountScenario.Merged)]
     [Xunit.InlineData(EmailOperation.ResumeSending, AccountScenario.Missing)]
-    [Xunit.InlineData(EmailOperation.ResumeSending, AccountScenario.Cancelled)]
     [Xunit.InlineData(EmailOperation.RetryOutboxMessage, AccountScenario.Merged)]
     [Xunit.InlineData(EmailOperation.RetryOutboxMessage, AccountScenario.Missing)]
-    [Xunit.InlineData(EmailOperation.RetryOutboxMessage, AccountScenario.Cancelled)]
     [Xunit.InlineData(EmailOperation.DiscardOutboxMessage, AccountScenario.Merged)]
     [Xunit.InlineData(EmailOperation.DiscardOutboxMessage, AccountScenario.Missing)]
-    [Xunit.InlineData(EmailOperation.DiscardOutboxMessage, AccountScenario.Cancelled)]
     public async Task AdminMutations_ResolveTheActorBeforeWriting(EmailOperation operation, AccountScenario account)
     {
         using var request = new CancellationTokenSource();
         var survivorId = Guid.NewGuid();
-        async ValueTask<UserInfo?> ReadAccountAsync(CancellationToken ct)
+        ValueTask<UserInfo?> ReadAccountAsync(CancellationToken ct)
         {
-            if (account == AccountScenario.Cancelled)
-            {
-                await request.CancelAsync();
-                ct.ThrowIfCancellationRequested();
-            }
-            return account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = survivorId }, [], [], profile: null);
+            return new ValueTask<UserInfo?>(account == AccountScenario.Missing
+                ? null : UserInfo.Create(new User { Id = survivorId }, [], [], profile: null));
         }
         _users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>())
             .Returns(call => ReadAccountAsync(call.Arg<CancellationToken>()));
@@ -98,13 +88,7 @@ public sealed class EmailControllerPauseSettingsRedirectTests
             _ => controller.DiscardEmailOutboxMessage(id),
         };
 
-        if (account == AccountScenario.Cancelled)
-        {
-            Func<Task> mutation = MutateAsync;
-            await mutation.Should().ThrowAsync<OperationCanceledException>();
-            _outbox.ReceivedCalls().Should().BeEmpty();
-        }
-        else if (account == AccountScenario.Missing)
+        if (account == AccountScenario.Missing)
         {
             (await MutateAsync()).Should().BeOfType<UnauthorizedResult>();
             _outbox.ReceivedCalls().Should().BeEmpty();

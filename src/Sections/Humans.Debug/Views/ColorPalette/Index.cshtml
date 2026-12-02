@@ -118,6 +118,13 @@
             Da Vinci Renaissance Brand. Visual reference for all CSS custom properties, semantic Bootstrap
             overrides, UI controls, and typography.
         </p>
+        @* Preview only: flips this page between the two looks and saves nothing. *@
+        <div class="btn-group mt-3" role="group" aria-label="Contrast preview">
+            <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-normal" value="normal" autocomplete="off">
+            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-normal">Normal</label>
+            <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-high" value="high" autocomplete="off">
+            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-high">High contrast</label>
+        </div>
     </div>
 
     <div class="cp-section">
@@ -305,12 +312,12 @@
             <div class="col-md-6">
                 <div class="cp-variant-card">
                     <div class="mb-3">
-                        <label class="form-label">Text Input</label>
-                        <input type="text" class="form-control" placeholder="Lorem ipsum..." />
+                        <label for="palette-text-input" class="form-label">Text Input</label>
+                        <input id="palette-text-input" type="text" class="form-control" placeholder="Lorem ipsum..." />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Select</label>
-                        <select class="form-select">
+                        <label for="palette-select" class="form-label">Select</label>
+                        <select id="palette-select" class="form-select">
                             <option selected>Choose an option...</option>
                             <option>Parchment</option>
                             <option>Vellum</option>
@@ -318,16 +325,16 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Textarea</label>
-                        <textarea class="form-control" rows="3" placeholder="Nulla facilisi. Morbi tempus..."></textarea>
+                        <label for="palette-textarea" class="form-label">Textarea</label>
+                        <textarea id="palette-textarea" class="form-control" rows="3" placeholder="Nulla facilisi. Morbi tempus..."></textarea>
                     </div>
                 </div>
             </div>
             <div class="col-md-6">
                 <div class="cp-variant-card">
                     <div class="mb-3">
-                        <label class="form-label">Disabled Input</label>
-                        <input type="text" class="form-control" value="Disabled value" disabled />
+                        <label for="palette-disabled-input" class="form-label">Disabled Input</label>
+                        <input id="palette-disabled-input" type="text" class="form-control" value="Disabled value" disabled />
                     </div>
                     <div class="mb-3">
                         <div class="form-check">
@@ -769,14 +776,22 @@
 <script nonce="@Context.Items["CspNonce"]">
     document.addEventListener('DOMContentLoaded', function () {
         const root = document.documentElement;
-        document.querySelectorAll('.cp-swatch-hex[data-var]').forEach(function (el) {
-            const varName = el.getAttribute('data-var');
-            const raw = getComputedStyle(root).getPropertyValue(varName).trim();
-            if (raw) {
-                el.textContent = raw;
-            } else {
-                el.textContent = '(not set)';
-            }
+        function showSwatchValues() {
+            document.querySelectorAll('.cp-swatch-hex[data-var]').forEach(function (el) {
+                const varName = el.getAttribute('data-var');
+                const raw = getComputedStyle(root).getPropertyValue(varName).trim();
+                el.textContent = raw || '(not set)';
+            });
+        }
+        showSwatchValues();
+
+        document.getElementById(root.dataset.contrast === 'high' ? 'cp-contrast-high' : 'cp-contrast-normal').checked = true;
+        document.querySelectorAll('input[name="cp-contrast"]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                if (input.value === 'high') root.dataset.contrast = 'high';
+                else delete root.dataset.contrast;
+                showSwatchValues();
+            });
         });
 
         // Bootstrap tooltips and popovers are opt-in — initialise the demos in the Building Blocks section.

@@ -85,7 +85,7 @@ public class ViewComponentSlotContractTests
     }
 
     [HumansFact]
-    public void ACheckedComponent_OptionalParameterWithATypeMismatchedProperty_Fails()
+    public void CheckedComponent_MismatchedOptionalParameter_Fails()
     {
         // The parameter is optional, so presence alone would pass; a same-named property of the wrong type is drift.
         var failures = CheckComponentContract(
@@ -98,7 +98,7 @@ public class ViewComponentSlotContractTests
     }
 
     [HumansFact]
-    public void ASingleContributorSlot_WithAnArgsPropertyThatBindsToNoParameter_Fails()
+    public void SingleContributorSlot_UnboundArgsProperty_Fails()
     {
         var failures = CheckComponentContract(
             typeof(FakeSingleParameterViewComponent),
@@ -110,7 +110,7 @@ public class ViewComponentSlotContractTests
     }
 
     [HumansFact]
-    public void AFanoutSlot_WithAnArgsPropertyThatBindsToNoParameter_Passes()
+    public void FanoutSlot_UnboundArgsProperty_Passes()
     {
         // MVC ignores args properties a fanout contributor's Invoke doesn't declare.
         var failures = CheckComponentContract(

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Hosting;
 // @e2e: board.spec.ts
 // @e2e: profile.spec.ts
 using Humans.Consent.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Google.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
@@ -22,7 +21,6 @@ namespace Humans.Users.Controllers;
 internal sealed class UsersAdminController(
     IUserManagement userService,
     IUserEmailService userEmailService,
-    IGovernanceService governanceService,
     IConsentService consentService,
     IHumanLifecycleService humanLifecycleService,
     IOnboardingIntake onboardingService,
@@ -103,13 +101,11 @@ internal sealed class UsersAdminController(
         if (info is null)
             return NotFound();
 
-        var membershipTier = await governanceService.GetMembershipTierAsync(id, ct);
         var userEmails = await userEmailService.GetEntitiesByUserIdAsync(id, ct);
         var consentCount = await consentService.GetConsentRecordCountAsync(id, ct);
 
         var viewModel = AdminHumanDetailViewModelBuilder.Build(
             info,
-            membershipTier,
             userEmails,
             consentCount);
 

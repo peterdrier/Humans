@@ -40,21 +40,21 @@
                         {
                             <div class="mb-3">
                                 @{
-                                    var descId = $"role-desc-{role.DefinitionId:N}";
-                                    var addId = $"role-add-{role.DefinitionId:N}";
+                                    var descId = $"role-desc-{role.Definition.Id:N}";
+                                    var addId = $"role-add-{role.Definition.Id:N}";
                                 }
                                 <h6 class="mb-1">
-                                    @role.Name
-                                    @if (role.MinimumRequired > 0)
+                                    @role.Definition.Name
+                                    @if (role.Definition.MinimumRequired > 0)
                                     {
                                         <span class="badge bg-secondary">@Localizer["Camps_Members_RoleRequiredBadge"]</span>
                                     }
-                                    <small class="text-muted">@Localizer["Camps_Members_RoleSlotsFilled", role.CurrentCount, role.SlotCount]</small>
+                                    <small class="text-muted">@Localizer["Camps_Members_RoleSlotsFilled", role.CurrentCount, role.Definition.SlotCount]</small>
                                     @if (role.OverCapacity)
                                     {
                                         <span class="badge bg-warning text-dark" title="@Localizer["Camps_Members_RoleOverCapacityTitle"]">@Localizer["Camps_Members_RoleOverCapacityBadge"]</span>
                                     }
-                                    @if (!string.IsNullOrWhiteSpace(role.Description))
+                                    @if (!string.IsNullOrWhiteSpace(role.Definition.Description))
                                     {
                                         <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline text-muted"
                                                 data-bs-toggle="collapse" data-bs-target="#@descId"
@@ -71,10 +71,10 @@
                                         </button>
                                     }
                                 </h6>
-                                @if (!string.IsNullOrWhiteSpace(role.Description))
+                                @if (!string.IsNullOrWhiteSpace(role.Definition.Description))
                                 {
                                     <div class="collapse" id="@descId">
-                                        <div class="text-muted small mb-2">@Html.SanitizedMarkdown(role.Description)</div>
+                                        <div class="text-muted small mb-2">@Html.SanitizedMarkdown(role.Definition.Description)</div>
                                     </div>
                                 }
 
@@ -106,9 +106,9 @@
                                         <form asp-action="AssignRoleByUser" asp-route-slug="@Model.Slug" method="post" class="d-flex gap-2" style="max-width: 22rem;">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="eventSettingsId" value="@Model.EventSettingsId" />
-                                            <input type="hidden" name="roleDefinitionId" value="@role.DefinitionId" />
+                                            <input type="hidden" name="roleDefinitionId" value="@role.Definition.Id" />
                                             <vc:human-search field-name="userId"
-                                                             instance-key="@($"role-{role.DefinitionId:N}")"
+                                                             instance-key="@($"role-{role.Definition.Id:N}")"
                                                              placeholder="@SharedLocalizer["Search_Title"].Value"
                                                              exclude-user-ids="@alreadyInRole"
                                                              scope="Name" />

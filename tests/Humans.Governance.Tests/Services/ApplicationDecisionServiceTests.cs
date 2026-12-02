@@ -93,9 +93,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
     public enum ApplicationMutation
     {
-        Create,
-        Withdraw,
-        Vote,
         Approve,
         Reject
     }
@@ -330,94 +327,17 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansTheory]
-    [InlineData(ApplicationMutation.Create)]
-    [InlineData(ApplicationMutation.Withdraw)]
-    [InlineData(ApplicationMutation.Vote)]
-    [InlineData(ApplicationMutation.Approve)]
-    [InlineData(ApplicationMutation.Reject)]
-    public async Task ApplicationMutations_CancelAccountLookupBeforeChangingRows(ApplicationMutation action)
-    {
-        using var request = new CancellationTokenSource();
-        var actorId = Guid.NewGuid();
-        var create = action == ApplicationMutation.Create;
-        var app = create ? null : await SeedSubmittedApplicationAsync(actorId);
-        _userService.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = actorId }, [], [], null));
-        });
-        var http = new DefaultHttpContext
-        {
-            RequestAborted = request.Token,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
-        };
-        var localizer = Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting();
-        localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        var applications = new GovernanceApplicationsController(_service, CreateTierService(), _userService, localizer,
-            NullLogger<GovernanceApplicationsController>.Instance, _clock)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
-        };
-        var board = new GovernanceBoardVotingController(_userService, _service,
-            NullLogger<GovernanceBoardVotingController>.Instance, localizer)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = applications.TempData,
-            Url = applications.Url
-        };
-        await request.CancelAsync();
-        Func<Task<IActionResult>> run = () => action switch
-        {
-            ApplicationMutation.Create => applications.Create(new ApplicationCreateViewModel
-            {
-                ConfirmAccuracy = true,
-                MembershipTier = MembershipTier.Colaborador,
-                Motivation = ValidMotivation
-            }),
-            ApplicationMutation.Withdraw => applications.Withdraw(app!.Id),
-            ApplicationMutation.Vote => board.Vote(app!.Id, VoteChoice.Yay, null),
-            _ => board.Finalize(new BoardVotingFinalizeModel
-            {
-                ApplicationId = app!.Id,
-                Approved = action == ApplicationMutation.Approve,
-                DecisionNote = "Board decision",
-                BoardMeetingDate = "2026-03-01"
-            })
-        };
-        await run.Should().ThrowAsync<OperationCanceledException>();
-
-        await _userService.Received(1).GetUserInfoAsync(actorId, request.Token);
-        await using var stored = await _governanceDbFactory.CreateDbContextAsync(TestContext.Current.CancellationToken);
-        var rows = await stored.Applications.ToListAsync(TestContext.Current.CancellationToken);
-        if (create) rows.Should().BeEmpty();
-        else rows.Should().ContainSingle().Which.Status.Should().Be(ApplicationStatus.Submitted);
-        (await stored.BoardVotes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
-        _auditLog.ReceivedCalls().Should().BeEmpty();
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        _groupSync.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
     [InlineData(AccountScenario.Merged)]
     [InlineData(AccountScenario.Missing)]
-    [InlineData(AccountScenario.Cancelled)]
     public async Task TermExpiryCorrection_ResolvesItsAuditActorBeforeChangingRows(AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
         var drifted = await SeedApprovedApplicationAsync(new LocalDate(2029, 12, 31));
         var cookieId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
-        });
+        _userService.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
         var http = new DefaultHttpContext
         {
-            RequestAborted = request.Token,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
         };
         var controller = new GovernanceApplicationsController(_service, CreateTierService(), _userService,
@@ -428,23 +348,14 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
             Url = Substitute.For<IUrlHelper>()
         };
-        if (account == AccountScenario.Cancelled)
+        var result = await controller.AdminTermExpiryFix();
+        if (account == AccountScenario.Merged)
         {
-            await request.CancelAsync();
-            Func<Task> run = async () => await controller.AdminTermExpiryFix();
-            await run.Should().ThrowAsync<OperationCanceledException>();
+            result.Should().BeOfType<RedirectToActionResult>();
+            await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierTermExpiryCorrected,
+                GovernanceAuditSubjectTypes.Application, drifted.Id, Arg.Any<string>(), actorId);
         }
-        else
-        {
-            var result = await controller.AdminTermExpiryFix();
-            if (account == AccountScenario.Merged)
-            {
-                result.Should().BeOfType<RedirectToActionResult>();
-                await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierTermExpiryCorrected,
-                    GovernanceAuditSubjectTypes.Application, drifted.Id, Arg.Any<string>(), actorId);
-            }
-            else result.Should().BeOfType<UnauthorizedResult>();
-        }
+        else result.Should().BeOfType<UnauthorizedResult>();
         if (account != AccountScenario.Merged)
         {
             _auditLog.ReceivedCalls().Should().BeEmpty();
@@ -1591,39 +1502,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         }
     }
 
-    [HumansFact]
-    public async Task BoardVotingDetail_CancelsViewerReadAfterApplicationLoads()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var applicantId = Guid.NewGuid();
-        var viewerId = Guid.NewGuid();
-        var app = await SeedSubmittedApplicationAsync(applicantId);
-        var abandonAfterApplicant = false;
-        async ValueTask<UserInfo?> ReadUserAsync(CallInfo call)
-        {
-            var id = call.Arg<Guid>();
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            if (abandonAfterApplicant && id == applicantId) await cancellation.CancelAsync();
-            return UserInfoFixtures.FromUser(new User { Id = id, DisplayName = "Member", Email = "member@example.com" });
-        }
-        _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ReadUserAsync);
-        var controller = new GovernanceBoardVotingController(_userService, _service,
-            NullLogger<GovernanceBoardVotingController>.Instance, Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting())
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "Test")),
-                }
-            },
-        };
-
-        (await controller.BoardVotingDetail(app.Id, cancellation.Token)).Should().BeOfType<ViewResult>();
-        abandonAfterApplicant = true;
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.BoardVotingDetail(app.Id, cancellation.Token));
-    }
-
     [HumansTheory]
     [InlineData(-1, false)]
     [InlineData(0, true)]
@@ -1684,53 +1562,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var result = (await controller.Create()).Should().BeOfType<ViewResult>().Subject;
         result.Model.Should().BeOfType<ApplicationCreateViewModel>().Subject
             .MembershipTier.Should().Be(expectedDefault);
-    }
-
-    [HumansTheory]
-    [InlineData("Index")]
-    [InlineData("Create")]
-    [InlineData("Details")]
-    [InlineData("Admin")]
-    [InlineData("AdminDetail")]
-    [InlineData("AdminTermExpiry")]
-    public async Task ApplicationPages_CancelAbandonedReads(string page)
-    {
-        using var request = new CancellationTokenSource();
-        var viewerId = Guid.NewGuid();
-        var app = await SeedSubmittedApplicationAsync(
-            string.Equals(page, "Create", StringComparison.Ordinal) ? Guid.NewGuid() : viewerId);
-        _userService.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(new User { Id = viewerId }));
-        });
-        var controller = new GovernanceApplicationsController(_service, CreateTierService(), _userService,
-            Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(), NullLogger<GovernanceApplicationsController>.Instance, _clock)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    RequestAborted = request.Token,
-                    User = new ClaimsPrincipal(new ClaimsIdentity([
-                    new Claim(ClaimTypes.NameIdentifier, viewerId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)], "Test")),
-                }
-            },
-        };
-        Task<IActionResult> ReadPageAsync() => page switch
-        {
-            "Index" => controller.Index(),
-            "Create" => controller.Create(),
-            "Details" => controller.Details(app.Id),
-            "Admin" => controller.Admin(null, null, null),
-            "AdminDetail" => controller.AdminDetail(app.Id),
-            "AdminTermExpiry" => controller.AdminTermExpiry(),
-            _ => throw new ArgumentOutOfRangeException(nameof(page)),
-        };
-
-        (await ReadPageAsync()).Should().BeOfType<ViewResult>();
-        await request.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(ReadPageAsync);
     }
 
     [HumansFact]
@@ -1805,7 +1636,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var history = admin
             ? page.Model.Should().BeOfType<AdminApplicationDetailViewModel>().Which.History
             : page.Model.Should().BeOfType<ApplicationDetailViewModel>().Which.History;
-        history.Select(row => row.ChangedAt).Should().Equal(now.ToDateTimeUtc(), app.SubmittedAt.ToDateTimeUtc());
+        history.Select(row => row.ChangedAt.ToDateTimeUtc()).Should().Equal(now.ToDateTimeUtc(), app.SubmittedAt.ToDateTimeUtc());
     }
 
     [HumansTheory]

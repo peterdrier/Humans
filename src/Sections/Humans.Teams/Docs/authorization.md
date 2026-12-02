@@ -20,7 +20,7 @@
 | `TeamController.CreateTeam` (GET/POST) | Action | `TeamsAdmin, Admin` | `TeamsPolicies.Manage` |
 | `TeamController.EditTeam` (GET) | Action | `TeamsAdmin, Board, Admin` | `TeamsPolicies.Read` (the Save button shows only to `TeamsPolicies.Manage`) |
 | `TeamController.EditTeam` (POST) | Action | `TeamsAdmin, Admin` | `TeamsPolicies.Manage` |
-| `TeamController.DeleteTeam` | Action | `Admin` | `PolicyNames.AdminOnly` |
+| `TeamController.DeleteTeam` / `EraseMembers` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `TeamController.GetTeamGoogleResources` | Action | `TeamsAdmin, Board, Admin` | `TeamsPolicies.Read` |
 | `TeamController.EditTeam` (POST) runtime guard | In-method | `authorizationService.AuthorizeAsync(User, PolicyNames.AdminOnly)` — non-Admin editors post no `IsSensitive` value (checkbox is `authorize-policy="AdminOnly"`-suppressed), so the flag is passed as leave-unchanged unless the editor is a global Admin. View-model hygiene, not the gate: it keeps a suppressed checkbox from reading as "set it to false" | `PolicyNames.AdminOnly` |
 | `TeamService.UpdateTeamAsync` `IsSensitive` write | In-method | `adminAuthorization.RequireCurrentUserIsAdminAsync()` when the call changes the flag — the enforcement point for the invariant, so no caller can set `IsSensitive` around Edit Team. A call passing the flag's current value is not a write and is not gated | `RoleNames.Admin` via `IAdminAuthorizationService` |

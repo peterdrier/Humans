@@ -41,10 +41,6 @@ namespace Humans.AuditLog.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("ErrorMessage")
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
-
                     b.Property<string>("JobName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -52,25 +48,11 @@ namespace Humans.AuditLog.Data.Migrations
                     b.Property<Instant>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid?>("ResourceId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Role")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<Guid>("SubjectId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("SubjectType")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<bool?>("Success")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("SyncSource")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
@@ -81,17 +63,11 @@ namespace Humans.AuditLog.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("UserEmail")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.HasKey("Id");
 
                     b.HasIndex("Action");
 
                     b.HasIndex("OccurredAt");
-
-                    b.HasIndex("ResourceId");
 
                     b.HasIndex("SubjectType", "SubjectId");
 

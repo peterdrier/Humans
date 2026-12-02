@@ -1011,17 +1011,11 @@
   <data name="Todo_Profile_Title" xml:space="preserve">
     <value>Completa el teu perfil</value>
   </data>
-  <data name="Todo_Profile_Done" xml:space="preserve">
-    <value>El teu perfil està complet.</value>
-  </data>
   <data name="Todo_Profile_Action" xml:space="preserve">
     <value>Edita el perfil</value>
   </data>
   <data name="Todo_Consents_Title" xml:space="preserve">
     <value>Accepta acords</value>
-  </data>
-  <data name="Todo_Consents_Done" xml:space="preserve">
-    <value>Tots els acords estan al dia.</value>
   </data>
   <data name="Todo_Consents_Pending" xml:space="preserve">
     <value>{0} de {1} documents necessiten el teu consentiment.</value>
@@ -1031,9 +1025,6 @@
   </data>
   <data name="Todo_ShiftInfo_Title" xml:space="preserve">
     <value>Configura les teves preferències de torn</value>
-  </data>
-  <data name="Todo_ShiftInfo_Done" xml:space="preserve">
-    <value>Les teves preferències de torn estan configurades.</value>
   </data>
   <data name="Todo_ShiftInfo_Pending" xml:space="preserve">
     <value>Completa la teva informació de torn perquè els coordinadors coneguin les teves habilitats i preferències.</value>
@@ -1462,7 +1453,6 @@
   <data name="Nav_Votes" xml:space="preserve"><value>Votacions</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Emet el teu vot</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>«{0}» està oberta a votació.</value><comment>{0} = vote title</comment></data>
-  <data name="Todo_AssemblyVote_Done" xml:space="preserve"><value>El teu vot a «{0}» està registrat. El pots canviar fins que es tanqui la votació.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Votar</value></data>
 
   <!-- Settings tab label: a SharedResource key because SettingsTabsViewComponent cannot see a contributing section's own resource set -->
@@ -1537,4 +1527,26 @@
   <data name="Nav_Roles" xml:space="preserve"><value>Rols</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tasques</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Salta al contingut principal</value></data>
+  <data name="Nav_Accessibility" xml:space="preserve"><value>Accessibilitat</value></data>
+  <data name="A11y_Title" xml:space="preserve"><value>Declaració d'accessibilitat</value></data>
+  <data name="A11y_Intro" xml:space="preserve"><value>Nobodies Collective vol que tothom pugui fer servir Humans, siguin quines siguin les seves capacitats i el dispositiu que utilitzi.</value></data>
+  <data name="A11y_StatusHeading" xml:space="preserve"><value>Estat de compliment</value></data>
+  <data name="A11y_Status" xml:space="preserve"><value>El nostre objectiu és complir les Pautes d'accessibilitat per al contingut web (WCAG) 2.2 al nivell AA. Humans les compleix parcialment: la majoria de pàgines compleixen la norma, i a sota hi ha les mancances que coneixem.</value></data>
+  <data name="A11y_MeasuresHeading" xml:space="preserve"><value>El que hem fet</value></data>
+  <data name="A11y_Measure_Contrast" xml:space="preserve"><value>Els textos i els camps de formulari compleixen les ràtios de contrast WCAG AA.</value></data>
+  <data name="A11y_Measure_HighContrast" xml:space="preserve"><value>Un mode d'alt contrast en blanc i negre, al menú del teu compte. Pot seguir la configuració de contrast del teu dispositiu.</value></data>
+  <data name="A11y_Measure_Keyboard" xml:space="preserve"><value>Totes les pàgines funcionen amb teclat, comencen amb un enllaç per saltar al contingut principal i mostren un contorn clar al voltant de l'element amb el focus.</value></data>
+  <data name="A11y_Measure_Labels" xml:space="preserve"><value>Els camps de formulari, botons i icones tenen noms que els lectors de pantalla anuncien, i els missatges d'error estan vinculats als seus camps.</value></data>
+  <data name="A11y_Measure_TextSize" xml:space="preserve"><value>Les pàgines funcionen amb un zoom del 200 %, i la major part del text també segueix la mida de text del teu navegador.</value></data>
+  <data name="A11y_Measure_Motion" xml:space="preserve"><value>Les animacions s'aturen quan el teu dispositiu demana moviment reduït.</value></data>
+  <data name="A11y_LimitsHeading" xml:space="preserve"><value>Limitacions conegudes</value></data>
+  <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Revisem les pàgines amb una eina automàtica i amb teclat, però encara no les hem provat amb lectors de pantalla com NVDA o VoiceOver.</value></data>
+  <data name="A11y_Limit_Maps" xml:space="preserve"><value>Els mapes de planificació de la ciutat són visuals i no es poden fer servir del tot amb teclat ni amb lector de pantalla. Escriu-nos i t'ajudarem amb el que necessitis.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>El contingut que afegeixen els membres, com imatges i descripcions d'esdeveniments, pot no tenir sempre alternatives de text.</value></data>
+  <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Alguns passos passen en altres serveis que no controlem, com l'inici de sessió amb Google, els pagaments i les botigues d'entrades.</value></data>
+  <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Comentaris</value></data>
+  <data name="A11y_Feedback" xml:space="preserve"><value>Si alguna cosa de Humans et posa obstacles, explica-ns-ho:</value></data>
+  <data name="A11y_MethodHeading" xml:space="preserve"><value>Com ho hem revisat</value></data>
+  <data name="A11y_Method" xml:space="preserve"><value>Humans està fet amb HTML, CSS, JavaScript i WAI-ARIA. L'hem avaluat nosaltres mateixos, passant el comprovador d'accessibilitat axe per totes les pàgines i provant amb teclat.</value></data>
+  <data name="A11y_Reviewed" xml:space="preserve"><value>Aquesta declaració es va revisar per última vegada el {0}.</value></data>
 </root>

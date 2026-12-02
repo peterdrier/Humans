@@ -43,11 +43,7 @@ internal sealed class PleoController(
                 default: SetError("Pleo is not configured."); break;
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Pleo sweep failed");
             SetError("Sync failed; the error is on the sync card.");

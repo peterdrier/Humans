@@ -75,11 +75,7 @@ internal sealed class DriveActivityMonitorService(
                     "Drive resource {GoogleId} not found when checking activity (may have been deleted)",
                     resource.GoogleId);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 hadFailures = true;
                 firstFailure ??= ex;
@@ -348,12 +344,11 @@ internal sealed class DriveActivityMonitorService(
     private static readonly IReadOnlyDictionary<string, UserInfo> NoGoogleUserInfo =
         new Dictionary<string, UserInfo>(StringComparer.Ordinal);
 
-    /// <summary>Lookup caches and failure state belong to one scan, including concurrent scans.</summary>
+    /// <summary>Lookup caches belong to one scan, including concurrent scans.</summary>
     private sealed class PersonNameResolution
     {
         public Dictionary<string, string> Resolved { get; } = new(StringComparer.Ordinal);
         public IReadOnlyDictionary<string, UserInfo>? GoogleUserInfoByProviderKey { get; set; }
-        public bool GoogleUserInfoLookupUnavailable { get; set; }
     }
 
     /// <summary>Directory first, then Users' Google provider keys, else the raw id.</summary>
@@ -403,23 +398,14 @@ internal sealed class DriveActivityMonitorService(
             return resolution.GoogleUserInfoByProviderKey;
         }
 
-        if (resolution.GoogleUserInfoLookupUnavailable)
-        {
-            return NoGoogleUserInfo;
-        }
-
         try
         {
             resolution.GoogleUserInfoByProviderKey = await LoadGoogleUserInfoAsync(cancellationToken);
             return resolution.GoogleUserInfoByProviderKey;
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            resolution.GoogleUserInfoLookupUnavailable = true;
+            resolution.GoogleUserInfoByProviderKey = NoGoogleUserInfo;
             logger.LogWarning(
                 ex,
                 "Could not load UserInfo Google login fallback for Drive Activity people ids; unresolved ids will be left raw for this run");

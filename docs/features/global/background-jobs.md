@@ -28,7 +28,11 @@ Several system operations need to run automatically without user interaction: sy
 | ProcessEmailOutboxJob | Frequent | Send emails queued in the outbox table |
 | CleanupEmailOutboxJob | Weekly (Sun 3:00 AM) | Delete old processed outbox entries |
 | ProcessGoogleSyncOutboxJob | Frequent | Process Google sync outbox (add/remove from Groups and Drive) |
-| TicketSyncJob | Every 15 min (configurable) | Sync ticket orders from TicketTailor |
+| TicketSyncJob | Every 15 min (configurable) | Sync ticket orders from the ticket vendor; skipped while the scheduled sync is turned off on `/Settings#tickets` |
+| TicketCheckoutReconcileJob | Every 5 minutes | `tickets-checkout-reconcile`: reconcile open checkout orders whose webhook never arrived |
+| TicketReconJob | Daily 4:30 AM | `tickets-checkout-recon`: read-only financial check of every ticketing platform in use against Humans' orders; mails what is out of balance to the ticketing team |
+| TicketResaleRefundJob | Daily 7:00 PM UTC | `tickets-resale-refund-batch`: refund each holder whose ticket sold in resale once the buyer's order has held; one audit row per event |
+| TicketEventErasureJob | Daily 5:00 AM | `tickets-event-erasure`: erase each event's personal data at its ticketing platform once the post-event hold has passed |
 | TicketingBudgetSyncJob | Daily 4:30 AM | Materialize weekly ticket actuals into budget line items |
 | SendSurveyReminderJob | Daily 9:00 AM | Send 7-day reminder to survey invitees who haven't responded |
 | CleanupNotificationsJob | Daily | Delete resolved (>7 days), stale informational (>30 days), and retired-source unresolved notifications |
@@ -38,16 +42,18 @@ Several system operations need to run automatically without user interaction: sy
 | DriveActivityMonitorJob | Hourly | Check Drive Activity API for anomalous permission changes |
 | HoldedExpenseOutboxJob | Every 5 minutes | Drain the Holded expense outbox: push approved expense reports to Holded as purchase documents |
 | HoldedSyncJob | Daily 3:00 AM | `holded-sync` (Holded): the full purchase-document pull (the mirror Finance attributes to budget categories), then a trailing 45-day sweep of the full daybook ledger — every account, not just creditors — followed by per-account reconciliation (full-history backfill only on a cold cache or via the on-demand `POST /Holded/FullSync`) |
+| StripeMirrorSyncJob | Daily 3:30 AM | `stripe-mirror-sync` (Stripe): sweep the Stripe accounts into the local mirror; skips with an info log when no key is configured, fails when any account's sweep fails |
 | PleoSyncJob | Daily 3:15 AM | `pleo-sync` (Pleo): full sweep of Pleo entries, chart, cardholders and balance into the mirror; skips with an info log when `PLEO_API_KEY`/`PLEO_COMPANY_ID` are unset |
 | ExpenseReconJob | Daily 3:30 AM | `expense-recon` (Finance): after the doc sync and the ledger sweep, recompute the expense-report vs Holded reconciliation report from the local mirrors and log its problem and warning totals (the report itself is `/Finance/ExpenseRecon`) |
 | RetentionPeriodJob | Daily 3:40 AM | `settings-retention-period` (Settings): asks every `IRetentionPeriodContributor` (temporary audit entries, camp polygon history, gate scans, Google sync log, Holded API calls) to delete rows older than the app-wide retention period (`/Settings#retention`, default 365 days), and audits each count |
 | AgentConversationRetentionJob | Daily 3:15 AM | Purge agent conversations past the retention window |
+| BackdoorOAuthPruneJob | Daily 3:40 AM | `backdoor-oauth-prune` (Backdoor): delete expired, spent and revoked sign-in tokens and connections that no longer work |
 | MailerLiteAudienceSyncJob | Opt-in; no default schedule | Sync all MailerLite audiences. Always contributed, scheduled only when `MailerLite:AudienceSyncCron` is set to a cron expression; the setting ships empty, so by default syncing is on demand via the `/MailerLite/Admin` "Push Now" button |
 | WorkgroupRhythmJob | Daily 6:00 AM | Workgroups' daily reporting-rhythm pass (design §13) |
 | PreapprovalRemindersJob | Daily 5:00 AM | `preapprovals-reminders`: 14-day and 3-day claim-deadline reminders to Open pre-approval holders, each recorded once per `(grant, kind, deadline)` in `preapproval_sent_reminders`; never changes a grant |
 | SepaBankBookingJob | Every 2 hours at :17 | `sepa-bank-booking`: the SEPA bank-line sweep — book the transfers whose Sabadell line has landed and retry pending reconciles |
 
-> **Note:** `SystemTeamSyncJob` and `GoogleResourceReconciliationJob` were historically disabled by default because they modify Google Shared Drive and Group permissions; both are now registered as normal scheduled jobs (`teams-system-sync` hourly, `google-resource-reconciliation` daily at 03:00) in `RecurringJobExtensions.UseHumansRecurringJobs`. `GoogleResourceReconciliationJob` still no-ops per service when that service's sync mode is `None` (configured at `/Google/SyncSettings`). The manual "Sync Now" button at `/Google/Sync` remains available for on-demand runs. `SendAdminDailyDigestJob` / `SendBoardDailyDigestJob` have been retired and their job types no longer exist; deleting a job needs no cleanup step, because startup removes every stored Hangfire schedule that is not in the roll-call.
+> **Note:** `SystemTeamSyncJob` and `GoogleResourceReconciliationJob` were historically disabled by default because they modify Google Shared Drive and Group permissions; both are now registered as normal scheduled jobs (`teams-system-sync` hourly, `google-resource-reconciliation` daily at 03:00) in `RecurringJobExtensions.UseHumansRecurringJobs`. `GoogleResourceReconciliationJob` still no-ops per service when that service's sync mode is `None` (configured at `/Settings#google-sync`). The manual "Sync Now" button at `/Google/Sync` remains available for on-demand runs. `SendAdminDailyDigestJob` / `SendBoardDailyDigestJob` have been retired and their job types no longer exist; deleting a job needs no cleanup step, because startup removes every stored Hangfire schedule that is not in the roll-call.
 
 ## Job Details
 
@@ -161,14 +167,16 @@ Day 30: Suspension (handled by SuspendJob)
 **Process**:
 ```
 1. Find users where DeletionScheduledFor <= now
-2. For each user, oldest merge-chain id first and the survivor last:
+2. Skip (and push the deletion date out to the post-event hold) any user who has
+   taken a ticket since the request, whose event's hold has not yet passed; audited
+3. For each remaining user, oldest merge-chain id first and the survivor last:
    a. Run the GDPR Article 17 erasure fan-out (IGdprService.EraseForUserAsync) —
       every section with user-scoped data erases or anonymizes its own tables;
       see GDPR Data Export for the contributor roster and per-section retention
    b. Audit log: AccountAnonymized (subject is the user id only — the audit log
       survives erasure, so the entry never names the human)
    c. Send a confirmation email to the original address (DoNotPersist — no outbox row)
-3. A contributor failure aborts that user's cascade; the deletion markers stay set
+4. A contributor failure aborts that user's cascade; the deletion markers stay set
    so the whole cascade retries the next day. One user's failure does not stop the run.
 ```
 
@@ -184,7 +192,7 @@ See [Profiles — Account Deletion](../../../src/Sections/Humans.Users/Docs/feat
 
 **Purpose**: Maintain automatic membership for the three system teams based on eligibility criteria. Also syncs Google Shared Drive and Group permissions for each membership change.
 
-**Schedule**: Hourly (Hangfire recurring job `teams-system-sync`). Can also be triggered manually from the Admin dashboard via "Sync System Teams" button.
+**Schedule**: Hourly (Hangfire recurring job `teams-system-sync`). Can also be triggered manually via the "Sync System Teams" button on the Google overview page (`/Google`).
 
 **Inline Triggers**: After the name-only access switch, the consent-write and CC-clear paths no longer fire a per-user Volunteers sync — admission is reconciled by the scheduled `SyncVolunteersTeamAsync` pass (eventually consistent), and access never depended on Volunteers membership. `SyncVolunteersMembershipForUserAsync(userId)` (single-user, no effect on other members) remains available and is still triggered by per-user lifecycle events (e.g. role/lead changes via the other system-team paths).
 
@@ -235,7 +243,7 @@ See [Profiles — Account Deletion](../../../src/Sections/Humans.Users/Docs/feat
    after reporting the outcomes already recorded.
 ```
 
-**Sync modes** (configured at `/Google/SyncSettings` by Admin users):
+**Sync modes** (configured at `/Settings#google-sync` by Admin users):
 | Mode | Behavior |
 |------|----------|
 | `None` | Job skips this service entirely |
@@ -244,7 +252,7 @@ See [Profiles — Account Deletion](../../../src/Sections/Humans.Users/Docs/feat
 
 **Group settings drift check + auto-remediation**: After membership reconciliation, the job checks all active Google Groups for settings drift (e.g., someone changed WhoCanPost in Google Admin). When drift is found, settings are automatically reapplied via `RemediateGroupSettingsAsync` and each remediation is audit-logged. Per-group remediation failures are logged but do not abort the check phase. Respects the GoogleGroups sync mode: skipped entirely if set to None.
 
-> Runs on its normal daily schedule; use manual "Sync Now" at `/Google/Sync` for an immediate run, or configure per-service sync modes at `/Google/SyncSettings`.
+> Runs on its normal daily schedule; use manual "Sync Now" at `/Google/Sync` for an immediate run, or configure per-service sync modes at `/Settings#google-sync`.
 
 ## Hangfire Configuration
 
@@ -269,7 +277,7 @@ There is no central roll-call and no `AddScoped<...Job>()` list in `Program.cs`.
 
 ```csharp
 // src/Sections/Humans.Consent/Section.cs
-public sealed class Section : ISection, ISectionJobs
+public sealed class Section : SectionBase, ISectionJobs
 {
     // Register(...) elsewhere in the file
 
@@ -289,7 +297,7 @@ Startup schedules every contributed job and then deletes any stored Hangfire sch
 
 ### Dashboard
 - URL: `/hangfire`
-- Authorization: Admin role required (production)
+- Authorization: Admin and Board (`HangfireAuthorizationFilter`); read-only for everyone but Admin
 - Features: Job status, retry failed jobs, trigger manual runs
 
 ## Job Implementation Pattern

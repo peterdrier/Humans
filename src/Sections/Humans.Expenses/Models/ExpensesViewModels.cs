@@ -122,8 +122,6 @@ internal sealed class ExpenseDetailViewModel
     public string? PayeeMaskedIban =>
         CanSeePayee && !string.IsNullOrEmpty(Report.PayeeIban) ? IbanFormatter.Mask(Report.PayeeIban) : null;
 
-    public string? LastRejectionReason => Report.LastRejectionReason;
-
     public ExpenseHoldedTimeline? HoldedTimeline { get; init; }
 
     public bool CanBindCreditor { get; init; }
@@ -198,13 +196,7 @@ internal sealed class EditLineInputModel
     public decimal Amount { get; set; }
 }
 
-internal sealed class CoordinatorRejectInputModel
-{
-    [Required, StringLength(1000, MinimumLength = 1)]
-    public string Reason { get; set; } = "";
-}
-
-internal sealed class DeclineLineInputModel
+internal sealed class ReasonInputModel
 {
     [Required, StringLength(1000, MinimumLength = 1)]
     public string Reason { get; set; } = "";
@@ -245,12 +237,6 @@ internal sealed class EndorseInputModel
 {
     [Range(0.01, 1_000_000)]
     public decimal? MaxAmount { get; set; }
-}
-
-internal sealed class FinanceRejectInputModel
-{
-    [Required, StringLength(1000, MinimumLength = 1)]
-    public string Reason { get; set; } = "";
 }
 
 internal sealed class ExpenseIbanViewModel

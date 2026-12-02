@@ -16,6 +16,7 @@
     <p class="mt-3 mb-0">
         @Localizer["About_NeedHelp"] <a href="mailto:humans@nobodies.team">humans@nobodies.team</a>
     </p>
+    <p class="mt-2 mb-0 small"><a asp-controller="About" asp-action="Accessibility">@Localizer["A11y_Title"]</a></p>
     <p class="mt-4 mb-0 text-muted">
         @Localizer["About_AdditionalHelp"]
         <a href="https://github.com/jokin" target="_blank" rel="noopener noreferrer">Jokin</a>,
@@ -203,7 +204,7 @@
                 <tr>
                     <td>@Localizer["About_Cat_AILLM"]</td>
                     <td><a href="https://www.nuget.org/packages/Anthropic" target="_blank" rel="noopener noreferrer">Anthropic</a></td>
-                    <td>13.10.0</td>
+                    <td>13.14.0</td>
                     <td>Apache-2.0</td>
                 </tr>
                 <tr>
@@ -214,7 +215,37 @@
                 </tr>
                 <tr>
                     <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenIddict.AspNetCore" target="_blank" rel="noopener noreferrer">OpenIddict</a></td>
+                    <td><a href="https://www.nuget.org/packages/OpenIddict.Core" target="_blank" rel="noopener noreferrer">OpenIddict.Core</a></td>
+                    <td>7.9.0</td>
+                    <td>Apache-2.0</td>
+                </tr>
+                <tr>
+                    <td>@Localizer["About_Cat_Framework"]</td>
+                    <td><a href="https://www.nuget.org/packages/OpenIddict.Server.AspNetCore" target="_blank" rel="noopener noreferrer">OpenIddict.Server.AspNetCore</a></td>
+                    <td>7.9.0</td>
+                    <td>Apache-2.0</td>
+                </tr>
+                <tr>
+                    <td>@Localizer["About_Cat_Framework"]</td>
+                    <td><a href="https://www.nuget.org/packages/OpenIddict.Server.DataProtection" target="_blank" rel="noopener noreferrer">OpenIddict.Server.DataProtection</a></td>
+                    <td>7.9.0</td>
+                    <td>Apache-2.0</td>
+                </tr>
+                <tr>
+                    <td>@Localizer["About_Cat_Framework"]</td>
+                    <td><a href="https://www.nuget.org/packages/OpenIddict.Validation.AspNetCore" target="_blank" rel="noopener noreferrer">OpenIddict.Validation.AspNetCore</a></td>
+                    <td>7.9.0</td>
+                    <td>Apache-2.0</td>
+                </tr>
+                <tr>
+                    <td>@Localizer["About_Cat_Framework"]</td>
+                    <td><a href="https://www.nuget.org/packages/OpenIddict.Validation.DataProtection" target="_blank" rel="noopener noreferrer">OpenIddict.Validation.DataProtection</a></td>
+                    <td>7.9.0</td>
+                    <td>Apache-2.0</td>
+                </tr>
+                <tr>
+                    <td>@Localizer["About_Cat_Framework"]</td>
+                    <td><a href="https://www.nuget.org/packages/OpenIddict.Validation.ServerIntegration" target="_blank" rel="noopener noreferrer">OpenIddict.Validation.ServerIntegration</a></td>
                     <td>7.9.0</td>
                     <td>Apache-2.0</td>
                 </tr>
@@ -253,13 +284,13 @@
                 <tr>
                     <td>@Localizer["About_Cat_Database"]</td>
                     <td><a href="https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL" target="_blank" rel="noopener noreferrer">Npgsql.EntityFrameworkCore.PostgreSQL</a></td>
-                    <td>10.0.3</td>
+                    <td>10.0.4</td>
                     <td>PostgreSQL</td>
                 </tr>
                 <tr>
                     <td>@Localizer["About_Cat_Database"]</td>
                     <td><a href="https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime" target="_blank" rel="noopener noreferrer">Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime</a></td>
-                    <td>10.0.3</td>
+                    <td>10.0.4</td>
                     <td>PostgreSQL</td>
                 </tr>
 
@@ -300,7 +331,7 @@
                 <tr>
                     <td>@Localizer["About_Cat_StateMachine"]</td>
                     <td><a href="https://www.nuget.org/packages/Stateless" target="_blank" rel="noopener noreferrer">Stateless</a></td>
-                    <td>5.20.1</td>
+                    <td>5.21.0</td>
                     <td>Apache-2.0</td>
                 </tr>
 
@@ -323,6 +354,12 @@
                     <td>LGPL-3.0</td>
                 </tr>
 
+                <tr>
+                    <td>@Localizer["About_Cat_Email"]</td>
+                    <td><a href="https://www.nuget.org/packages/DnsClient" target="_blank" rel="noopener noreferrer">DnsClient</a></td>
+                    <td>1.8.0</td>
+                    <td>Apache-2.0</td>
+                </tr>
                 <tr>
                     <td>@Localizer["About_Cat_Email"]</td>
                     <td><a href="https://www.nuget.org/packages/MailKit" target="_blank" rel="noopener noreferrer">MailKit</a></td>
@@ -438,21 +475,21 @@
                 <tr>
                     <td>@Localizer["About_Cat_Logging"]</td>
                     <td><a href="https://www.nuget.org/packages/Serilog.Sinks.OpenTelemetry" target="_blank" rel="noopener noreferrer">Serilog.Sinks.OpenTelemetry</a></td>
-                    <td>4.2.0</td>
+                    <td>4.3.0</td>
                     <td>Apache-2.0</td>
                 </tr>
 
                 <tr>
                     <td>@Localizer["About_Cat_ImageProcessing"]</td>
                     <td><a href="https://www.nuget.org/packages/Magick.NET-Q8-AnyCPU" target="_blank" rel="noopener noreferrer">Magick.NET-Q8-AnyCPU</a></td>
-                    <td>15.1.0</td>
+                    <td>15.1.1</td>
                     <td>Apache-2.0</td>
                 </tr>
 
                 <tr>
                     <td>@Localizer["About_Cat_ImageProcessing"]</td>
                     <td><a href="https://www.nuget.org/packages/QRCoder" target="_blank" rel="noopener noreferrer">QRCoder</a></td>
-                    <td>1.8.1</td>
+                    <td>1.9.0</td>
                     <td>MIT</td>
                 </tr>
 

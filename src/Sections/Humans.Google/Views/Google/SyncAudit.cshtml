@@ -14,6 +14,11 @@
     }
 </page-header>
 
+@if (Model.ResourceError is { Length: > 0 } error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
 @await Component.InvokeAsync(typeof(GoogleSyncLogViewComponent), new
 {
     resourceId = Model.ResourceId,

@@ -123,9 +123,10 @@ Uses the existing `AuditLogEntry` entity. No new tables or migrations required.
 |-------|-------|
 | Action | `AnomalousPermissionDetected` |
 | SubjectType | `GoogleResource` |
-| EntityId | TeamGoogleResource.Id (from DB) |
+| SubjectId | TeamGoogleResource.Id (from DB) |
 | Description | Human-readable: "Anomalous permission change on '{name}' by {actor}: {details}" |
 | ActorUserId | `null` (system job) |
+| JobName | `DriveActivityMonitorJob` |
 
 ## Background Job
 

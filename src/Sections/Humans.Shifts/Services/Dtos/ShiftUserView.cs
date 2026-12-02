@@ -7,10 +7,8 @@ namespace Humans.Shifts.Services.Dtos;
 /// All signups belong to the active event, so the one <see cref="Calendar"/> covers them.
 /// </summary>
 internal sealed record ShiftUserView(
-    Guid UserId,
     VolunteerEventProfile? Profile,
     GeneralAvailability? Availability,
-    VolunteerBuildStatus? BuildStatus,
     IReadOnlyList<VolunteerTagPreference> TagPreferences,
     IReadOnlyList<ShiftUserSignup> Signups,
     BurnSettingsInfo? Calendar = null)

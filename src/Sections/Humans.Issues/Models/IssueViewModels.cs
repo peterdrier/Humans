@@ -57,7 +57,7 @@ internal enum IssueViewMode
 
 internal sealed class IssuePageViewModel
 {
-    public List<IssueListItemViewModel> Issues { get; set; } = [];
+    public IReadOnlyList<IssueListSnapshot> Issues { get; set; } = [];
 
     public IssueViewMode View { get; set; } = IssueViewMode.All;
     public IssueCategory? CategoryFilter { get; set; }
@@ -87,20 +87,6 @@ internal sealed class SectionOption
     public string Label { get; set; } = string.Empty;
 }
 
-internal sealed class IssueListItemViewModel
-{
-    public Guid Id { get; set; }
-    public IssueStatus Status { get; set; }
-    public IssueCategory Category { get; set; }
-    public string AreaLabel { get; set; } = string.Empty;
-    public string Title { get; set; } = string.Empty;
-    public Guid ReporterUserId { get; set; }
-    public DateTime LastUpdate { get; set; }
-    public int CommentCount { get; set; }
-    public Guid? AssigneeUserId { get; set; }
-    public int? GitHubIssueNumber { get; set; }
-}
-
 internal sealed class IssueDetailViewModel
 {
     public Guid Id { get; set; }
@@ -110,9 +96,6 @@ internal sealed class IssueDetailViewModel
     public string AreaLabel { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
-    public string? PageUrl { get; set; }
-    public string? UserAgent { get; set; }
-    public string? AdditionalContext { get; set; }
     public string? ScreenshotUrl { get; set; }
 
     public Guid ReporterUserId { get; set; }

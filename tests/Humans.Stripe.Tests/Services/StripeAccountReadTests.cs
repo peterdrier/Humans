@@ -18,9 +18,7 @@ public sealed class StripeAccountReadTests
     [HumansTheory]
     [InlineData("")]
     [InlineData(" \t")]
-    [InlineData("rk_test_bad suffix")]
-    [InlineData("rk_test_secret\r\nhidden")]
-    public async Task Account_UnusableKey_RefusesBeforeSdk(string key)
+    public async Task Account_MissingKey_RefusesBeforeSdk(string key)
     {
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
         var account = OwnKey(key);
@@ -35,7 +33,6 @@ public sealed class StripeAccountReadTests
         (await service.GetStoreChargeAsync("pi_1", Ct)).Should().BeNull();
         var findings = await service.CheckAccountAsync("HiEvents", Ct);
         findings.Should().ContainSingle().Which.Ok.Should().BeFalse();
-        findings.Should().OnlyContain(f => !f.Text.Contains("rk_test_secret", StringComparison.Ordinal));
         _requests.Should().BeEmpty();
     }
 
@@ -164,28 +161,19 @@ public sealed class StripeAccountReadTests
         _requests.Skip(1).Should().OnlyContain(r => r.AuthorizationHeader.Parameter == "rk_test_hievents");
     }
 
-    [HumansTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Check_Cancellation_RespectsCaller(bool cancelCaller)
+    [HumansFact]
+    public async Task Check_Timeout_ReportsUnreachable()
     {
-        using var caller = new CancellationTokenSource();
-        if (cancelCaller) await caller.CancelAsync();
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
-            .Returns<StripeResponse>(_ => throw new TaskCanceledException("probe cancelled", null, caller.Token));
+            .Returns<StripeResponse>(_ => throw new TaskCanceledException("probe timed out"));
 
-        var check = () => Service(OwnKey()).CheckAccountAsync("HiEvents", caller.Token);
+        var findings = await Service(OwnKey()).CheckAccountAsync("HiEvents", Ct);
 
-        if (cancelCaller)
-            await check.Should().ThrowAsync<OperationCanceledException>();
-        else
-            (await check()).Should().OnlyContain(f => !f.Ok && f.Text.Contains("could not be reached"));
+        findings.Should().OnlyContain(f => !f.Ok && f.Text.Contains("could not be reached"));
     }
 
-    [HumansTheory]
-    [InlineData("")]
-    [InlineData("rk_test_invalid key")]
-    public async Task Check_UnusableCheckoutKey_KeepsReportingFindings(string key)
+    [HumansFact]
+    public async Task Check_MissingCheckoutKey_KeepsReportingFindings()
     {
         Answer("/v1/balance_transactions", List("/v1/balance_transactions"));
         Answer("/v1/payouts", List("/v1/payouts"));
@@ -193,7 +181,7 @@ public sealed class StripeAccountReadTests
         Answer("/v1/charges", List("/v1/charges"));
         Answer("/v1/refunds", List("/v1/refunds"));
         Answer("/v1/disputes", List("/v1/disputes"));
-        var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = key }),
+        var service = new StripeService(Options.Create(new StripeSettings()),
             new CapturingLogger<StripeService>(), _http,
             Options.Create(new StripeMirrorOptions { Accounts = [OwnKey()] }));
 

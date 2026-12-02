@@ -15,7 +15,6 @@ internal sealed record TeamDirectorySummary(
     bool IsSystemTeam,
     bool IsHidden,
     bool RequiresApproval,
-    bool IsPublicPage,
     bool IsCurrentUserMember,
     bool IsCurrentUserCoordinator,
     string? ParentTeamName,
@@ -55,21 +54,6 @@ internal sealed record MyTeamMembershipSummary(
     bool CanLeave,
     int PendingRequestCount);
 
-internal sealed record TeamDetailResult(
-    TeamPageTeamSummary Team,
-    IReadOnlyList<TeamPageMemberSummary> Members,
-    IReadOnlyList<TeamPageTeamLink> ChildTeams,
-    IReadOnlyList<TeamRoleDefinitionSnapshot> RoleDefinitions,
-    bool IsAuthenticated,
-    bool IsCurrentUserMember,
-    bool IsCurrentUserCoordinator,
-    bool CanCurrentUserJoin,
-    bool CanCurrentUserLeave,
-    bool CanCurrentUserManage,
-    bool CanCurrentUserEditTeam,
-    Guid? CurrentUserPendingRequestId,
-    int PendingRequestCount);
-
 internal sealed record TeamPageMemberSummary(
     Guid UserId,
     string DisplayName,
@@ -103,7 +87,6 @@ internal sealed record TeamPageTeamSummary(
     bool IsSystemTeam,
     SystemTeamType SystemTeamType,
     Instant CreatedAt,
-    bool IsPublicPage,
     bool ShowCoordinatorsOnPublicPage,
     string? PageContent,
     List<CallToAction> CallsToAction,

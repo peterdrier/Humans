@@ -360,7 +360,6 @@ internal sealed partial class PleoBooking(
             NotConfigured(await repo.GetSettingsAsync(ct)),
             view,
             readyByAccount,
-            names,
             state.Run);
     }
 

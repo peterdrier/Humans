@@ -7,7 +7,6 @@ using Humans.Consent.Services;
 using Humans.Onboarding.Contracts;
 using Humans.Base;
 using Humans.Base.Authorization;
-using Humans.Governance.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Consent.Controllers;
@@ -61,10 +60,8 @@ internal sealed class ConsentReviewQueueController(
         var viewModel = new ConsentReviewQueueDetailViewModel
         {
             UserId = userId,
-            Email = detailUser.Email ?? string.Empty,
             FirstName = profile.FirstName,
             LastName = profile.LastName,
-            MembershipTier = profile.MembershipTier,
             ConsentCheckStatus = profile.ConsentCheckStatus,
             ConsentCheckNotes = profile.ConsentCheckNotes,
             ProfileCreatedAt = profile.CreatedAt.ToDateTimeUtc(),
@@ -124,11 +121,7 @@ internal sealed class ConsentReviewQueueController(
             var cleared = await reviewQueue.BulkClearAsync(selectedUserIds, currentUser.Id, ct);
             SetBulkClearResultMessage(cleared, selectedUserIds.Count);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(
                 ex,
@@ -237,10 +230,9 @@ internal sealed class ConsentReviewQueueController(
             UserId = info.Id,
             LegalName = info.FullName,
             Email = info.Email ?? string.Empty,
-            MembershipTier = data.Tiers.GetValueOrDefault(info.Id, MembershipTier.Volunteer),
             ProfileCreatedAt = info.Profile!.CreatedAt.ToDateTimeUtc(),
-            ConsentCount = progress?.Signed ?? 0,
-            RequiredConsentCount = progress?.Required ?? 0
+            ConsentCount = progress?.SignedCount ?? 0,
+            RequiredConsentCount = progress?.RequiredCount ?? 0
         };
     }
 }

@@ -1,4 +1,5 @@
 using NodaTime;
+using Humans.Pleo.Services;
 
 namespace Humans.Pleo.Models;
 
@@ -68,15 +69,13 @@ internal sealed record PleoEntriesPage(
     IReadOnlyList<PleoOption> Cardholders,
     IReadOnlyList<string> Families);
 
-internal sealed record PleoReceiptView(string Id, string? MimeType);
-
 internal sealed record PleoEntryView(
     PleoEntryRow Row,
     string? CategoryId,
     string? CategoryName,
     string? Note,
     string RawJson,
-    IReadOnlyList<PleoReceiptView> Receipts,
+    IReadOnlyList<PleoReceiptWire> Receipts,
     string? ReceiptError);
 
 internal sealed record PleoUnlinkedCategory(

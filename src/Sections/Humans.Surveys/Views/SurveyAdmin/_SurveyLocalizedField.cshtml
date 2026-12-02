@@ -7,17 +7,18 @@
     var active = ViewData["SurveyActiveCulture"] as string ?? CultureCatalog.DefaultCultureCode;
 }
 <div class="mb-2 survey-localized-field">
-    <label class="form-label small fw-semibold mb-1">@Model.Label</label>
+    <div class="form-label small fw-semibold mb-1">@Model.Label</div>
     @foreach (var culture in CultureCatalog.SupportedCultureCodes)
     {
         var name = $"{Model.NamePrefix}[{culture}]";
+        var fieldId = Html.GenerateIdFromName(name);
         Model.Values.TryGetValue(culture, out var value);
         @if (Model.Markdown)
         {
             <div class="survey-culture-field mb-2" data-culture="@culture"
                  style="@(culture == active ? "" : "display:none")">
-                <div class="small text-muted mb-1">@culture.ToDisplayLanguageName()</div>
-                <markdown-editor name="@name" value="@value" rows="4"
+                <label for="@fieldId" class="d-block small text-muted mb-1"><span class="visually-hidden">@Model.Label, </span>@culture.ToDisplayLanguageName()</label>
+                <markdown-editor name="@name" id="@fieldId" value="@value" rows="4"
                                  maxlength="@(Model.MaxLength ?? 0)" />
             </div>
         }
@@ -25,14 +26,14 @@
         {
             <div class="survey-culture-field input-group input-group-sm mb-1" data-culture="@culture"
                  style="@(culture == active ? "" : "display:none")">
-                <span class="input-group-text" style="min-width:3.5rem;">@culture.ToDisplayLanguageName()</span>
+                <label for="@fieldId" class="input-group-text" style="min-width:3.5rem;"><span class="visually-hidden">@Model.Label, </span>@culture.ToDisplayLanguageName()</label>
                 @if (Model.Multiline)
                 {
-                    <textarea name="@name" class="form-control" rows="2" maxlength="@Model.MaxLength">@value</textarea>
+                    <textarea name="@name" id="@fieldId" class="form-control" rows="2" maxlength="@Model.MaxLength">@value</textarea>
                 }
                 else
                 {
-                    <input type="text" name="@name" class="form-control" value="@value" maxlength="@Model.MaxLength" />
+                    <input type="text" name="@name" id="@fieldId" class="form-control" value="@value" maxlength="@Model.MaxLength" />
                 }
             </div>
         }

@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-
 namespace Humans.HiEvents.Services;
 
 /// <summary>
@@ -21,23 +19,16 @@ internal sealed class HiEventsSettings
     /// <summary>From <c>HIEVENTS_WEBHOOK_SECRET</c>, never appsettings.</summary>
     public string WebhookSecret { get; set; } = string.Empty;
 
-    /// <summary>Both URLs must be absolute http(s) and the key usable as a header, before any order is made.</summary>
-    public bool IsConfigured => ApiBaseUri is not null && AppBaseUri is not null
-        && !string.IsNullOrWhiteSpace(ApiKey)
-        && AuthenticationHeaderValue.TryParse($"Bearer {ApiKey}", out _);
+    /// <summary>The API address and key are set.</summary>
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiUrl) && !string.IsNullOrWhiteSpace(ApiKey);
 
-    /// <summary>Null when <c>ApiUrl</c> is unset or not an absolute http(s) address.</summary>
-    public Uri? ApiBaseUri => HttpUri(ApiUrl.TrimEnd('/') + "/");
+    /// <summary>The API root, or null when unset.</summary>
+    public Uri? ApiBaseUri => string.IsNullOrWhiteSpace(ApiUrl) ? null : new Uri(ApiUrl.TrimEnd('/') + "/", UriKind.Absolute);
 
-    /// <summary><c>AppUrl</c>, or <c>ApiUrl</c> without <c>/api</c>; null when that is not an absolute http(s) address.</summary>
-    public Uri? AppBaseUri => HttpUri((!string.IsNullOrEmpty(AppUrl)
-        ? AppUrl.TrimEnd('/')
-        : ApiUrl.TrimEnd('/') is var api && api.EndsWith("/api", StringComparison.OrdinalIgnoreCase) ? api[..^4] : api) + "/");
-
-    private static Uri? HttpUri(string value) =>
-        Uri.TryCreate(value, UriKind.Absolute, out var uri)
-        && (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal) || string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.Ordinal))
-            ? uri
-            : null;
+    /// <summary><c>AppUrl</c>, or <c>ApiUrl</c> without <c>/api</c>; null when both are unset.</summary>
+    public Uri? AppBaseUri => string.IsNullOrWhiteSpace(AppUrl) && string.IsNullOrWhiteSpace(ApiUrl)
+        ? null
+        : new Uri((!string.IsNullOrEmpty(AppUrl)
+            ? AppUrl.TrimEnd('/')
+            : ApiUrl.TrimEnd('/') is var api && api.EndsWith("/api", StringComparison.OrdinalIgnoreCase) ? api[..^4] : api) + "/", UriKind.Absolute);
 }
-

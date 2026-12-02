@@ -95,13 +95,13 @@
   <data name="Google_Notification_WorkspaceReadyWithoutCredentialsBody" xml:space="preserve"><value>S’ha creat el teu correu de Workspace {0}. Contacta amb un administrador per obtenir les credencials d’accés.</value></data>
   <data name="Google_NobodiesEmailBadge_HasAccount" xml:space="preserve"><value>Té un compte de correu @nobodies.team</value></data>
   <data name="Google_Identity_SyncRejectedTitle" xml:space="preserve">
-    <value>Sincronització de Google pausada per a aquesta adreça.</value>
+    <value>Google Drive no pot compartir amb aquesta adreça.</value>
   </data>
   <data name="Google_Identity_SyncRejectedBody" xml:space="preserve">
-    <value>Google ha rebutjat el correu de Google seleccionat en intentar concedir accés a Drive o afegir-te a un grup — normalment perquè l’adreça no està vinculada a un compte de Google. Els nous intents de sincronització es suprimeixen fins que un administrador ho resolgui. Selecciona un altre correu vinculat a un compte de Google i demana a un administrador que esborri l’estat rebutjat.</value>
+    <value>Google Drive ha rebutjat el correu de Google seleccionat, normalment perquè l’adreça no té compte de Google. No s’hi compartiran carpetes de Drive fins que seleccionis una adreça que en tingui. Els teus grups de Google no es veuen afectats.</value>
   </data>
   <data name="Google_Identity_Problem" xml:space="preserve">
-    <value>Problema de sincronització amb Google</value>
+    <value>Problema amb Google Drive</value>
   </data>
   <data name="Google_Identity_Ok" xml:space="preserve">
     <value>Google correcte</value>

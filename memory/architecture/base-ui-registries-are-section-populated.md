@@ -1,6 +1,6 @@
 ---
 name: base-ui-registries-are-section-populated
-description: When a Base `Humans.UI` registry (EnumBadgeMap etc.) needs a section's enum, have the section push rows via `Section.Register` — Base never references the section's contracts.
+description: When Base needs a section's enum, push rows from `Section.Register`; Base never references section contracts. Test registry behavior, not copied row tables.
 ---
 
 Base holds presentation registries keyed by section enums (the badge map, status-badge extensions) but
@@ -19,8 +19,8 @@ cross-boundary use is a colour lookup.
   The same key and value again is a no-op; the same key with a different value throws.
 - A static registry is acceptable only where the read path has no DI (`TableColumn<TRow>.Badge` renders
   from a static method). Prefer an injected singleton wherever DI is reachable.
-- **Pin the rows with a test in the section** (`<Section>BadgeRowsTests`), asserting the value per enum
-  member: an unregistered value falls back to a grey badge that nothing else flags.
+- **Do not copy registration tables into tests.** A second enum-to-CSS dictionary only repeats the
+  source. Test badge rendering and registry behavior where those rules live.
 - Views render enum statuses with `<status-badge value="@x.Status" />`. A helper keyed on non-enum input
   (a percentage, a string) stays where it is.
 - A helper with no callers outside one section is not a registry problem: move it into the section.

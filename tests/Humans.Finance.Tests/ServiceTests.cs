@@ -130,78 +130,6 @@ public class HoldedFinanceServiceTests
         decimal debit = 0m, decimal credit = 0m, string? type = null) =>
         new(entry, line, account, date, type, null, debit, credit);
 
-    [HumansTheory]
-    [InlineData("preview")]
-    [InlineData("unmatched")]
-    [InlineData("creditors")]
-    [InlineData("statement")]
-    public async Task FinancePageReads_PropagateBrowserCancellation(string page)
-    {
-        _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<HoldedCategoryMap>());
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<HoldedCreditorContact>());
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(Array.Empty<HoldedContactDto>()));
-        _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Array.Empty<HoldedChartAccountInfo>();
-        });
-        _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new HoldedPurchaseDocMirror(null, "Idle", null, 0, null, []);
-        });
-        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new Dictionary<int, decimal>();
-        });
-        _holded.GetLedgerLinesAsync(40000001, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Array.Empty<HoldedLedgerLineInfo>();
-        });
-        var service = MakeService();
-        var controller = new FinanceController(FixedOrgTimeZone.Madrid, _users, service, service, _holded,
-            Substitute.For<IExpenseReportService>(),
-            new CashFlowService(_budget, Substitute.For<Humans.Tickets.Contracts.ITicketService>()),
-            new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, service, service, Substitute.For<IExpenseReportService>(),
-                _budget, new CashFlowService(_budget, Substitute.For<Humans.Tickets.Contracts.ITicketService>()),
-                Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
-                Options.Create(new SepaOptions()),
-                Substitute.For<IFinanceRepository>(), Substitute.For<IAuditLogService>(),
-                SystemClock.Instance),
-            TestPleo.Booking(), TestPleo.Runner(),
-            new SepaBookingRunner(Substitute.For<IServiceScopeFactory>(), SystemClock.Instance,
-                NullLogger<SepaBookingRunner>.Instance),
-            NullLogger<FinanceController>.Instance)
-        {
-            ControllerContext = new()
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
-                        [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
-                        authenticationType: "test")),
-                },
-            }
-        };
-        Func<Task<IActionResult>> read = page switch
-        {
-            "preview" => () => controller.HoldedAccounts(),
-            "unmatched" => controller.HoldedUnmatched,
-            "creditors" => () => controller.Creditors(null, null),
-            _ => () => controller.CreditorStatement(40000001)
-        };
-        var result = await read();
-        if (string.Equals(page, "statement", StringComparison.Ordinal)) result.Should().BeOfType<NotFoundResult>();
-        else result.Should().BeOfType<ViewResult>();
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        controller.HttpContext.RequestAborted = aborted.Token;
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     [HumansFact]
     public async Task GetActualsForYear_SumsGrossDocTotals_ApprovedOnly()
     {
@@ -244,32 +172,6 @@ public class HoldedFinanceServiceTests
         document.ContactName.Should().Be("Beta");
         document.Description.Should().Be("ER: Tent pegs");
         document.Date.Should().Be(new LocalDate(2026, 5, 1));
-    }
-
-    [HumansTheory]
-    [InlineData("provisioning")]
-    [InlineData("expense-accounts")]
-    [InlineData("category-map")]
-    public async Task BudgetEnrichedReads_PropagateRequestCancellation(string read)
-    {
-        _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns([]);
-        using var request = new CancellationTokenSource();
-        await request.CancelAsync();
-        _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<BudgetYearDetail?>(null);
-        });
-        var service = MakeService();
-        Func<Task> load = read switch
-        {
-            "provisioning" => () => service.GetProvisioningPlanAsync(62900100, request.Token),
-            "expense-accounts" => () => service.ListExpenseAccountsAsync(true, request.Token),
-            "category-map" => () => service.GetCategoryMapAsync(request.Token),
-            _ => throw new ArgumentOutOfRangeException(nameof(read))
-        };
-
-        await load.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansFact]

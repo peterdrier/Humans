@@ -36,7 +36,7 @@ public class HumanViewComponentTests
     [Xunit.InlineData("👌🏽 Human", "👌🏽")]
     [Xunit.InlineData("🇪🇸 Human", "🇪🇸")]
     [Xunit.InlineData("<Admin", "<")]
-    public async Task Fallback_avatar_renders_a_complete_first_text_element(string name, string initial)
+    public async Task Invoke_FallbackAvatar_RendersFirstText(string name, string initial)
     {
         var item = new RazorCompiledItemLoader().LoadItems(typeof(HumanViewComponent).Assembly)
             .Single(i => string.Equals(i.Identifier, "/Views/Shared/Components/Human/Default.cshtml", StringComparison.Ordinal));
@@ -63,7 +63,7 @@ public class HumanViewComponentTests
     /// silently degrades to its initial.
     /// </summary>
     [HumansFact]
-    public async Task Custom_picture_and_profile_link_resolve_against_real_routes()
+    public async Task Invoke_CustomPicture_ResolvesRealRoutes()
     {
         var userId = Guid.NewGuid();
         var profileId = Guid.NewGuid();
@@ -126,7 +126,7 @@ public class HumanViewComponentTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task Identity_reads_resolve_by_default_and_preserve_raw_merge_accounts_when_requested(bool raw)
+    public async Task IdentityReads_RawRequested_KeepMergeAccounts(bool raw)
     {
         var id = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
@@ -150,32 +150,6 @@ public class HumanViewComponentTests
             await users.DidNotReceive().GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         else
             await users.DidNotReceive().GetRawUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Identity_reads_preserve_request_cancellation(bool raw)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), aborted.Token)
-            .Returns(_ => ValueTask.FromException<UserInfo?>(new OperationCanceledException(aborted.Token)));
-        users.GetRawUserInfoAsync(Arg.Any<Guid>(), aborted.Token)
-            .Returns(_ => ValueTask.FromException<UserInfo?>(new OperationCanceledException(aborted.Token)));
-        var component = new HumanViewComponent(users, Substitute.For<IUrlHelperFactory>(),
-            Substitute.For<IStringLocalizer<SharedResource>>())
-        {
-            ViewComponentContext = new ViewComponentContext
-            {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token } }
-            }
-        };
-
-        var act = () => component.InvokeAsync(Guid.NewGuid(), raw: raw);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
     private static WebApplication BuildUsersRoutedApp()

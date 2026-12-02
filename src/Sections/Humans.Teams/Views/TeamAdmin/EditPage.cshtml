@@ -75,19 +75,19 @@
             {
                 <div class="row g-2 mb-3 align-items-end">
                     <div class="col-md-4">
-                        <label class="form-label">Button Text</label>
+                        <label asp-for="CallsToAction[i].Text" class="form-label">Button Text</label>
                         <input type="text" class="form-control"
                                asp-for="CallsToAction[i].Text"
                                placeholder="e.g. Join Us" />
                     </div>
                     <div class="col-md-5">
-                        <label class="form-label">URL</label>
+                        <label asp-for="CallsToAction[i].Url" class="form-label">URL</label>
                         <input type="url" class="form-control"
                                asp-for="CallsToAction[i].Url"
                                placeholder="https://..." />
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Style</label>
+                        <label asp-for="CallsToAction[i].Style" class="form-label">Style</label>
                         <select class="form-select" asp-for="CallsToAction[i].Style"
                                 asp-items="Html.GetEnumSelectList<CallToActionStyle>()">
                         </select>

@@ -109,15 +109,15 @@ function makePlacedCard(c) {
         <div class="fw-semibold small">✓ ${Humans.escapeHtml(c.name)}</div>
         ${c.description ? `<div class="small text-truncate opacity-75">${Humans.escapeHtml(c.description)}</div>` : ''}
         <div class="mt-1 d-flex gap-1">
-            <button class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:11px;"
+            <button class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.6875rem;"
                 data-locate-id="${c.id}" title="${Humans.escapeHtml(CONFIG.I18N.CENTER_ON_CONTAINER)}" aria-label="${Humans.escapeHtml(CONFIG.I18N.CENTER_ON_CONTAINER)}">
                 <i class="fa-solid fa-location-dot"></i>
             </button>
-            <button class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:11px;"
+            <button class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:0.6875rem;"
                 data-info-id="${c.id}" title="${Humans.escapeHtml(CONFIG.I18N.PLACEMENT_NOTES)}" aria-label="${Humans.escapeHtml(CONFIG.I18N.PLACEMENT_NOTES)}">
                 <i class="fa-solid fa-circle-info"></i>
             </button>
-            ${c.canEdit ? `<button class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size:11px;"
+            ${c.canEdit ? `<button class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size:0.6875rem;"
                 data-clear-id="${c.id}">${CONFIG.I18N.CLEAR_PLACEMENT}</button>` : ''}
         </div>
     `;

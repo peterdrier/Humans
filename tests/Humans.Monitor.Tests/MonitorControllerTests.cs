@@ -32,21 +32,15 @@ public sealed class MonitorControllerTests
             .Should().Be("Drive activity check failed. Check logs for details.");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task CheckDriveActivity_RequestCancelled_CancelsOnlyPreflight(bool cancelBeforeLookup)
+    [HumansFact]
+    public async Task CheckDriveActivity_RequestAbandoned_FinishesScan()
     {
         var userId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         var monitor = Substitute.For<IDriveActivityMonitorService>();
         using var request = new CancellationTokenSource();
-        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null));
-        });
+        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null)));
         monitor.CheckForAnomalousActivityAsync(Arg.Any<CancellationToken>()).Returns(async call =>
         {
             call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
@@ -57,22 +51,11 @@ public sealed class MonitorControllerTests
         controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
         controller.HttpContext.RequestAborted = request.Token;
-        if (cancelBeforeLookup)
-            await request.CancelAsync();
         var scan = () => controller.CheckDriveActivity(monitor);
 
-        if (cancelBeforeLookup)
-        {
-            await scan.Should().ThrowAsync<OperationCanceledException>();
-            monitor.ReceivedCalls().Should().BeEmpty();
-            controller.TempData.Should().BeEmpty();
-        }
-        else
-        {
-            (await scan()).Should().BeOfType<RedirectToActionResult>();
-            controller.TempData[TempDataKeys.SuccessMessage]
-                .Should().Be("Drive activity check completed: no anomalies detected.");
-        }
+        (await scan()).Should().BeOfType<RedirectToActionResult>();
+        controller.TempData[TempDataKeys.SuccessMessage]
+            .Should().Be("Drive activity check completed: no anomalies detected.");
     }
 
     private static MonitorController BuildSut(IUserService? users = null)

@@ -347,8 +347,6 @@ internal sealed class SurveyAdminController(
         var actor = await GetCurrentUserInfoAsync(ct);
         if (actor is null) return Forbid();
 
-        ValidateAudience(model);
-
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid survey builder form for user {UserId}, survey {SurveyId}", actor.Id, model.Id);
@@ -374,7 +372,7 @@ internal sealed class SurveyAdminController(
         {
             var error = result.Error;
             logger.LogWarning("Survey save rejected for {SurveyId}: {Reason}", model.Id, error?.DiagnosticMessage);
-            ModelState.AddModelError(string.Empty, error?.Key is { } key
+            ModelState.AddModelError(ErrorField(error), error?.Key is { } key
                 ? localizer[key, error.Args].Value
                 : localizer["Surveys_Validation_SaveFailed"].Value);
             await PrepareBuilderForRenderAsync(model, ct);
@@ -401,20 +399,12 @@ internal sealed class SurveyAdminController(
             : RedirectToAction(nameof(Edit), new { id });
     }
 
-    private void ValidateAudience(SurveyBuilderViewModel model)
+    private static string ErrorField(SurveyAuthoringError? error) => error?.Key switch
     {
-        if (model.AudienceType == SurveyAudienceType.Team && model.AudienceTeamId is null)
-        {
-            ModelState.AddModelError(nameof(model.AudienceTeamId),
-                localizer["Surveys_Admin_Builder_Error_TeamRequired"]);
-        }
-
-        if (model.AudienceType == SurveyAudienceType.LoggedInSince && model.AudienceLoggedInSince is null)
-        {
-            ModelState.AddModelError(nameof(model.AudienceLoggedInSince),
-                localizer["Surveys_Admin_Builder_Error_LoggedInSinceRequired"]);
-        }
-    }
+        "Surveys_Admin_Builder_Error_TeamRequired" => nameof(SurveyBuilderViewModel.AudienceTeamId),
+        "Surveys_Admin_Builder_Error_LoggedInSinceRequired" => nameof(SurveyBuilderViewModel.AudienceLoggedInSince),
+        _ => string.Empty,
+    };
 
     /// <summary>Runs after the save commits, so a failure reports and lets the caller redirect.</summary>
     private async Task ReportTranslationPassAsync(Guid id, SurveyViewer viewer, CancellationToken ct)
@@ -427,16 +417,12 @@ internal sealed class SurveyAdminController(
                 ? localizer["Surveys_Admin_Builder_Saved_TranslationsFilled", filled]
                 : localizer["Surveys_Admin_Builder_Saved_NoTranslationsNeeded"].Value);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
         catch (InvalidOperationException ex)
         {
             logger.LogWarning("Survey translation failed for {SurveyId}: {Reason}", id, ex.Message);
             SetError(localizer["Surveys_Admin_Builder_Saved_TranslationFailed"]);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Survey translation failed after saving survey {SurveyId}", id);
             SetError(localizer["Surveys_Admin_Builder_Saved_TranslationFailed"]);
@@ -622,13 +608,12 @@ internal sealed class SurveyAdminController(
         return true;
     }
 
-    private async Task<IReadOnlyList<SurveyTeamOption>> LoadTeamsAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<TeamInfo>> LoadTeamsAsync(CancellationToken ct)
     {
         var teams = await teamService.GetTeamsAsync(ct);
         return teams.Values
             .Where(t => t.IsActive)
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(t => new SurveyTeamOption(t.Id, t.Name))
             .ToList();
     }
 

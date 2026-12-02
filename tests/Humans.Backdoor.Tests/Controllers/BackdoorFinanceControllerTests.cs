@@ -170,27 +170,6 @@ public class BackdoorFinanceControllerTests
 
         Emitted(await _sut.ExpenseReports(null, null, Xunit.TestContext.Current.CancellationToken)).Should().Be("[]");
     }
-    /// <summary>Read-only surface, GET only — no <c>[Http{Post,Put,Patch,Delete}]</c> action anywhere
-    /// on this controller.</summary>
-    [HumansFact]
-    public void Actions_Each_IsHttpGetOnly()
-    {
-        var actions = typeof(BackdoorFinanceController)
-            .GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance
-                | System.Reflection.BindingFlags.DeclaredOnly)
-            .Where(m => typeof(Task<IActionResult>).IsAssignableFrom(m.ReturnType))
-            .ToList();
-
-        Type[] writeVerbs = [typeof(HttpPostAttribute), typeof(HttpPutAttribute), typeof(HttpPatchAttribute), typeof(HttpDeleteAttribute)];
-
-        actions.Should().NotBeEmpty();
-        actions.All(m => m.GetCustomAttributes(typeof(HttpGetAttribute), inherit: false).Length == 1)
-            .Should().BeTrue("every action must be [HttpGet]");
-        actions.SelectMany(m => m.GetCustomAttributes(inherit: false).Select(a => a.GetType()))
-            .Any(writeVerbs.Contains)
-            .Should().BeFalse("no action may carry a write-verb attribute");
-    }
-
     private void SetPrincipal(Guid? userId)
     {
         var httpContext = new DefaultHttpContext

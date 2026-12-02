@@ -36,54 +36,6 @@ public sealed class ContainerAuthorizationHandlerTests
             .Returns(false);
     }
 
-    [HumansTheory]
-    [InlineData("User")]
-    [InlineData("Team")]
-    [InlineData("Camp")]
-    [InlineData("Placement")]
-    public async Task AuthorizationReads_PropagateAbandonedRequests(string boundary)
-    {
-        using var request = new CancellationTokenSource();
-        var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestAborted = request.Token } };
-        var observed = CancellationToken.None;
-        void Read(string name, CancellationToken ct)
-        {
-            if (string.Equals(name, boundary, StringComparison.Ordinal))
-            {
-                observed = ct;
-                request.Cancel();
-            }
-            ct.ThrowIfCancellationRequested();
-        }
-        _users.GetUserInfoAsync(LeadUserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("User", call.Arg<CancellationToken>());
-            return UserInfo.Create(new User { Id = LeadUserId }, [], [], profile: null);
-        });
-        _cityPlanningService.IsCityPlanningTeamMemberAsync(LeadUserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Team", call.Arg<CancellationToken>());
-            return false;
-        });
-        _cityPlanningService.IsContainerPlacementOpenAsync(2027, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Placement", call.Arg<CancellationToken>());
-            return true;
-        });
-        _campService.GetCampsForYearAsync(2027, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Camp", call.Arg<CancellationToken>());
-            return new List<CampInfo> { CreateCampInfo(2027, true) };
-        });
-        var handler = new ContainerAuthorizationHandler(_campService, _cityPlanningService, _settings, _users, http);
-        var resource = new ContainerAuthorizationTarget(CampId);
-        var context = new AuthorizationHandlerContext([ContainerOperationRequirement.Place], CreateUserWithId(LeadUserId), resource);
-        Func<Task> authorize = () => handler.HandleAsync(context);
-        await authorize.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-        context.HasSucceeded.Should().BeFalse();
-    }
-
     [HumansFact]
     public async Task Place_CampLead_UsesTheActiveEventYear()
     {

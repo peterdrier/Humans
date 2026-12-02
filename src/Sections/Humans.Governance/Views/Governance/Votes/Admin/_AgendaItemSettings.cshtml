@@ -1,0 +1,68 @@
+@model AssemblyVoteDraftFormViewModel
+@inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
+@{
+    var assembly = Model.Assemblies.FirstOrDefault(a => a.Id == Model.GeneralAssemblyId);
+    (AgendaItemType Type, string Label, string Hint)[] choices =
+    [
+        (AgendaItemType.Election, "Election", "candidates ranked by preference"),
+        (AgendaItemType.Motion, "Motion", "yes/no, simple majority: the budget, an internal regulation, any other proposal"),
+        (AgendaItemType.BylawAmendment, "Bylaw amendment", "yes/no, two-thirds majority"),
+    ];
+}
+
+@* The agenda-item form: one choice sets Kind and Required majority, and every date comes from the
+   assembly. The settings it hides are posted as they stand, so an edit keeps what is stored. *@
+<input type="hidden" asp-for="GeneralAssemblyId" />
+<input type="hidden" asp-for="Kind" />
+<input type="hidden" asp-for="RequiredMajority" />
+<input type="hidden" asp-for="IndicativeAudience" />
+<input type="hidden" asp-for="BallotDisclosure" />
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Agenda item</div>
+    <div class="card-body">
+        <p class="small">
+            On the agenda of the General Assembly of
+            <a asp-controller="GovernanceAssemblyAdmin" asp-action="Edit" asp-route-assemblyId="@Model.GeneralAssemblyId">@assembly?.StartsAt.ToDateTime(OrgTimeZone.Zone), @assembly?.Location</a>.
+            Voting opens and stops for the whole agenda from that page.
+        </p>
+        <fieldset class="mb-3">
+            <legend class="form-label small mb-1">What is this item?</legend>
+            @foreach (var choice in choices)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="ItemType" id="item-type-@choice.Type" value="@choice.Type"
+                           checked="@(Model.ItemType == choice.Type)" required />
+                    <label class="form-check-label" for="item-type-@choice.Type">
+                        @choice.Label <span class="text-muted small">(@choice.Hint)</span>
+                    </label>
+                </div>
+            }
+        </fieldset>
+        <div style="max-width:12rem;">
+            <label asp-for="AgendaOrder" class="form-label small">Agenda order</label>
+            <input asp-for="AgendaOrder" type="number" min="1" class="form-control form-control-sm" />
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var election = document.getElementById('item-type-Election');
+        if (!election) return;
+        // A hidden section's marked fields are disabled too: they are not posted, and a required
+        // one does not block saving a motion.
+        function sync() {
+            document.querySelectorAll('[data-item]').forEach(function (section) {
+                section.hidden = (section.dataset.item === 'election') !== election.checked;
+                section.querySelectorAll('[data-off-when-hidden]').forEach(function (field) {
+                    field.disabled = section.hidden;
+                });
+            });
+        }
+        document.querySelectorAll('input[name="ItemType"]').forEach(function (radio) {
+            radio.addEventListener('change', sync);
+        });
+        sync();
+    });
+</script>

@@ -1,3 +1,4 @@
+using DnsClient;
 using Humans.Base.Extensions;
 using System.Globalization;
 using System.Security.Claims;
@@ -129,6 +130,11 @@ public sealed class Section :
         services.AddScoped<IEmailPreviewContributor, UsersEmailPreviews>();
 
         services.AddScoped<IEmailProblemsService, EmailProblemsService>();
+        services.AddSingleton<ILookupClient>(new LookupClient(new LookupClientOptions
+        {
+            Timeout = TimeSpan.FromSeconds(3),
+            Retries = 1,
+        }));
         services.AddScoped<IProfileEditorService, ProfileEditorService>();
         services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
 
@@ -333,7 +339,13 @@ public sealed class Section :
         var logger = services.GetRequiredService<ILogger<Section>>();
         var info = await services.GetRequiredService<IUserService>().GetUserInfoAsync(userId, ct);
 
-        var entries = new List<ThingsToDoEntry> { await ProfileEntryAsync(services, localizer, info, userId, ct) };
+        var entries = new List<ThingsToDoEntry>();
+
+        var profile = await ProfileEntryAsync(services, localizer, info, userId, ct);
+        if (profile is not null)
+        {
+            entries.Add(profile);
+        }
 
         var medical = await MedicalEntryAsync(services, localizer, logger, userId, ct);
         if (medical is not null)
@@ -344,7 +356,7 @@ public sealed class Section :
         return entries;
     }
 
-    private static async ValueTask<ThingsToDoEntry> ProfileEntryAsync(
+    private static async ValueTask<ThingsToDoEntry?> ProfileEntryAsync(
         IServiceProvider services,
         IStringLocalizer<SharedResource> localizer,
         UserInfo? info,
@@ -355,17 +367,17 @@ public sealed class Section :
 
         // Hidden or derived required fields can cap real completion around 90–95%, so 80% is
         // "complete enough" and the nudge stops shouting at people who can't push it higher.
-        var complete = percent >= 80;
+        if (percent >= 80)
+        {
+            return null;
+        }
 
         return new ThingsToDoEntry("profile", localizer["Todo_Profile_Title"].Value, "fa-solid fa-user",
             Controller: "Profile", Action: "Edit", Weight: 10)
         {
-            Description = complete
-                ? localizer["Todo_Profile_Done"].Value
-                : localizer["Dashboard_ProfileCompletionPercent", percent],
-            IsDone = complete,
+            Description = localizer["Dashboard_ProfileCompletionPercent", percent],
             ActionText = localizer["Todo_Profile_Action"].Value,
-            PercentComplete = complete ? null : percent,
+            PercentComplete = percent,
         };
     }
 

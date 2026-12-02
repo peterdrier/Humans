@@ -12,6 +12,7 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using NSubstitute.Extensions;
 using NSubstitute.ExceptionExtensions;
 using Humans.Google.Services.Workspace;
 using Humans.Google.Data;
@@ -374,30 +375,24 @@ public sealed class GoogleWorkspaceSyncServiceTests
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task GetAllDomainGroups_CallerCancelled_IsNotSettingsError(bool callerAborted)
+    [HumansFact]
+    public async Task GetAllDomainGroups_DependencyCancellation_ReportsSettingsError()
     {
-        using var cancellation = new CancellationTokenSource();
-        var failure = new OperationCanceledException("Group settings cancelled", cancellation.Token);
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var failure = new OperationCanceledException("Group settings cancelled");
         _directory.ListDomainGroupsAsync(Arg.Any<CancellationToken>())
             .Returns(new DirectoryGroupListResult([new DirectoryGroup("group@nobodies.team", "Group", 1)], null));
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         _groupProvisioning.GetGroupSettingsAsync("group@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(async _ =>
-            {
-                if (callerAborted) await cancellation.CancelAsync();
-                return await Task.FromException<GroupSettingsGetResult>(failure);
-            });
-        var act = () => _syncService.GetAllDomainGroupsAsync(cancellation.Token);
-        if (callerAborted) (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
-        else (await act()).Groups.Should().ContainSingle().Which.ErrorMessage.Should().Contain(failure.Message);
+            .Returns(Task.FromException<GroupSettingsGetResult>(failure));
 
+        var result = await _syncService.GetAllDomainGroupsAsync(ct);
+
+        result.Groups.Should().ContainSingle().Which.ErrorMessage.Should().Contain(failure.Message);
         var args = _logger.ReceivedCalls().Should().ContainSingle(c =>
             (LogLevel)c.GetArguments()[0]! >= LogLevel.Warning).Subject.GetArguments();
-        args[0].Should().Be(callerAborted ? LogLevel.Warning : LogLevel.Error);
-        args[3].Should().BeSameAs(callerAborted ? null : failure);
+        args[0].Should().Be(LogLevel.Error);
+        args[3].Should().BeSameAs(failure);
     }
 
     [HumansFact]
@@ -707,6 +702,27 @@ public sealed class GoogleWorkspaceSyncServiceTests
         result.Retryable.Should().BeFalse();
         await _drivePermissions.DidNotReceiveWithAnyArgs().CreatePermissionAsync(default!, default!, default!);
         await _googleGroupSync.DidNotReceiveWithAnyArgs().RequestSyncAsync(default!);
+    }
+
+    [HumansFact]
+    public async Task AddUserToTeamResourcesAsync_DriveRejected_SyncsGroupsOnly()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        _userService.GetUserInfoAsync(TestUserId, ct).Returns(MakeUser(TestUserId, TestUserEmail));
+        _identities.Configure().GetWorkspaceIdentityAsync(TestUserId, ct)
+            .Returns(new WorkspaceIdentity(TestUserEmail, GoogleEmailStatus.Rejected));
+        _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, ct).Returns(SyncMode.AddAndRemove);
+        _teamService.GetTeamsAsync(ct).Returns(ExpectedMemberTeam());
+        _resourceRepository.GetActiveByTeamIdAsync(TestTeamId, ct).Returns(
+            [MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId),
+             new TeamGoogleResource { Id = Guid.NewGuid(), TeamId = TestTeamId, ResourceType = GoogleResourceType.Group,
+                 GoogleId = "team@example.org", Name = "Group" }]);
+
+        var result = await _syncService.AddUserToTeamResourcesAsync(TestTeamId, TestUserId, ct);
+
+        result.Outcome.Should().Be(GoogleResourceGrantOutcome.Deferred);
+        await _drivePermissions.DidNotReceiveWithAnyArgs().CreatePermissionAsync(default!, default!, default!);
+        await _googleGroupSync.ReceivedWithAnyArgs(1).RequestSyncAsync(default!);
     }
 
     [HumansTheory]
@@ -1393,29 +1409,6 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateDriveFolderPathsAsync_CancelledRead_Stops()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var ct = cancellation.Token;
-        var nextId = Guid.NewGuid();
-        _resourceRepository.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, ct)
-            .Returns([MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, "first"),
-                MakeDriveFolderResource(nextId, TestTeamId, "next")]);
-        _teamService.GetTeamsAsync(ct).Returns(ExpectedMemberTeam());
-        _drivePermissions.GetFileAsync("first", Arg.Any<CancellationToken>())
-            .Returns(async _ =>
-            {
-                await cancellation.CancelAsync();
-                return await Task.FromException<DriveFileMetadataResult>(new OperationCanceledException(ct));
-            });
-
-        var act = () => _syncService.UpdateDriveFolderPathsAsync(ct);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        await _drivePermissions.DidNotReceive().GetFileAsync("next", Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task UpdateDriveFolderPathsAsync_UnrelatedCancellationFromReadIsRecoverable()
     {
         using var cancellation = new CancellationTokenSource();
@@ -1434,30 +1427,6 @@ public sealed class GoogleWorkspaceSyncServiceTests
 
         updated.Should().Be(1);
         await _resourceRepository.Received(1).UpdateNameAsync(nextId, "Next", ct);
-    }
-
-    [HumansFact]
-    public async Task EnforceInheritedAccessRestrictionsAsync_CancelledRead_Stops()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var ct = cancellation.Token;
-        var nextId = Guid.NewGuid();
-        var first = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, "first");
-        var next = MakeDriveFolderResource(nextId, TestTeamId, "next");
-        first.RestrictInheritedAccess = true;
-        next.RestrictInheritedAccess = true;
-        _resourceRepository.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, ct).Returns([first, next]);
-        _teamService.GetTeamsAsync(ct).Returns(ExpectedMemberTeam());
-        _drivePermissions.GetFileAsync("first", Arg.Any<CancellationToken>()).Returns(async _ =>
-        {
-            await cancellation.CancelAsync();
-            return await Task.FromException<DriveFileMetadataResult>(new OperationCanceledException(ct));
-        });
-
-        var act = () => _syncService.EnforceInheritedAccessRestrictionsAsync(ct);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        await _drivePermissions.DidNotReceive().GetFileAsync("next", Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

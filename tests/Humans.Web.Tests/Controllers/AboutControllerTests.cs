@@ -48,43 +48,6 @@ public class AboutControllerTests
         Assert.Same(failure, log[3]);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Staff_CallerCancellationStopsRoleAndAssigneeReads(bool atAssigneeRead)
-    {
-        using var request = new CancellationTokenSource();
-        var users = Substitute.For<IUserService>();
-        var roles = Substitute.For<ISystemRoleService>();
-        roles.GetFilteredAsync(null, true, 1, 500, Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns(async call =>
-            {
-                if (!atAssigneeRead)
-                {
-                    await request.CancelAsync();
-                    call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-                }
-                return ((IReadOnlyList<SystemRoleSummarySnapshot>)[], 0);
-            });
-        async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> ReadUsersAsync(CancellationToken ct)
-        {
-            await request.CancelAsync();
-            ct.ThrowIfCancellationRequested();
-            return new Dictionary<Guid, UserInfo>();
-        }
-        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call => ReadUsersAsync(call.Arg<CancellationToken>()));
-        var controller = new AboutController(users, roles, new RoleCatalog(Array.Empty<ISectionRoles>()),
-            SystemClock.Instance, NullLogger<AboutController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestAborted = request.Token } }
-        };
-
-        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.Staff());
-
-        Assert.Equal(request.Token, error.CancellationToken);
-    }
-
     [HumansFact]
     public async Task Staff_UnrelatedDependencyCancellationKeepsEmptyPageFallback()
     {

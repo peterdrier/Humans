@@ -30,7 +30,7 @@ Humans need a way to personalize their profiles. Custom profile pictures make te
 - The custom picture is rendered everywhere a profile picture is shown
 - Can remove the custom picture; profile then falls back to the initial-letter placeholder
 - Picture is shown on profile page, team detail pages, and birthday calendar
-- Picture served via dedicated endpoint with 1-hour cache
+- Picture served via dedicated endpoint: cached for a year (`immutable`) when the URL carries its version, otherwise for one hour
 
 ### US-14.2: View Team Photo Gallery
 **As a** human
@@ -97,7 +97,7 @@ Profile pictures live under `uploads/` but are NOT publicly served — `Program.
 
 The read path lives in `IProfilePictureService.GetProfilePictureAsync` and is the only entry point the `Profile/Picture` endpoint calls — the controller does not touch `IFileStorage` directly. The service:
 
-1. Reads the DB `ProfilePictureContentType` column via a cheap scalar projection. If null (no picture, or the row was anonymized), it returns `null` and the endpoint responds with 404 — even if a stale file still exists on disk.
+1. Reads the profile's picture key and content type from the cached `UserInfo` (no query). If the content type is null (no picture, or the row was anonymized), there is no key, it returns `null` and the endpoint responds with 404 — even if a stale file still exists on disk.
 2. Otherwise reads the filesystem store at the stored key (or the legacy key when none). A hit is returned immediately.
 3. On a filesystem miss it returns `null` — there is no DB-column fallback.
 
@@ -107,7 +107,7 @@ Picture saves use `IProfileEditorService.SaveProfileAsync`: `UserService` writes
 
 | Route | Method | Description |
 |-------|--------|-------------|
-| `GET /Profile/Picture?id={userId}` | GET | Serve profile picture (anonymous, cached 1hr) |
+| `GET /Profile/Picture?id={userId}` | GET | Serve profile picture (anonymous; cached a year with `v`, else 1hr) |
 | `GET /Users/Birthdays` | GET | Birthday calendar (current month) |
 | `GET /Users/Birthdays?month=N` | GET | Birthday calendar for specific month |
 
@@ -138,7 +138,7 @@ Picture saves use `IProfileEditorService.SaveProfileAsync`: `UserService` writes
 │  /Profile/Picture   │
 │  (content-type gate │
 │   → FS read,        │
-│   1hr client cache) │
+│   versioned cache)  │
 └─────────────────────┘
 ```
 
@@ -146,7 +146,7 @@ Picture saves use `IProfileEditorService.SaveProfileAsync`: `UserService` writes
 
 Only the custom uploaded picture is rendered in the UI. Google OAuth avatar URLs are never displayed directly — humans without a custom picture get the initial-letter placeholder.
 
-The team photo gallery (US-14.2) renders member pictures through the shared `<vc:human>` component (`HumanViewComponent`), not a per-page view model: it resolves `UserInfo.Profile.HasCustomPicture`, and when true builds the picture URL via `Url.Action("Picture", "ProfileView", new { id = userId, v = profile.UpdatedAt })` (`GET /Profile/Picture?id={id}&v={updatedAtTicks}` — the `v` query param cache-busts on picture change). The own-profile edit page renders its preview through `<vc:human>` by `UserId` as well. Either way, a null/false result falls back to the initial-letter placeholder — never a Google avatar.
+The team photo gallery (US-14.2) renders member pictures through the shared `<vc:human>` component (`HumanViewComponent`), not a per-page view model: it reads `UserInfo.ProfilePictureUrl`, which for a custom picture is `/Profile/Picture?id={id}&v={updatedAtTicks}` (the profile's `UpdatedAt`; the `v` query param cache-busts on picture change). The own-profile edit page renders its preview through `<vc:human>` by `UserId` as well. Either way, a null/false result falls back to the initial-letter placeholder — never a Google avatar.
 
 ## Privacy Model
 

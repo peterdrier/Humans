@@ -19,7 +19,7 @@
 
 City Planning is an interactive aerial map where [camps](Glossary.md#barrio) stake out their physical footprint before the event. Camp leads draw their own [barrio](Glossary.md#barrio)'s placement during the placement phase; everyone else sees the evolving layout live, color-coded by [sound zone](Glossary.md#sound-zone). Map admins manage the placement lifecycle, upload overlays (site boundary, official zones), and export placements as GeoJSON.
 
-These entities back this section: `CityPlanningSettings` (per-year singleton, controls the barrio placement schedule and override, whether container placement is open, and holds overlay GeoJSON), `CampPolygon` (one polygon per camp season), and `CampPolygonHistory` (append-only audit trail of every save and restore).
+These entities back this section: `CityPlanningSettings` (per-year singleton, controls the barrio placement schedule and override, whether container placement is open, and holds overlay GeoJSON), `CampPolygon` (one polygon per camp season), and `CampPolygonHistory` (a trail of every save and restore, kept for the app-wide retention period).
 
 ![TODO: screenshot — barrio map full-screen view]
 
@@ -28,7 +28,7 @@ These entities back this section: `CityPlanningSettings` (per-year singleton, co
 - **Overview map** (`/CityPlanning`) — authenticated humans view the live full-screen map, with layer toggles for containers and barrio zones and a measuring tool. Read-only.
 - **Barrio map** (`/CityPlanning/BarrioMap`) — where placements are actually drawn and edited. Linked from the overview map for camp leads while placement is Open or in its adjustments-only window, and for map admins at any time.
 - **Container map** (`/CityPlanning/ContainerMap/{year}`) — where containers are placed. Containers have their **own** placement phase, separate from barrio placement: unless you are a map admin, you can only open this page while container placement is open and you lead a camp.
-- **Admin panel** (`/CityPlanning/BarrioMap/Admin`) — map admins (Admins, Camps Admins or City Planning team members) upload overlays, export and import GeoJSON. Container admin lives under `/CityPlanning/BarrioMap/Admin/Containers/{year}`, and that is also where container placement is opened and closed. Forcing barrio placement open or closed, setting the barrio placement schedule, and editing the barrio registration-page markdown live on `/Settings#city-planning`.
+- **Admin panel** (`/CityPlanning/BarrioMap/Admin`) — map admins (Admins, Camps Admins or City Planning team members) upload overlays, export and import GeoJSON. Container admin lives under `/CityPlanning/BarrioMap/Admin/Containers/{year}`, and that is also where container placement is opened and closed. Forcing barrio placement open or closed and setting the barrio placement schedule live on `/Settings#city-planning`; the barrio registration-page markdown is edited per event on the Barrios tab (`/Settings#barrios`).
 
 Each map is its own full-screen view. On the barrio map, editing, polygon history and the placement-phase card are surfaced through panels inside it. The separate Admin panel is where overlay zones are uploaded.
 
@@ -60,7 +60,7 @@ Map admin access is held by **Camps Admin**, **[Admin](Glossary.md#admin)**, and
 
 - **Edit any camp's placement.** Draw, reshape, or move any placement regardless of who leads the camp and regardless of placement phase.
 - **Place on behalf of a camp.** The admin dropdown lists camp seasons without a placement; pick one to start drawing.
-- **Restore a prior version.** From a placement's history, choose a past version and restore. It becomes the new current version, noted "Restored from {timestamp}". History is append-only — the version it replaces was already recorded there, so nothing is lost.
+- **Restore a prior version.** From a placement's history, choose a past version and restore. It becomes the new current version, noted "Restored from {timestamp}". History entries are never edited: the version it replaces was already recorded there, so nothing is lost. History entries older than the app-wide retention period are deleted; each camp's current placement is always kept.
 - **Override barrio placement.** From [/Settings#city-planning](/Settings), **Force open** or **Force closed** overrides the schedule until you choose **Follow schedule**. Each change is audited and timestamped. Forcing closed blocks camp leads from editing but not you.
 - **Toggle container placement.** A separate phase with its own open/close buttons, on the container admin page (`/CityPlanning/BarrioMap/Admin/Containers/{year}`). While it is closed, camp leads can neither reach the container map nor place their containers; you can, either way.
 - **Set the placement schedule.** On `/Settings#city-planning`, set day offsets from the active event's gate opening — when placement opens, when it closes, and the last day leads may still adjust an existing barrio. The schedule drives the phase automatically; the tab shows each date and the current state.

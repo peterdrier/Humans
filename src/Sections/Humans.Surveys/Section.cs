@@ -1,5 +1,8 @@
+using System.Globalization;
+using System.Security.Claims;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
+using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -18,6 +21,7 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
 using Humans.Surveys.Controllers;
 
@@ -25,7 +29,8 @@ using Humans.Surveys.Controllers;
 
 namespace Humans.Surveys;
 
-public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, ISectionJobs
+public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, ISectionJobs,
+    ISectionThingsToDo
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -50,10 +55,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddSingleton<ISurveyRepository, SurveyRepository>();   // IDbContextFactory ⇒ Singleton-safe
         services.AddScoped<SurveyService>();
         services.AddScoped<ISurveyService>(sp => sp.GetRequiredService<SurveyService>());
-        services.AddScoped(sp => new SurveyAudience(
-            sp.GetRequiredService<ITeamService>(), sp.GetRequiredService<IUserService>(),
-            sp.GetRequiredService<IGovernanceService>(), sp.GetRequiredService<ITicketService>(),
-            sp.GetRequiredService<IShiftView>(), sp.GetRequiredService<ILogger<SurveyService>>()));
+        services.AddScoped<SurveyAudience>();
         services.AddScoped<SurveyInvitationDelivery>();
         services.AddScoped<ISurveyInvitations>(sp => sp.GetRequiredService<SurveyInvitationDelivery>());
         services.AddScoped<ISurveyResponses, SurveyResponseService>();
@@ -96,6 +98,34 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     {
         yield return new RecurringJobDescriptor(
             "surveys-reminder", typeof(SendSurveyReminderJob), "0 9 * * *");
+    }
+
+    async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
+        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+    {
+        if (user.GetUserId() is not { } userId)
+        {
+            return [];
+        }
+
+        var surveys = await services.GetRequiredService<ISurveyService>()
+            .GetUnansweredAsync(userId, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, ct);
+        var localizer = services.GetRequiredService<IStringLocalizer<SurveysResource>>();
+
+        return surveys
+            .Select(s => new ThingsToDoEntry(
+                $"survey-{s.SurveyId}",
+                localizer["Surveys_Todo_Title"].Value,
+                "fa-solid fa-square-poll-vertical",
+                RawHref: s.Link.InvitationToken is { } token
+                    ? $"/Survey/Answer?t={Uri.EscapeDataString(token)}"
+                    : $"/Survey/{Uri.EscapeDataString(s.Link.PublicSlug!)}",
+                Weight: 30)
+            {
+                Description = localizer["Surveys_Todo_Pending", s.Title].Value,
+                ActionText = localizer["Surveys_Todo_Action"].Value,
+            })
+            .ToList();
     }
 }
 

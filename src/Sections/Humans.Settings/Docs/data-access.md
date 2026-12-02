@@ -16,12 +16,8 @@ which predates the convention and keeps its name.
 ### Service (Scoped), behind CachingSettingsService (Singleton)
 
 Repository: `ISettingsRepository` (Singleton over
-`IDbContextFactory<SettingsDbContext>`). `CachingSettingsService` serves the event
-and timezone reads from one in-memory snapshot and passes everything else to
-`Service`. One instance, three ways in: as
-`ISettingsService` for everyone outside the section, as the section-internal
-`ISettingsWriteService` for the section's own controller and view component, and
-as `IEventSettingsSeeding` for `Humans.Development`'s dashboard seeder.
+`IDbContextFactory<SettingsDbContext>`). `CachingSettingsService` serves every
+read from one in-memory snapshot and passes every write to `Service` (see below).
 
 The event writes (`SaveEventSettingsAsync`, `ActivateEventSettingsAsync`,
 `SaveTimeZoneAsync`) are deliberately **not** on `ISettingsService`: nothing
@@ -38,6 +34,18 @@ The table's row rules (one active row, ordered windows, early-entry range,
 representable dates, no overlaps) are service-enforced, never DB constraints
 (`memory/architecture/db-enforcement-minimal.md`); [`Settings.md`](Settings.md)
 states them.
+
+### CachingSettingsService (Singleton, decorator of `ISettingsWriteService`)
+
+No repository. `TrackedCache<int, SettingsSnapshot>` (`Settings.Events`, one row, warmed on startup
+as a hosted service) over the keyed inner `Service` (`"settings-inner"`), resolved in a fresh scope
+per call. The snapshot holds every `settings_events` row, the timezone id and all key/value pairs, so
+`GetValueAsync`, `GetAllValuesAsync`, `GetTimeZoneIdAsync`, `GetRetentionDaysAsync` and the event
+reads never reach the database; `GetActiveEventSettings` and `IOrgTimeZone.Zone` read it
+synchronously. `Service` calls `ReloadAsync` after each write to replace the snapshot. One instance,
+reached through `ISettingsService` for everyone outside the section, the section-internal
+`ISettingsWriteService` for the section's own controller and view component, `IEventSettingsSeeding`
+for `Humans.Development`'s dashboard seeder, `IOrgTimeZone`, and `ICacheStats`.
 
 Key/value consumers today: `EmailOutboxService` (`IsEmailSendingPaused`),
 `DriveActivityMonitorService` (`DriveActivityMonitor:LastRunAt`) and

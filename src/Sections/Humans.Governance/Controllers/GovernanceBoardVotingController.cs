@@ -45,11 +45,7 @@ internal sealed class GovernanceBoardVotingController(
                 };
                 foreach (var vote in a.Votes)
                 {
-                    appVm.VotesByBoardMember[vote.BoardMemberUserId] = new BoardVoteCellViewModel
-                    {
-                        Vote = vote.Vote,
-                        Note = vote.Note
-                    };
+                    appVm.VotesByBoardMember[vote.BoardMemberUserId] = vote;
                 }
                 return appVm;
             }).ToList(),
@@ -85,14 +81,7 @@ internal sealed class GovernanceBoardVotingController(
             RoleUnderstanding = application.RoleUnderstanding,
             SubmittedAt = application.SubmittedAt.ToDateTimeUtc(),
             Votes = application.Votes
-                .Select(v => new BoardVoteDetailItemViewModel
-                {
-                    BoardMemberUserId = v.BoardMemberUserId,
-                    Vote = v.Vote,
-                    Note = v.Note,
-                    VotedAt = v.VotedAt.ToDateTimeUtc()
-                })
-                .OrderBy(v => v.VotedAt)
+                .OrderBy(v => v.VotedAt.ToDateTimeUtc())
                 .ToList(),
             CurrentUserVote = currentVote?.Vote,
             CurrentUserNote = currentVote?.Note,

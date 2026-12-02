@@ -19,8 +19,8 @@
         @if (Model.Days.Count > 0)
         {
             <div class="mb-3">
-                <label class="form-label small mb-1 d-block">@Localizer["Events_FilterDay"]</label>
-                <div class="d-flex flex-wrap gap-1">
+                <div class="form-label small mb-1 d-block" id="filter-days-label">@Localizer["Events_FilterDay"]</div>
+                <div role="group" aria-labelledby="filter-days-label" class="d-flex flex-wrap gap-1">
                     @foreach (var d in Model.Days)
                     {
                         var isSelected = Model.FilterDays.Contains(d.DayOffset);

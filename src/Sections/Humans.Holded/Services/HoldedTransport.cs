@@ -58,7 +58,7 @@ internal sealed class HoldedTransport(
             $"Holded {status} {response.ReasonPhrase}: {MaskDiagnosticBody(body)}");
     }
 
-    public bool IsConfigured => HasBaseAddress && Authorization is not null;
+    public bool IsConfigured => Authorization is not null;
 
     private AuthenticationHeaderValue? Authorization =>
         !string.IsNullOrWhiteSpace(_options.ApiKey)
@@ -72,7 +72,7 @@ internal sealed class HoldedTransport(
     {
         var endpoint = pathAndQuery.Split('?', 2)[0];
         var items = new List<JsonNode>();
-        await foreach (var page in GetPagesAsync(endpoint, cursor => ReadPageAsync(pathAndQuery, endpoint, cursor, caller, ct), pageSafetyCap, ct))
+        await foreach (var page in GetPagesAsync(endpoint, cursor => ReadPageAsync(pathAndQuery, endpoint, cursor, caller, ct), pageSafetyCap))
             items.AddRange(page);
         return items;
     }

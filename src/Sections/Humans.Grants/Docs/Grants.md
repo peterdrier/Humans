@@ -124,7 +124,8 @@ Admin pages live at `/Grants/Admin` (`GrantsAdminController`), in the Admin side
 - **Settings**: `ISettingsService.GetAllEventSettingsAsync` (the events a program can be for, and naming them), `GetActiveEventSettings` (the new-program default).
 - **LowIncome** (caller): issues and revokes through `IGrantWrite` with source key `low-income`.
 - **Gdpr**: implements `IUserDataContributor` (slices `Grants`, `GrantDecisions`).
-- Email and Tickets do not know Grants exists; delivery of the thing (e.g. a vendor code) is a later, separate concern.
+- **Tickets** (reader): `IGrantService` to price a ticket from a person's active grants and to pick programs in its price rules; never writes.
+- Email does not know Grants exists.
 
 ## Architecture
 
@@ -140,7 +141,7 @@ Admin manager and batch-recipient lists share `Humans.initHumanSelectionList` in
 
 | Public interface | Methods | Notes |
 |---|---:|---|
-| `I<Section>Service` | — | None: no section reads grants |
+| `IGrantService` | 2 | `GetActiveGrantsAsync(userId)` / `GetProgramSummariesAsync()` for delivering sections (Tickets prices a ticket) |
 | `IGrantWrite` | 2 | `IssueAsync(sourceKey, userId, sourceRef?, actor)` / `RevokeAsync(sourceKey, userId, reason?, actor)` for source sections (LowIncome today); a cross-section write is unavoidable because the source decides who qualifies |
 
 - `GrantService` lives in `Services/` and never imports `Microsoft.EntityFrameworkCore`; `GrantRepository` (Singleton over `IDbContextFactory<GrantsDbContext>`) is the only path to the tables.

@@ -17,7 +17,7 @@ public class TableModelBuilderTests
     private static readonly List<Row> Rows = [new() { Name = "a", Amount = 1m }, new() { Name = "b", Amount = 2m }];
 
     [HumansFact]
-    public void Builder_preserves_column_order_headers_and_formats()
+    public void Build_Columns_KeepOrderHeadersFormats()
     {
         var table = TableModel.For(Rows)
             .Column("Name", r => r.Name)
@@ -35,7 +35,7 @@ public class TableModelBuilderTests
     }
 
     [HumansFact]
-    public void RowData_renders_encoded_data_attributes()
+    public void RowData_Rendered_EncodesAttributes()
     {
         var table = TableModel.For(Rows)
             .Column("Name", r => r.Name)
@@ -48,7 +48,7 @@ public class TableModelBuilderTests
     }
 
     [HumansFact]
-    public void Link_and_Human_columns_render_their_cells()
+    public void LinkHumanColumns_Rendered_ShowCells()
     {
         var id = Guid.NewGuid();
         var table = TableModel.For(Rows)
@@ -65,7 +65,7 @@ public class TableModelBuilderTests
     }
 
     [HumansFact]
-    public void ServerMode_captures_sort_state_pager_and_hidden_fields()
+    public void ServerMode_Built_CapturesSortPagerFields()
     {
         var pager = new PagerViewModel(totalPages: 3, currentPage: 1, action: "Index");
         var table = TableModel.For(Rows)
@@ -89,7 +89,7 @@ public class TableModelBuilderTests
     }
 
     [HumansFact]
-    public void Sort_captures_descending_first_per_column()
+    public void Sort_DescendingFirst_IsCaptured()
     {
         var table = TableModel.For(Rows)
             .Column("Name", r => r.Name, c => c.Sort("name"))
@@ -101,7 +101,7 @@ public class TableModelBuilderTests
     }
 
     [HumansFact]
-    public void RowHref_and_RowCss_delegate_to_the_typed_lambdas()
+    public void RowHrefCss_Rendered_UseTypedLambdas()
     {
         var table = TableModel.For(Rows)
             .Column("Name", r => r.Name)
@@ -115,7 +115,7 @@ public class TableModelBuilderTests
     }
 
     [HumansFact]
-    public void Each_footer_call_adds_a_row()
+    public void Footer_EachCall_AddsRow()
     {
         var table = TableModel.For(Rows)
             .Column("Name", r => r.Name)

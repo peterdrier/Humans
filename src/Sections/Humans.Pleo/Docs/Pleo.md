@@ -8,9 +8,7 @@
 
 # Pleo — Section Invariants
 
-Malformed or non-HTTP(S) API base URLs do not prevent client construction. `IsConfigured` requires a usable effective HTTP(S) base address, a nonblank API key and a nonblank company id, so an incomplete configuration takes the existing NotConfigured sync/receipt paths without changing the mirror.
-The client owns validation: authenticated API operations fail as `PleoPermanentException` before HTTP when the endpoint or credentials are missing, with no credential values in the error. Signed receipt downloads retain their separate unauthenticated send path.
-Invalid configuration never returns an empty ledger or selects a fallback endpoint. Valid endpoints, credentials and supplied HttpClient base-address overrides retain their behavior.
+`IsConfigured` requires a nonblank API key and company id. Missing credentials take the existing NotConfigured sync/receipt paths without changing the mirror; authenticated API operations refuse missing credentials before HTTP without exposing their values. Base's `ApiClientBase` applies the configured URL on first HTTP use, preserving a supplied HttpClient base-address override. URI and HTTP failures use framework behavior rather than special malformed-URL validation; construction does not parse the URL. Signed receipt downloads retain their separate unauthenticated send path. Invalid settings never return an empty ledger or select a fallback endpoint.
 
 A read-only mirror of the Pleo card wallet and the `/Pleo` admin pages over it. Step one of getting Pleo spend into
 Holded: Peter reviews the mirror here before anything is booked. Nothing is written to Pleo or to Holded; Finance
@@ -81,7 +79,7 @@ All under `FinancePolicies.Read`; English-only finance-admin pages like `/Holded
 
 - A category link with a missing or blank Pleo id is refused before anything is saved or audited.
 - Entry notes and stored sync errors are cut to their column length, and HTTP-error previews to 300 characters,
-  never mid-character (`PleoTextBounds`). `Raw` keeps the entry as Pleo returned it.
+  never mid-character (Base's `Truncate` string extension). `Raw` keeps the entry as Pleo returned it.
 - Whoever last set a category row owns it. A sweep never changes a row a person linked, unlinked or added
   (`SetByUserId` set); an id whose name matches a person's unlinked row stays unlinked, so a hand unlink sticks and a
   hand-added row is linked only by hand. An id nobody linked is linked to the seeded unlinked row of the same name
@@ -109,7 +107,7 @@ All under `FinancePolicies.Read`; English-only finance-admin pages like `/Holded
 - The primary balance requires a nonblank currency and explicit current, available and pending-debit minor-unit values. Explicit zero and foreign currencies remain valid mirror data; an incomplete balance fails before mirror replacement.
 - Account, category, cardholder and receipt items require a nonblank string id. Malformed identities fail their read as `PleoPermanentException` before returning typed rows. Required mirror reads retain the previous snapshot; categories retain their optional-failure policy.
 - Entries with a missing, empty or whitespace-only id or family are skipped and counted on the sync row. A completed sweep with skipped rows logs Warning without an exception; a clean sweep logs Information. A provided `transactionValue` or `totalBillValue` must contain both a nonblank currency and a minor-unit value; incomplete money objects fail the sweep before mirror replacement and record a sync error. Optional money objects may be absent, and explicit zero amounts remain valid. List/detail views omit the original-currency figure when no currency was supplied.
-- Expected API failures in optional category and receipt reads, and permanent nightly failures, log Warning with the reason and no exception stack. Unexpected optional-category failures log Error with the original exception. Receipt/category fallbacks and nightly retry policy are unchanged; requested cancellation still propagates.
+- Expected API failures in optional category and receipt reads, and permanent nightly failures, log Warning with the reason and no exception stack. Permanent failures carry their diagnostic in the message, without a duplicate status property. Unexpected optional-category failures log Error with the original exception. Receipt/category fallbacks and nightly retry policy are unchanged; requested cancellation still propagates.
 - One sweep at a time: an in-process gate shared by the nightly job and Sync now; a second caller is skipped and
   told so. No key (`PLEO_API_KEY`, `PLEO_COMPANY_ID`): the job logs and skips, Sync now is disabled.
 - Employee sweeps request `includeDeleted=true` on every page, retaining former cardholders and their deleted
@@ -144,7 +142,7 @@ actor; otherwise its result is the sync row.
 ## Cross-Section Dependencies
 
 - Finance.Contracts: `FinancePolicies` only.
-- Base: `IUserService` through `HumansControllerBase`, `IAuditLogService`.
+- Base: `IUserService` through `HumansControllerBase`, `IAuditLogService`, `IOrgTimeZone`.
 - No Holded call and no Holded reference: the Holded codes shown come from Pleo's own chart.
 
 ## GDPR
@@ -161,7 +159,7 @@ reads).
 
 ### Public contract
 
-`IPleoService` (`Contracts/`): `GetSettledEntriesAsync(from, to)` — entries settled in a Madrid-date window, each with
+`IPleoService` (`Contracts/`): `GetSettledEntriesAsync(from, to)` — entries settled in an org-zone date window (`IOrgTimeZone`), each with
 its Holded code or null, whether it has a receipt, its note, cardholder name and receipt ids (read from `Raw`, the entry
 as the sweep stored it). Finance books only entries with a code. `GetWalletBalanceAsync` — the wallet's current EUR
 balance at the last sweep (`PleoWalletBalance`), null before one or in another currency; the `/Finance` and

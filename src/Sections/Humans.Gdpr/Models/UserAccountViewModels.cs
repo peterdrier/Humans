@@ -8,8 +8,3 @@ internal sealed class AccountStatusViewModel
     public required Guid UserId { get; init; }
     public required string ContactEmail { get; init; }
 }
-
-internal sealed class PendingDeletionViewModel
-{
-    public DateTime? ScheduledFor { get; init; }
-}

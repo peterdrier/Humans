@@ -1,4 +1,3 @@
-using Humans.Google.Contracts;
 using AwesomeAssertions;
 using Humans.Google.Services;
 
@@ -9,53 +8,30 @@ public sealed class GoogleGroupKeyHelperTests
     [HumansFact]
     public void TryGetGroupKey_PrefersTeamEmail()
     {
-        var resource = GroupResource(
-            googleId: "group-id",
-            url: "https://groups.google.com/a/nobodies.team/g/from-url");
-
-        GoogleGroupKeyHelper.TryGetGroupKey(resource, "from-team@nobodies.team")
+        GoogleGroupKeyHelper.TryGetGroupKey("group-id",
+            "https://groups.google.com/a/nobodies.team/g/from-url", "from-team@nobodies.team")
             .Should().Be("from-team@nobodies.team");
     }
 
     [HumansFact]
     public void TryGetGroupKey_DerivesEmailFromUrl()
     {
-        var resource = GroupResource(
-            googleId: "group-id",
-            url: "https://groups.google.com/a/nobodies.team/g/from-url");
-
-        GoogleGroupKeyHelper.TryGetGroupKey(resource)
+        GoogleGroupKeyHelper.TryGetGroupKey("group-id", "https://groups.google.com/a/nobodies.team/g/from-url")
             .Should().Be("from-url@nobodies.team");
     }
 
     [HumansFact]
     public void TryGetGroupKey_NoDomain_UsesConfiguredFallback()
     {
-        var resource = GroupResource(
-            googleId: "numeric-group-id",
-            url: "https://groups.google.com/g/from-url");
-
-        GoogleGroupKeyHelper.TryGetGroupKey(resource, configuredDomain: "nobodies.team")
+        GoogleGroupKeyHelper.TryGetGroupKey("numeric-group-id",
+            "https://groups.google.com/g/from-url", configuredDomain: "nobodies.team")
             .Should().Be("from-url@nobodies.team");
     }
 
     [HumansFact]
     public void TryGetGroupKey_FallsBackToEmailGoogleId()
     {
-        var resource = GroupResource(googleId: "legacy@nobodies.team", url: null);
-
-        GoogleGroupKeyHelper.TryGetGroupKey(resource)
+        GoogleGroupKeyHelper.TryGetGroupKey("legacy@nobodies.team", url: null)
             .Should().Be("legacy@nobodies.team");
     }
-
-    private static TeamGoogleResource GroupResource(string googleId, string? url) => new()
-    {
-        Id = Guid.NewGuid(),
-        TeamId = Guid.NewGuid(),
-        ResourceType = GoogleResourceType.Group,
-        GoogleId = googleId,
-        Name = "Group",
-        Url = url,
-        IsActive = true
-    };
 }

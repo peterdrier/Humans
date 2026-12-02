@@ -99,10 +99,11 @@ There is no per-comment reporter/handler flag — reporter-vs-handler is derived
 
 ## Routing
 
-Two controllers serve this section:
+Two controllers and two MCP tools serve this section:
 
 - `IssuesController` (`/Issues`, `/Issues/New`, `/Issues/{id}`, `/Issues/{id}/Screenshot`, `/Issues/{id}/Comments`, `/Issues/{id}/Status`, `/Issues/{id}/Assignee`, `/Issues/{id}/Section`, `/Issues/{id}/GitHubIssue`) — cookie-authenticated humans.
 - `BackdoorIssuesController` (`/api/backdoor/issues/*`, including `GET /api/backdoor/issues/{id}/screenshot`, the target of the payload's `ScreenshotUrl`) — API-key authenticated; the key resolves to its owner, who becomes the request principal. Used by Claude Code agents and external integrations.
+- MCP tools `issues` and `issue` (`Mcp/IssuesTool.cs`, any signed-in member, read-only) call `IIssueTriage` with the caller's own id and roles, so they reach exactly what the caller's Issues pages reach. Burner names only, no emails.
 
 Member submission required-field and length errors use shared translations in all supported cultures, for both the form and widget validation response. Existing input limits are unchanged.
 
@@ -142,6 +143,7 @@ Known area labels in the member submission form, issue list and detail view use 
 - Visibility: a regular human sees only the issues they reported. A section role-holder sees all issues whose `Section` maps to one of their roles. Admin sees every issue.
 - Mutation: only handlers (Admin or section role-holders) may change status, assignee, section, or GitHub link, or post a comment as a non-reporter. The reporter may post a comment but cannot change other fields.
 - Both rules above are enforced in `IssuesService`, not in a controller, and every member that answers for a viewer — the per-item reads and mutations, the queue, the badge count — takes an `IssueViewer` to make that possible. The handle test itself is `IssueSectionRouting.CanHandle`, which `IssuesAuthorizationHandler` also reads, so the browser and a Backdoor key cannot drift apart. Out of reach and gone are the same answer: a read returns null, mutations return the same missing result as for a deleted issue, while thread reads throw the same not-found exception, so an id is not an oracle for issues outside the caller's queue.
+- Machine creation requires a known reporter. `IssuesService.CreateIssueAsync` returns null for an empty or unknown reporter ID before creating a row, notifying handlers or writing an audit entry; Backdoor translates that refusal to HTTP 400.
 - A mutation is authorized against the section the issue is **in**, not the one it is moving to, so a handler may route an issue out of their own queue.
 - `Section` is editable in any non-terminal state (handlers may re-route at any time before the issue closes).
 - Screenshots are validated for allowed file types (JPEG, PNG, WebP) and a max size of 10 MB before storage, and are written and deleted only through `IFileStorage`.

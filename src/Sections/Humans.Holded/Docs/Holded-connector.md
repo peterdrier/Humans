@@ -7,6 +7,7 @@
   src/Sections/Humans.Holded/Services/HoldedTransport.cs
   src/Sections/Humans.Holded/Services/HoldedJson.cs
   src/Sections/Humans.Holded/Services/HoldedCallLog.cs
+  src/Humans.Base/Http/ApiClientBase.cs
 -->
 
 # Holded — Connector Invariants
@@ -49,7 +50,8 @@ section** it belongs to (ledger mirror, sync, `/Holded` admin screen) has its ow
 - Contact creation accepts no custom user id: Holded v2 cannot write it. Finance keeps the user-to-contact binding locally.
 - Purchase detail reads parse only approval time, notes and payment details. Identity, document number, totals, balances and tags come from the list mirror where needed; unused detail metadata cannot fail approval, note sync or payment-reference reads. Other connector reads omit unused sales status, bank origin, per-line purchase amounts and secondary usage metadata.
 - Every HTTP send goes through `HoldedTransport`, which owns Bearer authorization, retry, the
-  cursor page walk, the call-meter record and the timed-operation log. The metered endpoint name is
+  call-meter record and the timed-operation log. It derives from Base's `ApiClientBase`, which
+  supplies lazy base-address setup, send-failure classification and the cursor page walk. The metered endpoint name is
   the operation's method name.
 - An error message never carries an IBAN: 4xx bodies and the preview of a page without `items`
   are masked (JSON strings decoded first, plain text through the same IBAN formatter) before

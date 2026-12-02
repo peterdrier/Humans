@@ -10,7 +10,7 @@ live under `Services/Workspace/`. **DbContext:**
 `SyncSettingsRepository` and `WorkspaceIdentityRepository` all inject
 `IDbContextFactory<GoogleIntegrationDbContext>` directly. Owns
 `SyncServiceSettings`, `GoogleSyncOutboxEvents`, `GoogleSyncLog`,
-`GoogleResources` (via `TeamResourceService`) and `WorkspaceIdentities`
+`GoogleResources` (via `TeamResourceService`), `DriveSyncRejections` (through `GoogleResourceRepository`) and `WorkspaceIdentities`
 (`google_workspace_identities`, via `WorkspaceIdentityService`). Google sync
 verdicts are written to the member's workspace identity through
 `IWorkspaceIdentityManagement.SetStatusFromSyncAsync` with the attempted
@@ -69,6 +69,8 @@ Camps' `CampRoleService` and Workgroups' `WorkgroupGoogleGroupSource`). Cross-se
 `IGoogleGroupSyncScheduler`. No direct DB access, no cache.
 
 ### GoogleDriveAccessSyncService (Scoped)
+
+`IGoogleResourceRepository` owns rejection reads, upserts and clears in `google_drive_sync_rejections`. The key is the Google item ID, independent of linked team-resource rows, so a source-only claim can also be paused.
 
 Uses its own `IGoogleResourceRepository` to load linked Drive metadata and record errors/sync stamps. Reconciles `IGoogleDriveAccessSource` claims from Teams and Workgroups through `IGoogleDrivePermissionsClient`; the connector never derives team membership. Cross-section calls use `IUserService`, `IUserEmailService`, `ITeamService` (retirement status only); identity reads and verdicts via `IWorkspaceIdentityManagement`, `ISyncSettingsService`, `IGoogleSyncLogService`, and `IGoogleRemovalNotificationService`. Resource retirement goes through the existing `ITeamResourceManagement` audit path. No cache.
 
@@ -157,22 +159,6 @@ calls: `ITeamResourceManagement` (resource display names),
 merge tombstones on per-user reads, and `IUserService.GetRawUserInfoAsync` for erasure, which
 suspends the human's verified Workspace mailboxes through a lazily resolved
 `IGoogleAdminService` before deleting their rows. No cache.
-
-### GoogleSyncHistoryMigrationService (Scoped, `internal`)
-
-Repository: `IGoogleSyncLogRepository`.
-
-| Table | R/W |
-|-------|-----|
-| GoogleSyncLog | R/W |
-
-Backs the one-time `/Google/Admin/SyncHistoryMigration` screen. Reads the
-Google-sync history left on `audit_log_entries` through `ILegacyGoogleSyncAuditReader`
-and appends it here in one batch; the copy keeps the source audit row's id, so
-`GetExistingIdsAsync` makes a re-run a no-op. Never writes to `audit_log_entries`.
-Cross-section calls: `ILegacyGoogleSyncAuditReader` and
-`ITeamResourceManagement` (resource display names for the preview table). No cache.
-Comes out with the six Google columns on `audit_log_entries`.
 
 ### TeamResourceService (Scoped)
 

@@ -66,11 +66,45 @@ public sealed class SurveysEmailsTests
     }
 
     [HumansFact]
-    public void SurveyReminder_LinksTheAnsweringWizardAbsolutely()
+    public void SurveyReminder_Body_LinksAbsoluteWizardUrl()
     {
         var msg = Create().SurveyReminder(Guid.NewGuid(), "a@x.com", "Alice", "Availability", "token + value", "en");
 
         msg.HtmlBody.Should().Contain("https://humans.example/Survey/Answer?t=token%20%2B%20value");
+    }
+
+    [HumansFact]
+    public void SurveyMail_NoPublicSlug_WarnsLinkIsPersonal()
+    {
+        var emails = Create();
+
+        foreach (var msg in new[]
+                 {
+                     emails.SurveyInvitation(Guid.NewGuid(), "a@x.com", "Alice", "Availability", "token", "en"),
+                     emails.SurveyReminder(Guid.NewGuid(), "a@x.com", "Alice", "Availability", "token", "en"),
+                 })
+        {
+            msg.HtmlBody.Should().Contain("<p><small>This link is personal.</small></p>");
+            msg.HtmlBody.Should().NotContain("Share:");
+        }
+    }
+
+    [HumansFact]
+    public void SurveyMail_PublicSlug_AddsShareableLink()
+    {
+        var emails = Create();
+
+        foreach (var msg in new[]
+                 {
+                     emails.SurveyInvitation(Guid.NewGuid(), "a@x.com", "Alice", "Availability", "token", "en",
+                         publicSlug: "build 2027"),
+                     emails.SurveyReminder(Guid.NewGuid(), "a@x.com", "Alice", "Availability", "token", "en",
+                         "build 2027"),
+                 })
+        {
+            msg.HtmlBody.Should().Contain(
+                "<p><small>This link is personal. Share: https://humans.example/Survey/build%202027</small></p>");
+        }
     }
 
     [HumansFact]

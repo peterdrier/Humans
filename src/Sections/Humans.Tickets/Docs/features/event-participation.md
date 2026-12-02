@@ -25,7 +25,7 @@ Track yearly event participation status for each human, enabling self-service op
 ### As a ticket holder, my participation is auto-tracked
 - Ticket sync creates/updates participation records automatically
 - Valid ticket -> Ticketed status
-- Checked in -> Attended status (permanent, cannot revert); written by the ticket sync from per-ticket `CheckedInAt`, by contact import from the earliest scan among newly matched attendees, and directly by a Humans gate admit
+- Checked in -> Attended status (permanent except a gate undo); written by the ticket sync from per-ticket `CheckedInAt`, by contact import from the earliest scan among newly matched attendees, and directly by a Humans gate admit
 - Ticket purchase overrides a previous NotAttending declaration
 - Ticket void/transfer with no remaining tickets removes Ticketed record
 
@@ -66,10 +66,11 @@ Added `Year` (int) to EventSettings so participation records can be linked to th
 | NotAttending -> Ticketed | Ticket purchase overrides |
 | Ticketed -> Attended | Ticket sync sees a gate scan (`TicketAttendee.CheckedInAt`, synced from the vendor's `/check_ins` — a scanned ticket's Status stays Valid) |
 | any (except Attended) -> Attended | Gate admit: `GateService` projects a recorded admit onto participation (CheckedInAt = admit instant), best-effort after the durable scan event — so consumed camp Early Entry can't be revoked |
+| Attended -> Ticketed | Gate undoes the member's only admit for the year (`ITicketWrite.UndoCheckInAsync`): source `TicketSync`, `CheckedInAt` cleared, so a later admit records a fresh arrival |
 | Ticketed -> NoShow | Reserved — the enum value exists, nothing writes it yet |
 | Ticketed -> (removed) | All valid tickets voided/transferred |
 
-Attended is permanent -- cannot be reverted by any mechanism.
+Attended is permanent: sync, declarations and backfill never revert it. The one way back is the gate undo above.
 
 ## Account merge
 

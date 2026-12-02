@@ -18,7 +18,7 @@ public class SectionConfigurationSeamTests
     ];
 
     [HumansFact]
-    public void Registry_Lists_Exactly_The_Host_Keys_Plus_Every_Seam_Contribution()
+    public void Registry_Keys_MatchHostPlusSeam()
     {
         var configuration = new ConfigurationBuilder().Build();
 
@@ -37,7 +37,7 @@ public class SectionConfigurationSeamTests
 
     /// <summary>An empty contribution is a seam implemented and left unfilled.</summary>
     [HumansFact]
-    public void Every_Contribution_Declares_At_Least_One_Key()
+    public void Contributions_Each_DeclaresAKey()
     {
         var configuration = new ConfigurationBuilder().Build();
         var contributions = SectionDiscoveryExtensions.DiscoverImplementations<ISectionConfiguration>();

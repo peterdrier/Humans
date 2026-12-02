@@ -36,7 +36,7 @@ This section also surfaces your two core GDPR rights: a copy of everything the o
 - **Your consents** (`/Consent`) — any signed-in human reviews documents they've signed and re-signs when versions change.
 - **My Data** (`/Consent/MyData`) — Download my Data (Article 15) and Account Deletion (Article 17).
 - **Statutes** (`/Legal`) — anyone, including signed-out visitors, reads the association's current statutes (pulled directly from GitHub).
-- **Consent review queue** (`/Consent/ReviewQueue`) — [Consent Admin](Glossary.md#consent-admin), [Shifts Admin](Glossary.md#shifts-admin), [Board](Glossary.md#board), and [Admin](Glossary.md#admin) view new signups; only Consent Admin, Board, and Admin can clear, flag, or reject.
+- **Consent review queue** (`/Consent/ReviewQueue`) — [Consent Admin](Glossary.md#consent-admin), [Board](Glossary.md#board), and [Admin](Glossary.md#admin) view new signups and clear, flag, or reject them.
 - **Manage documents** (`/Legal/Admin/Documents`) — Board and Admin create, edit, archive, and publish legal documents.
 
 ## As a [Volunteer](Glossary.md#volunteer)
@@ -63,7 +63,7 @@ Consent Admins review signed paperwork and keep an audit record of whether each 
 - **Flag** — records a concern for Board or Admin to follow up. It's annotation only — it does not remove the human from any team or affect their access.
 - **Reject** — the actual way to keep someone out. It blocks their signup and removes their access; flagging alone does not.
 
-Coordinators cannot edit legal documents or publish new versions — that's a Board or Admin function.
+Consent Admins cannot edit legal documents or publish new versions — that's a Board or Admin function.
 
 ## As a Board member / Admin
 

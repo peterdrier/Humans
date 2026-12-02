@@ -22,7 +22,6 @@ internal enum StripeReconciliationStatus
 }
 
 internal sealed record StripeReconciliationRow(
-    string SessionId,
     string? PaymentIntentId,
     decimal? AmountEur,
     Instant? CreatedAt,

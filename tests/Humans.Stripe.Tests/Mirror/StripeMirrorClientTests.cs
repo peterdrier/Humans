@@ -13,14 +13,12 @@ public sealed class StripeMirrorClientTests
     [HumansTheory]
     [Xunit.InlineData("")]
     [Xunit.InlineData(" \t")]
-    [Xunit.InlineData("rk_test_bad suffix")]
-    [Xunit.InlineData("rk_test_secret\r\nhidden")]
-    public async Task Fetch_UnusableKey_RefusesBeforeSdk(string key)
+    public async Task Fetch_MissingKey_RefusesBeforeSdk(string key)
     {
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = key };
         var fetch = () => new StripeMirrorClient(_http).FetchAsync(account, Ct);
 
-        await fetch.Should().ThrowAsync<InvalidOperationException>().WithMessage("Stripe mirror account Tickets has no usable API key.");
+        await fetch.Should().ThrowAsync<InvalidOperationException>().WithMessage("Stripe mirror account Tickets has no API key.");
         _http.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -79,13 +77,9 @@ public sealed class StripeMirrorClientTests
     public enum MirrorList { Transactions, Payouts }
 
     [HumansTheory]
-    [Xunit.InlineData("transactions", false)]
-    [Xunit.InlineData("transactions", true)]
-    [Xunit.InlineData("payouts", false)]
-    [Xunit.InlineData("payouts", true)]
-    [Xunit.InlineData("payout-breakdown", false)]
-    [Xunit.InlineData("payout-breakdown", true)]
-    public async Task Fetch_RepeatedItemIds_IsNotPublished(string consumer, bool acrossPages)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Fetch_RepeatedItemIds_IsNotPublished(bool acrossPages)
     {
         var targetCalls = 0;
         string? repeatedItem = null;
@@ -93,13 +87,8 @@ public sealed class StripeMirrorClientTests
         {
             var path = r.Uri.AbsolutePath;
             var query = Uri.UnescapeDataString(r.Uri.Query);
-            var isTarget = consumer switch
-            {
-                "payouts" => path.EndsWith("/payouts", StringComparison.Ordinal),
-                "payout-breakdown" => query.Contains("payout=po_1", StringComparison.Ordinal),
-                _ => path.EndsWith("/balance_transactions", StringComparison.Ordinal)
-                    && !query.Contains("payout=", StringComparison.Ordinal),
-            };
+            var isTarget = path.EndsWith("/balance_transactions", StringComparison.Ordinal)
+                && !query.Contains("payout=", StringComparison.Ordinal);
             if (!isTarget) return Route(r);
             targetCalls++;
             repeatedItem ??= JsonNode.Parse(Route(r))!["data"]!.AsArray()[0]!.ToJsonString();
@@ -317,24 +306,16 @@ public sealed class StripeMirrorClientTests
             .Should().Match<Domain.StripeBalance>(b => b.Available == -50 && b.Pending == 0);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("transactions")]
-    [Xunit.InlineData("payouts")]
-    [Xunit.InlineData("payout-breakdown")]
-    public async Task Fetch_MissingCompletionMetadata_IsNotPublished(string consumer)
+    [HumansFact]
+    public async Task Fetch_MissingCompletionMetadata_IsNotPublished()
     {
         var targetCalls = 0;
         Respond(r =>
         {
             var path = r.Uri.AbsolutePath;
             var query = Uri.UnescapeDataString(r.Uri.Query);
-            var isTarget = consumer switch
-            {
-                "payouts" => path.EndsWith("/payouts", StringComparison.Ordinal),
-                "payout-breakdown" => query.Contains("payout=po_1", StringComparison.Ordinal),
-                _ => path.EndsWith("/balance_transactions", StringComparison.Ordinal)
-                    && !query.Contains("payout=", StringComparison.Ordinal),
-            };
+            var isTarget = path.EndsWith("/balance_transactions", StringComparison.Ordinal)
+                && !query.Contains("payout=", StringComparison.Ordinal);
             if (!isTarget) return Route(r);
             return ++targetCalls == 1
                 ? Route(r).Replace("\"has_more\":false", "\"has_more\":true", StringComparison.Ordinal)

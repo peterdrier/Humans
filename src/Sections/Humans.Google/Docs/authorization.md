@@ -30,7 +30,6 @@
 | `GoogleController.RerunGoogleSync` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `GoogleController.CheckEmailRenames` / `EmailRenames` / `EmailFlagViolations` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `GoogleController.Index` | Action | `Admin` | `PolicyNames.AdminOnly` |
-| `GoogleSyncHistoryMigrationAdminController` | Class | `Admin` | `PolicyNames.AdminOnly` |
 | `WorkspaceIdentityController` (`[Route("Google")]`) | Class | authenticated | `[Authorize]` |
 | `WorkspaceIdentityController.Set` (`WorkspaceEmail`) | Action | the signed-in member, on their own rows only | class `[Authorize]` plus `[AllowBeforeActiveMembership]` on the action; target is the current user |
 | `WorkspaceIdentityController.AdminSet` (`Admin/{id:guid}/WorkspaceEmail`) | Action | `UsersAdmin, Admin` | `UsersPolicies.Manage` |

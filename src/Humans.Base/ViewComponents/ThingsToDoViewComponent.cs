@@ -7,7 +7,7 @@ namespace Humans.Base.ViewComponents;
 /// <summary>
 /// Renders the merged things-to-do list for the signed-in member. Every entry comes from a
 /// section contribution, so Shell holds no per-section state — only the ordering, the URL
-/// resolution and the hide-when-all-done rule.
+/// resolution and the hide-when-empty rule.
 /// </summary>
 public class ThingsToDoViewComponent(
     IEnumerable<ISectionThingsToDo> contributors,
@@ -39,7 +39,7 @@ public class ThingsToDoViewComponent(
                 .Select(ToItem)],
         };
 
-        if (!model.HasAnyItems || model.AllDone)
+        if (model.Items.Count == 0)
         {
             return Content(string.Empty);
         }
@@ -51,9 +51,8 @@ public class ThingsToDoViewComponent(
     {
         Title = entry.Text,
         Description = entry.Description ?? string.Empty,
-        IsDone = entry.IsDone,
-        ActionUrl = entry.IsDone ? null : ResolveUrl(entry),
-        ActionText = entry.IsDone ? null : entry.ActionText,
+        ActionUrl = ResolveUrl(entry),
+        ActionText = entry.ActionText,
         IconClass = entry.IconCssClass,
         PercentComplete = entry.PercentComplete,
     };

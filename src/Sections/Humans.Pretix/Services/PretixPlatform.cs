@@ -325,8 +325,8 @@ internal sealed partial class PretixPlatform(
     public PlatformSetup Setup => new(
         "pretix",
         Hosting(),
-        Uri.TryCreate(Settings.BaseUrl, UriKind.Absolute, out var root) && !string.IsNullOrWhiteSpace(Settings.Organizer)
-            ? new Uri(root, $"control/organizer/{Uri.EscapeDataString(Settings.Organizer)}/")
+        !string.IsNullOrWhiteSpace(Settings.BaseUrl) && !string.IsNullOrWhiteSpace(Settings.Organizer)
+            ? new Uri(new Uri(Settings.BaseUrl, UriKind.Absolute), $"control/organizer/{Uri.EscapeDataString(Settings.Organizer)}/")
             : null,
         [
             new("Pretix:BaseUrl", "Instance root: our own instance, or https://pretix.eu/ for pretix Hosted", IsSecret: false,
@@ -348,20 +348,21 @@ internal sealed partial class PretixPlatform(
             $"Fees and payouts reconcile from the Stripe account set in pretix's Stripe settings: the shared Tickets Stripe:MirrorAccounts entry named {StripeAccountName} with that account's id and a read-only key (Balance, Balance transactions, Payouts, PaymentIntents, Charges, Refunds, Disputes read).",
         ]);
 
-    private bool IsHosted => Uri.TryCreate(Settings.BaseUrl, UriKind.Absolute, out var root)
-        && (root.Host.Equals("pretix.eu", StringComparison.OrdinalIgnoreCase)
-            || root.Host.EndsWith(".pretix.eu", StringComparison.OrdinalIgnoreCase));
+    private bool IsHosted => !string.IsNullOrWhiteSpace(Settings.BaseUrl)
+        && new Uri(Settings.BaseUrl, UriKind.Absolute).Host is var host
+        && (host.Equals("pretix.eu", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".pretix.eu", StringComparison.OrdinalIgnoreCase));
 
-    private string Hosting() => !Uri.TryCreate(Settings.BaseUrl, UriKind.Absolute, out var root)
+    private string Hosting() => string.IsNullOrWhiteSpace(Settings.BaseUrl)
         ? "Not set"
-        : IsHosted ? "pretix Hosted (pretix.eu)" : $"Self-hosted at {root.Host}";
+        : IsHosted ? "pretix Hosted (pretix.eu)" : $"Self-hosted at {new Uri(Settings.BaseUrl, UriKind.Absolute).Host}";
 
     private static string? NullIfBlank(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     public async Task<IReadOnlyList<PlatformFinding>> CheckAsync(string? platformEventRef, CancellationToken ct = default)
     {
         if (!IsConfigured)
-            return [new(false, "pretix needs an absolute HTTP(S) Pretix:BaseUrl, Pretix:Organizer and a PRETIX_API_TOKEN valid in an HTTP header.")];
+            return [new(false, "Pretix:BaseUrl, Pretix:Organizer and PRETIX_API_TOKEN must be set.")];
 
         var findings = new List<PlatformFinding>
         {

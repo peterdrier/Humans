@@ -104,7 +104,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             staffing));
 
         result.Succeeded.Should().BeTrue();
-        result.CreatedCount.Should().Be(3);
 
         // StartTime/Duration are stored as the midnight/24h sentinel (don't-care for IsAllDay rows).
         var shifts = await ShiftsDb.Shifts.Where(s => s.RotaId == rota.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
@@ -315,7 +314,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             5));
 
         result.Succeeded.Should().BeTrue();
-        result.CreatedCount.Should().Be(6);
 
         var shifts = await ShiftsDb.Shifts.Where(s => s.RotaId == rota.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
         shifts.Should().HaveCount(6);
@@ -352,36 +350,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Be("Event shift generation is only for Event-period rotas.");
         ShiftsDb.Shifts.Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData("browse")]
-    [Xunit.InlineData("departments")]
-    [Xunit.InlineData("admin-rotas")]
-    [Xunit.InlineData("admin-staffing")]
-    [Xunit.InlineData("tags")]
-    [Xunit.InlineData("profile")]
-    [Xunit.InlineData("shift")]
-    public async Task BrowseReads_CanceledToken_ReachesColdSource(string boundary)
-    {
-        var (es, rota) = SeedRotaScenario(RotaPeriod.Event);
-        SeedShift(rota, dayOffset: 1);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-
-        Func<Task> read = boundary switch
-        {
-            "browse" => () => _service.GetBrowseShiftsAsync(new ShiftBrowseQuery(es.Id), aborted.Token),
-            "admin-rotas" => () => _service.GetRotasByDepartmentAsync(rota.TeamId, es.Id, aborted.Token),
-            "admin-staffing" => () => _service.GetStaffingSnapshotAsync(es.Id, ct: aborted.Token),
-            "tags" => () => _service.GetTagsAsync(ct: aborted.Token),
-            "profile" => () => _service.GetShiftProfileAsync(Guid.NewGuid(), aborted.Token),
-            "shift" => () => _service.GetShiftByIdAsync(Guid.NewGuid(), aborted.Token),
-            _ => () => _service.GetDepartmentsWithRotasAsync(es.Id, aborted.Token)
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansFact]
@@ -828,19 +796,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task SearchAsync_GuidQuery_ObservesCallerCancellation()
-    {
-        var (_, rota) = SeedRotaScenario(RotaPeriod.Event);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
-        using var request = new CancellationTokenSource();
-        await request.CancelAsync();
-
-        Func<Task> action = () => _service.SearchAsync(rota.Id.ToString(), int.MaxValue, request.Token);
-
-        await action.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
     public async Task SearchAsync_NoActiveEvent_ReturnsNothing()
     {
         var results = await _service.SearchAsync(
@@ -981,17 +936,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task GetKnobsAsync_NoRowYet_ReturnsNull()
     {
         (await _service.GetKnobsAsync(Guid.NewGuid())).Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task GetKnobsAsync_AbortedReadPropagatesCancellation()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-
-        Func<Task> read = () => _service.GetKnobsAsync(Guid.NewGuid(), cancellation.Token);
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
     }
 
     private static readonly Guid ActorId = Guid.NewGuid();

@@ -7,7 +7,7 @@ namespace Humans.Web.Tests.Infrastructure;
 
 /// <summary>
 /// Deactivating a section that Shell or a running section consumes is reported, never thrown. No section is named here
-/// except in <see cref="ShellNoLongerPinsTheNonCoreSections"/>: anywhere else that would be the pinned list the
+/// except in <see cref="Shell_NonCoreSections_AreNotPinned"/>: anywhere else that would be the pinned list the
 /// mechanism exists to avoid.
 /// </summary>
 public sealed class SectionActivationTests
@@ -24,7 +24,7 @@ public sealed class SectionActivationTests
         Discovered.Select(SectionName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     [HumansFact]
-    public void EverySectionShipsActive()
+    public void Sections_Shipped_AreActive()
     {
         var inactive = Discovered
             .SelectMany(a => a.GetExportedTypes()
@@ -40,14 +40,14 @@ public sealed class SectionActivationTests
     }
 
     [HumansFact]
-    public void EverySectionActiveMeetsEveryDependency()
+    public void Activation_AllActive_MeetsDependencies()
     {
         SectionActivation.UnmetDependencies(Discovered, Shell, AllActive()).Should().BeEmpty(
             because: "the shipped default runs every section that ships");
     }
 
     [HumansFact]
-    public void DeactivatingASectionShellItselfConsumesIsReportedNotThrown()
+    public void Deactivate_ShellConsumedSection_IsReported()
     {
         var shellDependencies = SectionActivation.ShellDependencies(Discovered, Shell);
         shellDependencies.Should().NotBeEmpty(
@@ -65,7 +65,7 @@ public sealed class SectionActivationTests
     }
 
     [HumansFact]
-    public void DeactivatingAConsumedSectionNamesTheDependents()
+    public void Deactivate_ConsumedSection_NamesDependents()
     {
         var (dependent, dependency) = FirstEdge();
 
@@ -81,14 +81,14 @@ public sealed class SectionActivationTests
     /// moved behind seams, and a new Shell reference to any of them re-pins it.
     /// </summary>
     [HumansFact]
-    public void ShellNoLongerPinsTheNonCoreSections()
+    public void Shell_NonCoreSections_AreNotPinned()
     {
         SectionActivation.ShellDependencies(Discovered, Shell).Should().NotContain(
             ["Backdoor", "Consent", "Governance", "Google", "Shifts", "Tickets"]);
     }
 
     [HumansFact]
-    public void DependencyGraphResolvesAReferencedContractsAssemblyToItsSection()
+    public void DependencyGraph_ContractsAssembly_ResolvesToSection()
     {
         var graph = SectionActivation.DependencyGraph(Discovered);
         var names = Discovered.Select(SectionName).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -115,7 +115,7 @@ public sealed class SectionActivationTests
     }
 
     [HumansFact]
-    public void DependencyGraphCoversEverySectionAndNothingElse()
+    public void DependencyGraph_Sections_CoversExactly()
     {
         var graph = SectionActivation.DependencyGraph(Discovered);
         var names = Discovered.Select(SectionName).ToHashSet(StringComparer.OrdinalIgnoreCase);

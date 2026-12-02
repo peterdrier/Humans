@@ -5,7 +5,7 @@
 }
 
 @section Crumbs {
-    <a asp-controller="Admin" asp-action="Index">@Localizer["Surveys_Admin_Common_AdminBreadcrumb"]</a>
+    <span authorize-policy="@SurveysPolicies.Read"><a asp-controller="Admin" asp-action="Index">@Localizer["Surveys_Admin_Common_AdminBreadcrumb"]</a></span>
     <a asp-controller="SurveyAdmin" asp-action="Index">@Localizer["Surveys_Admin_Index_Title"]</a>
     <a asp-controller="SurveyAdmin" asp-action="Edit" asp-route-id="@Model.SurveyId">@Localizer["Surveys_Admin_Builder_TitleEdit"]</a>
     <span>@Localizer["Surveys_Admin_PreviewMenu_PreviewEmail"]</span>

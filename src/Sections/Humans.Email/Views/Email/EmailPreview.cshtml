@@ -50,7 +50,7 @@
                                     data-bs-toggle="collapse" data-bs-target="#@collapseId"
                                     aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@collapseId">
                                 <span class="fw-bold me-3">@email.Name</span>
-                                <span class="text-muted small">To: @email.Recipient &mdash; Subject: @email.Subject</span>
+                                <span class="text-muted small">To: @email.Message.RecipientEmail &mdash; Subject: @email.Message.Subject</span>
                             </button>
                         </h2>
                         <div id="@collapseId" class="accordion-collapse collapse @(i == 0 ? "show" : "")"
@@ -58,11 +58,11 @@
                             <div class="accordion-body p-0">
                                 <div class="p-3 bg-light border-bottom small">
                                     <strong>From:</strong> @Model.FromAddress &nbsp;|&nbsp;
-                                    <strong>To:</strong> @email.Recipient &nbsp;|&nbsp;
-                                    <strong>Subject:</strong> @email.Subject
+                                    <strong>To:</strong> @email.Message.RecipientEmail &nbsp;|&nbsp;
+                                    <strong>Subject:</strong> @email.Message.Subject
                                 </div>
                                 <div class="email-preview-frame p-0">
-                                    <iframe srcdoc="@email.Body" title="@email.Subject" class="w-100 border-0" style="height: 450px;"></iframe>
+                                    <iframe srcdoc="@email.Message.HtmlBody" title="@email.Message.Subject" class="w-100 border-0" style="height: 450px;"></iframe>
                                 </div>
                             </div>
                         </div>

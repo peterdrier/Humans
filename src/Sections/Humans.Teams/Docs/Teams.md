@@ -134,7 +134,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 | EarlyEntryAdmin | Early entry on any team with `EarlyEntryEnabled`, and nothing else in Teams |
 | TeamsAdmin | Every coordinator capability on every team; create teams, edit team settings, toggle the management role |
 | Board | Read the summary, team settings, every team's Members page and the Board roster; change nothing |
-| Admin | Every TeamsAdmin capability; deactivate teams; set the sensitive flag |
+| Admin | Every TeamsAdmin capability; deactivate teams; erase a retired team's members; set the sensitive flag |
 
 ## Invariants
 
@@ -197,7 +197,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 
 **Outbound** — every `ProjectReference` of `Humans.Teams.csproj` beyond Base and its own leaf:
 
-- **AuditLog:** `IAuditLogService` for every audited action in `TeamsAuditActions`, and `<vc:audit-log>` on the Members page.
+- **Audit:** `IAuditLogService` for every audited action in `TeamsAuditActions`, and `<vc:audit-log>` on the Members page.
 - **Notifications.Contracts:** `INotificationEmitter` for the sources in `TeamsNotificationSources`; `TeamsNotificationMeters` (`INotificationMeterContributor`) pushes Admin's team-join-requests meter, read live from the in-RAM team snapshot.
 - **Users.Contracts:** `IUserService` for member display data, account resolution and the sync's person reads.
 - **Auth:** `ISystemRoleService` for role holders, `IAdminAuthorizationService` for actor checks.
@@ -209,7 +209,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - **EarlyEntry:** Teams implements `IEarlyEntryProvider` for the roster and reads `EarlyEntryRoles`.
 - **Tickets.Contracts:** `ITicketService.FindCurrentEventAttendeeByBarcodeAsync` for the early-entry ticket lookup.
 - **Camps.Contracts:** `ICampLeadDirectory` for Barrio Leads.
-- **Governance.Contracts:** `IGovernanceService` for the tier teams.
+- **Governance.Contracts:** referenced, but no code uses it: Governance runs the tier bodies' groups itself.
 - **Consent:** `IConsentService` for the system teams' required-consents check and the consent-review gate.
 - **Settings:** `ISettingsService` for the active event on the team page, the early-entry event picker, event validation and the active-event roster filter. Grants store an event ID without a cross-section EF relationship.
 - **Issues:** Teams implements `IIssueQueueOwner` for its `Teams` issue queue.
@@ -244,7 +244,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - **Repository:** `ITeamRepository` / `TeamRepository` owns every Teams table; only `TeamService` calls it.
 - **Inner service:** `TeamService` holds every Teams workflow: lifecycle, joining, membership administration, role definitions, page content, early entry, GDPR export and Google group membership, plus the team, permission and account reads and the atomic membership-plus-outbox write.
 - **Decorator decision:** caching decorator. `CachingTeamService` is a singleton `TrackedCache` over `ITeamManagementService` holding the Teams-owned graph and a user-to-team index; member display data resolves live through `IUserService` on each read. Every write to the graph clears the cache and the next read re-warms it whole; early-entry grants are read live. Team search is served only from the cache.
-- **Page composer:** `TeamPageService` builds the directory, team detail, My Teams and roster pages from the cached graph and role checks; it owns no tables and calls no repository. Directory role checks and visibility projection live directly in this service; `TeamDirectoryBuilder` only builds the dependency-free navigation tree. Anonymous, hidden-team, parent-metadata and create-team visibility rules are unchanged. Detail-page member projections share one internal shape with ID, role and display name for ordering; names and avatars render through `<vc:human>`. They do not copy unused email, photo URL or join date into the page pipeline. Admin membership projections and My Teams join dates retain their separate live uses.
+- **Page composer:** `TeamPageService` builds the directory, team detail, My Teams and roster pages from the cached graph and role checks; it owns no tables and calls no repository. Directory views reuse its internal summary record without a copied view model; the controller owns display ordering. Directory role checks and visibility projection live directly in this service; `TeamDirectoryBuilder` only builds the dependency-free navigation tree. Anonymous, hidden-team, parent-metadata and create-team visibility rules are unchanged. Detail reads and page composition reuse one internal result record, enriched with filtered members, resources and subteam rollups. Detail-page member projections share one internal shape with ID, role and display name for ordering; names and avatars render through `<vc:human>`. They do not copy unused email, photo URL or join date into the page pipeline. Admin membership projections and My Teams join dates retain their separate live uses.
 - **Display stitching:** `IUserService.GetUserInfosAsync`.
 - **Architecture enforcement:** `tests/Humans.Teams.Tests/Architecture/TeamsArchitectureTests.cs` (one singleton behind every face), `TeamPageArchitectureTests.cs`.
 - **System-team sync:** `SystemTeamSyncJob` (internal, registered and scheduled in `Section.cs`) behind `ISystemTeamSync`. Hangfire keys the recurring job on its id.

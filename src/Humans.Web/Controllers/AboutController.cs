@@ -50,6 +50,11 @@ public class AboutController(
         return View(stats);
     }
 
+    [AllowAnonymous]
+    // Top-level on purpose: /accessibility is where accessibility statements conventionally live.
+    [HttpGet("/Accessibility")]
+    public IActionResult Accessibility() => View();
+
     private static readonly string[] EffortOrder = ["low", "medium", "high", "xhigh", "max"];
 
     [AllowAnonymous]
@@ -227,11 +232,7 @@ public class AboutController(
 
             return View(viewModel);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to load staff page");
             return View(new StaffViewModel { RoleSections = [] });

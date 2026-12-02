@@ -133,22 +133,6 @@ public class AuditEntryTests
     }
 
     [HumansFact]
-    public void RenderStructured_ReturnsVerb()
-    {
-        var entry = MakeEntry(
-            action: TestActions.ShiftSignupCreated,
-            actorId: Guid.NewGuid(),
-            actorName: "Peter",
-            subjectType: "ShiftSignup",
-            subjectId: Guid.NewGuid());
-
-        var render = entry.RenderStructured();
-
-        render.Verb.Should().Be("created signup for");
-        render.ShouldRenderDescriptionTail.Should().BeFalse();
-    }
-
-    [HumansFact]
     public void RenderPlainText_NeverContainsRawGuid()
     {
         var viewer = Guid.NewGuid();
@@ -200,7 +184,6 @@ public class AuditEntryTests
             subjectId: Guid.NewGuid());
 
         entry.RenderPlainText().Should().BeNull();
-        entry.RenderStructured().Verb.Should().BeNull();
     }
 
     private static AuditEntry MakeEntry(

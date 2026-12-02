@@ -1,3 +1,4 @@
+using Humans.Events.Services.Dtos;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
 using Humans.Events.Domain;
@@ -12,7 +13,6 @@ internal sealed class ModerationQueueViewModel
     public int RejectedCount { get; set; }
     public int ResubmitRequestedCount { get; set; }
     public int WithdrawnCount { get; set; }
-    public string? TimeZoneId { get; set; }
     public List<ModerationEventRowViewModel> Events { get; set; } = [];
 }
 
@@ -140,8 +140,8 @@ internal sealed class AdminEventFormViewModel
     [Display(Name = "Edit note (optional)")]
     public string? Note { get; set; }
 
-    public List<CategoryOptionViewModel> Categories { get; set; } = [];
-    public List<VenueOptionViewModel> Venues { get; set; } = [];
+    public List<EventCategoryView> Categories { get; set; } = [];
+    public List<EventVenueView> Venues { get; set; } = [];
     public List<EventDayOptionViewModel> EventDays { get; set; } = [];
     public string? TimeZoneId { get; set; }
 }

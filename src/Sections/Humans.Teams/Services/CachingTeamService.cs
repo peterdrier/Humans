@@ -583,9 +583,7 @@ internal sealed class CachingTeamService(
         return result;
     }
 
-    public void InvalidateActiveTeamsCache() => InvalidateTeamsCache();
-
-    private void InvalidateTeamsCache() => Clear();
+    public void InvalidateActiveTeamsCache() => Clear();
 
     public Task<int> RevokeAllMembershipsAsync(
         Guid userId,
@@ -624,7 +622,7 @@ internal sealed class CachingTeamService(
         }
         finally
         {
-            InvalidateTeamsCache();
+            Clear();
         }
     }
 
@@ -700,7 +698,7 @@ internal sealed class CachingTeamService(
         finally
         {
             if (invalidate)
-                InvalidateTeamsCache();
+                Clear();
         }
     }
 
@@ -712,7 +710,7 @@ internal sealed class CachingTeamService(
         }
         finally
         {
-            InvalidateTeamsCache();
+            Clear();
         }
     }
 

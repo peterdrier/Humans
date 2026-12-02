@@ -24,7 +24,8 @@ internal sealed class SurveysEmailPreviews(SurveysEmails emails) : IEmailPreview
                 emails.SurveyInvitation(Guid.Empty, email, name, SampleTitle, SampleToken, culture)),
             new EmailPreviewSample("survey-invitation-custom", "Survey Invitation (custom message)",
                 emails.SurveyInvitation(Guid.Empty, email, name, SampleTitle, SampleToken, culture,
-                    "Quick favor before Saturday?", "**Thanks** for helping last time — could you fill this in again?")),
+                    "Quick favor before Saturday?", "**Thanks** for helping last time — could you fill this in again?",
+                    "build-availability")),
             new EmailPreviewSample("survey-reminder", "Survey Reminder",
                 emails.SurveyReminder(Guid.Empty, email, name, SampleTitle, SampleToken, culture)),
         ];

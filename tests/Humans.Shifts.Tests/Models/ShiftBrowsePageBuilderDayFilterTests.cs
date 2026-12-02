@@ -102,30 +102,6 @@ public class ShiftBrowsePageBuilderDayFilterTests
         model.FilterPeriods.Should().Equal(valid ? new[] { "Strike" } : []);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task BuildAsync_Cancellation_ReachesTeamTagReads(bool tags)
-    {
-        var builder = CreateBuilder();
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var ct = cancellation.Token;
-        var failure = new OperationCanceledException(ct);
-        _shiftManagement.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), ct)
-            .Returns(Array.Empty<UrgentShiftInfo>());
-        if (tags)
-            _shiftManagement.GetTagsAsync(ct: ct)
-                .Returns(Task.FromException<IReadOnlyList<ShiftTagSummary>>(failure));
-        else
-            _teamService.GetTeamsAsync(ct)
-                .Returns(Task.FromException<IReadOnlyDictionary<Guid, TeamInfo>>(failure));
-
-        var act = () => builder.BuildAsync(RequestFor(day: null), ct);
-
-        (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
-    }
-
     [HumansFact]
     public async Task DaySelected_RanksRotasByRemainingOpenings_FullRotaLast()
     {

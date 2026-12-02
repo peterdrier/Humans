@@ -74,9 +74,9 @@
         }
         else
         {
-            Func<IndividualEventRowViewModel, IHtmlContent> personalStatusCell =
+            Func<SubmissionEventRowViewModel, IHtmlContent> personalStatusCell =
                 @<text><status-badge value="@item.Status" localizer="@Localizer" /></text>;
-            Func<IndividualEventRowViewModel, IHtmlContent> personalActionsCell = @<text>
+            Func<SubmissionEventRowViewModel, IHtmlContent> personalActionsCell = @<text>
                 @if (item.CanEdit)
                 {
                     <a asp-action="Edit" asp-route-eventId="@item.Id" class="btn btn-sm btn-outline-primary me-1">
@@ -106,7 +106,7 @@
 </div>
 
 @{
-    Func<CampEventRowViewModel, IHtmlContent> barrioStatusCell =
+    Func<SubmissionEventRowViewModel, IHtmlContent> barrioStatusCell =
         @<text><status-badge value="@item.Status" localizer="@Localizer" /></text>;
 }
 @foreach (var barrio in Model.Barrios)
@@ -155,7 +155,7 @@
             }
             else
             {
-                Func<CampEventRowViewModel, IHtmlContent> barrioActionsCell = @<text>
+                Func<SubmissionEventRowViewModel, IHtmlContent> barrioActionsCell = @<text>
                     @if (item.CanEdit)
                     {
                         <a asp-action="BarrioEdit" asp-route-slug="@barrio.CampSlug" asp-route-eventId="@item.Id" class="btn btn-sm btn-outline-primary me-1">

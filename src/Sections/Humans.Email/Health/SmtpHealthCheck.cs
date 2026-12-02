@@ -22,7 +22,6 @@ internal sealed class SmtpHealthCheck(IOptions<EmailSettings> settings, ILogger<
 
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
             using var client = new SmtpClient();
 
             await client.ConnectAsync(
@@ -50,11 +49,7 @@ internal sealed class SmtpHealthCheck(IOptions<EmailSettings> settings, ILogger<
                 "SMTP authentication failed - check credentials",
                 ex);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning(ex, "SMTP health check failed");
             return HealthCheckResult.Unhealthy(

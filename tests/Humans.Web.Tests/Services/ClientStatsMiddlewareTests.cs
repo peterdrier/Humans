@@ -165,7 +165,7 @@ public class ClientStatsMiddlewareTests
     }
 
     [HumansFact]
-    public async Task AbortedRequest_ThrowingCancellation_IsRecordedAndRethrown()
+    public async Task AbortedRequest_ThrowingCancellation_IsRethrown()
     {
         var tracker = new ClientStatsTracker();
         var middleware = new ClientStatsMiddleware(

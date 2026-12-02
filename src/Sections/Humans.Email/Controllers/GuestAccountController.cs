@@ -35,7 +35,14 @@ internal sealed class GuestAccountController(
             if (userId is null)
                 return Challenge();
 
-            var model = await BuildCommunicationPreferencesViewModelAsync(userId.Value, HttpContext.RequestAborted);
+            var ct = HttpContext.RequestAborted;
+            var prefs = await commPrefService.GetPreferencesReadOnlyAsync(userId.Value, ct);
+            var locked = await CommunicationPreferenceService.GetLockedCategoriesAsync(locks, userId.Value, ct);
+            var model = new CommunicationPreferencesViewModel
+            {
+                Categories = CategoryPreferenceItem.ForActiveCategories(prefs, locked),
+                TicketingYear = clock.GetCurrentInstant().InUtc().Year,
+            };
             model.UnsubscribeToken = utoken;
             model.HighlightCategory = tokenCategory;
             return View(model);
@@ -66,11 +73,11 @@ internal sealed class GuestAccountController(
                 return BadRequest(ModelState);
             }
 
-            if (!CanUpdatePreference(category))
+            if (category.IsAlwaysOn())
                 return BadRequest(localizer["Email_CommPrefs_AlwaysOnCategoryCannotChange"].Value);
 
             var outcome = await commPrefService.UpdatePreferenceAsync(
-                userId.Value, category, optedOut: !emailEnabled, inboxEnabled: alertEnabled, GetPreferenceUpdateSource(fromToken),
+                userId.Value, category, optedOut: !emailEnabled, inboxEnabled: alertEnabled, fromToken ? "MagicLink" : "Guest",
                 actorUserId: fromToken ? null : userId);
             if (outcome == PreferenceUpdateOutcome.UserUnavailable) return Unauthorized();
             if (outcome == PreferenceUpdateOutcome.Locked)
@@ -84,10 +91,6 @@ internal sealed class GuestAccountController(
             return StatusCode(500);
         }
     }
-
-    private static bool CanUpdatePreference(MessageCategory category) => !category.IsAlwaysOn();
-
-    private static string GetPreferenceUpdateSource(bool fromToken) => fromToken ? "MagicLink" : "Guest";
 
     /// <summary>Resolves user from session, else unsubscribe token. FromToken=true → MagicLink source.</summary>
     private async Task<(Guid? UserId, MessageCategory? TokenCategory, bool FromToken)> ResolveUserIdOrTokenAsync(string? utoken, CancellationToken ct = default)
@@ -105,15 +108,4 @@ internal sealed class GuestAccountController(
             : (null, null, false);
     }
 
-    private async Task<CommunicationPreferencesViewModel> BuildCommunicationPreferencesViewModelAsync(Guid userId, CancellationToken ct)
-    {
-        var prefs = await commPrefService.GetPreferencesReadOnlyAsync(userId, ct);
-        var locked = await CommunicationPreferenceService.GetLockedCategoriesAsync(locks, userId, ct);
-
-        return new CommunicationPreferencesViewModel
-        {
-            Categories = CategoryPreferenceItem.ForActiveCategories(prefs, locked),
-            TicketingYear = clock.GetCurrentInstant().InUtc().Year,
-        };
-    }
 }

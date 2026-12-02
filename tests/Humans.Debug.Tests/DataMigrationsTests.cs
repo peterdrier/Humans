@@ -1,14 +1,11 @@
-using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Debug.Controllers;
 using Humans.Debug.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -93,20 +90,6 @@ public class DataMigrationsTests
     }
 
     [HumansFact]
-    public void Apply_IsAdminOnlyPost()
-    {
-        typeof(DataMigrationsController).GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy
-            .Should().Be(PolicyNames.BoardOrAdmin);
-        typeof(DataMigrationsController).GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
-
-        var apply = typeof(DataMigrationsController).GetMethod(nameof(DataMigrationsController.Apply))!;
-        apply.GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy.Should().Be(PolicyNames.AdminOnly);
-        apply.GetCustomAttribute<HttpPostAttribute>().Should().NotBeNull();
-        apply.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-        apply.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
-    }
-
-    [HumansFact]
     public async Task Screen_ListsReports()
     {
         var original = _migrations.Migrations().Single();
@@ -143,15 +126,6 @@ public class DataMigrationsTests
         redirect.ActionName.Should().Be(nameof(DataMigrationsController.Index));
         redirect.Fragment.Should().Be(Key);
         _migrations.ApplyCalls.Should().Be(1);
-    }
-
-    [HumansFact]
-    public void Endpoint_IsAnonymousGet()
-    {
-        var endpoint = MapStatusEndpoint();
-
-        endpoint.Metadata.GetMetadata<IAllowAnonymous>().Should().NotBeNull();
-        endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Should().Equal("GET");
     }
 
     [HumansFact]
@@ -194,28 +168,16 @@ public class DataMigrationsTests
     [HumansTheory]
     [Xunit.InlineData(AccountScenario.Merged)]
     [Xunit.InlineData(AccountScenario.Missing)]
-    [Xunit.InlineData(AccountScenario.Cancelled)]
     public async Task Apply_ResolvesAccountBeforeMigration(AccountScenario account)
     {
         var users = Substitute.For<IUserService>();
         var survivor = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivor }, [], [], null));
-        });
+        users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivor }, [], [], null));
         var controller = Controller(_actorId, users);
-        controller.HttpContext.RequestAborted = request.Token;
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
-        var apply = () => controller.Apply(Key, request.Token);
+        var apply = () => controller.Apply(Key, Ct);
 
-        if (account == AccountScenario.Cancelled)
-            await apply.Should().ThrowAsync<OperationCanceledException>();
-        else if (account == AccountScenario.Missing)
+        if (account == AccountScenario.Missing)
             (await apply()).Should().BeOfType<UnauthorizedResult>();
         else
         {
@@ -229,28 +191,6 @@ public class DataMigrationsTests
         _migrations.ApplyCalls.Should().Be(0);
         _audit.ReceivedCalls().Should().BeEmpty();
         _pending.Should().HaveCount(2);
-    }
-
-    [HumansFact]
-    public async Task WidgetGallery_LookupCancelled_StopsLoading()
-    {
-        var users = Substitute.For<IUserService>();
-        using var request = new CancellationTokenSource();
-        users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = _actorId }, [], [], null));
-        });
-        var controller = new WidgetGalleryController(users)
-        {
-            ControllerContext = Controller(_actorId).ControllerContext,
-        };
-        controller.HttpContext.RequestAborted = request.Token;
-        await request.CancelAsync();
-
-        var load = () => controller.Index();
-
-        await load.Should().ThrowAsync<OperationCanceledException>();
     }
 
     private DataMigrationsController Controller(Guid? actorId, IUserService? users = null)

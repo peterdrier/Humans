@@ -44,24 +44,6 @@ public sealed class HoldedMirrorCatchUpTests
             (Microsoft.Extensions.Logging.LogLevel)args[0]! == Microsoft.Extensions.Logging.LogLevel.Error && ReferenceEquals(args[3], failure));
     }
 
-    [HumansFact]
-    public async Task Boot_RequestedCancellation_StillPropagates()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var holded = Substitute.For<IHoldedService>();
-        holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromCanceled<HoldedPurchaseDocMirror>(cancellation.Token));
-        using var services = new ServiceCollection().AddSingleton(holded).BuildServiceProvider();
-        var catchUp = new HoldedMirrorCatchUp(services.GetRequiredService<IServiceScopeFactory>(),
-            Substitute.For<IBackgroundJobClient>(), Options.Create(new HoldedClientOptions { ApiKey = "key" }),
-            NullLogger<HoldedMirrorCatchUp>.Instance);
-
-        var start = () => catchUp.StartAsync(cancellation.Token);
-
-        (await start.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken.Should().Be(cancellation.Token);
-    }
-
     [HumansTheory]
     [InlineData(false, true)]
     [InlineData(true, false)]

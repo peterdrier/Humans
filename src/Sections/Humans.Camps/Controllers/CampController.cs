@@ -408,21 +408,9 @@ internal sealed class CampController(
         var panelData = await campRoleService.BuildPanelAsync(season.Id, ct);
         var rows = panelData.Rows
             .OrderBy(r => r.Definition.SortOrder).ThenBy(r => r.Definition.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(r => new CampRoleRowViewModel
+            .Select(r => r with
             {
-                DefinitionId = r.Definition.Id,
-                Name = r.Definition.Name,
-                Description = r.Definition.Description,
-                SlotCount = r.Definition.SlotCount,
-                MinimumRequired = r.Definition.MinimumRequired,
-                FilledSlots = r.FilledSlots
-                .OrderBy(s => s.AssignedAt)
-                .Select(s => new CampRoleSlotViewModel(s.AssignmentId, s.UserId))
-                .ToList(),
-                EmptySlotCount = r.EmptySlotCount,
-                OverCapacity = r.OverCapacity,
-                CurrentCount = r.CurrentCount,
-                IsLeadRole = r.Definition.SpecialRole == CampSpecialRole.Lead,
+                FilledSlots = r.FilledSlots.OrderBy(s => s.AssignedAt).ToList()
             }).ToList();
 
         return new CampRolesPanelViewModel
@@ -923,11 +911,7 @@ internal sealed class CampController(
             else
                 SetSuccess(campsLocalizer["Camps_Flash_HumanAdded"].Value);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "AddMember failed for camp {CampSlug}, user {UserId}.", slug, userId);
             SetError(campsLocalizer["Camps_Flash_HumanAddFailed"].Value);
@@ -982,11 +966,7 @@ internal sealed class CampController(
             outcome = await _campService.AddMemberWithRoleAsync(
                 camp.Id, roleDefinitionId, userId, user.Id, ct, eventSettingsId);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "AssignRoleByUser failed for camp {CampSlug}, user {UserId}.", slug, userId);
             SetError(campsLocalizer["Camps_Flash_RoleAssignFailed"].Value);
@@ -1088,14 +1068,7 @@ internal sealed class CampController(
             return;
         }
 
-        model.Images = editData.Images
-            .Select(image => new CampImageViewModel
-            {
-                Id = image.Id,
-                Url = image.Url,
-                SortOrder = image.SortOrder
-            })
-            .ToList();
+        model.Images = editData.Images;
         model.HasEarlyEntryCapacity = editData.HasEarlyEntryCapacity;
         PopulateEditMembers(model, season);
     }
@@ -1132,21 +1105,8 @@ internal sealed class CampController(
             SpaceRequirement = editData.SpaceRequirement,
             SoundZone = editData.SoundZone,
             ElectricalGrid = editData.ElectricalGrid,
-            Images = editData.Images
-                .Select(image => new CampImageViewModel
-                {
-                    Id = image.Id,
-                    Url = image.Url,
-                    SortOrder = image.SortOrder
-                }).ToList(),
+            Images = editData.Images,
             ExistingHistoricalNames = editData.HistoricalNames
-                .Select(h => new CampHistoricalNameViewModel
-                {
-                    Id = h.Id,
-                    Name = h.Name,
-                    Year = h.Year,
-                    Source = h.Source
-                }).ToList()
         };
 
     private static CampDetailViewModel MapCampDetailViewModel(

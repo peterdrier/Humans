@@ -23,13 +23,13 @@ public class MailerLiteImportServiceSameHumanTests
     private const string UnsubEmail = "unsub@x.com";
 
     private static readonly MailerLiteSubscriber Active = new(
-        "ml-a", ActiveEmail, "active", "api",
-        Instant.FromUtc(2026, 6, 1, 0, 0), null, null, null, null, [WebsiteGroupId]);
+        "ml-a", ActiveEmail, "active",
+        Instant.FromUtc(2026, 6, 1, 0, 0), null, null, null, [WebsiteGroupId]);
 
     private static readonly MailerLiteSubscriber Unsubscribed = new(
-        "ml-u", UnsubEmail, "unsubscribed", "api",
+        "ml-u", UnsubEmail, "unsubscribed",
         Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2026, 2, 1, 0, 0),
-        null, null, null, [WebsiteGroupId]);
+        null, null, [WebsiteGroupId]);
 
     [HumansTheory]
     [Xunit.InlineData(true)]

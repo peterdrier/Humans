@@ -28,13 +28,7 @@ internal sealed class SearchController(
             var results = await searchService.SearchAsync(trimmed, filter, ct);
             return View(BuildViewModel(trimmed.Length < SearchService.MinQueryLength ? q : results.Query, results));
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Global search request cancelled");
-            // User navigated away — let ASP.NET handle it (don't return a 200 shell).
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Global search failed for query {Query}", trimmed);
             // Keep the form usable, but do not report an incomplete search as no matches.

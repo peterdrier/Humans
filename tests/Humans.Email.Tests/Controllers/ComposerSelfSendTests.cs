@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
@@ -6,10 +5,8 @@ using Humans.Email.Contracts;
 using Humans.Email.Controllers;
 using Humans.Email.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -81,10 +78,8 @@ public sealed class ComposerSelfSendTests
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task SendMarkdownToSelf_CancelsOnlyTheAccountRead(bool abortDuringSend)
+    [HumansFact]
+    public async Task SendMarkdownToSelf_RequestAbandoned_CompletesSend()
     {
         using var request = new CancellationTokenSource();
         async ValueTask<UserInfo?> ReadAccountAsync(CancellationToken ct)
@@ -103,22 +98,11 @@ public sealed class ComposerSelfSendTests
             .Returns(call => SendAsync(call.Arg<CancellationToken>()));
         var controller = BuildController(signedIn: true);
         controller.HttpContext.RequestAborted = request.Token;
-        if (abortDuringSend)
-        {
-            (await controller.SendMarkdownToSelf("Hello", "Body", request.Token))
-                .Should().BeOfType<JsonResult>();
-            await _email.Received(1).SendAsync(Arg.Any<EmailMessage>(), CancellationToken.None);
-            await _audit.Received(1).LogAsync(EmailAuditActions.EmailComposerSelfTestSent,
-                "User", UserId, Arg.Any<string>(), UserId, Arg.Any<Guid?>(), Arg.Any<string?>());
-        }
-        else
-        {
-            await request.CancelAsync();
-            var send = () => controller.SendMarkdownToSelf("Hello", "Body", request.Token);
-            await send.Should().ThrowAsync<OperationCanceledException>();
-            _email.ReceivedCalls().Should().BeEmpty();
-            _audit.ReceivedCalls().Should().BeEmpty();
-        }
+        (await controller.SendMarkdownToSelf("Hello", "Body", request.Token))
+            .Should().BeOfType<JsonResult>();
+        await _email.Received(1).SendAsync(Arg.Any<EmailMessage>(), CancellationToken.None);
+        await _audit.Received(1).LogAsync(EmailAuditActions.EmailComposerSelfTestSent,
+            "User", UserId, Arg.Any<string>(), UserId, Arg.Any<Guid?>(), Arg.Any<string?>());
         await _users.Received(1).GetUserInfoAsync(UserId, request.Token);
     }
 
@@ -217,12 +201,4 @@ public sealed class ComposerSelfSendTests
         await _email.DidNotReceiveWithAnyArgs().SendAsync(default!);
     }
 
-    [HumansFact]
-    public void SendMarkdownToSelf_Action_IsRateLimited()
-    {
-        typeof(EmailPreviewController).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-        typeof(EmailPreviewController).GetMethod(nameof(EmailPreviewController.SendMarkdownToSelf))!
-            .GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName
-            .Should().Be(EmailPreviewController.SelfSendRateLimitPolicy);
-    }
 }

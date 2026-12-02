@@ -188,7 +188,7 @@ public sealed record UserInfo(
 
     /// <summary>
     /// Excludes tombstones explicitly: a tombstone keeps its anonymized profile, so "has a profile" isn't enough.
-    /// Doesn't consult the Consent Coordinator review, which is an annotation, not a gate.
+    /// Doesn't consult the Consent Admin review, which is an annotation, not a gate.
     /// </summary>
     public bool IsActive =>
         Profile is not null && State != UserState.Rejected && !IsTombstone;

@@ -1,40 +1,16 @@
+using Humans.Email.Contracts;
 using Humans.Email.Services;
-using NodaTime;
 
 namespace Humans.Email.Models;
 
-internal sealed class EmailOutboxViewModel
-{
-    public int TotalMessageCount { get; set; }
-    public int QueuedCount { get; set; }
-    public int SentLast24HoursCount { get; set; }
-    public int FailedCount { get; set; }
-    public int OutboxBatchSize { get; set; }
-    public bool IsPaused { get; set; }
-    public List<EmailOutboxMessageDto> Messages { get; set; } = [];
-    public List<DailySendCountRow> DailyCounts { get; set; } = [];
-    public List<TemplateSendCountRow> TopTemplates { get; set; } = [];
-}
-
-internal sealed class BackfillDailyCountsViewModel
-{
-    public int RowsToAdd { get; set; }
-    public LocalDate? EarliestDate { get; set; }
-    public LocalDate? LatestDate { get; set; }
-    public List<DailyTemplateSendCountRow> Sample { get; set; } = [];
-}
+internal sealed record EmailOutboxViewModel(
+    EmailOutboxStats Stats,
+    int OutboxBatchSize,
+    IReadOnlyList<DailySendCountRow> DailyCounts,
+    IReadOnlyList<TemplateSendCountRow> TopTemplates);
 
 internal sealed class EmailPreviewViewModel
 {
-    public Dictionary<string, List<EmailPreviewItem>> Previews { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, List<EmailPreviewSample>> Previews { get; set; } = new(StringComparer.Ordinal);
     public string FromAddress { get; set; } = string.Empty;
-}
-
-internal sealed class EmailPreviewItem
-{
-    public string Id { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string Recipient { get; set; } = string.Empty;
-    public string Subject { get; set; } = string.Empty;
-    public string Body { get; set; } = string.Empty;
 }

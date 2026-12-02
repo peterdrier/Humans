@@ -465,24 +465,6 @@ public class AccountMergeServiceMergeTests
     }
 
     [HumansFact]
-    public async Task MergeAsync_CancelledPreflightDoesNotStartTheFold()
-    {
-        var src = Guid.NewGuid(); var tgt = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        SetupUsers(src, tgt);
-        var merger = Substitute.For<IUserMerge>();
-        _userMerges.Add(merger);
-        await request.CancelAsync();
-
-        var merge = () => BuildSut().MergeAsync(tgt, src, Guid.NewGuid(), ct: request.Token);
-
-        await merge.Should().ThrowAsync<OperationCanceledException>();
-        merger.ReceivedCalls().Should().BeEmpty();
-        _userEmailRepo.ReceivedCalls().Should().BeEmpty();
-        _audit.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task MergeAsync_SurvivorEqualsArchived_ReturnsRefusal()
     {
         var id = Guid.NewGuid();

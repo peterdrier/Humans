@@ -1,4 +1,4 @@
-# Freshness catalog — see docs/superpowers/specs/2026-04-25-freshness-sweep-design.md
+# Freshness catalog — see docs/maintenance/freshness-sweep/README.md
 # Consumed by /freshness-sweep (docs/maintenance/freshness-sweep/README.md)
 
 version: 1
@@ -271,6 +271,7 @@ mechanical:
       - "Directory.Build.props"
       - "tests/Directory.Build.props"
       - "tests/BannedSymbols.txt"
+      - ".editorconfig"
     update: prompt
     prompt: |
       Process the freshness:auto block with id="suppressions" in
@@ -336,7 +337,7 @@ ignore:
   - src/Sections/*/Docs/20*.md
   - src/Sections/*/Contracts/README.md
   # Section-doctor machine-owned files: scorecards + plan + per-run files. The doctor run
-  # maintains them itself (docs/superpowers/specs/2026-08-17-section-doctor-design.md).
+  # maintains them itself (docs/maintenance/section-doctor/README.md).
   - src/Sections/*/Docs/health.md
   - docs/health/**
   # Per-section data-access maps: mechanical outputs of the service-data-access-map

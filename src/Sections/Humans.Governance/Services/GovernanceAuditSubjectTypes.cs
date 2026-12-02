@@ -12,6 +12,8 @@ internal static class GovernanceAuditSubjectTypes
 
     internal const string GovernanceBody = "GovernanceBody";
 
+    internal const string GeneralAssembly = "GeneralAssembly";
+
     /// <summary>
     /// Not written: ballot audit entries are keyed to the vote, never the ballot, so erasure
     /// leaves no join from a person to their choice.

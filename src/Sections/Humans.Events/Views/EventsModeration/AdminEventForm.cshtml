@@ -62,8 +62,8 @@
             @if (Model.IsCampEvent)
             {
                 <div class="mb-3">
-                    <label class="form-label">Camp</label>
-                    <input class="form-control" value="@Model.CampName" readonly />
+                    <label for="eventadmin-camp" class="form-label">Camp</label>
+                    <input id="eventadmin-camp" class="form-control" value="@Model.CampName" readonly />
                     <div class="form-text">Camp association is fixed and cannot be changed here.</div>
                 </div>
 
@@ -134,8 +134,8 @@
             </div>
 
             <div class="mb-3" id="recurrence-days-section" style="display: none;">
-                <label class="form-label">Recurrence days</label>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="form-label" id="recurrence-days-label">Recurrence days</div>
+                <div role="group" aria-labelledby="recurrence-days-label" class="d-flex flex-wrap gap-2">
                     @foreach (var day in Model.EventDays)
                     {
                         var checkedDays = Model.RecurrenceDays?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

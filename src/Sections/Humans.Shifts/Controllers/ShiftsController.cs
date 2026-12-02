@@ -107,14 +107,8 @@ internal sealed class ShiftsController(
         var summary = await shiftMgmt.BuildSummaryAsync(es, teamSlug, rotaId, HttpContext.RequestAborted);
         if (summary is null) return NotFound();
 
-        var model = new ShiftSummaryViewModel
+        var model = new ShiftSummaryViewModel(es.EventName, summary with
         {
-            EventName = es.EventName,
-            Scope = summary.Scope,
-            TeamName = summary.TeamName,
-            TeamSlug = summary.TeamSlug,
-            RotaName = summary.RotaName,
-            RotaId = summary.RotaId,
             Humans = summary.Humans
                 .OrderByDescending(h => h.Hours)
                 .ThenBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -131,7 +125,7 @@ internal sealed class ShiftsController(
             RotaLinks = summary.RotaLinks
                 .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList(),
-        };
+        });
 
         return View("Summary", model);
     }

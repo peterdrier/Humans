@@ -19,6 +19,8 @@
         .Build();
 }
 
+<h1 class="visually-hidden">@ViewData["Title"]</h1>
+
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model='new StatTileViewModel("Teams with tasks", Model.Teams.Count.ToString())' />
     <partial name="_StatTile" model='new StatTileViewModel("Open slots", openSlots.ToString())' />

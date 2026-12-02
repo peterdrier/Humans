@@ -18,7 +18,7 @@ internal interface ICalendarQueries : IApplicationService
         Guid? teamId = null,
         CancellationToken ct = default);
 
-    Task<CalendarEventDetail?> GetEventByIdAsync(Guid id, CancellationToken ct = default);
+    Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default);
 }
 
 /// <summary>Implemented by the keyed inner <c>CalendarService</c> and by the caching decorator.</summary>

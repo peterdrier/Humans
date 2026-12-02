@@ -67,9 +67,9 @@
   <data name="Google_Notification_ViewProfile" xml:space="preserve"><value>View profile</value></data>
   <data name="Google_Notification_WorkspaceReadyWithoutCredentialsBody" xml:space="preserve"><value>Your workspace email {0} has been provisioned. Contact an administrator for login credentials.</value></data>
   <data name="Google_NobodiesEmailBadge_HasAccount" xml:space="preserve"><value>Has a @nobodies.team email account</value></data>
-  <data name="Google_Identity_SyncRejectedTitle" xml:space="preserve"><value>Google sync paused for this address.</value></data>
-  <data name="Google_Identity_SyncRejectedBody" xml:space="preserve"><value>Google rejected your selected Google email when trying to grant access to Drive or add you to a Group — typically because the address is not backed by a Google account. New sync attempts are suppressed until an administrator resolves this. Select a different Google-backed email and ask an admin to clear the rejected state.</value></data>
-  <data name="Google_Identity_Problem" xml:space="preserve"><value>Google sync problem</value></data>
+  <data name="Google_Identity_SyncRejectedTitle" xml:space="preserve"><value>Google Drive can't share with this address.</value></data>
+  <data name="Google_Identity_SyncRejectedBody" xml:space="preserve"><value>Google Drive refused your selected Google email, usually because the address has no Google account. Drive folders won't be shared with it until you select an address that has one. Your Google group memberships are not affected.</value></data>
+  <data name="Google_Identity_Problem" xml:space="preserve"><value>Google Drive problem</value></data>
   <data name="Google_Identity_Ok" xml:space="preserve"><value>Google OK</value></data>
   <data name="Google_Identity_Retry" xml:space="preserve"><value>Retry</value></data>
   <data name="Google_Identity_Set" xml:space="preserve"><value>Set Google</value></data>

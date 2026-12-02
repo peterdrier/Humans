@@ -128,20 +128,19 @@ public class MailerLiteImportServiceClassifierTests
     }
 
     private static MailerLiteSubscriber Active(string email) =>
-        new("ml-id", email, "active", "api",
-            Instant.FromUtc(2026, 1, 1, 0, 0), null, Instant.FromUtc(2026, 1, 1, 0, 0),
+        new("ml-id", email, "active",
+            Instant.FromUtc(2026, 1, 1, 0, 0), null,
             null, null, [ClassifierHarness.WebsiteGroupId]);
 
     private static MailerLiteSubscriber Unsubscribed(string email, Instant? unsubscribedAt = null) =>
-        new("ml-id", email, "unsubscribed", "api",
+        new("ml-id", email, "unsubscribed",
             Instant.FromUtc(2026, 1, 1, 0, 0),
             unsubscribedAt ?? Instant.FromUtc(2026, 3, 1, 0, 0),
-            Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, [ClassifierHarness.WebsiteGroupId]);
 
     private static MailerLiteSubscriber Unconfirmed(string email) =>
-        new("ml-id", email, "unconfirmed", "form",
-            null, null, null, null, null, [ClassifierHarness.WebsiteGroupId]);
+        new("ml-id", email, "unconfirmed",
+            null, null, null, null, [ClassifierHarness.WebsiteGroupId]);
 
     [HumansFact]
     public async Task Classifies_UnconfirmedAsSkipped()

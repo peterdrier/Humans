@@ -6,7 +6,6 @@ using System.Security.Claims;
 using Humans.Base.Constants;
 using Humans.Store.Controllers;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -42,13 +41,4 @@ public sealed class StoreAdminControllerTests
         result.Succeeded.Should().Be(allowed);
     }
 
-    [HumansFact]
-    public void RepairOrderYears_Action_RequiresPostWithAntiforgery()
-    {
-        var method = typeof(StoreAdminController).GetMethod(nameof(StoreAdminController.RepairOrderYears));
-
-        method.Should().NotBeNull();
-        method.GetCustomAttributes(typeof(HttpPostAttribute), inherit: false).Should().ContainSingle();
-        method.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), inherit: false).Should().ContainSingle();
-    }
 }

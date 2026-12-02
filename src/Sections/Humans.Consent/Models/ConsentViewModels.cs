@@ -14,7 +14,6 @@ internal sealed class ConsentDetailViewModel
     public string DocumentName { get; set; } = string.Empty;
     public string VersionNumber { get; set; } = string.Empty;
     public Dictionary<string, string> Content { get; set; } = new(StringComparer.Ordinal);
-    public DateTime EffectiveFrom { get; set; }
     public string? ChangesSummary { get; set; }
     public bool HasAlreadyConsented { get; set; }
     public string? ConsentedByFullName { get; set; }

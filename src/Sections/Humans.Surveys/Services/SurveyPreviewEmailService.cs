@@ -12,7 +12,7 @@ internal interface ISurveyPreviewEmailService : IOrchestrator
 }
 
 /// <summary>
-/// Sends a side-effect-free survey invitation preview to the requesting author or Board/Admin user. It reuses
+/// Sends a side-effect-free survey invitation preview to the requesting user: the survey's author, or Surveys Admin, Board or Admin. It reuses
 /// the production invitation template and transport but creates no invitation, response, or funnel row.
 /// </summary>
 internal sealed class SurveyPreviewEmailService(
@@ -45,11 +45,7 @@ internal sealed class SurveyPreviewEmailService(
         {
             await emailService.SendAsync(message, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(
                 ex,
@@ -92,7 +88,7 @@ internal sealed class SurveyPreviewEmailService(
         var token = previewTokens.Create(surveyId, culture);
         return (emailMessages.SurveyInvitation(
             user.Id,
-            email, name, title, token, culture, customSubject, customMessage), null);
+            email, name, title, token, culture, customSubject, customMessage, survey.PublicSlug), null);
     }
 }
 

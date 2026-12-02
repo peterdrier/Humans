@@ -6,30 +6,30 @@ using Humans.Base.Extensions;
 namespace Humans.Base.Http;
 
 /// <summary>
-/// The send path shared by integrations that call their vendor's HTTP API directly: destination check, credentials,
+/// The send path shared by integrations that call their vendor's HTTP API directly: credentials,
 /// transport failures as temporary, status mapping and cursor paging. Each client keeps its own exception types
 /// through <see cref="Transient"/> and <see cref="Permanent"/>.
 /// </summary>
 public abstract class ApiClientBase
 {
-    /// <summary>Sets the base address from <paramref name="baseUrl"/> when the client has none.</summary>
+    private readonly Lazy<HttpClient> _http;
+
+    /// <summary>Applies <paramref name="baseUrl"/> on first HTTP use when the client has no base address.</summary>
     /// <param name="http">The typed client.</param>
-    /// <param name="baseUrl">Used when <paramref name="http"/> has no base address. A bad value does not stop DI;
-    /// sends fail at <see cref="SendRawAsync"/> instead.</param>
+    /// <param name="baseUrl">Used when <paramref name="http"/> has no base address.</param>
     protected ApiClientBase(HttpClient http, string? baseUrl)
     {
-        Http = http;
-        if (http.BaseAddress is null && Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseAddress)
-            && baseAddress.Scheme is "http" or "https")
-            http.BaseAddress = baseAddress;
+        _http = new Lazy<HttpClient>(() =>
+        {
+            http.BaseAddress ??= new Uri(baseUrl!);
+            return http;
+        });
     }
 
-    protected HttpClient Http { get; }
+    protected HttpClient Http => _http.Value;
 
     /// <summary>The vendor's name at the start of every error message.</summary>
     protected abstract string ApiName { get; }
-
-    protected bool HasBaseAddress => Http.BaseAddress is { Scheme: "http" or "https" };
 
     /// <summary>How much of a failed response's body a permanent error's message carries. None by default: a
     /// vendor can echo personal data back.</summary>
@@ -66,10 +66,6 @@ public abstract class ApiClientBase
     protected async Task<HttpResponseMessage> SendRawAsync(
         HttpRequestMessage request, CancellationToken ct, [CallerMemberName] string caller = "")
     {
-        var destination = request.RequestUri is { IsAbsoluteUri: true } absolute ? absolute : Http.BaseAddress;
-        if (destination is null || destination.Scheme is not ("http" or "https"))
-            throw Permanent($"{ApiName}:BaseUrl must be an absolute HTTP(S) URL.");
-
         if (request.RequestUri is not { IsAbsoluteUri: true } || Http.BaseAddress?.IsBaseOf(request.RequestUri) == true)
             Authorize(request);
 
@@ -116,17 +112,15 @@ public abstract class ApiClientBase
     /// <summary>
     /// Follows the cursor <paramref name="fetch"/> returns until it returns none. Throws at
     /// <paramref name="pageCap"/> or on a repeated cursor rather than ending early: these lists feed sweeps that
-    /// delete whatever a fetch leaves out.
+    /// delete whatever a fetch leaves out. The fetch delegate owns request cancellation.
     /// </summary>
     protected async IAsyncEnumerable<TPage> GetPagesAsync<TPage>(
-        string endpoint, Func<string?, Task<(TPage Page, string? Next)>> fetch, int pageCap,
-        [EnumeratorCancellation] CancellationToken ct = default)
+        string endpoint, Func<string?, Task<(TPage Page, string? Next)>> fetch, int pageCap)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         string? cursor = null;
         for (var page = 1; page <= pageCap; page++)
         {
-            ct.ThrowIfCancellationRequested();
             var (items, next) = await fetch(cursor);
             yield return items;
             if (next is null)

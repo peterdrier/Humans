@@ -333,11 +333,7 @@ internal sealed class CampaignService(
     public async Task<CampaignEditSnapshot?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         var campaign = await repository.GetByIdAsync(id, ct);
-        return campaign is null ? null : ToEditSnapshot(campaign);
-    }
-
-    private static CampaignEditSnapshot ToEditSnapshot(Campaign campaign) =>
-        new(
+        return campaign is null ? null : new CampaignEditSnapshot(
             campaign.Id,
             campaign.Title,
             campaign.Description,
@@ -345,23 +341,18 @@ internal sealed class CampaignService(
             campaign.EmailBodyTemplate,
             campaign.ReplyToAddress,
             campaign.Status);
+    }
 
     public async Task<IReadOnlyList<CampaignListSummary>> GetAllAsync(CancellationToken ct = default)
     {
         var campaigns = await repository.GetAllAsync(ct);
-        return campaigns.Select(ToListSummary).ToList();
-    }
-
-    private static CampaignListSummary ToListSummary(Campaign campaign)
-    {
-        var assignedCodes = campaign.Grants.Select(g => g.CampaignCodeId).Distinct().Count();
-        return new CampaignListSummary(
+        return campaigns.Select(campaign => new CampaignListSummary(
             campaign.Id,
             campaign.Title,
             campaign.Status,
             campaign.Codes.Count,
-            assignedCodes,
-            campaign.CreatedAt);
+            campaign.Grants.Select(g => g.CampaignCodeId).Distinct().Count(),
+            campaign.CreatedAt)).ToList();
     }
 
     public async Task<CampaignDetailPageDto?> GetDetailPageAsync(Guid id, CancellationToken ct = default)
@@ -523,14 +514,12 @@ internal sealed class CampaignService(
             try
             {
                 await emailService.SendAsync(emailMessages.CampaignCode(
-                    BuildCampaignCodeRequest(campaign, user, user.Email!, code.Code)),
+                    BuildCampaignCodeRequest(
+                        campaign.EmailSubject, campaign.EmailBodyTemplate, campaign.ReplyToAddress,
+                        user, user.Email!, code.Code, campaign.Id)),
                     ct);
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogError(ex,
                     "Failed to enqueue campaign code email for user {UserId} grant {GrantId} in campaign {CampaignId}",
@@ -569,11 +558,7 @@ internal sealed class CampaignService(
                     actionLabel: NoticeResources.GetString("Campaigns_Notification_MyCodes", culture),
                     cancellationToken: ct);
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogError(ex, "Failed to dispatch CampaignReceived notifications for campaign {CampaignId} in {Culture}",
                     campaignId, recipients.Key);
@@ -609,11 +594,7 @@ internal sealed class CampaignService(
                     user, recipientEmail, grant.CodeString, grant.CampaignId)),
                 ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to resend campaign code email for grant {GrantId}", grantId);
             throw;
@@ -659,12 +640,6 @@ internal sealed class CampaignService(
         }
         return (recipients, grantedHumans.Count);
     }
-
-    private static CampaignCodeEmailRequest BuildCampaignCodeRequest(
-        Campaign campaign, UserInfo user, string recipientEmail, string code)
-        => BuildCampaignCodeRequest(
-            campaign.EmailSubject, campaign.EmailBodyTemplate, campaign.ReplyToAddress,
-            user, recipientEmail, code, campaign.Id);
 
     private static CampaignCodeEmailRequest BuildCampaignCodeRequest(
         string emailSubject, string emailBody, string? replyToAddress,

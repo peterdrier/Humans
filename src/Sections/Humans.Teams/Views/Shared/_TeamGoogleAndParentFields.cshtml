@@ -27,7 +27,7 @@
 @if (showParentTeam)
 {
     <div class="mb-3">
-        <label asp-for="ParentTeamId" class="form-label">Department (optional)</label>
+        <label for="parentTeamSelect" class="form-label">Department (optional)</label>
         <select asp-for="ParentTeamId" asp-items="Model.EligibleParents" class="form-select" id="parentTeamSelect">
             <option value="">None (standalone team)</option>
         </select>

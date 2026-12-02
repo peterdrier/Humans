@@ -5,7 +5,7 @@
 Project: `src/Sections/Humans.Audit` — services under `Services/`,
 repository under `Data/`. `IAuditLogService` (the append path, used
 by most sections) lives in `src/Humans.Base/Audit/`; the section's `Contracts/`
-folder keeps `IAuditViewerService`, `AuditEntry` and `ILegacyGoogleSyncAuditReader`. `Audit` is a **horizontal section**.
+folder keeps `IAuditViewerService` and `AuditEntry`. `Audit` is a **horizontal section**.
 **DbContext:** `AuditLogDbContext`.
 `AuditLogRepository` injects
 `IDbContextFactory<AuditLogDbContext>` directly. Owns
@@ -21,9 +21,7 @@ Repository: `IAuditLogRepository`.
 | TemporaryAuditLogEntries | R/W/D (delete by age and by erasure only) |
 
 Cross-section calls via `IUserService` (migrated to the read-split
-surface). Implements `IUserDataContributor`, `IRetentionPeriodContributor` (Base; the temporary side), and — until the six Google
-columns are dropped — `ILegacyGoogleSyncAuditReader`, the read-only feed for
-Google's one-time history migration screen.
+surface). Implements `IUserDataContributor`, `IRetentionPeriodContributor` (Base; the temporary side).
 No `IMemoryCache`.
 
 ### AuditViewerService (Scoped) — `src/Sections/Humans.Audit/Services/`

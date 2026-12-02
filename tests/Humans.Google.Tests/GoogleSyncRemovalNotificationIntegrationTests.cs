@@ -70,6 +70,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
             _syncSettingsService,
             _auditLogService,
             Substitute.For<IGoogleSyncLogService>(),
+            Substitute.For<IGoogleSyncLogViewer>(),
             notifications,
             _syncScheduler,
             Options.Create(new GoogleWorkspaceOptions()),

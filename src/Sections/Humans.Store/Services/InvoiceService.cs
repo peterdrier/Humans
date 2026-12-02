@@ -121,11 +121,14 @@ internal sealed class InvoiceService(
         var products = (await repo.GetProductsByIdsAsync(
                 order.Lines.Select(l => l.ProductId).Distinct().ToList(), ct))
             .ToDictionary(p => p.Id);
-        var plan = StoreInvoicePlan.Build(order, totals, ProductNames(order, products));
+        var plan = StoreInvoicePlan.Build(order, totals,
+            order.Lines.Select(l => l.ProductId).Distinct()
+                .ToDictionary(id => id, id => products.GetValueOrDefault(id)?.Name ?? "(unknown product)"));
 
         // Recovery precedes the gate and line-account checks: payments or catalog assignments can change after Holded
         // approves a document whose local save failed.
-        var tag = OrderDocumentTag(order.Id);
+        // Holded lists tags but not notes; the tag makes the document findable by its order.
+        var tag = $"humans-order-{order.Id}";
         if (await FindAlreadyIssuedDocumentAsync(tag, ct) is { } alreadyIssued)
         {
             var (adoptedKind, adoptedDoc) = alreadyIssued;
@@ -284,9 +287,6 @@ internal sealed class InvoiceService(
     private static string Describe(IReadOnlyList<SalesLine> lines) => string.Join("; ", lines.Select(l =>
         string.Create(CultureInfo.InvariantCulture, $"{l.Units:0.##} x EUR {l.Price:0.00} at {l.TaxPercent:0.##}% VAT")));
 
-    /// <summary>Holded's list endpoints return <c>tags</c> but not <c>notes</c>, so the tag is what makes a document findable by its order.</summary>
-    private static string OrderDocumentTag(Guid orderId) => $"humans-order-{orderId}";
-
     private static string DocumentKindName(HoldedSalesDocumentKind kind) =>
         kind == HoldedSalesDocumentKind.Invoice ? "factura" : "factura simplificada";
 
@@ -392,10 +392,6 @@ internal sealed class InvoiceService(
             AccountNum = products[l.ProductId].HoldedRevenueAccountNum!.Value,
         }).ToList(), null);
     }
-
-    private static IReadOnlyDictionary<Guid, string> ProductNames(Order order, IReadOnlyDictionary<Guid, Product> products) =>
-        order.Lines.Select(l => l.ProductId).Distinct()
-            .ToDictionary(id => id, id => products.GetValueOrDefault(id)?.Name ?? "(unknown product)");
 
     /// <summary>21 → <c>s_iva_21</c>, 7.5 → <c>s_iva_75</c>: the decimal separator is dropped, not rounded away.</summary>
     private static string SalesTaxKey(decimal vatRatePercent) =>

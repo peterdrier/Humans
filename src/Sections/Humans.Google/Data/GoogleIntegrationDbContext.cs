@@ -8,6 +8,7 @@ namespace Humans.Google.Data;
 internal sealed class GoogleIntegrationDbContext(DbContextOptions<GoogleIntegrationDbContext> options)
     : DbContext(options)
 {
+    public DbSet<DriveSyncRejection> DriveSyncRejections => Set<DriveSyncRejection>();
     public DbSet<TeamGoogleResource> GoogleResources => Set<TeamGoogleResource>();
     public DbSet<GoogleSyncOutboxEvent> GoogleSyncOutboxEvents => Set<GoogleSyncOutboxEvent>();
     public DbSet<SyncServiceSettings> SyncServiceSettings => Set<SyncServiceSettings>();
@@ -19,6 +20,7 @@ internal sealed class GoogleIntegrationDbContext(DbContextOptions<GoogleIntegrat
         base.OnModelCreating(builder);
 
         builder.ApplyConfiguration(new GoogleResourceConfiguration());
+        builder.ApplyConfiguration(new DriveSyncRejectionConfiguration());
         builder.ApplyConfiguration(new GoogleSyncOutboxEventConfiguration());
         builder.ApplyConfiguration(new SyncServiceSettingsConfiguration());
         builder.ApplyConfiguration(new GoogleSyncLogEntryConfiguration());

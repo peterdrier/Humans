@@ -27,14 +27,8 @@ internal `IProfilePictureService` under `Services/`; the unified User+Profile re
 
 ### ProfileService (Scoped — `IProfilePictureService`)
 
-Repository: `IUserRepository` (read-only profile methods - fetches profile row to resolve
-storage paths).
-
-| Table | R/W |
-|-------|-----|
-| Profiles | R (storage-path lookup) |
-
-Uses `IFileStorage` to read picture bytes. No picture mutations or `IMemoryCache`; writes belong to
+No repository. Resolves the picture's file key and content type from the cached `UserInfo`
+(`IUserService.GetRawUserInfoAsync`), then reads the bytes through `IFileStorage`. No picture mutations or `IMemoryCache`; writes belong to
 the profile-edit flow below.
 
 ### ProfileEditorService (Scoped)
@@ -291,6 +285,22 @@ Cache: per-section `IUserMerge` implementations invalidate their own
 caches; the unified read-model is refreshed via the section-internal
 `IUserInfoSliceRefresher`.
 
+### EmailConfirmationService (Scoped, internal)
+
+Repository: `IUserRepository`.
+
+| Table | R/W |
+|-------|-----|
+| UserEmails | R (pending row behind the link, other holders of the address) |
+
+The emailed confirmation link for every added address: a time-limited
+Data Protection token (`Users.EmailConfirmation`, one hour) bound to the asking
+account and the pending `UserEmails` row. Writes go through `IUserManagement`
+(`UpdateUserEmailAsync`); a link that hits an address confirmed on another
+account resolves through `IAccountMergeService.MergeAsync`. The merge notice is
+sent via `UsersEmails` and `IEmailService`, both resolved from `IServiceProvider`
+at send time. No cache.
+
 ### DuplicateAccountService (Scoped)
 
 No repository.
@@ -301,10 +311,9 @@ No repository.
 
 Detection-only: loads the cached `UserInfo` read-model via
 `IUserService.GetAllUserInfosAsync` (full user base in memory, normalize for
-gmail/googlemail equivalence), then reads membership tiers for the account cards.
+gmail/googlemail equivalence).
 Resolution is delegated to `AccountMergeService.MergeAsync`. **No DB access.**
-Reads use `IUserService` (in-section, through the internal `IUserManagement`)
-and `IGovernanceService`. `IAuditLogService` and `IAuditViewerService` record
+Reads use `IUserService` (in-section, through the internal `IUserManagement`). `IAuditLogService` and `IAuditViewerService` record
 and deduplicate `DuplicateAccountFlagged` entries. No cache.
 
 ### ExternalLoginService (Scoped)
