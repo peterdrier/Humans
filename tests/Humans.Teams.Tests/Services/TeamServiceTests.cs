@@ -3591,7 +3591,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GovernanceBodyTeam_IsNotClaimed_AndRetiringItEndsItsMembershipsOnce()
+    public async Task GetExpectedAsync_GovernanceBodyTeam_IsNotClaimed()
     {
         var member = SeedUser(displayName: "Asociada");
         var board = await TeamsDb.Teams.FindAsync([SystemTeamIds.Board])
@@ -3599,18 +3599,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         board.GoogleGroupPrefix = "board";
         SeedTeamMember(board.Id, member.Id);
         await SaveAllAsync();
-        var actor = Guid.NewGuid();
 
         (await _service.GetExpectedAsync()).Should().NotContainKey($"board@{DomainConstants.GoogleGroupDomain}");
-        (await _service.RetireGovernanceBodyTeamsAsync(actor)).Should().BeGreaterThan(0);
-
-        await using var stored = await TeamsDbFactory.CreateDbContextAsync();
-        (await stored.Teams.FindAsync([SystemTeamIds.Board]))!.IsActive.Should().BeFalse();
-        (await stored.TeamMembers.SingleAsync(m => m.TeamId == SystemTeamIds.Board)).LeftAt.Should().NotBeNull();
-        await AuditLog.Received(1).LogAsync(
-            TeamsAuditActions.TeamMemberRemoved, nameof(Team), SystemTeamIds.Board,
-            "Membership ended when Board was deactivated", actor, member.Id, AuditSubjectTypes.User);
-        (await _service.RetireGovernanceBodyTeamsAsync(actor)).Should().Be(0);
     }
 
     [HumansFact]

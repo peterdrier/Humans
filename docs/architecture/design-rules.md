@@ -287,7 +287,7 @@ A name is short and says one thing. A name that needs "And" is describing two th
 
 ## Section caching pattern
 
-The `TrackedCache` decorator stack is the caching architecture for any section that warrants one. Not every section needs it — reach for it only when traffic or bulk-read patterns justify an in-memory projection; a low-traffic section correctly talks to its repository per request. `CachingUserService` (`src/Sections/Humans.Users/Data/`) is the reference implementation. Short-TTL request-acceleration caches (nav badge counts, meters) are a different, sanctioned shape covered at the end.
+The `TrackedCache` decorator stack is the caching architecture for any section that warrants one. Not every section needs it — reach for it only when traffic or bulk-read patterns justify an in-memory projection; a low-traffic section correctly talks to its repository per request. `CachingUserService` (`src/Sections/Humans.Users/Data/`) is the reference implementation. Counts and meters go through the decorator too; the few remaining short-TTL caches are covered at the end.
 
 ### The stack
 
@@ -368,8 +368,8 @@ Architecture tests verify structure (no `DbContext`, no `IMemoryCache`, required
 2. **Repository-bypass analyzer.** HUM0020 fails the build when a `Caching*Service` references an `I*Repository`.
 3. **Integration test through the decorator.** For every cached section, a test writes through the public interface and reads back through it, asserting the post-write read reflects the change. This is the only automated guard for a missing refresh.
 
-### Adoption and the sanctioned short-TTL shape
+### Adoption and the remaining short-TTL caches
 
 New features use this pattern from day one: where a cache is warranted, create the decorator (and, for a table-owning section, the repository) the day you create the service; where it isn't, a plain repository + Scoped service is the compliant shape. A tableless section may carry a decorator over a derived projection; it never acquires a repository just to comply. Schema changes still go through the EF migration reviewer — the repository layer changes nothing about migrations.
 
-Inline short-TTL `IMemoryCache` remains appropriate for request-acceleration counters (nav badges, notification meters) — never for canonical domain data. `ApplicationServicesTakeNoMemoryCacheRule` (`tests/Humans.Web.Tests/Architecture/Rules/`) allowlists the sanctioned users; a new one is a reviewed addition to that list, not a new pattern.
+Inline short-TTL `IMemoryCache` is not a pattern: counts and meters use the owning section's decorator like everything else. `ApplicationServicesTakeNoMemoryCacheRule` (`tests/Humans.Web.Tests/Architecture/Rules/`) allowlists the few that remain; they are debt being retired, and the list only shrinks.

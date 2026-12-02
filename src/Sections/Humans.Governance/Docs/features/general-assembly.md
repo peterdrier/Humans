@@ -102,6 +102,9 @@ cancelling returns to it. A vote not on an agenda keeps the full form.
   people who did not get this exact text; a corrected agenda goes to everyone.
 - One `GeneralAssemblyAnnounced` audit entry per press, with the audience and recipient count. A failed
   send is logged and skipped, like the vote-opened email.
+- **Preview** shows the email exactly as the signed-in admin would get it, and **Send to me** mails it to
+  that admin alone. Neither stamps `AnnouncedAt` nor carries the delivery id, so a later Announce still
+  mails that admin.
 
 ## Voting (AdminOnly)
 
@@ -130,4 +133,4 @@ The agenda card carries two buttons, each behind a confirmation:
 
 ## Not built
 
-Quorum, proxies, minutes, attendance, new roles, multi-seat counting, changes to the ranking screen.
+Quorum, proxies, minutes, attendance, new roles.
