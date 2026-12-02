@@ -40,6 +40,7 @@ tables (Same-Rule-Different-Spelling, Enforcement Gaps, Canonical Policy Names),
 | `AboutController` (`src/Humans.Web`) | Class | `[Authorize]` (inherited from `HumansControllerBase`) | — |
 | `AboutController.Index` / `Logos` | Action | `AllowAnonymous` | Override (`/About/Logos` is the logo library) |
 | `AboutController.Staff` | Action | `[Authorize]` (authenticated) | — |
+| `AboutController.Accessibility` | Action | `AllowAnonymous` | Override (`/Accessibility` accessibility statement) |
 | `HomeController` (`src/Humans.Web`) | Class | `[Authorize]` (inherited from `HumansControllerBase`) | — |
 | `HomeController.Index` / `Privacy` / `Error` | Action | `AllowAnonymous` | Override. `Index` is the landing page and the dashboard on one route: `MembershipRequiredFilter.IsPublicEndpoint` keeps the state and name gates on it for signed-in users |
 | `HomeController.Error` exception detail | In-method | `Board, Admin` | `AuthorizeAsync(User, PolicyNames.BoardOrAdmin)` — everyone else sees the status code only, since exception text can carry any section's data |

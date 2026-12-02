@@ -357,7 +357,7 @@ A user can hold both roles simultaneously. Admin is a superset for role assignme
 | **GrantsAdmin** | Grant programs: create and edit them, name their managers, issue, revoke and resend grants. |
 | **SurveysAdmin** | Surveys: approve or reject submissions, edit any survey, open, close, send invitations and download results. |
 | **ConsentAdmin** | Safety checks on new humans during onboarding. Can clear or flag consent checks. |
-| **ShiftsAdmin** | Onboarding review queue plus system-wide shift management (volunteer tracking, workload, post-event stats). |
+| **ShiftsAdmin** | System-wide shift management (volunteer tracking, workload, post-event stats). |
 | **RolesAdmin** | Sets up each team's coordinator role and who holds it, and can manage any team's roles. Holds no permissions itself. |
 | **TasksAdmin** | Manages the tasks of every team and reads the tasks admin page. Teams manage their own tasks without it. |
 | **EarlyEntryAdmin** | Cross-team Early-Entry administrator — grant/edit/revoke early-entry grants on any team that has early entry enabled. Confers nothing else; team coordinators manage EE on their own team without this role. |

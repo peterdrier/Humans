@@ -59,7 +59,7 @@ Sources: Ley Orgánica 1/2002 reguladora del Derecho de Asociación; the associa
 Admin-only for the first votes because they are live tests; once the process has run once or twice, opening moves to `BoardOrAdmin` (a policy constant change, no redesign).
 
 - Opening snapshots the **roster**: every current Asociado and every active Board role holder (official, one row per person, Board members are de facto Asociados whatever their recorded membership tier says) plus the indicative audience (Colaboradores and/or all active Volunteers) as of that instant. The roster is the legal record of who was entitled to vote and the denominator for turnout. It never changes afterwards; members approved, expired, suspended or erased during the vote keep or lose nothing on the roster, only their ability to log in.
-- Each roster member is emailed in their preferred language with the title, the closing time, whether their ballot is official or indicative, and a link to the ballot page. Category `System` (operational, never marketing).
+- Each roster member is emailed in their preferred language with the title, the closing time, whether their ballot is official or indicative, and a link to the ballot page. Category `System` (operational, never marketing). An agenda item sends no such email: its electorate gets one email per assembly from Open voting (see [`general-assembly.md`](general-assembly.md)).
 - Audit entry `AssemblyVoteOpened` with roster counts.
 
 ### US-V3: Member casts and changes a ballot
@@ -359,7 +359,7 @@ Board members are de facto Asociados: they are on the official roster whether or
 - **Users:** `IUserService` for names, preferred language, active state and the notification address.
 - **Auth:** `ISystemRoleService.GetActiveUserIdsInRoleAsync(RoleNames.Board)` for the Board members on the official roster (already a Governance dependency).
 - **Teams:** `ITeamService` for the Volunteers team membership (`AllMembers` indicative audience).
-- **Email:** `IEmailService.SendAsync` + `GovernanceEmails` messages (opened, reminder, cancelled).
+- **Email:** `IEmailService.SendAsync` + `GovernanceEmails` messages.
 - **Notifications:** `INotificationEmitter` + `INotificationAutoResolve`; new `GovernanceNotificationSources.AssemblyVoteOpened`.
 - **Audit:** `IAuditLogService.LogAsync` with the `GovernanceAuditActions` definitions listed above (entity-type strings pinned as literals in Governance's `GovernanceAuditSubjectTypes`).
 - **GDPR:** `IUserDataContributor`, `ErasureDeclaration`.
@@ -371,7 +371,7 @@ The ballot page is the one surface that must be excellent on a phone: single col
 
 ## Out of scope (v1)
 
-Proxy/delegated votes; quorum determination; secret ballots (use Surveys Asociado-vote mode); board elections (method set by the Reglamento de Régimen Interno, unknown); linking a vote to an Assembly entity; PDF minutes; recounts with options removed; Backdoor API reads.
+Proxy/delegated votes; quorum determination; secret ballots (use Surveys Asociado-vote mode); PDF minutes; recounts with options removed; Backdoor API reads.
 
 ## Decisions (Peter, 2026-09-10)
 

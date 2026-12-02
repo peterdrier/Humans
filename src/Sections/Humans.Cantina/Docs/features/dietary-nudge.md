@@ -35,7 +35,7 @@ Both forms carry `[AllowBeforeActiveMembership]` so a not-yet-Active member can 
 ## GDPR
 
 - **Dietary:** Cantina's `DietaryProfileService` exports the `DietaryProfile` slice (including `DeclinedToAnswer`) and deletes the row on erasure; merges keep the survivor's answers (the source's move only when the survivor has none).
-- **Medical:** stays in Users' `Profile` export/erasure. The legacy food columns on `user_profiles` stay in Users' export and are erased with the profile until the retirement drops them.
+- **Medical:** stays in Users' `Profile` export/erasure.
 
 ## User Stories
 
