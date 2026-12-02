@@ -3,7 +3,6 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Consent.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
 using Humans.Users.Controllers;
@@ -57,7 +56,6 @@ public class UsersAdminControllerPurgeTests
         var c = new UsersAdminController(
             _userService,
             _userEmails,
-            Substitute.For<IGovernanceService>(),
             Substitute.For<IConsentService>(),
             _lifecycle,
             _onboarding,

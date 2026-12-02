@@ -1,5 +1,4 @@
 using Humans.Base.Models;
-using Humans.Governance.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Users.Models;
@@ -29,7 +28,6 @@ internal sealed class AdminHumanDetailViewModel
     public UserState State { get; set; }
 
     public string? AdminNotes { get; set; }
-    public MembershipTier MembershipTier { get; set; }
     public string? PreferredLanguage { get; set; }
     public IReadOnlyList<UserEmailRowSnapshot> UserEmails { get; set; } = [];
 
