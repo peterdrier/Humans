@@ -395,8 +395,22 @@ internal sealed class Service(
                 ct.ThrowIfCancellationRequested();
                 await repo.ReplaceMirrorAsync(new PleoMirrorSnapshot(
                     entries,
-                    employees.Select(ToEmployee).ToList(),
-                    accounts.Select(ToAccount).ToList(),
+                    employees.Select(e => new PleoEmployee
+                    {
+                        Id = e.Id,
+                        FirstName = e.FirstName ?? "",
+                        LastName = e.LastName ?? "",
+                        Code = e.Code,
+                        IsDeleted = e.IsDeleted,
+                    }).ToList(),
+                    accounts.Select(a => new PleoAccount
+                    {
+                        Id = a.Id,
+                        Code = a.Code ?? "",
+                        Name = a.Name ?? "",
+                        ExternalId = a.ExternalId,
+                        Archived = a.Archived,
+                    }).ToList(),
                     new PleoBalance
                     {
                         Currency = balance.Currency,
@@ -590,24 +604,6 @@ internal sealed class Service(
     }
 
     private static Instant? ToInstant(DateTimeOffset? at) => at is { } v ? Instant.FromDateTimeOffset(v) : null;
-
-    private static PleoEmployee ToEmployee(PleoEmployeeWire e) => new()
-    {
-        Id = e.Id,
-        FirstName = e.FirstName ?? "",
-        LastName = e.LastName ?? "",
-        Code = e.Code,
-        IsDeleted = e.IsDeleted,
-    };
-
-    private static PleoAccount ToAccount(PleoAccountWire a) => new()
-    {
-        Id = a.Id,
-        Code = a.Code ?? "",
-        Name = a.Name ?? "",
-        ExternalId = a.ExternalId,
-        Archived = a.Archived,
-    };
 }
 
 internal sealed record PleoCategoryChange(PleoCategory Category, AuditActionDefinition Action, string Description);

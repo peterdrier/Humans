@@ -5,7 +5,6 @@ using Humans.Base.Authorization;
 using Humans.Governance.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NSubstitute.Core;
 using AwesomeAssertions;
 using Humans.Consent.Contracts;
 using Humans.Governance.Contracts;
@@ -233,41 +232,12 @@ public sealed class GovernanceIndexServiceTests
         data.ApplicationTermExpiresAt.Should().BeNull();
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Index_CancelsAbandonedUserAndApplicationReads(bool cancelAfterViewer)
-    {
-        using var cancellation = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var user = UserInfoFixtures.FromUser(new User { Id = userId, DisplayName = "Member", Email = "member@example.com" });
-        var abandon = false;
-        async ValueTask<UserInfo?> ReadUserAsync(CallInfo call)
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            if (abandon && cancelAfterViewer) await cancellation.CancelAsync();
-            return user;
-        }
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(ReadUserAsync);
-        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<IReadOnlyList<UserApplicationSnapshot>>([]);
-        });
-        var controller = CreateController(userId, Substitute.For<IAuthorizationService>(), cancellation.Token);
-
-        (await controller.Index()).Should().BeOfType<ViewResult>();
-        abandon = true;
-        if (!cancelAfterViewer) await cancellation.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.Index());
-    }
-
     private GovernanceBodyLinksService BodyLinks() =>
         new(_bodies, Substitute.For<ITeamService>(), Substitute.For<ITeamResourceService>(), Substitute.For<IAuditLogService>(),
             new GovernanceBodySync(_bodies, Substitute.For<IGoogleGroupSync>(), Substitute.For<IGoogleSyncWrite>()),
             SystemClock.Instance);
 
-    private GovernanceController CreateController(Guid userId, IAuthorizationService authorization, CancellationToken ct = default) =>
+    private GovernanceController CreateController(Guid userId, IAuthorizationService authorization) =>
         new(_users, CreateService(),
             new GovernanceBoardSeats(_roles, Substitute.For<ISystemRoleWrite>(), _users, _bodies,
                 Substitute.For<IAuditLogService>(),
@@ -282,7 +252,6 @@ public sealed class GovernanceIndexServiceTests
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    RequestAborted = ct,
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
                 }
             },

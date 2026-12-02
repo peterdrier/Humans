@@ -133,7 +133,15 @@ internal sealed class BackdoorFinanceController(
 
         return Ok(new
         {
-            accounts = accounts.Select(a => ProjectCreditorAccount(a, names)),
+            accounts = accounts.Select(a => new
+            {
+                supplierAccountNum = a.SupplierAccountNum,
+                name = a.Name,
+                balance = a.Balance,
+                owedToMember = a.OwedToMember,
+                ibanMasked = a.IbanMasked,
+                bindings = a.Bindings.OrderBy(b => b.CreatedAt).Select(b => ProjectBinding(b, names)),
+            }),
             unresolved = unresolved.OrderBy(b => b.CreatedAt).Select(b => ProjectBinding(b, names)),
             unavailableReason = unavailable,
         });
@@ -153,7 +161,17 @@ internal sealed class BackdoorFinanceController(
             supplierAccountNum = ledger.SupplierAccountNum,
             balance = ledger.Balance,
             owedToMember = ledger.OwedToMember,
-            lines = ledger.Lines.Select(ProjectLedgerLine),
+            lines = ledger.Lines.Select(l => new
+            {
+                entryNumber = l.EntryNumber,
+                line = l.Line,
+                date = l.Date.ToIso8601(),
+                accountNum = l.AccountNum,
+                debit = l.Debit,
+                credit = l.Credit,
+                type = l.Type,
+                description = l.Description,
+            }),
             contact = ProjectContact(ledger.Contact),
             contactUnavailableReason = ledger.ContactUnavailableReason,
         });
@@ -193,7 +211,27 @@ internal sealed class BackdoorFinanceController(
         return Ok(new
         {
             unavailableReason,
-            transfers = transfers.Select(t => ProjectSepaTransfer(t, names)),
+            transfers = transfers.Select(t => new
+            {
+                transferId = t.TransferId,
+                fileId = t.FileId,
+                fileName = t.FileName,
+                generatedAt = t.GeneratedAt.ToIso8601(),
+                generatedBy = names.GetValueOrDefault(t.GeneratedByUserId, t.GeneratedByUserId.ToString()),
+                userId = t.UserId,
+                memberName = names.GetValueOrDefault(t.UserId, t.UserId.ToString()),
+                supplierAccountNum = t.SupplierAccountNum,
+                holdedContactId = t.HoldedContactId,
+                creditorName = t.CreditorName,
+                ibanMasked = t.IbanMasked,
+                amount = t.Amount,
+                bookedAt = t.BookedAt?.ToIso8601(),
+                bookedBy = t.BookedByUserId is { } id ? names.GetValueOrDefault(id, id.ToString()) : null,
+                holdedBankMovementId = t.HoldedBankMovementId,
+                reconciledAt = t.ReconciledAt?.ToIso8601(),
+                reconcilePending = t.ReconcilePending,
+                notBookableReason = t.NotBookableReason,
+            }),
         });
     }
 
@@ -549,29 +587,6 @@ internal sealed class BackdoorFinanceController(
         source = b.Source.ToString(),
     };
 
-    private static object ProjectCreditorAccount(
-        CreditorAccountRow a, IReadOnlyDictionary<Guid, string> names) => new
-        {
-            supplierAccountNum = a.SupplierAccountNum,
-            name = a.Name,
-            balance = a.Balance,
-            owedToMember = a.OwedToMember,
-            ibanMasked = a.IbanMasked,
-            bindings = a.Bindings.OrderBy(b => b.CreatedAt).Select(b => ProjectBinding(b, names)),
-        };
-
-    private static object ProjectLedgerLine(CreditorLedgerLine l) => new
-    {
-        entryNumber = l.EntryNumber,
-        line = l.Line,
-        date = l.Date.ToIso8601(),
-        accountNum = l.AccountNum,
-        debit = l.Debit,
-        credit = l.Credit,
-        type = l.Type,
-        description = l.Description,
-    };
-
     /// <summary>Never null-forgiving on <see cref="CreditorContactInfo.Iban"/> — masked here, the one
     /// place this DTO crosses into Backdoor's output.</summary>
     private static object? ProjectContact(CreditorContactInfo? c) => c is null ? null : new
@@ -585,27 +600,4 @@ internal sealed class BackdoorFinanceController(
         taxCode = c.TaxCode,
         address = c.Address,
     };
-
-    private static object ProjectSepaTransfer(
-        SepaPayoutTransferRow t, IReadOnlyDictionary<Guid, string> names) => new
-        {
-            transferId = t.TransferId,
-            fileId = t.FileId,
-            fileName = t.FileName,
-            generatedAt = t.GeneratedAt.ToIso8601(),
-            generatedBy = names.GetValueOrDefault(t.GeneratedByUserId, t.GeneratedByUserId.ToString()),
-            userId = t.UserId,
-            memberName = names.GetValueOrDefault(t.UserId, t.UserId.ToString()),
-            supplierAccountNum = t.SupplierAccountNum,
-            holdedContactId = t.HoldedContactId,
-            creditorName = t.CreditorName,
-            ibanMasked = t.IbanMasked,
-            amount = t.Amount,
-            bookedAt = t.BookedAt?.ToIso8601(),
-            bookedBy = t.BookedByUserId is { } id ? names.GetValueOrDefault(id, id.ToString()) : null,
-            holdedBankMovementId = t.HoldedBankMovementId,
-            reconciledAt = t.ReconciledAt?.ToIso8601(),
-            reconcilePending = t.ReconcilePending,
-            notBookableReason = t.NotBookableReason,
-        };
 }

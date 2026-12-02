@@ -61,7 +61,6 @@ internal sealed class ConsentReviewQueueController(
         var viewModel = new ConsentReviewQueueDetailViewModel
         {
             UserId = userId,
-            Email = detailUser.Email ?? string.Empty,
             FirstName = profile.FirstName,
             LastName = profile.LastName,
             MembershipTier = profile.MembershipTier,

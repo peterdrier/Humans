@@ -7,7 +7,6 @@ using Humans.Surveys.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
-using NodaTime;
 using Humans.Users.Contracts;
 
 namespace Humans.Surveys.Controllers;
@@ -15,16 +14,14 @@ namespace Humans.Surveys.Controllers;
 /// <summary>
 /// Two entry paths share one page flow: the invite link (<c>/Survey/Answer?t=…</c>), where identity comes from the
 /// token's invitation, never the current principal; and the public slug (<c>/Survey/{slug}</c>). Flow decisions live
-/// in <see cref="ISurveyResponses.AdvanceWizardAsync"/>.
+/// in <see cref="ISurveyResponses"/>.
 /// </summary>
 [AllowAnonymous]
 [Route("Survey")]
 internal sealed class SurveyController(
     ISurveyService surveyService,
     ISurveyResponses responses,
-    SurveyAudience audience,
     IUserService userService,
-    IClock clock,
     SurveyPreviewTokenProvider previewTokens,
     IStringLocalizer<SurveysResource> localizer,
     ILogger<SurveyController> logger) : HumansControllerBase(userService)
@@ -53,7 +50,7 @@ internal sealed class SurveyController(
             return View("Closed", model: "ineligible-asociado");
         }
 
-        if (!IsAnswerable(ctx.Definition))
+        if (!ctx.IsAnswerable)
         {
             return View("Closed", model: "closed");
         }
@@ -64,14 +61,10 @@ internal sealed class SurveyController(
         {
             // Preserve answers from a pre-change Identified Asociado draft while switching its
             // eventual submission to CompletionTracked. Finalisation removes the old linked draft.
-            var resumeAnonymity = SurveyWizardFlow.ResolveInvitedAnonymity(editable, ResponseAnonymity.Identified);
-            var resumeState = BuildState(ctx, resumeAnonymity, culture);
-            if (resumeAnonymity == ResponseAnonymity.Identified)
-                resumeState.DraftResponseId = ctx.DraftResponseId;
+            var resumeState = BuildState(ctx, ctx.ResumeAnonymity, culture);
+            resumeState.DraftResponseId = ctx.ResumeDraftResponseId;
             resumeState.Answers = SurveyWizardFlow.ToWizardAnswers(ctx.DraftAnswers);
 
-            resumeState.CurrentPage = SurveyWizardFlow.FirstVisiblePage(
-                editable.Questions, SurveyWizardFlow.ToAnswerStates(resumeState.Answers)) ?? 0;
             SurveyWizardSession.Save(HttpContext.Session, t, resumeState);
             return RedirectToAction("Page", new { t });
         }
@@ -113,23 +106,19 @@ internal sealed class SurveyController(
         }
 
         // Re-gate on the POST: the intro may have been loaded just before the window closed.
-        if (!IsAnswerable(ctx.Definition))
+        if (!ctx.IsAnswerable)
         {
             return View("Closed", model: "closed");
         }
 
         // Asociado votes use the participation ledger to enforce eligibility and one vote per
         // person, while storing the submitted ballot without a user/invitation link.
-        var anonymity = SurveyWizardFlow.ResolveInvitedAnonymity(editable, model.Anonymity);
+        var anonymity = ctx.FixedAnonymity ?? model.Anonymity;
         var culture = SurveyPageViewModelFactory.ResolveCulture(model.Culture, editable.DefaultCulture);
 
         var state = BuildState(ctx, anonymity, culture);
         state.DraftResponseId = await responses.StartInvitedAsync(
             ctx.SurveyId, ctx.InvitationId, ctx.UserId, anonymity, culture, ct);
-
-        // 0 ⇒ no questions or nothing visible.
-        state.CurrentPage = SurveyWizardFlow.FirstVisiblePage(
-            editable.Questions, SurveyWizardFlow.ToAnswerStates(state.Answers)) ?? 0;
 
         SurveyWizardSession.Save(HttpContext.Session, model.Token, state);
         return RedirectToAction("Page", new { t = model.Token });
@@ -162,7 +151,7 @@ internal sealed class SurveyController(
 
         var editable = ctx!.Definition.Editable;
 
-        if (!IsAnswerable(ctx.Definition))
+        if (!ctx.IsAnswerable)
         {
             return View("Closed", model: "closed");
         }
@@ -198,14 +187,14 @@ internal sealed class SurveyController(
 
         var editable = ctx!.Definition.Editable;
 
-        if (!IsAnswerable(ctx.Definition))
+        if (!ctx.IsAnswerable)
         {
             return View("Closed", model: "closed");
         }
 
         var resolvedCulture = SurveyPageViewModelFactory.ResolveCulture(culture, editable.DefaultCulture);
         var userId = GetCurrentUserId();
-        if (SurveyWizardFlow.ResolvePublicAnonymity(editable, userId, anonymity) is not { } resolvedAnonymity)
+        if ((ctx.FixedAnonymity ?? anonymity) is not { } resolvedAnonymity || !Enum.IsDefined(resolvedAnonymity))
         {
             logger.LogWarning("Rejected public survey start without a valid anonymity choice for {SurveyId}", ctx.SurveyId);
             return BadRequest();
@@ -229,8 +218,6 @@ internal sealed class SurveyController(
             Anonymity = resolvedAnonymity,
             InputMethod = SurveyInputMethod.Slug,
             Culture = resolvedCulture,
-            CurrentPage = SurveyWizardFlow.FirstVisiblePage(
-                editable.Questions, SurveyWizardFlow.ToAnswerStates(stateAnswers)) ?? 0,
             Answers = stateAnswers,
         };
 
@@ -310,9 +297,7 @@ internal sealed class SurveyController(
         if (ctx.Access == SurveyPublicAccess.AuthenticationRequired) return Challenge();
         if (ctx.Access == SurveyPublicAccess.Ineligible)
         {
-            return View("Closed", model: ctx.Definition.Editable.IsAsociadoVote
-                    ? "ineligible-asociado"
-                    : "ineligible");
+            return View("Closed", model: ctx.IneligibleReason);
         }
         return View("ThankYou", BuildThankYou(ctx.Definition));
     }
@@ -387,9 +372,7 @@ internal sealed class SurveyController(
             SurveyPublicAccess.AuthenticationRequired => (null, Challenge()),
             SurveyPublicAccess.Ineligible => (
                 null,
-                View("Closed", model: ctx.Definition.Editable.IsAsociadoVote
-                        ? "ineligible-asociado"
-                        : "ineligible")),
+                View("Closed", model: ctx.IneligibleReason)),
             _ => (ctx, null),
         };
     }
@@ -403,54 +386,17 @@ internal sealed class SurveyController(
         _ => "invalid",
     });
 
-    /// <summary>The service re-enforces the same rule on every wizard step.</summary>
-    private bool IsAnswerable(SurveyDetail definition)
-        => SurveyWizardFlow.IsAnswerable(
-            definition.Status, definition.Editable.OpensAt, definition.Editable.ClosesAt,
-            clock.GetCurrentInstant());
-
-    /// <summary>Re-gates Open/closes-at and skips a now-all-hidden page.</summary>
     private async Task<IActionResult> RenderPage(SurveyWizardState state, WizardRoute route, CancellationToken ct)
     {
-        var definition = await surveyService.GetForEditAsync(state.SurveyId, ct);
-        if (definition is null) return View("Closed", model: "survey-removed");
-
-        var editable = definition.Editable;
-        if (!IsAnswerable(definition))
+        var context = await responses.GetWizardContextAsync(state, ct);
+        if (context.ClosedReason is { } reason) return View("Closed", model: reason);
+        if (state.CurrentPage != context.Page)
         {
-            return View("Closed", model: "closed");
-        }
-        if (editable.IsAsociadoVote
-            && (state.UserId is not { } userId
-                || !await audience.IsEligibleAsociadoAsync(userId, ct)))
-        {
-            return View("Closed", model: "ineligible-asociado");
-        }
-
-        var answerStates = SurveyWizardFlow.ToAnswerStates(state.Answers);
-
-        // The current page may have become all-hidden since it was set; advance to the next visible one.
-        var visible = SurveyWizardFlow.VisibleQuestionsOnPage(editable.Questions, state.CurrentPage, answerStates);
-        if (visible.Count == 0)
-        {
-            var next = SurveyWizardFlow.NextVisiblePage(editable.Questions, state.CurrentPage, answerStates);
-            if (next is null)
-            {
-                // Not thank-you: the respondent submitted nothing, and a survey whose questions are all hidden (or
-                // has none) should show as such rather than as completed.
-                return View("Closed", model: "empty");
-            }
-
-            state.CurrentPage = next.Value;
+            state.CurrentPage = context.Page;
             route.Save(HttpContext.Session, state);
-            visible = SurveyWizardFlow.VisibleQuestionsOnPage(editable.Questions, state.CurrentPage, answerStates);
         }
-
-        var visiblePages = SurveyWizardFlow.OrderedPages(editable.Questions)
-            .Where(p => SurveyWizardFlow.VisibleQuestionsOnPage(editable.Questions, p, answerStates).Count > 0)
-            .ToList();
         var vm = SurveyPageViewModelFactory.Build(
-            state, editable, visible, visiblePages, route.IsPublic, route.Key);
+            state, context.Definition!.Editable, context.Questions, context.Pages, route.IsPublic, route.Key);
         return View("Page", vm);
     }
 

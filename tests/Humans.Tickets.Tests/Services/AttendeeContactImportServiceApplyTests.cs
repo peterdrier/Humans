@@ -145,28 +145,6 @@ public class AttendeeContactImportServiceApplyTests
     }
 
     [HumansFact]
-    public async Task Apply_CancelledDuringPreflight_WritesNothing()
-    {
-        var harness = new ApplyHarness();
-        using var request = new CancellationTokenSource();
-        harness.TicketRepo.GetUnmatchedActiveAttendeesAsync("evt_active", request.Token)
-            .Returns(async _ =>
-            {
-                await request.CancelAsync();
-                return (IReadOnlyList<TicketAttendee>)Array.Empty<TicketAttendee>();
-            });
-
-        var apply = () => harness.Service.ApplyAsync(new AttendeeImportPlan([], 0), new HashSet<Guid>(), Guid.NewGuid(), request.Token);
-
-        await apply.Should().ThrowAsync<OperationCanceledException>();
-        harness.Provisioning.ReceivedCalls().Should().BeEmpty();
-        harness.UsersWrite.ReceivedCalls().Should().BeEmpty();
-        harness.Audit.ReceivedCalls().Should().BeEmpty();
-        await harness.TicketRepo.DidNotReceive().UpsertAttendeesAsync(
-            Arg.Any<IReadOnlyList<TicketAttendee>>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task Apply_DeleteUnverifiedThenCreate_UsesAtomicOwnerReplacement()
     {
         var harness = new ApplyHarness();

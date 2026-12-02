@@ -3,7 +3,6 @@ using System.Globalization;
 using Humans.Base.Csv;
 using Humans.Base.Extensions;
 using Humans.Cantina.Services.Dtos;
-using NodaTime;
 
 namespace Humans.Cantina.Models;
 
@@ -16,7 +15,7 @@ internal static class CantinaDailyMatrixCsvWriter
 
         return HumansCsv.WriteBytes(csv =>
         {
-            csv.WriteRow(string.Format(CultureInfo.InvariantCulture, "Cantina — {0}", FormatIsoDate(dto.CalendarDate)));
+            csv.WriteRow(string.Format(CultureInfo.InvariantCulture, "Cantina — {0}", dto.CalendarDate.ToInvariantDate() ?? "(no active event)"));
             csv.WriteRow(string.Format(CultureInfo.InvariantCulture, "Total on site: {0}", dto.TotalOnSite));
             csv.WriteRow(string.Format(CultureInfo.InvariantCulture, "Unanswered: {0}", dto.UnansweredCount));
             csv.WriteBlankLine();
@@ -74,8 +73,4 @@ internal static class CantinaDailyMatrixCsvWriter
     }
 
     private static string CountAsString(int n) => n.ToString(CultureInfo.InvariantCulture);
-
-    // Invariant ISO: a CSV cell is machine-read as often as it is eyeballed.
-    private static string FormatIsoDate(LocalDate? d) =>
-        d.HasValue ? d.Value.ToInvariantDate() : "(no active event)";
 }

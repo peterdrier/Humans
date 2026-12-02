@@ -3,7 +3,7 @@ using Humans.Onboarding.Contracts;
 
 namespace Humans.Consent.Services;
 
-/// <summary>The Consent Coordinator's review queue. Rejection is <c>IOnboardingIntake.RejectSignupAsync</c>: it also
+/// <summary>The Consent Admin's review queue. Rejection is <c>IOnboardingIntake.RejectSignupAsync</c>: it also
 /// changes the account state, the teams and the member's mail.</summary>
 internal interface IConsentReviewQueueService : IApplicationService
 {

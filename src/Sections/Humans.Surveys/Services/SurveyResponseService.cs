@@ -84,7 +84,9 @@ internal sealed class SurveyResponseService(
             definition,
             draftAnswers,
             DraftResponseId: draft?.Id,
-            IsEligible: isEligible), Failure: null);
+            IsEligible: isEligible,
+            IsAnswerable: IsAnswerable(definition),
+            FixedAnonymity: FixedAnonymity(definition.Editable, invitation.UserId)), Failure: null);
     }
 
     public async Task<Guid?> StartInvitedAsync(
@@ -217,14 +219,16 @@ internal sealed class SurveyResponseService(
         if (definition is null) return null;
 
         var editable = definition.Editable;
-        if (editable.AllowAnonymous)
-            return new SurveyPublicContext(surveyId.Value, definition);
+        var context = new SurveyPublicContext(
+            surveyId.Value,
+            definition,
+            IsAnswerable: IsAnswerable(definition),
+            FixedAnonymity: FixedAnonymity(editable, userId),
+            IneligibleReason: editable.IsAsociadoVote ? "ineligible-asociado" : "ineligible");
+        if (editable.AllowAnonymous) return context;
 
         if (userId is null)
-        {
-            return new SurveyPublicContext(
-                surveyId.Value, definition, SurveyPublicAccess.AuthenticationRequired);
-        }
+            return context with { Access = SurveyPublicAccess.AuthenticationRequired };
 
         var isEligible = editable.AudienceType is null
             || (await audience.ResolveRecipientIdsAsync(
@@ -233,10 +237,52 @@ internal sealed class SurveyResponseService(
                 editable.AudienceLoggedInSince,
                 ct)).Contains(userId.Value);
 
-        return new SurveyPublicContext(
-            surveyId.Value,
-            definition,
-            isEligible ? SurveyPublicAccess.Allowed : SurveyPublicAccess.Ineligible);
+        return context with { Access = isEligible ? SurveyPublicAccess.Allowed : SurveyPublicAccess.Ineligible };
+    }
+
+    private static ResponseAnonymity? FixedAnonymity(SurveyEditInput editable, Guid? userId)
+    {
+        if (editable.IsAsociadoVote) return ResponseAnonymity.CompletionTracked;
+        if (!editable.AllowAnonymous) return ResponseAnonymity.Identified;
+        return userId is null ? ResponseAnonymity.Anonymous : null;
+    }
+
+    private bool IsAnswerable(SurveyDetail definition) => SurveyWizardFlow.IsAnswerable(
+        definition.Status, definition.Editable.OpensAt, definition.Editable.ClosesAt, clock.GetCurrentInstant());
+
+    private async Task<SurveyWizardOutcome?> WizardRefusalAsync(
+        SurveyDetail? definition, Guid? userId, CancellationToken ct)
+    {
+        if (definition is null) return SurveyWizardOutcome.NotFound;
+        if (!IsAnswerable(definition)) return SurveyWizardOutcome.Closed;
+        if (definition.Editable.IsAsociadoVote
+            && (userId is null || !await audience.IsEligibleAsociadoAsync(userId.Value, ct)))
+            return SurveyWizardOutcome.Ineligible;
+        return null;
+    }
+
+    public async Task<SurveyWizardContext> GetWizardContextAsync(SurveyWizardState state, CancellationToken ct = default)
+    {
+        var definition = await authoring.GetForEditAsync(state.SurveyId, ct);
+        var refusal = await WizardRefusalAsync(definition, state.UserId, ct);
+        if (refusal is not null)
+            return new SurveyWizardContext(definition, refusal, state.CurrentPage, [], []);
+
+        var questions = definition!.Editable.Questions;
+        var answers = SurveyWizardFlow.ToAnswerStates(state.Answers);
+        var page = state.CurrentPage == 0
+            ? SurveyWizardFlow.FirstVisiblePage(questions, answers) ?? 0
+            : state.CurrentPage;
+        var visible = SurveyWizardFlow.VisibleQuestionsOnPage(questions, page, answers);
+        if (visible.Count == 0 && SurveyWizardFlow.NextVisiblePage(questions, page, answers) is { } next)
+        {
+            page = next;
+            visible = SurveyWizardFlow.VisibleQuestionsOnPage(questions, page, answers);
+        }
+        var pages = SurveyWizardFlow.OrderedPages(questions)
+            .Where(p => SurveyWizardFlow.VisibleQuestionsOnPage(questions, p, answers).Count > 0)
+            .ToList();
+        return new SurveyWizardContext(definition, null, page, visible, pages);
     }
 
     public async Task SaveDraftAnswersAsync(
@@ -426,18 +472,9 @@ internal sealed class SurveyResponseService(
         CancellationToken ct = default)
     {
         var definition = await authoring.GetForEditAsync(state.SurveyId, ct);
-        if (definition is null) return new SurveyWizardAdvanceResult(SurveyWizardOutcome.NotFound, []);
-
-        var editable = definition.Editable;
-        if (!SurveyWizardFlow.IsAnswerable(definition.Status, editable.OpensAt, editable.ClosesAt, clock.GetCurrentInstant()))
-        {
-            return new SurveyWizardAdvanceResult(SurveyWizardOutcome.Closed, []);
-        }
-        if (editable.IsAsociadoVote
-            && (state.UserId is not { } userId || !await audience.IsEligibleAsociadoAsync(userId, ct)))
-        {
-            return new SurveyWizardAdvanceResult(SurveyWizardOutcome.Ineligible, []);
-        }
+        var accessRefusal = await WizardRefusalAsync(definition, state.UserId, ct);
+        if (accessRefusal is not null) return new SurveyWizardAdvanceResult(accessRefusal.Value, []);
+        var editable = definition!.Editable;
 
         // Only accept answers for questions actually visible on the posted page (re-evaluated server-side).
         var visibleBefore = SurveyWizardFlow.VisibleQuestionsOnPage(

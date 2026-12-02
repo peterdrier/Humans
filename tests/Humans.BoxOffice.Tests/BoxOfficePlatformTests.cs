@@ -515,6 +515,18 @@ public sealed class BoxOfficePlatformTests
     }
 
     [HumansFact]
+    public async Task Cancel_OpenAfterExpiryFailure_IsRefused()
+    {
+        _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
+            _ => throw new StripeException("Expiry failed"),
+            _ => new StripeResponse(HttpStatusCode.OK, null, Session("open", "unpaid", intent: "requires_payment_method")));
+
+        var act = () => Platform().CancelAsync("cs_test_1", TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<TicketingPlatformException>();
+    }
+
+    [HumansFact]
     public async Task Cancel_PaidSession_IsRefused()
     {
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(

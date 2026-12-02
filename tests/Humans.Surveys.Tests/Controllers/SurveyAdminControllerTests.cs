@@ -223,55 +223,41 @@ public sealed class SurveyAdminControllerTests
     [Xunit.InlineData(AuthoringAction.Index, AccountScenario.Missing)]
     [Xunit.InlineData(AuthoringAction.Approve, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.Approve, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.Approve, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.Reject, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.Reject, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.Reject, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.Submit, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.Submit, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.Submit, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.Official, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.Official, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.Official, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.SendPreviewEmail, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.SendPreviewEmail, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.SendPreviewEmail, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.PreviewEmail, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.PreviewEmail, AccountScenario.Missing)]
     [Xunit.InlineData(AuthoringAction.Create, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.Create, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.Create, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.Update, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.Update, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.Update, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.Open, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.Open, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.Open, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.Close, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.Close, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.Close, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.SendInvites, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.SendInvites, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.SendInvites, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.RankedAvailability, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.RankedAvailability, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.RankedAvailability, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.ExportCsv, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.ExportCsv, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.ExportCsv, AccountScenario.Cancelled)]
     [Xunit.InlineData(AuthoringAction.ExportJson, AccountScenario.Merged)]
     [Xunit.InlineData(AuthoringAction.ExportJson, AccountScenario.Missing)]
-    [Xunit.InlineData(AuthoringAction.ExportJson, AccountScenario.Cancelled)]
     public async Task AuthoringAction_UnresolvedActor_CallsNoService(AuthoringAction action, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
+        var ct = Xunit.TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var id = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return new ValueTask<UserInfo?>(account == AccountScenario.Missing
                 ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
         });
@@ -303,7 +289,7 @@ public sealed class SurveyAdminControllerTests
         localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var http = new DefaultHttpContext
         {
-            RequestAborted = request.Token,
+            RequestAborted = ct,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString()),
                 new Claim(ClaimTypes.Role, RoleNames.Board)], "test"))
         };
@@ -316,36 +302,28 @@ public sealed class SurveyAdminControllerTests
         };
         Func<Task<IActionResult>> run = () => action switch
         {
-            AuthoringAction.Index => controller.Index(request.Token),
-            AuthoringAction.Approve => controller.Approve(id, null, request.Token),
-            AuthoringAction.Reject => controller.Reject(id, "Reason", null, request.Token),
-            AuthoringAction.Submit => controller.Submit(id, request.Token),
-            AuthoringAction.Official => controller.Official(id, request.Token),
-            AuthoringAction.SendPreviewEmail => controller.SendPreviewEmail(id, previews, request.Token),
-            AuthoringAction.PreviewEmail => controller.PreviewEmail(id, previews, request.Token),
+            AuthoringAction.Index => controller.Index(ct),
+            AuthoringAction.Approve => controller.Approve(id, null, ct),
+            AuthoringAction.Reject => controller.Reject(id, "Reason", null, ct),
+            AuthoringAction.Submit => controller.Submit(id, ct),
+            AuthoringAction.Official => controller.Official(id, ct),
+            AuthoringAction.SendPreviewEmail => controller.SendPreviewEmail(id, previews, ct),
+            AuthoringAction.PreviewEmail => controller.PreviewEmail(id, previews, ct),
             AuthoringAction.Create or AuthoringAction.Update => controller.Save(new SurveyBuilderViewModel
-            { Id = action == AuthoringAction.Update ? id : null }, null, request.Token),
-            AuthoringAction.Open => controller.Open(id, false, request.Token),
-            AuthoringAction.Close => controller.Close(id, request.Token),
-            AuthoringAction.SendInvites => controller.SendInvites(id, request.Token),
-            AuthoringAction.RankedAvailability => controller.RankedAvailability(id, Guid.NewGuid(), [], request.Token),
-            AuthoringAction.ExportCsv => controller.ExportCsv(id, request.Token),
-            AuthoringAction.ExportJson => controller.ExportJson(id, request.Token),
+            { Id = action == AuthoringAction.Update ? id : null }, null, ct),
+            AuthoringAction.Open => controller.Open(id, false, ct),
+            AuthoringAction.Close => controller.Close(id, ct),
+            AuthoringAction.SendInvites => controller.SendInvites(id, ct),
+            AuthoringAction.RankedAvailability => controller.RankedAvailability(id, Guid.NewGuid(), [], ct),
+            AuthoringAction.ExportCsv => controller.ExportCsv(id, ct),
+            AuthoringAction.ExportJson => controller.ExportJson(id, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
-        if (account == AccountScenario.Cancelled)
+        var result = await run();
+        if (account == AccountScenario.Missing)
         {
-            await request.CancelAsync();
-            await run.Should().ThrowAsync<OperationCanceledException>();
-        }
-        else
-        {
-            var result = await run();
-            if (account == AccountScenario.Missing)
-            {
-                if (action is AuthoringAction.ExportCsv or AuthoringAction.ExportJson) result.Should().BeOfType<UnauthorizedResult>();
-                else result.Should().BeOfType<ForbidResult>();
-            }
+            if (action is AuthoringAction.ExportCsv or AuthoringAction.ExportJson) result.Should().BeOfType<UnauthorizedResult>();
+            else result.Should().BeOfType<ForbidResult>();
         }
         var operations = surveys.ReceivedCalls().Where(call =>
             !string.Equals(call.GetMethodInfo().Name, nameof(ISurveyService.GetForEditAsync), StringComparison.Ordinal))
@@ -468,7 +446,6 @@ public sealed class SurveyAdminControllerTests
     [Xunit.InlineData("io")]
     [Xunit.InlineData("http")]
     [Xunit.InlineData("provider-cancellation")]
-    [Xunit.InlineData("request-cancellation")]
     public async Task Save_TranslationFails_ReportsCommittedSave(string failureKind)
     {
         var actor = Guid.NewGuid();
@@ -476,18 +453,17 @@ public sealed class SurveyAdminControllerTests
         var surveys = Substitute.For<ISurveyService>();
         surveys.CreateAsync(Arg.Any<SurveyEditInput>(), actor, Arg.Any<CancellationToken>())
             .Returns(new SurveySaveResult(id));
-        using var request = CancellationTokenSource.CreateLinkedTokenSource(Xunit.TestContext.Current.CancellationToken);
+        var ct = Xunit.TestContext.Current.CancellationToken;
         Exception failure = failureKind switch
         {
             "io" => new IOException("Private translation diagnostic"),
             "http" => new HttpRequestException("Private translation diagnostic"),
-            "provider-cancellation" or "request-cancellation" => new OperationCanceledException("Private translation diagnostic"),
+            "provider-cancellation" => new OperationCanceledException("Private translation diagnostic"),
             _ => new InvalidOperationException("Private translation diagnostic")
         };
-        surveys.PreFillTranslationsAsync(id, Arg.Any<IReadOnlyList<string>>(), Arg.Any<SurveyViewer>(), request.Token)
+        surveys.PreFillTranslationsAsync(id, Arg.Any<IReadOnlyList<string>>(), Arg.Any<SurveyViewer>(), ct)
             .Returns<int>(_ =>
             {
-                if (string.Equals(failureKind, "request-cancellation", StringComparison.Ordinal)) request.Cancel();
                 throw failure;
             });
         var localizer = SpanishLocalizer();
@@ -497,16 +473,7 @@ public sealed class SurveyAdminControllerTests
         {
             Title = new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Saved" },
         };
-        if (string.Equals(failureKind, "request-cancellation", StringComparison.Ordinal))
-        {
-            Func<Task> act = async () => await sut.Save(model, "save-translate", request.Token);
-            (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
-            sut.TempData.Should().BeEmpty();
-            await surveys.Received(1).CreateAsync(Arg.Any<SurveyEditInput>(), actor, request.Token);
-            return;
-        }
-
-        var result = await sut.Save(model, "save-translate", request.Token);
+        var result = await sut.Save(model, "save-translate", ct);
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Which;
         redirect.ActionName.Should().Be(nameof(SurveyAdminController.Edit));

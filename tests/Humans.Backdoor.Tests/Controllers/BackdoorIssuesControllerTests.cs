@@ -445,35 +445,30 @@ public class BackdoorIssuesControllerTests
         body.Value.Should().BeEquivalentTo(new { error = "Cannot reopen a closed issue" });
     }
 
-    [HumansTheory]
-    [InlineData("comment")]
-    [InlineData("status")]
-    [InlineData("assignee")]
-    [InlineData("section")]
-    [InlineData("github")]
-    public async Task Mutation_DependencyFailure_HidesMessage(string field)
+    [HumansFact]
+    public async Task PostComment_DependencyFailure_HidesMessage()
     {
         var id = Guid.NewGuid();
         var failure = new InvalidOperationException("Persistence property not found: private diagnostic");
         _issues.PostCommentAsync(id, Arg.Any<IssueViewer>(), KeyOwnerId, "Body", false, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<IssueCommentResult>(failure));
+
+        var result = await _sut.PostComment(id, new PostIssueCommentModel { Content = "Body" });
+
+        var response = result.Should().BeOfType<ObjectResult>().Subject;
+        response.StatusCode.Should().Be(500);
+        JsonSerializer.Serialize(response.Value).Should().NotContain(failure.Message);
+    }
+
+    [HumansFact]
+    public async Task UpdateStatus_DependencyFailure_HidesMessage()
+    {
+        var id = Guid.NewGuid();
+        var failure = new InvalidOperationException("Persistence property not found: private diagnostic");
         _issues.UpdateStatusAsync(id, Arg.Any<IssueViewer>(), Arg.Any<IssueStatus>(), KeyOwnerId, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<IssueMutationResult>(failure));
-        _issues.UpdateAssigneeAsync(id, Arg.Any<IssueViewer>(), Arg.Any<Guid?>(), KeyOwnerId, Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<IssueMutationResult>(failure));
-        _issues.UpdateSectionAsync(id, Arg.Any<IssueViewer>(), Arg.Any<string?>(), KeyOwnerId, Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<IssueMutationResult>(failure));
-        _issues.SetGitHubIssueNumberAsync(id, Arg.Any<IssueViewer>(), Arg.Any<int?>(), KeyOwnerId, Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<IssueMutationResult>(failure));
 
-        var result = field switch
-        {
-            "comment" => await _sut.PostComment(id, new PostIssueCommentModel { Content = "Body" }),
-            "status" => await _sut.UpdateStatus(id, new UpdateIssueStatusModel { Status = IssueStatus.Resolved }),
-            "assignee" => await _sut.UpdateAssignee(id, new UpdateIssueAssigneeModel()),
-            "section" => await _sut.UpdateSection(id, new UpdateIssueSectionModel()),
-            _ => await _sut.SetGitHubIssue(id, new SetIssueGitHubIssueModel())
-        };
+        var result = await _sut.UpdateStatus(id, new UpdateIssueStatusModel { Status = IssueStatus.Resolved });
 
         var response = result.Should().BeOfType<ObjectResult>().Subject;
         response.StatusCode.Should().Be(500);

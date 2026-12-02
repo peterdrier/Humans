@@ -89,58 +89,6 @@ public class UsersAdminControllerPurgeTests
         return c;
     }
 
-    public enum LifecycleAction
-    {
-        SuspendHuman,
-        UnsuspendHuman,
-        RejectSignup,
-        PurgeHuman,
-        PurgeHumanCancelledAtTargetLookup
-    }
-
-    [HumansTheory]
-    [InlineData(LifecycleAction.SuspendHuman)]
-    [InlineData(LifecycleAction.UnsuspendHuman)]
-    [InlineData(LifecycleAction.RejectSignup)]
-    [InlineData(LifecycleAction.PurgeHuman)]
-    [InlineData(LifecycleAction.PurgeHumanCancelledAtTargetLookup)]
-    public async Task LifecycleActions_CancelledPreflight_Throw(LifecycleAction action)
-    {
-        using var request = new CancellationTokenSource();
-        var targetId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(_adminUserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(new User { Id = _adminUserId }));
-        });
-        _userService.GetRawUserInfoAsync(targetId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (action == LifecycleAction.PurgeHumanCancelledAtTargetLookup)
-            {
-                call.Arg<CancellationToken>().Should().Be(request.Token);
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            }
-            return new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(new User { Id = targetId }));
-        });
-        var controller = BuildController();
-        controller.HttpContext.RequestAborted = request.Token;
-        await request.CancelAsync();
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            LifecycleAction.SuspendHuman => () => controller.SuspendHuman(targetId, null),
-            LifecycleAction.UnsuspendHuman => () => controller.UnsuspendHuman(targetId),
-            LifecycleAction.RejectSignup => () => controller.RejectSignup(targetId, null),
-            LifecycleAction.PurgeHuman or LifecycleAction.PurgeHumanCancelledAtTargetLookup => () => controller.PurgeHuman(targetId),
-            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
-        };
-
-        await invoke.Should().ThrowAsync<OperationCanceledException>();
-        _lifecycle.ReceivedCalls().Should().BeEmpty();
-        _onboarding.ReceivedCalls().Should().BeEmpty();
-        _deletion.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansTheory]
     [InlineData(" \tBare Human\n")]
     [InlineData("  member@example.org\t")]

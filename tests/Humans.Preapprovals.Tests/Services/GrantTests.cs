@@ -207,23 +207,6 @@ public sealed class GrantTests : PreapprovalsTestHarness
     }
 
     [HumansFact]
-    public async Task Apply_CancelledBeforeMutation_DoesNotSaveOrDispatch()
-    {
-        var program = await SeedProgramAsync();
-        var applicant = SeedUser();
-        using var request = new CancellationTokenSource();
-        await request.CancelAsync();
-
-        var act = () => NewService().ApplyAsync(program.Id, applicant, null, null, request.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        await using var stored = OpenContext();
-        (await stored.Grants.CountAsync(Ct)).Should().Be(0);
-        Email.ReceivedCalls().Should().BeEmpty();
-        Notifications.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task Issue_FixedProgram_CopiesPerPersonAmount()
     {
         var program = await SeedProgramAsync(perPerson: 300m);

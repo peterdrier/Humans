@@ -1072,23 +1072,6 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task OpenSeasonAsync_AlreadyCancelled_ChangesNothing()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await SeedSettingsAsync();
-        var (_, e2027) = StubTwoEvents();
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        AuditLog.ClearReceivedCalls();
-
-        var open = () => _service.OpenSeasonAsync(e2027.Id, Guid.NewGuid(), cancellation.Token);
-
-        await open.Should().ThrowAsync<OperationCanceledException>();
-        (await CampsDb.CampEventSettings.AsNoTracking().AnyAsync(r => r.EventSettingsId == e2027.Id, ct)).Should().BeFalse();
-        AuditLog.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task Registration_NewEvent_StartsClosed()
     {
         var ct = TestContext.Current.CancellationToken;

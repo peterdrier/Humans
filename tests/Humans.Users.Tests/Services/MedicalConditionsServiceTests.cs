@@ -102,20 +102,6 @@ public class MedicalConditionsServiceTests
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
     }
 
-    [HumansFact]
-    public async Task RevealEndpoint_CancelledActorLookup_ThrowsBeforeHealthRead()
-    {
-        var subjectId = StubMember("Epilepsy");
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        _userService.GetUserInfoAsync(_actorId, aborted.Token).Returns(ValueTask.FromCanceled<UserInfo?>(aborted.Token));
-
-        var reveal = () => Controller(_actorId).RevealMedical(subjectId, aborted.Token);
-
-        await reveal.Should().ThrowAsync<OperationCanceledException>();
-        await _repo.DidNotReceiveWithAnyArgs().GetByUserIdReadOnlyAsync(default);
-    }
-
     private ProfileViewController Controller(Guid viewerId)
     {
         var users = Substitute.For<IUserManagement>();

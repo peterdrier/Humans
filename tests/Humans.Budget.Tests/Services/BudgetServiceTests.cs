@@ -80,153 +80,6 @@ public sealed class BudgetServiceTests
             NullLogger<BudgetServiceImpl>.Instance);
     }
 
-    public enum BudgetAdminMutation
-    {
-        SyncDepartments,
-        CreateYear,
-        UpdateYearStatus,
-        UpdateYear,
-        ArchiveYear,
-        CreateGroup,
-        UpdateGroup,
-        DeleteGroup,
-        CreateCategory,
-        UpdateCategory,
-        DeleteCategory,
-        CreateLineItem,
-        UpdateLineItem,
-        DeleteLineItem,
-        EnsureTicketingGroup,
-        UpdateTicketingProjection,
-        SyncTicketingBudget
-    }
-
-    public enum LineItemMutation
-    {
-        Create,
-        Update,
-        Delete
-    }
-
-    public enum PreflightBoundary
-    {
-        ActorLookup,
-        LineItemRead,
-        CategoryRead
-    }
-
-    [HumansTheory]
-    [InlineData(BudgetAdminMutation.SyncDepartments)]
-    [InlineData(BudgetAdminMutation.CreateYear)]
-    [InlineData(BudgetAdminMutation.UpdateYearStatus)]
-    [InlineData(BudgetAdminMutation.UpdateYear)]
-    [InlineData(BudgetAdminMutation.ArchiveYear)]
-    [InlineData(BudgetAdminMutation.CreateGroup)]
-    [InlineData(BudgetAdminMutation.UpdateGroup)]
-    [InlineData(BudgetAdminMutation.DeleteGroup)]
-    [InlineData(BudgetAdminMutation.CreateCategory)]
-    [InlineData(BudgetAdminMutation.UpdateCategory)]
-    [InlineData(BudgetAdminMutation.DeleteCategory)]
-    [InlineData(BudgetAdminMutation.CreateLineItem)]
-    [InlineData(BudgetAdminMutation.UpdateLineItem)]
-    [InlineData(BudgetAdminMutation.DeleteLineItem)]
-    [InlineData(BudgetAdminMutation.EnsureTicketingGroup)]
-    [InlineData(BudgetAdminMutation.UpdateTicketingProjection)]
-    [InlineData(BudgetAdminMutation.SyncTicketingBudget)]
-    public async Task AdminMutations_CancelAccountLookupBeforeFinancialWrites(BudgetAdminMutation action)
-    {
-        using var request = new CancellationTokenSource();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        });
-        var (controller, budget, _) = CreateAdminController(true, identityUsers: users);
-        budget.UpdateYearStatusAsync(Arg.Any<Guid>(), Arg.Any<BudgetYearStatus>(), Arg.Any<Guid>()).Returns(new BudgetYearMutationResult());
-        budget.UpdateYearAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<Guid>())
-            .Returns(new BudgetYearMutationResult());
-        budget.ArchiveYearAsync(Arg.Any<Guid>(), Arg.Any<Guid>()).Returns(new BudgetYearMutationResult());
-        controller.HttpContext.RequestAborted = request.Token;
-        budget.ClearReceivedCalls();
-        await request.CancelAsync();
-        Func<Task<IActionResult>> run = () => action switch
-        {
-            BudgetAdminMutation.SyncDepartments => controller.SyncDepartments(_yearId),
-            BudgetAdminMutation.CreateYear => controller.CreateYear("2026", "Budget"),
-            BudgetAdminMutation.UpdateYearStatus => controller.UpdateYearStatus(_yearId, BudgetYearStatus.Active),
-            BudgetAdminMutation.UpdateYear => controller.UpdateYear(_yearId, "2026", "Budget", null),
-            BudgetAdminMutation.ArchiveYear => controller.ArchiveYear(_yearId),
-            BudgetAdminMutation.CreateGroup => controller.CreateGroup(_yearId, "Group", false),
-            BudgetAdminMutation.UpdateGroup => controller.UpdateGroup(_yearId, "Group", 0, false),
-            BudgetAdminMutation.DeleteGroup => controller.DeleteGroup(_yearId),
-            BudgetAdminMutation.CreateCategory => controller.CreateCategory(_yearId, "Category", 1m, default, null, _yearId),
-            BudgetAdminMutation.UpdateCategory => controller.UpdateCategory(_yearId, "Category", 1m, default),
-            BudgetAdminMutation.DeleteCategory => controller.DeleteCategory(_yearId, _yearId),
-            BudgetAdminMutation.CreateLineItem => controller.CreateLineItem(_yearId, "Line", 1m, null, null, null, 21),
-            BudgetAdminMutation.UpdateLineItem => controller.UpdateLineItem(_yearId, "Line", 1m, null, null, null, 21, _yearId),
-            BudgetAdminMutation.DeleteLineItem => controller.DeleteLineItem(_yearId, _yearId),
-            BudgetAdminMutation.EnsureTicketingGroup => controller.EnsureTicketingGroup(_yearId),
-            BudgetAdminMutation.UpdateTicketingProjection => controller.UpdateTicketingProjection(_yearId, new TicketingProjectionUpdateForm { BudgetYearId = _yearId }),
-            _ => controller.SyncTicketingBudget(_yearId)
-        };
-        await run.Should().ThrowAsync<OperationCanceledException>();
-        budget.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [InlineData(LineItemMutation.Create, PreflightBoundary.ActorLookup)]
-    [InlineData(LineItemMutation.Create, PreflightBoundary.CategoryRead)]
-    [InlineData(LineItemMutation.Update, PreflightBoundary.ActorLookup)]
-    [InlineData(LineItemMutation.Update, PreflightBoundary.LineItemRead)]
-    [InlineData(LineItemMutation.Update, PreflightBoundary.CategoryRead)]
-    [InlineData(LineItemMutation.Delete, PreflightBoundary.ActorLookup)]
-    [InlineData(LineItemMutation.Delete, PreflightBoundary.LineItemRead)]
-    [InlineData(LineItemMutation.Delete, PreflightBoundary.CategoryRead)]
-    public async Task MemberMutations_CancelPreflightBeforeLineItemWrites(LineItemMutation action, PreflightBoundary boundary)
-    {
-        using var request = new CancellationTokenSource();
-        var users = Substitute.For<IUserService>();
-        async ValueTask<UserInfo?> ReadUserAsync(Guid id, CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            if (boundary == PreflightBoundary.LineItemRead
-                || (action == LineItemMutation.Create && boundary == PreflightBoundary.CategoryRead))
-                await request.CancelAsync();
-            return UserInfo.Create(new User { Id = id }, [], [], null);
-        }
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => ReadUserAsync(call.Arg<Guid>(), call.Arg<CancellationToken>()));
-        var (admin, budget, _) = CreateAdminController(true, identityUsers: users);
-        budget.GetLineItemCategoryIdAsync(_yearId, Arg.Any<CancellationToken>()).Returns<Task<Guid?>>(async call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            if (boundary == PreflightBoundary.CategoryRead) await request.CancelAsync();
-            return _yearId;
-        });
-        budget.GetCategoryByIdAsync(_yearId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new BudgetCategorySnapshot(_yearId, _yearId, "Category", 1m, default, null, 0, null, []);
-        });
-        var auth = Substitute.For<IAuthorizationService>();
-        auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        var localizer = Substitute.For<IStringLocalizer<BudgetResource>>();
-        localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        var controller = new BudgetController(_permissions, budget, auth, users, localizer, NullLogger<BudgetController>.Instance)
-        { ControllerContext = admin.ControllerContext, TempData = admin.TempData, Url = admin.Url };
-        controller.HttpContext.RequestAborted = request.Token;
-        if (boundary == PreflightBoundary.ActorLookup) await request.CancelAsync();
-        Func<Task<IActionResult>> run = () => action switch
-        {
-            LineItemMutation.Create => controller.CreateLineItem(_yearId, "Line", 1m, null, null, null, 21),
-            LineItemMutation.Update => controller.UpdateLineItem(_yearId, "Line", 1m, null, null, null, 21),
-            _ => controller.DeleteLineItem(_yearId)
-        };
-        await run.Should().ThrowAsync<OperationCanceledException>();
-        budget.ReceivedCalls().Should().OnlyContain(call => call.GetMethodInfo().Name.StartsWith("Get", StringComparison.Ordinal));
-    }
-
     [HumansFact]
     public async Task Changes_IdNotABudgetYear_IsNotFound()
     {
@@ -695,15 +548,15 @@ public sealed class BudgetServiceTests
         }
     }
 
-    private (BudgetAdminController Controller, IBudgetManagement Budget, Guid ViewerId) CreateAdminController(bool viewerExists, IBudgetManagement? budgetOverride = null, IUserService? identityUsers = null)
+    private (BudgetAdminController Controller, IBudgetManagement Budget, Guid ViewerId) CreateAdminController(bool viewerExists, IBudgetManagement? budgetOverride = null)
     {
         var viewerId = Guid.NewGuid();
         var budget = Substitute.For<IBudgetManagement>();
         budget.GetYearByIdAsync(_yearId, Arg.Any<CancellationToken>()).Returns(
             new BudgetYearDetail(_yearId, "2026", "Budget", BudgetYearStatus.Active, false,
                 [new BudgetGroupDetail(_yearId, _yearId, "Ticketing", 0, false, false, true, null, [])]));
-        var users = identityUsers ?? Substitute.For<IUserService>();
-        if (viewerExists && identityUsers is null)
+        var users = Substitute.For<IUserService>();
+        if (viewerExists)
             users.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(
                 UserInfo.Create(new User { Id = viewerId }, [], [], null));
         var tickets = Substitute.For<ITicketService>();

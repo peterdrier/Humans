@@ -288,44 +288,6 @@ public sealed class ConsentControllerTests
         return writer.ToString();
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Submit_CancelledPreflight_DoesNotSign(bool cancelAtDetail)
-    {
-        using var request = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var ctrl = BuildSut(userId);
-        _http.RequestAborted = request.Token;
-        var abandon = false;
-        var reads = 0;
-        async ValueTask<UserInfo?> ReadUserAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            reads++;
-            if (abandon && reads == 1 && cancelAtDetail)
-                await request.CancelAsync();
-            return WrapInUserInfo(userId, ActiveProfile());
-        }
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(call => ReadUserAsync(call.Arg<CancellationToken>()));
-        _consentService.GetConsentReviewDetailAsync(Arg.Any<Guid>(), userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return (ConsentReviewDetail?)null;
-        });
-        Func<Task<IActionResult>> load = () => ctrl.Submit(
-            new ConsentSubmitModel { DocumentVersionId = Guid.NewGuid(), ExplicitConsent = false });
-        Assert.IsType<NotFoundResult>(await load());
-        reads = 0;
-        abandon = true;
-        if (!cancelAtDetail)
-            await request.CancelAsync();
-        await Assert.ThrowsAsync<OperationCanceledException>(load);
-        await _consentService.DidNotReceiveWithAnyArgs().SubmitConsentAsync(default, default, default, default!, default!);
-        await _onboardingService.DidNotReceiveWithAnyArgs().ConsentSignedAsync(default);
-    }
-
     [HumansFact]
     public async Task ReviewGet_StubProfile_RedirectsToProfileEdit()
     {

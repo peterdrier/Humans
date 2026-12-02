@@ -997,7 +997,7 @@ internal sealed class Service(
         {
             OrderDto? order = s.OrderId is { } oid && orders.TryGetValue(oid, out var o) ? o : null;
             rows.Add(new StripeReconciliationRow(
-                s.SessionId, s.PaymentIntentId, s.AmountEur, s.CreatedAt,
+                s.PaymentIntentId, s.AmountEur, s.CreatedAt,
                 s.OrderId, order?.CounterpartyDisplayName,
                 ClassifyStripeSession(s, order, recordedByPi)));
         }

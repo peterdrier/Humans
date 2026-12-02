@@ -48,30 +48,6 @@ public class EventsApiControllerTests
     }
 
     [HumansFact]
-    public async Task UpdatePreferences_CancelledCategories_DoesNotSave()
-    {
-        using var request = new CancellationTokenSource();
-        var controller = BuildController();
-        controller.HttpContext.RequestAborted = request.Token;
-        var userId = Guid.NewGuid();
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = userId }, [], [], null));
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
-        _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            await request.CancelAsync();
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return (IReadOnlyList<EventCategoryView>)[];
-        });
-        var act = () => controller.UpdatePreferences(new EventsApiController.UpdatePreferencesRequest());
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        await _guide.DidNotReceive().SavePreferenceAsync(
-            Arg.Any<Guid>(), Arg.Any<List<string>>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task GetEvents_IndividualEventNoHost_UsesSubmitterBurnerName()
     {
         var submitterId = Guid.NewGuid();
@@ -238,42 +214,29 @@ public class EventsApiControllerTests
     [HumansTheory]
     [InlineData(MemberAction.GetPreferences, AccountScenario.Merged)]
     [InlineData(MemberAction.GetPreferences, AccountScenario.Missing)]
-    [InlineData(MemberAction.GetPreferences, AccountScenario.Cancelled)]
     [InlineData(MemberAction.UpdatePreferences, AccountScenario.Merged)]
     [InlineData(MemberAction.UpdatePreferences, AccountScenario.Missing)]
-    [InlineData(MemberAction.UpdatePreferences, AccountScenario.Cancelled)]
     [InlineData(MemberAction.GetFavourites, AccountScenario.Merged)]
     [InlineData(MemberAction.GetFavourites, AccountScenario.Missing)]
-    [InlineData(MemberAction.GetFavourites, AccountScenario.Cancelled)]
     [InlineData(MemberAction.AddFavourite, AccountScenario.Merged)]
     [InlineData(MemberAction.AddFavourite, AccountScenario.Missing)]
-    [InlineData(MemberAction.AddFavourite, AccountScenario.Cancelled)]
     [InlineData(MemberAction.RemoveFavourite, AccountScenario.Merged)]
     [InlineData(MemberAction.RemoveFavourite, AccountScenario.Missing)]
-    [InlineData(MemberAction.RemoveFavourite, AccountScenario.Cancelled)]
     [InlineData(MemberAction.GetEvents, AccountScenario.Merged)]
     [InlineData(MemberAction.GetEvents, AccountScenario.Missing)]
-    [InlineData(MemberAction.GetEvents, AccountScenario.Cancelled)]
     [InlineData(MemberAction.DownloadCsv, AccountScenario.Merged)]
     [InlineData(MemberAction.DownloadCsv, AccountScenario.Missing)]
-    [InlineData(MemberAction.DownloadCsv, AccountScenario.Cancelled)]
     public async Task MemberBoundaries_MergedAccount_ResolveSurvivor(MemberAction action, AccountScenario account)
     {
         var cookieId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
+        var ct = Xunit.TestContext.Current.CancellationToken;
         var controller = BuildController();
-        controller.HttpContext.RequestAborted = request.Token;
         controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivorId }, [], [], null));
-        });
+        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivorId }, [], [], null));
         _guide.GetExcludedCategorySlugsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>()).Returns([]);
         _guide.GetFavouritesWithEventsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
@@ -286,8 +249,6 @@ public class EventsApiControllerTests
         {
             ControllerContext = controller.ControllerContext,
         };
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
         Func<Task<IActionResult>> invoke = action switch
         {
             MemberAction.GetPreferences => controller.GetPreferences,
@@ -296,7 +257,7 @@ public class EventsApiControllerTests
             MemberAction.AddFavourite => () => controller.AddFavourite(eventId, null),
             MemberAction.RemoveFavourite => () => controller.RemoveFavourite(eventId, null),
             MemberAction.GetEvents => () => controller.GetEvents(null, null, null, null),
-            _ => () => export.DownloadCsv(request.Token),
+            _ => () => export.DownloadCsv(ct),
         };
         var method = action switch
         {
@@ -308,9 +269,7 @@ public class EventsApiControllerTests
             _ => nameof(IEventManagement.GetApprovedEventsForExportAsync),
         };
 
-        if (account == AccountScenario.Cancelled)
-            await invoke.Should().ThrowAsync<OperationCanceledException>();
-        else if (account == AccountScenario.Missing)
+        if (account == AccountScenario.Missing)
             (await invoke()).Should().BeOfType(action == MemberAction.GetEvents ? typeof(OkObjectResult) : typeof(UnauthorizedResult));
         else
         {

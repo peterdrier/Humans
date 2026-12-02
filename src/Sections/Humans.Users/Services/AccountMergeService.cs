@@ -24,36 +24,12 @@ internal sealed class AccountMergeService(
     public async Task<IReadOnlyList<AccountMergeRequestSnapshot>> GetPendingRequestsAsync(CancellationToken ct = default)
     {
         var requests = await mergeRepository.GetPendingAsync(ct);
-        if (requests.Count == 0) return [];
-
-        var userIds = CollectUserIds(requests);
-        var users = await GetRawUserInfosAsync(userIds, ct);
-        return requests.Select(r => ToSnapshot(r, users)).ToList();
-    }
-
-    /// <summary>
-    /// Raw rows: merge code needs a tombstone's own <c>MergedToUserId</c>, which the cross-section
-    /// read resolves away. Filtering the warmed snapshot costs no query.
-    /// </summary>
-    private async Task<IReadOnlyDictionary<Guid, UserInfo>> GetRawUserInfosAsync(
-        IReadOnlyCollection<Guid> userIds, CancellationToken ct)
-    {
-        var wanted = userIds.ToHashSet();
-        return (await userService.GetAllRawUserInfosAsync(ct))
-            .Where(u => wanted.Contains(u.Id))
-            .ToDictionary(u => u.Id);
-    }
-
-    private static IReadOnlyCollection<Guid> CollectUserIds(IReadOnlyList<AccountMergeRequest> requests)
-    {
-        var ids = new HashSet<Guid>();
-        foreach (var r in requests)
-        {
-            ids.Add(r.TargetUserId);
-            ids.Add(r.SourceUserId);
-            if (r.ResolvedByUserId is Guid resolvedBy) ids.Add(resolvedBy);
-        }
-        return ids;
+        return requests.Select(r => new AccountMergeRequestSnapshot(
+            r.Id,
+            r.Email,
+            new AccountMergeUserSnapshot(r.TargetUserId),
+            new AccountMergeUserSnapshot(r.SourceUserId),
+            r.CreatedAt)).ToList();
     }
 
     public async Task<AccountMergeResult> MergeAsync(
@@ -150,28 +126,6 @@ internal sealed class AccountMergeService(
             }
             throw;
         }
-    }
-
-    private static AccountMergeRequestSnapshot ToSnapshot(
-        AccountMergeRequest request,
-        IReadOnlyDictionary<Guid, UserInfo> users) =>
-        new(
-            request.Id,
-            request.Email,
-            ToUserSnapshot(request.TargetUserId, users),
-            ToUserSnapshot(request.SourceUserId, users),
-            request.CreatedAt);
-
-    private static AccountMergeUserSnapshot ToUserSnapshot(
-        Guid userId,
-        IReadOnlyDictionary<Guid, UserInfo> users)
-    {
-        if (users.TryGetValue(userId, out var user))
-        {
-            return new(
-                user.Id);
-        }
-        return new(userId);
     }
 
     // Filters GetPendingAsync in memory rather than adding a pair-scoped query; the set is tiny.

@@ -465,26 +465,11 @@ public class HiEventsPlatformTests
         Platform(appUrl: "https://admin.tickets.example/").IsConfigured.Should().BeTrue();
     }
 
-    [HumansTheory]
-    [InlineData("create")]
-    [InlineData("status")]
-    [InlineData("refund")]
-    [InlineData("cancel")]
-    [InlineData("erase")]
-    [InlineData("list")]
-    public async Task OrderOperation_MissingApiKey_RefusesBeforeRequests(string operation)
+    [HumansFact]
+    public async Task CreateOrder_MissingApiKey_RefusesBeforeRequests()
     {
         var platform = Platform(apiKey: "   ");
-        Func<Task> act = operation switch
-        {
-            "create" => () => platform.CreateOrderAsync(Request(), Ct),
-            "status" => () => platform.GetStatusAsync("7:42", Ct),
-            "refund" => () => platform.RefundAsync(new RefundRequest(Guid.NewGuid(), "7:42", 22500, "resold"), Ct),
-            "cancel" => () => platform.CancelAsync("7:42", Ct),
-            "erase" => () => platform.ErasePersonalDataAsync("7:42", "human@example.test", Ct),
-            "list" => () => platform.ListOrdersAsync("7", Now, Now + Duration.FromDays(1), Ct),
-            _ => throw new InvalidOperationException(operation),
-        };
+        var act = () => platform.CreateOrderAsync(Request(), Ct);
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
 

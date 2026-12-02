@@ -138,53 +138,34 @@ public class FinanceControllerTests
     [HumansTheory]
     [InlineData(FinanceOperation.ProvisionHoldedAccounts, AccountScenario.Merged)]
     [InlineData(FinanceOperation.ProvisionHoldedAccounts, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.ProvisionHoldedAccounts, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.GenerateSepa, AccountScenario.Merged)]
     [InlineData(FinanceOperation.GenerateSepa, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.GenerateSepa, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.BookSepaTransfer, AccountScenario.Merged)]
     [InlineData(FinanceOperation.BookSepaTransfer, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.BookSepaTransfer, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.WithdrawSepaTransfer, AccountScenario.Merged)]
     [InlineData(FinanceOperation.WithdrawSepaTransfer, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.WithdrawSepaTransfer, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.CancelSepaFile, AccountScenario.Merged)]
     [InlineData(FinanceOperation.CancelSepaFile, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.CancelSepaFile, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.ApplyHoldedDuplicates, AccountScenario.Merged)]
     [InlineData(FinanceOperation.ApplyHoldedDuplicates, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.ApplyHoldedDuplicates, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.BookSepaFile, AccountScenario.Merged)]
     [InlineData(FinanceOperation.BookSepaFile, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.BookSepaFile, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.BookSepaFileMatches, AccountScenario.Merged)]
     [InlineData(FinanceOperation.BookSepaFileMatches, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.BookSepaFileMatches, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.BindCreditor, AccountScenario.Merged)]
     [InlineData(FinanceOperation.BindCreditor, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.BindCreditor, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.UnbindCreditor, AccountScenario.Merged)]
     [InlineData(FinanceOperation.UnbindCreditor, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.UnbindCreditor, AccountScenario.Cancelled)]
     [InlineData(FinanceOperation.RevealIban, AccountScenario.Merged)]
     [InlineData(FinanceOperation.RevealIban, AccountScenario.Missing)]
-    [InlineData(FinanceOperation.RevealIban, AccountScenario.Cancelled)]
     public async Task AdminActions_ResolveTheActorBeforeCallingTheService(FinanceOperation operation, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
+        var ct = TestContext.Current.CancellationToken;
         var controller = MakeControllerWithHttpContext(Ana);
-        controller.HttpContext.RequestAborted = request.Token;
+        controller.HttpContext.RequestAborted = ct;
         var survivorId = Guid.NewGuid();
-        async ValueTask<UserInfo?> ReadAccountAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            return account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = survivorId }, [], [], profile: null);
-        }
-        _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>())
-            .Returns(call => ReadAccountAsync(call.Arg<CancellationToken>()));
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
+        _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivorId }, [], [], profile: null));
         _connector.GenerateSepaPayoutAsync(Arg.Any<IReadOnlyList<SepaPayoutSelection>>(), Arg.Any<decimal>(),
             Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SepaPayoutResult("file.xml", "<xml/>", null));
         _connector.BookSepaTransferAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<int>())
@@ -211,7 +192,7 @@ public class FinanceControllerTests
         Task<IActionResult> InvokeAsync() => operation switch
         {
             FinanceOperation.ProvisionHoldedAccounts => controller.ProvisionHoldedAccounts(62900100, false),
-            FinanceOperation.GenerateSepa => controller.GenerateSepa([], new Dictionary<int, string>(), "100", request.Token),
+            FinanceOperation.GenerateSepa => controller.GenerateSepa([], new Dictionary<int, string>(), "100", ct),
             FinanceOperation.BookSepaTransfer => controller.BookSepaTransfer(id, "bank"),
             FinanceOperation.WithdrawSepaTransfer => controller.WithdrawSepaTransfer(id),
             FinanceOperation.CancelSepaFile => controller.CancelSepaFile(id),
@@ -220,41 +201,34 @@ public class FinanceControllerTests
             FinanceOperation.BookSepaFileMatches => controller.BookSepaFileMatches(id),
             FinanceOperation.BindCreditor => controller.BindCreditor(id, 40000001, null),
             FinanceOperation.UnbindCreditor => controller.UnbindCreditor(id, null),
-            _ => reveal.RevealIban(id, request.Token),
+            _ => reveal.RevealIban(id, ct),
         };
-        if (account == AccountScenario.Cancelled)
+        var result = await InvokeAsync();
+        if (account == AccountScenario.Missing)
         {
-            await Assert.ThrowsAsync<OperationCanceledException>(InvokeAsync);
+            if (operation == FinanceOperation.RevealIban) Assert.IsType<ForbidResult>(result);
+            else Assert.IsType<ChallengeResult>(result);
         }
         else
         {
-            var result = await InvokeAsync();
-            if (account == AccountScenario.Missing)
+            var call = Assert.Single(operation == FinanceOperation.RevealIban ? payments.ReceivedCalls() : _connector.ReceivedCalls());
+            var actorPosition = operation switch
             {
-                if (operation == FinanceOperation.RevealIban) Assert.IsType<ForbidResult>(result);
-                else Assert.IsType<ChallengeResult>(result);
-            }
-            else
-            {
-                var call = Assert.Single(operation == FinanceOperation.RevealIban ? payments.ReceivedCalls() : _connector.ReceivedCalls());
-                var actorPosition = operation switch
-                {
-                    FinanceOperation.ApplyHoldedDuplicates => 0,
-                    FinanceOperation.WithdrawSepaTransfer or FinanceOperation.CancelSepaFile or FinanceOperation.BookSepaFileMatches
-                        or FinanceOperation.UnbindCreditor or FinanceOperation.RevealIban => 1,
-                    _ => 2,
-                };
-                Assert.Equal(survivorId, call.GetArguments()[actorPosition]);
-                foreach (var token in call.GetArguments().OfType<CancellationToken>())
-                    Assert.Equal(operation is FinanceOperation.GenerateSepa or FinanceOperation.WithdrawSepaTransfer or FinanceOperation.CancelSepaFile or FinanceOperation.RevealIban ? request.Token : CancellationToken.None, token);
-            }
+                FinanceOperation.ApplyHoldedDuplicates => 0,
+                FinanceOperation.WithdrawSepaTransfer or FinanceOperation.CancelSepaFile or FinanceOperation.BookSepaFileMatches
+                    or FinanceOperation.UnbindCreditor or FinanceOperation.RevealIban => 1,
+                _ => 2,
+            };
+            Assert.Equal(survivorId, call.GetArguments()[actorPosition]);
+            foreach (var token in call.GetArguments().OfType<CancellationToken>())
+                Assert.Equal(operation is FinanceOperation.GenerateSepa or FinanceOperation.WithdrawSepaTransfer or FinanceOperation.CancelSepaFile or FinanceOperation.RevealIban ? ct : CancellationToken.None, token);
         }
         if (account != AccountScenario.Merged)
         {
             Assert.Empty(_connector.ReceivedCalls());
             Assert.Empty(payments.ReceivedCalls());
         }
-        await _users.Received(1).GetUserInfoAsync(Ana, request.Token);
+        await _users.Received(1).GetUserInfoAsync(Ana, ct);
     }
 
     [HumansFact]

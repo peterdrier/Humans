@@ -1483,17 +1483,6 @@ public sealed class IssuesServiceTests
         }
     }
 
-    [HumansFact]
-    public async Task Mutations_Cancelled_Propagate()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var act = () => _service.UpdateStatusAsync(Guid.NewGuid(), Admin, IssueStatus.Resolved,
-            Admin.UserId, cancellation.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]

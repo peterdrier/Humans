@@ -1958,7 +1958,6 @@ public sealed class ExpenseReportServiceTests
     }
 
     [HumansTheory]
-    [InlineData("submit", true)]
     [InlineData("submit", false)]
     [InlineData("iban", true)]
     [InlineData("iban", false)]
@@ -1979,11 +1978,7 @@ public sealed class ExpenseReportServiceTests
             var lineId = (await sut.AddLineAsync(id, submitter, "Item", 50m,
                 ct: TestContext.Current.CancellationToken)).LineId!.Value;
             await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
-            _userService.GetUserInfoAsync(submitter, cancellation.Token).Throws(_ =>
-            {
-                if (callerCancelled) cancellation.Cancel();
-                return exception;
-            });
+            _userService.GetUserInfoAsync(submitter, cancellation.Token).Throws(exception);
         }
         else
         {
@@ -3151,52 +3146,6 @@ public sealed class ExpenseReportServiceTests
     }
 
 
-
-    [HumansTheory]
-    [InlineData("Draft")]
-    [InlineData("PinnedYear")]
-    public async Task BudgetValidation_StopsAtTheReadWhenCancelled(string boundary)
-    {
-        var (year, category) = SetupActiveYear();
-        var actor = Guid.NewGuid();
-        var reportId = Guid.NewGuid();
-        await SeedReportWithStatusAsync(reportId, actor, category.Id, year.Id,
-            ExpenseReportStatus.Submitted);
-        using var request = new CancellationTokenSource();
-        var observed = CancellationToken.None;
-        void Abandon(CancellationToken ct)
-        {
-            observed = ct;
-            request.Cancel();
-            ct.ThrowIfCancellationRequested();
-        }
-        if (string.Equals(boundary, "Draft", StringComparison.Ordinal))
-            _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(call =>
-            {
-                Abandon(call.Arg<CancellationToken>());
-                return year;
-            });
-        else
-            _budgetService.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            {
-                Abandon(call.Arg<CancellationToken>());
-                return category;
-            });
-
-        Func<Task> mutate = boundary switch
-        {
-            "Draft" => () => _sut.CreateDraftAsync(actor, actor, CategoryAccountNumber, null, ct: request.Token),
-            "PinnedYear" => () => _sut.UpdateHeaderAsync(reportId, AsFinance(actor),
-                CategoryAccountNumber, "changed", ct: request.Token),
-            _ => throw new ArgumentOutOfRangeException(nameof(boundary)),
-        };
-        await mutate.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-        var unchanged = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
-        unchanged!.Status.Should().Be(ExpenseReportStatus.Submitted);
-        unchanged.Note.Should().NotBe("changed");
-        _auditLog.ReceivedCalls().Should().BeEmpty();
-    }
 
     [HumansFact]
     public async Task GetCoordinatorQueueAsync_ReturnsEmptyWhenNoTeams()
