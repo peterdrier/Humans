@@ -43,7 +43,10 @@ public sealed class CronServiceTests
 
     private static CronRun Run(string jobId, Instant startedAt) => new()
     {
-        Id = Guid.NewGuid(), JobId = jobId, StartedAt = startedAt, Result = CronRunResult.Succeeded,
+        Id = Guid.NewGuid(),
+        JobId = jobId,
+        StartedAt = startedAt,
+        Result = CronRunResult.Succeeded,
     };
 
     [HumansFact]
