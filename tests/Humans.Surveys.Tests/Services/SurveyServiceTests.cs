@@ -2766,7 +2766,8 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         var state = new SurveyWizardState
         {
-            SurveyId = survey.Id, CurrentPage = page,
+            SurveyId = survey.Id,
+            CurrentPage = page,
             Answers = new Dictionary<string, SurveyWizardAnswer>(StringComparer.Ordinal)
             {
                 [trigger.ToString()] = new() { SelectedOptionValues = ["no"] },
