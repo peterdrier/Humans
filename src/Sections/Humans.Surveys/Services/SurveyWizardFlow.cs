@@ -27,33 +27,12 @@ internal sealed record AnswerState(
 }
 
 /// <summary>
-/// Pure, stateless wizard rules for public-entry privacy and page navigation. Sits on top of
+/// Pure, stateless wizard navigation over <see cref="QuestionInput"/>. Sits on top of
 /// <see cref="SurveyBranchingEvaluator"/>: a page is reachable only when at least one of its
-/// questions is visible under the answers gathered so far. Operates on builder DTOs
-/// (<see cref="QuestionInput"/>) so the controller passes them straight through.
+/// questions is visible under the answers gathered so far.
 /// </summary>
 internal static class SurveyWizardFlow
 {
-    /// <summary>
-    /// Resolve the invited response tier: Asociado votes are completion-tracked, anonymous-enabled
-    /// surveys keep the respondent's choice, everything else is Identified.
-    /// </summary>
-    public static ResponseAnonymity ResolveInvitedAnonymity(SurveyEditInput editable, ResponseAnonymity requested)
-    {
-        if (editable.IsAsociadoVote) return ResponseAnonymity.CompletionTracked;
-        return editable.AllowAnonymous ? requested : ResponseAnonymity.Identified;
-    }
-
-    /// <summary>Resolve the public response tier, or refuse an absent/invalid respondent choice.</summary>
-    public static ResponseAnonymity? ResolvePublicAnonymity(
-        SurveyEditInput editable, Guid? userId, ResponseAnonymity? requested)
-    {
-        if (editable.IsAsociadoVote) return ResponseAnonymity.CompletionTracked;
-        if (!editable.AllowAnonymous) return ResponseAnonymity.Identified;
-        if (userId is null) return ResponseAnonymity.Anonymous;
-        return requested.HasValue && Enum.IsDefined(requested.Value) ? requested : null;
-    }
-
     /// <summary>Distinct page numbers present in the graph, ascending.</summary>
     public static IReadOnlyList<int> OrderedPages(IReadOnlyList<QuestionInput> questions)
         => questions.Select(q => q.PageNumber).Distinct().OrderBy(p => p).ToList();
@@ -133,7 +112,7 @@ internal static class SurveyWizardFlow
     /// <summary>
     /// True when the survey can be answered at <paramref name="now"/>: status Open and within the
     /// optional [<c>opensAt</c>, <c>closesAt</c>] window. The single home for the answer-window rule —
-    /// applied by the controller at every entry/page gate and by the service at submit.
+    /// applied by the response service at entry, page rendering and every wizard step.
     /// </summary>
     public static bool IsAnswerable(SurveyStatus status, Instant? opensAt, Instant? closesAt, Instant now)
     {

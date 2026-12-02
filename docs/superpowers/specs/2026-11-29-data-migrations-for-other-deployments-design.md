@@ -164,7 +164,7 @@ Under this design the same work becomes:
 
 A deployment that pulls all of it in one go then runs: Google's and Governance's chains; Teams up to the row delete, where it pauses; the links copy and the deactivation; the row delete. This is the first test of the start-up changes, including a new install, where the seeded teams have no Google links and the copy writes three empty rows.
 
-#2775 stays unmerged until phases 1 and 2 are in.
+#2775 merged first (2026-12-02), with the two migrations deleted outright. The start-up build brings them back as SQL copies already marked `Retired`; `teams.remove-governance-body-roles` stays on the page.
 
 ## Checkpoints and flattening
 

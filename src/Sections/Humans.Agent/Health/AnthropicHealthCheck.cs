@@ -15,7 +15,6 @@ internal sealed class AnthropicHealthCheck(IAgentSettingsService agent) : IHealt
 
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
             _ = await System.Net.Dns.GetHostAddressesAsync("api.anthropic.com", cancellationToken);
             return HealthCheckResult.Healthy();
         }

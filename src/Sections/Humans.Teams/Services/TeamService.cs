@@ -740,8 +740,8 @@ internal sealed class TeamService(
             JoinedAt = clock.GetCurrentInstant()
         };
 
-        var outboxEvent = await BuildOutboxEventAsync(
-            member.Id, teamId, userId, GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+        var outboxEvent = BuildOutboxEvent(
+            member.Id, teamId, userId, GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
         bool success;
         try
@@ -819,9 +819,9 @@ internal sealed class TeamService(
             JoinedAt = now
         };
 
-        var outboxEvent = await BuildOutboxEventAsync(
+        var outboxEvent = BuildOutboxEvent(
             member.Id, request.TeamId, request.UserId,
-            GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+            GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
         bool success;
         try
@@ -1314,8 +1314,8 @@ internal sealed class TeamService(
             JoinedAt = clock.GetCurrentInstant()
         };
 
-        var outboxEvent = await BuildOutboxEventAsync(
-            member.Id, teamId, targetUserId, GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+        var outboxEvent = BuildOutboxEvent(
+            member.Id, teamId, targetUserId, GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
         bool success;
         try
@@ -1511,11 +1511,7 @@ internal sealed class TeamService(
             var language = person?.PreferredLanguage;
             return (person?.Id ?? userId, CultureInfo.GetCultureInfo(language.IsSupportedCultureCode() ? language! : "en"));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to resolve notification language for user {UserId}; using English", userId);
             return (userId, CultureInfo.GetCultureInfo("en"));
@@ -1660,10 +1656,6 @@ internal sealed class TeamService(
         }
     }
 
-    // Lazy: Google's identity read resolves Users, which depends on Teams.
-    private IGoogleService GoogleIdentities
-        => serviceProvider.GetRequiredService<IGoogleService>();
-
     internal async Task<bool> TryAddMemberWithOutboxAsync(
         TeamMember member,
         GoogleSyncOutboxEvent? outboxEvent,
@@ -1706,11 +1698,9 @@ internal sealed class TeamService(
         Guid? mergeIntoMemberId,
         CancellationToken ct)
     {
-        var outboxEvent = await BuildOutboxEventAsync(
-            member.Id, member.TeamId, member.UserId, GoogleSyncOutboxEventTypes.RemoveUserFromTeamResources, ct);
+        var outboxEvent = BuildOutboxEvent(
+            member.Id, member.TeamId, member.UserId, GoogleSyncOutboxEventTypes.RemoveUserFromTeamResources);
         var leftAt = clock.GetCurrentInstant();
-        if (outboxEvent is null)
-            return await repo.MarkMemberLeftAsync(member.Id, leftAt, mergeIntoMemberId, ct);
 
         using var scope = CreateTransactionScope();
         var removedAssignments = await repo.MarkMemberLeftAsync(member.Id, leftAt, mergeIntoMemberId, ct);
@@ -1766,22 +1756,12 @@ internal sealed class TeamService(
             new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
             TransactionScopeAsyncFlowOption.Enabled);
 
-    internal async Task<GoogleSyncOutboxEvent?> BuildOutboxEventAsync(
+    internal GoogleSyncOutboxEvent BuildOutboxEvent(
         Guid teamMemberId,
         Guid teamId,
         Guid userId,
-        string eventType,
-        CancellationToken ct)
+        string eventType)
     {
-        var identity = await GoogleIdentities.GetWorkspaceIdentityAsync(userId, ct);
-        if (identity?.Status == GoogleEmailStatus.Rejected)
-        {
-            logger.LogDebug(
-                "Skipping Google sync outbox event {EventType} for user {UserId} — Google identity is Rejected",
-                eventType, userId);
-            return null;
-        }
-
         return new GoogleSyncOutboxEvent
         {
             Id = Guid.NewGuid(),
@@ -2143,9 +2123,9 @@ internal sealed class TeamService(
                 Role = TeamMemberRole.Member,
                 JoinedAt = now
             };
-            outboxEvent = await BuildOutboxEventAsync(
+            outboxEvent = BuildOutboxEvent(
                 autoAddMember.Id, definition.TeamId, targetUserId,
-                GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+                GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         }
 
         var result = await AssignToRoleWithOutboxAsync(

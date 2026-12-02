@@ -6,7 +6,6 @@ using Humans.Base.Constants;
 using Humans.Base.Controllers;
 using Humans.Calendar;
 using Humans.Calendar.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
@@ -25,8 +24,6 @@ namespace Humans.Workgroups.Controllers;
 internal sealed class WorkgroupsController(
     IWorkgroupService workgroups,
     IUserService users,
-    ISystemRoleService roles,
-    IGovernanceService governance,
     IStringLocalizer<WorkgroupsResource> localizer,
     IStringLocalizer<CalendarResource> calendarLocalizer,
     ISettingsService settings,
@@ -83,11 +80,7 @@ internal sealed class WorkgroupsController(
         if (await ResolveAsync(slug, ct) is not { } workgroup) return NotFound();
 
         var people = await PeopleAsync(workgroup, ct);
-        var board = await roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, ct);
         var canAdminister = await MayAdministerAsync(workgroup);
-        var tiers = await governance.GetMembershipTiersAsync(ct);
-        var canSeeBudget = canAdminister
-            || tiers.GetValueOrDefault(user.Id) is MembershipTier.Colaborador or MembershipTier.Asociado;
         IReadOnlyList<HoldedChartAccountInfo> accounts = canAdminister
             ? await workgroups.ListExpenseAccountsAsync(ct)
             : [];
@@ -98,15 +91,12 @@ internal sealed class WorkgroupsController(
             Now = clock.GetCurrentInstant(),
             CurrentUserId = user.Id,
             People = people,
-            Tiers = tiers,
-            BoardUserIds = board.ToHashSet(),
             IsMember = workgroup.IsMember(user.Id),
-            IsCoordinator = workgroup.IsCoordinator(user.Id),
             IsPendingMember = workgroup.IsPendingMember(user.Id),
             CanAdminister = canAdminister,
             CanDoMemberWork = await MayDoMemberWorkAsync(workgroup),
             CanManageMembers = (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded,
-            CanSeeBudget = canSeeBudget,
+            CanSeeBudget = canAdminister,
             ExpenseAccounts = accounts,
             OrganisationZone = await OrganisationZoneAsync(ct)
         });

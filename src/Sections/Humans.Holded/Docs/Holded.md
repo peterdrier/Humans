@@ -6,9 +6,7 @@
 
 # Holded (section) — Section Invariants
 
-Malformed or non-HTTP(S) API base URLs and missing or malformed API keys do not prevent client construction.
-`IsConfigured` requires a usable effective HTTP(S) base address and authorization header, so financial consumers retain their existing defer behavior for invalid configuration. Direct reads and writes fail as `HoldedPermanentException` before HTTP, retry delays or call logging when either is unusable; key refusals include no key value. The transport and Base's `ApiClientBase` beneath it own validation, including a supplied HttpClient base-address override.
-Invalid configuration never returns empty data, reports a successful write, or selects a fallback endpoint. Valid endpoints and keys retain their behavior.
+`IsConfigured` requires a usable authorization header. Missing or malformed keys retain their deferred behavior and key refusals omit credential values. Base's `ApiClientBase` applies the configured URL on first HTTP use, preserving a supplied HttpClient base-address override. URI and HTTP failures use framework behavior rather than special malformed-URL validation; construction does not parse the URL. Invalid settings never return empty data or report a successful write.
 
 ## Purpose
 

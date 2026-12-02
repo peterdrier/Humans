@@ -370,7 +370,7 @@ public class FinanceOverviewServiceTests
 
         budget.Planned.Should().Be(300m);
         budget.Spent.Should().Be(130m);
-        budget.OverBudget.Should().ContainSingle().Which.Should().Be(new FinanceOverBudgetVm(sound.Id, "Sound", 30m));
+        budget.OverBudget.Should().ContainSingle().Which.Should().Be(new FinanceOverBudgetVm("Sound", 30m));
     }
 
     [HumansFact]
@@ -390,8 +390,8 @@ public class FinanceOverviewServiceTests
 
         var budget = FinanceOverviewService.BuildBudget(year, actuals);
 
-        budget.OverBudget.Select(row => row.CategoryId).Should().Equal(
-            groups[3].Categories[0].Id, groups[0].Categories[0].Id, groups[1].Categories[0].Id);
+        budget.OverBudget.Select(row => row.Name).Should().Equal(
+            groups[3].Categories[0].Name, groups[0].Categories[0].Name, groups[1].Categories[0].Name);
     }
 
     private static CreditorAccountRow Row(int num, decimal owed, IReadOnlyList<CreditorContactBinding> bindings,

@@ -1,3 +1,4 @@
+using Humans.Teams.Contracts;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Humans.Calendar.Services.Dtos;
@@ -49,7 +50,7 @@ internal sealed class CalendarEventFormViewModel : ICalendarEventForm
 
     public bool SupportsRecurrence => true;
 
-    public IReadOnlyList<TeamOption> TeamOptions { get; set; } = [];
+    public IReadOnlyList<TeamInfo> TeamOptions { get; set; } = [];
 
     /// <summary>
     /// Empty means form level: the service names a member only for the recurrence pair it validates by hand.

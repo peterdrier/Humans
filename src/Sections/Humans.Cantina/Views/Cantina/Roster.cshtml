@@ -1,13 +1,5 @@
 @model WeeklyRosterDto
 
-@functions {
-    // Culture-aware: rendered in a web request, so CurrentCulture is the viewer's.
-    private static string FormatDay(LocalDate? d) =>
-        d.HasValue ? d.Value.ToWeekdayDayMonth() : "";
-
-    private static string FormatDay(LocalDate d) => d.ToWeekdayDayMonth();
-}
-
 @{
     ViewData["Title"] = Localizer["Cantina_Roster_PageTitle"].Value;
 
@@ -25,7 +17,7 @@
     }
     else
     {
-        subtitle = $"{Model.EventName} — {Localizer["Cantina_Roster_WeekOf"].Value} {FormatDay(Model.WeekStartDate)} – {FormatDay(Model.WeekEndDate)}";
+        subtitle = $"{Model.EventName} — {Localizer["Cantina_Roster_WeekOf"].Value} {Model.WeekStartDate.ToWeekdayDayMonth()} – {Model.WeekEndDate.ToWeekdayDayMonth()}";
     }
 
     string FormatRollup(IEnumerable<RollupItemDto> items)
@@ -194,7 +186,7 @@
                             && day.CalendarDate.Value == todayForHighlight.Value;
                         return isToday ? "table-active fw-semibold" : null;
                     })
-                    .Link(Localizer["Cantina_Roster_PerDayTable_Date"].Value, r => r.CalendarDate.HasValue ? FormatDay(r.CalendarDate.Value) : $"Day {r.DayOffset}", r => Url.Action("Day", new { dayOffset = r.DayOffset }))
+                    .Link(Localizer["Cantina_Roster_PerDayTable_Date"].Value, r => r.CalendarDate.HasValue ? r.CalendarDate.Value.ToWeekdayDayMonth() : $"Day {r.DayOffset}", r => Url.Action("Day", new { dayOffset = r.DayOffset }))
                     .Link(Localizer["Cantina_Roster_PerDayTable_Total"].Value, r => r.TotalOnSite, r => Url.Action("Day", new { dayOffset = r.DayOffset }), c => c.End())
                     .Template(Localizer["Cantina_Roster_PerDayTable_Unanswered"].Value, dayUnansweredCell, c => c.End())
                     .Css("day-table")

@@ -1,12 +1,10 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Google.Contracts;
 using Humans.Governance.Data;
 using Humans.Governance.Domain;
 using Humans.Governance.Services;
-using Humans.Teams.Contracts;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -46,7 +44,7 @@ public sealed class GovernanceBodyLinksServiceTests
 
         (await _sut.GetAllAsync(Ct)).Single(b => b.Body == GovernanceBody.Colaboradores).GoogleGroupPrefix.Should().Be("colaboradores");
         await _groupSync.Received(1).RequestSyncAsync("colaboradores@nobodies.team", Arg.Any<CancellationToken>(), GoogleSyncSource.SystemTeamSync);
-        await _audit.Received(1).LogAsync(GovernanceAuditActions.GovernanceBodyLinksChanged, Arg.Any<string>(), SystemTeamIds.Colaboradors,
+        await _audit.Received(1).LogAsync(GovernanceAuditActions.GovernanceBodyLinksChanged, Arg.Any<string>(), GovernanceBodyLinksService.AuditIds[GovernanceBody.Colaboradores],
             "Colaboradores group set to colaboradores@nobodies.team", Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -70,7 +68,7 @@ public sealed class GovernanceBodyLinksServiceTests
 
         (await _sut.RemoveFileAsync(GovernanceBody.Board, file.Id, Guid.NewGuid(), Ct)).Success.Should().BeTrue();
         (await _sut.GetAllAsync(Ct)).Single(b => b.Body == GovernanceBody.Board).Files.Should().BeEmpty();
-        await _audit.Received(2).LogAsync(GovernanceAuditActions.GovernanceBodyLinksChanged, Arg.Any<string>(), SystemTeamIds.Board,
+        await _audit.Received(2).LogAsync(GovernanceAuditActions.GovernanceBodyLinksChanged, Arg.Any<string>(), GovernanceBodyLinksService.AuditIds[GovernanceBody.Board],
             Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -79,9 +77,9 @@ public sealed class GovernanceBodyLinksServiceTests
     {
         _resources.LookUpDriveLinkAsync("https://drive/kept", Arg.Any<CancellationToken>()).Returns(new DriveLinkLookup(
             new DriveLinkItem("kept", GoogleResourceType.DriveFolder, "Kept", null)));
-        await _sut.AddFileAsync(GovernanceBody.Board, "https://drive/kept", DrivePermissionLevel.Viewer, Guid.NewGuid(), Ct);
         _resources.LookUpDriveLinkAsync("https://drive/new", Arg.Any<CancellationToken>()).Returns(new DriveLinkLookup(
             new DriveLinkItem("new", GoogleResourceType.DriveFile, "New", null)));
+        await _sut.AddFileAsync(GovernanceBody.Board, "https://drive/kept", DrivePermissionLevel.Viewer, Guid.NewGuid(), Ct);
 
         (await _sut.AddFileAsync(GovernanceBody.Board, "https://drive/new", DrivePermissionLevel.Viewer, Guid.NewGuid(), Ct)).Success.Should().BeTrue();
         (await _sut.SetGroupAsync(GovernanceBody.Board, "board-2", Guid.NewGuid(), Ct)).Success.Should().BeTrue();

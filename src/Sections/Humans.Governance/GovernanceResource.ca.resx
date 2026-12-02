@@ -434,6 +434,54 @@
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Envia el vot</value>
   </data>
+  <data name="Governance_Votes_RankHelp" xml:space="preserve">
+    <value>Afegeix totes les persones que acceptaries, la millor primer. Qui deixis fora rep el teu vot en contra.</value>
+  </data>
+  <data name="Governance_Votes_RankYourOrder" xml:space="preserve">
+    <value>El teu ordre (vots a favor)</value>
+  </data>
+  <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve">
+    <value>Encara ningú. Toca un nom de sota per afegir-lo.</value>
+  </data>
+  <data name="Governance_Votes_RankCandidates" xml:space="preserve">
+    <value>Fora (vots en contra)</value>
+  </data>
+  <data name="Governance_Votes_CandidatesHeading" xml:space="preserve">
+    <value>Candidatures</value>
+  </data>
+  <data name="Governance_Votes_RankAllRanked" xml:space="preserve">
+    <value>Tothom és al teu ordre.</value>
+  </data>
+  <data name="Governance_Votes_RankMoveUp" xml:space="preserve">
+    <value>Puja {0}</value>
+  </data>
+  <data name="Governance_Votes_RankMoveDown" xml:space="preserve">
+    <value>Baixa {0}</value>
+  </data>
+  <data name="Governance_Votes_RankRemove" xml:space="preserve">
+    <value>Treu</value>
+  </data>
+  <data name="Governance_Votes_RankRemoveLabel" xml:space="preserve">
+    <value>Treu {0}</value>
+  </data>
+  <data name="Governance_Votes_RankNowNumber" xml:space="preserve">
+    <value>{0} ara és el número {1}.</value>
+  </data>
+  <data name="Governance_Votes_RankRemoved" xml:space="preserve">
+    <value>{0} ja no és al teu ordre.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryOrder" xml:space="preserve">
+    <value>El teu ordre: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryNone" xml:space="preserve">
+    <value>Encara no has ordenat ningú.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryLeftOut" xml:space="preserve">
+    <value>Votes en contra de: {0}.</value>
+  </data>
+  <data name="Governance_Votes_RankSummaryAbstain" xml:space="preserve">
+    <value>T'abstens.</value>
+  </data>
   <data name="Governance_Votes_IndicativeBallotNotice" xml:space="preserve">
     <value>Indicatiu — no compta en el resultat oficial.</value>
   </data>
@@ -815,6 +863,8 @@
   <data name="Governance_Position_Secretary" xml:space="preserve"><value>Secretaria</value></data>
   <data name="Governance_Position_Treasurer" xml:space="preserve"><value>Tresoreria</value></data>
   <data name="Governance_Position_None" xml:space="preserve"><value>Sense càrrec</value></data>
+  <data name="Governance_Position_Vocal" xml:space="preserve"><value>Vocal</value></data>
+  <data name="Governance_Votes_CandidateLink" xml:space="preserve"><value>Sobre aquesta candidatura</value></data>
   <data name="Governance_Save" xml:space="preserve"><value>Desa</value></data>
   <data name="Governance_BoardPositionSaved" xml:space="preserve"><value>Càrrec de la Junta desat.</value></data>
   <data name="Governance_BoardPositionNotOnBoard" xml:space="preserve"><value>Només un membre actual de la Junta pot ocupar un càrrec.</value></data>
@@ -832,4 +882,168 @@
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Un altre òrgan ja fa servir aquest grup.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Aquesta carpeta o fitxer de Drive ja és a la llista.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Aquesta carpeta o fitxer de Drive ja no és a la llista.</value></data>
+  <data name="Governance_Assembly_Title" xml:space="preserve"><value>Assemblea General</value></data>
+  <data name="Governance_Assembly_NotAnnounced" xml:space="preserve"><value>Encara no anunciada</value></data>
+  <data name="Governance_Assembly_FullAgenda" xml:space="preserve"><value>Ordre del dia complet</value></data>
+  <data name="Governance_Assembly_Date" xml:space="preserve"><value>Data</value></data>
+  <data name="Governance_Assembly_Time" xml:space="preserve"><value>Hora</value></data>
+  <data name="Governance_Assembly_Place" xml:space="preserve"><value>Lloc</value></data>
+  <data name="Governance_Assembly_JoinMeeting" xml:space="preserve"><value>Uneix-te a la reunió</value></data>
+  <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Llegeix aquí el canvi proposat</value></data>
+  <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Fitxers modificats</value></data>
+  <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub no mostra diferències per a aquest fitxer.</value></data>
+  <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Ordre del dia</value></data>
+  <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>L'ordre del dia encara no té punts.</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Votació sí/no, majoria simple</value></data>
+  <data name="Governance_Assembly_Kind_YesNo_TwoThirds" xml:space="preserve"><value>Votació sí/no, majoria de dos terços</value></data>
+  <data name="Governance_Assembly_Kind_RankedChoice" xml:space="preserve"><value>Elecció</value></data>
+  <data name="Governance_Email_GeneralAssembly_Subject" xml:space="preserve"><value>Assemblea General el {0}</value></data>
+  <data name="Governance_Email_GeneralAssembly_Body" xml:space="preserve"><value>&lt;h2&gt;Assemblea General&lt;/h2&gt;
+&lt;p&gt;Hola {0},&lt;/p&gt;
+&lt;p&gt;L'Assemblea General de Nobodies Collective es reuneix el &lt;strong&gt;{1}&lt;/strong&gt; a &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;h3&gt;Ordre del dia&lt;/h3&gt;
+{4}
+&lt;p&gt;&lt;a href="{5}"&gt;Llegeix l'ordre del dia complet&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Gràcies,&lt;br/&gt;El Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Votes_Method_RankedPairs" xml:space="preserve">
+    <value>Parells classificats</value>
+  </data>
+  <data name="Governance_Votes_SeatsLabel" xml:space="preserve">
+    <value>Llocs</value>
+  </data>
+  <data name="Governance_Votes_ElectedLabel" xml:space="preserve">
+    <value>Elegides</value>
+  </data>
+  <data name="Governance_Votes_SeatsTied" xml:space="preserve">
+    <value>{0} lloc(s) sense decidir: {1} estan empatades. El recompte mai no tria ningú.</value>
+  </data>
+  <data name="Governance_Votes_WaitingFor" xml:space="preserve">
+    <value>A l’espera que tanqui “{0}”. Qui hi surti elegida no pot ocupar un lloc aquí, així que encara no es nomena ningú.</value>
+  </data>
+  <data name="Governance_Votes_IfTakes" xml:space="preserve">
+    <value>Si {0} ocupa el lloc empatat a “{1}”:</value>
+  </data>
+  <data name="Governance_Votes_LeftOut" xml:space="preserve">
+    <value>Excloses per sortir elegides a “{0}”: {1}</value>
+  </data>
+  <data name="Governance_Votes_AllElected" xml:space="preserve">
+    <value>En queden {0} amb majoria per a {1} lloc(s): totes surten elegides.</value>
+  </data>
+  <data name="Governance_Votes_HowCountedHeading" xml:space="preserve">
+    <value>Com s’ha comptat</value>
+  </data>
+  <data name="Governance_Votes_PairsRule1" xml:space="preserve">
+    <value>Ordenar algú és un vot a favor; deixar-lo fora és un vot en contra. A cada papereta, qui hi és ordenada va per davant de qui queda fora, i qui queda fora empata entre si. Una abstenció no és ni a favor ni en contra de ningú.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule2" xml:space="preserve">
+    <value>Primer s’exclou qui ha sortit elegida en un punt anterior amb votació ordenada de la mateixa assemblea. Després s’exclou qui no té més vots a favor que en contra (estatuts, art. 11.2); l’empat no n’hi ha prou. Si no queden més persones que llocs, totes surten elegides i els llocs sobrants queden vacants.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule3" xml:space="preserve">
+    <value>Per a cada parell, es compten les paperetes que posen una persona per sobre de l’altra. Les victòries s’ordenen per diferència i després per vots a favor, i es mantenen en aquest ordre, saltant les que contradirien les ja mantingudes. La persona a qui ningú no guanya a la llista mantinguda ocupa el lloc; es retira i es repeteix per al lloc següent.</value>
+  </data>
+  <data name="Governance_Votes_PairsRule4" xml:space="preserve">
+    <value>Si victòries d’igual força es podrien mantenir en un altre ordre amb un altre resultat, o si més d’una persona queda invicta, el recompte sencer es repeteix per a cada ordre de les candidatures. Només surt elegida qui surt elegida en tots els ordres; els llocs restants s’indiquen com a empatats. El sistema mai no tria, i el vot de qualitat de la Presidència no s’aplica a les eleccions. Amb més de {0} candidatures el recompte no es repeteix, i qualsevol lloc que necessiti un desempat queda empatat.</value>
+  </data>
+  <data name="Governance_Votes_BallotTotals" xml:space="preserve">
+    <value>{0} paperetes emeses, {1} d’elles abstencions.</value>
+  </data>
+  <data name="Governance_Votes_PairsHeading" xml:space="preserve">
+    <value>Tots els parells</value>
+  </data>
+  <data name="Governance_Votes_PairOver" xml:space="preserve">
+    <value>{0} sobre {1}: {2} a {3}</value>
+  </data>
+  <data name="Governance_Votes_PairLevel" xml:space="preserve">
+    <value>{0} i {1} empaten: {2} a {3}</value>
+  </data>
+  <data name="Governance_Votes_SeatHeading" xml:space="preserve">
+    <value>Lloc {0}</value>
+  </data>
+  <data name="Governance_Votes_StepWin" xml:space="preserve">
+    <value>{0} sobre {1} per {2} ({3} a {4})</value>
+  </data>
+  <data name="Governance_Votes_StepKept" xml:space="preserve">
+    <value>es manté</value>
+  </data>
+  <data name="Governance_Votes_StepSkipped" xml:space="preserve">
+    <value>se salta, contradiria les anteriors</value>
+  </data>
+  <data name="Governance_Votes_StepLevel" xml:space="preserve">
+    <value>igual de forta que un altre parell</value>
+  </data>
+  <data name="Governance_Votes_StepTakes" xml:space="preserve">
+    <value>Ningú no guanya {0} a la llista mantinguda, així que {0} ocupa el lloc {1}.</value>
+  </data>
+  <data name="Governance_Votes_StepUnbeaten" xml:space="preserve">
+    <value>Ningú a la llista mantinguda no guanya {0}.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakEveryOrder" xml:space="preserve">
+    <value>Aquí calia un desempat, així que el recompte sencer es va repetir per a cada ordre de les candidatures ({0} ordres). Només surt elegida qui surt elegida en tots; el resultat és a dalt.</value>
+  </data>
+  <data name="Governance_Votes_TieBreakTooMany" xml:space="preserve">
+    <value>Aquí calia un desempat. Amb més de {0} candidatures el recompte no es repeteix per a cada ordre, així que els llocs restants s’indiquen com a empatats.</value>
+  </data>
+  <data name="Governance_Votes_StepOneOrder" xml:space="preserve">
+    <value>Aquesta llista posa les victòries d’igual força en l’ordre de la papereta, que és només un dels ordres comptats; un altre ordre pot mantenir o ometre altres parells.</value>
+  </data>
+  <data name="Governance_Votes_LaterSeats" xml:space="preserve">
+    <value>Els llocs després del lloc {0} no es detallen pas a pas: depenen de com es resolgui aquest empat. Qui els ocupa és al resultat de dalt.</value>
+  </data>
+  <data name="Governance_Votes_CsvCandidate" xml:space="preserve">
+    <value>Candidatura</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferFirst" xml:space="preserve">
+    <value>Paperetes amb la primera per sobre</value>
+  </data>
+  <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
+    <value>Paperetes amb la segona per sobre</value>
+  </data>
+  <data name="Governance_Votes_NextItem" xml:space="preserve">
+    <value>Punt següent de l’ordre del dia: {0}</value>
+  </data>
+  <data name="Governance_Votes_SupportHeading" xml:space="preserve">
+    <value>A favor i en contra</value>
+  </data>
+  <data name="Governance_Votes_SupportMajority" xml:space="preserve">
+    <value>{0}: {1} a favor, {2} en contra. Té majoria.</value>
+  </data>
+  <data name="Governance_Votes_SupportNoMajority" xml:space="preserve">
+    <value>{0}: {1} a favor, {2} en contra. Sense majoria.</value>
+  </data>
+  <data name="Governance_Votes_NoMajority" xml:space="preserve">
+    <value>Excloses per no tenir més vots a favor que en contra: {0}</value>
+  </data>
+  <data name="Governance_Votes_SeatsVacant" xml:space="preserve">
+    <value>{0} lloc(s) vacant(s): ningú més no té més vots a favor que en contra. Un lloc vacant no és un empat.</value>
+  </data>
+  <data name="Governance_Votes_CsvFor" xml:space="preserve">
+    <value>A favor</value>
+  </data>
+  <data name="Governance_Votes_CsvAgainst" xml:space="preserve">
+    <value>En contra</value>
+  </data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Subject" xml:space="preserve"><value>Votació oberta: Assemblea General del {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Body" xml:space="preserve"><value>&lt;h2&gt;La votació és oberta&lt;/h2&gt;
+&lt;p&gt;Hola {0},&lt;/p&gt;
+&lt;p&gt;La votació és oberta en aquests punts de l'Assemblea General:&lt;/p&gt;
+{1}
+&lt;p&gt;La votació acaba quan la Junta la tanca durant l'assemblea del &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Llegeix l'ordre del dia i vota&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Gràcies,&lt;br/&gt;El Nobodies Collective&lt;/p&gt;</value></data>
+  <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidatures: {0}</value></data>
+  <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>La votació acaba durant l'assemblea</value></data>
+  <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve">
+    <value>Resum del perfil</value>
+  </data>
+  <data name="Governance_BoardVoting_LegalName" xml:space="preserve">
+    <value>Nom legal</value>
+  </data>
+  <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
+    <value>Motivació de la sol·licitud</value>
+  </data>
+  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
+    <value>Notes opcionals...</value>
+  </data>
 </root>

@@ -14,10 +14,10 @@
                 <i class="fa-solid fa-trash"></i>
             </button>
         </div>
-        @if (!string.IsNullOrEmpty(Model.AdminAction) && !string.IsNullOrEmpty(Model.AdminLabel))
+        @if (Model.ShowAdminLink)
         {
-            <a asp-action="@Model.AdminAction" class="btn btn-outline-primary btn-sm">
-                <i class="@(Model.AdminIconCssClass) me-1"></i> @Model.AdminLabel
+            <a asp-action="Admin" class="btn btn-outline-primary btn-sm">
+                <i class="fa-solid fa-cog me-1"></i> @Localizer["CityPlanning_AdminLink"]
             </a>
         }
     </div>

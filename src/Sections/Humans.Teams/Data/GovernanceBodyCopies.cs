@@ -53,7 +53,7 @@ internal static class GovernanceBodyCopies
             [TeamsAuditActions.TeamMemberRemoved],
             [Baseline])
         {
-            Reload = ReloadAsync,
+            Retired = true,
         },
         new(RemoveRolesKey, "Teams",
             "Delete the role slots left on the Asociados, Colaboradores and Board teams, so the teams themselves can be deleted",

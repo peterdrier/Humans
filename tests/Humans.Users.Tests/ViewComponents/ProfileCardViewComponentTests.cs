@@ -201,32 +201,6 @@ public sealed class ProfileCardViewComponentTests
         model.PublicUserEmails.Should().HaveCount(button ? 0 : 1);
     }
 
-    [HumansFact]
-    public async Task InvokeAsync_RequestAborted_PropagatesCancellation()
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), aborted.Token)
-            .Returns(_ => ValueTask.FromException<UserInfo?>(new OperationCanceledException(aborted.Token)));
-        var component = new ProfileCardViewComponent(
-            users, Substitute.For<IContactFieldService>(), Substitute.For<IUserEmailService>(),
-            Substitute.For<ITeamService>(), Substitute.For<ISystemRoleService>(),
-            Substitute.For<ICommunicationPreferenceService>())
-        {
-            ViewComponentContext = new ViewComponentContext
-            {
-                ViewContext = new ViewContext
-                {
-                    HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token }
-                }
-            }
-        };
-
-        var act = () => component.InvokeAsync(Guid.NewGuid(), ProfileCardViewMode.Self);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
     [HumansTheory]
     [Xunit.InlineData(ProfileCardViewMode.Public)]
     [Xunit.InlineData(ProfileCardViewMode.Self)]

@@ -4,16 +4,12 @@ using Humans.Base.Interfaces;
 using Humans.Google.Contracts;
 using Humans.Governance.Data;
 using Humans.Governance.Domain;
-using Humans.Teams.Contracts;
 using NodaTime;
 using System.Text.RegularExpressions;
 
 namespace Humans.Governance.Services;
 
-/// <summary>
-/// Each body's Google group and files. Governance claims them in Google, so its stored copy is the source of truth:
-/// the copy from the body's old system team runs once per body and never overwrites a stored row.
-/// </summary>
+/// <summary>Each body's Google group and files. Governance claims them in Google, so its stored copy is the source of truth.</summary>
 internal sealed class GovernanceBodyLinksService(
     IGovernanceBodyRepository repository,
     ITeamResourceService teamResources,
@@ -26,12 +22,15 @@ internal sealed class GovernanceBodyLinksService(
     public const string FileAlreadyLinked = "Governance_Manage_FileAlreadyLinked";
     public const string FileNotFound = "Governance_Manage_FileNotFound";
 
-    /// <summary>The old system team per body; its Guid also keys the body's audit entries.</summary>
-    internal static readonly IReadOnlyDictionary<GovernanceBody, Guid> TeamIds = new Dictionary<GovernanceBody, Guid>
+    /// <summary>
+    /// Keys each body's audit entries. These are its old system team's ids, kept so the body's history stays in one place.
+    /// Reserved GUID block 0001: see docs/guid-reservations.md.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<GovernanceBody, Guid> AuditIds = new Dictionary<GovernanceBody, Guid>
     {
-        [GovernanceBody.Asociados] = SystemTeamIds.Asociados,
-        [GovernanceBody.Colaboradores] = SystemTeamIds.Colaboradors,
-        [GovernanceBody.Board] = SystemTeamIds.Board,
+        [GovernanceBody.Asociados] = Guid.Parse("00000000-0000-0000-0001-000000000004"),
+        [GovernanceBody.Colaboradores] = Guid.Parse("00000000-0000-0000-0001-000000000005"),
+        [GovernanceBody.Board] = Guid.Parse("00000000-0000-0000-0001-000000000003"),
     };
 
     public Task<IReadOnlyList<GovernanceBodyLinks>> GetAllAsync(CancellationToken ct = default) =>
@@ -107,7 +106,7 @@ internal sealed class GovernanceBodyLinksService(
         await repository.ReplaceAsync(links, ct);
         ct = CancellationToken.None; // the change is stored: its audit and sync request must follow
         await audit.LogAsync(GovernanceAuditActions.GovernanceBodyLinksChanged, GovernanceAuditSubjectTypes.GovernanceBody,
-            TeamIds[links.Body], description, actorUserId);
+            AuditIds[links.Body], description, actorUserId);
         await bodySync.RequestAsync(links.Body, ct);
     }
 

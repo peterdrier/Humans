@@ -9,7 +9,7 @@ and `AssemblyVoteRepository` inject
 `IDbContextFactory<GovernanceDbContext>` directly. Owns
 `Applications`, `MembershipTiers` (`governance_membership_tiers`), `ApplicationStateHistories`, `BoardVotes`,
 `AssemblyVotes`, `AssemblyVoteOptions`, `AssemblyVoteRosterEntries`,
-`AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `GovernanceBodyLinks` (`governance_body_links`),
+`AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `GeneralAssemblies` (`governance_general_assemblies`), `GovernanceBodyLinks` (`governance_body_links`),
 `GovernanceBodyFiles` (`governance_body_files`), `GovernanceBoardPositions` (`governance_board_positions`).
 
 All four repositories (`GovernanceBodyRepository` included) are registered **Singleton** in `Section.cs`; they hold no state
@@ -99,7 +99,7 @@ Repository: `IGovernanceBodyRepository` (`GovernanceBodyRepository`).
 
 Each body's (Asociados, Colaboradores, Board) Google group prefix and Google files, and their edits from the
 Manage card (audited, then `GovernanceBodySync`). Cross-section read: for adding a file,
-`ITeamResourceService.LookUpDriveLinkAsync`. The one-time `governance.body-links-from-teams` copy is a SQL copy
+`ITeamResourceService.LookUpDriveLinkAsync`. The retired `governance.body-links-from-teams` copy is a SQL copy
 (`Data/GovernanceBodyLinksCopy.cs`): its statements read `teams` (the old system team's `GoogleGroupPrefix`) and
 `google_resources` (its active non-Group resources) directly, which only a SQL copy may do. Writes `IAuditLogService`. No personal data.
 
@@ -141,6 +141,7 @@ Repositories: `IAssemblyVoteRepository`, plus the section's `IApplicationReposit
 | AssemblyBallots | R/W |
 | AssemblyBallotHistories | R (append-only — the repository exposes no update or delete) |
 | AssemblyVotePeeks | R/W (insert only) |
+| GeneralAssemblies | R/W (`GetAssembliesAsync`, `AddAssemblyAsync`, `UpdateAssemblyAsync` — which also moves its Draft votes' `AssemblyDate` in the same save — and `DeleteAssemblyAsync`, refused while any vote points at it) |
 
 No cache, no caching decorator — one vote at a time and ~120 voters.
 
@@ -155,7 +156,10 @@ the section's own `GovernanceEmails` builder, `INotificationEmitter`,
 `EraseForUserAsync` nulls the member's `AssemblyVoteRosterEntries.UserId`
 and retains the linked ballot and history rows unlinked — the vote is a
 legal record of the association (GDPR Art. 17(3)(b) / (e)), and the
-tombstone keeps the turnout counts and the stored `ResultJson` valid.
+tombstone keeps the turnout counts and the stored `ResultJson` valid. It also
+nulls `AssemblyVoteOptions.UserId` on every candidate linked to the member
+(`UnlinkCandidaciesAsync`); the label stays. The candidacies export slice reads
+the in-memory `GetAllAsync` set rather than a query of its own.
 `ReassignAsync` (`ReassignVoteActorsToUserAsync`) moves only the vote actor
 columns; roster rows and ballots stay on the merged-away id, audited per
 vote, because they are the record of the vote rather than account state.
@@ -194,6 +198,20 @@ Consent's (`ConsentMetricsService`).
 No repository. Read-only assembly of the governance index view over
 `IGovernanceService`, `ILegalDocumentService`, plus `IClock`.
 No DB access, no cache.
+
+### GeneralAssemblyCalendarContributor (Scoped)
+
+No repository, no DB access, no cache. Calendar's `ICalendarFeedContributor`
+fan-out: reads `IAssemblyVoteService.GetAssembliesAsync` and returns the
+announced assemblies as `CalendarFeedItem`s. Read-only.
+
+### GitHubPullRequestSource (Singleton, internal)
+
+No repository, no DB access. Reads GitHub pull requests linked from agenda
+items through Octokit (`PullRequest.Get`, `PullRequest.Files`), with the
+`GitHubSettings` token. Its own `TrackedCache` (`Governance.GitHubPullRequests`,
+on `/Debug/CacheStats`) keeps each read 10 minutes and a failure 1 minute.
+Called only by `PullRequestPreviewViewComponent`.
 
 ### GovernanceEmails (Scoped, internal)
 

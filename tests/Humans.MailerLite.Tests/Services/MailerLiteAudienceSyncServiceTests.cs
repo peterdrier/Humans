@@ -545,9 +545,9 @@ public class MailerLiteAudienceSyncServiceTests
 
     private static MailerLiteSubscriber Subscriber(
         string id, string email, string status, string[]? inGroups = null) =>
-        new(id, email, status, "api",
+        new(id, email, status,
             SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-            UnsubscribedAt: null, OptedInAt: null,
+            UnsubscribedAt: null,
             FirstName: null, LastName: null,
             GroupIds: inGroups ?? []);
 }

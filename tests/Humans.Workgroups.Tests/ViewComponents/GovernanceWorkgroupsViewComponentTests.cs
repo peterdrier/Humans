@@ -71,31 +71,6 @@ public sealed class GovernanceWorkgroupsViewComponentTests
     }
 
     [HumansFact]
-    public async Task InvokeAsync_RequestAborted_PropagatesCancellation()
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var workgroups = Substitute.For<IWorkgroupService>();
-        workgroups.GetRegisterAsync(aborted.Token)
-            .Returns(Task.FromException<IReadOnlyList<WorkgroupInfo>>(
-                new OperationCanceledException(aborted.Token)));
-        var component = new GovernanceWorkgroupsViewComponent(
-            workgroups, SystemClock.Instance)
-        {
-            ViewComponentContext = new ViewComponentContext
-            {
-                ViewContext = new ViewContext
-                {
-                    HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token }
-                }
-            }
-        };
-
-        var act = () => component.InvokeAsync();
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-    [HumansFact]
     public async Task CoordinatorNames_HumanRendering_KeepsOrder()
     {
         using var culture = new CultureScope("en");

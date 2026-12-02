@@ -43,16 +43,7 @@ internal sealed class GovernanceApplicationsController(
         {
             Applications = applications
                 .OrderByDescending(a => a.SubmittedAt)
-                .Select(a => new ApplicationSummaryViewModel
-                {
-                    Id = a.Id,
-                    Status = a.Status,
-                    MembershipTier = a.MembershipTier,
-                    SubmittedAt = a.SubmittedAt.ToDateTimeUtc(),
-                    ResolvedAt = a.ResolvedAt?.ToDateTimeUtc(),
-                    TermExpiresAt = a.TermExpiresAt,
-                    StatusBadgeClass = EnumBadgeMap.For(a.Status)
-                }).ToList(),
+                .ToList(),
             CanSubmitNew = !applications.Any(a => a.Status == ApplicationStatus.Submitted),
             IsApprovedColaborador = isApprovedColaborador
         };
@@ -183,13 +174,7 @@ internal sealed class GovernanceApplicationsController(
             CanWithdraw = application.CanWithdraw,
             History = application.History
                 .OrderByDescending(h => h.ChangedAt)
-                .Select(h => new ApplicationHistoryViewModel
-                {
-                    Status = h.Status,
-                    ChangedAt = h.ChangedAt.ToDateTimeUtc(),
-                    ChangedByUserId = h.ChangedByUserId,
-                    Notes = h.Notes
-                }).ToList()
+                .ToList()
         };
 
         return View("~/Views/Governance/Applications/Details.cshtml", viewModel);
@@ -311,13 +296,7 @@ internal sealed class GovernanceApplicationsController(
             CanApproveReject = application.CanApproveReject,
             History = application.History
                 .OrderByDescending(h => h.ChangedAt)
-                .Select(h => new ApplicationHistoryViewModel
-                {
-                    Status = h.Status,
-                    ChangedAt = h.ChangedAt.ToDateTimeUtc(),
-                    ChangedByUserId = h.ChangedByUserId,
-                    Notes = h.Notes
-                }).ToList()
+                .ToList()
         };
 
         return View("~/Views/Governance/Applications/AdminDetail.cshtml", viewModel);

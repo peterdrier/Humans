@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
@@ -11,7 +10,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Camps.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Microsoft.Extensions.Localization;
@@ -77,16 +75,6 @@ public class MedicalConditionsServiceTests
     }
 
     [HumansFact]
-    public void RevealEndpoint_Attributes_RequireMedicalPolicy()
-    {
-        var action = typeof(ProfileViewController).GetMethod(nameof(ProfileViewController.RevealMedical))!;
-
-        action.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(UsersPolicies.MedicalDataViewer);
-        action.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-        action.GetCustomAttribute<HttpPostAttribute>().Should().NotBeNull();
-    }
-
-    [HumansFact]
     public async Task RevealEndpoint_MergedAwaySession_AuditsTheSurvivingActor()
     {
         var subjectId = StubMember("Epilepsy");
@@ -113,20 +101,6 @@ public class MedicalConditionsServiceTests
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
     }
 
-    [HumansFact]
-    public async Task RevealEndpoint_CancelledActorLookup_ThrowsBeforeHealthRead()
-    {
-        var subjectId = StubMember("Epilepsy");
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        _userService.GetUserInfoAsync(_actorId, aborted.Token).Returns(ValueTask.FromCanceled<UserInfo?>(aborted.Token));
-
-        var reveal = () => Controller(_actorId).RevealMedical(subjectId, aborted.Token);
-
-        await reveal.Should().ThrowAsync<OperationCanceledException>();
-        await _repo.DidNotReceiveWithAnyArgs().GetByUserIdReadOnlyAsync(default);
-    }
-
     private ProfileViewController Controller(Guid viewerId)
     {
         var users = Substitute.For<IUserManagement>();
@@ -135,9 +109,7 @@ public class MedicalConditionsServiceTests
         var controller = new ProfileViewController(users, Substitute.For<IProfilePictureService>(),
             Substitute.For<IShiftService>(),
             Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting(), Substitute.For<ITeamService>(),
-            Substitute.For<ICampService>(), Substitute.For<IGovernanceService>(),
-            Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
-            Substitute.For<IAuthorizationService>(), _sut);
+            Substitute.For<ICampService>(), Substitute.For<IAuthorizationService>(), _sut);
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext

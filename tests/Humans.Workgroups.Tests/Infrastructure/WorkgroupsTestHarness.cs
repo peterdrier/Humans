@@ -5,7 +5,6 @@ using Humans.Email.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Google.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
@@ -30,7 +29,6 @@ namespace Humans.Workgroups.Tests.Infrastructure;
 public abstract class WorkgroupsTestHarness : IDisposable
 {
     private readonly Dictionary<Guid, UserInfo> _users = [];
-    private readonly Dictionary<Guid, MembershipTier> _tiers = [];
     private readonly Dictionary<Guid, SurveySummary> _surveys = [];
     private bool _disposed;
 
@@ -67,11 +65,6 @@ public abstract class WorkgroupsTestHarness : IDisposable
         Roles = Substitute.For<ISystemRoleService>();
         Roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([]);
-
-        Governance = Substitute.For<IGovernanceService>();
-        Governance.GetMembershipTiersAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyDictionary<Guid, MembershipTier>>(
-                new Dictionary<Guid, MembershipTier>(_tiers)));
 
         Teams = Substitute.For<ITeamService>();
         Teams.GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((TeamInfo?)null);
@@ -117,7 +110,6 @@ public abstract class WorkgroupsTestHarness : IDisposable
     private protected ISurveyAnalysisRead Surveys { get; }
     private protected ISystemRoleService Roles { get; }
     private protected ITeamService Teams { get; }
-    private protected IGovernanceService Governance { get; }
     private protected ISettingsService Settings { get; }
     private protected IGoogleSyncService GoogleSyncRead { get; }
     private protected IGoogleSyncWrite GoogleSync { get; }
@@ -155,12 +147,10 @@ public abstract class WorkgroupsTestHarness : IDisposable
 
     /// <summary>Registers a human the <see cref="IUserService"/> substitute knows by burner name.</summary>
     protected Guid SeedUser(
-        string burnerName = "Test Human", Guid? id = null, ProfileInfo? profile = null, string language = "en",
-        MembershipTier tier = MembershipTier.Volunteer)
+        string burnerName = "Test Human", Guid? id = null, ProfileInfo? profile = null, string language = "en")
     {
         var userId = id ?? Guid.NewGuid();
         _users[userId] = UserInfoFor(userId, burnerName, profile, language);
-        if (tier != MembershipTier.Volunteer) _tiers[userId] = tier;
         return userId;
     }
 

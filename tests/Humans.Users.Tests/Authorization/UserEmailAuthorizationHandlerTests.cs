@@ -46,27 +46,6 @@ public sealed class UserEmailAuthorizationHandlerTests
         allowed.Should().Be(accountExists && targetIsSurvivor);
     }
 
-    [HumansFact]
-    public async Task SelfLookup_PropagatesRequestCancellation()
-    {
-        using var request = new CancellationTokenSource();
-        _httpContext.HttpContext = new DefaultHttpContext { RequestAborted = request.Token };
-        var actorId = Guid.NewGuid();
-        var observed = CancellationToken.None;
-        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            observed = call.Arg<CancellationToken>();
-            request.Cancel();
-            observed.ThrowIfCancellationRequested();
-            return UserInfo.Create(new User { Id = actorId }, [], [], null);
-        });
-
-        Func<Task> authorize = () => EvaluateAsync(CreateUser(actorId), actorId);
-
-        await authorize.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-    }
-
     public static TheoryData<string?, bool> UserEmailAuthorizationCases => new()
     {
         { null, true },

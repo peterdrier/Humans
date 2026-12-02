@@ -190,8 +190,8 @@ internal sealed class CampEditViewModel : CampRegisterViewModel
     public int Year { get; set; }
     public Guid? EventSettingsId { get; set; }
     public bool IsNameLocked { get; set; }
-    public List<CampImageViewModel> Images { get; set; } = [];
-    public List<CampHistoricalNameViewModel> ExistingHistoricalNames { get; set; } = [];
+    public IReadOnlyList<CampImageSummary> Images { get; set; } = [];
+    public IReadOnlyList<CampHistoricalNameSummary> ExistingHistoricalNames { get; set; } = [];
     public List<CampMemberRowViewModel> PendingMembers { get; set; } = [];
     public List<CampMemberRowViewModel> ActiveMembers { get; set; } = [];
     /// <summary>EE slot cap for the current season (CampAdmin-managed). 0 = no EE.</summary>
@@ -225,21 +225,6 @@ internal sealed class CampMemberRowViewModel
         4 => "bg-success bg-opacity-75 text-white border border-success",
         _ => "bg-success text-white"
     };
-}
-
-internal sealed class CampImageViewModel
-{
-    public Guid Id { get; set; }
-    public string Url { get; set; } = string.Empty;
-    public int SortOrder { get; set; }
-}
-
-internal sealed class CampHistoricalNameViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public int? Year { get; set; }
-    public string Source { get; set; } = string.Empty;
 }
 
 internal sealed class CampContactViewModel

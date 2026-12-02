@@ -109,12 +109,8 @@ internal sealed class TicketController(
 
         var model = new TicketCodeTrackingViewModel
         {
-            TotalCodesSent = data.TotalCodesSent,
-            CodesRedeemed = data.CodesRedeemed,
-            CodesUnused = data.CodesUnused,
-            RedemptionRate = data.RedemptionRate,
+            Data = data,
             Campaigns = data.Campaigns.OrderByDescending(c => c.CreatedAt).ToList(),
-            Codes = data.Codes,
             Search = search,
         };
 
@@ -153,7 +149,7 @@ internal sealed class TicketController(
     {
         var aggregates = await ticketQueryService.GetSalesAggregatesAsync(HttpContext.RequestAborted);
 
-        var model = new TicketSalesAggregatesViewModel
+        var model = new TicketSalesAggregates
         {
             WeeklySales = aggregates.WeeklySales.OrderBy(week => week.WeekStart).ToList(),
             QuarterlySales = aggregates.QuarterlySales.OrderBy(quarter => quarter.Year).ThenBy(quarter => quarter.Quarter).ToList(),

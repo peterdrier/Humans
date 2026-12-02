@@ -271,7 +271,7 @@ internal sealed class IssuesService(
         return new IssueCommentResult(new IssueCommentInfo(comment.Id, comment.Content, comment.CreatedAt));
     }
 
-    public async Task<Guid> CreateIssueAsync(
+    public async Task<Guid?> CreateIssueAsync(
         Guid reporterUserId,
         IssueCategory category,
         string title,
@@ -281,6 +281,9 @@ internal sealed class IssuesService(
         Guid? actorUserId = null,
         CancellationToken ct = default)
     {
+        if (reporterUserId == Guid.Empty || await users.GetUserInfoAsync(reporterUserId, ct) is null)
+            return null;
+
         var submission = await SubmitIssueAsync(
             reporterUserId, category, title, description, section,
             pageUrl: null, userAgent: null, additionalContext: null, screenshot: null,
@@ -870,7 +873,26 @@ internal sealed class IssuesService(
     public async Task<IssueDetail?> GetIssueByIdAsync(Guid id, IssueViewer viewer, CancellationToken ct = default)
     {
         var issue = await repo.GetByIdAsync(id, ct);
-        return issue is null || !await CanSeeAsync(issue, viewer, ct) ? null : MapDetail(issue);
+        return issue is null || !await CanSeeAsync(issue, viewer, ct) ? null : new IssueDetail(
+            issue.Id,
+            issue.Status,
+            issue.Category,
+            issue.Section,
+            issue.Title,
+            issue.Description,
+            issue.PageUrl,
+            issue.UserAgent,
+            issue.AdditionalContext,
+            issue.ScreenshotStoragePath,
+            issue.ReporterUserId,
+            issue.AssigneeUserId,
+            issue.ResolvedByUserId,
+            issue.GitHubIssueNumber,
+            issue.DueDate,
+            issue.CreatedAt,
+            issue.UpdatedAt,
+            issue.ResolvedAt,
+            issue.Comments.Count);
     }
 
     public async Task<IssueScreenshot?> GetScreenshotAsync(Guid id, IssueViewer viewer, CancellationToken ct = default)
@@ -906,27 +928,6 @@ internal sealed class IssuesService(
             ? issue
             : null;
     }
-
-    private static IssueDetail MapDetail(Issue issue) => new(
-        issue.Id,
-        issue.Status,
-        issue.Category,
-        issue.Section,
-        issue.Title,
-        issue.Description,
-        issue.PageUrl,
-        issue.UserAgent,
-        issue.AdditionalContext,
-        issue.ScreenshotStoragePath,
-        issue.ReporterUserId,
-        issue.AssigneeUserId,
-        issue.ResolvedByUserId,
-        issue.GitHubIssueNumber,
-        issue.DueDate,
-        issue.CreatedAt,
-        issue.UpdatedAt,
-        issue.ResolvedAt,
-        issue.Comments.Count);
 
     public async Task<IReadOnlyList<IssueListSnapshot>> GetIssueListAsync(
         IssueListFilter filter,

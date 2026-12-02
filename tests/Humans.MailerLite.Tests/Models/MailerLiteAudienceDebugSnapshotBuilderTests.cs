@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Humans.MailerLite.Services;
 using Humans.MailerLite.Services.Dtos;
 using Humans.MailerLite.Models;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
@@ -31,10 +30,8 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
             groups: [new MailerLiteGroup("g1", "Humans - Ticket no Shifts", 1, 0, 0, 0, 0)],
             subscribers: [
                 new MailerLiteSubscriber("sub-1", "frank@gmail.com", "active",
-                    Source: "manual",
                     SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
                     UnsubscribedAt: null,
-                    OptedInAt: null,
                     FirstName: "Frank", LastName: null,
                     GroupIds: ["g1"]),
             ]);
@@ -54,26 +51,8 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
     }
 
     [HumansFact]
-    public async Task Build_Snapshot_MakesNoDbQueries()
+    public async Task Build_EmptySources_ReturnsEmptyRows()
     {
-        // Sanity: the builder only takes IMailerLiteAudience / IMailerLiteService /
-        // IUserService — no DB context, no email service, no preference service.
-        // Reflection confirms the parameter surface to lock the criterion.
-        var method = typeof(MailerLiteAudienceDebugSnapshotBuilder)
-            .GetMethod(nameof(MailerLiteAudienceDebugSnapshotBuilder.BuildAsync))!;
-        var paramTypes = method.GetParameters().Select(p => p.ParameterType).ToList();
-
-        paramTypes.Should().ContainInOrder(
-            typeof(IMailerLiteAudience),
-            typeof(IMailerLiteService),
-            typeof(IUserService),
-            typeof(ILogger),
-            typeof(CancellationToken));
-        paramTypes.Should().HaveCount(5,
-            "the debug snapshot must reach Humans-side state only via cached IUserService + a logger — no IUserEmailService, no DbContext, no preference service.");
-
-        // Also exercise the path so we catch any later regression that
-        // sneaks a DB-touching service in via a side door.
         var audience = StubAudience("k", "Humans - k", members: []);
         var ml = StubMl(groups: [], subscribers: []);
         var users = StubUsers([]);
@@ -160,9 +139,9 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
         var dario = MakeUserInfo(darioId, "Dario", primary: "dario@example.com");
 
         static MailerLiteSubscriber Sub(string id, string email, string status, string[] groups) =>
-            new(id, email, status, "manual",
+            new(id, email, status,
                 SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-                UnsubscribedAt: null, OptedInAt: null,
+                UnsubscribedAt: null,
                 FirstName: null, LastName: null,
                 GroupIds: groups);
 

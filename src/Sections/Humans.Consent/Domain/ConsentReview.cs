@@ -4,7 +4,7 @@ using NodaTime;
 namespace Humans.Consent.Domain;
 
 /// <summary>
-/// The Consent Coordinator review. The rejection state is Users' <c>users.State</c>; this row annotates it.
+/// The Consent Admin review. The rejection state is Users' <c>users.State</c>; this row annotates it.
 /// </summary>
 internal sealed class ConsentReview
 {

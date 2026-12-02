@@ -87,7 +87,7 @@ The layout matches.
   unanswered on the roster.
 - **`MedicalConditions` is never read, never mapped, never rendered** by any viewer role. The
   payload records have no such property, pinned by `RosterDtos_Fields_CarryNoMedicalConditions`
-  (`tests/Humans.Cantina.Tests/CantinaArchitectureTests.cs:28`).
+  (`tests/Humans.Cantina.Tests/CantinaArchitectureTests.cs`).
 - **The roster writes nothing but its disclosure audit.** A weekly or daily CSV download appends
   `CantinaRosterExported` with actor, scope and person-row count; page reads append nothing
   (`src/Sections/Humans.Cantina/Services/CantinaRosterService.cs:51`).

@@ -53,7 +53,7 @@ Every list (`/Tasks`, a team's page, the board, the team-page card) shows one ro
 
 ## Bulk load
 
-`ITaskWrite.BulkLoadAsync` (`Services/TaskService.BulkLoad.cs`) is the one public write. It takes a `BulkLoadRequest`: a list of tasks and a dry-run flag.
+`ITaskWrite.BulkLoadAsync` (`Services/TaskService.cs`) is the one public write. It takes a `BulkLoadRequest`: a list of tasks and a dry-run flag.
 
 - A task carries a payload-local **key**, its **team id**, title, description, optional **event id**, optional start and due, priority, slot count, needs-approval and reason, hidden, and **depends-on** keys. No people, no status: every task starts as to do with nobody on it.
 - A date is exactly one of `fixed` (a calendar date), `day` (days from the event's gate opening day) or `relativeDate` (a calendar date Tasks turns into a day number from the task's event). Both relative kinds need an event, and a `day` must land on a date the form can show (years 1 to 9999).

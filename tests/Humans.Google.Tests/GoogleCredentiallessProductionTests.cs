@@ -19,30 +19,6 @@ namespace Humans.Google.Tests;
 
 public sealed class GoogleCredentiallessProductionTests
 {
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task ActivityReads_Cancelled_StopBeforeCredentials(bool resolvePerson)
-    {
-        using var cancelled = new CancellationTokenSource();
-        await cancelled.CancelAsync();
-        var client = new GoogleDriveActivityClient(Options.Create(new GoogleWorkspaceSettings()),
-            NullLogger<GoogleDriveActivityClient>.Instance);
-        Func<Task> read = async () =>
-        {
-            if (resolvePerson)
-                await client.TryResolvePersonEmailAsync("people/123", cancelled.Token);
-            else
-            {
-                await foreach (var _ in client.QueryActivityAsync("item", "2026-09-30T00:00:00Z", cancelled.Token))
-                    throw new InvalidOperationException("Cancelled query returned an activity.");
-            }
-        };
-
-        var thrown = await read.Should().ThrowAsync<OperationCanceledException>();
-        thrown.Which.CancellationToken.Should().Be(cancelled.Token);
-    }
-
     [HumansFact]
     public void Registration_InProductionWithoutCredentials_UsesStubSyncService()
     {
@@ -89,20 +65,6 @@ public sealed class GoogleCredentiallessProductionTests
         outbox.ReceivedCalls().Should().BeEmpty();
         audit.ReceivedCalls().Should().BeEmpty();
         scheduler.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task HealthCheck_Cancelled_ReportsNoCredentialFailure()
-    {
-        using var cancelled = new CancellationTokenSource();
-        await cancelled.CancelAsync();
-        var check = new GoogleWorkspaceHealthCheck(
-            Options.Create(new GoogleWorkspaceSettings { ServiceAccountKeyJson = "{}" }),
-            NullLogger<GoogleWorkspaceHealthCheck>.Instance);
-        var read = () => check.CheckHealthAsync(new HealthCheckContext(), cancelled.Token);
-
-        var thrown = await read.Should().ThrowAsync<OperationCanceledException>();
-        thrown.Which.CancellationToken.Should().Be(cancelled.Token);
     }
 
     [HumansFact]

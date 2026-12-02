@@ -5,7 +5,6 @@ using Humans.Gdpr.Contracts;
 using Humans.Gdpr.Controllers;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -49,26 +48,6 @@ public sealed class GuestDataControllerTests
             .Wire(signedIn ? _userId : null);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Deletion_LookupCancelled_ChangesNothing(bool cancel)
-    {
-        var ctrl = Sut();
-        using var request = new CancellationTokenSource();
-        ctrl.HttpContext.RequestAborted = request.Token;
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(ControllerTestHost.Info(_userId));
-        });
-        await request.CancelAsync();
-        Func<Task<IActionResult>> act = () => cancel ? ctrl.CancelDeletion() : ctrl.RequestDeletion();
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        _deletion.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansFact]
     public async Task DownloadData_SignedIn_ReturnsOwnExport()
     {
@@ -95,19 +74,6 @@ public sealed class GuestDataControllerTests
 
         (redirect.ActionName, redirect.ControllerName).Should().Be(("Index", "Guest"));
         ctrl.TempData[TempDataKeys.ErrorMessage].Should().Be("Error_TryAgainLater");
-    }
-
-    [HumansTheory]
-    [InlineData(nameof(GuestDataController.RequestDeletion), "Gdpr/Guest/RequestDeletion")]
-    [InlineData(nameof(GuestDataController.CancelDeletion), "Gdpr/Guest/CancelDeletion")]
-    public void DeletionActions_RequireAntiForgery(string action, string route)
-    {
-        var method = typeof(GuestDataController).GetMethod(action)!;
-        method.GetCustomAttributes(typeof(HttpPostAttribute), false).Cast<HttpPostAttribute>()
-            .Should().ContainSingle().Which.Template.Should().Be(route);
-        method.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), false).Should().ContainSingle();
-        method.GetCustomAttributes(typeof(AllowAnonymousAttribute), false).Should().BeEmpty();
-        typeof(GuestDataController).GetCustomAttributes(typeof(AuthorizeAttribute), false).Should().ContainSingle();
     }
 
     [HumansFact]

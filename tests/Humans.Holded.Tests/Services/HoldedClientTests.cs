@@ -21,47 +21,65 @@ public class HoldedClientTests
             new FakeClock(Instant.FromUtc(2026, 8, 10, 12, 0)), FixedOrgTimeZone.Madrid);
 
     [HumansTheory]
-    [Xunit.InlineData("expense-account", "{malformed")]
-    [Xunit.InlineData("expense-account", "{\"id\":42}")]
-    [Xunit.InlineData("expense-account", "null", false)]
-    [Xunit.InlineData("expense-account", "{}", false)]
-    [Xunit.InlineData("expense-account", "{\"id\":null}", false)]
-    [Xunit.InlineData("expense-account", "{\"id\":\"\"}", false)]
-    [Xunit.InlineData("expense-account", "{\"id\":\"  \"}", false)]
-    [Xunit.InlineData("expense-account", "{\"id\":\"account-1\"}", true, true)]
-    [Xunit.InlineData("purchase", "{\"id\":\"doc-1\"}", true, true)]
-    [Xunit.InlineData("contact", "{\"id\":\"contact-1\"}", true, true)]
-    [Xunit.InlineData("invoice", "{\"id\":\"invoice-1\"}", true, true)]
-    [Xunit.InlineData("receipt", "{\"id\":\"receipt-1\"}", true, true)]
-    [Xunit.InlineData("purchase", "{malformed")]
-    [Xunit.InlineData("purchase", "{\"id\":42}")]
-    [Xunit.InlineData("contact", "{malformed")]
-    [Xunit.InlineData("contact", "{\"id\":42}")]
-    [Xunit.InlineData("invoice", "{malformed")]
-    [Xunit.InlineData("invoice", "{\"id\":42}")]
-    [Xunit.InlineData("receipt", "{malformed")]
-    [Xunit.InlineData("receipt", "{\"id\":42}")]
-    [Xunit.InlineData("purchase", "null", false)]
-    [Xunit.InlineData("purchase", "{}", false)]
-    [Xunit.InlineData("purchase", "{\"id\":null}", false)]
-    [Xunit.InlineData("purchase", "{\"id\":\"\"}", false)]
-    [Xunit.InlineData("purchase", "{\"id\":\"  \"}", false)]
-    [Xunit.InlineData("contact", "null", false)]
-    [Xunit.InlineData("contact", "{}", false)]
-    [Xunit.InlineData("contact", "{\"id\":null}", false)]
-    [Xunit.InlineData("contact", "{\"id\":\"\"}", false)]
-    [Xunit.InlineData("contact", "{\"id\":\"  \"}", false)]
-    [Xunit.InlineData("invoice", "null", false)]
-    [Xunit.InlineData("invoice", "{}", false)]
-    [Xunit.InlineData("invoice", "{\"id\":null}", false)]
-    [Xunit.InlineData("invoice", "{\"id\":\"\"}", false)]
-    [Xunit.InlineData("invoice", "{\"id\":\"  \"}", false)]
-    [Xunit.InlineData("receipt", "null", false)]
-    [Xunit.InlineData("receipt", "{}", false)]
-    [Xunit.InlineData("receipt", "{\"id\":null}", false)]
-    [Xunit.InlineData("receipt", "{\"id\":\"\"}", false)]
-    [Xunit.InlineData("receipt", "{\"id\":\"  \"}", false)]
-    public async Task CreationResponses_UnreadableSuccess_AreNotRetried(string operation, string json, bool parseError = true, bool invalidCharset = false)
+    [Xunit.InlineData("{malformed")]
+    [Xunit.InlineData("{\"id\":42}")]
+    [Xunit.InlineData("null", false)]
+    [Xunit.InlineData("{}", false)]
+    [Xunit.InlineData("{\"id\":null}", false)]
+    [Xunit.InlineData("{\"id\":\"\"}", false)]
+    [Xunit.InlineData("{\"id\":\"  \"}", false)]
+    [Xunit.InlineData("{\"id\":\"account-1\"}", true, true)]
+    public Task CreateExpenseAccount_UnreadableSuccess_IsNotRetried(
+        string json, bool parseError = true, bool invalidCharset = false) =>
+        CheckCreationResponseAsync(json, parseError, invalidCharset, client => client.CreateExpenseAccountAsync(62900000, "Otros servicios",
+            Xunit.TestContext.Current.CancellationToken));
+
+    [HumansTheory]
+    [Xunit.InlineData("{\"id\":\"doc-1\"}", true, true)]
+    [Xunit.InlineData("{malformed")]
+    [Xunit.InlineData("{\"id\":42}")]
+    [Xunit.InlineData("null", false)]
+    [Xunit.InlineData("{}", false)]
+    [Xunit.InlineData("{\"id\":null}", false)]
+    [Xunit.InlineData("{\"id\":\"\"}", false)]
+    [Xunit.InlineData("{\"id\":\"  \"}", false)]
+    public Task CreatePurchaseDocument_UnreadableSuccess_IsNotRetried(
+        string json, bool parseError = true, bool invalidCharset = false) =>
+        CheckCreationResponseAsync(json, parseError, invalidCharset, client => client.CreatePurchaseDocumentAsync(new()
+        { ContactId = "contact-1", ContactName = "Alice", Date = Instant.FromUtc(2026, 5, 10, 0, 0), Lines = [] },
+            Xunit.TestContext.Current.CancellationToken));
+
+    [HumansTheory]
+    [Xunit.InlineData("{\"id\":\"contact-1\"}", true, true)]
+    [Xunit.InlineData("{malformed")]
+    [Xunit.InlineData("{\"id\":42}")]
+    [Xunit.InlineData("null", false)]
+    [Xunit.InlineData("{}", false)]
+    [Xunit.InlineData("{\"id\":null}", false)]
+    [Xunit.InlineData("{\"id\":\"\"}", false)]
+    [Xunit.InlineData("{\"id\":\"  \"}", false)]
+    public Task CreateContact_UnreadableSuccess_IsNotRetried(
+        string json, bool parseError = true, bool invalidCharset = false) =>
+        CheckCreationResponseAsync(json, parseError, invalidCharset, client => client.CreateContactAsync(new() { Name = "Alice" },
+            Xunit.TestContext.Current.CancellationToken));
+
+    [HumansTheory]
+    [Xunit.InlineData("{\"id\":\"invoice-1\"}", true, true)]
+    [Xunit.InlineData("{malformed")]
+    [Xunit.InlineData("{\"id\":42}")]
+    [Xunit.InlineData("null", false)]
+    [Xunit.InlineData("{}", false)]
+    [Xunit.InlineData("{\"id\":null}", false)]
+    [Xunit.InlineData("{\"id\":\"\"}", false)]
+    [Xunit.InlineData("{\"id\":\"  \"}", false)]
+    public Task CreateSalesDocument_UnreadableSuccess_IsNotRetried(
+        string json, bool parseError = true, bool invalidCharset = false) =>
+        CheckCreationResponseAsync(json, parseError, invalidCharset, client => client.CreateSalesDocumentAsync(HoldedSalesDocumentKind.Invoice,
+            new() { ContactId = "contact-1", Date = Instant.FromUtc(2026, 5, 10, 0, 0), Lines = [] },
+            Xunit.TestContext.Current.CancellationToken));
+
+    private static async Task CheckCreationResponseAsync(
+        string json, bool parseError, bool invalidCharset, Func<HoldedClient, Task<string>> create)
     {
         var calls = 0;
         var client = Make(new StubHandler(_ =>
@@ -71,23 +89,8 @@ public class HoldedClientTests
             if (invalidCharset) response.Content.Headers.ContentType!.CharSet = "unsupported-charset";
             return response;
         }));
-        var date = Instant.FromUtc(2026, 5, 10, 0, 0);
-        Func<Task<string>> act = operation switch
-        {
-            "expense-account" => () => client.CreateExpenseAccountAsync(62900000, "Otros servicios",
-                Xunit.TestContext.Current.CancellationToken),
-            "purchase" => () => client.CreatePurchaseDocumentAsync(new()
-            { ContactId = "contact-1", ContactName = "Alice", Date = date, Lines = [] },
-                Xunit.TestContext.Current.CancellationToken),
-            "contact" => () => client.CreateContactAsync(new() { Name = "Alice" },
-                Xunit.TestContext.Current.CancellationToken),
-            _ => () => client.CreateSalesDocumentAsync(
-                string.Equals(operation, "invoice", StringComparison.Ordinal)
-                    ? HoldedSalesDocumentKind.Invoice : HoldedSalesDocumentKind.SalesReceipt,
-                new() { ContactId = "contact-1", Date = date, Lines = [] },
-                Xunit.TestContext.Current.CancellationToken),
-        };
 
+        var act = () => create(client);
         var failure = await act.Should().ThrowAsync<HoldedPermanentException>();
         if (parseError) failure.Which.InnerException.Should().NotBeNull();
         calls.Should().Be(1);

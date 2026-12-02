@@ -99,7 +99,6 @@ internal sealed record PleoReconcileVm(
     string? NotConfigured,
     PleoLedgerView View,
     IReadOnlyList<PleoAccountTotalVm> ReadyByAccount,
-    IReadOnlyDictionary<int, string> AccountNames,
     PleoBookingRunVm? Run)
 {
     public decimal? Difference => Wallet is { } w ? w.CurrentEur - Holded : null;

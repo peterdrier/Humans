@@ -95,7 +95,7 @@ internal sealed class VolunteerTrackingService(
 
         if (setupOffset >= 0)
         {
-            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupAtOrAfterGateOpen", null);
+            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupAtOrAfterGateOpen");
         }
 
         var signups = await shiftManagement.GetEligibleBuildSignupsAsync(es.Id, es.BuildStartOffset, ct).ConfigureAwait(false);
@@ -106,7 +106,7 @@ internal sealed class VolunteerTrackingService(
             .Min();
         if (firstSignup.HasValue && setupOffset < firstSignup.Value)
         {
-            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupBeforeFirstSignup", null);
+            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupBeforeFirstSignup");
         }
 
         var trimmed = await trackingRepo.UpsertCampSetupAsync(
@@ -138,7 +138,7 @@ internal sealed class VolunteerTrackingService(
                     coordinatorUserId))).ConfigureAwait(false);
         }
 
-        return new SetCampSetupResult(true, null, trimmed);
+        return new SetCampSetupResult(true, null);
     }
 
     public async Task ClearCampSetupAsync(
@@ -312,7 +312,6 @@ internal sealed class VolunteerTrackingService(
 
             mainRows.Add(new VolunteerHeatmapRow(
                 userId,
-                firstSignupDay,
                 daySignups.Keys.Max(),
                 bs?.BarrioSetupStartDate,
                 buildRow.GapCount,
@@ -525,7 +524,6 @@ internal sealed class VolunteerTrackingService(
 
         var row = new VolunteerHeatmapRow(
             userId,
-            firstSignupDay,
             hasSignups ? daySignups.Keys.Max() : 0,
             bs?.BarrioSetupStartDate,
             gapCount,

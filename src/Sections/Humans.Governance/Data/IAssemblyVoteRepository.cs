@@ -180,12 +180,35 @@ internal interface IAssemblyVoteRepository : IRepository
     Task<int> AnonymizeRosterForUserAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>
+    /// Art. 17 erasure: nulls <c>UserId</c> and <c>Url</c> on every option linked to the user. The
+    /// label stays, as the record of who stood. Returns the number of options unlinked.
+    /// </summary>
+    Task<int> UnlinkCandidaciesAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>
     /// Account merge: moves the section's actor references off the source account so the acta
     /// and peek list keep naming the surviving human. Roster rows and ballots stay put — they are
     /// evidence, not account state. Returns the votes the source was rostered on, for the audit.
     /// </summary>
     Task<IReadOnlyList<Guid>> ReassignVoteActorsToUserAsync(
         Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
+
+    /// <summary>Every General Assembly. A few rows a year, so callers filter in memory.</summary>
+    Task<IReadOnlyList<GeneralAssembly>> GetAssembliesAsync(CancellationToken ct = default);
+
+    Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default);
+
+    /// <summary>
+    /// Saves the assembly and copies <paramref name="assemblyDate"/> and <paramref name="itemClosesAt"/>
+    /// onto its draft agenda items in one unit of work, so an item's acta date and closing time never
+    /// drift from its assembly. Opened items keep theirs: content is locked at open. False when the
+    /// assembly no longer exists.
+    /// </summary>
+    Task<bool> UpdateAssemblyAsync(
+        GeneralAssembly assembly, LocalDate assemblyDate, Instant itemClosesAt, CancellationToken ct = default);
+
+    /// <summary>Deletes an assembly with an empty agenda. False when it is missing or still has items.</summary>
+    Task<bool> DeleteAssemblyAsync(Guid assemblyId, CancellationToken ct = default);
 }
 
 /// <summary>

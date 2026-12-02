@@ -529,11 +529,7 @@ internal sealed class ApplicationDecisionService(
                     decisionName, application.Id, application.UserId);
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             logger.LogError(ex,
                 "Failed to send {DecisionName} email for {ApplicationId}",

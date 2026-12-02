@@ -70,7 +70,14 @@
             <option value="">Any</option>
             @foreach (var value in Enum.GetValues<GoogleSyncLogAction>())
             {
-                <option value="@value" selected="@(Model.Action == value ? "selected" : null)">@(value == GoogleSyncLogAction.AccessGranted ? "Granted" : "Revoked")</option>
+                var label = value switch
+                {
+                    GoogleSyncLogAction.AccessGranted => "Granted",
+                    GoogleSyncLogAction.AccessRevoked => "Revoked",
+                    GoogleSyncLogAction.ResourceRejected => "Resource rejected",
+                    _ => value.ToString(),
+                };
+                <option value="@value" selected="@(Model.Action == value ? "selected" : null)">@label</option>
             }
         </select>
     </div>

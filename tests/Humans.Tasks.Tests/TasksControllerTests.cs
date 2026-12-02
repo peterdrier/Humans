@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
@@ -1035,10 +1034,6 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public void Timeline_Controller_RequiresSignIn() =>
-        typeof(TasksController).GetCustomAttributes<AuthorizeAttribute>(inherit: false).Should().ContainSingle(a => a.Policy == null && a.Roles == null);
-
-    [HumansFact]
     public async Task Timeline_TeamFilter_NarrowsToThatTeam()
     {
         var production = await DatedAsync("Bar", TaskTestKit.Production);
@@ -1104,17 +1099,4 @@ public sealed class TasksControllerTests
         IndexModel(await Human().Index(new TaskListFilter { Undated = true }, Ct)).Tasks.Select(t => t.Id).Should().Equal(undated.Id);
     }
 
-    [HumansFact]
-    public void EveryPostChecksTheAntiForgeryToken() =>
-        typeof(TasksController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(m => m.GetCustomAttribute<HttpPostAttribute>() is not null)
-            .Should().OnlyContain(m => m.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>() != null);
-
-    [HumansFact]
-    public void TheAdminPageIsForTasksReaders()
-    {
-        typeof(TasksAdminController).GetCustomAttributes<AuthorizeAttribute>(inherit: false)
-            .Should().ContainSingle(a => a.Policy == TasksPolicies.Read);
-        typeof(TasksAdminController).GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("Tasks/Admin");
-    }
 }

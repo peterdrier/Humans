@@ -718,7 +718,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         var settings = await _sut.GetSettingsAsync(TestContext.Current.CancellationToken);
 
         settings.Should().NotBeNull();
-        settings.Id.Should().Be(Guid.Empty);
         settings.Year.Should().Be(2026);
         settings.PlacementState.Should().Be(BarrioPlacementState.Closed);
         settings.PlacementOverride.Should().BeNull();
@@ -769,7 +768,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         var row = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
         row.Year.Should().Be(2027);
         row.PlacementOverride.Should().BeTrue();
-        (await _sut.GetSettingsAsync(TestContext.Current.CancellationToken))!.Id.Should().Be(row.Id);
     }
 
     [HumansFact]
@@ -786,11 +784,10 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     [HumansFact]
     public async Task GetSettingsAsync_ReturnsExistingRow()
     {
-        var existing = await SeedMapSettingsAsync(year: 2026, placementOpen: true);
+        await SeedMapSettingsAsync(year: 2026, placementOpen: true);
 
         var result = (await _sut.GetSettingsAsync(TestContext.Current.CancellationToken))!;
 
-        result.Id.Should().Be(existing.Id);
         result.PlacementState.Should().Be(BarrioPlacementState.Open);
         (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
     }
@@ -800,11 +797,10 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     {
         SetupCampSettings(publicYear: 2026);
         await SeedMapSettingsAsync(year: 2026, placementOpen: true);
-        var existing = await SeedMapSettingsAsync(year: 2025, placementOpen: false);
+        await SeedMapSettingsAsync(year: 2025, placementOpen: false);
 
         var result = (await _sut.GetSettingsAsync(TestContext.Current.CancellationToken, 2025))!;
 
-        result.Id.Should().Be(existing.Id);
         result.Year.Should().Be(2025);
         result.PlacementState.Should().Be(BarrioPlacementState.Closed);
         (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);

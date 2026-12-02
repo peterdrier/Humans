@@ -13,7 +13,7 @@ internal static class GovernanceBodyLinksCopy
     internal const string Key = "governance.body-links-from-teams";
 
     private static readonly string Bodies = "(VALUES " + string.Join(", ",
-        GovernanceBodyLinksService.TeamIds.Select(b => $"('{b.Key}', '{b.Value}'::uuid)"))
+        GovernanceBodyLinksService.AuditIds.Select(b => $"('{b.Key}', '{b.Value}'::uuid)"))
         + ") AS b(body, team_id)";
 
     internal static readonly SqlCopy FromTeams = new(
@@ -61,5 +61,8 @@ internal static class GovernanceBodyLinksCopy
             new MigrationStep("Governance", "20261119160403_GovernanceBodyLinks"),
             new MigrationStep("Teams", "20260811151411_BaselineTeams"),
             new MigrationStep("GoogleIntegration", "20261112195811_RenameTablesToSectionPrefix"),
-        ]);
+        ])
+    {
+        Retired = true,
+    };
 }

@@ -36,43 +36,31 @@ public sealed class WorkgroupAuthorizationHandlerTests
     {
         Merged,
         Missing,
-        Cancelled,
         Stranger
     }
 
     [HumansTheory]
     [Xunit.InlineData(MemberAccount.Merged)]
     [Xunit.InlineData(MemberAccount.Missing)]
-    [Xunit.InlineData(MemberAccount.Cancelled)]
     [Xunit.InlineData(MemberAccount.Stranger)]
     public async Task Member_ResolvesTheAccountBeforeCheckingMembership(MemberAccount account)
     {
-        using var request = new CancellationTokenSource();
+        var ct = Xunit.TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
+        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(_ =>
         {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             var id = account == MemberAccount.Stranger ? StrangerId : MemberId;
             return new ValueTask<UserInfo?>(account == MemberAccount.Missing
                 ? null : UserInfo.Create(new User { Id = id }, [], [], null));
         });
         using var services = new ServiceCollection().AddSingleton(users)
             .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
-            { HttpContext = new DefaultHttpContext { RequestAborted = request.Token } }).BuildServiceProvider();
+            { HttpContext = new DefaultHttpContext { RequestAborted = ct } }).BuildServiceProvider();
         var handler = ActivatorUtilities.CreateInstance<WorkgroupAuthorizationHandler>(services);
         var context = new AuthorizationHandlerContext([WorkgroupOperationRequirement.Member], SignedInAs(cookieId), ActiveWorkgroup());
-        if (account == MemberAccount.Cancelled)
-        {
-            await request.CancelAsync();
-            Func<Task> run = () => handler.HandleAsync(context);
-            await run.Should().ThrowAsync<OperationCanceledException>();
-        }
-        else
-        {
-            await handler.HandleAsync(context);
-            context.HasSucceeded.Should().Be(account == MemberAccount.Merged);
-        }
+        await handler.HandleAsync(context);
+        context.HasSucceeded.Should().Be(account == MemberAccount.Merged);
     }
 
     [HumansTheory]

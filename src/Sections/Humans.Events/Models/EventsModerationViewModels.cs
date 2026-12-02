@@ -13,7 +13,6 @@ internal sealed class ModerationQueueViewModel
     public int RejectedCount { get; set; }
     public int ResubmitRequestedCount { get; set; }
     public int WithdrawnCount { get; set; }
-    public string? TimeZoneId { get; set; }
     public List<ModerationEventRowViewModel> Events { get; set; } = [];
 }
 

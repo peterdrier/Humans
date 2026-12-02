@@ -122,8 +122,6 @@ internal sealed class ExpenseDetailViewModel
     public string? PayeeMaskedIban =>
         CanSeePayee && !string.IsNullOrEmpty(Report.PayeeIban) ? IbanFormatter.Mask(Report.PayeeIban) : null;
 
-    public string? LastRejectionReason => Report.LastRejectionReason;
-
     public ExpenseHoldedTimeline? HoldedTimeline { get; init; }
 
     public bool CanBindCreditor { get; init; }

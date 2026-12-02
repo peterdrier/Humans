@@ -30,17 +30,7 @@ internal sealed class AdminLegalDocumentsController(
             Documents = documents
                 .OrderBy(d => d.TeamName, StringComparer.Ordinal)
                 .ThenBy(d => d.Name, StringComparer.Ordinal)
-                .Select(d => new LegalDocumentListItemViewModel
-                {
-                    Id = d.Id,
-                    Name = d.Name,
-                    TeamName = d.TeamName,
-                    IsRequired = d.IsRequired,
-                    IsActive = d.IsActive,
-                    GracePeriodDays = d.GracePeriodDays,
-                    CurrentVersion = d.CurrentVersion,
-                    LastSyncedAt = d.LastSyncedAt?.ToDateTimeUtc()
-                }).ToList()
+                .ToList()
         };
 
         return View("~/Views/AdminLegalDocuments/LegalDocuments.cshtml", viewModel);
@@ -129,15 +119,6 @@ internal sealed class AdminLegalDocumentsController(
             VersionCount = document.Versions.Count,
             Versions = document.Versions
                 .OrderByDescending(v => v.EffectiveFrom)
-                .Select(v => new DocumentVersionSummaryViewModel
-                {
-                    Id = v.Id,
-                    VersionNumber = v.VersionNumber,
-                    EffectiveFrom = v.EffectiveFrom.ToDateTimeUtc(),
-                    ChangesSummary = v.ChangesSummary,
-                    RequiresReConsent = v.RequiresReConsent,
-                    Languages = v.Languages.ToList()
-                })
                 .ToList()
         };
 
@@ -241,12 +222,12 @@ internal sealed class AdminLegalDocumentsController(
         return RedirectToAction(nameof(EditLegalDocument), new { id });
     }
 
-    private async Task<List<TeamSelectItem>> GetTeamSelectItems(CancellationToken cancellationToken = default)
+    private async Task<List<TeamInfo>> GetTeamSelectItems(CancellationToken cancellationToken = default)
     {
         var teams = (await teamService.GetTeamsAsync(cancellationToken)).Values
             .Where(t => t.IsActive)
             .OrderBy(t => t.Name, StringComparer.Ordinal);
-        return teams.Select(t => new TeamSelectItem { Id = t.Id, Name = t.Name }).ToList();
+        return teams.ToList();
     }
 
     private string? NormalizeGitHubFolderPath(string? input)

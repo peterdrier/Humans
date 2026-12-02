@@ -234,7 +234,7 @@ else
                                 <select class="form-select" name="tripId" id="takeTripId">
                                     @foreach (var offer in Model.MyActiveOffers)
                                     {
-                                        <option value="@offer.Id">@offer.PlaceLabel · @offer.DepartureDate.ToWeekdayDayMonth() · @Localizer["Rideshare_SeatsFor", offer.SeatsRemaining]</option>
+                                        <option value="@offer.Id">@offer.MemberPlaceLabel · @offer.DepartureDate.ToWeekdayDayMonth() · @Localizer["Rideshare_SeatsFor", offer.SeatsRemaining]</option>
                                     }
                                 </select>
                             }

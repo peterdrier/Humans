@@ -80,7 +80,7 @@ public class UsersDebugControllerTests
         vm.TotalCount.Should().Be(60);
         vm.Rows.Should().HaveCount(50);
         vm.TotalPages.Should().Be(2);
-        vm.Rows[0].DisplayName.Should().Be("User 000");
+        vm.Rows[0].BurnerName.Should().Be("User 000");
     }
 
     [HumansFact]
@@ -101,7 +101,7 @@ public class UsersDebugControllerTests
         var result = await controller.Index(page: 1, pageSize: 50, sort: "displayName", dir: "desc", ct: Xunit.TestContext.Current.CancellationToken) as ViewResult;
 
         var vm = (UsersDebugViewModel)result!.Model!;
-        vm.Rows.Select(r => r.DisplayName).Should().Equal("Carol", "Bob", "Alice");
+        vm.Rows.Select(r => r.BurnerName).Should().Equal("Carol", "Bob", "Alice");
     }
 
     [HumansFact]

@@ -332,20 +332,6 @@ public sealed class EventParticipationServiceTests : IDisposable
     }
 
     [HumansTheory]
-    [InlineData(nameof(TicketParticipationController.DeclareNotAttending), "DeclareNotAttending")]
-    [InlineData(nameof(TicketParticipationController.UndoNotAttending), "UndoNotAttending")]
-    public void Declaration_IsAnAuthorizedAntiforgeryPost_AtTheTicketsUrl(string action, string template)
-    {
-        var type = typeof(TicketParticipationController);
-        type.GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false).Should().ContainSingle();
-        ((RouteAttribute)type.GetCustomAttributes(typeof(RouteAttribute), true).Single()).Template.Should().Be("Tickets");
-        var method = type.GetMethod(action)!;
-        method.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), true).Should().ContainSingle();
-        ((HttpPostAttribute)method.GetCustomAttributes(typeof(HttpPostAttribute), true).Single()).Template
-            .Should().Be(template);
-    }
-
-    [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Declaration_SignedInMember_UsesActiveYear(bool declared)

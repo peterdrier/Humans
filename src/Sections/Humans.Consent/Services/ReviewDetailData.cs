@@ -1,5 +1,4 @@
 using Humans.Consent.Contracts;
-using Humans.Governance.Contracts;
 using NodaTime;
 
 namespace Humans.Consent.Services;
@@ -12,7 +11,6 @@ internal sealed record ReviewDetailData(
 internal sealed record ReviewProfileDetail(
     string FirstName,
     string LastName,
-    MembershipTier MembershipTier,
     ConsentCheckStatus? ConsentCheckStatus,
     string? ConsentCheckNotes,
     Instant CreatedAt);

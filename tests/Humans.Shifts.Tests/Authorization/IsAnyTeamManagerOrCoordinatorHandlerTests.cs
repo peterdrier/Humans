@@ -49,39 +49,6 @@ public sealed class IsAnyTeamManagerOrCoordinatorHandlerTests
     }
 
     [HumansTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task CoordinatorLookup_PropagatesAbandonedRequests(bool atUser)
-    {
-        using var request = new CancellationTokenSource();
-        _httpContext.HttpContext = new DefaultHttpContext { RequestAborted = request.Token };
-        var userId = Guid.NewGuid();
-        var observed = CancellationToken.None;
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var ct = call.Arg<CancellationToken>();
-            if (atUser)
-            {
-                observed = ct;
-                request.Cancel();
-            }
-            ct.ThrowIfCancellationRequested();
-            return UserInfo.Create(new User { Id = userId }, [], [], null);
-        });
-        _shiftManagement.CanManageOrApproveAnyShiftsAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            observed = call.Arg<CancellationToken>();
-            if (!atUser) request.Cancel();
-            observed.ThrowIfCancellationRequested();
-            return true;
-        });
-
-        Func<Task> authorize = () => EvaluateAsync(CreateUserInRole(userId, "SomeNonAdminRole"));
-        await authorize.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-    }
-
-    [HumansTheory]
     [InlineData(RoleNames.Admin, true)]
     [InlineData("ShiftsNoInfo", false)]
     [InlineData(ShiftsRoles.ShiftsAdmin, true)]

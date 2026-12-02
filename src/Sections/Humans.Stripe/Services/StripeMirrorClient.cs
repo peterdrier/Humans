@@ -22,7 +22,7 @@ internal sealed class StripeMirrorAccount
     public string ApiKey { get; set; } = "";
 
     public bool UsesOrgKey => string.IsNullOrEmpty(KeyVariable);
-    public bool IsConfigured => StripeSettings.IsUsableApiKey(ApiKey);
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 }
 
 internal sealed class StripeMirrorOptions
@@ -56,7 +56,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
     public async Task<StripeAccountFetch> FetchAsync(StripeMirrorAccount account, CancellationToken ct = default)
     {
         if (!account.IsConfigured)
-            throw new InvalidOperationException($"Stripe mirror account {account.Name} has no usable API key.");
+            throw new InvalidOperationException($"Stripe mirror account {account.Name} has no API key.");
 
         var client = new StripeClient(account.ApiKey, httpClient: httpClient);
         // The org key reaches each account through Stripe-Context; an account's own key needs none. The SDK always
@@ -94,7 +94,22 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
 
         return new StripeAccountFetch(
             listed.Select(t => ToTransaction(account.Id, t, payoutOf.GetValueOrDefault(t.Id))).ToList(),
-            payouts.Select(p => ToPayout(account.Id, p)).ToList(),
+            payouts.Select(p => new StripePayout
+            {
+                Id = p.Id,
+                AccountId = account.Id,
+                Amount = p.Amount,
+                Currency = (p.Currency ?? "").ToUpperInvariant(),
+                Status = p.Status ?? "",
+                Automatic = p.Automatic,
+                Method = p.Method,
+                Created = Instant.FromDateTimeUtc(DateTime.SpecifyKind(p.Created, DateTimeKind.Utc)),
+                ArrivalDate = Instant.FromDateTimeUtc(DateTime.SpecifyKind(p.ArrivalDate, DateTimeKind.Utc)),
+                BalanceTransactionId = p.BalanceTransactionId,
+                FailureCode = p.FailureCode,
+                FailureMessage = p.FailureMessage?.Truncate(1000),
+                StatementDescriptor = p.StatementDescriptor,
+            }).ToList(),
             ToBalances(account.Id, balance));
     }
 
@@ -232,23 +247,6 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
     private static string? Meta(Dictionary<string, string>? metadata, string key) =>
         metadata is not null && metadata.TryGetValue(key, out var v) ? NonBlank(v) : null;
 
-
-    private static StripePayout ToPayout(string accountId, Payout p) => new()
-    {
-        Id = p.Id,
-        AccountId = accountId,
-        Amount = p.Amount,
-        Currency = (p.Currency ?? "").ToUpperInvariant(),
-        Status = p.Status ?? "",
-        Automatic = p.Automatic,
-        Method = p.Method,
-        Created = Instant.FromDateTimeUtc(DateTime.SpecifyKind(p.Created, DateTimeKind.Utc)),
-        ArrivalDate = Instant.FromDateTimeUtc(DateTime.SpecifyKind(p.ArrivalDate, DateTimeKind.Utc)),
-        BalanceTransactionId = p.BalanceTransactionId,
-        FailureCode = p.FailureCode,
-        FailureMessage = p.FailureMessage?.Truncate(1000),
-        StatementDescriptor = p.StatementDescriptor,
-    };
 
     private static List<StripeBalance> ToBalances(string accountId, Balance balance)
     {

@@ -91,7 +91,7 @@ internal sealed class BackdoorStoreController(IStoreAccountingRead store, IUserS
     [HttpGet("order-history")]
     public async Task<IActionResult> OrderHistory([FromQuery] int? year, CancellationToken ct)
     {
-        if (!StoreRoles.CanAdministerStore(User)) return Forbid();
+        if (!StoreRoles.CanAdministerStore(User)) return StatusCode(StatusCodes.Status403Forbidden);
         if (year is null) return BadRequest(new { error = "Missing 'year'." });
 
         var history = await store.GetOrderHistoryAsync(year.Value, GetCurrentUserId()!.Value, ct);

@@ -3,7 +3,6 @@
   tests/Humans.Workgroups.Tests/**
   src/Humans.Base/Users/IUserService.cs
   src/Sections/Humans.Auth/Contracts/ISystemRoleService.cs
-  src/Sections/Humans.Teams.Contracts/ITeamService.cs
   src/Sections/Humans.Finance.Contracts/IFinanceWrite.cs
   src/Sections/Humans.Holded/Contracts/IHoldedService.cs
   src/Sections/Humans.Google/Contracts/IGoogleSyncService.cs
@@ -63,7 +62,7 @@ administrative recognition, and every decision is a human's.
 - A **Budget** is an optional EUR allocation on the register plus the Holded expense
   account the group's spending books to. Finance owns the account's creation and naming
   ("Workgroups / {Name}"); Workgroups owns the amount and the reference. Visible to
-  Board/Admin, Colaborador and Asociado.
+  Board/Admin only; association members will see the money elsewhere, not through Workgroups.
 
 ## Data Model
 
@@ -303,7 +302,7 @@ Settings and Register an existing group on first setup or after clearing the que
 - Approving, declining and directly adding members use the same `ManageMembership` resource authorization in the controller and form visibility: active-group coordinators or Board/Admin. The services trust the authorized caller, accept no privilege flag, and require an existing Active group before request/target validation or mutation. Board/Admin authorization does not bypass that Active requirement.
 - Register edits, member forms and member mutations share one controller resolver: resolve the actor, find the group, then check member-work permission before nested IDs or submitted values. Join, leave, status requests and commenting retain their existing exceptions to the member-work check and their route policies.
 
-- Roster membership-tier badges use localized enum labels in all supported cultures.
+- The roster shows each member's association badge through `UserPartSlots.NameBadge`; Workgroups never reads the tier.
 
 - The section’s things-to-do contribution forwards caller cancellation through all data reads. Aborted reads propagate instead of being logged or converted into missing prompts.
 
@@ -418,8 +417,8 @@ Settings and Register an existing group on first setup or after clearing the que
   gates the member controller class-wide, `BoardOrAdmin` gates the admin controller.
 - A member **cannot** leave as the last coordinator without naming a replacement
   (`BoardOrAdmin` may override).
-- A Volunteer **cannot** see a group's budget: neither the budget card nor the `BudgetSet`
-  History entries render unless the viewer is `BoardOrAdmin`, Colaborador or Asociado.
+- Nobody but `BoardOrAdmin` **can** see a group's budget: neither the budget card nor the `BudgetSet`
+  History entries render for anyone else, Colaboradores and Asociados included.
 
 ## Triggers
 
@@ -490,8 +489,7 @@ should end is the Board's decision, taken on the register in front of them.
 - **Audit actions:** declared on `WorkgroupsAuditActions` (`src/Sections/Humans.Workgroups/WorkgroupsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `WorkgroupRegistered`, `WorkgroupReferred`, `WorkgroupRefused`, `WorkgroupWithdrawn`, `WorkgroupClosed`, `WorkgroupReactivated`, `WorkgroupCoordinatorsChanged`, `WorkgroupDispositionRecorded`, `WorkgroupRegisteredExisting`, `WorkgroupBudgetSet`, `WorkgroupGoogleGroupSet`, `WorkgroupApplicationOverdue`, `WorkgroupUpdateDueNotified`, `WorkgroupLogEntryDeleted`, `WorkgroupLogEntryUpdated`, `WorkgroupMeetingUpdated`, `WorkgroupMeetingDeleted`, `WorkgroupCommentHidden`, `WorkgroupsRootFolderUpdated`, `WorkgroupMembershipApproved`, `WorkgroupMembershipDeclined`, `WorkgroupMemberAdded`.
 - **Notifications:** `INotificationEmitter` for known-recipient sends directly, `INotificationService.SendToRoleAsync` for shared Board broadcasts (and `INotificationAutoResolve` where a source resolves). Its sources are declared in `WorkgroupsNotificationSources` (`src/Sections/Humans.Workgroups/WorkgroupsNotificationSources.cs`), one `NotificationSourceDefinition` each: `WorkgroupRegistrationPending` (actionable, to board role: a working group applies, or its application goes overdue); `WorkgroupRegistrationDecided` (informational, to the group's coordinators: registration decided (registered, refused, withdrawn, ended, reactivated)); `WorkgroupReportingDue` (informational, to the group's coordinators: thirty days without an update or meeting); `WorkgroupDocumentActivity` (informational (actionable to board when a document is delivered for disposition), to group members, comment authors, or Board role: document published, comment opened/answered, or delivered for disposition); `WorkgroupDispositionRecorded` (informational, to the group's current members: board records its written disposition on a delivered document); `WorkgroupMembershipRequested` (informational, to the group's coordinators: someone asks to join a working group); `WorkgroupMembershipDecided` (informational, to the requester or added person: join request approved or declined, or a coordinator adds the person directly).
 - **Users**: `IUserService` — names, approved-profile check, and canonical `UserInfo.Email` for lifecycle notices from the same recipient snapshot as name and language.
-- **Governance**: `IGovernanceService.GetMembershipTiersAsync` — roster tier badges and the budget-visibility tier check.
-- **Auth**: `ISystemRoleService` — active holders of the Board role: the recipients of Board emails, the Board badges (controller) and the root Drive readers (Drive source).
+- **Auth**: `ISystemRoleService` — active holders of the Board role: the recipients of Board emails and the root Drive readers (Drive source).
 - **Calendar**: implements `ICalendarFeedContributor` (inbound) — per-user meetings of
   Active groups the user belongs to; public meetings of Active groups for the community
   calendar window. Calendar names nothing of Workgroups.
@@ -583,7 +581,7 @@ picker labels and roster profile badges load a member dictionary.
 - **Document ordering** — views order documents newest first. The document page sorts comments once: populated categories follow their earliest comment, and each thread keeps chronological order.
 - **Meeting ordering** — the details timeline orders meetings by start before combining them with dated log entries. The snapshot does not sort meetings; `NextMeeting` selects the earliest not-yet-started occurrence directly, and Calendar consumers order feed items.
 - **Log ordering** — the details timeline orders log entries by occurrence date, then creation time, both descending. The snapshot does not impose log display order; rhythm calculations select their latest qualifying activity explicitly.
-- **Display stitching** — `IUserService.GetUserInfosAsync` for burner names; `IGovernanceService.GetMembershipTiersAsync` (in `WorkgroupsController`) for tiers.
+- **Display stitching** — `IUserService.GetUserInfosAsync` for burner names.
 - **Cross-section calls** — `IUserService`,
   `ISystemRoleService`, `ISettingsService`, `IGoogleSyncService`, `IGoogleSyncWrite`, `IGoogleGroupSync`,
   `INotificationService`, `INotificationEmitter`, `IEmailService`, `IAuditLogService`,

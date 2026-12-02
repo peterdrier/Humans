@@ -109,7 +109,6 @@ public class TeamServiceSlugRaceTests
             Substitute.For<IAdminAuthorizationService>(),
             new ServiceLocatorBuilder()
                 .With<IGoogleSyncOutboxService>()
-                .With<IGoogleService>()
                 .Build(),
             clock,
             NullLogger<TeamService>.Instance);

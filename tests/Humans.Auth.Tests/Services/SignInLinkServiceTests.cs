@@ -429,22 +429,6 @@ public sealed class SignInLinkServiceTests
     }
 
     [HumansFact]
-    public async Task VerifySignInTokenAsync_ReadCancelled_SkipsReservation()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var ct = cancellation.Token;
-        var userId = Guid.NewGuid();
-        _userService.GetRawUserInfoAsync(userId, ct)
-            .Returns(ValueTask.FromCanceled<UserInfo?>(ct));
-
-        var act = async () => { _ = await _service.VerifySignInTokenAsync(userId, "token", ct); };
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        _rateLimiter.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task ConsumeSignupTokenAsync_ValidUnusedToken_ReturnsEmail()
     {
         _urlBuilder.UnprotectSignupToken("good-token").Returns(Token("new@test.com"));

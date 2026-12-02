@@ -135,37 +135,23 @@ public sealed class OnboardingServiceTests
             userId, Arg.Any<SystemTeamType>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task RejectSignupAsync_RecipientLookupFailure_DoesNotMisreportCommittedRejection(bool cancelled)
+    [HumansFact]
+    public async Task RejectSignup_RecipientLookupFails_KeepsRejection()
     {
         var userId = Guid.NewGuid();
-        using var cancellation = new CancellationTokenSource();
-        if (cancelled) await cancellation.CancelAsync();
-        var failure = cancelled ? (Exception)new OperationCanceledException(cancellation.Token)
-            : new IOException("Recipient lookup unavailable");
         _consentWrite.RecordRejectionAsync(userId, Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(ValueTask.FromException<UserInfo?>(failure));
-        OnboardingResult? result = null;
+            .Returns(ValueTask.FromException<UserInfo?>(new IOException("Recipient lookup unavailable")));
 
-        var error = await Xunit.Record.ExceptionAsync(async () =>
-            result = await BuildSut().RejectSignupAsync(userId, Guid.NewGuid(), null, cancellation.Token));
+        var result = await BuildSut().RejectSignupAsync(userId, Guid.NewGuid(), null, Xunit.TestContext.Current.CancellationToken);
 
-        if (cancelled)
-            error.Should().BeSameAs(failure);
-        else
-        {
-            error.Should().BeNull();
-            result!.Success.Should().BeTrue();
-            _notificationService.ReceivedCalls().Should().ContainSingle();
-            var args = _notificationService.ReceivedCalls().Single().GetArguments();
-            args[0].Should().Be(OnboardingNotificationSources.ProfileRejected);
-            args[3].Should().Be("Your signup has been reviewed");
-            await _emailService.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
-        }
+        result.Success.Should().BeTrue();
+        _notificationService.ReceivedCalls().Should().ContainSingle();
+        var args = _notificationService.ReceivedCalls().Single().GetArguments();
+        args[0].Should().Be(OnboardingNotificationSources.ProfileRejected);
+        args[3].Should().Be("Your signup has been reviewed");
+        await _emailService.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
         _auditLogService.ReceivedCalls().Should().ContainSingle();
         _syncJob.ReceivedCalls().Should().HaveCount(1);
     }

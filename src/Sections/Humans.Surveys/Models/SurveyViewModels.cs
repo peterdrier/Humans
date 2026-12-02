@@ -1,6 +1,7 @@
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Humans.Surveys.Contracts;
+using Humans.Teams.Contracts;
 using Humans.Base.Attributes;
 using Humans.Base.Extensions;
 using Humans.Surveys.Services;
@@ -25,8 +26,6 @@ internal sealed class SurveyEmailPreviewViewModel
     public string Subject { get; init; } = string.Empty;
     public string HtmlBody { get; init; } = string.Empty;
 }
-
-internal sealed record SurveyTeamOption(Guid Id, string Name);
 
 /// <summary>The wizard intro/privacy step. Carries the token through to the Start POST.</summary>
 internal sealed class SurveyIntroViewModel
@@ -155,7 +154,7 @@ internal sealed class SurveyBuilderViewModel
 
     // Render-only (not bound back).
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
-    public IReadOnlyList<SurveyTeamOption> Teams { get; set; } = [];
+    public IReadOnlyList<TeamInfo> Teams { get; set; } = [];
     public bool HasSavedAnswers { get; set; }
 
     /// <summary>
@@ -212,7 +211,7 @@ internal sealed class SurveyBuilderViewModel
         }).ToList();
     }
 
-    public static SurveyBuilderViewModel FromDetail(SurveyDetail detail, IReadOnlyList<SurveyTeamOption> teams, DateTimeZone zone)
+    public static SurveyBuilderViewModel FromDetail(SurveyDetail detail, IReadOnlyList<TeamInfo> teams, DateTimeZone zone)
     {
         var e = detail.Editable;
         return new SurveyBuilderViewModel

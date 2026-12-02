@@ -457,54 +457,19 @@ public class HiEventsPlatformTests
     }
 
     [HumansFact]
-    public void IsConfigured_BadUrl_IsFalse()
+    public void IsConfigured_MissingSettings_IsFalse()
     {
         Platform().IsConfigured.Should().BeTrue();
         Platform(apiKey: "").IsConfigured.Should().BeFalse();
         Platform(apiUrl: "").IsConfigured.Should().BeFalse();
-        Platform(apiUrl: "tickets example/api").IsConfigured.Should().BeFalse();
-        Platform(apiUrl: "ftp://tickets.example/api").IsConfigured.Should().BeFalse();
-        Platform(appUrl: "tickets.example").IsConfigured.Should().BeFalse();
         Platform(appUrl: "https://admin.tickets.example/").IsConfigured.Should().BeTrue();
     }
 
-    [HumansTheory]
-    [InlineData("key\r\nnext")]
-    [InlineData("key\nnext")]
-    [InlineData("key\rnext")]
-    [InlineData("   ")]
-    public async Task Check_InvalidApiKey_RemainsResolvableWithoutRequests(string apiKey)
-    {
-        var platform = Platform(apiKey: apiKey);
-
-        platform.IsConfigured.Should().BeFalse();
-        var findings = await platform.CheckAsync("7", Ct);
-
-        findings.Should().Contain(f => !f.Ok && f.Text.Contains("HIEVENTS_API_KEY", StringComparison.Ordinal));
-        _handler.Requests.Should().BeEmpty();
-        _stripe.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [InlineData("create")]
-    [InlineData("status")]
-    [InlineData("refund")]
-    [InlineData("cancel")]
-    [InlineData("erase")]
-    [InlineData("list")]
-    public async Task OrderOperation_InvalidApiKey_RefusesBeforeRequests(string operation)
+    [HumansFact]
+    public async Task CreateOrder_MissingApiKey_RefusesBeforeRequests()
     {
         var platform = Platform(apiKey: "   ");
-        Func<Task> act = operation switch
-        {
-            "create" => () => platform.CreateOrderAsync(Request(), Ct),
-            "status" => () => platform.GetStatusAsync("7:42", Ct),
-            "refund" => () => platform.RefundAsync(new RefundRequest(Guid.NewGuid(), "7:42", 22500, "resold"), Ct),
-            "cancel" => () => platform.CancelAsync("7:42", Ct),
-            "erase" => () => platform.ErasePersonalDataAsync("7:42", "human@example.test", Ct),
-            "list" => () => platform.ListOrdersAsync("7", Now, Now + Duration.FromDays(1), Ct),
-            _ => throw new InvalidOperationException(operation),
-        };
+        var act = () => platform.CreateOrderAsync(Request(), Ct);
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
 
@@ -626,16 +591,6 @@ public class HiEventsPlatformTests
         var findings = await Platform(apiUrl: "https://api.hi.events/api").CheckAsync(null, Ct);
 
         findings.Should().Contain(f => !f.Ok && f.Text.Contains("Cloud"));
-    }
-
-    [HumansFact]
-    public async Task Setup_AppUrlWithoutScheme_HasNoAdminLink()
-    {
-        var platform = Platform(appUrl: "tickets.example");
-
-        platform.Setup.AdminUrl.Should().BeNull();
-        (await platform.CheckAsync(null, Ct)).Should().Contain(f => !f.Ok && f.Text.Contains("HiEvents:AppUrl"));
-        _handler.Requests.Should().BeEmpty();
     }
 
     [HumansFact]

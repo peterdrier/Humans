@@ -102,7 +102,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 
 ## Invariants
 
-- Ticket, Store, webhook-registrar and mirror API keys must be nonempty and contain no whitespace, matching Stripe.net client validation. Unusable keys use the existing unconfigured paths before constructing an SDK client; direct mirror fetches refuse with `InvalidOperationException`. An unusable optional checkout-probe key adds a failure finding while preserving valid reporting probes, without a checkout request or key text in diagnostics. Webhook signing secrets retain their separate validation.
+- Blank Ticket, Store, webhook-registrar and mirror API keys use the existing unconfigured paths; direct mirror fetches refuse with `InvalidOperationException`. Malformed admin keys fail when an operation constructs the Stripe.net client, not during service resolution. A missing optional checkout-probe key adds a failure finding while preserving valid reporting probes. Webhook signing secrets retain their separate validation.
 
 - No Stripe.NET SDK type appears on `Contracts/`; consumers see only `StripePaymentDetails`,
   `StoreCheckoutWebhookEvent`, `StoreCheckoutSessionData`, `StripeAccountBalance` and the account-read records
@@ -115,7 +115,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 - Webhook parsing rejects malformed JSON, unsupported payload shapes, missing event identity/type/data, and checkout events carrying a non-session object. These return null with a Warning, including when the signature is valid; diagnostics do not log payload contents. Signature verification still precedes deserialization, and unrelated well-formed event types remain ignorable.
 - Checkout Session creation is `[ExternalWrite]`; a state-changing caller detaches request
   cancellation at the call boundary.
-- Reads return `null` only for what the section checks: the key is unset, contains whitespace or lacks its scope
+- Reads return `null` only for what the section checks: the key is blank or lacks its scope
   (`permission_error`); for `ParseStoreCheckoutEvent`, the signing secret is unset, the signature
   is invalid, its payload is malformed/incomplete, or the session lacks EUR; for `GetPaymentDetailsAsync` alone, the PaymentIntent has
   no charge or its balance transaction is not available yet after asynchronous capture. **Every

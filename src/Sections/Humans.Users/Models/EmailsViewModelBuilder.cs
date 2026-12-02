@@ -22,7 +22,15 @@ internal sealed class EmailsViewModelBuilder(
 
         var workspaceLockedEmail = FindWorkspaceLockedEmail(emails);
 
-        var (userLogins, rawUserEmails) = await GetAdminEmailDiagnosticsAsync(user.Id, isAdminContext, ct);
+        IReadOnlyList<(string Provider, string ProviderKey)> userLogins = [];
+        IReadOnlyList<UserEmailRowSnapshot> rawUserEmails = [];
+        if (isAdminContext)
+        {
+            var loginsByUser = await userService.GetExternalLoginsByUserIdsAsync([user.Id], ct);
+            if (loginsByUser.TryGetValue(user.Id, out var list))
+                userLogins = list;
+            rawUserEmails = await userEmailService.GetEntitiesByUserIdAsync(user.Id, ct);
+        }
 
         var linkedAccounts = await BuildLinkedAccountsAsync(user, emails, isAdminContext, ct);
 
@@ -109,22 +117,6 @@ internal sealed class EmailsViewModelBuilder(
             .ToList();
         return workspaceCandidates.FirstOrDefault(e => e.IsPrimary)
             ?? workspaceCandidates.FirstOrDefault();
-    }
-
-    // Admin diagnostic: the login rows beside the email rows, to show where the stores disagree.
-    private async Task<(IReadOnlyList<(string Provider, string ProviderKey)> UserLogins, IReadOnlyList<UserEmailRowSnapshot> RawUserEmails)>
-        GetAdminEmailDiagnosticsAsync(Guid userId, bool isAdminContext, CancellationToken ct)
-    {
-        IReadOnlyList<(string Provider, string ProviderKey)> userLogins = [];
-        IReadOnlyList<UserEmailRowSnapshot> rawUserEmails = [];
-        if (!isAdminContext)
-            return (userLogins, rawUserEmails);
-
-        var loginsByUser = await userService.GetExternalLoginsByUserIdsAsync([userId], ct);
-        if (loginsByUser.TryGetValue(userId, out var list))
-            userLogins = list;
-        rawUserEmails = await userEmailService.GetEntitiesByUserIdAsync(userId, ct);
-        return (userLogins, rawUserEmails);
     }
 
     // Self view goes through UserManager for ProviderDisplayName, then stitches each row's id and CreatedAt.

@@ -30,7 +30,7 @@ public sealed class MineViewModelTests
         var offer = vm.Offers.Should().ContainSingle().Which;
         offer.Trip.Should().Be(mine);
         offer.Received.Select(r => r.Interest.Id).Should().Equal(late.Id, early.Id);
-        offer.Received.Should().OnlyContain(r => r.Trip == mine && r.Request == null);
+        offer.Received.Should().OnlyContain(r => r.Trip == mine);
         offer.Received.First(r => r.Interest.Id == early.Id).CounterpartUserId.Should().Be(rider);
     }
 
@@ -54,7 +54,6 @@ public sealed class MineViewModelTests
         received.Interest.Should().Be(answer);
         received.CounterpartUserId.Should().Be(driver);
         received.Trip.Should().Be(driverTrip);
-        received.Request.Should().Be(myRequest);
     }
 
     [HumansFact]
@@ -76,9 +75,7 @@ public sealed class MineViewModelTests
 
         vm.Sent.Select(s => s.Interest.Id).Should().Equal(answered.Id, asked.Id);
         vm.Sent[0].CounterpartUserId.Should().Be(rider);
-        vm.Sent[0].Request.Should().Be(theirPin);
         vm.Sent[1].CounterpartUserId.Should().Be(driver);
-        vm.Sent[1].Request.Should().BeNull();
     }
 
     [HumansFact]

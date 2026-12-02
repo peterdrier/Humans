@@ -7,7 +7,7 @@ namespace Humans.Integration.Tests.Controllers;
 /// <summary>Renders every Onboarding page through the real app.</summary>
 /// <remarks>
 /// Failures render as a 200 with degraded content: unbound tags ship as markup, and a mis-bound key renders as its
-/// name. Two <c>OnboardingResource</c> call sites live outside the section; <c>OnboardingLocalizerBindingTests</c> is
+/// name. No <c>OnboardingResource</c> call site lives outside the section; <c>OnboardingLocalizerBindingTests</c> is
 /// the static half covering every call site. The progress banner is an internal view component on every
 /// authenticated page, so a discovery miss 500s the whole app.
 /// </remarks>

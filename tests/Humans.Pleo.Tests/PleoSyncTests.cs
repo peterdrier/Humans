@@ -484,7 +484,7 @@ public sealed class PleoSyncTests
         _entries = [Entry("a")];
         await SyncAsync();
         _client.GetBalanceAsync(Arg.Any<CancellationToken>()).Returns<PleoBalanceWire>(
-            _ => throw new PleoPermanentException("Pleo balance: 403 Forbidden", 403));
+            _ => throw new PleoPermanentException("Pleo balance: 403 Forbidden"));
         _entries = [];
 
         await _service.Invoking(s => s.SyncAsync(ct)).Should().ThrowAsync<PleoPermanentException>();
@@ -504,7 +504,7 @@ public sealed class PleoSyncTests
         var before = await _repo.GetCategoriesAsync(ct);
         Exception failure = unexpected
             ? new InvalidOperationException("Unexpected category failure")
-            : new PleoPermanentException("Pleo bookkeeping-categories:search: 403 Forbidden", 403);
+            : new PleoPermanentException("Pleo bookkeeping-categories:search: 403 Forbidden");
         _client.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<PleoCategoryWire>>(
             _ => throw failure);
         _entries = [Entry("a")];
@@ -536,7 +536,7 @@ public sealed class PleoSyncTests
         _logger.Entries.Clear();
         PleoApiException failure = transient
             ? new PleoTransientException("Pleo receipt unavailable")
-            : new PleoPermanentException("Pleo receipt forbidden", 403);
+            : new PleoPermanentException("Pleo receipt forbidden");
         _client.ListReceiptsAsync("a", ct).Returns<IReadOnlyList<PleoReceiptWire>>(_ => throw failure);
         _client.GetReceiptFileAsync("a", "r1", ct).Returns<PleoReceiptFile>(_ => throw failure);
 

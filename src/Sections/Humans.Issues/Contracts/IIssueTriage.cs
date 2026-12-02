@@ -36,12 +36,12 @@ public interface IIssueTriage : IApplicationService
     Task<IReadOnlyList<IssueThreadEvent>> GetThreadAsync(
         Guid issueId, IssueViewer viewer, CancellationToken ct = default);
 
-    /// <summary>Returns the new id. Screenshot and browser context have no machine equivalent.</summary>
+    /// <summary>Returns the new id, or null when the reporter is unknown. Screenshot and browser context have no machine equivalent.</summary>
     /// <remarks>
     /// <paramref name="actorUserId"/> is who actually filed it (the key owner), who need not be the reporter. Its
     /// <c>IssueCreated</c> audit entry is the only record of that: the row carries the reporter alone.
     /// </remarks>
-    Task<Guid> CreateIssueAsync(
+    Task<Guid?> CreateIssueAsync(
         Guid reporterUserId,
         IssueCategory category,
         string title,

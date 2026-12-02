@@ -1,4 +1,5 @@
 using Humans.Backdoor.Services;
+using Microsoft.AspNetCore.Authorization;
 using Humans.Base.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
@@ -9,7 +10,9 @@ namespace Humans.Backdoor.Mcp;
 
 /// <summary>
 /// Denies by default, where the SDK allows: a tool is listed and callable only when it declares a
-/// <see cref="BackdoorScopeAttribute"/> and that scope admits the caller, read fresh on every request.
+/// <see cref="BackdoorScopeAttribute"/> that admits the caller, read fresh on every request, or an ASP.NET
+/// <see cref="IAuthorizeData"/> (<c>[Authorize]</c>), which the SDK's authorization filters then enforce. Other sections'
+/// tools use the latter, since the scope is Backdoor's own.
 /// </summary>
 internal static class McpToolScopeGate
 {
@@ -45,7 +48,7 @@ internal static class McpToolScopeGate
         IMcpServerPrimitive? primitive, RequestContext<TParams> context, CancellationToken ct)
     {
         if (primitive?.Metadata.OfType<BackdoorScopeAttribute>().FirstOrDefault() is not { } scope)
-            return false;
+            return primitive?.Metadata.OfType<IAuthorizeData>().Any() == true;
         if (context.User.GetUserId() is not { } userId || context.Services is null)
             return false;
 

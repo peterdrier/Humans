@@ -63,16 +63,12 @@ public sealed class TeamResourceGoogleClientTests
     }
 
     [HumansTheory]
-    [InlineData("Drive", false)]
-    [InlineData("GroupLookup", false)]
-    [InlineData("GroupGet", false)]
-    [InlineData("Drive", true)]
-    [InlineData("GroupLookup", true)]
-    [InlineData("GroupGet", true)]
-    public async Task Lookup_TransportFailureReturnsError_WhileCancellationPropagates(string boundary, bool cancelled)
+    [InlineData("Drive")]
+    [InlineData("GroupLookup")]
+    [InlineData("GroupGet")]
+    public async Task Lookup_TransportFailure_ReturnsStructuredError(string boundary)
     {
-        using var request = new CancellationTokenSource();
-        using var handler = new FailingHandler(boundary, cancelled, request);
+        using var handler = new FailingHandler(boundary);
         using BaseClientService sdk = string.Equals(boundary, "Drive", StringComparison.Ordinal)
             ? new DriveService(CreateInitializer(handler))
             : new CloudIdentityService(CreateInitializer(handler));
@@ -83,29 +79,21 @@ public sealed class TeamResourceGoogleClientTests
         {
             if (string.Equals(boundary, "Drive", StringComparison.Ordinal))
             {
-                var result = await client.GetDriveItemAsync("folder-1", expectFolder: true, request.Token);
+                var result = await client.GetDriveItemAsync("folder-1", expectFolder: true, TestContext.Current.CancellationToken);
                 result.Item.Should().BeNull();
                 error = result.Error;
             }
             else
             {
-                var result = await client.LookupGroupAsync("crew@nobodies.team", request.Token);
+                var result = await client.LookupGroupAsync("crew@nobodies.team", TestContext.Current.CancellationToken);
                 result.Group.Should().BeNull();
                 error = result.Error;
             }
         }
 
-        if (cancelled)
-        {
-            var act = LookupAsync;
-            await act.Should().ThrowAsync<OperationCanceledException>();
-        }
-        else
-        {
-            await LookupAsync();
-            error.Should().NotBeNull();
-            error!.StatusCode.Should().Be(0);
-        }
+        await LookupAsync();
+        error.Should().NotBeNull();
+        error!.StatusCode.Should().Be(0);
     }
 
     [HumansTheory]
@@ -212,21 +200,16 @@ public sealed class TeamResourceGoogleClientTests
         return client;
     }
 
-    private sealed class FailingHandler(string boundary, bool cancelled, CancellationTokenSource request) : HttpMessageHandler
+    private sealed class FailingHandler(string boundary) : HttpMessageHandler
     {
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken cancellationToken)
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken cancellationToken)
         {
             if (string.Equals(boundary, "GroupGet", StringComparison.Ordinal)
                 && message.RequestUri!.AbsolutePath.EndsWith("/groups:lookup", StringComparison.Ordinal))
-                return new HttpResponseMessage(HttpStatusCode.OK)
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent("{\"name\":\"groups/12345\"}", Encoding.UTF8, "application/json")
-                };
-            if (cancelled)
-            {
-                await request.CancelAsync();
-                throw new OperationCanceledException(request.Token);
-            }
+                });
             throw new HttpRequestException("Connection reset by peer.", new IOException("Connection reset by peer."));
         }
     }

@@ -20,7 +20,6 @@ internal sealed record StoreInvoicePlan(
     decimal DiscountPercent,
     decimal DepositsChargedEur,
     decimal DepositsReturnedEur,
-    decimal WriteOffEur,
     decimal SubtotalEur,
     decimal TaxEur,
     decimal TotalEur,
@@ -101,7 +100,7 @@ internal sealed record StoreInvoicePlan(
 
         var returnList = returns.Select(r => new DepositReturn(
             r.AmountEur, r.ReceivedAt, r.ProductId is { } id ? productNames.GetValueOrDefault(id) : null)).ToList();
-        return new StoreInvoicePlan(lines, discount, depositsCharged, depositsReturned, writeOff,
+        return new StoreInvoicePlan(lines, discount, depositsCharged, depositsReturned,
             model.Subtotal, model.Tax, model.Total, returnList, refusal);
     }
 

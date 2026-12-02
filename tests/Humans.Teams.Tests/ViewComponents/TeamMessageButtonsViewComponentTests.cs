@@ -29,8 +29,7 @@ public sealed class TeamMessageButtonsViewComponentTests
     {
         Merged,
         Missing,
-        Self,
-        Cancelled
+        Self
     }
 
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
@@ -57,7 +56,6 @@ public sealed class TeamMessageButtonsViewComponentTests
     [InlineData(ViewerAccount.Merged)]
     [InlineData(ViewerAccount.Missing)]
     [InlineData(ViewerAccount.Self)]
-    [InlineData(ViewerAccount.Cancelled)]
     public async Task ViewerResolution_UsesTheSurvivorAndRefusesMissingOrSelf(ViewerAccount account)
     {
         using var request = new CancellationTokenSource();
@@ -72,21 +70,13 @@ public sealed class TeamMessageButtonsViewComponentTests
         StubOptions(survivorId, option);
         var component = Build(_viewerId);
         component.HttpContext.RequestAborted = request.Token;
-        if (account == ViewerAccount.Cancelled)
+        var result = await component.InvokeAsync(_targetId, ProfileCardViewMode.Public);
+        if (account == ViewerAccount.Merged)
         {
-            await request.CancelAsync();
-            await Assert.ThrowsAsync<OperationCanceledException>(() => component.InvokeAsync(_targetId, ProfileCardViewMode.Public));
+            result.Should().BeOfType<ViewViewComponentResult>();
+            await _teams.Received(1).GetTeamsAsync(request.Token);
         }
-        else
-        {
-            var result = await component.InvokeAsync(_targetId, ProfileCardViewMode.Public);
-            if (account == ViewerAccount.Merged)
-            {
-                result.Should().BeOfType<ViewViewComponentResult>();
-                await _teams.Received(1).GetTeamsAsync(request.Token);
-            }
-            else AssertEmpty(result);
-        }
+        else AssertEmpty(result);
         if (account != ViewerAccount.Merged) _teams.ReceivedCalls().Should().BeEmpty();
         await _users.Received(1).GetUserInfoAsync(_viewerId, request.Token);
     }

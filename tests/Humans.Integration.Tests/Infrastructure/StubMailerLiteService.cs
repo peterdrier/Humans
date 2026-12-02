@@ -28,10 +28,8 @@ internal sealed class StubMailerLiteService : IMailerLiteService
             Id: $"sub-{_subscribers.Count + 1}",
             Email: email,
             Status: "active",
-            Source: "api",
             SubscribedAt: Instant.FromUtc(2026, 2, 1, 0, 0),
             UnsubscribedAt: null,
-            OptedInAt: Instant.FromUtc(2026, 2, 1, 0, 0),
             FirstName: null,
             LastName: null,
             GroupIds: [WebsiteGroupId]));

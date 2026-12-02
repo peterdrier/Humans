@@ -61,11 +61,10 @@ The shapes imply a section with no data layer at all:
 
 ## 4. Invariants
 
-- **Every page and endpoint is Admin-only** (`PolicyNames.AdminOnly`, class-level on every
-  controller the section has) **except the deliberate anonymous surfaces**:
-  `/Debug/DbVersion` (migration names and counts, for deployment tooling) and
-  `/ColorPalette` (static design tokens, no data). `DebugArchitectureTests` discovers the
-  controllers from the assembly, so a new one enters the rule by existing.
+- **Board and Admin may read operator pages; only Admin may submit mutations.**
+  Deliberate anonymous surfaces are `/Debug/DbVersion` (migration names and counts),
+  `/api/data-migrations` (keys, counts and completion flags) and `/ColorPalette`
+  (static design tokens).
 - **Sensitive configuration values never render in full**: at most the first four
   characters, and values of four characters or fewer are fully masked. The prefix is
   deliberate — enough to tell which value is set, on a page only admins reach.

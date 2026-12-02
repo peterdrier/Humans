@@ -90,8 +90,7 @@
         @await Html.PartialAsync("_MeasurePanel", new CityPlanningMeasurePanelViewModel
         {
             AccessMatrixSection = "CityPlanningBarrioMap",
-            AdminAction = isMapAdmin ? "Admin" : null,
-            AdminLabel = isMapAdmin ? Localizer["CityPlanning_AdminLink"].Value : null
+            ShowAdminLink = isMapAdmin
         })
     </div>
 

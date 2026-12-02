@@ -42,17 +42,7 @@ internal sealed class SystemRolesController(
 
         var viewModel = new AdminSystemRoleListViewModel
         {
-            SystemRoles = assignments.Select(ra => new AdminSystemRoleViewModel
-            {
-                Id = ra.Id,
-                UserId = ra.UserId,
-                UserEmail = ra.UserEmail ?? string.Empty,
-                RoleName = ra.RoleName,
-                ValidFrom = ra.ValidFrom.ToDateTimeUtc(),
-                ValidTo = ra.ValidTo?.ToDateTimeUtc(),
-                Notes = ra.Notes,
-                IsActive = ra.IsActive(now)
-            }).ToList(),
+            SystemRoles = assignments.Select(ra => new AdminSystemRoleViewModel(ra, ra.IsActive(now))).ToList(),
             RoleFilter = role,
             ShowInactive = showInactive,
             TotalCount = totalCount,

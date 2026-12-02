@@ -1,20 +1,7 @@
-using Humans.Events.Domain;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
 
 namespace Humans.Events.Models;
-
-internal sealed class CampEventRowViewModel
-{
-    public Guid Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string CategoryName { get; set; } = string.Empty;
-    public DateTime StartAt { get; set; }
-    public EventStatus Status { get; set; }
-    public int? PriorityRank { get; set; }
-    public bool CanEdit { get; set; }
-    public bool CanWithdraw { get; set; }
-}
 
 internal sealed class CampEventFormViewModel : EventProposalFormViewModel
 {

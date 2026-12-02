@@ -70,9 +70,9 @@ else
     <div class="card">
         <div class="card-header">@Localizer["Teams_MyTeams_PendingRequests"]</div>
         @{
-        Func<TeamJoinRequestSummaryViewModel, IHtmlContent> requestStatusCell =
-            @<text><span class="badge @item.StatusBadgeClass">@SharedLocalizer["AdminApp_Pending"]</span></text>;
-        Func<TeamJoinRequestSummaryViewModel, IHtmlContent> requestWithdrawCell = @<text>
+        Func<TeamJoinRequestSnapshot, IHtmlContent> requestStatusCell =
+            @<text><span class="badge bg-warning text-dark">@SharedLocalizer["AdminApp_Pending"]</span></text>;
+        Func<TeamJoinRequestSnapshot, IHtmlContent> requestWithdrawCell = @<text>
             <form asp-action="WithdrawRequest" asp-route-id="@item.Id" method="post" class="d-inline">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="@Localizer["Teams_MyTeams_WithdrawConfirm"].Value">
@@ -81,9 +81,9 @@ else
             </form>
         </text>;
             var pendingRequestsTable = TableModel.For(Model.PendingRequests)
-                .Link(Localizer["Teams_MyTeams_Team"].Value, r => r.TeamName, r => Url.Action("Details", new { slug = r.TeamSlug }))
+                .Link(Localizer["Teams_MyTeams_Team"].Value, r => r.TeamName ?? string.Empty, r => Url.Action("Details", new { slug = r.TeamSlug ?? string.Empty }))
                 .Template(Localizer["Teams_MyTeams_Status"].Value, requestStatusCell)
-                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDate(), c => c.Css("text-nowrap"))
+                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTimeUtc().ToDate(), c => c.Css("text-nowrap"))
                 .Template(Localizer["Teams_MyTeams_Actions"].Value, requestWithdrawCell, c => c.NoSort())
                 .Build();
         }

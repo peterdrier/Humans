@@ -68,7 +68,7 @@ If you hold a role that owns an area, that area's queue is yours. You see it at 
 | Camps | Camps Admin |
 | Teams | Teams Admin |
 | Shifts | Shifts Admin |
-| Onboarding | Consent Admin, Shifts Admin, Users Admin |
+| Onboarding | Consent Admin, Users Admin |
 | Profiles | Users Admin |
 | Budget | Finance Admin |
 | Governance | Board |

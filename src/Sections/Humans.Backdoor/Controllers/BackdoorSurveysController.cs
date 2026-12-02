@@ -77,6 +77,9 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
                     altText = image.AltText,
                 }),
                 options = q.Options.Select(o => new { value = o.Value, label = o.Label }),
+                rankedSettings = q.RankedSettings,
+                rankedUnavailableOptionValues = q.RankedUnavailableOptionValues,
+                comment = q.Comment,
             }),
         });
     }
@@ -95,7 +98,7 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
         [FromQuery] string? format = null,
         CancellationToken ct = default)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Unauthorized();
+        var actorUserId = GetCurrentUserId()!.Value;
         var export = await surveys.GetResponseExportAsync(id, actorUserId, ct);
         if (export is null) return NotFound();
 

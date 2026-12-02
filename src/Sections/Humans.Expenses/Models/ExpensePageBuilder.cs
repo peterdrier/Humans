@@ -24,8 +24,7 @@ internal sealed class ExpensePageBuilder(
     IClock clock,
     IStringLocalizer<ExpensesResource> localizer)
 {
-    private DateTimeZone OrgZone => orgTimeZone.Zone;
-    internal LocalDate Today => clock.GetCurrentInstant().InZone(OrgZone).Date;
+    internal LocalDate Today => clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date;
 
     public async Task<ExpensesIndexViewModel> BuildIndexAsync(UserInfo viewer, CancellationToken ct = default)
     {

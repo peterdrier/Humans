@@ -4,7 +4,6 @@ using Humans.Users.Models;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Camps.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Users.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
@@ -48,8 +47,6 @@ public class ProfileViewControllerPopoverTests
             _sharedLocalizer,
             _teamService,
             _campService,
-            Substitute.For<IGovernanceService>(),
-            Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
             _authorizationService,
             new MedicalConditionsService(_userRepo, _userService, _audit));
 
@@ -184,7 +181,6 @@ public class ProfileViewControllerPopoverTests
         partial.ViewName.Should().Be("_HumanPopover");
         var vm = partial.Model.Should().BeOfType<ProfileSummaryViewModel>().Subject;
         vm.HasProfile.Should().BeTrue();
-        vm.MembershipTier.Should().Be(nameof(MembershipTier.Volunteer));
         vm.MembershipStatus.Should().Be("Active");
         vm.City.Should().Be("Madrid");
         vm.CountryCode.Should().Be("ES");

@@ -6,6 +6,12 @@
     var orgZone = OrgTimeZone.Zone;
 }
 
+@section Crumbs {
+    <a asp-controller="Admin" asp-action="Index">@Localizer["Surveys_Admin_Common_AdminBreadcrumb"]</a>
+    <a asp-controller="SurveyAdmin" asp-action="Index">@Localizer["Surveys_Admin_Index_Title"]</a>
+    <span>@ViewData["Title"]</span>
+}
+
 <page-header title="@(Localizer["Surveys_Admin_Queue_Title"].Value)" />
 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 

@@ -35,10 +35,6 @@ internal sealed class CityPlanningService(
     public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) =>
         repo.DeleteHistoryBeforeAsync(cutoff, ct);
 
-    private int RequireCurrentYear() =>
-        GetCurrentYear()
-        ?? throw new InvalidOperationException("No active event: city planning has no current year to write to.");
-
     /// <summary>
     /// The actor exists nowhere but the audit log, so every settings change records it here.
     /// </summary>
@@ -55,7 +51,9 @@ internal sealed class CityPlanningService(
         Guid userId,
         CancellationToken cancellationToken)
     {
-        var year = RequireCurrentYear();
+        var year = settingsService.GetActiveEventSettings() is { Year: > 0 } activeEvent
+            ? activeEvent.Year
+            : throw new InvalidOperationException("No active event: city planning has no current year to write to.");
         var now = clock.GetCurrentInstant();
 
         var settings = await repo.GetOrCreateSettingsAsync(year, now, cancellationToken);
@@ -272,12 +270,6 @@ internal sealed class CityPlanningService(
         offset is { } days ? days.ToString("+0;-0;0", CultureInfo.InvariantCulture) : "unset";
 
 
-    /// <summary>The active event's year. Null when no event is active.</summary>
-    private int? GetCurrentYear() =>
-        settingsService.GetActiveEventSettings() is { Year: > 0 } activeEvent
-            ? activeEvent.Year
-            : null;
-
     public async Task<List<CampPolygonDto>> GetCampPolygonsAsync(
         int year, CancellationToken cancellationToken = default)
     {
@@ -359,7 +351,6 @@ internal sealed class CityPlanningService(
         var changeableUntilOn = DayFromGate(gateOpening, settings.PlacementChangeableUntilOffset);
 
         return new CityPlanningSettingsDto(
-            settings.Id,
             settings.Year,
             GetPlacementState(settings.PlacementOverride, opensOn, closesOn, changeableUntilOn, scheduleAnchor),
             settings.PlacementOverride,
@@ -373,9 +364,7 @@ internal sealed class CityPlanningService(
             changeableUntilOn,
             settings.LimitZoneGeoJson,
             settings.OfficialZonesGeoJson,
-            settings.IsContainerPlacementOpen,
-            settings.ContainerPlacementOpenedAt,
-            settings.ContainerPlacementClosedAt);
+            settings.IsContainerPlacementOpen);
     }
 
     private static LocalDate? DayFromGate(LocalDate? gateOpening, int? offset) =>

@@ -48,10 +48,8 @@ internal sealed class TicketQueryService(
         ToParticipationInfos(await participations.GetAllAsync(ct));
 
     private static List<EventParticipationInfo> ToParticipationInfos(IReadOnlyList<EventParticipation> rows) =>
-        [.. rows.Where(r => r.Status is not null).Select(ToParticipationInfo)];
-
-    private static EventParticipationInfo ToParticipationInfo(EventParticipation r) =>
-        new(r.UserId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt);
+        [.. rows.Where(r => r.Status is not null).Select(r =>
+            new EventParticipationInfo(r.UserId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default)
     {

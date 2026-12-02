@@ -25,11 +25,9 @@ internal sealed class MailerLiteSubscriberConverter : JsonConverter<MailerLiteSu
         var status = ReadString(root, "status");
         if (string.IsNullOrWhiteSpace(status))
             throw new JsonException("subscriber.status missing");
-        string source = root.TryGetProperty("source", out var sr) ? sr.GetString() ?? "" : "";
 
         Instant? subscribedAt = ParseDate(root, "subscribed_at");
         Instant? unsubscribedAt = ParseDate(root, "unsubscribed_at");
-        Instant? optedInAt = ParseDate(root, "opted_in_at");
 
         string? firstName = null;
         string? lastName = null;
@@ -60,8 +58,8 @@ internal sealed class MailerLiteSubscriberConverter : JsonConverter<MailerLiteSu
         }
 
         return new MailerLiteSubscriber(
-            id, email, status, source,
-            subscribedAt, unsubscribedAt, optedInAt,
+            id, email, status,
+            subscribedAt, unsubscribedAt,
             firstName, lastName, groupIds);
     }
 

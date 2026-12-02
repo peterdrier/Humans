@@ -12,7 +12,7 @@
             {
                 <div class="list-group-item d-flex justify-content-between align-items-center">
                     <div>
-                        <strong>@role.RoleName</strong>
+                        <strong>@role.Assignment.RoleName</strong>
                         @if (role.IsActive)
                         {
                             <span class="badge bg-success ms-2">@SharedLocalizer["AdminHuman_Active"]</span>
@@ -23,21 +23,21 @@
                         }
                         <br />
                         <small class="text-muted">
-                            @Localizer["Auth_Roles_From"] @role.ValidFrom.ToDate()
-                            @if (role.ValidTo.HasValue)
+                            @Localizer["Auth_Roles_From"] @role.Assignment.ValidFrom.ToDateTimeUtc().ToDate()
+                            @if (role.Assignment.ValidTo.HasValue)
                             {
-                                <text> @Localizer["Auth_Roles_To"] @role.ValidTo.Value.ToDate()</text>
+                                <text> @Localizer["Auth_Roles_To"] @role.Assignment.ValidTo.Value.ToDateTimeUtc().ToDate()</text>
                             }
-                            @if (!string.IsNullOrEmpty(role.Notes))
+                            @if (!string.IsNullOrEmpty(role.Assignment.Notes))
                             {
-                                <text> &mdash; @role.Notes</text>
+                                <text> &mdash; @role.Assignment.Notes</text>
                             }
                         </small>
                     </div>
                     @* Board seats end on /Governance/Board. *@
-                    @if (role.IsActive && !Humans.Auth.Authorization.SystemRoleRules.IsAddedInGovernance(role.RoleName))
+                    @if (role.IsActive && !Humans.Auth.Authorization.SystemRoleRules.IsAddedInGovernance(role.Assignment.RoleName))
                     {
-                        <form asp-controller="SystemRoles" asp-action="RevokeRole" asp-route-id="@Model.UserId" asp-route-roleId="@role.Id" method="post" class="d-inline" authorize-policy="@Humans.Users.Contracts.UsersPolicies.Manage"
+                        <form asp-controller="SystemRoles" asp-action="RevokeRole" asp-route-id="@Model.UserId" asp-route-roleId="@role.Assignment.Id" method="post" class="d-inline" authorize-policy="@Humans.Users.Contracts.UsersPolicies.Manage"
                               data-confirm="@Localizer["Auth_Roles_EndConfirm"].Value">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Auth_Roles_End"]</button>

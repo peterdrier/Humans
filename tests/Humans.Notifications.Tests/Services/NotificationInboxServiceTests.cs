@@ -191,7 +191,6 @@ public class NotificationInboxServiceTests : IDisposable
 
         var result = await _service.ResolveAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeFalse();
         result.Forbidden.Should().BeTrue();
         var stored = await _dbContext.Notifications.AsNoTracking()
             .SingleAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
@@ -206,7 +205,7 @@ public class NotificationInboxServiceTests : IDisposable
 
         var result = await _service.ResolveAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
+        result.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
 
         var updated = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
         updated.ResolvedAt.Should().NotBeNull();
@@ -268,7 +267,6 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var result = await _service.ResolveAsync(Guid.NewGuid(), _userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeFalse();
         result.NotFound.Should().BeTrue();
     }
 
@@ -279,7 +277,6 @@ public class NotificationInboxServiceTests : IDisposable
 
         var result = await _service.ResolveAsync(notification.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeFalse();
         result.Forbidden.Should().BeTrue();
     }
 
@@ -294,7 +291,7 @@ public class NotificationInboxServiceTests : IDisposable
 
         var result = await _service.ResolveAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
+        result.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
     }
 
     [HumansFact]
@@ -304,7 +301,7 @@ public class NotificationInboxServiceTests : IDisposable
 
         var result = await _service.DismissAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
+        result.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
 
         var updated = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
         updated.ResolvedAt.Should().NotBeNull();
@@ -317,7 +314,6 @@ public class NotificationInboxServiceTests : IDisposable
 
         var result = await _service.DismissAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeFalse();
         result.Forbidden.Should().BeTrue();
     }
 
@@ -328,7 +324,6 @@ public class NotificationInboxServiceTests : IDisposable
 
         var result = await _service.DismissAsync(notification.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeFalse();
         result.Forbidden.Should().BeTrue();
         var unchanged = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
         unchanged.ResolvedAt.Should().BeNull();
@@ -339,7 +334,6 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var result = await _service.DismissAsync(Guid.NewGuid(), _userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeFalse();
         result.NotFound.Should().BeTrue();
     }
 
@@ -350,7 +344,7 @@ public class NotificationInboxServiceTests : IDisposable
 
         var result = await _service.MarkReadAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
+        result.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
 
         var recipient = await _dbContext.NotificationRecipients
             .AsNoTracking()
@@ -365,7 +359,6 @@ public class NotificationInboxServiceTests : IDisposable
 
         var result = await _service.MarkReadAsync(notification.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeFalse();
         result.NotFound.Should().BeTrue();
     }
 

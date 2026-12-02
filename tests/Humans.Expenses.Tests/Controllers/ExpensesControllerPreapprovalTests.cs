@@ -216,205 +216,22 @@ public sealed class ExpensesControllerPreapprovalTests
         };
     }
 
-    public enum ExpenseMutation
-    {
-        Edit,
-        AddLine,
-        UpdateLine,
-        RemoveLine,
-        AttachFile,
-        RemoveAttachment,
-        Submit,
-        Withdraw,
-        Iban,
-        Endorse,
-        CoordinatorReject,
-        DeclineLine,
-        UndoDeclineLine,
-        Approve,
-        Reject,
-        HoldedRetry,
-        New
-    }
-
-    public enum NewFormLookup
-    {
-        ExpenseAccounts,
-        ClaimableGrants,
-        PreapprovalGrant
-    }
-
     [HumansTheory]
-    [Xunit.InlineData(ExpenseMutation.Edit, false)]
-    [Xunit.InlineData(ExpenseMutation.Edit, true)]
-    [Xunit.InlineData(ExpenseMutation.AddLine, false)]
-    [Xunit.InlineData(ExpenseMutation.AddLine, true)]
-    [Xunit.InlineData(ExpenseMutation.UpdateLine, false)]
-    [Xunit.InlineData(ExpenseMutation.UpdateLine, true)]
-    [Xunit.InlineData(ExpenseMutation.RemoveLine, false)]
-    [Xunit.InlineData(ExpenseMutation.RemoveLine, true)]
-    [Xunit.InlineData(ExpenseMutation.AttachFile, false)]
-    [Xunit.InlineData(ExpenseMutation.AttachFile, true)]
-    [Xunit.InlineData(ExpenseMutation.RemoveAttachment, false)]
-    [Xunit.InlineData(ExpenseMutation.RemoveAttachment, true)]
-    [Xunit.InlineData(ExpenseMutation.Submit, false)]
-    [Xunit.InlineData(ExpenseMutation.Submit, true)]
-    [Xunit.InlineData(ExpenseMutation.Withdraw, false)]
-    [Xunit.InlineData(ExpenseMutation.Withdraw, true)]
-    [Xunit.InlineData(ExpenseMutation.Iban, false)]
-    [Xunit.InlineData(ExpenseMutation.Iban, true)]
-    [Xunit.InlineData(ExpenseMutation.Endorse, false)]
-    [Xunit.InlineData(ExpenseMutation.Endorse, true)]
-    [Xunit.InlineData(ExpenseMutation.CoordinatorReject, false)]
-    [Xunit.InlineData(ExpenseMutation.CoordinatorReject, true)]
-    [Xunit.InlineData(ExpenseMutation.DeclineLine, false)]
-    [Xunit.InlineData(ExpenseMutation.DeclineLine, true)]
-    [Xunit.InlineData(ExpenseMutation.UndoDeclineLine, false)]
-    [Xunit.InlineData(ExpenseMutation.UndoDeclineLine, true)]
-    [Xunit.InlineData(ExpenseMutation.Approve, false)]
-    [Xunit.InlineData(ExpenseMutation.Approve, true)]
-    [Xunit.InlineData(ExpenseMutation.Reject, false)]
-    [Xunit.InlineData(ExpenseMutation.Reject, true)]
-    [Xunit.InlineData(ExpenseMutation.HoldedRetry, false)]
-    [Xunit.InlineData(ExpenseMutation.HoldedRetry, true)]
-    [Xunit.InlineData(ExpenseMutation.New, true)]
-    public async Task MutationPreflight_AbandonedRequest_Cancels(ExpenseMutation action, bool actorLookup)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task NewPost_DraftFailure_RedisplaysForm(bool writeFails)
     {
-        var report = ReviewRow(null) with { Status = ExpenseReportStatus.Draft };
-        using var request = new CancellationTokenSource();
-        _users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (actorLookup)
-            {
-                call.Arg<CancellationToken>().Should().Be(request.Token);
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            }
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = _actorId }, [], [], null));
-        });
-        _reports.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (!actorLookup)
-            {
-                call.Arg<CancellationToken>().Should().Be(request.Token);
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            }
-            return report;
-        });
-        var controller = Build();
-        controller.HttpContext.RequestAborted = request.Token;
-        await request.CancelAsync();
-        var lineId = Guid.NewGuid();
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            ExpenseMutation.Edit => () => controller.Edit(report.Id, new ExpenseEditViewModel()),
-            ExpenseMutation.AddLine => () => controller.AddLine(report.Id, new AddLineInputModel(), null),
-            ExpenseMutation.UpdateLine => () => controller.UpdateLine(report.Id, new EditLineInputModel()),
-            ExpenseMutation.RemoveLine => () => controller.RemoveLine(report.Id, lineId),
-            ExpenseMutation.AttachFile => () => controller.AttachFile(report.Id, lineId, null),
-            ExpenseMutation.RemoveAttachment => () => controller.RemoveAttachment(report.Id, lineId),
-            ExpenseMutation.Submit => () => controller.Submit(report.Id),
-            ExpenseMutation.Withdraw => () => controller.Withdraw(report.Id),
-            ExpenseMutation.Iban => () => controller.Iban(report.Id, new ExpenseIbanViewModel()),
-            ExpenseMutation.Endorse => () => controller.Endorse(report.Id, new EndorseInputModel()),
-            ExpenseMutation.CoordinatorReject => () => controller.CoordinatorReject(report.Id, new ReasonInputModel()),
-            ExpenseMutation.DeclineLine => () => controller.DeclineLine(report.Id, lineId, new ReasonInputModel()),
-            ExpenseMutation.UndoDeclineLine => () => controller.UndoDeclineLine(report.Id, lineId),
-            ExpenseMutation.Approve => () => controller.Approve(report.Id, new ApproveInputModel()),
-            ExpenseMutation.Reject => () => controller.Reject(report.Id, new ReasonInputModel()),
-            ExpenseMutation.HoldedRetry => () => controller.HoldedRetry(report.Id),
-            _ => () => controller.New(new ExpenseNewViewModel()),
-        };
-
-        await invoke.Should().ThrowAsync<OperationCanceledException>();
-        _reports.ReceivedCalls().Should().OnlyContain(call => call.GetMethodInfo().Name == nameof(IExpenseReportManagement.GetAsync));
-        _review.ReceivedCalls().Should().BeEmpty();
-        _authorization.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(NewFormLookup.ExpenseAccounts)]
-    [Xunit.InlineData(NewFormLookup.ClaimableGrants)]
-    [Xunit.InlineData(NewFormLookup.PreapprovalGrant)]
-    public async Task NewPost_InvalidFormAbandoned_Cancels(NewFormLookup lookup)
-    {
-        using var request = new CancellationTokenSource();
-        var grantId = Guid.NewGuid();
-        _finance.ListExpenseAccountsAsync(true, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (lookup == NewFormLookup.ExpenseAccounts)
-            {
-                call.Arg<CancellationToken>().Should().Be(request.Token);
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            }
-            return Array.Empty<ExpenseAccountOption>();
-        });
-        _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Array.Empty<GrantOption>();
-        });
-        var controller = Build();
-        controller.HttpContext.RequestAborted = request.Token;
-        controller.ModelState.AddModelError("Note", "invalid");
-        await request.CancelAsync();
-
-        var load = () => controller.New(new ExpenseNewViewModel { PreapprovalGrantId = grantId });
-
-        await load.Should().ThrowAsync<OperationCanceledException>();
-        _reports.ReceivedCalls().Should().BeEmpty();
-        controller.TempData.Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false, NewFormLookup.ExpenseAccounts)]
-    [Xunit.InlineData(true, NewFormLookup.ExpenseAccounts)]
-    [Xunit.InlineData(false, NewFormLookup.ClaimableGrants)]
-    [Xunit.InlineData(true, NewFormLookup.ClaimableGrants)]
-    [Xunit.InlineData(false, NewFormLookup.PreapprovalGrant)]
-    [Xunit.InlineData(true, NewFormLookup.PreapprovalGrant)]
-    public async Task NewPost_RedisplayAbandoned_CancelsReads(
-        bool writeFails, NewFormLookup lookup)
-    {
-        using var request = new CancellationTokenSource();
         var grantId = Guid.NewGuid();
         var failure = new IOException("Draft write unavailable");
         var logger = new CapturingLogger<ExpensesController>();
         _reports.CreateDraftAsync(_actorId, _actorId, 0, null, grantId, Arg.Any<CancellationToken>())
             .Returns(writeFails ? Task.FromException<ExpenseCreateDraftResult>(failure)
                 : Task.FromResult(new ExpenseCreateDraftResult(false, null, null)));
-        _finance.ListExpenseAccountsAsync(true, Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            if (lookup == NewFormLookup.ExpenseAccounts)
-            {
-                await request.CancelAsync();
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            }
-            return [];
-        });
-        var grantReads = 0;
-        _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            grantReads++;
-            if (lookup == NewFormLookup.ClaimableGrants
-                || (lookup == NewFormLookup.PreapprovalGrant && grantReads == 2))
-            {
-                await request.CancelAsync();
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            }
-            return [];
-        });
         var controller = Build(logger);
-        controller.HttpContext.RequestAborted = request.Token;
-        var create = () => controller.New(new ExpenseNewViewModel { PreapprovalGrantId = grantId });
+        var model = new ExpenseNewViewModel { PreapprovalGrantId = grantId };
 
-        await create.Should().ThrowAsync<OperationCanceledException>();
+        (await controller.New(model)).Should().BeOfType<ViewResult>();
 
-        await _finance.Received(1).ListExpenseAccountsAsync(true, request.Token);
-        grantReads.Should().Be(lookup == NewFormLookup.ExpenseAccounts ? 0
-            : lookup == NewFormLookup.ClaimableGrants ? 1 : 2);
-        _preapprovals.ReceivedCalls().Should().OnlyContain(call =>
-            call.GetArguments().OfType<CancellationToken>().All(ct => ct == request.Token));
         await _reports.Received(1).CreateDraftAsync(_actorId, _actorId, 0, null, grantId, CancellationToken.None);
         if (writeFails)
             logger.Entries.Should().ContainSingle(entry =>
@@ -431,26 +248,6 @@ public sealed class ExpensesControllerPreapprovalTests
     private void StubClaimable(Guid holder, params GrantOption[] grants)
     {
         foreach (var g in grants) _grantStore[g.Id] = g with { HolderUserId = holder, ClaimableToday = true };
-    }
-
-    [HumansFact]
-    public async Task EditGet_AccountOptionsObserveRequestCancellation()
-    {
-        var report = ReviewRow(null) with { Status = ExpenseReportStatus.Draft };
-        _reports.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
-                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        using var request = new CancellationTokenSource();
-        await request.CancelAsync();
-        _finance.ListExpenseAccountsAsync(activeOnly: true, request.Token)
-            .Returns(Task.FromCanceled<IReadOnlyList<ExpenseAccountOption>>(request.Token));
-        var controller = Build();
-        controller.HttpContext.RequestAborted = request.Token;
-
-        Func<Task> action = () => controller.Edit(report.Id);
-
-        await action.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansFact]

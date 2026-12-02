@@ -1,7 +1,7 @@
 name: Preview Database
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review, closed]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
     branches: [main]
   # Manual path: re-create a preview database by hand (CONTRIBUTING.md).
   workflow_dispatch:
@@ -100,7 +100,7 @@ jobs:
             echo "Copied QA uploads to $d ($(du -sh "$d" | cut -f1))"'
 
   cleanup-db:
-    if: vars.COOLIFY_PREVIEWS_ENABLED == 'true' && github.event.action == 'closed'
+    if: vars.COOLIFY_PREVIEWS_ENABLED == 'true' && (github.event.action == 'closed' || github.event.action == 'converted_to_draft')
     runs-on: [self-hosted, nuc]
     steps:
       - name: Drop preview database

@@ -108,25 +108,6 @@ Any provider with an ASP.NET Core authentication handler works (Facebook, Micros
 
 `RoleNames` (Base) holds only the two system-wide roles, `Admin` and `Board`. Every other role is declared by its owning section through `ISectionRoles` — a `RoleDefinition` with name (`<Section><Role>`), title, blurb, icon, `OpensAdminShell` and `FormerNames` — and lives as a `<Section>Roles` constant in that section's Contracts. Auth composes them into the singleton `RoleCatalog` (`Contracts/RoleCatalog.cs`) at startup, which throws on a duplicate name, a duplicate title, or a former name that still names a role; Auth declares `Admin` and `Board` itself (`Section.cs`). The catalog feeds the system-role UI, the Staff page, the authorization pill, the dev personas, the Guide's heading parentheticals (by title) and the Shell's `AnyAdminRole` policy (every role with `OpensAdminShell`). The pill reads each page's policy as registered: a role check shows its role titles, and a requirement that is not a role check implements `IDescribedRequirement` (Base) to say who it admits; `AuthorizationPillFilterTests` fails on a policy it can't read.
 
-| Role | Declared by | Purpose |
-|------|-------------|---------|
-| Admin | Auth | Full system access — global superset |
-| Board | Auth | Elevated permissions, votes on tier applications |
-| UsersAdmin | Users (was `HumanAdmin`) | Approve/suspend/reject humans, provision @nobodies.team email accounts, manage system roles |
-| TeamsAdmin | Teams | Manage all teams, approve membership, assign leads, configure Google Group prefixes system-wide |
-| CampsAdmin | Camps (was `CampAdmin`) | Manage camps, approve/reject season registrations, configure camp settings system-wide |
-| TicketsAdmin | Tickets (was `TicketAdmin`) | Manage ticket vendor integration, trigger syncs, generate discount codes, export ticket data |
-| FinanceAdmin | Finance | Full access to Finance section (budgets, audit log) |
-| StoreAdmin | Store | Store-domain superset: catalog, orders, payments, invoices, treasury sync; FinanceAdmin retains parallel access for accounting workflows |
-| EventsAdmin | Events | Approve, reject, and request edits on event guide submissions |
-| CantinaAdmin | Cantina | Read-only cantina weekly/daily roster (on-site cohort, dietary breakdown, allergy/intolerance rollups); sees dietary preferences but never medical conditions — excluded at the DTO boundary |
-| ConsentAdmin | Consent (was `ConsentCoordinator`) | Works the consent review queue: clears or flags new humans; the review is an annotation and never gates admission |
-| ShiftsAdmin | Shifts (was `VolunteerCoordinator`) | System-wide shift management (rotas, departments, approvals); also the facilitation contact for onboarding |
-| RideshareAdmin | Rideshare | Rideshare settings (event's destination + travel windows), season statistics, and the operational day roster; confers nothing outside Rideshare |
-| GrantsAdmin | Grants | Creates grant programs, names their managers, and issues, revokes and resends on any program; confers nothing outside Grants |
-| SurveysAdmin | Surveys | Approves or rejects submitted surveys, edits any survey, opens and closes them, sends invitations and downloads results; confers nothing outside Surveys |
-| EarlyEntryAdmin | EarlyEntry (was `EETeamAdmin`) | Cross-team Early-Entry administrator — can grant/edit/revoke early-entry grants on ANY team that has `EarlyEntryEnabled`, and reads the cross-source Early entry roster. Confers nothing else. Coordinators manage EE on their own team without this role |
-
 **Former names.** The six renamed roles carry their old name in `FormerNames`. Rows stored under a former name keep working: every read goes through `RoleCatalog.StoredNames`/`Canonical`, so claims, filters, counts and the GDPR export report the current name, and a new assignment under the current name is refused while an active row exists under the former one. The operator-run data migration `auth.role-renames` (`/Debug/DataMigrations`) rewrites those rows once and is idempotent.
 
 **Retired names.** A role no section declares any more (ShiftsNoInfo, NoInfoAdmin, retired 2026-11-26) grants nothing. The operator-run data migration `auth.end-retired-roles` ends every still-active row under such a name and audits each as `RoleRevoked` by the operator, so role lists and holder counts stop showing them; it is idempotent.

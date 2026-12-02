@@ -47,7 +47,6 @@ internal sealed class ShiftViewService : IShiftRowView
             .ToDictionary(g => g.Key, g => (IReadOnlyList<VolunteerTagPreference>)g.ToList());
 
         Dictionary<Guid, GeneralAvailability> availabilityByUser = [];
-        Dictionary<Guid, VolunteerBuildStatus> buildStatusByUser = [];
         Dictionary<Guid, IReadOnlyList<ShiftUserSignup>> signupsByUser = [];
         BurnSettingsInfo? calendar = null;
 
@@ -56,10 +55,6 @@ internal sealed class ShiftViewService : IShiftRowView
             var avail = await _tracking
                 .GetAvailabilityForEventAsync(activeEvent.Id, ids, ct).ConfigureAwait(false);
             availabilityByUser = avail.ToDictionary(a => a.UserId);
-
-            var builds = await _tracking
-                .GetBuildStatusesForEventAsync(activeEvent.Id, ids, ct).ConfigureAwait(false);
-            buildStatusByUser = builds.ToDictionary(b => b.UserId);
 
             var wanted = ids as IReadOnlySet<Guid> ?? ids.ToHashSet();
             var rows = await _rotaRows.GetRotaRowsAsync(ct: ct).ConfigureAwait(false);
@@ -79,10 +74,8 @@ internal sealed class ShiftViewService : IShiftRowView
         {
             if (result.ContainsKey(id)) continue;
             result[id] = new ShiftUserView(
-                id,
                 Profile: profileByUser.GetValueOrDefault(id),
                 Availability: availabilityByUser.GetValueOrDefault(id),
-                BuildStatus: buildStatusByUser.GetValueOrDefault(id),
                 TagPreferences: tagPrefsByUser.GetValueOrDefault(id) ?? [],
                 Signups: signupsByUser.GetValueOrDefault(id) ?? [],
                 Calendar: calendar);

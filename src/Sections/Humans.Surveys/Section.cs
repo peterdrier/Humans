@@ -55,10 +55,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddSingleton<ISurveyRepository, SurveyRepository>();   // IDbContextFactory ⇒ Singleton-safe
         services.AddScoped<SurveyService>();
         services.AddScoped<ISurveyService>(sp => sp.GetRequiredService<SurveyService>());
-        services.AddScoped(sp => new SurveyAudience(
-            sp.GetRequiredService<ITeamService>(), sp.GetRequiredService<IUserService>(),
-            sp.GetRequiredService<IGovernanceService>(), sp.GetRequiredService<ITicketService>(),
-            sp.GetRequiredService<IShiftView>(), sp.GetRequiredService<ILogger<SurveyService>>()));
+        services.AddScoped<SurveyAudience>();
         services.AddScoped<SurveyInvitationDelivery>();
         services.AddScoped<ISurveyInvitations>(sp => sp.GetRequiredService<SurveyInvitationDelivery>());
         services.AddScoped<ISurveyResponses, SurveyResponseService>();

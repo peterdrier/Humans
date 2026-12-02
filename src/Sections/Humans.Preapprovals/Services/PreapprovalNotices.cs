@@ -96,22 +96,14 @@ internal sealed class PreapprovalNotices(
                         group.Select(person => person.Id).ToList(), body.Trim(),
                         actionUrl: actionUrl, sourceKey: sourceKey, cancellationToken: ct);
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex) when (!propagateFailures)
+                catch (Exception ex) when (!propagateFailures && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
                 {
                     logger.LogError(ex, "Failed to send the pre-approval {Title} notice for grant {GrantId} in {Language}",
                         titleKey, info.Id, group.Key);
                 }
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex) when (!propagateFailures)
+        catch (Exception ex) when (!propagateFailures && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
         {
             logger.LogError(ex, "Failed to send the pre-approval {Title} notice for grant {GrantId}", titleKey, info.Id);
         }
@@ -158,22 +150,14 @@ internal sealed class PreapprovalNotices(
                         person?.Id ?? id, address, person?.BurnerName, kind, info.ProgramName, info.Label, info.MaxAmount, info.ClaimBy,
                         url, detail, language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode, previousAmount)), ct);
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex) when (!propagateFailures)
+                catch (Exception ex) when (!propagateFailures && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
                 {
                     logger.LogError(ex, "Failed to queue the pre-approval {Kind} email for grant {GrantId} recipient {UserId}",
                         kind, info.Id, id);
                 }
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex) when (!propagateFailures)
+        catch (Exception ex) when (!propagateFailures && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
         {
             logger.LogError(ex, "Failed to queue the pre-approval {Kind} email for grant {GrantId}", kind, info.Id);
         }
@@ -185,11 +169,7 @@ internal sealed class PreapprovalNotices(
         {
             await action();
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Failed to {What} for pre-approval grant {GrantId}", what, grantId);
         }

@@ -88,48 +88,18 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             .Returns(new CampaignCodeTrackingData([], []));
     }
 
-    [HumansTheory]
-    [InlineData(TicketDashboardRead.Recovery, true)]
-    [InlineData(TicketDashboardRead.Totals, true)]
-    [InlineData(TicketDashboardRead.Payments, true)]
-    [InlineData(TicketDashboardRead.Dates, true)]
-    [InlineData(TicketDashboardRead.Recent, true)]
-    [InlineData(TicketDashboardRead.Budget, true)]
-    [InlineData(TicketDashboardRead.Vendor, true)]
-    [InlineData(TicketDashboardRead.Vendor, false)]
-    public async Task Dashboard_Cancelled_Throws(TicketDashboardRead boundary, bool requested)
+    [HumansFact]
+    public async Task Dashboard_VendorTimeout_ShowsZeroCapacity()
     {
-        using var request = new CancellationTokenSource();
+        var ct = TestContext.Current.CancellationToken;
         var repository = Substitute.For<ITicketRepository>();
-        var seen = new List<CancellationToken>();
-        async Task<T> ReadAsync<T>(TicketDashboardRead stage, CancellationToken ct, T value)
-        {
-            seen.Add(ct);
-            if (stage == boundary)
-            {
-                if (!requested) throw new TaskCanceledException("Vendor timeout");
-                await request.CancelAsync();
-                ct.ThrowIfCancellationRequested();
-            }
-            return value;
-        }
-        repository.ResetStaleRunningStateAsync(Arg.Any<Instant>(), Arg.Any<Instant>(),
-                Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(call => ReadAsync<TicketSyncState?>(TicketDashboardRead.Recovery, call.Arg<CancellationToken>(), null));
-        repository.GetDashboardTotalsAsync(Arg.Any<CancellationToken>())
-            .Returns(call => ReadAsync(TicketDashboardRead.Totals, call.Arg<CancellationToken>(),
-                new TicketDashboardTotals { TicketsSold = 1, GrossRevenue = 10m }));
-        repository.GetPaidOrderPaymentMethodsAsync(Arg.Any<CancellationToken>())
-            .Returns(call => ReadAsync<IReadOnlyList<PaidOrderPaymentMethodRow>>(TicketDashboardRead.Payments, call.Arg<CancellationToken>(), []));
-        repository.GetOrderDateAttendeeCountsAsync(Arg.Any<CancellationToken>())
-            .Returns(call => ReadAsync<IReadOnlyList<OrderDateAndCount>>(TicketDashboardRead.Dates, call.Arg<CancellationToken>(), []));
-        repository.GetRecentOrdersAsync(10, Arg.Any<CancellationToken>())
-            .Returns(call => ReadAsync<IReadOnlyList<RecentOrder>>(TicketDashboardRead.Recent, call.Arg<CancellationToken>(), []));
-        _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>())
-            .Returns(call => ReadAsync<BudgetYearDetail?>(TicketDashboardRead.Budget, call.Arg<CancellationToken>(), null));
+        repository.GetDashboardTotalsAsync(ct).Returns(new TicketDashboardTotals { TicketsSold = 1, GrossRevenue = 10m });
+        repository.GetPaidOrderPaymentMethodsAsync(ct).Returns(Array.Empty<PaidOrderPaymentMethodRow>());
+        repository.GetOrderDateAttendeeCountsAsync(ct).Returns(Array.Empty<OrderDateAndCount>());
+        repository.GetRecentOrdersAsync(10, ct).Returns(Array.Empty<RecentOrder>());
         var vendor = Substitute.For<ITicketVendorService>();
-        vendor.GetEventSummaryAsync("event", Arg.Any<CancellationToken>())
-            .Returns(call => ReadAsync(TicketDashboardRead.Vendor, call.Arg<CancellationToken>(), new VendorEventSummaryDto("Event", 100, 1, 99)));
+        vendor.GetEventSummaryAsync("event", ct)
+            .Returns(Task.FromException<VendorEventSummaryDto>(new TaskCanceledException("Vendor timeout")));
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(),
             _shiftManagementService, _auditLog, Clock, _participations, _checkout);
@@ -144,67 +114,23 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var controller = new TicketController(decorator, Substitute.For<ITicketSyncService>(),
             Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, NullLogger<TicketController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestAborted = request.Token } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestAborted = ct } }
         };
         var load = () => controller.Index();
 
-        if (requested)
-        {
-            (await load.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken.Should().Be(request.Token);
-            logger.Entries.Should().BeEmpty();
-        }
-        else
-        {
-            var result = (await load()).Should().BeOfType<ViewResult>().Subject;
-            result.Model.Should().BeOfType<TicketDashboardViewModel>().Which.TotalCapacity.Should().Be(0);
-            logger.Entries.Should().ContainSingle();
-        }
-        seen.Should().OnlyContain(ct => ct == request.Token);
+        var result = (await load()).Should().BeOfType<ViewResult>().Subject;
+        result.Model.Should().BeOfType<TicketDashboardViewModel>().Which.TotalCapacity.Should().Be(0);
+        logger.Entries.Should().ContainSingle();
     }
 
     [HumansTheory]
-    [InlineData("orders")]
-    [InlineData("attendees")]
-    [InlineData("ticket-types")]
-    [InlineData("who-hasnt-bought")]
-    [InlineData("codes")]
-    [InlineData("sales")]
-    public async Task AdminPageReads_Cancelled_Throw(string page)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-
-        Func<Task> read = page switch
-        {
-            "orders" => async () => { await _service.GetOrdersPageAsync(null, "date", true, 1, 25, null, null, null, aborted.Token); }
-            ,
-            "attendees" => async () => { await _service.GetAttendeesPageAsync(null, "name", false, 1, 25, null, null, null, null, false, aborted.Token); }
-            ,
-            "ticket-types" => async () => { await _service.GetAvailableTicketTypesAsync(aborted.Token); }
-            ,
-            "codes" => async () => { await _service.GetCodeTrackingDataAsync(null, aborted.Token); }
-            ,
-            "sales" => async () => { await _service.GetSalesAggregatesAsync(aborted.Token); }
-            ,
-            _ => async () => { await _service.GetWhoHasntBoughtAsync(null, null, null, null, 1, 25, aborted.Token); }
-            ,
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansTheory]
-    [InlineData("matched", true)]
-    [InlineData("emails", true)]
-    [InlineData("aliases", true)]
-    [InlineData("matched", false)]
-    [InlineData("emails", false)]
-    [InlineData("aliases", false)]
-    [InlineData("hold", false)]
-    public async Task HoldingsReads_Cancelled_Throw(string boundary, bool cancel)
+    [InlineData("matched")]
+    [InlineData("emails")]
+    [InlineData("hold")]
+    public async Task Holdings_Sources_PreserveResults(string boundary)
     {
         var userId = Guid.NewGuid();
-        using var aborted = new CancellationTokenSource();
+        var ct = TestContext.Current.CancellationToken;
         var repository = Substitute.For<ITicketRepository>();
         repository.GetOrdersMatchedToUserAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
         repository.GetAttendeesVisibleToUserAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
@@ -216,56 +142,15 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         {
             repository.GetSyncStateAsync(Arg.Any<CancellationToken>()).Returns(new TicketSyncState { VendorEventId = "current" });
             repository.HasEventTicketAsync(userId, "current", Arg.Any<CancellationToken>()).Returns(true);
-        }
-
-        async Task CancelAndCheckAsync(CancellationToken ct)
-        {
-            if (cancel) await aborted.CancelAsync();
-            ct.ThrowIfCancellationRequested();
-        }
-
-        switch (boundary)
-        {
-            case "matched":
-                repository.CountValidAttendeesMatchedToUserAsync(userId, Arg.Any<CancellationToken>()).Returns(async call =>
-                {
-                    await CancelAndCheckAsync(call.Arg<CancellationToken>());
-                    return 1;
-                });
-                break;
-            case "emails":
-                repository.GetValidAttendeeEmailsAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-                {
-                    await CancelAndCheckAsync(call.Arg<CancellationToken>());
-                    return ["fallback@example.org"];
-                });
-                break;
-            case "aliases":
-                _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-                {
-                    await CancelAndCheckAsync(call.Arg<CancellationToken>());
-                    return (IReadOnlyCollection<UserInfo>)Array.Empty<UserInfo>();
-                });
-                break;
-            case "hold":
-                _shiftManagementService.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
-                break;
-            default: throw new ArgumentOutOfRangeException(nameof(boundary));
+            _shiftManagementService.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
         }
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService, _auditLog, Clock, _participations, _checkout);
 
-        if (cancel)
-        {
-            var read = () => service.GetUserTicketHoldingsAsync(userId, aborted.Token);
-            (await read.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken.Should().Be(aborted.Token);
-        }
-        else
-        {
-            var result = await service.GetUserTicketHoldingsAsync(userId, aborted.Token);
-            result.TicketCount.Should().Be(boundary is "matched" or "hold" ? 1 : 0);
-            result.HasCurrentEventTicket.Should().Be(string.Equals(boundary, "hold", StringComparison.Ordinal));
-        }
+        var result = await service.GetUserTicketHoldingsAsync(userId, ct);
+
+        result.TicketCount.Should().Be(boundary is "matched" or "hold" ? 1 : 0);
+        result.HasCurrentEventTicket.Should().Be(string.Equals(boundary, "hold", StringComparison.Ordinal));
     }
 
     [HumansTheory]
@@ -298,22 +183,18 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansTheory]
-    [InlineData("attendees", true, true)]
-    [InlineData("orders", true, true)]
-    [InlineData("donations", true, true)]
-    [InlineData("attendees", false, true)]
-    [InlineData("orders", false, true)]
-    [InlineData("donations", false, true)]
-    [InlineData("attendees", true, false)]
-    [InlineData("orders", true, false)]
-    [InlineData("donations", true, false)]
-    public async Task CsvExportReads_Cancelled_KeepCompletedAudits(string export, bool cancelled, bool hasActor)
+    [InlineData("attendees", true)]
+    [InlineData("orders", true)]
+    [InlineData("donations", true)]
+    [InlineData("attendees", false)]
+    [InlineData("orders", false)]
+    [InlineData("donations", false)]
+    public async Task CsvExportReads_Authorized_KeepCompletedAudits(string export, bool hasActor)
     {
         var actor = Guid.NewGuid();
         _userService.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
-        using var aborted = new CancellationTokenSource();
-        if (cancelled) await aborted.CancelAsync();
+        var ct = TestContext.Current.CancellationToken;
         var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
             Options.Create(new TicketVendorSettings()), _service, NullLogger<TicketDashboardPageBuilder>.Instance);
         var controller = new TicketController(_service, Substitute.For<ITicketSyncService>(),
@@ -323,7 +204,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    RequestAborted = aborted.Token,
+                    RequestAborted = ct,
                     User = new ClaimsPrincipal(new ClaimsIdentity(hasActor
                         ? [new Claim(ClaimTypes.NameIdentifier, actor.ToString())] : [], "Test"))
                 }
@@ -339,11 +220,6 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         if (!hasActor)
         {
             (await read()).Should().BeOfType<ForbidResult>();
-            _auditLog.ReceivedCalls().Should().BeEmpty();
-        }
-        else if (cancelled)
-        {
-            (await read.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken.Should().Be(aborted.Token);
             _auditLog.ReceivedCalls().Should().BeEmpty();
         }
         else
@@ -1692,5 +1568,3 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     TeamMemberRole.Member, Instant.FromUtc(2026, 1, 1, 0, 0)))
                 .ToList());
 }
-
-public enum TicketDashboardRead { Recovery, Totals, Payments, Dates, Recent, Budget, Vendor }

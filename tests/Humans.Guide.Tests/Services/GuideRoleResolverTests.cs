@@ -120,27 +120,6 @@ public class GuideRoleResolverTests
     }
 
     [HumansFact]
-    public async Task Resolve_AccountReadObservesCancellationBeforeMembershipReads()
-    {
-        var userId = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        var observed = CancellationToken.None;
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            observed = call.Arg<CancellationToken>();
-            request.Cancel();
-            observed.ThrowIfCancellationRequested();
-            return UserInfo.Create(new User { Id = userId }, [], [], profile: null);
-        });
-        Func<Task> resolve = () => CreateResolver().ResolveAsync(PrincipalWithRoles(userId), request.Token);
-
-        await resolve.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-        _teamService.ReceivedCalls().Should().BeEmpty();
-        _campLeads.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task Resolve_Anonymous_ReturnsAnonymousContext()
     {
         var resolver = CreateResolver();

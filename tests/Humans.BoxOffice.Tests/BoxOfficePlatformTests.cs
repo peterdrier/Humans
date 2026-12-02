@@ -24,9 +24,7 @@ public sealed class BoxOfficePlatformTests
     [HumansTheory]
     [InlineData("")]
     [InlineData(" \t")]
-    [InlineData("rk_test_bad suffix")]
-    [InlineData("rk_test_secret\r\nhidden")]
-    public async Task Platform_UnusableKey_RefusesBeforeSdk(string key)
+    public async Task Platform_MissingKey_RefusesBeforeSdk(string key)
     {
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
         var platform = Platform(secretKey: key);
@@ -34,7 +32,6 @@ public sealed class BoxOfficePlatformTests
         platform.IsConfigured.Should().BeFalse();
         var findings = await platform.CheckAsync(null, ct);
         findings.Should().ContainSingle().Which.Ok.Should().BeFalse();
-        findings.Should().OnlyContain(f => !f.Text.Contains("rk_test_secret", StringComparison.Ordinal));
         Func<Task>[] operations =
         [
             () => platform.CreateOrderAsync(Order(Now + Duration.FromHours(1), new PlatformOrderLine(OrderLineKind.Ticket, "Entry", 1000, 0.21m, "Ana")), ct),
@@ -136,19 +133,6 @@ public sealed class BoxOfficePlatformTests
             webhook => webhook.Text.Should().Contain("STRIPE_BOXOFFICE_WEBHOOK_SECRET"));
         await _stripe.Received(1).CheckAccountAsync("Tickets", ct, includeCheckout: true);
         _requests.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task Check_CallerCancellation_Propagates()
-    {
-        using var caller = new CancellationTokenSource();
-        await caller.CancelAsync();
-        _stripe.CheckAccountAsync("Tickets", caller.Token, includeCheckout: true)
-            .Returns<Task<IReadOnlyList<StripeAccountCheck>>>(_ => throw new OperationCanceledException(caller.Token));
-
-        var check = () => Platform().CheckAsync(null, caller.Token);
-
-        await check.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansFact]
@@ -526,6 +510,18 @@ public sealed class BoxOfficePlatformTests
 
         var act = () => Platform().RefundAsync(
             new RefundRequest(Guid.NewGuid(), "cs_test_1", 1000, "resale"), TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<TicketingPlatformException>();
+    }
+
+    [HumansFact]
+    public async Task Cancel_OpenAfterExpiryFailure_IsRefused()
+    {
+        _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
+            _ => throw new StripeException("Expiry failed"),
+            _ => new StripeResponse(HttpStatusCode.OK, null, Session("open", "unpaid", intent: "requires_payment_method")));
+
+        var act = () => Platform().CancelAsync("cs_test_1", TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
     }

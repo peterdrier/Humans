@@ -90,7 +90,6 @@ internal interface INotificationRepository : IRepository
 
 /// <summary>Forbidden covers both "not a recipient" and the wrong class for the operation.</summary>
 internal sealed record NotificationMutationOutcome(
-    bool Success,
     bool NotFound,
     bool Forbidden);
 

@@ -25,7 +25,6 @@ public sealed class RideshareSnapshotTests
 
         snapshot.JoinableTrips(July3.PlusDays(-1), RideshareDirection.Inbound).Should().BeEmpty();
         snapshot.JoinableTrips(July3.PlusDays(3), RideshareDirection.Inbound).Should().BeEmpty();
-        trip.LastTravelDate.Should().Be(July3.PlusDays(2));
     }
 
     [HumansFact]

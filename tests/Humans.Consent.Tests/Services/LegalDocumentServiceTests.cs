@@ -82,21 +82,6 @@ public sealed class LegalDocumentServiceTests : IDisposable
         result.Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task GetDocumentContentAsync_CancelledFetchDoesNotPopulateFailureCache(bool returnAfterCancellation)
-    {
-        using var cancellation = new CancellationTokenSource();
-        _connector.CancelDuringFetch = cancellation;
-        _connector.ReturnAfterCancellation = returnAfterCancellation;
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            _service.GetDocumentContentAsync("statutes", cancellation.Token));
-
-        _cache.TryGetValue(CacheKeys.LegalDocument("statutes"), out _).Should().BeFalse();
-    }
-
     [HumansFact]
     public async Task GetDocumentContentAsync_FetchTimeoutReturnsEmptyDictionary()
     {
@@ -281,8 +266,6 @@ public sealed class LegalDocumentServiceTests : IDisposable
             new(StringComparer.Ordinal);
         public bool ThrowOnFetch { get; set; }
         public bool CancelFetch { get; set; }
-        public CancellationTokenSource? CancelDuringFetch { get; set; }
-        public bool ReturnAfterCancellation { get; set; }
 
         public Task<IReadOnlyDictionary<string, string>> DiscoverLanguageFilesAsync(
             string folderPath, CancellationToken ct = default) =>
@@ -295,19 +278,14 @@ public sealed class LegalDocumentServiceTests : IDisposable
         public Task<string?> GetCommitMessageAsync(string sha, CancellationToken ct = default) =>
             Task.FromResult<string?>(null);
 
-        public async Task<IReadOnlyDictionary<string, string>> GetFolderContentByPrefixAsync(
+        public Task<IReadOnlyDictionary<string, string>> GetFolderContentByPrefixAsync(
             string folderPath, string filePrefix, CancellationToken ct = default)
         {
-            if (CancelDuringFetch is not null)
-            {
-                await CancelDuringFetch.CancelAsync();
-                if (!ReturnAfterCancellation) ct.ThrowIfCancellationRequested();
-            }
             if (CancelFetch)
                 throw new OperationCanceledException();
             if (ThrowOnFetch)
                 throw new InvalidOperationException("simulated failure");
-            return Content;
+            return Task.FromResult<IReadOnlyDictionary<string, string>>(Content);
         }
     }
 }

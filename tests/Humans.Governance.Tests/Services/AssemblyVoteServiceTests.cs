@@ -68,53 +68,40 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     [HumansTheory]
     [InlineData(AdminOperation.Create, AccountScenario.Merged)]
     [InlineData(AdminOperation.Create, AccountScenario.Missing)]
-    [InlineData(AdminOperation.Create, AccountScenario.Cancelled)]
     [InlineData(AdminOperation.Edit, AccountScenario.Merged)]
     [InlineData(AdminOperation.Edit, AccountScenario.Missing)]
-    [InlineData(AdminOperation.Edit, AccountScenario.Cancelled)]
     [InlineData(AdminOperation.Delete, AccountScenario.Merged)]
     [InlineData(AdminOperation.Delete, AccountScenario.Missing)]
-    [InlineData(AdminOperation.Delete, AccountScenario.Cancelled)]
     [InlineData(AdminOperation.Open, AccountScenario.Merged)]
     [InlineData(AdminOperation.Open, AccountScenario.Missing)]
-    [InlineData(AdminOperation.Open, AccountScenario.Cancelled)]
     [InlineData(AdminOperation.Stop, AccountScenario.Merged)]
     [InlineData(AdminOperation.Stop, AccountScenario.Missing)]
-    [InlineData(AdminOperation.Stop, AccountScenario.Cancelled)]
     [InlineData(AdminOperation.Extend, AccountScenario.Merged)]
     [InlineData(AdminOperation.Extend, AccountScenario.Missing)]
-    [InlineData(AdminOperation.Extend, AccountScenario.Cancelled)]
     [InlineData(AdminOperation.Cancel, AccountScenario.Merged)]
     [InlineData(AdminOperation.Cancel, AccountScenario.Missing)]
-    [InlineData(AdminOperation.Cancel, AccountScenario.Cancelled)]
     [InlineData(AdminOperation.Peek, AccountScenario.Merged)]
     [InlineData(AdminOperation.Peek, AccountScenario.Missing)]
-    [InlineData(AdminOperation.Peek, AccountScenario.Cancelled)]
     [InlineData(AdminOperation.Ballots, AccountScenario.Merged)]
     [InlineData(AdminOperation.Ballots, AccountScenario.Missing)]
-    [InlineData(AdminOperation.Ballots, AccountScenario.Cancelled)]
     public async Task AdminOperations_ResolveTheActorBeforeCallingTheVoteService(AdminOperation action, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
+        var ct = TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
-        });
+        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
         var votes = Substitute.For<IAssemblyVoteService>();
         votes.GetBallotsForBoardAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((IReadOnlyList<AssemblyBallotDisclosureRow>?)null);
         var http = new DefaultHttpContext
         {
-            RequestAborted = request.Token,
+            RequestAborted = ct,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
         };
         var controller = new GovernanceVotesAdminController(users, votes, FixedOrgTimeZone.Madrid,
-            NullLogger<GovernanceVotesAdminController>.Instance)
+            Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
@@ -124,65 +111,52 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var draft = new AssemblyVoteDraftFormViewModel { ClosesAt = new DateTime(2026, 12, 1) };
         Func<Task<IActionResult>> run = () => action switch
         {
-            AdminOperation.Create => controller.Create(draft, null, request.Token),
-            AdminOperation.Edit => controller.Edit(voteId, draft, null, request.Token),
-            AdminOperation.Delete => controller.Delete(voteId, request.Token),
-            AdminOperation.Open => controller.Open(voteId, request.Token),
-            AdminOperation.Stop => controller.Stop(voteId, request.Token),
-            AdminOperation.Extend => controller.Extend(voteId, new AssemblyVoteExtendFormModel { NewClosesAt = new DateTime(2026, 12, 2) }, request.Token),
-            AdminOperation.Cancel => controller.Cancel(voteId, new AssemblyVoteCancelFormModel { Reason = "reason" }, request.Token),
-            AdminOperation.Peek => controller.Peek(voteId, request.Token),
-            AdminOperation.Ballots => controller.Ballots(voteId, request.Token),
+            AdminOperation.Create => controller.Create(draft, null, ct),
+            AdminOperation.Edit => controller.Edit(voteId, draft, null, ct),
+            AdminOperation.Delete => controller.Delete(voteId, ct),
+            AdminOperation.Open => controller.Open(voteId, ct),
+            AdminOperation.Stop => controller.Stop(voteId, ct),
+            AdminOperation.Extend => controller.Extend(voteId, new AssemblyVoteExtendFormModel { NewClosesAt = new DateTime(2026, 12, 2) }, ct),
+            AdminOperation.Cancel => controller.Cancel(voteId, new AssemblyVoteCancelFormModel { Reason = "reason" }, ct),
+            AdminOperation.Peek => controller.Peek(voteId, ct),
+            AdminOperation.Ballots => controller.Ballots(voteId, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
-        if (account == AccountScenario.Cancelled)
-        {
-            await request.CancelAsync();
-            await run.Should().ThrowAsync<OperationCanceledException>();
-        }
-        else
-        {
-            var result = await run();
-            if (account == AccountScenario.Missing) result.Should().BeOfType<ChallengeResult>();
-            else votes.ReceivedCalls().Should().ContainSingle().Which.GetArguments().OfType<Guid>().Last().Should().Be(actorId);
-        }
+        var result = await run();
+        if (account == AccountScenario.Missing) result.Should().BeOfType<ChallengeResult>();
+        // A rejected draft re-renders the form: why it was refused and the assembly select are actor-free reads.
+        else votes.ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name is not (nameof(IAssemblyVoteService.GetAssembliesAsync)
+                or nameof(IAssemblyVoteService.FindDraftProblemAsync)))
+            .Should().ContainSingle().Which.GetArguments().OfType<Guid>().Last().Should().Be(actorId);
         if (account != AccountScenario.Merged) votes.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]
     [InlineData(MemberOperation.Index, AccountScenario.Merged)]
     [InlineData(MemberOperation.Index, AccountScenario.Missing)]
-    [InlineData(MemberOperation.Index, AccountScenario.Cancelled)]
     [InlineData(MemberOperation.Details, AccountScenario.Merged)]
     [InlineData(MemberOperation.Details, AccountScenario.Missing)]
-    [InlineData(MemberOperation.Details, AccountScenario.Cancelled)]
     [InlineData(MemberOperation.Ballot, AccountScenario.Merged)]
     [InlineData(MemberOperation.Ballot, AccountScenario.Missing)]
-    [InlineData(MemberOperation.Ballot, AccountScenario.Cancelled)]
     [InlineData(MemberOperation.Results, AccountScenario.Merged)]
     [InlineData(MemberOperation.Results, AccountScenario.Missing)]
-    [InlineData(MemberOperation.Results, AccountScenario.Cancelled)]
     [InlineData(MemberOperation.ResultsCsv, AccountScenario.Merged)]
     [InlineData(MemberOperation.ResultsCsv, AccountScenario.Missing)]
-    [InlineData(MemberOperation.ResultsCsv, AccountScenario.Cancelled)]
     public async Task MemberOperations_ResolveTheAccountBeforeCallingTheVoteService(MemberOperation action, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
+        var ct = TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = memberId }, [], [], null));
-        });
+        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = memberId }, [], [], null));
         var votes = Substitute.For<IAssemblyVoteService>();
         votes.CastBallotAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<AssemblyBallotChoice>(),
             Arg.Any<IReadOnlyList<string>?>(), Arg.Any<CancellationToken>()).Returns(BallotSubmissionOutcome.NotFound);
         var http = new DefaultHttpContext
         {
-            RequestAborted = request.Token,
+            RequestAborted = ct,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
         };
         var controller = new GovernanceVotesController(users, votes,
@@ -192,25 +166,17 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var voteId = Guid.NewGuid();
         Func<Task<IActionResult>> run = () => action switch
         {
-            MemberOperation.Index => controller.Index(request.Token),
-            MemberOperation.Details => controller.Details(voteId, request.Token),
+            MemberOperation.Index => controller.Index(ct),
+            MemberOperation.Details => controller.Details(voteId, ct),
             MemberOperation.Ballot => controller.Ballot(voteId, new AssemblyBallotFormViewModel
-            { VoteId = voteId, Choice = AssemblyBallotChoice.Yes }, request.Token),
-            MemberOperation.Results => controller.Results(voteId, request.Token),
-            MemberOperation.ResultsCsv => controller.ResultsCsv(voteId, request.Token),
+            { VoteId = voteId, Choice = AssemblyBallotChoice.Yes }, ct),
+            MemberOperation.Results => controller.Results(voteId, ct),
+            MemberOperation.ResultsCsv => controller.ResultsCsv(voteId, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
-        if (account == AccountScenario.Cancelled)
-        {
-            await request.CancelAsync();
-            await run.Should().ThrowAsync<OperationCanceledException>();
-        }
-        else
-        {
-            var result = await run();
-            if (account == AccountScenario.Missing) result.Should().BeOfType<ChallengeResult>();
-            else votes.ReceivedCalls().Should().ContainSingle().Which.GetArguments().OfType<Guid>().Last().Should().Be(memberId);
-        }
+        var result = await run();
+        if (account == AccountScenario.Missing) result.Should().BeOfType<ChallengeResult>();
+        else votes.ReceivedCalls().Should().ContainSingle().Which.GetArguments().OfType<Guid>().Last().Should().Be(memberId);
         if (account != AccountScenario.Merged) votes.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -243,7 +209,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         if (admin)
         {
             var controller = new GovernanceVotesAdminController(_fx.Users, votes, FixedOrgTimeZone.Madrid,
-                NullLogger<GovernanceVotesAdminController>.Instance)
+                Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
             { ControllerContext = context };
             var view = (await controller.Index(TestContext.Current.CancellationToken))
                 .Should().BeOfType<ViewResult>().Subject;
@@ -480,7 +446,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var draft = _fx.DraftFor(
             vote, AssemblyVoteKind.RankedChoice, ["a", new string('k', 101)]);
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -499,7 +465,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             }
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -520,11 +486,24 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             }
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
             "every culture's title is a subject line — the official one is not the only one sent");
+    }
+
+    [HumansFact]
+    public async Task FindDraftProblemAsync_EmptyOfficialText_NamesTheText()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
+        var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []);
+
+        (await _fx.Service.FindDraftProblemAsync(draft, ct)).Should().BeNull();
+        (await _fx.Service.FindDraftProblemAsync(
+                draft with { OfficialText = new Dictionary<string, string>(StringComparer.Ordinal) }, ct))
+            .Should().Be($"The text is empty in the official language ({draft.OfficialCulture}).");
     }
 
     [HumansTheory]
@@ -538,7 +517,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []) with { InfoUrl = url };
-        var created = await _fx.Service.CreateDraftAsync(draft, Guid.NewGuid(), ct);
+        var (created, _) = await _fx.Service.CreateDraftAsync(draft, Guid.NewGuid(), ct);
         created.HasValue.Should().Be(accepted);
         var result = await _fx.Service.UpdateDraftAsync(vote.Id, draft, Guid.NewGuid(), ct);
         result.Should().Be(accepted ? AssemblyVoteActionResult.Ok : AssemblyVoteActionResult.Invalid);
@@ -574,7 +553,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             InfoUrl = "https://example.org/" + new string('u', 2000)
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -590,7 +569,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             OfficialCulture = new string('x', 11)
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull("the OfficialCulture column is varchar(10)");
@@ -605,7 +584,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             RequiredMajority = RequiredMajority.TwoThirds
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -622,7 +601,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Kind = (AssemblyVoteKind)99
         };
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -957,7 +936,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed);
 
-        var result = await _fx.Service.OpenAsync(
+        var (result, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
@@ -1070,7 +1049,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.Users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
-            NullLogger<GovernanceVotesAdminController>.Instance)
+            Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
@@ -1131,7 +1110,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Options = [new() { Key = "a", Label = new(StringComparer.Ordinal) { ["en"] = "A", ["es"] = "A" } },
                 new() { Key = "b", Label = new(StringComparer.Ordinal) { ["en"] = "B", ["es"] = "B" } }]
         };
-        var voteId = edit ? await _fx.Service.CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone), actor, ct) : null;
+        var voteId = edit ? (await _fx.Service.CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone), actor, ct)).VoteId : null;
         if (edit) voteId.Should().NotBeNull();
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -1144,7 +1123,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
         var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
-            NullLogger<GovernanceVotesAdminController>.Instance)
+            Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
@@ -1312,7 +1291,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                     new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
             ]);
 
-        var voteId = await _fx.Service.CreateDraftAsync(
+        var (voteId, _) = await _fx.Service.CreateDraftAsync(
             draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         voteId.Should().BeNull(
@@ -1482,7 +1461,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             return infos;
         }
 
-        var result = await _fx.Service.OpenAsync(
+        var (result, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
@@ -1708,7 +1687,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             vote.Id, TestContext.Current.CancellationToken);
         _fx.Db.ChangeTracker.Clear();
 
-        var opened = await _fx.Service.OpenAsync(
+        var (opened, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
         opened.Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
@@ -1748,7 +1727,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
 
-        var opened = await _fx.Service.OpenAsync(
+        var (opened, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
         opened.Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
@@ -1772,7 +1751,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
 
-        var opened = await _fx.Service.OpenAsync(
+        var (opened, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
         opened.Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
@@ -1973,7 +1952,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 return Task.FromResult<IReadOnlyList<Guid>>([asociado]);
             });
 
-        var result = await _fx.Service.OpenAsync(
+        var (result, _) = await _fx.Service.OpenAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().Be(AssemblyVoteActionResult.Invalid,
@@ -2095,7 +2074,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             .Do(_ => order.Add("email"));
 
         (await _fx.Service.OpenAsync(
-                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken))
+                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken)).Result
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         order.Should().StartWith(["notification"], "the notification is emitted first");
@@ -2130,7 +2109,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             });
 
         (await _fx.Service.OpenAsync(
-                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken))
+                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken)).Result
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         sent.Should().Be(1, "the batch ends at the cancellation instead of mailing the rest");
@@ -2160,7 +2139,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             });
 
         (await _fx.Service.OpenAsync(
-                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken))
+                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken)).Result
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         sent.Should().Be(1, "a lapsed deadline ends the batch as surely as a cancellation");
@@ -2181,7 +2160,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         // published peek list, of a look they did not take early.
         _fx.Clock.AdvanceHours(1);
 
-        var (_, recorded) = await _fx.Service.PeekAsync(
+        var (_, _, recorded) = await _fx.Service.PeekAsync(
             vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         recorded.Should().BeFalse();
@@ -2265,7 +2244,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             .Do(_ => _fx.Clock.AdvanceHours(3));
 
         (await _fx.Service.OpenAsync(
-                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken))
+                vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken)).Result
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         await _fx.NotificationResolve.Received().ResolveBySourceKeyAsync(

@@ -91,6 +91,58 @@ public class BackdoorSurveysControllerTests
     }
 
     [HumansFact]
+    public async Task Definition_ChoiceComment_CarriesTriggerMetadata()
+    {
+        var id = Guid.NewGuid();
+        _surveys.GetDefinitionAsync(id, Arg.Any<CancellationToken>()).Returns(new SurveyDefinitionSnapshot(
+            id, "My Survey", SurveyStatus.Open, "en",
+            [
+                new SurveyDefinitionQuestion(
+                    Guid.NewGuid(), 1, 0, SurveyQuestionType.SingleChoice, "Pick", null,
+                    false, null, null, null, null, [], [],
+                    [new SurveyExportOption("other", "Other")],
+                    Comment: new SurveyDefinitionComment("Please explain", ["other"])),
+            ]));
+
+        var result = await _sut.Definition(id, Xunit.TestContext.Current.CancellationToken);
+
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(
+            result.Should().BeOfType<OkObjectResult>().Subject.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var comment = json.RootElement.GetProperty("questions")[0].GetProperty("comment");
+        comment.GetProperty("prompt").GetString().Should().Be("Please explain");
+        comment.GetProperty("optionValues").EnumerateArray().Select(value => value.GetString())
+            .Should().Equal("other");
+    }
+
+    [HumansFact]
+    public async Task Definition_RankedChoice_CarriesBallotSettings()
+    {
+        var id = Guid.NewGuid();
+        _surveys.GetDefinitionAsync(id, Arg.Any<CancellationToken>()).Returns(new SurveyDefinitionSnapshot(
+            id, "My Survey", SurveyStatus.Open, "en",
+            [
+                new SurveyDefinitionQuestion(
+                    Guid.NewGuid(), 1, 0, SurveyQuestionType.RankedChoice, "Rank", null,
+                    false, null, null, null, null, [], [],
+                    [new SurveyExportOption("a", "Apple"), new SurveyExportOption("b", "Banana")],
+                    RankedSettings: new SurveyRankedSettings(true, false, "RankedPairs"),
+                    RankedUnavailableOptionValues: ["b"]),
+            ]));
+
+        var result = await _sut.Definition(id, Xunit.TestContext.Current.CancellationToken);
+
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(
+            result.Should().BeOfType<OkObjectResult>().Subject.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var question = json.RootElement.GetProperty("questions")[0];
+        var settings = question.GetProperty("rankedSettings");
+        settings.GetProperty("allowEqualRanks").GetBoolean().Should().BeTrue();
+        settings.GetProperty("allowReject").GetBoolean().Should().BeFalse();
+        settings.GetProperty("officialMethod").GetString().Should().Be("RankedPairs");
+        question.GetProperty("rankedUnavailableOptionValues").EnumerateArray().Select(value => value.GetString())
+            .Should().Equal("b");
+    }
+
+    [HumansFact]
     public async Task Definition_InformationBlock_CarriesMarkdownWithImages()
     {
         var id = Guid.NewGuid();
@@ -123,17 +175,6 @@ public class BackdoorSurveysControllerTests
 
         result.Should().BeOfType<NotFoundResult>();
         await _surveys.Received(1).GetResponseExportAsync(id, _actor, Xunit.TestContext.Current.CancellationToken);
-    }
-
-    [HumansFact]
-    public async Task Responses_NoActor_DoesNotReadExport()
-    {
-        _sut.HttpContext.User = new System.Security.Claims.ClaimsPrincipal();
-
-        var result = await _sut.Responses(Guid.NewGuid(), null, null, 100, null, null, Xunit.TestContext.Current.CancellationToken);
-
-        result.Should().BeOfType<UnauthorizedResult>();
-        await _surveys.DidNotReceiveWithAnyArgs().GetResponseExportAsync(default, default);
     }
 
     [HumansFact]

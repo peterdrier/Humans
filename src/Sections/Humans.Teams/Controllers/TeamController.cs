@@ -41,21 +41,17 @@ internal sealed class TeamController(
         {
             MyTeams = directory.MyTeams
                 .OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)
-                .Select(MapTeamSummary)
                 .ToList(),
             Departments = directory.Departments
                 .OrderBy(
                     t => directory.IsAuthenticated ? t.SortKey : t.Name,
                     StringComparer.OrdinalIgnoreCase)
-                .Select(MapTeamSummary)
                 .ToList(),
             SystemTeams = directory.SystemTeams
                 .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(MapTeamSummary)
                 .ToList(),
             HiddenTeams = directory.HiddenTeams
                 .OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)
-                .Select(MapTeamSummary)
                 .ToList(),
             CanCreateTeam = directory.CanCreateTeam,
             IsAuthenticated = directory.IsAuthenticated
@@ -63,22 +59,6 @@ internal sealed class TeamController(
 
         return View(viewModel);
     }
-
-    private static TeamSummaryViewModel MapTeamSummary(TeamDirectorySummary team) => new()
-    {
-        Id = team.Id,
-        Name = team.Name,
-        Description = team.Description,
-        Slug = team.Slug,
-        MemberCount = team.MemberCount,
-        IsSystemTeam = team.IsSystemTeam,
-        IsHidden = team.IsHidden,
-        RequiresApproval = team.RequiresApproval,
-        IsCurrentUserMember = team.IsCurrentUserMember,
-        IsCurrentUserCoordinator = team.IsCurrentUserCoordinator,
-        ParentTeamName = team.ParentTeamName,
-        ParentTeamSlug = team.ParentTeamSlug
-    };
 
     [AllowAnonymous]
     [HttpGet("{slug}")]
@@ -106,7 +86,11 @@ internal sealed class TeamController(
         var members = teamPage.Members
             .OrderBy(m => m.Role)
             .ThenBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .Select(MapTeamMember)
+            .Select(member => new TeamMemberViewModel
+            {
+                UserId = member.UserId,
+                IsCoordinator = member.Role == TeamMemberRole.Coordinator
+            })
             .ToList();
 
         var viewModel = new TeamDetailViewModel
@@ -130,7 +114,19 @@ internal sealed class TeamController(
             RoleDefinitions = teamPage.RoleDefinitions
                 .Select(role => TeamRoleDefinitionViewModel.FromSnapshot(role))
                 .ToList(),
-            Resources = teamPage.Resources.OrderBy(r => r.ProvisionedAt).Select(MapTeamResource).ToList(),
+            Resources = teamPage.Resources.OrderBy(r => r.ProvisionedAt).Select(resource => new TeamResourceLinkViewModel
+            {
+                Name = resource.Name,
+                Url = resource.Url,
+                IconClass = resource.ResourceType switch
+                {
+                    GoogleResourceType.DriveFolder => "fa-solid fa-folder",
+                    GoogleResourceType.DriveFile => "fa-solid fa-file",
+                    GoogleResourceType.SharedDrive => "fa-solid fa-hard-drive",
+                    GoogleResourceType.Group => "fa-solid fa-users",
+                    _ => "fa-solid fa-link"
+                }
+            }).ToList(),
             Members = members,
             ParentTeam = team.ParentTeam,
             ChildTeams = teamPage.ChildTeams.OrderBy(child => child.Name, StringComparer.Ordinal).ToList(),
@@ -155,26 +151,6 @@ internal sealed class TeamController(
 
         return View(viewModel);
     }
-
-    private static TeamResourceLinkViewModel MapTeamResource(TeamPageResourceSummary resource) => new()
-    {
-        Name = resource.Name,
-        Url = resource.Url,
-        IconClass = resource.ResourceType switch
-        {
-            GoogleResourceType.DriveFolder => "fa-solid fa-folder",
-            GoogleResourceType.DriveFile => "fa-solid fa-file",
-            GoogleResourceType.SharedDrive => "fa-solid fa-hard-drive",
-            GoogleResourceType.Group => "fa-solid fa-users",
-            _ => "fa-solid fa-link"
-        }
-    };
-
-    private static TeamMemberViewModel MapTeamMember(TeamPageMemberSummary member) => new()
-    {
-        UserId = member.UserId,
-        IsCoordinator = member.Role == TeamMemberRole.Coordinator
-    };
 
     [HttpGet("Roster")]
     public async Task<IActionResult> Roster(string? priority, string? status, string? period, CancellationToken ct = default)
@@ -247,14 +223,7 @@ internal sealed class TeamController(
             PendingRequests = (await teamService.GetPendingRequestsForUserAsync(user.Id, ct))
                 .Where(request => canSeeHiddenTeams
                     || (teamsById.TryGetValue(request.TeamId, out var team) && !team.IsHidden))
-                .Select(request => new TeamJoinRequestSummaryViewModel
-                {
-                    Id = request.Id,
-                    TeamName = request.TeamName ?? string.Empty,
-                    TeamSlug = request.TeamSlug ?? string.Empty,
-                    StatusBadgeClass = "bg-warning text-dark",
-                    RequestedAt = request.RequestedAt.ToDateTimeUtc()
-                }).ToList()
+                .ToList()
         };
 
         return View(viewModel);

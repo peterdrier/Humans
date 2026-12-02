@@ -36,8 +36,9 @@ public class GovernanceBodyCopiesTests(HumansTestDatabase database) : Integratio
         (await ScalarAsync("""SELECT "GoogleGroupPrefix" FROM governance_body_links WHERE "Body" = 'Board'""")).Should().Be("board");
         (await ScalarAsync("""SELECT string_agg("GoogleId" || ':' || "PermissionLevel", ',') FROM governance_body_files"""))
             .Should().Be("folder:ContentManager");
+        // Start-up already ran the retired copy once on the fresh database: three entries of its own.
         (await ScalarAsync("""SELECT count(*)::text FROM audit_log_entries WHERE "Action" = 'GovernanceBodyLinksCopied'"""))
-            .Should().Be("3");
+            .Should().Be("6");
 
         await ExecuteAsync($"""UPDATE teams SET "GoogleGroupPrefix" = 'board-2' WHERE "Id" = '{SystemTeamIds.Board}'""");
         (await ApplyAsync("governance.body-links-from-teams")).Should().Be(0, "a stored row is never overwritten");

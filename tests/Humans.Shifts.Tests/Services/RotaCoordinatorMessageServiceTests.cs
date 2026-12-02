@@ -256,24 +256,6 @@ public sealed class RotaCoordinatorMessageServiceTests
     }
 
     [HumansFact]
-    public async Task TeamDispatch_PropagatesCancellationThroughTeamPreflight_BeforeSending()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var failure = new OperationCanceledException(cancellation.Token);
-        var teamId = Guid.NewGuid();
-        _teamService.GetTeamAsync(teamId, cancellation.Token)
-            .Returns(Task.FromException<TeamInfo?>(failure));
-
-        var error = await Xunit.Record.ExceptionAsync(() => CreateSut().SendTeamRotasMessageAsync(
-            teamId, Guid.NewGuid(), "hi", false, TeamRotasAudienceFilter.Default, cancellation.Token));
-
-        error.Should().BeSameAs(failure);
-        await _emailService.DidNotReceiveWithAnyArgs().SendAsync(null!);
-        await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, null!, Guid.Empty, null!, Guid.Empty);
-    }
-
-    [HumansFact]
     public async Task SendRotaMessageAsync_RejectsBlankMessage()
     {
         var result = await CreateSut().SendRotaMessageAsync(Guid.NewGuid(), Guid.NewGuid(), "   ", includeShifts: true, Xunit.TestContext.Current.CancellationToken);

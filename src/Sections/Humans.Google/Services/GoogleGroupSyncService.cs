@@ -24,6 +24,7 @@ internal sealed class GoogleGroupSyncService(
     ISyncSettingsService syncSettingsService,
     IAuditLogService auditLogService,
     IGoogleSyncLogService googleSyncLog,
+    IGoogleSyncLogViewer googleSyncLogViewer,
     IGoogleRemovalNotificationService removalNotifications,
     IGoogleGroupSyncScheduler syncScheduler,
     IOptions<GoogleWorkspaceOptions> options,
@@ -353,7 +354,7 @@ internal sealed class GoogleGroupSyncService(
                 UserId: extraUserIdByEmail.TryGetValue(email, out var userId) ? userId : null));
         }
 
-        return new GroupMembershipPlan(members, currentByEmail, expectedMembers);
+        return new GroupMembershipPlan(members, currentByEmail);
     }
 
     private async Task<Dictionary<string, Guid>> ResolveExtraMemberUserIdsAsync(
@@ -376,9 +377,11 @@ internal sealed class GoogleGroupSyncService(
         CancellationToken ct)
     {
         var mode = await syncSettingsService.GetModeAsync(SyncServiceType.GoogleGroups, ct);
+        // A refused address is reported after removals run, so it never holds them back.
+        ResourceSyncDiff? refusal = null;
         if (mode != SyncMode.None)
         {
-            var addError = await ApplyMissingGroupMembersAsync(
+            (var addError, refusal) = await ApplyMissingGroupMembersAsync(
                 claim, resource, groupNumericId, plan, scheduleRetryOnFailure, nextRetryAttempt, ct);
             if (addError is not null)
                 return addError;
@@ -391,6 +394,9 @@ internal sealed class GoogleGroupSyncService(
             if (removeError is not null)
                 return removeError;
         }
+
+        if (refusal is not null)
+            return refusal;
 
         if (resource is not null && mode != SyncMode.None)
         {
@@ -407,7 +413,7 @@ internal sealed class GoogleGroupSyncService(
         return null;
     }
 
-    private async Task<ResourceSyncDiff?> ApplyMissingGroupMembersAsync(
+    private async Task<(ResourceSyncDiff? Error, ResourceSyncDiff? Refusal)> ApplyMissingGroupMembersAsync(
         GroupClaim claim,
         GoogleResourceSnapshot? resource,
         string groupNumericId,
@@ -417,9 +423,20 @@ internal sealed class GoogleGroupSyncService(
         CancellationToken ct)
     {
         var members = plan.Members;
+        // A refused address must not hold back the members after it.
+        ResourceSyncDiff? refusal = null;
+        var hourly = claim.SyncSource == GoogleSyncSource.SystemTeamSync;
+        // Read once per group, not per member. An unregistered group logs Guid.Empty and is read per member.
+        var groupLog = hourly && resource is not null && members.Any(m => m.State == MemberSyncState.Missing)
+            ? await googleSyncLogViewer.GetForResourceAsync(resource.Id, ct)
+            : null;
         foreach (var member in members.Where(m => m.State == MemberSyncState.Missing))
         {
             ct.ThrowIfCancellationRequested();
+            // The hourly run skips an address this group refused, so a refusal is not retried and logged every
+            // hour; every other sync of the group tries it again.
+            if (hourly && await LastAddRefusedAsync(claim, member, groupLog, ct))
+                continue;
             try
             {
                 var commitCt = CancellationToken.None;
@@ -438,7 +455,6 @@ internal sealed class GoogleGroupSyncService(
                 if (add.Outcome == GroupMembershipMutationOutcome.Failed)
                 {
                     var failure = DescribeGroupAddFailure(resource, claim.GroupKey, member.Email, add.Error);
-                    // Preserve the vendor failure and its retry before the separate Users write.
                     var diff = await BuildMemberMutationErrorDiffAsync(
                         claim,
                         resource,
@@ -446,21 +462,18 @@ internal sealed class GoogleGroupSyncService(
                         failure.Error,
                         GoogleSyncLogAction.AccessGranted,
                         members,
-                        scheduleRetryOnFailure,
+                        scheduleRetryOnFailure && !failure.RejectTarget,
                         nextRetryAttempt,
                         member.UserId,
                         commitCt);
-                    if (failure.RejectTarget)
-                    {
-                        var target = plan.ExpectedByEmail[member.Email];
-                        await workspaceIdentities.SetStatusFromSyncAsync(
-                            target.UserId, target.IdentityEmail, GoogleEmailStatus.Rejected, commitCt);
-                        logger.LogWarning(
-                            "Google rejected target member email {Email} while adding to Google Group {GroupKey} ({GroupId}) - HTTP {StatusCode}. " +
-                            "Google email status marked Rejected for the address when a matching user was found. Google error: {ErrorMessage}",
-                            member.Email, claim.GroupKey, resource?.GoogleId, add.Error?.StatusCode, add.Error?.RawMessage);
-                    }
-                    return diff;
+                    if (!failure.RejectTarget)
+                        return (diff, null);
+                    logger.LogWarning(
+                        "Google rejected target member email {Email} while adding to Google Group {GroupKey} ({GroupId}) - HTTP {StatusCode}. " +
+                        "Google error: {ErrorMessage}",
+                        member.Email, claim.GroupKey, resource?.GoogleId, add.Error?.StatusCode, add.Error?.RawMessage);
+                    refusal ??= diff;
+                    continue;
                 }
 
                 if (add.Outcome == GroupMembershipMutationOutcome.Added)
@@ -484,7 +497,7 @@ internal sealed class GoogleGroupSyncService(
             }
         }
 
-        return null;
+        return (null, refusal);
     }
 
     private async Task<ResourceSyncDiff?> ApplyExtraGroupMembersAsync(
@@ -652,7 +665,7 @@ internal sealed class GoogleGroupSyncService(
 
         if (IsTargetMemberRejection(rawMessage))
         {
-            return ($"Google rejected {email} for group membership - no Google account for this address (HTTP {statusCode})", true);
+            return (FormatGoogleError($"{RefusalPrefix}{email} for group membership", error), true);
         }
 
         return (FormatGoogleError($"Google group add failed for {email}", error), false);
@@ -661,6 +674,7 @@ internal sealed class GoogleGroupSyncService(
     /// <summary>Group path only: Drive has its own predicate.</summary>
     internal static bool IsTargetMemberRejection(string rawMessage)
         => rawMessage.Contains("invalid member", StringComparison.OrdinalIgnoreCase)
+            || rawMessage.Contains("invalid input: memberKey", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("invalid email", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("invalid user", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("does not have a google account", StringComparison.OrdinalIgnoreCase)
@@ -671,6 +685,31 @@ internal sealed class GoogleGroupSyncService(
             || rawMessage.Contains("precondition check failed", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("error(4002)", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("membership cannot be created", StringComparison.OrdinalIgnoreCase);
+
+    private const string RefusalPrefix = "Google rejected ";
+
+    /// <summary>
+    /// Whether this member's latest add to this group was refused as a target rejection. Without
+    /// <paramref name="groupLog"/> (an unregistered group, logged as <see cref="Guid.Empty"/>), rows are read per member
+    /// and told apart by the group key that ends each description. The log keeps only the newest rows, so a refusal
+    /// that ages out is tried once more and logged again.
+    /// </summary>
+    private async Task<bool> LastAddRefusedAsync(
+        GroupClaim claim, MemberSyncStatus member, IReadOnlyList<GoogleSyncLogView>? groupLog, CancellationToken ct)
+    {
+        if (member.UserId is not { } userId)
+            return false;
+        var rows = groupLog is not null
+            ? groupLog.Where(row => row.UserId == userId)
+            : (await googleSyncLogViewer.GetForUserAsync(userId, ct)).Where(row =>
+                row.ResourceName is null
+                && (row.Description.EndsWith($"({claim.GroupKey})", StringComparison.Ordinal)
+                    || row.Description.EndsWith($"(group {claim.GroupKey})", StringComparison.Ordinal)));
+        var last = rows.FirstOrDefault(row =>
+            row.Action == GoogleSyncLogAction.AccessGranted
+            && string.Equals(row.UserEmail, member.Email, StringComparison.OrdinalIgnoreCase));
+        return last is { Success: false } && last.ErrorMessage?.StartsWith(RefusalPrefix, StringComparison.Ordinal) == true;
+    }
 
     private async Task ScheduleRetryAsync(string groupKey, string error, int retryAttempt, GoogleSyncSource syncSource)
     {
@@ -745,8 +784,7 @@ internal sealed class GoogleGroupSyncService(
 
     private sealed record GroupMembershipPlan(
         List<MemberSyncStatus> Members,
-        Dictionary<string, string> CurrentByEmail,
-        IReadOnlyDictionary<string, GoogleSyncMember> ExpectedByEmail);
+        Dictionary<string, string> CurrentByEmail);
 
     public async Task<IReadOnlyList<GroupClaim>> LoadClaimsAsync(
         string? groupKey,
@@ -797,7 +835,7 @@ internal sealed class GoogleGroupSyncService(
             {
                 teamsById.TryGetValue(x.TeamId, out var team);
                 return (x.Resource, Email: GoogleGroupKeyHelper.TryGetGroupKey(
-                    x.Resource,
+                    x.Resource.GoogleId, x.Resource.Url,
                     team?.GoogleGroupEmail,
                     _options.Domain));
             })
