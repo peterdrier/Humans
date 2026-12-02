@@ -2,9 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 9
-inbox:
-  - added: 2026-12-01
-    id: SURVEYS-6
-    what: "SurveyController works out facts the response service also decides: Asociado-vote eligibility in RenderPage (by injecting SurveyAudience directly, the same predicate SurveyResponseService.AdvanceWizardAsync checks), the answerable window, the anonymity tier a ballot is stored under, the visible-page list, and the ineligible-reason mapping twice (PublicThankYou and ResolvePublicAccessAsync). The service should carry these on the context DTOs it already returns, which adds members to ISurveyResponses results. Found by section-doctor 2026-12-01."
-    review: panel
-    status: partial
+inbox: []
