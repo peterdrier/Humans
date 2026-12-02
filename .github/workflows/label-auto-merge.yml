@@ -68,7 +68,10 @@ jobs:
               const reviews = comments.filter(c => c.body.startsWith('## Debt review')
                 && c.user.login === owner);
               const latest = reviews.at(-1);
-              return !!latest && /^\W*Recommendation\W*merge\W*$/im.test(latest.body);
+              if (!latest || !/^\W*Recommendation\W*merge\W*$/im.test(latest.body)) return false;
+              // A push after the review is unreviewed code.
+              const head = (await github.rest.repos.getCommit({ owner, repo, ref: pr.head.sha })).data;
+              return new Date(latest.created_at) > new Date(head.commit.committer.date);
             }
 
             async function decide() {
@@ -77,9 +80,11 @@ jobs:
               if (blocked) return `never list: ${blocked}`;
               const all = test => paths.every(test);
               if (all(isDocs)) return null;
-              const depsBranch = pr.user.login === 'dependabot[bot]' || /^deps\/weekly-/.test(pr.head.ref);
+              // Branch names are only trusted on branches pushed to this repo, not forks.
+              const sameRepo = pr.head.repo?.full_name === `${owner}/${repo}`;
+              const depsBranch = pr.user.login === 'dependabot[bot]' || (sameRepo && /^deps\/weekly-/.test(pr.head.ref));
               if (depsBranch && all(isDependency)) return null;
-              if (/^codex\/daily-debt\//.test(pr.head.ref)) {
+              if (sameRepo && /^codex\/daily-debt\//.test(pr.head.ref)) {
                 return (await debtReviewSaysMerge()) ? null : 'debt PR without a Debt review that says merge';
               }
               if (all(isTest)) {
