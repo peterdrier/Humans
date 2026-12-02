@@ -1,7 +1,5 @@
 using Humans.Users.Contracts;
 
-using Humans.Governance.Contracts;
-
 namespace Humans.Users.Extensions;
 
 internal static class StatusBadgeExtensions
@@ -19,8 +17,6 @@ internal static class StatusBadgeExtensions
             nameof(UserState.DeletePending) or "Delete Pending" => "bg-dark",
             nameof(UserState.Merged) => "bg-secondary",
             nameof(UserState.Deleted) => "bg-secondary",
-            MembershipStatusLabels.PendingApproval => "bg-warning text-dark",
-            MembershipStatusLabels.PendingDeletion => "bg-dark",
             _ => "bg-secondary"
         };
     }

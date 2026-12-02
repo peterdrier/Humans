@@ -11,10 +11,10 @@
 <div class="row">
     <div class="col-md-8">
         <div class="card mb-4">
-            <div class="card-header">@OnboardingLocalizer["Onboarding_ReviewProfileSummary"]</div>
+            <div class="card-header">@Localizer["Governance_BoardVoting_ProfileSummary"]</div>
             <div class="card-body">
                 <dl class="row mb-0">
-                    <dt class="col-sm-4">@OnboardingLocalizer["Onboarding_ReviewLegalName"]</dt>
+                    <dt class="col-sm-4">@Localizer["Governance_BoardVoting_LegalName"]</dt>
                     <dd class="col-sm-8">@Model.FirstName @Model.LastName</dd>
 
                     <dt class="col-sm-4">@Localizer["Governance_Submitted"]</dt>
@@ -29,7 +29,7 @@
 
                     @if (!string.IsNullOrEmpty(Model.ApplicationMotivation))
                     {
-                        <dt class="col-sm-4">@OnboardingLocalizer["Onboarding_ReviewApplicationMotivation"]</dt>
+                        <dt class="col-sm-4">@Localizer["Governance_BoardVoting_Motivation"]</dt>
                         <dd class="col-sm-8 pre-wrap">@Model.ApplicationMotivation</dd>
                     }
                 </dl>
@@ -121,7 +121,7 @@
                     <div class="mb-3">
                         <label for="voteNote" class="form-label">@Localizer["Governance_BoardVoting_Note"]</label>
                         <textarea id="voteNote" name="note" class="form-control" rows="2" maxlength="4000"
-                                  placeholder="@OnboardingLocalizer["Onboarding_ReviewNotesPlaceholder"].Value">@Model.CurrentUserNote</textarea>
+                                  placeholder="@Localizer["Governance_BoardVoting_NotePlaceholder"].Value">@Model.CurrentUserNote</textarea>
                     </div>
                 </form>
             </div>

@@ -217,7 +217,6 @@
   <data name="Workgroups_NextMeeting" xml:space="preserve"><value>Prossima riunione</value></data>
   <data name="Workgroups_PublicMeeting" xml:space="preserve"><value>Calendario della comunità</value></data>
   <data name="Workgroups_Roster" xml:space="preserve"><value>Elenco membri</value></data>
-  <data name="Workgroups_Board" xml:space="preserve"><value>Consiglio</value></data>
   <data name="Workgroups_Field_ReplacementCoordinator" xml:space="preserve"><value>Coordinatore sostitutivo (sei l'ultimo)</value></data>
   <data name="Workgroups_SaveCoordinators" xml:space="preserve"><value>Salva coordinatori</value></data>
   <data name="Workgroups_RequestStatus" xml:space="preserve"><value>Richiedi un aggiornamento di stato</value></data>

@@ -1034,4 +1034,16 @@
 &lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidatures : {0}</value></data>
   <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>Le vote se termine pendant l'assemblée</value></data>
+  <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve">
+    <value>Résumé du profil</value>
+  </data>
+  <data name="Governance_BoardVoting_LegalName" xml:space="preserve">
+    <value>Nom légal</value>
+  </data>
+  <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
+    <value>Motivation de la candidature</value>
+  </data>
+  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
+    <value>Notes facultatives...</value>
+  </data>
 </root>

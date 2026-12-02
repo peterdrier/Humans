@@ -1,9 +1,7 @@
-using Humans.Governance.Contracts;
 using Humans.Users.Models;
 using Humans.Teams.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Users.Contracts;
-using Humans.Auth.Contracts;
 
 namespace Humans.Users.ViewComponents;
 
@@ -12,8 +10,7 @@ namespace Humans.Users.ViewComponents;
 /// identity context without hovering.
 /// </summary>
 public sealed class HumanSummaryViewComponent(
-    IUserService userService, ITeamService teamService, IGovernanceService governanceService,
-    ISystemRoleService roleAssignments) : ViewComponent
+    IUserService userService, ITeamService teamService) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId)
     {
@@ -46,10 +43,7 @@ public sealed class HumanSummaryViewComponent(
             .Select(m => new TeamMembership(m.TeamName, m.Role) { IsHidden = m.IsHidden })
             .ToList();
 
-        var tier = await governanceService.GetMembershipTierAsync(userId, ct);
-
-        var isBoard = await roleAssignments.IsUserBoardMemberAsync(userId, ct);
-        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships, tier, isBoard);
+        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships);
 
         return View("Default", vm);
     }

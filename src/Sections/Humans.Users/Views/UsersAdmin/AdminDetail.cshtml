@@ -35,7 +35,7 @@
                 <dl class="row mb-0">
                     <dt class="col-sm-3">@SharedLocalizer["AdminHuman_MembershipTier"]</dt>
                     <dd class="col-sm-9">
-                        @Model.MembershipTier
+                        <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Admin" />
                         @if ((await AuthService.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded)
                         {
                             <a asp-controller="GovernanceApplications" asp-action="Admin" asp-route-userId="@Model.UserId" class="ms-2 small">@Localizer["Users_AdminHuman_Applications"]</a>

@@ -32,14 +32,9 @@
         {
             <span class="badge bg-danger" style="font-size: 0.7rem;">@Localizer["Users_ProfileCard_Suspended"]</span>
         }
-        else if (Model.IsBoardMember)
+        else
         {
-            <span class="badge bg-success" style="font-size: 0.7rem;">@Localizer["Users_Status_Board"]</span>
-        }
-        else if (!string.IsNullOrEmpty(Model.MembershipTier)
-            && !string.Equals(Model.MembershipTier, "Volunteer", StringComparison.OrdinalIgnoreCase))
-        {
-            <span class="badge bg-success" style="font-size: 0.7rem;">@Model.MembershipTier</span>
+            <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Admin" />
         }
         @if (!string.IsNullOrEmpty(Model.City) || !string.IsNullOrEmpty(Model.CountryCode))
         {
