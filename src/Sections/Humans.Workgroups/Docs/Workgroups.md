@@ -3,7 +3,6 @@
   tests/Humans.Workgroups.Tests/**
   src/Humans.Base/Users/IUserService.cs
   src/Sections/Humans.Auth/Contracts/ISystemRoleService.cs
-  src/Sections/Humans.Teams.Contracts/ITeamService.cs
   src/Sections/Humans.Finance.Contracts/IFinanceWrite.cs
   src/Sections/Humans.Holded/Contracts/IHoldedService.cs
   src/Sections/Humans.Google/Contracts/IGoogleSyncService.cs

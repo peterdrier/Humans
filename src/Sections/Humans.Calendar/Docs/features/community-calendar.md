@@ -39,7 +39,8 @@ The following are explicitly deferred to future slices:
 month grid, list, and agenda with its own public items, merged in memory with
 `calendar_events` occurrences and marked by `Source`. Shifts and Events implement
 the method but return an empty list — nothing public to contribute yet; Workgroups
-returns the public meetings of its active workgroups.
+returns the public meetings of its active workgroups, and Governance every announced
+General Assembly.
 Contributor items carry no team, so they only appear on the unfiltered
 (`?teamId` absent) calendar; a team-filtered view or the per-team page shows
 Calendar's own events only. The personal iCal feed (`GetCalendarItemsForUserAsync`)

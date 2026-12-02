@@ -14,7 +14,7 @@ Departments and sub-teams, their members, join requests, named role slots, team 
 ## Concepts
 
 - A **Department** is a team with no parent. A **Sub-Team** sits under exactly one department; only one level of nesting is allowed.
-- **System teams** (Volunteers, Coordinators, Barrio Leads) are computed by the system-team sync; nobody adds or removes their members by hand. The Board, Asociados and Colaboradors teams now belong to Governance's bodies: Teams no longer syncs them or claims their Google group and files (`TeamService.GovernanceBodyTeamIds`), and the `teams.retire-governance-bodies` data migration deactivates them, ending their memberships with an audit entry per member. The `teams.remove-governance-body-roles` data migration then deletes any role slots left on them, with an audit entry per holder, because a filled slot blocks deleting the team row.
+- **System teams** (Volunteers, Coordinators, Barrio Leads) are computed by the system-team sync; nobody adds or removes their members by hand. The Board, Asociados and Colaboradors teams now belong to Governance's bodies: Teams no longer syncs them or claims their Google group and files (`TeamService.GovernanceBodyTeamIds`); they are retired (inactive, memberships ended). The `teams.remove-governance-body-roles` data migration deletes any role slots left on them, with an audit entry per holder, because a filled slot blocks deleting the team row.
 - A **Coordinator** holds the management role on a department: full authority over the department and its sub-teams, including Google resources. Coordinators are members of the Coordinators system team.
 - A **Sub-team Manager** holds the management role on a sub-team: members, join requests, roles, shifts and the page of that sub-team only. Managers have no authority over Google resources, the parent department or sibling sub-teams, and are not added to the Coordinators system team.
 - A **Team Page** is the Markdown page of a department, public or member-facing, with up to three calls to action.
@@ -207,7 +207,6 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - **EarlyEntry:** Teams implements `IEarlyEntryProvider` for the roster and reads `EarlyEntryRoles`.
 - **Tickets.Contracts:** `ITicketService.FindCurrentEventAttendeeByBarcodeAsync` for the early-entry ticket lookup.
 - **Camps.Contracts:** `ICampLeadDirectory` for Barrio Leads.
-- **Governance.Contracts:** referenced, but no code uses it: Governance runs the tier bodies' groups itself.
 - **Consent:** `IConsentService` for the system teams' required-consents check and the consent-review gate.
 - **Settings:** `ISettingsService` for the active event on the team page, the early-entry event picker, event validation and the active-event roster filter. Grants store an event ID without a cross-section EF relationship.
 - **Issues:** Teams implements `IIssueQueueOwner` for its `Teams` issue queue.

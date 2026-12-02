@@ -26,5 +26,9 @@
 | `GovernanceController.Assembly` | Action | authenticated (class) | — (the service answers null, so 404, to anyone but Board and Admin until the assembly is announced) |
 | `GovernanceAssemblyAdminController` | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` (assembly list, create, edit, delete) |
 | `GovernanceAssemblyAdminController.Announce` | Action | `Admin` | `PolicyNames.AdminOnly` (it emails the association; after it, Board edits to the agenda are visible to members at once, by design, and audited) |
+| `GovernanceAssemblyAdminController.AnnouncePreview` | Action | `Admin` | `PolicyNames.AdminOnly` |
+| `GovernanceAssemblyAdminController.AnnounceToMe` | Action | `Admin` | `PolicyNames.AdminOnly` |
+| `GovernanceAssemblyAdminController.OpenVoting` | Action | `Admin` | `PolicyNames.AdminOnly` |
+| `GovernanceAssemblyAdminController.StopVoting` | Action | `Admin` | `PolicyNames.AdminOnly` |
 
 No standalone `BoardController` — board-only actions live under `GovernanceBoardVotingController` above.
