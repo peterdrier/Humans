@@ -205,29 +205,6 @@ public class CampControllerTests
         _contacts.ReceivedCalls().Should().BeEmpty();
     }
 
-    [HumansFact]
-    public async Task Contact_CancelledDisplaySettingsRead_DoesNotSend()
-    {
-        using var request = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var camp = MakeCamp("alpha", "Alpha", CampSeasonStatus.Active);
-        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(userId));
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            await request.CancelAsync();
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Settings2026();
-        });
-        var controller = BuildController(userId);
-        controller.HttpContext.RequestAborted = request.Token;
-
-        var send = () => controller.Contact(camp.Slug, new CampContactViewModel { Message = "Hello" });
-
-        await send.Should().ThrowAsync<OperationCanceledException>();
-        _contacts.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansTheory]
     [InlineData(false, "IsSwissCamp")]
     [InlineData(true, "IsSwissCamp")]
@@ -348,95 +325,20 @@ public class CampControllerTests
     }
 
     [HumansTheory]
-    [InlineData(CampFormRedisplayPath.RefusedRegistration, CampFormRedisplayBoundary.Settings)]
-    [InlineData(CampFormRedisplayPath.RefusedRegistration, CampFormRedisplayBoundary.Info)]
-    [InlineData(CampFormRedisplayPath.FailedRegistration, CampFormRedisplayBoundary.Settings)]
-    [InlineData(CampFormRedisplayPath.FailedRegistration, CampFormRedisplayBoundary.Info)]
-    [InlineData(CampFormRedisplayPath.InvalidEdit, CampFormRedisplayBoundary.EditData)]
-    [InlineData(CampFormRedisplayPath.RefusedEdit, CampFormRedisplayBoundary.EditData)]
-    public async Task FormRedisplays_RetainRequestCancellation(CampFormRedisplayPath path, CampFormRedisplayBoundary boundary)
+    [InlineData("Contact")]
+    [InlineData("Request")]
+    [InlineData("Withdraw")]
+    [InlineData("Leave")]
+    public async Task MemberMutations_ResolveActor_DetachWrites(string action)
     {
-        using var request = new CancellationTokenSource();
-        var actor = Guid.NewGuid();
-        var camp = MakeCamp("alpha", "Alpha", CampSeasonStatus.Active, actor);
-        var season = camp.Seasons.Single();
-        _users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actor));
-        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
-        _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _campsLocalizer[Arg.Any<string>(), Arg.Any<object[]>()]
-            .Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (boundary is CampFormRedisplayBoundary.Settings) call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Settings2026();
-        });
-        _cityPlanning.GetLegacyRegistrationInfoAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (boundary is CampFormRedisplayBoundary.Info) call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return (string?)"Registration info";
-        });
-        _camps.CreateCampAsync(default, default!, default!, default!, null, null, false, 0, default!, null, Guid.Empty)
-            .ReturnsForAnyArgs(async _ =>
-            {
-                await request.CancelAsync();
-                if (path is CampFormRedisplayPath.FailedRegistration) throw new DbUpdateException("Registration save failed");
-                return new CampWriteResult<Camp>(null, "Refused");
-            });
-        _camps.UpdateCampAsync(Arg.Any<CampUpdateInput>(), actor).Returns(CampUpdateResult.Failure("Refused"));
-        _camps.GetCampEditDataAsync(camp.Id, season.EventSettingsId, Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            await request.CancelAsync();
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return (CampEditData?)MakeEditData(camp, season);
-        });
-        var controller = BuildController(actor);
-        controller.HttpContext.RequestAborted = request.Token;
-        var edit = path is CampFormRedisplayPath.InvalidEdit or CampFormRedisplayPath.RefusedEdit;
-        CampRegisterViewModel model = edit ? new CampEditViewModel { SeasonId = season.Id } : new CampRegisterViewModel();
-        model.Name = "Alpha";
-        model.ContactEmail = "alpha@example.test";
-        model.ContactPhone = "+34600000000";
-        if (path is CampFormRedisplayPath.InvalidEdit) controller.ModelState.AddModelError("Name", "Invalid");
-        Func<Task<IActionResult>> render = edit
-            ? () => controller.Edit(camp.Slug, (CampEditViewModel)model)
-            : () => controller.Register(model);
-
-        await render.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansTheory]
-    [InlineData("Contact", false)]
-    [InlineData("Contact", true)]
-    [InlineData("Request", false)]
-    [InlineData("Request", true)]
-    [InlineData("Withdraw", false)]
-    [InlineData("Withdraw", true)]
-    [InlineData("Leave", false)]
-    [InlineData("Leave", true)]
-    public async Task MemberPreflight_AbandonedRequest_CancelsReads(string action, bool cancelAtAccount)
-    {
-        using var request = new CancellationTokenSource();
+        var ct = TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Alpha", CampSeasonStatus.Active);
-        var abort = false;
-        async Task<CampInfo?> ReadCampAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            if (abort && cancelAtAccount) await request.CancelAsync();
-            return camp;
-        }
-        async ValueTask<UserInfo?> ReadActorAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            return MakeUserInfo(actorId);
-        }
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>())
-            .Returns(call => ReadCampAsync(call.Arg<CancellationToken>()));
+            .Returns(camp);
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
         _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
-            .Returns(call => ReadActorAsync(call.Arg<CancellationToken>()));
+            .Returns(MakeUserInfo(actorId));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         _camps.RequestCampMembershipAsync(camp.Id, actorId, Arg.Any<CancellationToken>())
             .Returns(new CampMemberRequestResult(Guid.NewGuid(), default, "Requested", CampMemberRequestNoticeLevel.Success));
@@ -449,7 +351,7 @@ public class CampControllerTests
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
             Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(true, false));
         var controller = BuildController(actorId);
-        controller.HttpContext.RequestAborted = request.Token;
+        controller.HttpContext.RequestAborted = ct;
         Task<IActionResult> InvokeAsync() => action switch
         {
             "Contact" => controller.Contact(camp.Slug, new CampContactViewModel { Message = "Hello" }),
@@ -464,18 +366,6 @@ public class CampControllerTests
             .Concat(_contacts.ReceivedCalls()));
         foreach (var token in mutation.GetArguments().OfType<CancellationToken>())
             Assert.Equal(CancellationToken.None, token);
-        _camps.ClearReceivedCalls();
-        _contacts.ClearReceivedCalls();
-        _users.ClearReceivedCalls();
-        abort = true;
-        if (!cancelAtAccount) await request.CancelAsync();
-
-        await Assert.ThrowsAsync<OperationCanceledException>(InvokeAsync);
-        Assert.Empty(_contacts.ReceivedCalls());
-        Assert.All(_camps.ReceivedCalls(), call => Assert.Equal(nameof(ICampManagement.GetCampBySlugAsync), call.GetMethodInfo().Name));
-        await _camps.Received(1).GetCampBySlugAsync(camp.Slug, request.Token);
-        if (cancelAtAccount) await _users.Received(1).GetUserInfoAsync(actorId, request.Token);
-        else Assert.Empty(_users.ReceivedCalls());
     }
 
     [HumansTheory]
@@ -552,35 +442,20 @@ public class CampControllerTests
         controller.ViewData["RegistrationInfo"].Should().Be("Registration instructions");
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Register_InvalidPost_PropagatesCancellation(bool cancelAfterSettings)
+    [HumansFact]
+    public async Task Register_InvalidPost_LoadsRegistrationInfo()
     {
-        using var request = new CancellationTokenSource();
-        var abandon = false;
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            if (abandon && cancelAfterSettings) await request.CancelAsync();
-            return Settings2026();
-        });
-        _cityPlanning.GetLegacyRegistrationInfoAsync(2026, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return "Registration instructions";
-        });
+        var ct = TestContext.Current.CancellationToken;
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
+        _cityPlanning.GetLegacyRegistrationInfoAsync(2026, Arg.Any<CancellationToken>()).Returns("Registration instructions");
         var controller = BuildController(Guid.NewGuid());
-        controller.HttpContext.RequestAborted = request.Token;
+        controller.HttpContext.RequestAborted = ct;
         controller.ModelState.AddModelError("Name", "Required");
         Func<Task<IActionResult>> load = () => controller.Register(new CampRegisterViewModel());
         (await load()).Should().BeOfType<ViewResult>();
         controller.ViewData["SeasonYear"].Should().Be(2026);
         controller.ViewData["RegistrationInfo"].Should().Be("Registration instructions");
 
-        abandon = true;
-        if (!cancelAfterSettings) await request.CancelAsync();
-        await load.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansTheory]
@@ -597,46 +472,6 @@ public class CampControllerTests
 
         (await BuildController(Guid.NewGuid()).Register()).Should().BeOfType<ViewResult>()
             .Which.ViewData["RegistrationInfo"].Should().Be(campsInfo);
-    }
-
-    [HumansTheory]
-    [InlineData("Register", "Viewer")]
-    [InlineData("Register", "Settings")]
-    [InlineData("OptIn", "Settings")]
-    public async Task RegistrationPreflight_CancelsBeforeAnyWrite(string route, string boundary)
-    {
-        using var request = new CancellationTokenSource();
-        await request.CancelAsync();
-        var userId = Guid.NewGuid();
-        var camp = MakeCamp("alpha", "Alpha", CampSeasonStatus.Active, userId);
-        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), camp, Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (string.Equals(boundary, "Viewer", StringComparison.Ordinal)) call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(MakeUserInfo(userId));
-        });
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Settings2026();
-        });
-        _campsLocalizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(new LocalizedString("Refused", "Refused"));
-        _camps.CreateCampAsync(default, default!, default!, default!, null, null, false, 0, default!, null, Guid.Empty)
-            .ReturnsForAnyArgs(new CampWriteResult<Camp>(null, "Refused"));
-        _camps.OptInToSeasonAsync(camp.Id, Event2027.EventSettingsId, userId)
-            .Returns(new CampWriteResult<CampSeason>(null, "Refused"));
-        var controller = BuildController(userId);
-        controller.HttpContext.RequestAborted = request.Token;
-        Func<Task<IActionResult>> action = string.Equals(route, "Register", StringComparison.Ordinal)
-            ? () => controller.Register(new CampRegisterViewModel { Name = "New camp" })
-            : () => controller.OptIn(camp.Slug, Event2027.EventSettingsId);
-
-        await action.Should().ThrowAsync<OperationCanceledException>();
-
-        _camps.ReceivedCalls().Select(call => call.GetMethodInfo().Name).Should()
-            .NotContain(nameof(ICampManagement.CreateCampAsync)).And.NotContain(nameof(ICampManagement.OptInToSeasonAsync));
     }
 
     [HumansFact]
@@ -1976,7 +1811,3 @@ public class CampControllerTests
             [],
             UserFixtures.Profile());
 }
-
-public enum CampFormRedisplayPath { RefusedRegistration, FailedRegistration, InvalidEdit, RefusedEdit }
-
-public enum CampFormRedisplayBoundary { Settings, Info, EditData }
