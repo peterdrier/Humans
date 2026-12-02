@@ -92,7 +92,7 @@ public class SepaWithdrawTests
     {
         Seed();
 
-        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor, TestContext.Current.CancellationToken);
+        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor);
 
         result.Succeeded.Should().BeTrue(result.Message);
         result.Message.Should().Contain("4800.00 EUR").And.Contain("payable again");
@@ -127,7 +127,7 @@ public class SepaWithdrawTests
             paymentRefs: string.Equals(state, "payments", StringComparison.Ordinal) ? "pay-1" : null,
             withdrawnAt: string.Equals(state, "withdrawn", StringComparison.Ordinal) ? FixedNow : null);
 
-        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor, TestContext.Current.CancellationToken);
+        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor);
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Contain(state switch
@@ -145,7 +145,7 @@ public class SepaWithdrawTests
     [HumansFact]
     public async Task Withdraw_UnknownTransfer_IsRefused()
     {
-        var result = await MakeService().WithdrawSepaTransferAsync(Guid.NewGuid(), Actor, TestContext.Current.CancellationToken);
+        var result = await MakeService().WithdrawSepaTransferAsync(Guid.NewGuid(), Actor);
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Contain("no longer exists");
@@ -157,11 +157,11 @@ public class SepaWithdrawTests
     public async Task Withdraw_TombstoneRecipient_KeepsWithdrawalWithoutEmail(UserState state)
     {
         Seed();
-        var members = await _users.GetUserInfosAsync([UserId], TestContext.Current.CancellationToken);
+        var members = await _users.GetUserInfosAsync([UserId]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [UserId] = members[UserId] with { State = state } });
 
-        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor, TestContext.Current.CancellationToken);
+        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor);
 
         result.Succeeded.Should().BeTrue();
         await _repo.Received(1).SaveSepaTransfersWithdrawnAsync(
@@ -175,11 +175,11 @@ public class SepaWithdrawTests
     public async Task Withdraw_MemberWithoutAnEmail_StillWithdraws()
     {
         Seed();
-        var members = await _users.GetUserInfosAsync([UserId], TestContext.Current.CancellationToken);
+        var members = await _users.GetUserInfosAsync([UserId]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [UserId] = members[UserId] with { IdentityEmailColumn = null } });
 
-        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor, TestContext.Current.CancellationToken);
+        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor);
 
         result.Succeeded.Should().BeTrue();
         await _repo.Received(1).SaveSepaTransfersWithdrawnAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == TransferId), FixedNow, Actor, Arg.Any<CancellationToken>());
@@ -200,7 +200,7 @@ public class SepaWithdrawTests
         _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<SepaPayoutTransferRow> { a, b, alreadyOut, FileRow(Guid.NewGuid(), 7m) });
 
-        var result = await MakeService().CancelSepaFileAsync(fileId, Actor, TestContext.Current.CancellationToken);
+        var result = await MakeService().CancelSepaFileAsync(fileId, Actor);
 
         result.Succeeded.Should().BeTrue(result.Message);
         result.Message.Should().Contain("2 transfers").And.Contain("1250.00 EUR");
@@ -232,7 +232,7 @@ public class SepaWithdrawTests
         file.SummaryTransferCount.Should().Be(2);
         file.SummaryTotal.Should().Be(1250m);
 
-        var result = await MakeService().CancelSepaFileAsync(fileId, Actor, TestContext.Current.CancellationToken);
+        var result = await MakeService().CancelSepaFileAsync(fileId, Actor);
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Contain(booked ? "is booked in Holded" : "already cancelled");

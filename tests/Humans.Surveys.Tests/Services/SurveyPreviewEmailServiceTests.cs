@@ -26,7 +26,6 @@ public sealed class SurveyPreviewEmailServiceTests
     public async Task Preview_Failure_ReturnsRefusalKey(string failure)
     {
         using var culture = new CultureScope("es");
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
@@ -65,8 +64,8 @@ public sealed class SurveyPreviewEmailServiceTests
             new SurveyPreviewTokenProvider(DataProtectionProvider.Create("survey-preview-error-language-tests")),
             NullLogger<SurveyPreviewEmailService>.Instance);
         var errorKey = failure is "queue-failure" or "blank-email-send"
-            ? (await sut.SendToUserAsync(surveyId, userId, ct)).ErrorKey
-            : (await sut.PreviewForUserAsync(surveyId, userId, ct)).ErrorKey;
+            ? (await sut.SendToUserAsync(surveyId, userId)).ErrorKey
+            : (await sut.PreviewForUserAsync(surveyId, userId)).ErrorKey;
 
         errorKey.Should().Be(failure switch
         {
@@ -115,11 +114,10 @@ public sealed class SurveyPreviewEmailServiceTests
         var sut = new SurveyPreviewEmailService(surveys, users, emails, TestSurveysEmails.Create(), previews,
             new SurveyPreviewTokenProvider(DataProtectionProvider.Create("survey-preview-account-tests")),
             NullLogger<SurveyPreviewEmailService>.Instance);
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         var error = action == PreviewAction.Render
-            ? (await sut.PreviewForUserAsync(surveyId, requestedId, ct)).ErrorKey
-            : (await sut.SendToUserAsync(surveyId, requestedId, ct)).ErrorKey;
+            ? (await sut.PreviewForUserAsync(surveyId, requestedId)).ErrorKey
+            : (await sut.SendToUserAsync(surveyId, requestedId)).ErrorKey;
 
         if (account != PreviewAccount.Survivor)
         {
@@ -173,7 +171,7 @@ public sealed class SurveyPreviewEmailServiceTests
             NullLogger<SurveyPreviewEmailService>.Instance);
 
         var preview = await sut.PreviewForUserAsync(
-            surveyId, userId, Xunit.TestContext.Current.CancellationToken);
+            surveyId, userId);
 
         preview.ErrorKey.Should().BeNull();
         preview.Preview.Should().Be(wrapped);
@@ -225,8 +223,7 @@ public sealed class SurveyPreviewEmailServiceTests
             previewTokens,
             NullLogger<SurveyPreviewEmailService>.Instance);
 
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            Xunit.TestContext.Current.CancellationToken);
+        using var cancellation = new CancellationTokenSource();
         var exception = new OperationCanceledException(cancellation.Token);
         if (queueCancelled)
             emailService.SendAsync(Arg.Any<EmailMessage>(), cancellation.Token).Returns(async _ =>
@@ -303,7 +300,7 @@ public sealed class SurveyPreviewEmailServiceTests
             NullLogger<SurveyPreviewEmailService>.Instance);
 
         await sut.PreviewForUserAsync(
-            surveyId, userId, Xunit.TestContext.Current.CancellationToken);
+            surveyId, userId);
 
         // The survey's copy exists only in es, so the fr preview falls back to the
         // standard localized wording rather than borrowing the Spanish subject.

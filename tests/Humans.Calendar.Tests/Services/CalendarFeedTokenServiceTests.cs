@@ -29,24 +29,22 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
             new CalendarRepository(new TestDbContextFactory<CalendarDbContext>(options)), _audit);
     }
 
-    private CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
-
     [HumansFact]
     public async Task Get_NeverOpenedCard_HasNoToken()
     {
-        (await _sut.GetAsync(_user, Ct)).Should().BeNull();
+        (await _sut.GetAsync(_user)).Should().BeNull();
         _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task Ensure_CalledTwice_ReturnsSameToken()
     {
-        var first = await _sut.EnsureAsync(_user, Ct);
-        var second = await _sut.EnsureAsync(_user, Ct);
+        var first = await _sut.EnsureAsync(_user);
+        var second = await _sut.EnsureAsync(_user);
 
         first.Should().NotBeEmpty();
         second.Should().Be(first);
-        (await _sut.GetAsync(_user, Ct)).Should().Be(first);
+        (await _sut.GetAsync(_user)).Should().Be(first);
         var audit = _audit.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         audit[1].Should().Be("User");
         audit[2].Should().Be(_user);
@@ -64,22 +62,22 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
         // token would silently revoke a subscription the member is already using.
         var winner = Guid.NewGuid();
         _db.CalendarFeedTokens.Add(new CalendarFeedToken { UserId = _user, Token = winner });
-        await _db.SaveChangesAsync(Ct);
+        await _db.SaveChangesAsync();
 
-        var got = await _sut.EnsureAsync(_user, Ct);
+        var got = await _sut.EnsureAsync(_user);
 
         got.Should().Be(winner, "adopting the existing token beats revoking a live feed");
-        (await _db.CalendarFeedTokens.CountAsync(t => t.UserId == _user, Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
+        (await _db.CalendarFeedTokens.CountAsync(t => t.UserId == _user)).Should().Be(1);
         _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task Rotate_ExistingToken_LeavesOneRow()
     {
-        var original = await _sut.EnsureAsync(_user, Ct);
+        var original = await _sut.EnsureAsync(_user);
         _audit.ClearReceivedCalls();
 
-        var rotated = await _sut.RotateAsync(_user, Ct);
+        var rotated = await _sut.RotateAsync(_user);
 
         rotated.Should().NotBe(original).And.NotBe(Guid.Empty);
         var audit = _audit.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
@@ -89,52 +87,52 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
         audit[3].Should().Be("Personal calendar feed token rotated");
         audit[4].Should().Be(_user);
         audit[3]!.ToString().Should().NotContain(original.ToString()).And.NotContain(rotated.ToString());
-        (await _sut.GetAsync(_user, Ct)).Should().Be(rotated);
-        (await _db.CalendarFeedTokens.CountAsync(t => t.UserId == _user, Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
+        (await _sut.GetAsync(_user)).Should().Be(rotated);
+        (await _db.CalendarFeedTokens.CountAsync(t => t.UserId == _user)).Should().Be(1);
     }
 
     [HumansFact]
     public async Task Rotate_OtherMembersToken_IsUntouched()
     {
         var other = Guid.NewGuid();
-        var othersToken = await _sut.EnsureAsync(other, Ct);
-        await _sut.EnsureAsync(_user, Ct);
+        var othersToken = await _sut.EnsureAsync(other);
+        await _sut.EnsureAsync(_user);
 
-        await _sut.RotateAsync(_user, Ct);
+        await _sut.RotateAsync(_user);
 
-        (await _sut.GetAsync(other, Ct)).Should().Be(othersToken);
+        (await _sut.GetAsync(other)).Should().Be(othersToken);
     }
 
     [HumansFact]
     public async Task Erasure_Retried_DeletesToken()
     {
-        await _sut.EnsureAsync(_user, Ct);
+        await _sut.EnsureAsync(_user);
 
-        await _sut.EraseForUserAsync(_user, Ct);
-        await _sut.EraseForUserAsync(_user, Ct);
+        await _sut.EraseForUserAsync(_user, CancellationToken.None);
+        await _sut.EraseForUserAsync(_user, CancellationToken.None);
 
-        (await _sut.GetAsync(_user, Ct)).Should().BeNull();
+        (await _sut.GetAsync(_user)).Should().BeNull();
     }
 
     [HumansFact]
     public async Task Merge_EliminatedAccount_LosesFeed()
     {
         var survivor = Guid.NewGuid();
-        var survivorToken = await _sut.EnsureAsync(survivor, Ct);
-        await _sut.EnsureAsync(_user, Ct);
+        var survivorToken = await _sut.EnsureAsync(survivor);
+        await _sut.EnsureAsync(_user);
 
-        await _sut.ReassignAsync(_user, survivor, Guid.NewGuid(), Instant.MinValue, Ct);
+        await _sut.ReassignAsync(_user, survivor, Guid.NewGuid(), Instant.MinValue, CancellationToken.None);
 
-        (await _sut.GetAsync(_user, Ct)).Should().BeNull();
-        (await _sut.GetAsync(survivor, Ct)).Should().Be(survivorToken);
+        (await _sut.GetAsync(_user)).Should().BeNull();
+        (await _sut.GetAsync(survivor)).Should().Be(survivorToken);
     }
 
     [HumansFact]
     public async Task Export_FeedExists_OmitsToken()
     {
-        var token = await _sut.EnsureAsync(_user, Ct);
+        var token = await _sut.EnsureAsync(_user);
 
-        var slices = await _sut.ContributeForUserAsync(_user, Ct);
+        var slices = await _sut.ContributeForUserAsync(_user, CancellationToken.None);
 
         var slice = slices.Should().ContainSingle().Subject;
         slice.SectionName.Should().Be(CalendarFeedTokenService.CalendarFeedToken);
@@ -145,7 +143,7 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
     [HumansFact]
     public async Task Export_NoFeed_ReportsNone()
     {
-        var slices = await _sut.ContributeForUserAsync(_user, Ct);
+        var slices = await _sut.ContributeForUserAsync(_user, CancellationToken.None);
 
         System.Text.Json.JsonSerializer.Serialize(slices.Single().Data).Should().Contain("false");
     }

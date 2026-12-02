@@ -16,9 +16,8 @@ public abstract class IntegrationTestBase(HumansTestDatabase database) : IAsyncL
 
     public async ValueTask InitializeAsync()
     {
-        var ct = TestContext.Current.CancellationToken;
 
-        var connectionString = await database.CloneTemplateAsync(_databaseName, ct);
+        var connectionString = await database.CloneTemplateAsync(_databaseName, CancellationToken.None);
         Factory = CreateFactory(connectionString);
         await Factory.InitializeAsync();
 

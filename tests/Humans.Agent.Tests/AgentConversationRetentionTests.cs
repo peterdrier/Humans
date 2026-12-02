@@ -23,17 +23,17 @@ public class AgentConversationRetentionTests
 
         db.AgentConversations.Add(new AgentConversation { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(200), LastMessageAt = now - Duration.FromDays(120), Locale = "es" });
         db.AgentConversations.Add(new AgentConversation { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(30), LastMessageAt = now - Duration.FromDays(10), Locale = "es" });
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
         var clock = new FakeClock(now);
         var repo = new AgentRepository(db, clock);
         var runStore = new AgentRetentionRunStore();
 
         var deleted = await MakeService(repo, runStore, clock, retentionDays: 90)
-            .PurgeExpiredConversationsAsync(Xunit.TestContext.Current.CancellationToken);
+            .PurgeExpiredConversationsAsync(CancellationToken.None);
 
         deleted.Should().Be(1);
-        (await db.AgentConversations.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
+        (await db.AgentConversations.CountAsync()).Should().Be(1);
         runStore.Snapshot.LastRunAt.Should().Be(now);
         runStore.Snapshot.LastDeletedCount.Should().Be(1);
     }
@@ -49,7 +49,7 @@ public class AgentConversationRetentionTests
         var runStore = new AgentRetentionRunStore();
 
         var deleted = await MakeService(new AgentRepository(db, clock), runStore, clock, retentionDays: 90)
-            .PurgeExpiredConversationsAsync(Xunit.TestContext.Current.CancellationToken);
+            .PurgeExpiredConversationsAsync(CancellationToken.None);
 
         deleted.Should().Be(0);
         runStore.Snapshot.LastRunAt.Should().Be(now);

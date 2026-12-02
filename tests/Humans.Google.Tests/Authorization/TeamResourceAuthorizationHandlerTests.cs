@@ -113,7 +113,7 @@ public sealed class TeamResourceAuthorizationHandlerTests
 
     private async Task<bool> EvaluateAsync(ClaimsPrincipal user, TeamInfo team, CancellationToken ct = default)
     {
-        var handler = new TeamResourceAuthorizationHandler(_resources, _users, new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestAborted = ct } });
+        var handler = new TeamResourceAuthorizationHandler(_resources, _users);
         var context = new AuthorizationHandlerContext([TeamResourceManageRequirement.Instance], user, team);
         await handler.HandleAsync(context);
         return context.HasSucceeded;

@@ -68,7 +68,7 @@ public class DriveActivityMonitorJobTests
     {
         _monitorService.CheckForAnomalousActivityAsync(Arg.Any<CancellationToken>()).Returns(3);
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         _metrics.Received(1).RecordJobRun("drive_activity_monitor", "success");
         _metrics.DidNotReceive().RecordJobRun("drive_activity_monitor", "failure");
@@ -82,7 +82,7 @@ public class DriveActivityMonitorJobTests
         _monitorService.CheckForAnomalousActivityAsync(Arg.Any<CancellationToken>())
             .Returns<int>(_ => throw new InvalidOperationException("connector unavailable"));
 
-        var act = async () => await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await _job.ExecuteAsync();
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("connector unavailable");

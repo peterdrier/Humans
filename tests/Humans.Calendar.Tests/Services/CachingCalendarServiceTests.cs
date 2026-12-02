@@ -27,7 +27,7 @@ public sealed class CachingCalendarServiceTests
         {
             var dto = new CreateCalendarEventDto("After", null, null, null, ev.OwningTeamId,
                 ev.StartUtc, ev.EndUtc, false, ev.RecurrenceRule, ev.RecurrenceTimezone);
-            (await sut.UpdateEventWithResultAsync(ev.Id, dto, Guid.NewGuid(), TestContext.Current.CancellationToken))
+            (await sut.UpdateEventWithResultAsync(ev.Id, dto, Guid.NewGuid()))
                 .Succeeded.Should().BeFalse();
         });
 
@@ -36,7 +36,7 @@ public sealed class CachingCalendarServiceTests
         CheckCommittedSaveAsync(async (sut, ev, failure) =>
         {
             Func<Task> mutate = () => sut.CancelOccurrenceAsync(ev.Id, ev.StartUtc,
-                Guid.NewGuid(), TestContext.Current.CancellationToken);
+                Guid.NewGuid());
             (await mutate.Should().ThrowAsync<DbUpdateException>()).Which.Should().BeSameAs(failure);
         });
 
@@ -62,8 +62,7 @@ public sealed class CachingCalendarServiceTests
             RecurrenceRule = "FREQ=DAILY;COUNT=3",
             RecurrenceTimezone = "UTC",
         };
-        var ct = TestContext.Current.CancellationToken;
-        await repo.AddAsync(ev, ct);
+        await repo.AddAsync(ev);
         var inner = new CalendarService(repo, CalendarServiceValidationTests.ActiveTeams(), new FakeClock(before.UpdatedAt),
             Substitute.For<IAuditLogService>(), NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
         var services = new ServiceCollection();
@@ -75,8 +74,8 @@ public sealed class CachingCalendarServiceTests
         acknowledgement.Fail = true;
         await mutate(sut, ev, acknowledgement.Failure);
 
-        var stored = await inner.GetAllEventInfosAsync(ct);
-        (await sut.GetAllEventInfosAsync(ct)).Should().BeEquivalentTo(stored,
+        var stored = await inner.GetAllEventInfosAsync();
+        (await sut.GetAllEventInfosAsync()).Should().BeEquivalentTo(stored,
             "a save can commit before its acknowledgement fails");
     }
 
@@ -123,7 +122,7 @@ public sealed class CachingCalendarServiceTests
     }
 
     private static Task WarmAsync(CachingCalendarService sut) =>
-        ((IHostedService)sut).StartAsync(TestContext.Current.CancellationToken);
+        ((IHostedService)sut).StartAsync(CancellationToken.None);
 
     [HumansFact]
     public async Task DateOccurrenceCancellation_Forwarded_RefreshesDates()
@@ -149,14 +148,14 @@ public sealed class CachingCalendarServiceTests
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         var sut = CreateSut();
         await WarmAsync(sut);
-        var detail = await sut.GetEventInfoAsync(before.Id, TestContext.Current.CancellationToken);
+        var detail = await sut.GetEventInfoAsync(before.Id);
         detail!.StartDate.Should().Be(day);
         detail.EndDateExclusive.Should().Be(day.PlusDays(1));
         detail.StartUtc.Should().BeNull();
-        await sut.CancelOccurrenceAsync(before.Id, null, Guid.NewGuid(), TestContext.Current.CancellationToken, day);
+        await sut.CancelOccurrenceAsync(before.Id, null, Guid.NewGuid(), originalDate: day);
         await _inner.Received(1).CancelOccurrenceAsync(before.Id, null, Arg.Any<Guid>(), Arg.Any<CancellationToken>(), day);
         var occurrences = await sut.GetOccurrencesInWindowAsync(Instant.FromUtc(2026, 3, 28, 0, 0),
-            Instant.FromUtc(2026, 3, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"], ct: TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 3, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
         occurrences.Should().BeEmpty();
     }
 
@@ -185,7 +184,7 @@ public sealed class CachingCalendarServiceTests
         var sut = CreateSut();
         await WarmAsync(sut);
 
-        var detail = await sut.GetEventInfoAsync(info.Id, TestContext.Current.CancellationToken);
+        var detail = await sut.GetEventInfoAsync(info.Id);
 
         detail.Should().NotBeNull();
         detail.Id.Should().Be(info.Id);
@@ -215,7 +214,7 @@ public sealed class CachingCalendarServiceTests
 
         var results = await sut.GetOccurrencesInWindowAsync(
             Instant.FromUtc(2026, 6, 1, 0, 0),
-            Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"], ct: TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
 
         results.Should().ContainSingle();
         results[0].EventId.Should().Be(inWindow.Id);
@@ -231,8 +230,7 @@ public sealed class CachingCalendarServiceTests
         var sut = CreateSut(new FakeContributor(item));
 
         var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"],
-            ct: TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
 
         results.Should().HaveCount(2);
         var contributed = results.Single(r => r.IsCommunityContribution());
@@ -259,8 +257,7 @@ public sealed class CachingCalendarServiceTests
         var sut = CreateSut(new FakeContributor(item));
 
         var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"],
-            ct: TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
 
         results.Select(r => r.Title).Should().BeEquivalentTo([item.Summary, "All-day"]);
     }
@@ -286,7 +283,7 @@ public sealed class CachingCalendarServiceTests
 
         var results = await sut.GetOccurrencesInWindowAsync(
             Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0),
-            DateTimeZoneProviders.Tzdb[timezone], ct: TestContext.Current.CancellationToken);
+            DateTimeZoneProviders.Tzdb[timezone]);
 
         results.Select(r => r.Title).Should().BeEquivalentTo([item.Summary, "All-day"]);
     }
@@ -310,8 +307,7 @@ public sealed class CachingCalendarServiceTests
         var zone = DateTimeZoneProviders.Tzdb["America/Los_Angeles"];
 
         var results = await sut.GetOccurrencesInWindowAsync(day.AtMidnight().InZoneLeniently(zone).ToInstant(),
-            day.PlusDays(1).AtMidnight().InZoneLeniently(zone).ToInstant(), zone,
-            ct: TestContext.Current.CancellationToken);
+            day.PlusDays(1).AtMidnight().InZoneLeniently(zone).ToInstant(), zone);
 
         results.Should().ContainSingle().Which.EventId.Should().Be(first.Id);
     }
@@ -336,8 +332,7 @@ public sealed class CachingCalendarServiceTests
         var zone = DateTimeZoneProviders.Tzdb["Pacific/Honolulu"];
         var from = day.At(new LocalTime(23, 0)).InZoneLeniently(zone).ToInstant();
 
-        var results = await sut.GetOccurrencesInWindowAsync(from, from.Plus(Duration.FromHours(1)), zone,
-            ct: TestContext.Current.CancellationToken);
+        var results = await sut.GetOccurrencesInWindowAsync(from, from.Plus(Duration.FromHours(1)), zone);
 
         results.Should().ContainSingle().Which.EventId.Should().Be(last.Id);
     }
@@ -353,7 +348,7 @@ public sealed class CachingCalendarServiceTests
 
         var from = Instant.FromUtc(2026, 6, 1, 0, 0);
         var to = Instant.FromUtc(2026, 6, 30, 0, 0);
-        await sut.GetOccurrencesInWindowAsync(from, to, DateTimeZoneProviders.Tzdb["Europe/Madrid"], ct: TestContext.Current.CancellationToken);
+        await sut.GetOccurrencesInWindowAsync(from, to, DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
 
         await contributor.Received(1).GetPublicItemsForWindowAsync(from, to, Arg.Any<CancellationToken>());
     }
@@ -370,7 +365,7 @@ public sealed class CachingCalendarServiceTests
         var sut = CreateSut(contributor);
 
         var results = await sut.GetOccurrencesInWindowAsync(Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 15, 0, 0),
-            DateTimeZoneProviders.Tzdb["Europe/Madrid"], ct: TestContext.Current.CancellationToken);
+            DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
 
         results.Select(o => o.OccurrenceStartUtc).Should().Equal(
             Instant.FromUtc(2026, 6, 1, 17, 0), Instant.FromUtc(2026, 6, 8, 17, 0));
@@ -385,8 +380,7 @@ public sealed class CachingCalendarServiceTests
         var sut = CreateSut(new FakeContributor(new InvalidOperationException("boom")));
 
         var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"],
-            ct: TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
 
         results.Should().ContainSingle();
         results[0].EventId.Should().Be(ownEvent.Id);
@@ -416,8 +410,7 @@ public sealed class CachingCalendarServiceTests
             new FakeContributor(MakeItem("After", start)));
 
         var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"],
-            ct: TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
 
         results.Select(item => item.Title).Should().BeEquivalentTo("Own event", "Before meeting", "After meeting");
         _compositionLogger.Received(1).Log(
@@ -437,8 +430,7 @@ public sealed class CachingCalendarServiceTests
         var sut = CreateSut(contributor);
 
         var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"], teamId,
-            TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"], teamId);
 
         results.Should().BeEmpty();
         await contributor.DidNotReceive().GetPublicItemsForWindowAsync(
@@ -544,7 +536,7 @@ public sealed class CachingCalendarServiceTests
 
         result.Succeeded.Should().BeTrue();
         sut.IsWarmedUp.Should().BeTrue();
-        (await sut.GetEventInfoAsync(before.Id, TestContext.Current.CancellationToken))!.Title.Should().Be(after.Title);
+        (await sut.GetEventInfoAsync(before.Id))!.Title.Should().Be(after.Title);
         await _inner.Received(1).UpdateEventWithResultAsync(before.Id, dto, Arg.Any<Guid>(), cancellation.Token);
     }
 
@@ -573,7 +565,7 @@ public sealed class CachingCalendarServiceTests
 
         await _inner.Received(1).CancelOccurrenceAsync(
             before.Id, occurrence, Arg.Any<Guid>(), cancellation.Token);
-        var reloaded = await sut.GetEventInfoAsync(before.Id, TestContext.Current.CancellationToken);
+        var reloaded = await sut.GetEventInfoAsync(before.Id);
         reloaded!.Title.Should().Be(after.Title, because: "the parent entry is reloaded after a per-occurrence write");
     }
 
@@ -602,7 +594,7 @@ public sealed class CachingCalendarServiceTests
 
         await _inner.Received(1).OverrideOccurrenceAsync(
             before.Id, occurrence, dto, Arg.Any<Guid>(), cancellation.Token);
-        var reloaded = await sut.GetEventInfoAsync(before.Id, TestContext.Current.CancellationToken);
+        var reloaded = await sut.GetEventInfoAsync(before.Id);
         reloaded!.Title.Should().Be(after.Title, because: "the parent entry is reloaded after a per-occurrence write");
     }
 

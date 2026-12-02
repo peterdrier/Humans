@@ -18,7 +18,7 @@ public class StubGoogleDrivePermissionsClientTests
     {
         var folderId = _client.SeedFolder("Team A");
 
-        var result = await _client.ListPermissionsAsync(folderId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _client.ListPermissionsAsync(folderId);
 
         result.Error.Should().BeNull();
         result.Permissions.Should().NotBeNull().And.BeEmpty();
@@ -30,7 +30,7 @@ public class StubGoogleDrivePermissionsClientTests
         var folderId = _client.SeedFolder("Team A");
 
         var result = await _client.CreatePermissionAsync(
-            folderId, "alice@nobodies.team", "writer", Xunit.TestContext.Current.CancellationToken);
+            folderId, "alice@nobodies.team", "writer");
 
         result.Outcome.Should().Be(DrivePermissionCreateOutcome.Created);
         result.Error.Should().BeNull();
@@ -40,10 +40,10 @@ public class StubGoogleDrivePermissionsClientTests
     public async Task CreatePermissionAsync_DuplicateEmail_ReturnsAlreadyExists()
     {
         var folderId = _client.SeedFolder("Team A");
-        await _client.CreatePermissionAsync(folderId, "alice@nobodies.team", "writer", Xunit.TestContext.Current.CancellationToken);
+        await _client.CreatePermissionAsync(folderId, "alice@nobodies.team", "writer");
 
         var second = await _client.CreatePermissionAsync(
-            folderId, "alice@nobodies.team", "reader", Xunit.TestContext.Current.CancellationToken);
+            folderId, "alice@nobodies.team", "reader");
 
         second.Outcome.Should().Be(DrivePermissionCreateOutcome.AlreadyExists,
             because: "the real client treats Google's 400 'already exists' as idempotent success");
@@ -53,9 +53,9 @@ public class StubGoogleDrivePermissionsClientTests
     public async Task ListPermissionsAsync_AfterAdd_ContainsUserPermission()
     {
         var folderId = _client.SeedFolder("Team A");
-        await _client.CreatePermissionAsync(folderId, "alice@nobodies.team", "writer", Xunit.TestContext.Current.CancellationToken);
+        await _client.CreatePermissionAsync(folderId, "alice@nobodies.team", "writer");
 
-        var result = await _client.ListPermissionsAsync(folderId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _client.ListPermissionsAsync(folderId);
 
         result.Permissions.Should().ContainSingle();
         var perm = result.Permissions!.Single();
@@ -70,15 +70,15 @@ public class StubGoogleDrivePermissionsClientTests
     public async Task DeletePermissionAsync_Existing_RemovesIt()
     {
         var folderId = _client.SeedFolder("Team A");
-        await _client.CreatePermissionAsync(folderId, "alice@nobodies.team", "writer", Xunit.TestContext.Current.CancellationToken);
-        var before = await _client.ListPermissionsAsync(folderId, Xunit.TestContext.Current.CancellationToken);
+        await _client.CreatePermissionAsync(folderId, "alice@nobodies.team", "writer");
+        var before = await _client.ListPermissionsAsync(folderId);
         var permId = before.Permissions!.Single().Id!;
 
-        var deleteResult = await _client.DeletePermissionAsync(folderId, permId, Xunit.TestContext.Current.CancellationToken);
+        var deleteResult = await _client.DeletePermissionAsync(folderId, permId);
 
         deleteResult.Outcome.Should().Be(DrivePermissionDeleteOutcome.Deleted);
         deleteResult.Error.Should().BeNull();
-        var after = await _client.ListPermissionsAsync(folderId, Xunit.TestContext.Current.CancellationToken);
+        var after = await _client.ListPermissionsAsync(folderId);
         after.Permissions.Should().BeEmpty();
     }
 
@@ -87,7 +87,7 @@ public class StubGoogleDrivePermissionsClientTests
     {
         var folderId = _client.SeedFolder("Team A");
 
-        var result = await _client.DeletePermissionAsync(folderId, "nope", Xunit.TestContext.Current.CancellationToken);
+        var result = await _client.DeletePermissionAsync(folderId, "nope");
 
         result.Outcome.Should().Be(DrivePermissionDeleteOutcome.Failed);
         result.Error.Should().NotBeNull();
@@ -97,15 +97,14 @@ public class StubGoogleDrivePermissionsClientTests
     [HumansFact]
     public async Task UpdatePermissionAsync_ExistingPermission_ChangesRoleOnly()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var folderId = _client.SeedFolder("Team A");
-        await _client.CreatePermissionAsync(folderId, "alice@nobodies.team", "writer", ct);
-        var before = (await _client.ListPermissionsAsync(folderId, ct)).Permissions!.Single();
+        await _client.CreatePermissionAsync(folderId, "alice@nobodies.team", "writer");
+        var before = (await _client.ListPermissionsAsync(folderId)).Permissions!.Single();
 
-        var error = await _client.UpdatePermissionAsync(folderId, before.Id!, "reader", ct);
+        var error = await _client.UpdatePermissionAsync(folderId, before.Id!, "reader");
 
         error.Should().BeNull();
-        var after = (await _client.ListPermissionsAsync(folderId, ct)).Permissions!.Single();
+        var after = (await _client.ListPermissionsAsync(folderId)).Permissions!.Single();
         after.Id.Should().Be(before.Id);
         after.EmailAddress.Should().Be(before.EmailAddress);
         after.Role.Should().Be("reader");
@@ -114,12 +113,11 @@ public class StubGoogleDrivePermissionsClientTests
     [HumansFact]
     public async Task UpdatePermissionAsync_MissingFileOrPermission_Returns404()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var folderId = _client.SeedFolder("Team A");
 
-        (await _client.UpdatePermissionAsync("no-file", "no-permission", "reader", ct))!.StatusCode.Should().Be(404);
-        (await _client.UpdatePermissionAsync(folderId, "no-permission", "reader", ct))!.StatusCode.Should().Be(404);
-        (await _client.ListPermissionsAsync(folderId, ct)).Permissions.Should().BeEmpty();
+        (await _client.UpdatePermissionAsync("no-file", "no-permission", "reader"))!.StatusCode.Should().Be(404);
+        (await _client.UpdatePermissionAsync(folderId, "no-permission", "reader"))!.StatusCode.Should().Be(404);
+        (await _client.ListPermissionsAsync(folderId)).Permissions.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -127,7 +125,7 @@ public class StubGoogleDrivePermissionsClientTests
     {
         var folderId = _client.SeedFolder("Team A");
 
-        var fetched = await _client.GetFileAsync(folderId, Xunit.TestContext.Current.CancellationToken);
+        var fetched = await _client.GetFileAsync(folderId);
 
         fetched.Error.Should().BeNull();
         fetched.File.Should().NotBeNull();
@@ -138,7 +136,7 @@ public class StubGoogleDrivePermissionsClientTests
     [HumansFact]
     public async Task GetFileAsync_MissingId_Returns404()
     {
-        var result = await _client.GetFileAsync("nonexistent", Xunit.TestContext.Current.CancellationToken);
+        var result = await _client.GetFileAsync("nonexistent");
 
         result.File.Should().BeNull();
         result.Error!.StatusCode.Should().Be(404);
@@ -149,17 +147,17 @@ public class StubGoogleDrivePermissionsClientTests
     {
         var folderId = _client.SeedFolder("Team A");
 
-        var error = await _client.SetInheritedPermissionsDisabledAsync(folderId, disabled: true, ct: Xunit.TestContext.Current.CancellationToken);
+        var error = await _client.SetInheritedPermissionsDisabledAsync(folderId, disabled: true);
 
         error.Should().BeNull();
-        var fetched = await _client.GetFileAsync(folderId, Xunit.TestContext.Current.CancellationToken);
+        var fetched = await _client.GetFileAsync(folderId);
         fetched.File!.InheritedPermissionsDisabled.Should().BeTrue();
     }
 
     [HumansFact]
     public async Task GetSharedDriveAsync_UnknownDrive_Returns404()
     {
-        var result = await _client.GetSharedDriveAsync("nonexistent-drive", Xunit.TestContext.Current.CancellationToken);
+        var result = await _client.GetSharedDriveAsync("nonexistent-drive");
 
         result.Drive.Should().BeNull();
         result.Error!.StatusCode.Should().Be(404);
@@ -171,7 +169,7 @@ public class StubGoogleDrivePermissionsClientTests
         // Mirrors the real Drive API which returns HTTP 404 for missing
         // files rather than an empty permission list; returning empty-success
         // would mask deleted / mistyped Google IDs during dev/QA.
-        var result = await _client.ListPermissionsAsync("nonexistent-file", Xunit.TestContext.Current.CancellationToken);
+        var result = await _client.ListPermissionsAsync("nonexistent-file");
 
         result.Permissions.Should().BeNull();
         result.Error.Should().NotBeNull();
@@ -185,7 +183,7 @@ public class StubGoogleDrivePermissionsClientTests
         // does not exist; an auto-created bucket would let invalid / stale
         // Google IDs pass dev/QA and only fail in production with the real client.
         var result = await _client.CreatePermissionAsync(
-            "nonexistent-file", "alice@nobodies.team", "writer", Xunit.TestContext.Current.CancellationToken);
+            "nonexistent-file", "alice@nobodies.team", "writer");
 
         result.Outcome.Should().Be(DrivePermissionCreateOutcome.Failed);
         result.Error.Should().NotBeNull();

@@ -64,7 +64,7 @@ public class TicketBuyControllerTests
         _checkout.GetHeldTicketsAsync(_userId, Arg.Any<CancellationToken>())
             .Returns([later, laterChild, earlier, earlierCompanion, ownCompanion, otherEvent]);
 
-        var result = (ViewResult)await Controller().Mine(TestContext.Current.CancellationToken);
+        var result = (ViewResult)await Controller().Mine();
 
         ((IReadOnlyList<HeldTicket>)result.Model!).Should().Equal(ownCompanion, earlier, earlierCompanion, later, laterChild, otherEvent);
     }
@@ -79,7 +79,7 @@ public class TicketBuyControllerTests
         _checkout.GetBuyOrderAsync(order.Id, _userId, Arg.Any<CancellationToken>())
             .Returns(new BuyOrder(order.Id, order.Reference, order.State, order.IsOpen, true, 0, 0, 0, null, [], [child, newer, older]));
 
-        var result = (ViewResult)await Controller().Order(order.Id, TestContext.Current.CancellationToken);
+        var result = (ViewResult)await Controller().Order(order.Id);
 
         ((BuyOrder)result.Model!).Tickets.Should().Equal(older, newer, child);
     }
@@ -93,7 +93,7 @@ public class TicketBuyControllerTests
         var earlierEvent = Page(new LocalDate(2027, 7, 1));
         _checkout.GetBuyPagesAsync(_userId, Arg.Any<CancellationToken>()).Returns([laterEvent, earlierEvent]);
 
-        var result = (ViewResult)await Controller().Index(TestContext.Current.CancellationToken);
+        var result = (ViewResult)await Controller().Index();
         var pages = (IReadOnlyList<BuyPage>)result.Model!;
 
         pages.Select(page => page.Ticketing.Id).Should().Equal(earlierEvent.Ticketing.Id, laterEvent.Ticketing.Id);
@@ -108,7 +108,7 @@ public class TicketBuyControllerTests
         var earlier = new PublicSale("Earlier", 200, true) { GateOpeningDate = new LocalDate(2027, 7, 1) };
         _checkout.GetPublicSalesAsync(Arg.Any<CancellationToken>()).Returns([later, earlier]);
 
-        var result = (ViewResult)await Controller(authenticated: false).Public(TestContext.Current.CancellationToken);
+        var result = (ViewResult)await Controller(authenticated: false).Public();
 
         ((IReadOnlyList<PublicSale>)result.Model!).Should().Equal(earlier, later);
     }
@@ -122,7 +122,7 @@ public class TicketBuyControllerTests
             .Returns(Page(new LocalDate(2027, 7, 1), older, newer));
         var controller = Controller();
 
-        var result = (ViewResult)await controller.Resale("invite", TestContext.Current.CancellationToken);
+        var result = (ViewResult)await controller.Resale("invite");
 
         ((IReadOnlyList<BuyPage>)result.Model!).Should().ContainSingle().Which.Orders.Should().Equal(newer, older);
         controller.ViewData["DirectedToken"].Should().Be("invite");
@@ -153,7 +153,7 @@ public class TicketBuyControllerTests
     {
         var order = new TicketCheckoutOrder { Id = Guid.NewGuid(), BuyerUserId = Guid.NewGuid() };
 
-        var result = await NewController().Order(order.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await NewController().Order(order.Id);
 
         result.Should().BeOfType<NotFoundResult>();
         await _checkout.DidNotReceiveWithAnyArgs().RefreshOrderAsync(default);
@@ -166,7 +166,7 @@ public class TicketBuyControllerTests
         _checkout.GetBuyOrderAsync(order.Id, ViewerId, Arg.Any<CancellationToken>())
             .Returns(new BuyOrder(order.Id, order.Reference, order.State, order.IsOpen, true, 0, 0, 0, null, [], []));
 
-        var result = await NewController().Order(order.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await NewController().Order(order.Id);
 
         result.Should().BeOfType<ViewResult>();
         await _checkout.Received(1).GetBuyOrderAsync(order.Id, ViewerId, Arg.Any<CancellationToken>());

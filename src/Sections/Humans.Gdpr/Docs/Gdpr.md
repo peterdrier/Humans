@@ -87,9 +87,7 @@ calls `EraseForUserAsync` per merge-chain id from the deletion paths.
 
 ## Invariants
 
-- Deletion request and cancellation actions honour request cancellation during the
-  account lookup, before calling the deletion service. Once started, the deletion
-  lifecycle keeps its independent cancellation token.
+- Once started, the deletion lifecycle keeps its independent cancellation token.
 
 - **Export resolves the subject before fan-out.** Every contributor receives the
   surviving account ID, matching the envelope, so moved rows remain visible when
@@ -109,8 +107,7 @@ calls `EraseForUserAsync` per merge-chain id from the deletion paths.
   failing the download. Erasure holds the same rule — a contributor that throws
   aborts `EraseForUserAsync`, so the caller leaves its deletion markers set and
   the whole cascade retries the next day rather than leaving data behind.
-- A request-aborted guest export propagates cancellation rather than redirecting
-  with a failed-download message; other export failures retain that message.
+- A failed guest export redirects with a failed-download message.
 - Caller cancellation during export contributor work propagates through the exception
   filter without a service log entry. Contributor cancellation without an aborted caller
   remains an Error with its exception, like other contributor faults.

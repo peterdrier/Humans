@@ -23,17 +23,17 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         var userId = Guid.NewGuid();
 
         await _repo.SavePolygonAsync(
-            campSeasonId, """{"type":"Feature","v":1}""", 100.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            campSeasonId, """{"type":"Feature","v":1}""", 100.0, userId, "Saved", Clock.GetCurrentInstant());
         Clock.Advance(Duration.FromSeconds(1));
         await _repo.SavePolygonAsync(
-            campSeasonId, """{"type":"Feature","v":2}""", 200.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            campSeasonId, """{"type":"Feature","v":2}""", 200.0, userId, "Saved", Clock.GetCurrentInstant());
 
-        (await CityPlanningDb.CampPolygons.AsNoTracking().CountAsync(p => p.CampSeasonId == campSeasonId, Xunit.TestContext.Current.CancellationToken))
+        (await CityPlanningDb.CampPolygons.AsNoTracking().CountAsync(p => p.CampSeasonId == campSeasonId))
             .Should().Be(1);
-        (await CityPlanningDb.CampPolygonHistories.AsNoTracking().CountAsync(h => h.CampSeasonId == campSeasonId, Xunit.TestContext.Current.CancellationToken))
+        (await CityPlanningDb.CampPolygonHistories.AsNoTracking().CountAsync(h => h.CampSeasonId == campSeasonId))
             .Should().Be(2);
 
-        var polygon = await CityPlanningDb.CampPolygons.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var polygon = await CityPlanningDb.CampPolygons.AsNoTracking().SingleAsync();
         polygon.AreaSqm.Should().Be(200.0);
     }
 
@@ -45,11 +45,11 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         var userId = Guid.NewGuid();
 
         await _repo.SavePolygonAsync(
-            matching, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            matching, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant());
         await _repo.SavePolygonAsync(
-            other, """{}""", 200.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            other, """{}""", 200.0, userId, "Saved", Clock.GetCurrentInstant());
 
-        var result = await _repo.GetPolygonsByCampSeasonIdsAsync([matching], Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetPolygonsByCampSeasonIdsAsync([matching]);
 
         result.Should().HaveCount(1);
         result[0].CampSeasonId.Should().Be(matching);
@@ -58,7 +58,7 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
     [HumansFact]
     public async Task GetPolygonsByCampSeasonIdsAsync_EmptyInput_ReturnsEmpty()
     {
-        var result = await _repo.GetPolygonsByCampSeasonIdsAsync([], Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetPolygonsByCampSeasonIdsAsync([]);
         result.Should().BeEmpty();
     }
 
@@ -70,9 +70,9 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         var userId = Guid.NewGuid();
 
         await _repo.SavePolygonAsync(
-            withPolygon, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            withPolygon, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant());
 
-        var result = await _repo.GetCampSeasonIdsWithPolygonAsync([withPolygon, withoutPolygon], Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetCampSeasonIdsWithPolygonAsync([withPolygon, withoutPolygon]);
 
         result.Should().ContainSingle().Which.Should().Be(withPolygon);
     }
@@ -85,12 +85,12 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         var userId = Guid.NewGuid();
 
         await _repo.SavePolygonAsync(
-            campSeasonId, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            campSeasonId, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant());
         Clock.Advance(Duration.FromSeconds(1));
         await _repo.SavePolygonAsync(
-            campSeasonId, """{}""", 200.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            campSeasonId, """{}""", 200.0, userId, "Saved", Clock.GetCurrentInstant());
 
-        var result = await _repo.GetHistoryForCampSeasonAsync(campSeasonId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetHistoryForCampSeasonAsync(campSeasonId);
 
         result.Should().HaveCount(2);
         result.Select(h => h.AreaSqm).Should().BeEquivalentTo([100.0, 200.0]);
@@ -104,10 +104,10 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         var userId = Guid.NewGuid();
 
         await _repo.SavePolygonAsync(
-            a, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
-        var historyA = (await _repo.GetHistoryForCampSeasonAsync(a, Xunit.TestContext.Current.CancellationToken)).Single();
+            a, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant());
+        var historyA = (await _repo.GetHistoryForCampSeasonAsync(a)).Single();
 
-        var result = await _repo.GetHistoryEntryAsync(b, historyA.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetHistoryEntryAsync(b, historyA.Id);
 
         result.Should().BeNull();
     }
@@ -120,21 +120,21 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         var userId = Guid.NewGuid();
 
         await _repo.SavePolygonAsync(
-            deleted, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            deleted, """{}""", 100.0, userId, "Saved", Clock.GetCurrentInstant());
         Clock.Advance(Duration.FromSeconds(1));
         await _repo.SavePolygonAsync(
-            deleted, """{}""", 150.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            deleted, """{}""", 150.0, userId, "Saved", Clock.GetCurrentInstant());
         await _repo.SavePolygonAsync(
-            kept, """{}""", 200.0, userId, "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            kept, """{}""", 200.0, userId, "Saved", Clock.GetCurrentInstant());
 
         // One polygon plus its two history rows.
-        var removed = await _repo.DeletePolygonsForCampSeasonsAsync([deleted], Xunit.TestContext.Current.CancellationToken);
+        var removed = await _repo.DeletePolygonsForCampSeasonsAsync([deleted]);
 
         removed.Should().Be(3);
-        (await _repo.GetPolygonsByCampSeasonIdsAsync([deleted], Xunit.TestContext.Current.CancellationToken)).Should().BeEmpty();
-        (await _repo.GetHistoryForCampSeasonAsync(deleted, Xunit.TestContext.Current.CancellationToken)).Should().BeEmpty();
-        (await _repo.GetPolygonsByCampSeasonIdsAsync([kept], Xunit.TestContext.Current.CancellationToken)).Should().ContainSingle();
-        (await _repo.GetHistoryForCampSeasonAsync(kept, Xunit.TestContext.Current.CancellationToken)).Should().ContainSingle();
+        (await _repo.GetPolygonsByCampSeasonIdsAsync([deleted])).Should().BeEmpty();
+        (await _repo.GetHistoryForCampSeasonAsync(deleted)).Should().BeEmpty();
+        (await _repo.GetPolygonsByCampSeasonIdsAsync([kept])).Should().ContainSingle();
+        (await _repo.GetHistoryForCampSeasonAsync(kept)).Should().ContainSingle();
     }
 
     [HumansFact]
@@ -142,18 +142,18 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
     {
         var campSeasonId = Guid.NewGuid();
         await _repo.SavePolygonAsync(
-            campSeasonId, """{}""", 100.0, Guid.NewGuid(), "Saved", Clock.GetCurrentInstant(), Xunit.TestContext.Current.CancellationToken);
+            campSeasonId, """{}""", 100.0, Guid.NewGuid(), "Saved", Clock.GetCurrentInstant());
 
-        var removed = await _repo.DeletePolygonsForCampSeasonsAsync([], Xunit.TestContext.Current.CancellationToken);
+        var removed = await _repo.DeletePolygonsForCampSeasonsAsync([]);
 
         removed.Should().Be(0);
-        (await _repo.GetPolygonsByCampSeasonIdsAsync([campSeasonId], Xunit.TestContext.Current.CancellationToken)).Should().ContainSingle();
+        (await _repo.GetPolygonsByCampSeasonIdsAsync([campSeasonId])).Should().ContainSingle();
     }
 
     [HumansFact]
     public async Task DeletePolygonsForCampSeasonsAsync_UnknownSeason_ReturnsZero()
     {
-        var removed = await _repo.DeletePolygonsForCampSeasonsAsync([Guid.NewGuid()], Xunit.TestContext.Current.CancellationToken);
+        var removed = await _repo.DeletePolygonsForCampSeasonsAsync([Guid.NewGuid()]);
         removed.Should().Be(0);
     }
 
@@ -162,12 +162,12 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
     {
         var now = Clock.GetCurrentInstant();
 
-        var result = await _repo.GetOrCreateSettingsAsync(2027, now, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetOrCreateSettingsAsync(2027, now);
 
         result.Year.Should().Be(2027);
         result.PlacementOverride.Should().BeNull();
         result.UpdatedAt.Should().Be(now);
-        (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync(s => s.Year == 2027, Xunit.TestContext.Current.CancellationToken))
+        (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync(s => s.Year == 2027))
             .Should().Be(1);
     }
 
@@ -175,10 +175,10 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
     public async Task GetOrCreateSettingsAsync_IsIdempotent()
     {
         var now = Clock.GetCurrentInstant();
-        await _repo.GetOrCreateSettingsAsync(2027, now, Xunit.TestContext.Current.CancellationToken);
-        await _repo.GetOrCreateSettingsAsync(2027, now, Xunit.TestContext.Current.CancellationToken);
+        await _repo.GetOrCreateSettingsAsync(2027, now);
+        await _repo.GetOrCreateSettingsAsync(2027, now);
 
-        (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync(s => s.Year == 2027, Xunit.TestContext.Current.CancellationToken))
+        (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync(s => s.Year == 2027))
             .Should().Be(1);
     }
 
@@ -187,9 +187,9 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
     {
         var now = Clock.GetCurrentInstant();
 
-        await _repo.MutateSettingsAsync(2028, s => s.PlacementOverride = true, now, Xunit.TestContext.Current.CancellationToken);
+        await _repo.MutateSettingsAsync(2028, s => s.PlacementOverride = true, now);
 
-        var result = await _repo.GetOrCreateSettingsAsync(2028, now, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetOrCreateSettingsAsync(2028, now);
         result.PlacementOverride.Should().BeTrue();
         result.UpdatedAt.Should().Be(now);
     }
@@ -202,7 +202,7 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
             Year = 2026,
             UpdatedAt = Clock.GetCurrentInstant()
         });
-        await CityPlanningDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await CityPlanningDb.SaveChangesAsync();
 
         Clock.Advance(Duration.FromSeconds(10));
         var now = Clock.GetCurrentInstant();
@@ -214,9 +214,9 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
                 s.PlacementOverride = true;
                 s.OpenedAt = now;
             },
-            now, Xunit.TestContext.Current.CancellationToken);
+            now);
 
-        var result = await _repo.GetOrCreateSettingsAsync(2026, now, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetOrCreateSettingsAsync(2026, now);
         result.PlacementOverride.Should().BeTrue();
         result.OpenedAt.Should().Be(now);
         result.UpdatedAt.Should().Be(now);
@@ -225,15 +225,14 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
     [HumansFact]
     public async Task DeleteHistoryBeforeAsync_KeepsCurrentPolygon()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var campSeasonId = Guid.NewGuid();
         var oldSave = Clock.GetCurrentInstant();
-        await _repo.SavePolygonAsync(campSeasonId, """{"v":1}""", 100.0, Guid.NewGuid(), "Saved", oldSave, ct);
+        await _repo.SavePolygonAsync(campSeasonId, """{"v":1}""", 100.0, Guid.NewGuid(), "Saved", oldSave);
 
-        var removed = await _repo.DeleteHistoryBeforeAsync(oldSave.Plus(Duration.FromDays(1)), ct);
+        var removed = await _repo.DeleteHistoryBeforeAsync(oldSave.Plus(Duration.FromDays(1)));
 
         removed.Should().Be(1);
-        (await CityPlanningDb.CampPolygonHistories.AsNoTracking().CountAsync(ct)).Should().Be(0);
-        (await CityPlanningDb.CampPolygons.AsNoTracking().SingleAsync(ct)).CampSeasonId.Should().Be(campSeasonId);
+        (await CityPlanningDb.CampPolygonHistories.AsNoTracking().CountAsync()).Should().Be(0);
+        (await CityPlanningDb.CampPolygons.AsNoTracking().SingleAsync()).CampSeasonId.Should().Be(campSeasonId);
     }
 }

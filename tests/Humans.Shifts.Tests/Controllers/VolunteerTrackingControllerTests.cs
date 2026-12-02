@@ -115,7 +115,7 @@ public class VolunteerTrackingControllerTests
                 UnbookedCohort: []));
         var ctrl = BuildSut(current);
 
-        var result = await ctrl.Index(false, false, false, TestContext.Current.CancellationToken);
+        var result = await ctrl.Index(false, false, false);
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);
@@ -161,7 +161,7 @@ public class VolunteerTrackingControllerTests
 
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
-        var result = await ctrl.Index(false, false, false, TestContext.Current.CancellationToken);
+        var result = await ctrl.Index(false, false, false);
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);
@@ -182,7 +182,7 @@ public class VolunteerTrackingControllerTests
                 []));
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
-        var result = await ctrl.Index(hideNoGaps: true, false, false, TestContext.Current.CancellationToken);
+        var result = await ctrl.Index(hideNoGaps: true, false, false);
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);
@@ -205,7 +205,7 @@ public class VolunteerTrackingControllerTests
                 []));
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
-        var result = await ctrl.Index(false, hideCampSetup: true, false, TestContext.Current.CancellationToken);
+        var result = await ctrl.Index(false, hideCampSetup: true, false);
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);
@@ -227,7 +227,7 @@ public class VolunteerTrackingControllerTests
                 [], unbooked));
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
-        var result = await ctrl.Index(false, false, hideUnbookedSection: true, TestContext.Current.CancellationToken);
+        var result = await ctrl.Index(false, false, hideUnbookedSection: true);
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);
@@ -247,7 +247,7 @@ public class VolunteerTrackingControllerTests
         var ctrl = BuildSut(current);
         var form = new SetCampSetupForm { UserId = target, Date = "2026-06-14", Notes = "early" };
 
-        var result = await ctrl.SetCampSetup(form, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetCampSetup(form, null);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         redirect.ActionName.Should().Be(nameof(VolunteerTrackingController.Index));
@@ -268,7 +268,7 @@ public class VolunteerTrackingControllerTests
             Notes = null,
         };
 
-        var result = await ctrl.SetCampSetup(form, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetCampSetup(form, null);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         redirect.ActionName.Should().Be(nameof(VolunteerTrackingController.Index));
@@ -291,7 +291,7 @@ public class VolunteerTrackingControllerTests
             Notes = null,
         };
 
-        var result = await ctrl.SetCampSetup(form, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetCampSetup(form, null);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         redirect.ActionName.Should().Be(nameof(VolunteerTrackingController.Index));
@@ -313,7 +313,7 @@ public class VolunteerTrackingControllerTests
         var ctrl = BuildSut(current);
         var form = new SetCampSetupForm { UserId = target, Date = "2026-06-14" };
 
-        var result = await ctrl.SetCampSetup(form, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetCampSetup(form, null);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         redirect.ActionName.Should().Be(nameof(VolunteerTrackingController.Index));
@@ -329,7 +329,7 @@ public class VolunteerTrackingControllerTests
         var ctrl = BuildSut(currentUser: null);
         var form = new SetCampSetupForm { UserId = Guid.NewGuid(), Date = "2026-06-14" };
 
-        var result = await ctrl.SetCampSetup(form, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetCampSetup(form, null);
 
         Assert.IsType<ForbidResult>(result);
     }
@@ -341,7 +341,7 @@ public class VolunteerTrackingControllerTests
         var target = Guid.NewGuid();
         var ctrl = BuildSut(current);
 
-        var result = await ctrl.ClearCampSetup(target, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.ClearCampSetup(target, null);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         redirect.ActionName.Should().Be(nameof(VolunteerTrackingController.Index));
@@ -356,7 +356,7 @@ public class VolunteerTrackingControllerTests
         var current = new User { Id = Guid.NewGuid() };
         var ctrl = BuildSut(current);
 
-        var result = await ctrl.ClearCampSetup(Guid.Empty, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.ClearCampSetup(Guid.Empty, null);
 
         Assert.IsType<RedirectToActionResult>(result);
         await _service.DidNotReceive().ClearCampSetupAsync(
@@ -375,7 +375,7 @@ public class VolunteerTrackingControllerTests
         var ctrl = BuildSut(current);
         var form = new SetDayOffForm { UserId = target, DayOffset = -3, Reason = "doctor" };
 
-        var result = await ctrl.SetDayOff(form, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetDayOff(form, null);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         redirect.ActionName.Should().Be(nameof(VolunteerTrackingController.Index));
@@ -393,7 +393,7 @@ public class VolunteerTrackingControllerTests
         var ctrl = BuildSut(current);
         var form = new SetDayOffForm { UserId = target, DayOffset = -3, Reason = null };
 
-        var result = await ctrl.SetDayOff(form, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetDayOff(form, null);
 
         Assert.IsType<RedirectToActionResult>(result);
         ctrl.TempData[TempDataKeys.ErrorMessage].Should().Be("Shifts_VolTrack_Err_DayOffWithSignups");
@@ -410,7 +410,7 @@ public class VolunteerTrackingControllerTests
         var ctrl = BuildSut(current);
         var form = new ClearDayOffForm { UserId = target, DayOffset = -3 };
 
-        var result = await ctrl.ClearDayOff(form, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.ClearDayOff(form, null);
 
         Assert.IsType<RedirectToActionResult>(result);
         ctrl.TempData[TempDataKeys.SuccessMessage].Should().Be("Shifts_VolTrack_Msg_DayOffCleared");
@@ -427,7 +427,7 @@ public class VolunteerTrackingControllerTests
         var ctrl = BuildSut(current);
         var form = new ClearDayOffForm { UserId = target, DayOffset = -3 };
 
-        var result = await ctrl.ClearDayOff(form, null, TestContext.Current.CancellationToken);
+        var result = await ctrl.ClearDayOff(form, null);
 
         Assert.IsType<RedirectToActionResult>(result);
     }
@@ -448,8 +448,8 @@ public class VolunteerTrackingControllerTests
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
         var result = adding
-            ? await ctrl.SetAvailabilityDay(target, dayOffset, null, TestContext.Current.CancellationToken)
-            : await ctrl.ClearAvailabilityDay(target, dayOffset, null, TestContext.Current.CancellationToken);
+            ? await ctrl.SetAvailabilityDay(target, dayOffset, null)
+            : await ctrl.ClearAvailabilityDay(target, dayOffset, null);
 
         result.Should().BeOfType<BadRequestResult>();
         await _service.DidNotReceive().SetDayAvailabilityAsync(
@@ -469,8 +469,8 @@ public class VolunteerTrackingControllerTests
             .Returns(new SetDayOffResult(true, null));
 
         var result = campSetup
-            ? await ctrl.SetCampSetup(new SetCampSetupForm { Date = "2026-07-07" }, null, TestContext.Current.CancellationToken)
-            : await ctrl.SetDayOff(new SetDayOffForm { DayOffset = -2 }, null, TestContext.Current.CancellationToken);
+            ? await ctrl.SetCampSetup(new SetCampSetupForm { Date = "2026-07-07" }, null)
+            : await ctrl.SetDayOff(new SetDayOffForm { DayOffset = -2 }, null);
 
         result.Should().BeOfType<BadRequestResult>();
         await _service.DidNotReceive().SetCampSetupAsync(
@@ -496,8 +496,8 @@ public class VolunteerTrackingControllerTests
         ctrl.ModelState.AddModelError(adding ? "userId" : "dayOffset", "Malformed value");
 
         var result = adding
-            ? await ctrl.SetAvailabilityDay(target, dayOffset, null, TestContext.Current.CancellationToken)
-            : await ctrl.ClearAvailabilityDay(target, dayOffset, null, TestContext.Current.CancellationToken);
+            ? await ctrl.SetAvailabilityDay(target, dayOffset, null)
+            : await ctrl.ClearAvailabilityDay(target, dayOffset, null);
 
         if (hasActor) result.Should().BeOfType<BadRequestResult>();
         else result.Should().BeOfType<ForbidResult>();
@@ -518,7 +518,7 @@ public class VolunteerTrackingControllerTests
             .Returns(true);
         var ctrl = BuildSut(current);
 
-        var result = await ctrl.SetAvailabilityDay(target, -2, returnUrl: null, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetAvailabilityDay(target, -2, returnUrl: null);
 
         await _service.Received(1)
             .SetDayAvailabilityAsync(target, esId, -2, true, current.Id, Arg.Any<CancellationToken>());
@@ -537,7 +537,7 @@ public class VolunteerTrackingControllerTests
         // Default: SetDayAvailabilityAsync returns false → no success message (service short-circuited).
         var ctrl = BuildSut(current);
 
-        await ctrl.SetAvailabilityDay(target, -2, returnUrl: null, TestContext.Current.CancellationToken);
+        await ctrl.SetAvailabilityDay(target, -2, returnUrl: null);
 
         ctrl.TempData[TempDataKeys.SuccessMessage].Should().BeNull();
     }
@@ -557,7 +557,7 @@ public class VolunteerTrackingControllerTests
             .Returns(true);
         var ctrl = BuildSut(current);
 
-        var result = await ctrl.ClearAvailabilityDay(target, dayOffset, returnUrl: null, TestContext.Current.CancellationToken);
+        var result = await ctrl.ClearAvailabilityDay(target, dayOffset, returnUrl: null);
 
         await _service.Received(1)
             .SetDayAvailabilityAsync(target, esId, dayOffset, false, current.Id, Arg.Any<CancellationToken>());
@@ -576,7 +576,7 @@ public class VolunteerTrackingControllerTests
         // Default: SetDayAvailabilityAsync returns false → no success message.
         var ctrl = BuildSut(current);
 
-        await ctrl.ClearAvailabilityDay(target, -3, returnUrl: null, TestContext.Current.CancellationToken);
+        await ctrl.ClearAvailabilityDay(target, -3, returnUrl: null);
 
         ctrl.TempData[TempDataKeys.SuccessMessage].Should().BeNull();
     }
@@ -591,7 +591,7 @@ public class VolunteerTrackingControllerTests
         var localUrl = $"/Profile/{Guid.NewGuid()}";
         ctrl.Url.IsLocalUrl(localUrl).Returns(true);
 
-        var result = await ctrl.SetAvailabilityDay(Guid.NewGuid(), -1, returnUrl: localUrl, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetAvailabilityDay(Guid.NewGuid(), -1, returnUrl: localUrl);
 
         var redirect = Assert.IsType<LocalRedirectResult>(result);
         redirect.Url.Should().Be(localUrl);
@@ -607,7 +607,7 @@ public class VolunteerTrackingControllerTests
         const string externalUrl = "https://evil.test/steal";
         ctrl.Url.IsLocalUrl(externalUrl).Returns(false);
 
-        var result = await ctrl.SetAvailabilityDay(Guid.NewGuid(), -1, returnUrl: externalUrl, TestContext.Current.CancellationToken);
+        var result = await ctrl.SetAvailabilityDay(Guid.NewGuid(), -1, returnUrl: externalUrl);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         redirect.ActionName.Should().Be(nameof(VolunteerTrackingController.Index));
@@ -620,7 +620,7 @@ public class VolunteerTrackingControllerTests
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns((BurnSettingsInfo?)null);
         var ctrl = BuildSut(current);
 
-        await ctrl.SetAvailabilityDay(Guid.NewGuid(), -1, returnUrl: null, TestContext.Current.CancellationToken);
+        await ctrl.SetAvailabilityDay(Guid.NewGuid(), -1, returnUrl: null);
 
         await _service.DidNotReceive()
             .SetDayAvailabilityAsync(

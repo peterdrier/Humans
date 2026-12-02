@@ -57,7 +57,7 @@ public sealed class ProcessGoogleSyncOutboxJobTests
             metrics,
             NullLogger<ProcessGoogleSyncOutboxJob>.Instance);
 
-        await job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await job.ExecuteAsync();
 
         metrics.Received(1).RecordJobRun("process_google_sync_outbox", "skipped");
         metrics.DidNotReceive().RecordJobRun("process_google_sync_outbox", "success");

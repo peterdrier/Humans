@@ -13,14 +13,13 @@ namespace Humans.Users.Tests.Authorization;
 public sealed class UserEmailAuthorizationHandlerTests
 {
     private readonly IUserService _users = Substitute.For<IUserService>();
-    private readonly HttpContextAccessor _httpContext = new();
     private readonly UserEmailAuthorizationHandler _handler;
 
     public UserEmailAuthorizationHandlerTests()
     {
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new UserEmailAuthorizationHandler(_users, _httpContext);
+        _handler = new UserEmailAuthorizationHandler(_users);
     }
 
     [HumansTheory]

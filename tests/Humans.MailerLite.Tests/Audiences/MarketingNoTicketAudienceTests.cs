@@ -23,7 +23,7 @@ public class MarketingNoTicketAudienceTests
             ticketHolders: [optInWithTicket],
             (optInNoTicket, false), (optInWithTicket, false), (optedOut, true));
 
-        var members = await audience.ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([optInNoTicket]);
     }
@@ -33,7 +33,7 @@ public class MarketingNoTicketAudienceTests
     {
         var audience = NewAudience([], []);
 
-        var members = await audience.ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEmpty();
     }

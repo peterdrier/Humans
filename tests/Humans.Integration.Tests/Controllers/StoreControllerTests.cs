@@ -19,7 +19,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 30000)]
     public async Task Store_Anonymous_RedirectsToLogin()
     {
-        var resp = await Client.GetAsync("/Store", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Store");
         resp.StatusCode.Should().BeOneOf(HttpStatusCode.Redirect, HttpStatusCode.Found, HttpStatusCode.Unauthorized);
     }
 
@@ -31,10 +31,10 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("barrio-1-lead"));
         var year = await SeedActiveProductAsync("Test product");
 
-        var resp = await Client.GetAsync("/Store", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Store");
 
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
-        var body = await resp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var body = await resp.Content.ReadAsStringAsync();
         body.Should().Contain("Test product");
         body.Should().Contain(year.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
@@ -45,10 +45,10 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         await SeedActiveProductAsync("Volunteer-visible product");
 
-        var resp = await Client.GetAsync("/Store", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Store");
 
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
-        var body = await resp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var body = await resp.Content.ReadAsStringAsync();
         body.Should().Contain("Volunteer-visible product");
     }
 
@@ -72,7 +72,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
 
         var resp = await Client.PostAsync(
             $"/Store/Order/Create/{seasonId}",
-            BuildForm(("label", "should-not-create")), Xunit.TestContext.Current.CancellationToken);
+            BuildForm(("label", "should-not-create")));
 
         // Anti-forgery / forbid produce non-2xx outcomes; assert it isn't a happy redirect to /Store/Order/{id}.
         ((int)resp.StatusCode).Should().BeGreaterThanOrEqualTo(300);
@@ -90,7 +90,6 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 60000)]
     public async Task OrderPage_PriceChanges_UseAuditComponent()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         // The lead persona's camp and season are only seeded into an active event.
         await Factory.SeedActiveEventAsync();
         var leadId = await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("barrio-1-lead"));
@@ -104,7 +103,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
-            var product = await storeDb.Products.FirstAsync(p => p.Name == "Price-probe product", ct);
+            var product = await storeDb.Products.FirstAsync(p => p.Name == "Price-probe product");
             productId = product.Id;
             var order = new Order
             {
@@ -127,7 +126,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
                 AddedByUserId = leadId
             });
             storeDb.Orders.Add(order);
-            await storeDb.SaveChangesAsync(ct);
+            await storeDb.SaveChangesAsync();
             orderId = order.Id;
         }
 
@@ -145,10 +144,10 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         }
 
         var url = $"/Store/Order/{orderId}";
-        var response = await Client.GetAsync(url, ct);
+        var response = await Client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain(marker,
             $"GET {url}: the seeded price-change row must reach the panel");
     }
@@ -158,9 +157,9 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
-        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
+        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync()).PublicYear;
 
-        if (await storeDb.Products.AnyAsync(p => p.Year == year && p.Name == name, Xunit.TestContext.Current.CancellationToken))
+        if (await storeDb.Products.AnyAsync(p => p.Year == year && p.Name == name))
             return year;
 
         storeDb.Products.Add(new Product
@@ -177,7 +176,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
             CreatedAt = SystemClock.Instance.GetCurrentInstant(),
             UpdatedAt = SystemClock.Instance.GetCurrentInstant()
         });
-        await storeDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await storeDb.SaveChangesAsync();
         return year;
     }
 
@@ -185,10 +184,10 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
-        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
+        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync()).PublicYear;
         var season = await db.Set<CampSeason>()
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Year == year && s.Camp.Slug == "barrio-1", Xunit.TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(s => s.Year == year && s.Camp.Slug == "barrio-1");
         return season?.Id ?? Guid.Empty;
     }
 

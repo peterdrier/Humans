@@ -30,9 +30,9 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     {
         var es = NewEvent();
         await _shiftsDbContext.EventSettings.AddAsync(es);
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        var result = await _repo.GetEventSettingsByIdAsync(es.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetEventSettingsByIdAsync(es.Id);
 
         result.Should().NotBeNull();
         result.Id.Should().Be(es.Id);
@@ -41,7 +41,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     [HumansFact]
     public async Task GetEventSettingsByIdAsync_UnknownId_ReturnsNull()
     {
-        var result = await _repo.GetEventSettingsByIdAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetEventSettingsByIdAsync(Guid.NewGuid());
 
         result.Should().BeNull();
     }
@@ -54,9 +54,9 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
             NewShift(rota, dayOffset: -3),
             NewShift(rota, dayOffset: -2),
             NewShift(rota, dayOffset: -2)); // duplicate day
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        var days = await _repo.GetShiftDayOffsetsForRotaAsync(rota.Id, Xunit.TestContext.Current.CancellationToken);
+        var days = await _repo.GetShiftDayOffsetsForRotaAsync(rota.Id);
 
         days.Should().BeEquivalentTo([-3, -2]);
     }
@@ -66,7 +66,6 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     [Xunit.InlineData(48, true)]
     public async Task ConfirmedShiftsInRange_EarlierStart_IncludedOnlyIfOverlapping(int durationHours, bool overlaps)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var (settings, rota) = await SeedRotaAsync(RotaPeriod.Event);
         var calendar = BurnFixtures.Burn(id: settings.Id,
             gateOpeningDate: new LocalDate(2026, 7, 1), timeZoneId: "Europe/Madrid");
@@ -85,10 +84,10 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
             CreatedAt = TestNow,
             UpdatedAt = TestNow
         });
-        await _shiftsDbContext.SaveChangesAsync(ct);
+        await _shiftsDbContext.SaveChangesAsync();
         var day = calendar.GateOpeningDate.PlusDays(2);
 
-        var rows = await _repo.GetConfirmedShiftsInRangeAsync(calendar.Id, calendar, day, day, null, ct);
+        var rows = await _repo.GetConfirmedShiftsInRangeAsync(calendar.Id, calendar, day, day, null, CancellationToken.None);
 
         if (overlaps)
         {
@@ -107,25 +106,24 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     [HumansFact]
     public async Task SaveRotaAsync_UpdatesRotaWithoutRewritingLoadedShifts()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var (_, rota) = await SeedRotaAsync(RotaPeriod.Build);
         var shift = NewShift(rota, dayOffset: -3);
         _shiftsDbContext.Shifts.Add(shift);
-        await _shiftsDbContext.SaveChangesAsync(ct);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        var edit = await _repo.GetRotaAsync(rota.Id, RotaReadShape.Shifts, ct);
+        var edit = await _repo.GetRotaAsync(rota.Id, RotaReadShape.Shifts);
         edit.Should().NotBeNull();
         edit.Name = "Updated rota";
         edit.IsVisibleToVolunteers = false;
 
         shift.Description = "Updated shift";
         shift.MinVolunteers = 2;
-        await _shiftsDbContext.SaveChangesAsync(ct);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        await _repo.SaveRotaAsync(edit, EntityMutationMode.Update, ct);
+        await _repo.SaveRotaAsync(edit, EntityMutationMode.Update);
 
         _shiftsDbContext.ChangeTracker.Clear();
-        var saved = await _shiftsDbContext.Rotas.Include(r => r.Shifts).SingleAsync(ct);
+        var saved = await _shiftsDbContext.Rotas.Include(r => r.Shifts).SingleAsync();
         saved.Name.Should().Be("Updated rota");
         saved.IsVisibleToVolunteers.Should().BeFalse();
         saved.Shifts.Should().ContainSingle().Which.Description.Should().Be("Updated shift");
@@ -135,25 +133,24 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     [HumansFact]
     public async Task SaveShiftAsync_UpdatesShiftWithoutRewritingLoadedRota()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var (_, rota) = await SeedRotaAsync(RotaPeriod.Build);
         var shift = NewShift(rota, dayOffset: -3);
         _shiftsDbContext.Shifts.Add(shift);
-        await _shiftsDbContext.SaveChangesAsync(ct);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        var edit = await _repo.GetShiftAsync(shift.Id, ShiftReadShape.Rota, ct);
+        var edit = await _repo.GetShiftAsync(shift.Id, ShiftReadShape.Rota);
         edit.Should().NotBeNull();
         edit.Description = "Updated shift";
         edit.MinVolunteers = 2;
 
         rota.Name = "Updated rota";
         rota.IsVisibleToVolunteers = false;
-        await _shiftsDbContext.SaveChangesAsync(ct);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        await _repo.SaveShiftAsync(edit, EntityMutationMode.Update, ct);
+        await _repo.SaveShiftAsync(edit, EntityMutationMode.Update);
 
         _shiftsDbContext.ChangeTracker.Clear();
-        var saved = await _shiftsDbContext.Shifts.Include(s => s.Rota).SingleAsync(ct);
+        var saved = await _shiftsDbContext.Shifts.Include(s => s.Rota).SingleAsync();
         saved.Description.Should().Be("Updated shift");
         saved.MinVolunteers.Should().Be(2);
         saved.Rota.Name.Should().Be("Updated rota");
@@ -163,7 +160,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     [HumansFact]
     public async Task GetConfirmedSignupCountsByShiftAsync_EmptyInput_ReturnsEmpty()
     {
-        var result = await _repo.GetConfirmedSignupCountsByShiftAsync([], Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetConfirmedSignupCountsByShiftAsync([]);
         result.Should().BeEmpty();
     }
 
@@ -175,15 +172,15 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     {
         var other = new ShiftTag { Id = Guid.NewGuid(), Name = otherName };
         _shiftsDbContext.ShiftTags.Add(other);
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        var created = await _repo.GetOrCreateTagAsync(name, Xunit.TestContext.Current.CancellationToken);
-        var reused = await _repo.GetOrCreateTagAsync(name.ToUpperInvariant(), Xunit.TestContext.Current.CancellationToken);
+        var created = await _repo.GetOrCreateTagAsync(name);
+        var reused = await _repo.GetOrCreateTagAsync(name.ToUpperInvariant());
 
         created.Id.Should().NotBe(other.Id);
         created.Name.Should().Be(name);
         reused.Id.Should().Be(created.Id);
-        (await _shiftsDbContext.ShiftTags.AsNoTracking().CountAsync(Xunit.TestContext.Current.CancellationToken))
+        (await _shiftsDbContext.ShiftTags.AsNoTracking().CountAsync())
             .Should().Be(2);
     }
 
@@ -196,9 +193,9 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         var matching = new ShiftTag { Id = Guid.NewGuid(), Name = "Before " + query + " after" };
         var other = new ShiftTag { Id = Guid.NewGuid(), Name = "Before " + otherName + " after" };
         _shiftsDbContext.ShiftTags.AddRange(matching, other);
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        var result = await _repo.GetTagsAsync(query.ToUpperInvariant(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetTagsAsync(query.ToUpperInvariant());
 
         result.Should().ContainSingle().Which.Id.Should().Be(matching.Id);
     }
@@ -217,16 +214,16 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
             UserId = userId,
             ShiftTagId = tagA.Id
         });
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        await _repo.SetVolunteerTagPreferencesAsync(userId, [tagB.Id, tagC.Id], Xunit.TestContext.Current.CancellationToken);
+        await _repo.SetVolunteerTagPreferencesAsync(userId, [tagB.Id, tagC.Id]);
 
         _shiftsDbContext.ChangeTracker.Clear();
         var preferences = await _shiftsDbContext.VolunteerTagPreferences
             .AsNoTracking()
             .Where(v => v.UserId == userId)
             .Select(v => v.ShiftTagId)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         preferences.Should().BeEquivalentTo([tagB.Id, tagC.Id]);
     }
 
@@ -239,16 +236,16 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         var userId = Guid.NewGuid();
         var tag = new ShiftTag { Id = Guid.NewGuid(), Name = "A" };
         _shiftsDbContext.ShiftTags.Add(tag);
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        await _repo.SetVolunteerTagPreferencesAsync(userId, [tag.Id, tag.Id], Xunit.TestContext.Current.CancellationToken);
+        await _repo.SetVolunteerTagPreferencesAsync(userId, [tag.Id, tag.Id]);
 
         _shiftsDbContext.ChangeTracker.Clear();
         var preferences = await _shiftsDbContext.VolunteerTagPreferences
             .AsNoTracking()
             .Where(v => v.UserId == userId)
             .Select(v => v.ShiftTagId)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         preferences.Should().ContainSingle().Which.Should().Be(tag.Id);
     }
 
@@ -265,22 +262,22 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         await _shiftsDbContext.VolunteerTagPreferences.AddRangeAsync(
             new VolunteerTagPreference { Id = Guid.NewGuid(), UserId = sourceUserId, ShiftTagId = tag.Id },
             new VolunteerTagPreference { Id = Guid.NewGuid(), UserId = targetUserId, ShiftTagId = tag.Id });
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
         await _repo.ReassignProfilesToUserAsync(
-            sourceUserId, targetUserId, TestNow, Xunit.TestContext.Current.CancellationToken);
+            sourceUserId, targetUserId, TestNow);
 
         _shiftsDbContext.ChangeTracker.Clear();
         var targetPrefs = await _shiftsDbContext.VolunteerTagPreferences
             .AsNoTracking()
             .Where(v => v.UserId == targetUserId)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         targetPrefs.Should().ContainSingle("the duplicate on the source must be dropped, not merged");
 
         var sourcePrefs = await _shiftsDbContext.VolunteerTagPreferences
             .AsNoTracking()
             .Where(v => v.UserId == sourceUserId)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         sourcePrefs.Should().BeEmpty("the source row was folded away, not left orphaned");
     }
 
@@ -309,7 +306,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
             UpdatedAt = TestNow
         };
         _shiftsDbContext.Rotas.Add(rota);
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
         return (es, rota);
     }
 

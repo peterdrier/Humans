@@ -39,45 +39,43 @@ public sealed class HoldedRepositoryTests
         // every seed row, with nothing cached yet, is a pure insert.
         _repo.ReplaceLedgerWindowAsync(
             Instant.FromUtc(2000, 1, 1, 0, 0), Instant.FromUtc(2100, 1, 1, 0, 0),
-            null, lines, Now, Xunit.TestContext.Current.CancellationToken);
+            null, lines, Now);
 
-    private async Task<IReadOnlyList<HoldedLedgerLine>> AllLinesAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<HoldedLedgerLine>> AllLinesAsync()
     {
-        var accounts = (await _repo.GetAccountTotalsAsync(ct)).Select(t => t.AccountNum);
+        var accounts = (await _repo.GetAccountTotalsAsync(CancellationToken.None)).Select(t => t.AccountNum);
         var lines = new List<HoldedLedgerLine>();
-        foreach (var a in accounts) lines.AddRange(await _repo.GetLedgerLinesByAccountNumAsync(a, ct: ct));
+        foreach (var a in accounts) lines.AddRange(await _repo.GetLedgerLinesByAccountNumAsync(a, ct: CancellationToken.None));
         return lines;
     }
 
     [HumansFact]
     public async Task GetOrCreateSyncState_CalledTwice_ReturnsSameRow()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var created = await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Ledger, ct: ct);
+        var created = await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Ledger);
         created.Kind.Should().Be(HoldedSyncKind.Ledger);
         created.SyncStatus.Should().Be(HoldedSyncStatus.Idle);
 
         created.SyncStatus = HoldedSyncStatus.Error;
         created.LastError = "57200001: holded 418840.54, local 771074.85";
         created.LastCount = 7;
-        await _repo.SaveSyncStateAsync(created, ct);
+        await _repo.SaveSyncStateAsync(created);
 
-        var again = await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Ledger, ct: ct);
+        var again = await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Ledger);
         again.SyncStatus.Should().Be(HoldedSyncStatus.Error);
         again.LastError.Should().Be("57200001: holded 418840.54, local 771074.85");
         again.LastCount.Should().Be(7);
 
         // One row per kind, and a second kind does not disturb the first.
-        await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Accounts, ct: ct);
-        var states = await _repo.GetSyncStatesAsync(ct);
+        await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Accounts);
+        var states = await _repo.GetSyncStatesAsync();
         states.Select(s => s.Kind).Should().BeEquivalentTo([HoldedSyncKind.Ledger, HoldedSyncKind.Accounts]);
     }
 
     [HumansFact]
     public async Task ReplaceLedgerWindow_MissingLines_AreDeleted()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         var a = Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), credit: 100m);
         var b = Line(2, 1, 40000004, Instant.FromUtc(2026, 6, 6, 0, 0), credit: 200m);
@@ -86,9 +84,9 @@ public sealed class HoldedRepositoryTests
 
         var aPrime = Line(1, 1, 40000004, a.Date, credit: 150m);
         var d = Line(4, 1, 40000004, Instant.FromUtc(2026, 6, 20, 0, 0), debit: 50m);
-        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [aPrime, d], Now, ct);
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [aPrime, d], Now);
 
-        var lines = await AllLinesAsync(ct);
+        var lines = await AllLinesAsync();
         lines.Select(l => l.EntryNumber).Should().BeEquivalentTo([1, 3, 4]);
         lines.Single(l => l.EntryNumber == 1).Credit.Should().Be(150m);
         lines.Single(l => l.EntryNumber == 3).Credit.Should().Be(300m, "rows outside the window are untouched");
@@ -98,15 +96,14 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_AccountScope_LeavesOtherAccounts()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         var mine = Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), credit: 100m);
         var theirs = Line(2, 1, 57200001, Instant.FromUtc(2026, 6, 6, 0, 0), debit: 200m);
         await SeedAsync(mine, theirs);
 
-        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, 40000004, [], Now, ct);
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, 40000004, [], Now);
 
-        var lines = await AllLinesAsync(ct);
+        var lines = await AllLinesAsync();
         lines.Should().ContainSingle();
         lines[0].AccountNum.Should().Be(57200001);
     }
@@ -114,15 +111,14 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_EmptyFetch_ClearsWindow()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         var inside = Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), debit: 23m);
         var outside = Line(2, 1, 40000004, Instant.FromUtc(2026, 1, 9, 0, 0), credit: 300m);
         await SeedAsync(inside, outside);
 
-        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [], Now, ct);
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [], Now);
 
-        var lines = await AllLinesAsync(ct);
+        var lines = await AllLinesAsync();
         lines.Should().ContainSingle("an empty sweep is a valid result and clears the window");
         lines[0].EntryNumber.Should().Be(2);
     }
@@ -130,14 +126,13 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_ReclassifiedLine_MovesAccount()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         await SeedAsync(Line(1, 1, 62900000, Instant.FromUtc(2026, 6, 5, 0, 0), debit: 40m));
 
         var reclassified = Line(1, 1, 62900128, Instant.FromUtc(2026, 6, 5, 0, 0), debit: 40m);
-        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [reclassified], Now, ct);
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [reclassified], Now);
 
-        var lines = await AllLinesAsync(ct);
+        var lines = await AllLinesAsync();
         lines.Should().ContainSingle();
         lines[0].AccountNum.Should().Be(62900128);
     }
@@ -145,47 +140,44 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_RepeatedLine_StoresOne()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         var first = Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), credit: 100m);
         var repeat = Line(1, 1, 40000004, first.Date, credit: 100m);
-        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [first, repeat], Now, ct);
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [first, repeat], Now);
 
-        var lines = await AllLinesAsync(ct);
+        var lines = await AllLinesAsync();
         lines.Should().ContainSingle();
     }
 
     [HumansFact]
     public async Task HasAnyLedgerLines_ColdCache_IsFalse()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        (await _repo.HasAnyLedgerLinesAsync(ct)).Should().BeFalse();
+        (await _repo.HasAnyLedgerLinesAsync()).Should().BeFalse();
 
         await SeedAsync(Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), credit: 100m));
 
-        (await _repo.HasAnyLedgerLinesAsync(ct)).Should().BeTrue();
-        (await _repo.GetLedgerLinesByAccountNumAsync(40000004, ct: ct)).Should().ContainSingle();
-        (await _repo.GetLedgerLinesByAccountNumAsync(57200001, ct: ct)).Should().BeEmpty();
+        (await _repo.HasAnyLedgerLinesAsync()).Should().BeTrue();
+        (await _repo.GetLedgerLinesByAccountNumAsync(40000004)).Should().ContainSingle();
+        (await _repo.GetLedgerLinesByAccountNumAsync(57200001)).Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task UpsertAccounts_ExistingAccount_ReplacesTotals()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         await _repo.UpsertAccountsAsync(
             [
                 new HoldedAccount { Number = 40000004, HoldedId = "h1", Name = "Peter D", Balance = -53203m },
                 new HoldedAccount { Number = 62900000, HoldedId = "h2", Name = "Otros servicios", Balance = 133416.45m },
             ],
-            Now, ct);
+            Now);
 
         await _repo.UpsertAccountsAsync(
             [new HoldedAccount { Number = 40000004, HoldedId = "h1", Name = "Peter Drier", Balance = -1m, Archived = true }],
-            Now, ct);
+            Now);
 
-        var accounts = await _repo.GetAccountsAsync(ct);
+        var accounts = await _repo.GetAccountsAsync();
         accounts.Should().HaveCount(2);
         var updated = accounts.Single(a => a.Number == 40000004);
         updated.Name.Should().Be("Peter Drier");
@@ -197,10 +189,9 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task AddApiCalls_Saved_RoundTrip()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        await _repo.AddApiCallsAsync([], ct);
-        (await _repo.GetApiCallsAsync(ct)).Should().BeEmpty();
+        await _repo.AddApiCallsAsync([]);
+        (await _repo.GetApiCallsAsync()).Should().BeEmpty();
 
         await _repo.AddApiCallsAsync(
             [
@@ -209,10 +200,9 @@ public sealed class HoldedRepositoryTests
                     Id = Guid.NewGuid(), CalledAt = Now, Endpoint = "ListLedgerEntriesAsync",
                     Method = "GET", StatusCode = 200, RateLimitRemaining = 42, RateLimitWindow = "minute",
                 },
-            ],
-            ct);
+            ]);
 
-        var calls = await _repo.GetApiCallsAsync(ct);
+        var calls = await _repo.GetApiCallsAsync();
         calls.Should().ContainSingle();
         calls[0].Endpoint.Should().Be("ListLedgerEntriesAsync");
         calls[0].RateLimitRemaining.Should().Be(42);
@@ -221,16 +211,15 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task DeleteApiCallsBeforeAsync_KeepsCallsAtOrAfterCutoff()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.AddApiCallsAsync(
         [
             new HoldedApiCall { Id = Guid.NewGuid(), CalledAt = Now.Minus(Duration.FromDays(1)), Endpoint = "old" },
             new HoldedApiCall { Id = Guid.NewGuid(), CalledAt = Now, Endpoint = "new" },
-        ], ct);
+        ]);
 
-        var removed = await _repo.DeleteApiCallsBeforeAsync(Now, ct);
+        var removed = await _repo.DeleteApiCallsBeforeAsync(Now);
 
         removed.Should().Be(1);
-        (await _repo.GetApiCallsAsync(ct)).Select(c => c.Endpoint).Should().Equal("new");
+        (await _repo.GetApiCallsAsync()).Select(c => c.Endpoint).Should().Equal("new");
     }
 }

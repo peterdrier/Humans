@@ -20,8 +20,6 @@ public class ShiftGoogleGroupSourceTests
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly Guid _eventId = Guid.NewGuid();
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
     private ShiftGoogleGroupSource Source() => new(_rotaRows, _teams, _settings);
 
     [HumansFact]
@@ -35,7 +33,7 @@ public class ShiftGoogleGroupSourceTests
             Row(_eventId, kitchen, Signup(subTeamConfirmed, SignupStatus.Confirmed), Signup(bailed, SignupStatus.Bailed)),
             Row(_eventId, kitchen, Signup(confirmed, SignupStatus.Confirmed)));
 
-        var lists = await Source().GetExpectedAsync(ct: Ct);
+        var lists = await Source().GetExpectedAsync();
 
         lists.Keys.Should().Equal($"cantina-2026-shifts@{Domain}");
         lists.Values.Single().Should().BeEquivalentTo([confirmed, subTeamConfirmed]);
@@ -47,7 +45,7 @@ public class ShiftGoogleGroupSourceTests
         var gate = Team("gate");
         Arrange([gate], Row(_eventId, gate, Signup(Guid.NewGuid(), SignupStatus.Bailed)));
 
-        var lists = await Source().GetExpectedAsync(ct: Ct);
+        var lists = await Source().GetExpectedAsync();
 
         lists.Should().ContainKey($"gate-2026-shifts@{Domain}").WhoseValue.Should().BeEmpty();
     }
@@ -58,7 +56,7 @@ public class ShiftGoogleGroupSourceTests
         var gate = Team("gate-crew");
         Arrange([gate], Row(_eventId, gate, Signup(Guid.NewGuid(), SignupStatus.Confirmed)));
 
-        var lists = await Source().GetExpectedAsync($"GATE-CREW-2026-SHIFTS@{Domain}", Ct);
+        var lists = await Source().GetExpectedAsync($"GATE-CREW-2026-SHIFTS@{Domain}");
 
         lists.Keys.Should().Equal($"gate-crew-2026-shifts@{Domain}");
     }
@@ -69,7 +67,7 @@ public class ShiftGoogleGroupSourceTests
         var gate = Team("gate");
         Arrange([gate], Row(Guid.NewGuid(), gate, Signup(Guid.NewGuid(), SignupStatus.Confirmed)));
 
-        (await Source().GetExpectedAsync(ct: Ct)).Should().BeEmpty();
+        (await Source().GetExpectedAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -79,7 +77,7 @@ public class ShiftGoogleGroupSourceTests
         Arrange([gate], Row(_eventId, gate, Signup(Guid.NewGuid(), SignupStatus.Confirmed)));
         _settings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
 
-        (await Source().GetExpectedAsync(ct: Ct)).Should().BeEmpty();
+        (await Source().GetExpectedAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -91,7 +89,7 @@ public class ShiftGoogleGroupSourceTests
             Row(_eventId, bar, Signup(Guid.NewGuid(), SignupStatus.Confirmed)),
             Row(_eventId, drinks, Signup(Guid.NewGuid(), SignupStatus.Confirmed)));
 
-        (await Source().GetExpectedAsync($"bar-2026-shifts@{Domain}", Ct)).Should().BeEmpty();
+        (await Source().GetExpectedAsync($"bar-2026-shifts@{Domain}")).Should().BeEmpty();
     }
 
     private void Arrange(TeamInfo[] teams, params ShiftAdminRota[] rows)

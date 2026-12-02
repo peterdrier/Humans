@@ -20,7 +20,7 @@ Deliberate choices: overlap and out-of-bounds checks are advisory and client-sid
 
 Out of scope: snapping to boundaries (designed, nobodies-collective/Humans#523), container placement history, a generic map-feature model (declined, nobodies-collective/Humans#521).
 
-Membership-based authorization resolves the session's account through Users before checking the City Planning team or camp leadership. Merged sessions use the surviving account's memberships; a missing account is denied. Request cancellation applies to this identity lookup and the subsequent authorization reads. Existing admin-role bypasses remain in effect.
+Membership-based authorization resolves the session's account through Users before checking the City Planning team or camp leadership. Merged sessions use the surviving account's memberships; a missing account is denied. Existing admin-role bypasses remain in effect.
 
 API polygon and container writes, and lead-scoped container exports, resolve the current account through Users before checking access or recording an actor. A merged session uses the surviving account ID; an unresolved account returns 401 before any write.
 
@@ -173,8 +173,6 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 
 ## Invariants
 
-- Authorization’s city-planning membership reads retain HTTP request cancellation; callers without an HTTP context use the non-cancellable default.
-
 - Only one CampPolygon per CampSeason (unique constraint on `CampSeasonId`).
 - The shared measure panel shows the fixed barrio admin link only to map admins; its action, localized label and icon stay in the partial.
 - Escape cancellation belongs to the shared ruler controls on all three maps: it exits measure mode and discards pending points/previews while retaining completed lines. Escape while idle has no ruler effect.
@@ -225,7 +223,7 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - Bulk GeoJSON import matches names and slugs in separate case-insensitive indexes. A feature must resolve to exactly one season; supplied identifiers that both match must agree. Duplicate names can be disambiguated by a slug, while ambiguous or conflicting matches are listed as unrecognized and never saved. Empty identifiers never match.
 - Saving a polygon creates a CampPolygonHistory entry with note `"Saved"`, or the note the client supplied — the bulk import sends `"Imported {timestamp}"`.
 - Restoring a historical version overwrites the current polygon with the restored version and appends a history entry for it (note: `"Restored from {timestamp}"`).
-- SignalR broadcasts `CampPolygonUpdated` to all connected clients after every save. Broadcast preparation (including camp detail lookup) and delivery failures are logged while returning the saved polygon; an aborted request instead propagates cancellation.
+- SignalR broadcasts `CampPolygonUpdated` to all connected clients after every save. Broadcast preparation (including camp detail lookup) and delivery failures are logged while returning the saved polygon.
 - Cursor presence reads the connection's name-identifier claim and resolves its burner name through `IUserService`, including merged identities. Missing or malformed identifiers skip the lookup and use the session name (or `Unknown`); they do not fail connection setup.
 
 ## Cross-Section Dependencies
@@ -256,7 +254,6 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - **Reads and writes take different repository paths.** Reads use `GetSettingsAsync` (null when absent, never writes); writes use `GetOrCreateSettingsAsync` / `MutateSettingsAsync`, which create the row with no override and no schedule when absent.
 - **`UpdatePlacementScheduleAsync` and `ClearPlacementOverrideAsync` are off the contract.** They live only on the concrete `CityPlanningService`, which the controller injects. `GetSettingsAsync` and the internal `CityPlanningSettingsDto` are off the contract too; no other section reads placement state.
 - **Container placement stays manual.** Its open/close is a plain flag (`IsContainerPlacementOpen`) with no schedule; only barrio placement is scheduled. The admin container list reuses Containers' `ContainerCampGroup` rows, sorting camps and their containers by name in the controller.
-- Index, barrio-map, and container-map GETs propagate request cancellation from the initial member lookup through their existing data reads.
 - **Cross-section reads** route through `ICampService`, `ITeamService`, and `IUserService`. History rows carry no cross-domain navigation: `CampPolygonHistories` stores `ModifiedByUserId` only, and the service resolves names through a batched `IUserService.GetUserInfosAsync` lookup.
 - **Rendered routes** — The page controller's routes and the `Views/_ViewImports.cshtml` set are exercised by `CityPlanningPageRenderTests`, which lives in `tests/Humans.Integration.Tests` and runs as a PR check ([`integration-tests-are-not-ci-tests`](../../../../memory/process/integration-tests-are-not-ci-tests.md)). The browser check for those routes is `tests/e2e/tests/city-planning.spec.ts`, which loads the map screens (and their deny paths) against the deployed QA site; `e2e-qa.yml` runs it daily against QA, so it catches a broken route or a missing `_ViewImports` line within a day of the merge, not on the PR.
 - **Cross-section surface** — `Humans.CityPlanning.Contracts` is its own project, not a `Contracts/` folder, because of **Containers alone**: `Humans.Containers` needs `ICityPlanningService` while this section references `Humans.Containers`, so that pair is mutual and a folder would cycle it. `Humans.Camps` references the leaf only for the temporary registration-info migration and fallback. It holds `ICityPlanningService` and `CityPlanningOptions`. Everything else in the section is `internal`.

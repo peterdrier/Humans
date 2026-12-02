@@ -26,7 +26,7 @@ public sealed class MyCalendarToolTests
         ]);
 
         var result = await new MyCalendarTool(_feed, new FakeClock(Now))
-            .ListAsync(Context(), days: 14, ct: Xunit.TestContext.Current.CancellationToken);
+            .ListAsync(Context(), days: 14);
 
         result.Select(i => i.Title).Should().Equal("weekly", "soon");
     }

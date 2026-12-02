@@ -128,8 +128,8 @@ public sealed class RolesControllerTests
         var form = (RoleForm)binding.Model!;
 
         var result = editing
-            ? await controller.Edit("Team", "team", "role", form, TestContext.Current.CancellationToken)
-            : await controller.Add("Team", "team", form, TestContext.Current.CancellationToken);
+            ? await controller.Edit("Team", "team", "role", form)
+            : await controller.Add("Team", "team", form);
 
         if (valid)
         {

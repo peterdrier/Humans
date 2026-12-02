@@ -194,7 +194,7 @@ The **name gate** backstops the dispatcher app-wide: `NameRequiredFilter` (a glo
 
 ### Persistent banner
 
-`OnboardingProgressBannerViewComponent` is contributed to the layout's `AboveContent` chrome slot by the section's `Section.cs`. It calls `GetCurrentStepAsync` on every page with the request-abort token (suppressed on widget pages themselves to avoid the "you're already here" footgun). Operational errors are swallowed so a transient query failure never breaks a layout render; a matching request cancellation propagates normally.
+`OnboardingProgressBannerViewComponent` is contributed to the layout's `AboveContent` chrome slot by the section's `Section.cs`. It calls `GetCurrentStepAsync` on every page (suppressed on widget pages themselves to avoid the "you're already here" footgun). Operational errors are swallowed so a transient query failure never breaks a layout render.
 
 ### Signup auto-confirm
 

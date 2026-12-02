@@ -107,7 +107,7 @@ public sealed class SearchControllerTests
 
     private async Task<GlobalSearchViewModel> IndexAsync(string? query, string? filter)
     {
-        var result = await BuildController().Index(query, filter, TestContext.Current.CancellationToken);
+        var result = await BuildController().Index(query, filter);
 
         return result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<GlobalSearchViewModel>().Subject;

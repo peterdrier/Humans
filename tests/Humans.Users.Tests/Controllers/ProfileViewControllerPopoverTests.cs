@@ -77,7 +77,7 @@ public class ProfileViewControllerPopoverTests
         _profilePictureService.GetProfilePictureAsync(userId, Arg.Any<CancellationToken>())
             .Returns((new byte[] { 1, 2, 3 }, "image/jpeg"));
 
-        await _controller.Picture(userId, version, TestContext.Current.CancellationToken);
+        await _controller.Picture(userId, version);
 
         _controller.Response.Headers.CacheControl.ToString().Should().Be(expected);
     }
@@ -89,7 +89,6 @@ public class ProfileViewControllerPopoverTests
     public async Task ViewProfile_SharedCoordinatorRead_KeepsSelfRoleAccess(bool ownProfile, bool privileged)
     {
         var targetId = ownProfile ? _viewerId : Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
         _userService.GetUserInfoAsync(_viewerId, Arg.Any<CancellationToken>())
             .Returns(BuildActiveUserInfo(_viewerId, "Viewer", "viewer@example.com"));
         _userService.GetUserInfoAsync(targetId, Arg.Any<CancellationToken>())
@@ -102,11 +101,11 @@ public class ProfileViewControllerPopoverTests
                 ShiftsPolicies.PrivilegedSignupApprover).Returns(AuthorizationResult.Success());
         }
 
-        var result = await _controller.ViewProfile(targetId, ct);
+        var result = await _controller.ViewProfile(targetId);
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ProfileViewModel>().Which;
         model.CanViewSentMessages.Should().Be(!ownProfile && privileged);
-        await _shiftManagement.Received(ownProfile ? 0 : 1).CanManageOrApproveAnyShiftsAsync(_viewerId, ct);
+        await _shiftManagement.Received(ownProfile ? 0 : 1).CanManageOrApproveAnyShiftsAsync(_viewerId);
     }
 
     [HumansFact]
@@ -124,7 +123,7 @@ public class ProfileViewControllerPopoverTests
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
 
-        var result = await _controller.PublicPopover(id, TestContext.Current.CancellationToken);
+        var result = await _controller.PublicPopover(id);
 
         var model = result.Should().BeOfType<PartialViewResult>().Subject.Model
             .Should().BeOfType<PublicPopoverViewModel>().Subject;
@@ -137,7 +136,7 @@ public class ProfileViewControllerPopoverTests
         var id = Guid.NewGuid();
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var result = await _controller.Popover(id, TestContext.Current.CancellationToken);
+        var result = await _controller.Popover(id);
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -150,7 +149,7 @@ public class ProfileViewControllerPopoverTests
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
             .Returns(BuildUserInfo(user, profile: null, userEmails: null));
 
-        var result = await _controller.Popover(id, TestContext.Current.CancellationToken);
+        var result = await _controller.Popover(id);
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -178,7 +177,7 @@ public class ProfileViewControllerPopoverTests
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
             .Returns(BuildUserInfo(user, profile, userEmails: null));
 
-        var result = await _controller.Popover(id, TestContext.Current.CancellationToken);
+        var result = await _controller.Popover(id);
 
         var partial = result.Should().BeOfType<PartialViewResult>().Subject;
         partial.ViewName.Should().Be("_HumanPopover");
@@ -217,7 +216,7 @@ public class ProfileViewControllerPopoverTests
         _campService.GetCampUserInfoAsync(id, Arg.Any<CancellationToken>())
             .Returns(new CampUserInfo(season, [("Zulu", 2), ("Greeter", 1), ("alpha", 2), ("Camp Lead", 0), ("Greeter", 3)]));
 
-        var result = await _controller.Popover(id, TestContext.Current.CancellationToken);
+        var result = await _controller.Popover(id);
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ProfileSummaryViewModel>().Subject;
@@ -242,7 +241,7 @@ public class ProfileViewControllerPopoverTests
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
             .Returns(BuildUserInfo(user, profile, userEmails: null));
 
-        var result = await _controller.Popover(id, TestContext.Current.CancellationToken);
+        var result = await _controller.Popover(id);
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ProfileSummaryViewModel>().Subject;
@@ -257,7 +256,6 @@ public class ProfileViewControllerPopoverTests
     public async Task ViewProfile_MedicalViewer_SeesWhetherAnythingIsOnFile(bool viewer, string? onFile, bool? expected)
     {
         var targetId = Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
         _userService.GetUserInfoAsync(_viewerId, Arg.Any<CancellationToken>())
             .Returns(BuildActiveUserInfo(_viewerId, "Viewer", "viewer@example.com"));
         _userService.GetUserInfoAsync(targetId, Arg.Any<CancellationToken>())
@@ -268,7 +266,7 @@ public class ProfileViewControllerPopoverTests
             _authorizationService.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
                 UsersPolicies.MedicalDataViewer).Returns(AuthorizationResult.Success());
 
-        var result = await _controller.ViewProfile(targetId, ct);
+        var result = await _controller.ViewProfile(targetId);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ProfileViewModel>()
             .Which.HasMedicalConditions.Should().Be(expected);
@@ -284,7 +282,7 @@ public class ProfileViewControllerPopoverTests
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
             .Returns(BuildUserInfo(user, profile, userEmails: null));
 
-        var result = await _controller.ViewProfile(id, TestContext.Current.CancellationToken);
+        var result = await _controller.ViewProfile(id);
 
         result.Should().BeOfType<NotFoundResult>();
     }

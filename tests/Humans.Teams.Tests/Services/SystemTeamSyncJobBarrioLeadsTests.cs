@@ -120,7 +120,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
         var resources = Substitute.For<ITeamResourceService>();
         resources.GetTeamResourcesAsync(team.Id, Arg.Any<CancellationToken>()).Returns(Array.Empty<GoogleResourceSnapshot>());
 
-        await CreateJob(calculator, resources).SyncVolunteersTeamAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        await CreateJob(calculator, resources).SyncVolunteersTeamAsync();
 
         await _teamService.Received(1).ApplySystemTeamMembershipDeltaAsync(team.Id,
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(user.Id)),
@@ -154,7 +154,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [erasedId] = erased, [liveId] = live });
 
-        await CreateJob().SyncBarrioLeadsTeamAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        await CreateJob().SyncBarrioLeadsTeamAsync();
 
         var message = _emailService.ReceivedCalls().Should().ContainSingle().Which.GetArguments()[0]
             .Should().BeOfType<EmailMessage>().Subject;
@@ -216,7 +216,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
         var job = CreateJob();
 
         // Must not throw nor reach the membership delta apply path, where a duplicate insert would surface.
-        var act = async () => await job.SyncMembershipForUserAsync(userId, SystemTeamType.BarrioLeads, Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await job.SyncMembershipForUserAsync(userId, SystemTeamType.BarrioLeads);
         await act.Should().NotThrowAsync();
 
         await _teamService.DidNotReceive().ApplySystemTeamMembershipDeltaAsync(
@@ -241,7 +241,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
 
         var job = CreateJob();
 
-        await job.SyncMembershipForUserAsync(userId, SystemTeamType.BarrioLeads, Xunit.TestContext.Current.CancellationToken);
+        await job.SyncMembershipForUserAsync(userId, SystemTeamType.BarrioLeads);
 
         await _teamService.Received(1).ApplySystemTeamMembershipDeltaAsync(
             team.Id,
@@ -272,7 +272,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
             .Returns<GoogleResourceGrantResult>(_ => throw new InvalidOperationException("Google unavailable"));
         var job = CreateJob();
 
-        var act = () => job.SyncBarrioLeadsTeamAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var act = () => job.SyncBarrioLeadsTeamAsync();
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Google unavailable");
         await _teamService.Received(1).ApplySystemTeamMembershipDeltaAsync(
@@ -316,7 +316,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
             });
         var report = new SyncReport();
         var job = CreateJob();
-        var act = () => job.ReconcileCoordinatorRolesAsync(report, Xunit.TestContext.Current.CancellationToken);
+        var act = () => job.ReconcileCoordinatorRolesAsync(report);
 
         await act();
 
@@ -347,7 +347,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
 
         var job = CreateJob();
 
-        await job.SyncMembershipForUserAsync(userId, SystemTeamType.BarrioLeads, Xunit.TestContext.Current.CancellationToken);
+        await job.SyncMembershipForUserAsync(userId, SystemTeamType.BarrioLeads);
 
         Received.InOrder(() =>
         {
@@ -364,7 +364,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
         var job = CreateJob();
         _googleClient.IsConfigured.Returns(false);
 
-        await job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await job.ExecuteAsync();
 
         await _googleGroupSync.DidNotReceiveWithAnyArgs().ReconcileAllAsync(default);
         _metrics.Received(1).RecordJobRun("system_team_sync", "success");
@@ -377,7 +377,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
             .Returns(new Dictionary<Guid, TeamInfo>());
         var job = CreateJob();
 
-        await job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await job.ExecuteAsync();
 
         await _googleGroupSync.Received(1).ReconcileAllAsync(SyncAction.Execute, Arg.Any<CancellationToken>(), GoogleSyncSource.SystemTeamSync);
     }

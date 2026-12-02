@@ -24,11 +24,11 @@ public sealed class TaskBulkLoadTests
         params string[] dependsOn) => new(key, team ?? Production, title, EventId: eventId, Start: start, Due: due, DependsOn: dependsOn);
 
     private Task<BulkLoadResult> LoadAsync(bool dryRun, params BulkLoadTask[] tasks) =>
-        ((ITaskWrite)_kit.Service).BulkLoadAsync(new BulkLoadRequest(tasks, dryRun), _kit.Actor, Ct);
+        ((ITaskWrite)_kit.Service).BulkLoadAsync(new BulkLoadRequest(tasks, dryRun), _kit.Actor);
 
     private Task<BulkLoadResult> LoadAsync(params BulkLoadTask[] tasks) => LoadAsync(false, tasks);
 
-    private async Task<IReadOnlyList<TaskInfo>> StoredAsync() => await _kit.Service.GetTasksAsync(Ct);
+    private async Task<IReadOnlyList<TaskInfo>> StoredAsync() => await _kit.Service.GetTasksAsync();
 
     private static string[] Fields(BulkLoadResult result) => [.. result.Problems.Select(p => p.Field)];
 

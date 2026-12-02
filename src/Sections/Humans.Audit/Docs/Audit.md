@@ -97,8 +97,6 @@ No one reads audit entries anonymously. The `/Audit` dashboard is gated to Board
 
 - Audit-list paging computes offsets without integer overflow; pages beyond the available entries stay empty and counts remain unchanged.
 
-- The Audit Log GET forwards request cancellation through the viewer to repository and name reads; an abandoned page does not complete its data load.
-
 - **Temporary import (`ITemporaryAuditImport`, `Contracts/`):** Budget's `budget.audit-log-to-audit` data migration copies its retired history table into the temporary side through it, keeping each row's id, time and actor and skipping ids already copied; Events' moderation copy will reuse it. It refuses an action kept forever, so it never writes the permanent side. It goes when the last of those tables is dropped.
 - Permanent entries are append-only. `IAuditLogRepository` exposes `AddAsync`, `GetXxxAsync` and two deletes that touch only `audit_log_temporary_entries` (`DeleteTemporaryBeforeAsync`, `DeleteTemporaryForUserAsync`) — **no** update, and no delete of any kind on `audit_log_entries`.
 - The `audit_log_entries` table itself rejects UPDATE and DELETE at the database layer via the `prevent_audit_log_update` and `prevent_audit_log_delete` Postgres triggers (created by `Data/Migrations/20260810193154_BaselineAuditLog.cs`). No application path can mutate or delete an existing row.

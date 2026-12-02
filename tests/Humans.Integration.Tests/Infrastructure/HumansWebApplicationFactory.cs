@@ -172,7 +172,7 @@ public class HumansWebApplicationFactory(string connectionString)
 
         // Seeds the persona (idempotent) and issues the auth cookie on the 302; the cookie is captured even with
         // AllowAutoRedirect=false.
-        var loginResp = await client.GetAsync($"/dev/login/{slug}", TestContext.Current.CancellationToken);
+        var loginResp = await client.GetAsync($"/dev/login/{slug}");
         if (loginResp.StatusCode is not (HttpStatusCode.Redirect
             or HttpStatusCode.OK))
         {
@@ -185,13 +185,13 @@ public class HumansWebApplicationFactory(string connectionString)
 
         var email = $"dev-{slug}@localhost";
         var userEmailService = scope.ServiceProvider.GetRequiredService<IUserEmailService>();
-        var userId = (await userEmailService.FindByAddressAsync(email, aliased: false, verifiedOnly: true, TestContext.Current.CancellationToken))
+        var userId = (await userEmailService.FindByAddressAsync(email, aliased: false, verifiedOnly: true))
                 .FirstOrDefault()?.UserId
             ?? throw new InvalidOperationException(
                 $"Persona '{slug}' was not found after dev login (email {email}).");
         var user = await db.Users
             .AsNoTracking()
-            .FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+            .FirstAsync(u => u.Id == userId);
 
         // ConsentRecord is append-only (DB triggers block UPDATE/DELETE): insert only.
         await SeedMissingConsentsAsync(
@@ -226,8 +226,7 @@ public class HumansWebApplicationFactory(string connectionString)
                     StrikeEndOffset: 9,
                     EarlyEntryCapacity: new Dictionary<int, int>(),
                     BarriosEarlyEntryAllocation: null,
-                    EarlyEntryClose: null),
-                TestContext.Current.CancellationToken);
+                    EarlyEntryClose: null));
         _activeEventId = eventId;
         return eventId;
     }
@@ -250,7 +249,7 @@ public class HumansWebApplicationFactory(string connectionString)
             .SaveGuideSettingsAsync(
                 existingId: null, eventId,
                 submissionOpenAt: now.PlusDays(-1), submissionCloseAt: now.PlusDays(30), guidePublishAt: now.PlusDays(60),
-                maxPrintSlots: 10, TestContext.Current.CancellationToken);
+                maxPrintSlots: 10);
         if (!saved)
             throw new InvalidOperationException("The guide settings were not saved for the seeded event.");
     }
@@ -274,7 +273,7 @@ public class HumansWebApplicationFactory(string connectionString)
 
         // Sign in while nothing is outstanding; see the remarks.
         var slug = persona.Slug.ToLowerInvariant();
-        var loginResp = await client.GetAsync($"/dev/login/{slug}", TestContext.Current.CancellationToken);
+        var loginResp = await client.GetAsync($"/dev/login/{slug}");
         if (loginResp.StatusCode is not (HttpStatusCode.Redirect or HttpStatusCode.OK))
         {
             throw new InvalidOperationException(
@@ -316,7 +315,7 @@ public class HumansWebApplicationFactory(string connectionString)
                 ChangesSummary = null,
             });
 
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await db.SaveChangesAsync();
         }
 
         Services.GetRequiredService<CachingLegalDocumentSyncService>().InvalidateAll();
@@ -326,7 +325,7 @@ public class HumansWebApplicationFactory(string connectionString)
         var email = $"dev-{slug}@localhost";
         var userId = (await idScope.ServiceProvider
                 .GetRequiredService<IUserEmailService>()
-                .FindByAddressAsync(email, aliased: false, verifiedOnly: true, TestContext.Current.CancellationToken))
+                .FindByAddressAsync(email, aliased: false, verifiedOnly: true))
                 .FirstOrDefault()?.UserId
             ?? throw new InvalidOperationException(
                 $"Persona '{slug}' was not found after dev login (email {email}).");
@@ -334,7 +333,7 @@ public class HumansWebApplicationFactory(string connectionString)
         // Without this check the helper can silently regress to fully onboarded and every test on it goes vacuous.
         var step = await idScope.ServiceProvider
             .GetRequiredService<IOnboardingWidgetState>()
-            .GetCurrentStepAsync(userId, TestContext.Current.CancellationToken);
+            .GetCurrentStepAsync(userId);
         if (step == OnboardingWidgetStep.Complete)
         {
             throw new InvalidOperationException(
@@ -361,7 +360,7 @@ public class HumansWebApplicationFactory(string connectionString)
                      && v.LegalDocument.IsActive
                      && v.EffectiveFrom <= now)
             .Select(v => new { v.Id, v.LegalDocumentId, v.EffectiveFrom, v.Content })
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
 
         if (documentGroups.Count == 0)
             return;
@@ -375,7 +374,7 @@ public class HumansWebApplicationFactory(string connectionString)
             .AsNoTracking()
             .Where(c => c.UserId == userId)
             .Select(c => c.DocumentVersionId)
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
         var alreadyConsented = alreadyConsentedIds.ToHashSet();
 
         foreach (var version in currentVersions)
@@ -401,7 +400,7 @@ public class HumansWebApplicationFactory(string connectionString)
             });
         }
 
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
     }
 }
 

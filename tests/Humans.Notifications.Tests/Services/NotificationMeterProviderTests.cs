@@ -32,7 +32,7 @@ public class NotificationMeterProviderTests
         other.GetMetersAsync(principal, viewerId, Arg.Any<CancellationToken>()).Returns([Meter("Middle", 7)]);
         _contributors.Add(other);
 
-        var meters = await _provider.GetMetersForUserAsync(principal, TestContext.Current.CancellationToken);
+        var meters = await _provider.GetMetersForUserAsync(principal);
 
         meters.Select(m => m.Title).Should().BeEquivalentTo("Top", "Middle", "Low");
     }
@@ -44,7 +44,7 @@ public class NotificationMeterProviderTests
         var principal = CreatePrincipalWithId(Guid.NewGuid());
         _meterContributor.GetMetersAsync(principal, survivorId, Arg.Any<CancellationToken>()).Returns([Meter("Survivor", 4)]);
 
-        var meters = await _provider.GetMetersForUserAsync(principal, TestContext.Current.CancellationToken, survivorId);
+        var meters = await _provider.GetMetersForUserAsync(principal, resolvedUserId: survivorId);
 
         meters.Should().ContainSingle(m => m.Title == "Survivor");
     }
@@ -53,7 +53,7 @@ public class NotificationMeterProviderTests
     public async Task GetMetersForUserAsync_NoViewerId_AsksNoContributor()
     {
         var meters = await _provider.GetMetersForUserAsync(
-            new ClaimsPrincipal(new ClaimsIdentity()), TestContext.Current.CancellationToken);
+            new ClaimsPrincipal(new ClaimsIdentity()));
 
         meters.Should().BeEmpty();
         await _meterContributor.DidNotReceiveWithAnyArgs().GetMetersAsync(default!, default);
@@ -64,15 +64,14 @@ public class NotificationMeterProviderTests
     {
         var viewerId = Guid.NewGuid();
         var principal = CreatePrincipalWithId(viewerId);
-        var ct = TestContext.Current.CancellationToken;
-        _meterContributor.GetMetersAsync(principal, viewerId, ct)
+        _meterContributor.GetMetersAsync(principal, viewerId)
             .Returns(Task.FromException<IReadOnlyList<NotificationMeter>>(
                 new InvalidOperationException("contributor unavailable")));
         var healthy = Substitute.For<INotificationMeterContributor>();
-        healthy.GetMetersAsync(principal, viewerId, ct).Returns([Meter("Healthy section", 4)]);
+        healthy.GetMetersAsync(principal, viewerId).Returns([Meter("Healthy section", 4)]);
         _contributors.Add(healthy);
 
-        var meters = await _provider.GetMetersForUserAsync(principal, ct);
+        var meters = await _provider.GetMetersForUserAsync(principal);
 
         meters.Should().ContainSingle(m => m.Title == "Healthy section");
     }

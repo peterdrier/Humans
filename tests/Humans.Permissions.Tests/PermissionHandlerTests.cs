@@ -35,7 +35,7 @@ public sealed class PermissionHandlerTests
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
         var context = new AuthorizationHandlerContext([requirement], principal, owner);
 
-        await new PermissionHandler(_permissions, _users, new HttpContextAccessor()).HandleAsync(context);
+        await new PermissionHandler(_permissions, _users).HandleAsync(context);
 
         context.HasSucceeded.Should().Be(expected);
     }

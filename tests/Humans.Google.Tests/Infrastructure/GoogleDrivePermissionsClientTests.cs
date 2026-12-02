@@ -28,7 +28,7 @@ public sealed class GoogleDrivePermissionsClientTests
         using var drive = CreateDrive(handler);
         var client = CreateClient(drive);
 
-        var result = await client.ListPermissionsAsync("folder-1", Xunit.TestContext.Current.CancellationToken);
+        var result = await client.ListPermissionsAsync("folder-1");
 
         var permission = result.Permissions.Should().ContainSingle().Subject;
         permission.Role.Should().Be("writer");
@@ -45,7 +45,7 @@ public sealed class GoogleDrivePermissionsClientTests
         using var drive = CreateDrive(handler);
         var client = CreateClient(drive);
 
-        var error = await client.UpdatePermissionAsync("folder-1", "perm-1", "reader", Xunit.TestContext.Current.CancellationToken);
+        var error = await client.UpdatePermissionAsync("folder-1", "perm-1", "reader");
 
         error.Should().BeNull();
         var request = handler.Requests.Should().ContainSingle().Subject;
@@ -68,7 +68,7 @@ public sealed class GoogleDrivePermissionsClientTests
         using var drive = CreateDrive(handler);
         var client = CreateClient(drive);
 
-        var error = await client.UpdatePermissionAsync("folder-1", "perm-1", "reader", Xunit.TestContext.Current.CancellationToken);
+        var error = await client.UpdatePermissionAsync("folder-1", "perm-1", "reader");
 
         error.Should().NotBeNull();
         error.StatusCode.Should().Be(403);
@@ -83,7 +83,6 @@ public sealed class GoogleDrivePermissionsClientTests
     [Xunit.InlineData("root-file-denied")]
     public async Task GetDriveItemAsync_UsesCompleteSharedPathOrLeafName(string scenario)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var rootTarget = string.Equals(scenario, "root-omits-drive-id", StringComparison.Ordinal);
         var rootDenied = string.Equals(scenario, "root-denied", StringComparison.Ordinal);
         var rootFileDenied = string.Equals(scenario, "root-file-denied", StringComparison.Ordinal);
@@ -109,12 +108,12 @@ public sealed class GoogleDrivePermissionsClientTests
         });
         using var drive = CreateDrive(handler);
         var permissions = Substitute.For<IGoogleDrivePermissionsClient>();
-        permissions.GetFileAsync("parent-1", ct).Returns(new DriveFileMetadataResult(
+        permissions.GetFileAsync("parent-1").Returns(new DriveFileMetadataResult(
             new DriveFileMetadata("parent-1", "Administration", ["drive-1"], "drive-1", null), null));
-        permissions.GetFileAsync("drive-1", ct).Returns(rootFileDenied
+        permissions.GetFileAsync("drive-1").Returns(rootFileDenied
             ? new DriveFileMetadataResult(null, new GoogleClientError(403, "permission denied"))
             : new DriveFileMetadataResult(new DriveFileMetadata("drive-1", "Drive", null, null, null), null));
-        permissions.GetSharedDriveAsync("drive-1", ct).Returns(rootDenied
+        permissions.GetSharedDriveAsync("drive-1").Returns(rootDenied
             ? new SharedDriveMetadataResult(null, new GoogleClientError(403, "permission denied"))
             : new SharedDriveMetadataResult(new SharedDriveMetadata("Nobodies"), null));
         var client = new TeamResourceGoogleClient(
@@ -123,7 +122,7 @@ public sealed class GoogleDrivePermissionsClientTests
             .SetValue(client, drive);
         var targetId = rootTarget ? "drive-1" : "folder-1";
 
-        var result = await client.GetDriveItemAsync(targetId, expectFolder: true, ct);
+        var result = await client.GetDriveItemAsync(targetId, expectFolder: true);
 
         result.Error.Should().BeNull();
         result.Item!.FullPath.Should().Be(rootTarget ? "Nobodies" : rootDenied ? "Finance" : "Nobodies / Administration / Finance");

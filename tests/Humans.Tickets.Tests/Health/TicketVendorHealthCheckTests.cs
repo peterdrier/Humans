@@ -16,7 +16,7 @@ public class TicketVendorHealthCheckTests
     {
         var pending = new TaskCompletionSource<VendorEventSummaryDto>(TaskCreationOptions.RunContinuationsAsynchronously);
         var vendor = Substitute.For<ITicketVendorService>();
-        vendor.GetEventSummaryAsync("event", TestContext.Current.CancellationToken).Returns(pending.Task);
+        vendor.GetEventSummaryAsync("event").Returns(pending.Task);
         var logger = Substitute.For<ILogger<TicketVendorHealthCheck>>();
         var sut = new TicketVendorHealthCheck(vendor, Options.Create(new TicketVendorSettings
         {
@@ -24,7 +24,7 @@ public class TicketVendorHealthCheckTests
             ApiKey = "configured"
         }), logger);
 
-        var probe = sut.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
+        var probe = sut.CheckHealthAsync(new HealthCheckContext());
         pending.SetCanceled();
 
         (await probe).Status.Should().Be(HealthStatus.Degraded);

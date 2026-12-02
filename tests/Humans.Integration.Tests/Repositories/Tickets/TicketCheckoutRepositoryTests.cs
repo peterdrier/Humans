@@ -21,7 +21,6 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     [HumansFact]
     public async Task DetachedOrderSettings_RoundTrip_KeepJsonLists()
     {
-        var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<ITicketCheckoutRepository>();
         var holder = Guid.NewGuid();
@@ -37,28 +36,28 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             CreatedAt = Now,
             UpdatedAt = Now,
         };
-        await repo.SaveTicketingSettingsAsync(ticketing, ct);
-        var loadedSettings = (await repo.GetTicketingSettingsAsync(ticketing.Id, ct))!;
+        await repo.SaveTicketingSettingsAsync(ticketing);
+        var loadedSettings = (await repo.GetTicketingSettingsAsync(ticketing.Id))!;
         loadedSettings.Waves.Add(new TicketSalesWave { Name = "Wave 2", EndsOn = new LocalDate(2027, 2, 28), PriceMinor = 25000 });
         loadedSettings.PriceRules.Add(new TicketPriceRule { GrantProgramId = Guid.NewGuid(), Kind = TicketPriceRuleKind.Discount, AmountMinor = 5000, Label = "Discount" });
         loadedSettings.Switches.Should().BeNull();
         loadedSettings.Switches = new TicketingSwitches { Resale = ResaleScheme.Queue, Donations = false };
-        await repo.SaveTicketingSettingsAsync(loadedSettings, ct);
-        var switches = (await repo.GetTicketingSettingsAsync(ticketing.Id, ct))!.Switches;
+        await repo.SaveTicketingSettingsAsync(loadedSettings);
+        var switches = (await repo.GetTicketingSettingsAsync(ticketing.Id))!.Switches;
         switches.Should().BeEquivalentTo(new TicketingSwitches { Resale = ResaleScheme.Queue, Donations = false });
         switches.CompanionTicketsOn.Should().BeTrue("a switch saved before companion tickets had one means on");
 
         // Ticketing settings saved before child types existed have no child_types JSON at all.
         var contexts = scope.ServiceProvider.GetRequiredService<IDbContextFactory<TicketsDbContext>>();
-        await using (var db = await contexts.CreateDbContextAsync(ct))
-            await db.Database.ExecuteSqlAsync($"UPDATE ticket_sales_events SET child_types = NULL WHERE \"Id\" = {ticketing.Id}", ct);
-        loadedSettings = (await repo.GetTicketingSettingsAsync(ticketing.Id, ct))!;
+        await using (var db = await contexts.CreateDbContextAsync())
+            await db.Database.ExecuteSqlAsync($"UPDATE ticket_sales_events SET child_types = NULL WHERE \"Id\" = {ticketing.Id}");
+        loadedSettings = (await repo.GetTicketingSettingsAsync(ticketing.Id))!;
         loadedSettings.ChildTypes.Should().BeEmpty();
         loadedSettings.DonationPurposes.Should().BeNull();
         loadedSettings.ChildTypes = [new TicketChildType { Name = "Under 13", UnderAge = 13, PriceMinor = 5000 }];
         loadedSettings.DonationPurposes = ["Art"];
-        await repo.SaveTicketingSettingsAsync(loadedSettings, ct);
-        var typed = (await repo.GetTicketingSettingsAsync(ticketing.Id, ct))!;
+        await repo.SaveTicketingSettingsAsync(loadedSettings);
+        var typed = (await repo.GetTicketingSettingsAsync(ticketing.Id))!;
         typed.ChildTypes.Should().BeEquivalentTo([new TicketChildType { Name = "Under 13", UnderAge = 13, PriceMinor = 5000 }]);
         typed.DonationPurposes.Should().Equal("Art");
 
@@ -76,26 +75,26 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             UpdatedAt = Now,
             Lines = [new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, Description = "Ticket", AmountMinor = 22500, HolderUserId = holder }],
         };
-        await repo.AddOrderAsync(order, ct);
-        (await repo.TryClaimPaidAsync(order.Id, Now, ct)).Should().BeTrue();
-        (await repo.TryClaimPaidAsync(order.Id, Now, ct)).Should().BeFalse();
-        var loaded = (await repo.GetOrderAsync(order.Id, ct))!;
+        await repo.AddOrderAsync(order);
+        (await repo.TryClaimPaidAsync(order.Id, Now)).Should().BeTrue();
+        (await repo.TryClaimPaidAsync(order.Id, Now)).Should().BeFalse();
+        var loaded = (await repo.GetOrderAsync(order.Id))!;
         loaded.State.Should().Be(TicketCheckoutOrderState.Paid);
         loaded.PlatformOrderId = "cs_1";
         loaded.Lines[0].WaveName = "Wave 1";
-        await repo.UpdateOrderAsync(loaded, ct);
-        await repo.UpdateOrderAsync(loaded, ct);
+        await repo.UpdateOrderAsync(loaded);
+        await repo.UpdateOrderAsync(loaded);
 
-        await repo.ErasePiiForUserAsync(holder, ["ana@example.com"], ct);
-        await repo.ReassignAsync(holder, Guid.NewGuid(), ct);
+        await repo.ErasePiiForUserAsync(holder, ["ana@example.com"]);
+        await repo.ReassignAsync(holder, Guid.NewGuid());
 
-        var stored = (await repo.GetOrderAsync(order.Id, ct))!;
+        var stored = (await repo.GetOrderAsync(order.Id))!;
         stored.PlatformOrderId.Should().Be("cs_1");
         stored.State.Should().Be(TicketCheckoutOrderState.Paid);
         stored.Lines.Should().ContainSingle().Which.WaveName.Should().Be("Wave 1");
         stored.Lines[0].HolderUserId.Should().NotBe(holder);
         stored.BuyerName.Should().NotBe("Ana");
-        var storedSettings = (await repo.GetTicketingSettingsAsync(ticketing.Id, ct))!;
+        var storedSettings = (await repo.GetTicketingSettingsAsync(ticketing.Id))!;
         storedSettings.Waves.Select(w => w.Name).Should().Equal("Wave 1", "Wave 2");
         storedSettings.PriceRules.Should().ContainSingle();
     }
@@ -103,7 +102,6 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     [HumansFact]
     public async Task RenamedMembers_OlderRows_StillRead()
     {
-        var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<ITicketCheckoutRepository>();
         var ticketing = new TicketingSettings
@@ -115,7 +113,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             CreatedAt = Now,
             UpdatedAt = Now,
         };
-        await repo.SaveTicketingSettingsAsync(ticketing, ct);
+        await repo.SaveTicketingSettingsAsync(ticketing);
         var order = new TicketCheckoutOrder
         {
             Id = Guid.NewGuid(),
@@ -130,7 +128,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             UpdatedAt = Now,
             Lines = [new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, AmountMinor = 17500, HolderName = "Ana", DiscountsMinor = 5000 }],
         };
-        await repo.AddOrderAsync(order, ct);
+        await repo.AddOrderAsync(order);
         await repo.AddOrderEventAsync(new TicketCheckoutOrderEvent
         {
             Id = Guid.NewGuid(),
@@ -138,30 +136,29 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             At = Now,
             Kind = TicketCheckoutOrderEventKind.PlatformRefused,
             Detail = "no",
-        }, ct);
+        });
 
         var contexts = scope.ServiceProvider.GetRequiredService<IDbContextFactory<TicketsDbContext>>();
-        await using (var db = await contexts.CreateDbContextAsync(ct))
+        await using (var db = await contexts.CreateDbContextAsync())
         {
-            (await db.Database.SqlQuery<string>($"SELECT price_rules::text AS \"Value\" FROM ticket_sales_events WHERE \"Id\" = {ticketing.Id}").SingleAsync(ct))
+            (await db.Database.SqlQuery<string>($"SELECT price_rules::text AS \"Value\" FROM ticket_sales_events WHERE \"Id\" = {ticketing.Id}").SingleAsync())
                 .Should().Contain("\"Credit\"");
-            (await db.Database.SqlQuery<string>($"SELECT lines::text AS \"Value\" FROM ticket_checkout_orders WHERE \"Id\" = {order.Id}").SingleAsync(ct))
+            (await db.Database.SqlQuery<string>($"SELECT lines::text AS \"Value\" FROM ticket_checkout_orders WHERE \"Id\" = {order.Id}").SingleAsync())
                 .Should().Contain("\"AttendeeName\"").And.Contain("\"CreditsMinor\"");
-            (await db.Database.SqlQuery<string>($"SELECT \"Kind\" AS \"Value\" FROM ticket_checkout_order_events WHERE \"OrderId\" = {order.Id}").SingleAsync(ct))
+            (await db.Database.SqlQuery<string>($"SELECT \"Kind\" AS \"Value\" FROM ticket_checkout_order_events WHERE \"OrderId\" = {order.Id}").SingleAsync())
                 .Should().Be("BackendRefused");
         }
 
-        (await repo.GetTicketingSettingsAsync(ticketing.Id, ct))!.PriceRules.Single().Kind.Should().Be(TicketPriceRuleKind.Discount);
-        var line = (await repo.GetOrderAsync(order.Id, ct))!.Lines.Single();
+        (await repo.GetTicketingSettingsAsync(ticketing.Id))!.PriceRules.Single().Kind.Should().Be(TicketPriceRuleKind.Discount);
+        var line = (await repo.GetOrderAsync(order.Id))!.Lines.Single();
         line.HolderName.Should().Be("Ana");
         line.DiscountsMinor.Should().Be(5000);
-        (await repo.GetOrderEventsAsync(order.Id, ct)).Single().Kind.Should().Be(TicketCheckoutOrderEventKind.PlatformRefused);
+        (await repo.GetOrderEventsAsync(order.Id)).Single().Kind.Should().Be(TicketCheckoutOrderEventKind.PlatformRefused);
     }
 
     [HumansFact]
     public async Task TicketsOffers_Erasure_ClearsPersonalData()
     {
-        var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<ITicketCheckoutRepository>();
         var holder = Guid.NewGuid();
@@ -192,12 +189,12 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             WaveName = "Child",
             IssuedAt = Now,
         };
-        (await repo.AddTicketsAsync([adult, child], ct)).Should().BeTrue();
+        (await repo.AddTicketsAsync([adult, child])).Should().BeTrue();
         (await repo.AddTicketsAsync([new TicketCheckoutTicket
         {
             Id = Guid.NewGuid(), TicketingSettingsId = settingsId, OrderId = adult.OrderId, HolderName = "Twice",
             Barcode = "H" + Guid.NewGuid().ToString("N")[..16], IssuedAt = Now,
-        }], ct)).Should().BeFalse();
+        }])).Should().BeFalse();
         var invitedElsewhere = new TicketResaleOffer
         {
             Id = Guid.NewGuid(),
@@ -211,7 +208,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
                 new TicketResaleInvite { Email = "cy@example.com", TokenHash = "GHI", SentAt = Now },
             ],
         };
-        await repo.AddOfferAsync(invitedElsewhere, ct);
+        await repo.AddOfferAsync(invitedElsewhere);
         var unattached = new TicketCheckoutTicket
         {
             Id = Guid.NewGuid(),
@@ -222,7 +219,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             Barcode = "H" + Guid.NewGuid().ToString("N")[..16],
             IssuedAt = Now,
         };
-        await repo.AddTicketsAsync([unattached], ct);
+        await repo.AddTicketsAsync([unattached]);
         var offer = new TicketResaleOffer
         {
             Id = Guid.NewGuid(),
@@ -233,26 +230,26 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             RefundOwedMinor = 22500,
             Invites = [new TicketResaleInvite { Email = "bo@example.com", TokenHash = "ABC", SentAt = Now }],
         };
-        await repo.AddOfferAsync(offer, ct);
+        await repo.AddOfferAsync(offer);
         adult.State = TicketCheckoutTicketState.Offered;
-        await repo.UpdateTicketAsync(adult, ct);
+        await repo.UpdateTicketAsync(adult);
 
-        (await repo.GetTicketByBarcodeAsync(adult.Barcode, ct))!.State.Should().Be(TicketCheckoutTicketState.Offered);
-        (await repo.GetTicketsForOrderAsync(adult.OrderId, ct)).Should().HaveCount(2);
-        (await repo.GetOfferByTokenHashAsync("ABC", ct))!.Id.Should().Be(offer.Id);
-        (await repo.GetOfferByTokenHashAsync("GHI", ct))!.Id.Should().Be(invitedElsewhere.Id);
+        (await repo.GetTicketByBarcodeAsync(adult.Barcode))!.State.Should().Be(TicketCheckoutTicketState.Offered);
+        (await repo.GetTicketsForOrderAsync(adult.OrderId)).Should().HaveCount(2);
+        (await repo.GetOfferByTokenHashAsync("ABC"))!.Id.Should().Be(offer.Id);
+        (await repo.GetOfferByTokenHashAsync("GHI"))!.Id.Should().Be(invitedElsewhere.Id);
 
-        await repo.ErasePiiForUserAsync(holder, ["ana@example.com"], ct);
+        await repo.ErasePiiForUserAsync(holder, ["ana@example.com"]);
 
-        (await repo.GetTicketAsync(child.Id, ct))!.HolderName.Should().NotBe("Kid García");
-        var storedElsewhere = (await repo.GetOfferAsync(invitedElsewhere.Id, ct))!;
+        (await repo.GetTicketAsync(child.Id))!.HolderName.Should().NotBe("Kid García");
+        var storedElsewhere = (await repo.GetOfferAsync(invitedElsewhere.Id))!;
         storedElsewhere.Invites.Select(i => i.Email).Should().Equal("cy@example.com");
-        (await repo.GetTicketAsync(unattached.Id, ct))!.HolderName.Should().NotBe("Ana García");
-        var stored = (await repo.GetTicketAsync(adult.Id, ct))!;
+        (await repo.GetTicketAsync(unattached.Id))!.HolderName.Should().NotBe("Ana García");
+        var stored = (await repo.GetTicketAsync(adult.Id))!;
         stored.HolderName.Should().NotBe("Ana García");
         stored.HolderEmail.Should().NotBe("ana@example.com");
         stored.Barcode.Should().Be(adult.Barcode);
-        var storedOffer = (await repo.GetOfferAsync(offer.Id, ct))!;
+        var storedOffer = (await repo.GetOfferAsync(offer.Id))!;
         storedOffer.Invites.Should().BeEmpty();
         storedOffer.RefundOwedMinor.Should().Be(22500);
     }
@@ -260,7 +257,6 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     [HumansFact]
     public async Task Offer_SeveralInvites_KeepsList()
     {
-        var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<ITicketCheckoutRepository>();
         var offer = new TicketResaleOffer
@@ -276,17 +272,17 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
                 new TicketResaleInvite { Email = "b@example.com", TokenHash = "B", SentAt = Now },
             ],
         };
-        await repo.AddOfferAsync(offer, ct);
+        await repo.AddOfferAsync(offer);
 
-        var loaded = (await repo.GetOfferAsync(offer.Id, ct))!;
+        var loaded = (await repo.GetOfferAsync(offer.Id))!;
         loaded.Invites = [.. loaded.Invites, new TicketResaleInvite { Email = "c@example.com", TokenHash = "C", SentAt = Now }];
-        await repo.UpdateOfferAsync(loaded, ct);
-        var again = (await repo.GetOfferAsync(offer.Id, ct))!;
+        await repo.UpdateOfferAsync(loaded);
+        var again = (await repo.GetOfferAsync(offer.Id))!;
         again.State = TicketResaleOfferState.Sold;
         again.RefundId = Guid.NewGuid();
-        await repo.UpdateOfferAsync(again, ct);
+        await repo.UpdateOfferAsync(again);
 
-        var stored = (await repo.GetOfferAsync(offer.Id, ct))!;
+        var stored = (await repo.GetOfferAsync(offer.Id))!;
         stored.Invites.Select(i => i.TokenHash).Should().Equal("A", "B", "C");
         stored.State.Should().Be(TicketResaleOfferState.Sold);
         stored.RefundId.Should().Be(again.RefundId);
@@ -295,7 +291,6 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
     [HumansFact]
     public async Task Erasure_OwnOrder_ClearsCompanion()
     {
-        var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<ITicketCheckoutRepository>();
         var holder = Guid.NewGuid();
@@ -326,7 +321,7 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
                 Kind = OrderLineKind.Ticket, HolderKind = TicketHolderKind.Companion, Description = "Companion ticket", HolderName = "Helper Ruiz",
             }],
         };
-        await repo.AddOrderAsync(order, ct);
+        await repo.AddOrderAsync(order);
         var companion = new TicketCheckoutTicket
         {
             Id = Guid.NewGuid(),
@@ -338,18 +333,17 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             Barcode = "H" + Guid.NewGuid().ToString("N")[..16],
             IssuedAt = Now,
         };
-        (await repo.AddTicketsAsync([adult, companion], ct)).Should().BeTrue();
+        (await repo.AddTicketsAsync([adult, companion])).Should().BeTrue();
 
-        await repo.ErasePiiForUserAsync(holder, ["ana@example.com"], ct);
+        await repo.ErasePiiForUserAsync(holder, ["ana@example.com"]);
 
-        (await repo.GetOrderAsync(order.Id, ct))!.Lines.Should().ContainSingle().Which.HolderName.Should().NotBe("Helper Ruiz");
-        (await repo.GetTicketAsync(companion.Id, ct))!.HolderName.Should().NotBe("Helper Ruiz");
+        (await repo.GetOrderAsync(order.Id))!.Lines.Should().ContainSingle().Which.HolderName.Should().NotBe("Helper Ruiz");
+        (await repo.GetTicketAsync(companion.Id))!.HolderName.Should().NotBe("Helper Ruiz");
     }
 
     [HumansFact]
     public async Task CompanionRequests_EitherErased_ClearsNotes()
     {
-        var ct = TestContext.Current.CancellationToken;
         await using var scope = Factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<ITicketCheckoutRepository>();
         var holder = Guid.NewGuid();
@@ -364,18 +358,18 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             Note = "Ana uses a wheelchair",
             RequestedAt = Now,
         };
-        await repo.AddCompanionRequestAsync(request, ct);
-        var loaded = (await repo.GetCompanionRequestAsync(request.Id, ct))!;
+        await repo.AddCompanionRequestAsync(request);
+        var loaded = (await repo.GetCompanionRequestAsync(request.Id))!;
         loaded.State = TicketCompanionRequestState.Declined;
         loaded.DecisionNote = "Ana already has a carer ticket";
         loaded.DecidedAt = Now;
-        await repo.UpdateCompanionRequestAsync(loaded, ct);
-        (await repo.GetCompanionRequestsForUserAsync(companion, ct)).Should().ContainSingle()
+        await repo.UpdateCompanionRequestAsync(loaded);
+        (await repo.GetCompanionRequestsForUserAsync(companion)).Should().ContainSingle()
             .Which.State.Should().Be(TicketCompanionRequestState.Declined);
 
-        await repo.ErasePiiForUserAsync(companion, [], ct);
+        await repo.ErasePiiForUserAsync(companion, []);
 
-        var erased = (await repo.GetCompanionRequestAsync(request.Id, ct))!;
+        var erased = (await repo.GetCompanionRequestAsync(request.Id))!;
         erased.Note.Should().NotContain("Ana");
         erased.DecisionNote.Should().BeNull();
     }

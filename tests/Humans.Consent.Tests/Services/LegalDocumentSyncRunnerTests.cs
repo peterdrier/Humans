@@ -229,7 +229,7 @@ public sealed class LegalDocumentSyncRunnerTests
         var runner = new LegalDocumentSyncRunner(sync, email, emailMessages, teams, users,
             consents, repository, NullLogger<LegalDocumentSyncRunner>.Instance);
 
-        await runner.SyncAsync(TestContext.Current.CancellationToken);
+        await runner.SyncAsync();
 
         var messages = email.ReceivedCalls().Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IEmailService.SendAsync), StringComparison.Ordinal))
             .Select(c => (EmailMessage)c.GetArguments()[0]!).ToList();
@@ -259,7 +259,7 @@ public sealed class LegalDocumentSyncRunnerTests
             Substitute.For<IUserService>(), Substitute.For<IConsentManagement>(), Substitute.For<ILegalDocumentRepository>(),
             NullLogger<LegalDocumentSyncRunner>.Instance);
 
-        await runner.SyncAsync(TestContext.Current.CancellationToken);
+        await runner.SyncAsync();
 
         await teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await email.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
@@ -293,7 +293,7 @@ public sealed class LegalDocumentSyncRunnerTests
             Substitute.For<IUserService>(), Substitute.For<IConsentManagement>(), documents,
             NullLogger<LegalDocumentSyncRunner>.Instance);
 
-        await runner.SyncAsync(TestContext.Current.CancellationToken);
+        await runner.SyncAsync();
 
         await teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         email.ReceivedCalls().Should().BeEmpty();

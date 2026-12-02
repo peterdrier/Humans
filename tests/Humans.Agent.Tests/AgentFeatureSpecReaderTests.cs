@@ -34,14 +34,14 @@ public class AgentFeatureSpecReaderTests
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var reader = new AgentFeatureSpecReader(source, cache, NullLogger<AgentFeatureSpecReader>.Instance);
 
-        (await reader.ReadAsync(canonicalFirst ? "Mixed-Case" : "mixed-case", TestContext.Current.CancellationToken))
+        (await reader.ReadAsync(canonicalFirst ? "Mixed-Case" : "mixed-case", CancellationToken.None))
             .Should().Be("# Feature");
-        (await reader.ReadAsync("MIXED-CASE", TestContext.Current.CancellationToken)).Should().Be("# Feature");
-        (await reader.ReadAsync("mixed-case", TestContext.Current.CancellationToken)).Should().Be("# Feature");
+        (await reader.ReadAsync("MIXED-CASE", CancellationToken.None)).Should().Be("# Feature");
+        (await reader.ReadAsync("mixed-case", CancellationToken.None)).Should().Be("# Feature");
 
-        await source.Received(1).GetMarkdownAsync(folder, "Mixed-Case", TestContext.Current.CancellationToken);
+        await source.Received(1).GetMarkdownAsync(folder, "Mixed-Case");
         await source.Received(1).GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await source.Received(1).ListMarkdownPathsAsync(TestContext.Current.CancellationToken);
+        await source.Received(1).ListMarkdownPathsAsync();
     }
 
     /// <summary>
@@ -78,7 +78,7 @@ public class AgentFeatureSpecReaderTests
             new MemoryCache(new MemoryCacheOptions()),
             NullLogger<AgentFeatureSpecReader>.Instance);
 
-        var stems = await reader.KnownStemsAsync(TestContext.Current.CancellationToken);
+        var stems = await reader.KnownStemsAsync(CancellationToken.None);
 
         stems.Should().NotContain(["authorization", "data-access", "health"]);
         // The invariants doc is named for its section; Shifts.md is not a feature spec.
@@ -107,8 +107,8 @@ public class AgentFeatureSpecReaderTests
             new MemoryCache(new MemoryCacheOptions()),
             NullLogger<AgentFeatureSpecReader>.Instance);
 
-        await reader.KnownStemsAsync(TestContext.Current.CancellationToken);
-        var stems = await reader.KnownStemsAsync(TestContext.Current.CancellationToken);
+        await reader.KnownStemsAsync(CancellationToken.None);
+        var stems = await reader.KnownStemsAsync(CancellationToken.None);
 
         source.ListCount.Should().Be(2);
         // Still served from the partial listing rather than withheld.
@@ -125,8 +125,8 @@ public class AgentFeatureSpecReaderTests
             new MemoryCache(new MemoryCacheOptions()),
             NullLogger<AgentFeatureSpecReader>.Instance);
 
-        await reader.KnownStemsAsync(TestContext.Current.CancellationToken);
-        await reader.KnownStemsAsync(TestContext.Current.CancellationToken);
+        await reader.KnownStemsAsync(CancellationToken.None);
+        await reader.KnownStemsAsync(CancellationToken.None);
 
         source.ListCount.Should().Be(1);
     }

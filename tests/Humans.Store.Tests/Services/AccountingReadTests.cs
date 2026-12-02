@@ -123,7 +123,7 @@ public class AccountingReadTests
     [HumansFact]
     public async Task OrderLines_CampOrTeamOrder_HaveLabels()
     {
-        var lines = await _reader.GetOrderLinesAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var lines = await _reader.GetOrderLinesAsync(2026);
 
         lines.Should().HaveCount(3);
         lines.Where(l => l.OrderId == CampOrderId).Should().AllSatisfy(l =>
@@ -148,10 +148,9 @@ public class AccountingReadTests
     [HumansFact]
     public async Task OrderLines_Gross_SumsToOrderTotal()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var lines = await _reader.GetOrderLinesAsync(2026, ct);
-        var summary = await _reader.GetStoreSummaryAsync(2026, ct);
+        var lines = await _reader.GetOrderLinesAsync(2026);
+        var summary = await _reader.GetStoreSummaryAsync(2026);
 
         // Open orders reprice to the live catalog: ice is 4 now, not the 3 snapshotted.
         var ice = lines.Single(l => l.OrderId == CampOrderId && l.ProductId == IceId);
@@ -183,7 +182,7 @@ public class AccountingReadTests
         campOrder.State = OrderState.InvoiceIssued;
         campOrder.IssuedInvoiceId = Guid.NewGuid();
 
-        var lines = await _reader.GetOrderLinesAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var lines = await _reader.GetOrderLinesAsync(2026);
 
         var ice = lines.Single(l => l.OrderId == CampOrderId && l.ProductId == IceId);
         ice.OrderState.Should().Be(OrderState.InvoiceIssued);
@@ -195,7 +194,7 @@ public class AccountingReadTests
     [HumansFact]
     public async Task Payments_PaidOnly_RefundsAreNegative()
     {
-        var payments = await _reader.GetPaymentsAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var payments = await _reader.GetPaymentsAsync(2026);
 
         payments.Should().HaveCount(2, "Pending and Failed rows are not money");
         payments.Should().AllSatisfy(p =>
@@ -232,9 +231,8 @@ public class AccountingReadTests
         _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([orphan]);
 
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var line = (await _reader.GetOrderLinesAsync(2026, ct)).Single();
-        var payment = (await _reader.GetPaymentsAsync(2026, ct)).Single();
+        var line = (await _reader.GetOrderLinesAsync(2026)).Single();
+        var payment = (await _reader.GetPaymentsAsync(2026)).Single();
 
         line.OrderId.Should().Be(orphanId);
         line.CounterpartyType.Should().Be(OrderCounterpartyType.Camp);
@@ -251,9 +249,8 @@ public class AccountingReadTests
         _repo.GetOrdersForYearAsync(2025, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        (await _reader.GetOrderLinesAsync(2025, ct)).Should().BeEmpty();
-        (await _reader.GetPaymentsAsync(2025, ct)).Should().BeEmpty();
+        (await _reader.GetOrderLinesAsync(2025)).Should().BeEmpty();
+        (await _reader.GetPaymentsAsync(2025)).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -278,7 +275,7 @@ public class AccountingReadTests
             .Returns([palletRepriced]);
 
         var actor = Guid.NewGuid();
-        var history = await _reader.GetOrderHistoryAsync(2026, actor, Xunit.TestContext.Current.CancellationToken);
+        var history = await _reader.GetOrderHistoryAsync(2026, actor);
 
         history.Where(h => h.OrderId == CampOrderId).Select(h => h.Description).Should().Equal(
             "StoreLineAdded", "StoreProductPriceChanged", "StoreLineRemoved", "StoreProductPriceChanged");

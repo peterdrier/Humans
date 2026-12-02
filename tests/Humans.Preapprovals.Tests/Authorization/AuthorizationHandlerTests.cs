@@ -23,14 +23,14 @@ public sealed class AuthorizationHandlerTests : PreapprovalsTestHarness
     private async Task<bool> ProgramAllowedAsync(ClaimsPrincipal user, ProgramInfo program, ProgramOperationRequirement requirement)
     {
         var context = new AuthorizationHandlerContext([requirement], user, program);
-        await new ProgramAuthorizationHandler(Users, new HttpContextAccessor()).HandleAsync(context);
+        await new ProgramAuthorizationHandler(Users).HandleAsync(context);
         return context.HasSucceeded;
     }
 
     private async Task<bool> PolicyAllowedAsync(ClaimsPrincipal user, IAuthorizationRequirement requirement)
     {
         var context = new AuthorizationHandlerContext([requirement], user, resource: null);
-        await new PreapprovalsPolicyHandler(NewService(), new HttpContextAccessor()).HandleAsync(context);
+        await new PreapprovalsPolicyHandler(NewService()).HandleAsync(context);
         return context.HasSucceeded;
     }
 
@@ -38,8 +38,8 @@ public sealed class AuthorizationHandlerTests : PreapprovalsTestHarness
     public async Task Manager_OtherProgram_IsDenied()
     {
         var manager = SeedUser("Manager");
-        var a = (await NewService().GetProgramAsync((await SeedProgramAsync(name: "A", managers: manager)).Id, Ct))!;
-        var b = (await NewService().GetProgramAsync((await SeedProgramAsync(name: "B")).Id, Ct))!;
+        var a = (await NewService().GetProgramAsync((await SeedProgramAsync(name: "A", managers: manager)).Id))!;
+        var b = (await NewService().GetProgramAsync((await SeedProgramAsync(name: "B")).Id))!;
         var user = Principal(manager);
 
         (await ProgramAllowedAsync(user, a, ProgramOperationRequirement.Manage)).Should().BeTrue();
@@ -52,7 +52,7 @@ public sealed class AuthorizationHandlerTests : PreapprovalsTestHarness
     [HumansFact]
     public async Task Board_ViewsEveryProgram_ButNeitherManagesNorAdministers()
     {
-        var program = (await NewService().GetProgramAsync((await SeedProgramAsync()).Id, Ct))!;
+        var program = (await NewService().GetProgramAsync((await SeedProgramAsync()).Id))!;
         var user = Principal(SeedUser("Board member"), RoleNames.Board);
 
         (await ProgramAllowedAsync(user, program, ProgramOperationRequirement.View)).Should().BeTrue();
@@ -66,7 +66,7 @@ public sealed class AuthorizationHandlerTests : PreapprovalsTestHarness
     [Xunit.InlineData(FinanceRoles.FinanceAdmin)]
     public async Task ManagingRoles_AnyProgram_MayAdminister(string role)
     {
-        var program = (await NewService().GetProgramAsync((await SeedProgramAsync()).Id, Ct))!;
+        var program = (await NewService().GetProgramAsync((await SeedProgramAsync()).Id))!;
         var user = Principal(SeedUser("Role holder"), role);
 
         (await ProgramAllowedAsync(user, program, ProgramOperationRequirement.Manage)).Should().BeTrue();
@@ -104,16 +104,16 @@ public sealed class AuthorizationHandlerTests : PreapprovalsTestHarness
         var manager = SeedUser("Manager", mergedIds: [oldId]);
         var managed = await SeedProgramAsync(acceptsApplications: false, managers: oldId);
         var unrelated = await SeedProgramAsync(acceptsApplications: false);
-        var snapshot = await Users.GetUserInfoAsync(manager, Ct);
+        var snapshot = await Users.GetUserInfoAsync(manager);
         Users.GetUserInfoAsync(oldId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<Humans.Users.Contracts.UserInfo?>(snapshot));
         var user = Principal(archivedCookie ? oldId : manager);
         (await PolicyAllowedAsync(user, new ManagesPreapprovalsRequirement())).Should().BeTrue();
         (await PolicyAllowedAsync(user, new PreapprovalsAccessRequirement())).Should().BeTrue();
-        var program = (await NewService().GetProgramAsync(managed.Id, Ct))!;
+        var program = (await NewService().GetProgramAsync(managed.Id))!;
         (await ProgramAllowedAsync(user, program, ProgramOperationRequirement.Manage)).Should().BeTrue();
         (await ProgramAllowedAsync(user, program, ProgramOperationRequirement.Administer)).Should().BeFalse();
-        var other = (await NewService().GetProgramAsync(unrelated.Id, Ct))!;
+        var other = (await NewService().GetProgramAsync(unrelated.Id))!;
         (await ProgramAllowedAsync(user, other, ProgramOperationRequirement.Manage)).Should().BeFalse();
     }
 

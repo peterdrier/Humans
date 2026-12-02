@@ -58,7 +58,7 @@ public sealed class AnthropicClientTests
             [new AnthropicMessage("user", "Question", null, null)], [], 100);
         var tokens = new List<AgentTurnToken>();
 
-        await foreach (var token in adapter.StreamAsync(request, Xunit.TestContext.Current.CancellationToken))
+        await foreach (var token in adapter.StreamAsync(request))
         {
             tokens.Add(token);
             if (abandon && token.TextDelta is not null) break;
@@ -141,11 +141,10 @@ public sealed class AnthropicClientTests
         var adapter = new ClientAdapter(
             new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 }),
             NullLogger<ClientAdapter>.Instance);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var question = new AnthropicMessage("user", "Question", null, null);
 
         var tokens = new List<AgentTurnToken>();
-        await foreach (var token in adapter.StreamAsync(new AnthropicRequest("claude-sonnet-5-5", "System", [question], [], 100), ct))
+        await foreach (var token in adapter.StreamAsync(new AnthropicRequest("claude-sonnet-5-5", "System", [question], [], 100)))
             tokens.Add(token);
 
         var content = tokens.Single(t => t.Finalizer is not null).AssistantContent;
@@ -156,7 +155,7 @@ public sealed class AnthropicClientTests
             new AnthropicToolUseBlock(new AnthropicToolCall("toolu_1", "fetch_section_doc", "{\"section\":\"Teams\"}")));
 
         var replay = new AnthropicMessage("assistant", "ignored", null, null, AssistantContent: content);
-        await foreach (var _ in adapter.StreamAsync(new AnthropicRequest("claude-sonnet-5-5", "System", [question, replay], [], 100), ct))
+        await foreach (var _ in adapter.StreamAsync(new AnthropicRequest("claude-sonnet-5-5", "System", [question, replay], [], 100)))
         {
         }
 
@@ -189,8 +188,7 @@ public sealed class AnthropicClientTests
         var tokens = new List<AgentTurnToken>();
 
         await foreach (var token in adapter.StreamAsync(
-            new AnthropicRequest("test-model", "System", [new AnthropicMessage("user", "Question", null, null)], [], 100),
-            Xunit.TestContext.Current.CancellationToken))
+            new AnthropicRequest("test-model", "System", [new AnthropicMessage("user", "Question", null, null)], [], 100)))
             tokens.Add(token);
 
         tokens.Should().ContainSingle(token => token.Finalizer != null);
@@ -213,7 +211,7 @@ public sealed class AnthropicClientTests
         using var http = new HttpClient(handler);
         var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
         var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
-        var read = () => adapter.ListModelsAsync(Xunit.TestContext.Current.CancellationToken);
+        var read = () => adapter.ListModelsAsync();
 
         if (outcome is ModelPagesOutcome.Failure)
             await read.Should().ThrowAsync<HttpRequestException>();
@@ -247,8 +245,7 @@ public sealed class AnthropicClientTests
         using var http = new HttpClient(new FailedResponseHandler(kind, failure));
         var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
         var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        Task ReadAsync() => models ? adapter.ListModelsAsync(ct) : adapter.CountTokensAsync("test-model", "Text", ct);
+        Task ReadAsync() => models ? adapter.ListModelsAsync() : adapter.CountTokensAsync("test-model", "Text");
         var read = ReadAsync;
 
         if (kind is ProviderFailureKind.Api) await read.Should().ThrowAsync<HttpRequestException>().WithMessage("*Provider unavailable*");

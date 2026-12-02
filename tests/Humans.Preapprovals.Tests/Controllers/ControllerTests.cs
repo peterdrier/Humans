@@ -82,14 +82,14 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var applicationOnB = await SeedGrantAsync(b, status: GrantStatus.Applied);
         var controller = BuildAdmin(manager);
 
-        (await controller.Program(b.Id, Ct)).Should().BeOfType<ForbidResult>();
-        (await controller.Issue(b.Id, SeedUser(), null, null, Ct)).Should().BeOfType<ForbidResult>();
-        (await controller.Approve(b.Id, applicationOnB.Id, null, Ct)).Should().BeOfType<ForbidResult>();
-        (await controller.Edit(a.Id, Ct)).Should().BeOfType<ForbidResult>("managers never edit the program itself");
+        (await controller.Program(b.Id)).Should().BeOfType<ForbidResult>();
+        (await controller.Issue(b.Id, SeedUser(), null, null)).Should().BeOfType<ForbidResult>();
+        (await controller.Approve(b.Id, applicationOnB.Id, null)).Should().BeOfType<ForbidResult>();
+        (await controller.Edit(a.Id)).Should().BeOfType<ForbidResult>("managers never edit the program itself");
         (await ReadGrantAsync(applicationOnB.Id)).Status.Should().Be(GrantStatus.Applied);
 
-        (await controller.Program(a.Id, Ct)).Should().BeOfType<ViewResult>();
-        var index = (await controller.Index(Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<AdminIndexViewModel>().Subject;
+        (await controller.Program(a.Id)).Should().BeOfType<ViewResult>();
+        var index = (await controller.Index()).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<AdminIndexViewModel>().Subject;
         index.Programs.Select(p => p.Id).Should().Equal(a.Id);
         index.CanAdminister.Should().BeFalse();
     }
@@ -107,10 +107,10 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var controller = BuildAdmin(manager);
         if (malformed) controller.ModelState.AddModelError("amount", "Not a number");
 
-        (await controller.Approve(a.Id, applicationOnB.Id, null, Ct)).Should().BeOfType<NotFoundResult>();
-        (await controller.Decline(a.Id, applicationOnB.Id, null, Ct)).Should().BeOfType<NotFoundResult>();
-        (await controller.Revoke(a.Id, openOnB.Id, null, Ct)).Should().BeOfType<NotFoundResult>();
-        (await controller.Amount(a.Id, openOnB.Id, 1m, Ct)).Should().BeOfType<NotFoundResult>();
+        (await controller.Approve(a.Id, applicationOnB.Id, null)).Should().BeOfType<NotFoundResult>();
+        (await controller.Decline(a.Id, applicationOnB.Id, null)).Should().BeOfType<NotFoundResult>();
+        (await controller.Revoke(a.Id, openOnB.Id, null)).Should().BeOfType<NotFoundResult>();
+        (await controller.Amount(a.Id, openOnB.Id, 1m)).Should().BeOfType<NotFoundResult>();
         (await ReadGrantAsync(applicationOnB.Id)).Status.Should().Be(GrantStatus.Applied);
         (await ReadGrantAsync(openOnB.Id)).Status.Should().Be(GrantStatus.Open);
     }
@@ -122,16 +122,16 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(managers: manager);
         var grant = await SeedGrantAsync(program);
         var management = Substitute.For<IPreapprovalManagement>();
-        management.GetProgramAsync(program.Id, Ct).Returns(await NewService().GetProgramAsync(program.Id, Ct));
+        management.GetProgramAsync(program.Id).Returns(await NewService().GetProgramAsync(program.Id));
         var missing = new PreapprovalMutationResult(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
-        management.ApproveAsync(program.Id, grant.Id, null, manager, Ct).Returns(missing);
+        management.ApproveAsync(program.Id, grant.Id, null, manager).Returns(missing);
         var (provider, http) = Host(manager, []);
         await using var services = provider;
         var controller = new PreapprovalsAdminController(FixedOrgTimeZone.Madrid, management, Users, Finance, _localizer,
             services.GetRequiredService<IAuthorizationService>(), Clock, Substitute.For<ILogger<PreapprovalsAdminController>>());
         Wire(controller, http);
 
-        var result = await controller.Approve(program.Id, grant.Id, null, Ct);
+        var result = await controller.Approve(program.Id, grant.Id, null);
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -143,7 +143,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var a = await SeedProgramAsync(managers: manager);
         var application = await SeedGrantAsync(a, SeedUser("Applicant"), status: GrantStatus.Applied);
 
-        var result = await BuildAdmin(manager).Approve(a.Id, application.Id, null, Ct);
+        var result = await BuildAdmin(manager).Approve(a.Id, application.Id, null);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(PreapprovalsAdminController.Program));
         (await ReadGrantAsync(application.Id)).Status.Should().Be(GrantStatus.Open);
@@ -161,7 +161,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var controller = BuildAdmin(manager);
         controller.ModelState.AddModelError("amount", "Invalid value");
 
-        var result = await controller.Approve(program.Id, application.Id, null, Ct);
+        var result = await controller.Approve(program.Id, application.Id, null);
 
         if (managesProgram)
             result.Should().BeOfType<BadRequestObjectResult>();
@@ -182,16 +182,16 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var application = await SeedGrantAsync(program, status: GrantStatus.Applied);
         var controller = BuildAdmin(SeedUser("Board member"), RoleNames.Board);
 
-        var index = (await controller.Index(Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<AdminIndexViewModel>().Subject;
-        var page = (await controller.Program(program.Id, Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<AdminProgramViewModel>().Subject;
+        var index = (await controller.Index()).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<AdminIndexViewModel>().Subject;
+        var page = (await controller.Program(program.Id)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<AdminProgramViewModel>().Subject;
 
         index.Programs.Select(p => p.Id).Should().Equal(program.Id, other.Id);
         index.CanAdminister.Should().BeFalse();
         page.CanManage.Should().BeFalse();
         page.CanAdminister.Should().BeFalse();
-        (await controller.Approve(program.Id, application.Id, null, Ct)).Should().BeOfType<ForbidResult>();
-        (await controller.Issue(program.Id, SeedUser(), null, null, Ct)).Should().BeOfType<ForbidResult>();
-        (await controller.Edit(program.Id, Ct)).Should().BeOfType<ForbidResult>();
+        (await controller.Approve(program.Id, application.Id, null)).Should().BeOfType<ForbidResult>();
+        (await controller.Issue(program.Id, SeedUser(), null, null)).Should().BeOfType<ForbidResult>();
+        (await controller.Edit(program.Id)).Should().BeOfType<ForbidResult>();
         (await ReadGrantAsync(application.Id)).Status.Should().Be(GrantStatus.Applied);
     }
 
@@ -204,7 +204,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var second = await SeedProgramAsync(name: "B");
         var controller = BuildAdmin(SeedUser("Role holder"), role);
 
-        var result = await controller.Index(Ct);
+        var result = await controller.Index();
 
         var index = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminIndexViewModel>().Subject;
         index.Programs.Select(p => p.Id).Should().Equal(first.Id, second.Id);
@@ -228,10 +228,10 @@ public sealed class ControllerTests : PreapprovalsTestHarness
             Status = ProgramStatus.Open
         };
 
-        var result = await controller.New(model, Ct);
+        var result = await controller.New(model);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        (await NewService().GetProgramsAsync(Ct)).Should().ContainSingle().Which.Name.Should().Be("2026 Creativity");
+        (await NewService().GetProgramsAsync()).Should().ContainSingle().Which.Name.Should().Be("2026 Creativity");
     }
 
     [HumansTheory]
@@ -277,9 +277,9 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var model = (ProgramFormViewModel)binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
-        var result = editing ? await controller.Edit(existing!.Id, model, Ct) : await controller.New(model, Ct);
+        var result = editing ? await controller.Edit(existing!.Id, model) : await controller.New(model);
 
-        var stored = await NewService().GetProgramsAsync(Ct);
+        var stored = await NewService().GetProgramsAsync();
         if (omitted.Length > 0)
         {
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
@@ -317,11 +317,11 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         await SeedGrantAsync(program, person);
         var controller = BuildMember(person);
 
-        var post = await controller.Apply(program.Id, new ApplyFormViewModel { Note = "please" }, Ct);
+        var post = await controller.Apply(program.Id, new ApplyFormViewModel { Note = "please" });
         post.Should().BeOfType<BadRequestObjectResult>().Which.Value.Should().Be(PreapprovalErrorKeys.NotAcceptingApplications);
         (await ReadGrantsCountAsync()).Should().Be(1);
 
-        var get = (await controller.Program(program.Id, Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MemberProgramViewModel>().Subject;
+        var get = (await controller.Program(program.Id)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MemberProgramViewModel>().Subject;
         get.Program.IsAcceptingApplications(Today).Should().BeFalse();
     }
 
@@ -332,12 +332,12 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var person = SeedUser("Person");
         var controller = BuildMember(person);
 
-        (await controller.Apply(program.Id, new ApplyFormViewModel { Note = "Fire Lotus" }, Ct))
+        (await controller.Apply(program.Id, new ApplyFormViewModel { Note = "Fire Lotus" }))
             .Should().BeOfType<RedirectToActionResult>();
         controller.TempData["ErrorMessage"].Should().Be(PreapprovalErrorKeys.AmountRequired);
         controller.TempData.Clear();
 
-        (await controller.Apply(program.Id, new ApplyFormViewModel { Note = "Fire Lotus", RequestedAmount = 250m }, Ct))
+        (await controller.Apply(program.Id, new ApplyFormViewModel { Note = "Fire Lotus", RequestedAmount = 250m }))
             .Should().BeOfType<RedirectToActionResult>();
         controller.TempData["SuccessMessage"].Should().Be("Preapprovals_Applied");
         (await ReadSingleGrantAsync()).RequestedAmount.Should().Be(250m);
@@ -353,7 +353,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var grant = await SeedGrantAsync(mine, person);
         await SeedGrantAsync(mine);
 
-        var model = (await BuildMember(person).Index(Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MemberIndexViewModel>().Subject;
+        var model = (await BuildMember(person).Index()).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MemberIndexViewModel>().Subject;
 
         model.Grants.Select(g => g.Id).Should().Equal(grant.Id);
         model.OpenPrograms.Select(p => p.Id).Should().Equal(open.Id);
@@ -363,13 +363,13 @@ public sealed class ControllerTests : PreapprovalsTestHarness
     private async Task<int> ReadGrantsCountAsync()
     {
         await using var db = OpenContext();
-        return await db.Grants.CountAsync(Ct);
+        return await db.Grants.CountAsync();
     }
 
     private async Task<PreapprovalGrant> ReadSingleGrantAsync()
     {
         await using var db = OpenContext();
-        return await db.Grants.SingleAsync(Ct);
+        return await db.Grants.SingleAsync();
     }
 
     private PreapprovalsAdminController BuildAdmin(Guid actorId, params string[] roles)
@@ -403,7 +403,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
                 policy => policy.RequireRole(FinanceRoles.FinanceAdmin, RoleNames.Admin));
         });
         services.AddScoped<IAuthorizationHandler, ProgramAuthorizationHandler>();
-        services.AddScoped<IAuthorizationHandler>(_ => new PreapprovalsPolicyHandler(NewService(), new HttpContextAccessor()));
+        services.AddScoped<IAuthorizationHandler>(_ => new PreapprovalsPolicyHandler(NewService()));
         var provider = services.BuildServiceProvider();
         _localizer[Arg.Any<string>(), Arg.Any<object[]>()]
             .Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));

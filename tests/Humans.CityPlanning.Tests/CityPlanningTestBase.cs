@@ -56,7 +56,7 @@ public abstract class CityPlanningTestBase : IDisposable
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], profile: null));
-        services.AddSingleton<IAuthorizationHandler>(new CityPlanningMapAdminHandler(cityPlanning, users, new Microsoft.AspNetCore.Http.HttpContextAccessor()));
+        services.AddSingleton<IAuthorizationHandler>(new CityPlanningMapAdminHandler(cityPlanning, users));
         return services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
     }
 

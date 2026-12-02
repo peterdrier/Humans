@@ -34,7 +34,7 @@ public class ExpenseRepositoryTests
             UpdatedAt = Instant.FromUtc(2026, 5, 1, 0, 0),
         });
 
-        var got = await _sut.GetByIdAsync(id, Xunit.TestContext.Current.CancellationToken);
+        var got = await _sut.GetByIdAsync(id);
         got.Should().NotBeNull();
         got.Id.Should().Be(id);
     }
@@ -46,7 +46,7 @@ public class ExpenseRepositoryTests
         var otherId = Guid.NewGuid();
         await SeedAsync(MakeReport(submitter: meId), MakeReport(submitter: otherId));
 
-        var mine = await _sut.GetForSubmitterAsync(meId, Xunit.TestContext.Current.CancellationToken);
+        var mine = await _sut.GetForSubmitterAsync(meId);
         mine.Should().HaveCount(1);
         mine[0].SubmitterUserId.Should().Be(meId);
     }
@@ -55,9 +55,9 @@ public class ExpenseRepositoryTests
     public async Task AddDraftAsync_PersistsReport()
     {
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, Xunit.TestContext.Current.CancellationToken);
+        await _sut.AddDraftAsync(report);
 
-        var loaded = await _sut.GetByIdAsync(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded.Should().NotBeNull();
         loaded.Status.Should().Be(ExpenseReportStatus.Draft);
     }
@@ -66,13 +66,13 @@ public class ExpenseRepositoryTests
     public async Task AddLineAsync_Line_AppendedTotalUpdated()
     {
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, Xunit.TestContext.Current.CancellationToken);
+        await _sut.AddDraftAsync(report);
 
         var ok = await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = Guid.NewGuid(), Description = "x", Amount = 12.50m }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = Guid.NewGuid(), Description = "x", Amount = 12.50m });
         ok.Should().BeTrue();
 
-        var loaded = await _sut.GetByIdAsync(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded!.Lines.Should().HaveCount(1);
         loaded.Total.Should().Be(12.50m);
     }
@@ -80,25 +80,24 @@ public class ExpenseRepositoryTests
     [HumansFact]
     public async Task AddLineAsync_AfterRemovingMiddleLine_AppendsAfterSurvivors()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, ct);
+        await _sut.AddDraftAsync(report);
         var firstId = Guid.NewGuid();
         var middleId = Guid.NewGuid();
         var lastId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = firstId, Description = "first", Amount = 10m }, ct);
+            new ExpenseLine { Id = firstId, Description = "first", Amount = 10m });
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = middleId, Description = "middle", Amount = 20m }, ct);
+            new ExpenseLine { Id = middleId, Description = "middle", Amount = 20m });
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = lastId, Description = "last", Amount = 30m }, ct);
-        await _sut.RemoveLineAsync(report.Id, middleId, ct);
+            new ExpenseLine { Id = lastId, Description = "last", Amount = 30m });
+        await _sut.RemoveLineAsync(report.Id, middleId);
 
         var appendedId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = appendedId, Description = "appended", Amount = 40m }, ct);
+            new ExpenseLine { Id = appendedId, Description = "appended", Amount = 40m });
 
-        var loaded = await _sut.GetByIdAsync(report.Id, ct);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded!.Lines.Single(l => l.Id == firstId).SortOrder.Should().Be(0);
         loaded.Lines.Single(l => l.Id == lastId).SortOrder.Should().Be(2);
         loaded.Lines.Single(l => l.Id == appendedId).SortOrder.Should().Be(3);
@@ -109,17 +108,17 @@ public class ExpenseRepositoryTests
     public async Task RemoveLineAsync_Line_RemovedTotalRecomputed()
     {
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, Xunit.TestContext.Current.CancellationToken);
+        await _sut.AddDraftAsync(report);
         var lineId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = lineId, Description = "a", Amount = 10m }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = lineId, Description = "a", Amount = 10m });
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = Guid.NewGuid(), Description = "b", Amount = 20m }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = Guid.NewGuid(), Description = "b", Amount = 20m });
 
-        var removed = await _sut.RemoveLineAsync(report.Id, lineId, Xunit.TestContext.Current.CancellationToken);
+        var removed = await _sut.RemoveLineAsync(report.Id, lineId);
         removed.Should().NotBeNull();
 
-        var loaded = await _sut.GetByIdAsync(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded!.Lines.Should().HaveCount(1);
         loaded.Total.Should().Be(20m);
     }
@@ -128,15 +127,15 @@ public class ExpenseRepositoryTests
     public async Task AddLineAsync_ProofRow_DoesNotChangeTotal()
     {
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, Xunit.TestContext.Current.CancellationToken);
+        await _sut.AddDraftAsync(report);
         var invoiceId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = invoiceId, Description = "invoice", Amount = 1000m, LineType = ExpenseLineType.Invoice }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = invoiceId, Description = "invoice", Amount = 1000m, LineType = ExpenseLineType.Invoice });
 
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = Guid.NewGuid(), Description = "proof", Amount = 400m, ParentLineId = invoiceId }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = Guid.NewGuid(), Description = "proof", Amount = 400m, ParentLineId = invoiceId });
 
-        var loaded = await _sut.GetByIdAsync(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded!.Total.Should().Be(1000m);
         loaded.Lines.Should().HaveCount(2);
     }
@@ -145,18 +144,18 @@ public class ExpenseRepositoryTests
     public async Task UpdateLineAsync_ProofRow_DoesNotChangeTotal()
     {
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, Xunit.TestContext.Current.CancellationToken);
+        await _sut.AddDraftAsync(report);
         var invoiceId = Guid.NewGuid();
         var proofId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = invoiceId, Description = "invoice", Amount = 1000m, LineType = ExpenseLineType.Invoice }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = invoiceId, Description = "invoice", Amount = 1000m, LineType = ExpenseLineType.Invoice });
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = proofId, Description = "proof", Amount = 400m, ParentLineId = invoiceId }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = proofId, Description = "proof", Amount = 400m, ParentLineId = invoiceId });
 
         await _sut.UpdateLineAsync(report.Id,
-            new ExpenseLine { Id = proofId, Description = "proof edited", Amount = 999m }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = proofId, Description = "proof edited", Amount = 999m });
 
-        var loaded = await _sut.GetByIdAsync(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded!.Total.Should().Be(1000m);
         loaded.Lines.Single(l => l.Id == proofId).Amount.Should().Be(999m);
     }
@@ -165,18 +164,18 @@ public class ExpenseRepositoryTests
     public async Task RemoveLineAsync_ProofRow_DoesNotChangeTotal()
     {
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, Xunit.TestContext.Current.CancellationToken);
+        await _sut.AddDraftAsync(report);
         var invoiceId = Guid.NewGuid();
         var proofId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = invoiceId, Description = "invoice", Amount = 1000m, LineType = ExpenseLineType.Invoice }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = invoiceId, Description = "invoice", Amount = 1000m, LineType = ExpenseLineType.Invoice });
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = proofId, Description = "proof", Amount = 400m, ParentLineId = invoiceId }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = proofId, Description = "proof", Amount = 400m, ParentLineId = invoiceId });
 
-        var removed = await _sut.RemoveLineAsync(report.Id, proofId, Xunit.TestContext.Current.CancellationToken);
+        var removed = await _sut.RemoveLineAsync(report.Id, proofId);
         removed.Should().NotBeNull();
 
-        var loaded = await _sut.GetByIdAsync(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded!.Total.Should().Be(1000m);
         loaded.Lines.Should().HaveCount(1);
     }
@@ -185,13 +184,13 @@ public class ExpenseRepositoryTests
     public async Task RemoveLineAsync_InvoiceLine_RemovesProofsInOneSave()
     {
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, Xunit.TestContext.Current.CancellationToken);
+        await _sut.AddDraftAsync(report);
         var invoiceId = Guid.NewGuid();
         var proofId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = invoiceId, Description = "invoice", Amount = 1000m, LineType = ExpenseLineType.Invoice }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = invoiceId, Description = "invoice", Amount = 1000m, LineType = ExpenseLineType.Invoice });
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = proofId, Description = "proof", Amount = 400m, ParentLineId = invoiceId }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = proofId, Description = "proof", Amount = 400m, ParentLineId = invoiceId });
 
         var proofAttachment = new ExpenseAttachment
         {
@@ -203,58 +202,57 @@ public class ExpenseRepositoryTests
             UploadedByUserId = Guid.NewGuid(),
             UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
         };
-        await _sut.ReplaceLineAttachmentAsync(report.Id, proofId, proofAttachment, Xunit.TestContext.Current.CancellationToken);
+        await _sut.ReplaceLineAttachmentAsync(report.Id, proofId, proofAttachment);
 
-        var removed = await _sut.RemoveLineAsync(report.Id, invoiceId, Xunit.TestContext.Current.CancellationToken);
+        var removed = await _sut.RemoveLineAsync(report.Id, invoiceId);
 
         removed.Should().NotBeNull();
         removed.Should().ContainSingle(a => a.Id == proofAttachment.Id);
-        var loaded = await _sut.GetByIdAsync(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded!.Lines.Should().BeEmpty();
         loaded.Total.Should().Be(0m);
-        await using var ctx = await _factory.CreateDbContextAsync(Xunit.TestContext.Current.CancellationToken);
-        (await ctx.ExpenseAttachments.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        await using var ctx = await _factory.CreateDbContextAsync();
+        (await ctx.ExpenseAttachments.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
     public async Task ReplaceLineAttachmentAsync_Replace_ChangesLinkWithMetadata()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, ct);
+        await _sut.AddDraftAsync(report);
         var old = NewAttachment();
         var lineId = Guid.NewGuid();
-        await _sut.AddLineAsync(report.Id, new ExpenseLine { Id = lineId, Description = "receipt", Amount = 1m }, ct);
-        await _sut.ReplaceLineAttachmentAsync(report.Id, lineId, old, ct);
+        await _sut.AddLineAsync(report.Id, new ExpenseLine { Id = lineId, Description = "receipt", Amount = 1m });
+        await _sut.ReplaceLineAttachmentAsync(report.Id, lineId, old);
         var replacement = NewAttachment();
 
-        (await _sut.ReplaceLineAttachmentAsync(Guid.NewGuid(), lineId, replacement, ct)).Found.Should().BeFalse();
-        var replaced = await _sut.ReplaceLineAttachmentAsync(report.Id, lineId, replacement, ct);
+        (await _sut.ReplaceLineAttachmentAsync(Guid.NewGuid(), lineId, replacement)).Found.Should().BeFalse();
+        var replaced = await _sut.ReplaceLineAttachmentAsync(report.Id, lineId, replacement);
 
         replaced.Found.Should().BeTrue();
         replaced.Replaced!.Id.Should().Be(old.Id);
-        var line = (await _sut.GetByIdAsync(report.Id, ct))!.Lines.Single();
+        var line = (await _sut.GetByIdAsync(report.Id))!.Lines.Single();
         line.AttachmentId.Should().Be(replacement.Id);
         line.Attachment.Should().NotBeNull();
-        await using var context = await _factory.CreateDbContextAsync(ct);
-        (await context.ExpenseAttachments.ToListAsync(ct)).Should().ContainSingle(a => a.Id == replacement.Id);
+        await using var context = await _factory.CreateDbContextAsync();
+        (await context.ExpenseAttachments.ToListAsync()).Should().ContainSingle(a => a.Id == replacement.Id);
     }
 
     [HumansFact]
     public async Task SubmitAsync_Draft_BecomesSubmittedWithStamp()
     {
         var r = MakeReport();
-        await _sut.AddDraftAsync(r, Xunit.TestContext.Current.CancellationToken);
+        await _sut.AddDraftAsync(r);
         await _sut.AddLineAsync(r.Id,
-            new ExpenseLine { Id = Guid.NewGuid(), Description = "x", Amount = 5m }, Xunit.TestContext.Current.CancellationToken);
-        var line = (await _sut.GetByIdAsync(r.Id, Xunit.TestContext.Current.CancellationToken))!.Lines.First();
-        await _sut.ReplaceLineAttachmentAsync(r.Id, line.Id, NewAttachment(), Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = Guid.NewGuid(), Description = "x", Amount = 5m });
+        var line = (await _sut.GetByIdAsync(r.Id))!.Lines.First();
+        await _sut.ReplaceLineAttachmentAsync(r.Id, line.Id, NewAttachment());
 
         var ok = await _sut.SubmitAsync(r.Id, "Alice", "ES9121000418450200051332",
-            Instant.FromUtc(2026, 5, 2, 9, 0), ct: Xunit.TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 5, 2, 9, 0));
         ok.Should().BeTrue();
 
-        var loaded = await _sut.GetByIdAsync(r.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(r.Id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
         loaded.PayeeName.Should().Be("Alice");
         loaded.PayeeIban.Should().Be("ES9121000418450200051332");
@@ -264,29 +262,27 @@ public class ExpenseRepositoryTests
     [HumansFact]
     public async Task CoordinatorEndorseAsync_WithNoCap_ClearsAnExistingCap()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var r = MakeReport(status: ExpenseReportStatus.Submitted);
         r.MaxAmount = 50m;
         await SeedAsync(r);
 
-        (await _sut.CoordinatorEndorseAsync(r.Id, Guid.NewGuid(), null, Instant.FromUtc(2026, 5, 3, 12, 0), ct))
+        (await _sut.CoordinatorEndorseAsync(r.Id, Guid.NewGuid(), null, Instant.FromUtc(2026, 5, 3, 12, 0)))
             .Should().BeTrue();
 
-        (await _sut.GetByIdAsync(r.Id, ct))!.MaxAmount.Should().BeNull();
+        (await _sut.GetByIdAsync(r.Id))!.MaxAmount.Should().BeNull();
     }
 
     [HumansFact]
     public async Task CoordinatorRejectAsync_Report_ReturnsToDraftKeepsCap()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var r = MakeReport(status: ExpenseReportStatus.Submitted);
         r.MaxAmount = 50m;
         await SeedAsync(r);
 
-        (await _sut.CoordinatorRejectAsync(r.Id, Guid.NewGuid(), "no", Instant.FromUtc(2026, 5, 3, 12, 0), ct))
+        (await _sut.CoordinatorRejectAsync(r.Id, Guid.NewGuid(), "no", Instant.FromUtc(2026, 5, 3, 12, 0)))
             .Should().BeTrue();
 
-        var loaded = await _sut.GetByIdAsync(r.Id, ct);
+        var loaded = await _sut.GetByIdAsync(r.Id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Draft);
         loaded.MaxAmount.Should().Be(50m);
     }
@@ -298,13 +294,12 @@ public class ExpenseRepositoryTests
     [Xunit.InlineData(ExpenseReportStatus.Withdrawn)]
     public async Task CoordinatorRejectAsync_RefusesAnythingButSubmitted(ExpenseReportStatus status)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var r = MakeReport(status: status);
         await SeedAsync(r);
 
-        (await _sut.CoordinatorRejectAsync(r.Id, Guid.NewGuid(), "no", Instant.FromUtc(2026, 5, 3, 12, 0), ct))
+        (await _sut.CoordinatorRejectAsync(r.Id, Guid.NewGuid(), "no", Instant.FromUtc(2026, 5, 3, 12, 0)))
             .Should().BeFalse();
-        (await _sut.GetByIdAsync(r.Id, ct))!.Status.Should().Be(status);
+        (await _sut.GetByIdAsync(r.Id))!.Status.Should().Be(status);
     }
 
     [HumansTheory]
@@ -313,13 +308,12 @@ public class ExpenseRepositoryTests
     [Xunit.InlineData(ExpenseReportStatus.Withdrawn)]
     public async Task FinanceRejectAsync_RefusesAnythingButSubmittedOrEndorsed(ExpenseReportStatus status)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var r = MakeReport(status: status);
         await SeedAsync(r);
 
-        (await _sut.FinanceRejectAsync(r.Id, Guid.NewGuid(), "no", Instant.FromUtc(2026, 5, 3, 12, 0), ct))
+        (await _sut.FinanceRejectAsync(r.Id, Guid.NewGuid(), "no", Instant.FromUtc(2026, 5, 3, 12, 0)))
             .Should().BeFalse();
-        (await _sut.GetByIdAsync(r.Id, ct))!.Status.Should().Be(status);
+        (await _sut.GetByIdAsync(r.Id))!.Status.Should().Be(status);
     }
 
     [HumansTheory]
@@ -328,12 +322,11 @@ public class ExpenseRepositoryTests
     [Xunit.InlineData(ExpenseReportStatus.Withdrawn)]
     public async Task WithdrawAsync_RefusesAnythingButSubmittedOrEndorsed(ExpenseReportStatus status)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var r = MakeReport(status: status);
         await SeedAsync(r);
 
-        (await _sut.WithdrawAsync(r.Id, Instant.FromUtc(2026, 5, 3, 12, 0), ct)).Should().BeFalse();
-        (await _sut.GetByIdAsync(r.Id, ct))!.Status.Should().Be(status);
+        (await _sut.WithdrawAsync(r.Id, Instant.FromUtc(2026, 5, 3, 12, 0))).Should().BeFalse();
+        (await _sut.GetByIdAsync(r.Id))!.Status.Should().Be(status);
     }
 
     [HumansTheory]
@@ -341,12 +334,11 @@ public class ExpenseRepositoryTests
     [Xunit.InlineData(ExpenseReportStatus.CoordinatorEndorsed)]
     public async Task WithdrawAsync_WithdrawsAPendingReport(ExpenseReportStatus status)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var r = MakeReport(status: status);
         await SeedAsync(r);
 
-        (await _sut.WithdrawAsync(r.Id, Instant.FromUtc(2026, 5, 3, 12, 0), ct)).Should().BeTrue();
-        (await _sut.GetByIdAsync(r.Id, ct))!.Status.Should().Be(ExpenseReportStatus.Withdrawn);
+        (await _sut.WithdrawAsync(r.Id, Instant.FromUtc(2026, 5, 3, 12, 0))).Should().BeTrue();
+        (await _sut.GetByIdAsync(r.Id))!.Status.Should().Be(ExpenseReportStatus.Withdrawn);
     }
 
     [HumansFact]
@@ -357,15 +349,15 @@ public class ExpenseRepositoryTests
         var outboxId = Guid.NewGuid();
 
         var ok = await _sut.ApproveAsync(r.Id, Guid.NewGuid(), null, null,
-            Instant.FromUtc(2026, 5, 3, 12, 0), outboxId, Xunit.TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 5, 3, 12, 0), outboxId);
         ok.Should().BeTrue();
 
-        var loaded = await _sut.GetByIdAsync(r.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(r.Id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Approved);
         loaded.ApprovedAt.Should().NotBeNull();
 
-        await using var ctx = await _factory.CreateDbContextAsync(Xunit.TestContext.Current.CancellationToken);
-        var ev = await ctx.HoldedExpenseOutboxEvents.FirstAsync(e => e.Id == outboxId, Xunit.TestContext.Current.CancellationToken);
+        await using var ctx = await _factory.CreateDbContextAsync();
+        var ev = await ctx.HoldedExpenseOutboxEvents.FirstAsync(e => e.Id == outboxId);
         ev.ExpenseReportId.Should().Be(r.Id);
         ev.EventType.Should().Be(HoldedExpenseOutboxEventType.CreateIncomingDoc);
     }
@@ -379,7 +371,7 @@ public class ExpenseRepositoryTests
         var ev4 = NewOutbox();
         await SeedOutboxAsync(ev1, ev2, ev3, ev4);
 
-        var got = await _sut.GetUnprocessedOutboxAsync(Instant.FromUtc(2026, 5, 10, 0, 0), limit: 10, ct: Xunit.TestContext.Current.CancellationToken);
+        var got = await _sut.GetUnprocessedOutboxAsync(Instant.FromUtc(2026, 5, 10, 0, 0), limit: 10);
         got.Should().HaveCount(2);
         got.Select(e => e.Id).Should().BeEquivalentTo([ev1.Id, ev4.Id]);
     }
@@ -393,7 +385,7 @@ public class ExpenseRepositoryTests
         var fresh = NewOutbox();
         await SeedOutboxAsync(due, notDue, fresh);
 
-        var got = await _sut.GetUnprocessedOutboxAsync(now, limit: 10, ct: Xunit.TestContext.Current.CancellationToken);
+        var got = await _sut.GetUnprocessedOutboxAsync(now, limit: 10);
 
         got.Select(e => e.Id).Should().BeEquivalentTo([due.Id, fresh.Id]);
     }
@@ -411,7 +403,7 @@ public class ExpenseRepositoryTests
             occurredAt: Instant.FromUtc(2026, 5, 2, 0, 0));
         await SeedOutboxAsync(create, tag);
 
-        var got = await _sut.GetLatestOutboxForReportAsync(reportId, Xunit.TestContext.Current.CancellationToken);
+        var got = await _sut.GetLatestOutboxForReportAsync(reportId);
 
         got!.Id.Should().Be(create.Id);
     }
@@ -424,10 +416,10 @@ public class ExpenseRepositoryTests
             lastError: "gave up", processedAt: Instant.FromUtc(2026, 5, 5, 0, 0));
         await SeedOutboxAsync(writtenOff);
 
-        var ok = await _sut.RequeueOutboxForReportAsync(reportId, Xunit.TestContext.Current.CancellationToken);
+        var ok = await _sut.RequeueOutboxForReportAsync(reportId);
 
         ok.Should().BeTrue();
-        var reloaded = await _sut.GetLatestOutboxForReportAsync(reportId, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await _sut.GetLatestOutboxForReportAsync(reportId);
         reloaded!.FailedPermanently.Should().BeFalse();
         reloaded.ProcessedAt.Should().BeNull();
         reloaded.RetryCount.Should().Be(0);
@@ -442,10 +434,10 @@ public class ExpenseRepositoryTests
         await SeedOutboxAsync(NewOutbox(reportId, retryCount: 3, lastError: "timeout",
             nextRetryAt: Instant.FromUtc(2026, 5, 20, 0, 0)));
 
-        var ok = await _sut.RequeueOutboxForReportAsync(reportId, Xunit.TestContext.Current.CancellationToken);
+        var ok = await _sut.RequeueOutboxForReportAsync(reportId);
 
         ok.Should().BeTrue();
-        var reloaded = await _sut.GetLatestOutboxForReportAsync(reportId, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await _sut.GetLatestOutboxForReportAsync(reportId);
         reloaded!.NextRetryAt.Should().BeNull();
         reloaded.RetryCount.Should().Be(0);
     }
@@ -456,7 +448,7 @@ public class ExpenseRepositoryTests
         var reportId = Guid.NewGuid();
         await SeedOutboxAsync(NewOutbox(reportId, processedAt: Instant.FromUtc(2026, 5, 5, 0, 0)));
 
-        var ok = await _sut.RequeueOutboxForReportAsync(reportId, Xunit.TestContext.Current.CancellationToken);
+        var ok = await _sut.RequeueOutboxForReportAsync(reportId);
 
         ok.Should().BeFalse();
     }
@@ -475,7 +467,7 @@ public class ExpenseRepositoryTests
             NewOutbox(c.Id, retryCount: 2, lastError: "timeout"),
             NewOutbox(d.Id, processedAt: Instant.FromUtc(2026, 5, 5, 0, 0)));
 
-        var ids = await _sut.GetFailedOutboxReportIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var ids = await _sut.GetFailedOutboxReportIdsAsync();
 
         ids.Should().BeEquivalentTo([a.Id, b.Id]);
     }
@@ -495,7 +487,7 @@ public class ExpenseRepositoryTests
             NewOutbox(approved.Id, failedPermanently: true),
             NewOutbox(approved.Id, failedPermanently: true));
 
-        var ids = await _sut.GetFailedOutboxReportIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var ids = await _sut.GetFailedOutboxReportIdsAsync();
 
         // One entry per report, however many of its create events were written off.
         ids.Should().Equal(approved.Id);
@@ -506,18 +498,17 @@ public class ExpenseRepositoryTests
     [Xunit.InlineData(true)]
     public async Task CompletedOutboxEvent_FailureBookkeepingPreservesSuccess(bool writeOff)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var reportId = Guid.NewGuid();
         var processedAt = Instant.FromUtc(2026, 5, 5, 0, 0);
         var ev = NewOutbox(reportId, retryCount: 9, processedAt: processedAt);
         await SeedOutboxAsync(ev);
 
         if (writeOff)
-            await _sut.MarkOutboxFailedPermanentlyAsync(ev.Id, "Lost acknowledgement", processedAt + Duration.FromMinutes(1), ct);
+            await _sut.MarkOutboxFailedPermanentlyAsync(ev.Id, "Lost acknowledgement", processedAt + Duration.FromMinutes(1));
         else
-            await _sut.IncrementOutboxRetryAsync(ev.Id, "Lost acknowledgement", processedAt + Duration.FromMinutes(2), ct);
+            await _sut.IncrementOutboxRetryAsync(ev.Id, "Lost acknowledgement", processedAt + Duration.FromMinutes(2));
 
-        var stored = (await _sut.GetLatestOutboxForReportAsync(reportId, ct))!;
+        var stored = (await _sut.GetLatestOutboxForReportAsync(reportId))!;
         stored.ProcessedAt.Should().Be(processedAt);
         stored.RetryCount.Should().Be(9);
         stored.FailedPermanently.Should().BeFalse();
@@ -535,10 +526,9 @@ public class ExpenseRepositoryTests
         await SeedOutboxAsync(ev);
 
         await _sut.MarkOutboxFailedPermanentlyAsync(
-            ev.Id, "Gave up after 10 attempts.", Instant.FromUtc(2026, 5, 6, 0, 0),
-            Xunit.TestContext.Current.CancellationToken);
+            ev.Id, "Gave up after 10 attempts.", Instant.FromUtc(2026, 5, 6, 0, 0));
 
-        var reloaded = await _sut.GetLatestOutboxForReportAsync(reportId, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await _sut.GetLatestOutboxForReportAsync(reportId);
         reloaded!.RetryCount.Should().Be(10);
         reloaded.FailedPermanently.Should().BeTrue();
     }
@@ -547,19 +537,19 @@ public class ExpenseRepositoryTests
     public async Task MarkAttachmentPushedAsync_StampsTheUploadTime()
     {
         var report = MakeReport();
-        await _sut.AddDraftAsync(report, Xunit.TestContext.Current.CancellationToken);
+        await _sut.AddDraftAsync(report);
         var lineId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = lineId, Description = "receipt", Amount = 1m }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = lineId, Description = "receipt", Amount = 1m });
         var attachment = NewAttachment();
-        await _sut.ReplaceLineAttachmentAsync(report.Id, lineId, attachment, Xunit.TestContext.Current.CancellationToken);
+        await _sut.ReplaceLineAttachmentAsync(report.Id, lineId, attachment);
         var attachmentId = attachment.Id;
         var pushedAt = Instant.FromUtc(2026, 5, 6, 9, 0);
 
-        await _sut.MarkAttachmentPushedAsync(attachmentId, pushedAt, Xunit.TestContext.Current.CancellationToken);
+        await _sut.MarkAttachmentPushedAsync(attachmentId, pushedAt);
 
-        await using var ctx = await _factory.CreateDbContextAsync(Xunit.TestContext.Current.CancellationToken);
-        var reloaded = await ctx.ExpenseAttachments.FirstAsync(a => a.Id == attachmentId, Xunit.TestContext.Current.CancellationToken);
+        await using var ctx = await _factory.CreateDbContextAsync();
+        var reloaded = await ctx.ExpenseAttachments.FirstAsync(a => a.Id == attachmentId);
         reloaded.HoldedUploadedAt.Should().Be(pushedAt);
     }
 
@@ -574,12 +564,12 @@ public class ExpenseRepositoryTests
         await SeedAsync(report);
         var lineId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = lineId, Description = "x", Amount = 10m }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = lineId, Description = "x", Amount = 10m });
         var updatedAt = Instant.FromUtc(2026, 5, 5, 1, 0);
 
-        await _sut.SetLineHoldedDocIdAsync(lineId, "doc-123", updatedAt, Xunit.TestContext.Current.CancellationToken);
+        await _sut.SetLineHoldedDocIdAsync(lineId, "doc-123", updatedAt);
 
-        var loaded = await _sut.GetByIdAsync(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded!.Lines.Single(l => l.Id == lineId).HoldedDocId.Should().Be("doc-123");
         loaded.HoldedDocId.Should().BeNull();
         loaded.HoldedDocIds.Should().Equal("doc-123");
@@ -593,31 +583,31 @@ public class ExpenseRepositoryTests
         await SeedAsync(report);
         var lineId = Guid.NewGuid();
         await _sut.AddLineAsync(report.Id,
-            new ExpenseLine { Id = lineId, Description = "x", Amount = 10m }, Xunit.TestContext.Current.CancellationToken);
+            new ExpenseLine { Id = lineId, Description = "x", Amount = 10m });
         var firstAt = Instant.FromUtc(2026, 5, 5, 1, 0);
 
-        var first = await _sut.SetLineHoldedDocIdAsync(lineId, "doc-A", firstAt, Xunit.TestContext.Current.CancellationToken);
-        var second = await _sut.SetLineHoldedDocIdAsync(lineId, "doc-B", firstAt + Duration.FromHours(1), Xunit.TestContext.Current.CancellationToken);
+        var first = await _sut.SetLineHoldedDocIdAsync(lineId, "doc-A", firstAt);
+        var second = await _sut.SetLineHoldedDocIdAsync(lineId, "doc-B", firstAt + Duration.FromHours(1));
 
         first.Should().BeTrue();
         second.Should().BeFalse();
-        var loaded = await _sut.GetByIdAsync(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetByIdAsync(report.Id);
         loaded!.Lines.Single(l => l.Id == lineId).HoldedDocId.Should().Be("doc-A");
         loaded.UpdatedAt.Should().Be(firstAt);
     }
 
     private async Task SeedAsync(params ExpenseReport[] reports)
     {
-        await using var ctx = await _factory.CreateDbContextAsync(Xunit.TestContext.Current.CancellationToken);
+        await using var ctx = await _factory.CreateDbContextAsync();
         await ctx.ExpenseReports.AddRangeAsync(reports);
-        await ctx.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ctx.SaveChangesAsync();
     }
 
     private async Task SeedOutboxAsync(params HoldedExpenseOutboxEvent[] events)
     {
-        await using var ctx = await _factory.CreateDbContextAsync(Xunit.TestContext.Current.CancellationToken);
+        await using var ctx = await _factory.CreateDbContextAsync();
         await ctx.HoldedExpenseOutboxEvents.AddRangeAsync(events);
-        await ctx.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ctx.SaveChangesAsync();
     }
 
     private static ExpenseReport MakeReport(

@@ -31,8 +31,7 @@ pages and data.
 
 ## Invariants
 
-- The manual check honours request cancellation during the account lookup before
-  scanning. Once started, the scan runs independently of the browser request.
+- Once started, the scan runs independently of the browser request.
 
 - Monitor owns no tables, repository, migrations, resource set, or views.
 - People-id resolution stays in `DriveActivityMonitorService`. Each scan owns its lookup

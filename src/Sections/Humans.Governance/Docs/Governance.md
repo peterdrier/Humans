@@ -358,15 +358,13 @@ Approval and rejection share the same ordered eligibility check (application exi
 
 - Application-admin paging computes offsets without integer overflow; extreme pages cannot wrap into earlier applications.
 
-- Application list, create-form, detail, admin list/detail and term-expiry review GETs propagate request cancellation through viewer and application reads. Submission, withdrawal and expiry correction keep their mutation boundaries. The admin list bounds motivation previews to 100 UTF-16 units plus an ellipsis without splitting surrogate pairs; stored motivations remain complete.
-- Governance overview GETs propagate request cancellation to user, application, tier-count and GitHub statutes reads; Board-voting detail GETs retain it when resolving the viewer after loading the application.
+- The admin list bounds motivation previews to 100 UTF-16 units plus an ellipsis without splitting surrogate pairs; stored motivations remain complete.
 - The overview's statutes card shows the existing localized content-unavailable message when no translations are returned, rather than an empty tab body.
 - Statutes language tabs retain native language names and use the localized canonical Spanish legal marker.
 
 - Application detail reads supply history timestamps and reviewer/actor IDs without display sorting. Application and Board-detail projections omit unused applicant names and photos; application reviewer/history and tally-peek attribution render the IDs through `<vc:human>` as plain text, without separate Users name lookups. Member and Board detail controllers order history newest first; GDPR export keeps its chronological order.
 - The application index derives its new-submission flag from the loaded application statuses; it does not re-read a separate pending application.
 - Application status follows: Submitted then Approved, Rejected, or Withdrawn. Member-visible history uses the same localized status captions as application details.
-- Application submission and withdrawal, Board voting, and finalization use request cancellation for the account lookup before mutation. Cancellation propagates before any application or vote write; decision, body-sync and email work retains its non-cancellable mutation boundary.
 - Each Board member gets exactly one vote per application (DB-enforced via unique index on `(ApplicationId, BoardMemberUserId)`).
 - Board dashboard rows carry applicant identity, tier, submission time and votes; motivation is projected only for detail. Neither Board page projects an unused application status.
 - Board dashboard and detail share one vote projection carrying voter IDs, choices, notes and timestamps in source order. The pages render voter identities through the Human component.
@@ -446,7 +444,6 @@ The Board-voting dashboard controller orders member columns by display name with
 - `TermExpiryCalculator` owns term-card state and the inclusive 90-day renewal threshold shared with `TermRenewalReminderJob`. The card uses the latest non-null approved expiry for the current tier; expiry today is still active, and an expiry 90 days away is already in the reminder window. Any Submitted application supplies the pending flag independently of expiry, including an older pending application retained when accounts merge.
 - Expired and expiring term cards keep their expiry warning while an application is pending, but show the pending message instead of a renewal link that application creation would refuse.
 - Term-card expiry uses a direct maximum.
-- The member-dashboard term card passes `HttpContext.RequestAborted` through its profile, membership, and application reads, so a disconnected browser cancels all of its advisory rendering work.
 - The Board voting grid links row content to the application detail. Applicant profile links retain their own destination, including modified clicks that open another tab without navigating the grid.
 - After an application is submitted, withdrawn, approved, rejected or moved by a merge, `ApplicationDecisionService` clears the voting-badge cache because every unvoted count may change. A Board-vote upsert evicts only that voter's count.
 - When an account merge accepts, `AccountMergeService.AcceptAsync` fans out to all `IUserMerge` implementations; `ApplicationDecisionService.ReassignAsync` re-FKs `Application.UserId` (the applicant) from source to target. `BoardVote.BoardMemberUserId` is not re-FK'd — votes are transient, deleted on finalization.

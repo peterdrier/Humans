@@ -27,7 +27,7 @@ public sealed class WorkgroupAuthorizationHandlerTests
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new WorkgroupAuthorizationHandler(users, new HttpContextAccessor());
+        _handler = new WorkgroupAuthorizationHandler(users);
     }
     private static readonly Guid MemberId = Guid.NewGuid();
     private static readonly Guid StrangerId = Guid.NewGuid();
@@ -45,7 +45,6 @@ public sealed class WorkgroupAuthorizationHandlerTests
     [Xunit.InlineData(MemberAccount.Stranger)]
     public async Task Member_ResolvesTheAccountBeforeCheckingMembership(MemberAccount account)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(_ =>
@@ -56,7 +55,7 @@ public sealed class WorkgroupAuthorizationHandlerTests
         });
         using var services = new ServiceCollection().AddSingleton(users)
             .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
-            { HttpContext = new DefaultHttpContext { RequestAborted = ct } }).BuildServiceProvider();
+            { HttpContext = new DefaultHttpContext () }).BuildServiceProvider();
         var handler = ActivatorUtilities.CreateInstance<WorkgroupAuthorizationHandler>(services);
         var context = new AuthorizationHandlerContext([WorkgroupOperationRequirement.Member], SignedInAs(cookieId), ActiveWorkgroup());
         await handler.HandleAsync(context);

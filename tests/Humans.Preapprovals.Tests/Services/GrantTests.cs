@@ -39,7 +39,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var actor = SeedUser();
         var valid = SeedUser();
         var unavailable = SeedUser();
-        var person = Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable, Ct));
+        var person = Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable));
         Users.GetUserInfoAsync(unavailable, Arg.Any<CancellationToken>())
             .Returns(state is { } value ? person with { State = value } : null);
         var program = await SeedProgramAsync();
@@ -50,14 +50,14 @@ public sealed class GrantTests : PreapprovalsTestHarness
 
         var refusal = operation switch
         {
-            "issue" => (await service.IssueAsync(program.Id, unavailable, null, null, actor, Ct)).Refusal,
-            "batch" => (await service.IssueManyAsync(program.Id, [valid, unavailable], actor, Ct)).Refusal,
-            _ => (await service.ApplyAsync(program.Id, unavailable, "Changed note", null, Ct)).Refusal
+            "issue" => (await service.IssueAsync(program.Id, unavailable, null, null, actor)).Refusal,
+            "batch" => (await service.IssueManyAsync(program.Id, [valid, unavailable], actor)).Refusal,
+            _ => (await service.ApplyAsync(program.Id, unavailable, "Changed note", null)).Refusal
         };
 
         refusal!.Key.Should().Be(PreapprovalErrorKeys.PersonUnavailable);
         await using var db = OpenContext();
-        var grants = await db.Grants.ToListAsync(Ct);
+        var grants = await db.Grants.ToListAsync();
         if (pending is not null)
         {
             var unchanged = grants.Should().ContainSingle().Which;
@@ -124,7 +124,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         foreach (var call in Notifications.ReceivedCalls().Concat(Email.ReceivedCalls()).Concat(NotificationResolve.ReceivedCalls()))
             ((CancellationToken)call.GetArguments()[^1]!).CanBeCanceled.Should().BeFalse();
         await using var stored = OpenContext();
-        (await stored.Grants.CountAsync(Ct)).Should().Be(operation is "issue-many" ? 2 : 1);
+        (await stored.Grants.CountAsync()).Should().Be(operation is "issue-many" ? 2 : 1);
     }
 
     [HumansTheory]
@@ -153,11 +153,11 @@ public sealed class GrantTests : PreapprovalsTestHarness
             .Returns(_ => !notificationFails && ++emailAttempts == 1
                 ? Task.FromException(failure) : Task.CompletedTask);
 
-        var result = await NewService().ApplyAsync(program.Id, applicant, "Saved note", null, Ct);
+        var result = await NewService().ApplyAsync(program.Id, applicant, "Saved note", null);
 
         result.Refusal.Should().BeNull();
         await using var stored = OpenContext();
-        var grant = (await stored.Grants.ToListAsync(Ct)).Should().ContainSingle().Subject;
+        var grant = (await stored.Grants.ToListAsync()).Should().ContainSingle().Subject;
         grant.Id.Should().Be(result.Value);
         grant.Status.Should().Be(GrantStatus.Applied);
         grant.ApplicationNote.Should().Be("Saved note");
@@ -184,7 +184,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     {
         var archived = Guid.NewGuid();
         var survivor = SeedUser("Ana", language: "ca", mergedIds: [archived]);
-        var person = (await Users.GetUserInfoAsync(survivor, Ct))!;
+        var person = (await Users.GetUserInfoAsync(survivor))!;
         Users.GetUserInfoAsync(archived, Arg.Any<CancellationToken>()).Returns(person);
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
@@ -194,9 +194,9 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var service = NewService();
 
         if (managerNotice)
-            (await service.ApplyAsync(program.Id, SeedUser("Applicant"), null, null, Ct)).Refusal.Should().BeNull();
+            (await service.ApplyAsync(program.Id, SeedUser("Applicant"), null, null)).Refusal.Should().BeNull();
         else
-            (await service.IssueAsync(program.Id, archived, null, null, SeedUser("Actor"), Ct)).Refusal.Should().BeNull();
+            (await service.IssueAsync(program.Id, archived, null, null, SeedUser("Actor"))).Refusal.Should().BeNull();
 
         var messages = Email.ReceivedCalls().Select(call => (EmailMessage)call.GetArguments()[0]!).ToList();
         var message = messages.Should().ContainSingle().Subject;
@@ -213,7 +213,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var person = SeedUser("Person", language: "de");
         var actor = SeedUser("Manager");
 
-        var result = await NewService().IssueAsync(program.Id, person, null, "Fire Lotus", actor, Ct);
+        var result = await NewService().IssueAsync(program.Id, person, null, "Fire Lotus", actor);
 
         result.Refusal.Should().BeNull();
         var grant = await ReadGrantAsync(result.Value);
@@ -233,7 +233,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     public async Task Issue_Fixed_RefusesAnAmount()
     {
         var program = await SeedProgramAsync();
-        var result = await NewService().IssueAsync(program.Id, SeedUser(), 250m, null, SeedUser(), Ct);
+        var result = await NewService().IssueAsync(program.Id, SeedUser(), 250m, null, SeedUser());
         result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountNotAllowed);
     }
 
@@ -244,7 +244,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     public async Task Issue_PerGrant_RequiresPositiveAmount(int? amount, string key)
     {
         var program = await SeedProgramAsync(kind: ProgramKind.PerGrantAmount, perPerson: null);
-        var result = await NewService().IssueAsync(program.Id, SeedUser(), amount, null, SeedUser(), Ct);
+        var result = await NewService().IssueAsync(program.Id, SeedUser(), amount, null, SeedUser());
         result.Refusal!.Key.Should().Be(key);
     }
 
@@ -255,7 +255,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         await SeedGrantAsync(program, amount: 600m);
         await SeedGrantAsync(program, amount: 900m, status: GrantStatus.Revoked);
 
-        var result = await NewService().IssueAsync(program.Id, SeedUser(), 500m, null, SeedUser(), Ct);
+        var result = await NewService().IssueAsync(program.Id, SeedUser(), 500m, null, SeedUser());
 
         result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.CeilingExceeded);
         result.Refusal.Args[0].Should().Be("400.00 €");
@@ -267,8 +267,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var closed = await SeedProgramAsync(status: ProgramStatus.Closed);
         var past = await SeedProgramAsync(claimBy: Today.PlusDays(-1));
         var service = NewService();
-        (await service.IssueAsync(closed.Id, SeedUser(), null, null, SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.ProgramClosed);
-        (await service.IssueAsync(past.Id, SeedUser(), null, null, SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.DeadlinePassed);
+        (await service.IssueAsync(closed.Id, SeedUser(), null, null, SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.ProgramClosed);
+        (await service.IssueAsync(past.Id, SeedUser(), null, null, SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.DeadlinePassed);
     }
 
     [HumansFact]
@@ -277,10 +277,10 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(perPerson: 300m, ceiling: 1000m);
         var people = new[] { SeedUser("A"), SeedUser("B"), SeedUser("C"), SeedUser("D") };
 
-        var result = await NewService().IssueManyAsync(program.Id, people, SeedUser(), Ct);
+        var result = await NewService().IssueManyAsync(program.Id, people, SeedUser());
 
         result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.CeilingExceeded);
-        (await OpenContext().Grants.CountAsync(Ct)).Should().Be(0);
+        (await OpenContext().Grants.CountAsync()).Should().Be(0);
     }
 
     [HumansTheory]
@@ -291,7 +291,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     {
         var archived = Guid.NewGuid();
         var survivor = SeedUser("Survivor", mergedIds: [archived]);
-        var snapshot = await Users.GetUserInfoAsync(survivor, Ct);
+        var snapshot = await Users.GetUserInfoAsync(survivor);
         Users.GetUserInfoAsync(archived, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(snapshot));
         var program = await SeedProgramAsync(perPerson: 300m, ceiling: 300m);
         var service = NewService();
@@ -300,20 +300,20 @@ public sealed class GrantTests : PreapprovalsTestHarness
         switch (operation)
         {
             case "issue":
-                (await service.IssueAsync(program.Id, archived, null, null, actor, Ct)).Refusal.Should().BeNull();
+                (await service.IssueAsync(program.Id, archived, null, null, actor)).Refusal.Should().BeNull();
                 break;
             case "batch":
-                var result = await service.IssueManyAsync(program.Id, [archived, survivor, archived], actor, Ct);
+                var result = await service.IssueManyAsync(program.Id, [archived, survivor, archived], actor);
                 result.Refusal.Should().BeNull();
                 result.Value.Should().ContainSingle();
                 break;
             default:
-                (await service.ApplyAsync(program.Id, archived, null, null, Ct)).Refusal.Should().BeNull();
+                (await service.ApplyAsync(program.Id, archived, null, null)).Refusal.Should().BeNull();
                 break;
         }
 
         await using var db = OpenContext();
-        var grant = (await db.Grants.ToListAsync(Ct)).Should().ContainSingle().Subject;
+        var grant = (await db.Grants.ToListAsync()).Should().ContainSingle().Subject;
         grant.BeneficiaryUserId.Should().Be(survivor);
         grant.MaxAmount.Should().Be(300m);
     }
@@ -326,7 +326,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var service = NewService();
         var actor = SeedUser("Manager");
 
-        var result = await service.IssueManyAsync(program.Id, [a, b, a], actor, Ct);
+        var result = await service.IssueManyAsync(program.Id, [a, b, a], actor);
 
         result.Refusal.Should().BeNull();
         result.Value!.Count.Should().Be(2);
@@ -336,11 +336,11 @@ public sealed class GrantTests : PreapprovalsTestHarness
             grant.DecidedByUserId.Should().Be(actor);
             grant.DecidedAt.Should().Be(Clock.GetCurrentInstant());
         }
-        (await OpenContext().Grants.ToListAsync(Ct)).Should().OnlyContain(g => g.MaxAmount == 300m && g.Status == GrantStatus.Open);
+        (await OpenContext().Grants.ToListAsync()).Should().OnlyContain(g => g.MaxAmount == 300m && g.Status == GrantStatus.Open);
 
         var perGrant = await SeedProgramAsync(kind: ProgramKind.PerGrantAmount, perPerson: null);
-        (await service.IssueManyAsync(perGrant.Id, [a], SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.IssueManyFixedOnly);
-        (await service.IssueManyAsync(program.Id, [], SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.NoBeneficiaries);
+        (await service.IssueManyAsync(perGrant.Id, [a], SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.IssueManyFixedOnly);
+        (await service.IssueManyAsync(program.Id, [], SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.NoBeneficiaries);
     }
 
     [HumansTheory]
@@ -351,7 +351,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(kind: ProgramKind.PerGrantAmount, perPerson: null);
         var archived = Guid.NewGuid();
         var applicant = SeedUser("Applicant", mergedIds: throughMergedAlias ? [archived] : []);
-        var person = await Users.GetUserInfoAsync(applicant, Ct);
+        var person = await Users.GetUserInfoAsync(applicant);
         Users.GetUserInfoAsync(archived, Arg.Any<CancellationToken>()).Returns(person);
         var actual = new PreapprovalRepository(DbFactory);
         var repository = Substitute.For<IPreapprovalRepository>();
@@ -368,22 +368,22 @@ public sealed class GrantTests : PreapprovalsTestHarness
                 if (Interlocked.Increment(ref inserts) == 1)
                 {
                     saving.SetResult();
-                    await release.Task.WaitAsync(Ct);
+                    await release.Task.WaitAsync(TestContext.Current.CancellationToken);
                 }
                 await actual.AddGrantsAsync(call.Arg<IReadOnlyList<PreapprovalGrant>>(), call.Arg<CancellationToken>());
             });
         PreapprovalService ScopedService() => new(FixedOrgTimeZone.Madrid, repository, Users, Finance, NewNotices(), AuditLog, Clock, Logger);
-        var first = ScopedService().ApplyAsync(program.Id, applicant, "First note", 400m, Ct);
-        await saving.Task.WaitAsync(Ct);
-        var next = ScopedService().ApplyAsync(program.Id, throughMergedAlias ? archived : applicant, "Latest note", 450m, Ct);
+        var first = ScopedService().ApplyAsync(program.Id, applicant, "First note", 400m);
+        await saving.Task.WaitAsync(TestContext.Current.CancellationToken);
+        var next = ScopedService().ApplyAsync(program.Id, throughMergedAlias ? archived : applicant, "Latest note", 450m);
         release.SetResult();
 
-        var results = await Task.WhenAll(first, next).WaitAsync(Ct);
+        var results = await Task.WhenAll(first, next).WaitAsync(TestContext.Current.CancellationToken);
 
         results.Should().OnlyContain(result => result.Refusal == null);
         results[1].Value.Should().Be(results[0].Value);
         await using var db = OpenContext();
-        var row = (await db.Grants.ToListAsync(Ct)).Should().ContainSingle().Subject;
+        var row = (await db.Grants.ToListAsync()).Should().ContainSingle().Subject;
         row.BeneficiaryUserId.Should().Be(applicant);
         row.Status.Should().Be(GrantStatus.Applied);
         row.ApplicationNote.Should().Be("Latest note");
@@ -399,12 +399,12 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var applicant = SeedUser("Applicant");
         var service = NewService();
 
-        var first = await service.ApplyAsync(program.Id, applicant, "Flame effects", 400m, Ct);
-        var second = await service.ApplyAsync(program.Id, applicant, "Bigger flame effects", 450m, Ct);
+        var first = await service.ApplyAsync(program.Id, applicant, "Flame effects", 400m);
+        var second = await service.ApplyAsync(program.Id, applicant, "Bigger flame effects", 450m);
 
         first.Refusal.Should().BeNull();
         second.Value.Should().Be(first.Value);
-        var grants = await OpenContext().Grants.ToListAsync(Ct);
+        var grants = await OpenContext().Grants.ToListAsync();
         var grant = grants.Should().ContainSingle().Subject;
         grant.Status.Should().Be(GrantStatus.Applied);
         grant.RequestedAmount.Should().Be(450m);
@@ -431,8 +431,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var service = NewService();
         Guid? originalId = null;
         if (isUpdate)
-            originalId = (await service.ApplyAsync(program.Id, applicant, "Original note", null, Ct)).Value;
-        var person = await Users.GetUserInfoAsync(applicant, Ct);
+            originalId = (await service.ApplyAsync(program.Id, applicant, "Original note", null)).Value;
+        var person = await Users.GetUserInfoAsync(applicant);
         Notifications.ClearReceivedCalls();
         Email.ClearReceivedCalls();
         AuditLog.ClearReceivedCalls();
@@ -445,10 +445,10 @@ public sealed class GrantTests : PreapprovalsTestHarness
             return new ValueTask<UserInfo?>(person);
         });
 
-        var result = await service.ApplyAsync(program.Id, applicant, "Saved note", null, Ct);
+        var result = await service.ApplyAsync(program.Id, applicant, "Saved note", null);
 
         result.Refusal.Should().BeNull();
-        var grant = (await OpenContext().Grants.ToListAsync(Ct)).Should().ContainSingle().Subject;
+        var grant = (await OpenContext().Grants.ToListAsync()).Should().ContainSingle().Subject;
         grant.Id.Should().Be(result.Value);
         if (isUpdate) grant.Id.Should().Be(originalId!.Value);
         grant.ApplicationNote.Should().Be("Saved note");
@@ -467,9 +467,9 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var applicant = SeedUser("Applicant", mergedIds: [oldId]);
         await SeedGrantAsync(program, beneficiary: oldId, status: GrantStatus.Applied);
 
-        await NewService().ApplyAsync(program.Id, applicant, "again", null, Ct);
+        await NewService().ApplyAsync(program.Id, applicant, "again", null);
 
-        (await OpenContext().Grants.CountAsync(Ct)).Should().Be(1);
+        (await OpenContext().Grants.CountAsync()).Should().Be(1);
     }
 
     [HumansFact]
@@ -479,10 +479,10 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var perGrant = await SeedProgramAsync(kind: ProgramKind.PerGrantAmount, perPerson: null);
         var service = NewService();
 
-        var result = await service.ApplyAsync(fixedProgram.Id, SeedUser(), null, 999m, Ct);
+        var result = await service.ApplyAsync(fixedProgram.Id, SeedUser(), null, 999m);
         (await ReadGrantAsync(result.Value)).Should().Match<PreapprovalGrant>(g => g.MaxAmount == 300m && g.RequestedAmount == null);
-        (await service.ApplyAsync(perGrant.Id, SeedUser(), null, null, Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountRequired);
-        (await service.ApplyAsync(perGrant.Id, SeedUser(), null, 0m, Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountPositive);
+        (await service.ApplyAsync(perGrant.Id, SeedUser(), null, null)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountRequired);
+        (await service.ApplyAsync(perGrant.Id, SeedUser(), null, 0m)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountPositive);
     }
 
     [HumansFact]
@@ -492,10 +492,10 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var notAccepting = await SeedProgramAsync(acceptsApplications: false);
         var past = await SeedProgramAsync(claimBy: Today.PlusDays(-1));
         var service = NewService();
-        (await service.ApplyAsync(closed.Id, SeedUser(), null, null, Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.ProgramClosed);
-        (await service.ApplyAsync(notAccepting.Id, SeedUser(), null, null, Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.NotAcceptingApplications);
-        (await service.ApplyAsync(past.Id, SeedUser(), null, null, Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.DeadlinePassed);
-        (await OpenContext().Grants.CountAsync(Ct)).Should().Be(0);
+        (await service.ApplyAsync(closed.Id, SeedUser(), null, null)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.ProgramClosed);
+        (await service.ApplyAsync(notAccepting.Id, SeedUser(), null, null)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.NotAcceptingApplications);
+        (await service.ApplyAsync(past.Id, SeedUser(), null, null)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.DeadlinePassed);
+        (await OpenContext().Grants.CountAsync()).Should().Be(0);
     }
 
     [HumansTheory]
@@ -521,10 +521,10 @@ public sealed class GrantTests : PreapprovalsTestHarness
 
         var result = operation switch
         {
-            "approve" => await service.ApproveAsync(routed.Id, targetId, null, actor, Ct),
-            "decline" => await service.DeclineAsync(routed.Id, targetId, "Declined", actor, Ct),
-            "revoke" => await service.RevokeAsync(routed.Id, targetId, "Revoked", actor, Ct),
-            "amount" => await service.ChangeAmountAsync(routed.Id, targetId, 400m, actor, Ct),
+            "approve" => await service.ApproveAsync(routed.Id, targetId, null, actor),
+            "decline" => await service.DeclineAsync(routed.Id, targetId, "Declined", actor),
+            "revoke" => await service.RevokeAsync(routed.Id, targetId, "Revoked", actor),
+            "amount" => await service.ChangeAmountAsync(routed.Id, targetId, 400m, actor),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
@@ -546,8 +546,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var actor = SeedUser("Manager");
         var service = NewService();
 
-        (await service.ApproveAsync(program.Id, application.Id, null, actor, Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.CeilingExceeded);
-        var result = await service.ApproveAsync(program.Id, application.Id, 300m, actor, Ct);
+        (await service.ApproveAsync(program.Id, application.Id, null, actor)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.CeilingExceeded);
+        var result = await service.ApproveAsync(program.Id, application.Id, 300m, actor);
 
         result.Refusal.Should().BeNull();
         var grant = await ReadGrantAsync(application.Id);
@@ -569,8 +569,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var application = await SeedGrantAsync(program, amount: 300m, status: GrantStatus.Applied);
         var service = NewService();
 
-        (await service.ApproveAsync(program.Id, application.Id, 200m, SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountNotAllowed);
-        (await service.ApproveAsync(program.Id, application.Id, null, SeedUser(), Ct)).Refusal.Should().BeNull();
+        (await service.ApproveAsync(program.Id, application.Id, 200m, SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountNotAllowed);
+        (await service.ApproveAsync(program.Id, application.Id, null, SeedUser())).Refusal.Should().BeNull();
         (await ReadGrantAsync(application.Id)).MaxAmount.Should().Be(300m);
     }
 
@@ -582,8 +582,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var closed = await SeedProgramAsync(status: ProgramStatus.Closed);
         var application = await SeedGrantAsync(closed, status: GrantStatus.Applied);
         var service = NewService();
-        (await service.ApproveAsync(program.Id, open.Id, null, SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.WrongStatus);
-        (await service.ApproveAsync(closed.Id, application.Id, null, SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.ProgramClosed);
+        (await service.ApproveAsync(program.Id, open.Id, null, SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.WrongStatus);
+        (await service.ApproveAsync(closed.Id, application.Id, null, SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.ProgramClosed);
     }
 
     [HumansFact]
@@ -591,7 +591,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
     {
         var program = await SeedProgramAsync();
         var open = await SeedGrantAsync(program);
-        (await NewService().DeclineAsync(program.Id, open.Id, null, SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.WrongStatus);
+        (await NewService().DeclineAsync(program.Id, open.Id, null, SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.WrongStatus);
         (await ReadGrantAsync(open.Id)).Status.Should().Be(GrantStatus.Open);
     }
 
@@ -603,7 +603,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var application = await SeedGrantAsync(program, beneficiary: person, status: GrantStatus.Applied);
         var actor = SeedUser("Manager");
 
-        var result = await NewService().DeclineAsync(program.Id, application.Id, "Not this year", actor, Ct);
+        var result = await NewService().DeclineAsync(program.Id, application.Id, "Not this year", actor);
 
         result.Refusal.Should().BeNull();
         var grant = await ReadGrantAsync(application.Id);
@@ -630,7 +630,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var grant = await SeedGrantAsync(program, beneficiary: person, amount: 300m, status: status, expenseReportId: reportId);
         var actor = SeedUser("Manager");
 
-        var result = await NewService().RevokeAsync(program.Id, grant.Id, "Budget cut", actor, Ct);
+        var result = await NewService().RevokeAsync(program.Id, grant.Id, "Budget cut", actor);
 
         result.Refusal.Should().BeNull();
         var after = await ReadGrantAsync(grant.Id);
@@ -659,8 +659,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync();
         var grant = await SeedGrantAsync(program, status: status);
         var service = NewService();
-        (await service.RevokeAsync(program.Id, grant.Id, null, SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.WrongStatus);
-        (await service.ChangeAmountAsync(program.Id, grant.Id, 50m, SeedUser(), Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.WrongStatus);
+        (await service.RevokeAsync(program.Id, grant.Id, null, SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.WrongStatus);
+        (await service.ChangeAmountAsync(program.Id, grant.Id, 50m, SeedUser())).Refusal!.Key.Should().Be(PreapprovalErrorKeys.WrongStatus);
     }
 
     [HumansFact]
@@ -675,9 +675,9 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(kind: ProgramKind.PerGrantAmount, perPerson: null, ceiling: 10000m);
         var service = NewService(TestPreapprovalsEmails.CreateReal());
 
-        var issued = await service.IssueAsync(program.Id, person, oldAmount, "Art", actor, Ct);
+        var issued = await service.IssueAsync(program.Id, person, oldAmount, "Art", actor);
         issued.Refusal.Should().BeNull();
-        (await service.ChangeAmountAsync(program.Id, issued.Value, newAmount, actor, Ct)).Refusal.Should().BeNull();
+        (await service.ChangeAmountAsync(program.Id, issued.Value, newAmount, actor)).Refusal.Should().BeNull();
 
         string oldText;
         string newText;
@@ -721,9 +721,9 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var actor = SeedUser("Manager");
         var service = NewService();
 
-        (await service.ChangeAmountAsync(program.Id, grant.Id, 500m, actor, Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.CeilingExceeded);
-        (await service.ChangeAmountAsync(program.Id, grant.Id, 0m, actor, Ct)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountPositive);
-        var result = await service.ChangeAmountAsync(program.Id, grant.Id, 400m, actor, Ct);
+        (await service.ChangeAmountAsync(program.Id, grant.Id, 500m, actor)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.CeilingExceeded);
+        (await service.ChangeAmountAsync(program.Id, grant.Id, 0m, actor)).Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountPositive);
+        var result = await service.ChangeAmountAsync(program.Id, grant.Id, 400m, actor);
 
         result.Refusal.Should().BeNull();
         (await ReadGrantAsync(grant.Id)).MaxAmount.Should().Be(400m);

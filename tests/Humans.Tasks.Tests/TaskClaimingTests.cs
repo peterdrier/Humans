@@ -31,7 +31,7 @@ public sealed class TaskClaimingTests
     private readonly Guid _robin = Guid.NewGuid();
 
     private Task<TaskResult> ClaimAsync(Guid taskId, Guid? who = null) =>
-        _kit.Service.ClaimAsync(taskId, who ?? _sam, Ct);
+        _kit.Service.ClaimAsync(taskId, who ?? _sam);
 
     private Task AuditedAsync(AuditActionDefinition action, Guid taskId, Guid actor, Guid subject, string contains) =>
         _kit.Audit.Received(1).LogAsync(
@@ -75,7 +75,7 @@ public sealed class TaskClaimingTests
         (await ClaimAsync(task.Id, _sam)).Succeeded.Should().BeTrue();
         (await ClaimAsync(task.Id, _robin)).Succeeded.Should().BeTrue();
 
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().HaveCount(2);
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().HaveCount(2);
     }
 
     [HumansTheory]
@@ -84,12 +84,12 @@ public sealed class TaskClaimingTests
     public async Task Claim_IsRefusedOnAFullTask(bool needsApproval)
     {
         var task = await _kit.CreateAsync(Input(slots: 1, needsApproval: needsApproval));
-        await _kit.Service.AssignAsync(task.Id, _robin, _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(task.Id, _robin, _kit.Actor);
 
         var result = await ClaimAsync(task.Id);
 
         result.Refusal.Should().Be("Tasks_Refusal_Full");
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle();
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle();
     }
 
     [HumansTheory]
@@ -125,8 +125,8 @@ public sealed class TaskClaimingTests
 
         (await ClaimAsync(plain.Id)).Refusal.Should().Be("Tasks_Refusal_YouAreOn");
         (await ClaimAsync(gated.Id)).Refusal.Should().Be("Tasks_Refusal_YouRequested");
-        (await _kit.Service.GetTaskAsync(plain.Id, Ct))!.Assignments.Should().ContainSingle();
-        (await _kit.Service.GetTaskAsync(gated.Id, Ct))!.Assignments.Should().ContainSingle();
+        (await _kit.Service.GetTaskAsync(plain.Id))!.Assignments.Should().ContainSingle();
+        (await _kit.Service.GetTaskAsync(gated.Id))!.Assignments.Should().ContainSingle();
     }
 
     [HumansFact]
@@ -143,17 +143,17 @@ public sealed class TaskClaimingTests
         _kit.Repository.BeforeAddAssignment = async () =>
         {
             Interlocked.Increment(ref arrived);
-            await gate.WaitAsync(Ct);
+            await gate.WaitAsync();
         };
 
         var both = Task.WhenAll(ClaimAsync(task.Id, _sam), ClaimAsync(task.Id, _robin));
         while (Volatile.Read(ref arrived) < 2)
-            await Task.Delay(5, Ct);
+            await Task.Delay(5);
         gate.Release(2);
         var results = await both;
 
         results.Should().OnlyContain(r => r.Succeeded);
-        var after = (await _kit.Service.GetTaskAsync(task.Id, Ct))!;
+        var after = (await _kit.Service.GetTaskAsync(task.Id))!;
         after.ConfirmedCount.Should().Be(2);
         after.OpenSlots.Should().Be(0, "never below zero: it shows as 2 of 1");
     }
@@ -163,10 +163,10 @@ public sealed class TaskClaimingTests
     {
         var task = await _kit.CreateAsync(Input(slots: 2, needsApproval: true));
         await ClaimAsync(task.Id, _sam);
-        await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor, Ct);
+        await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor);
         var plain = await _kit.CreateAsync(Input(slots: 2));
         await ClaimAsync(plain.Id, _robin);
-        await _kit.Service.AssignAsync(plain.Id, Guid.NewGuid(), _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(plain.Id, Guid.NewGuid(), _kit.Actor);
 
         // Tasks reads teams for names and checks, and never calls a write on Teams.
         _kit.Teams.ReceivedCalls().Select(c => c.GetMethodInfo().Name).Should().OnlyContain(n => n.StartsWith("Get", StringComparison.Ordinal));
@@ -178,7 +178,7 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(slots: 1));
         await ClaimAsync(task.Id);
 
-        var result = await _kit.Service.ReleaseAsync(task.Id, _sam, Ct);
+        var result = await _kit.Service.ReleaseAsync(task.Id, _sam);
 
         result.Task!.Assignments.Should().BeEmpty();
         result.Task.OpenSlots.Should().Be(1);
@@ -193,9 +193,9 @@ public sealed class TaskClaimingTests
         var other = await _kit.CreateAsync();
         await ClaimAsync(gated.Id);
 
-        (await _kit.Service.ReleaseAsync(gated.Id, _sam, Ct)).Refusal.Should().Be("Tasks_Refusal_YouAreNotOn");
-        (await _kit.Service.ReleaseAsync(other.Id, _sam, Ct)).Refusal.Should().Be("Tasks_Refusal_YouAreNotOn");
-        (await _kit.Service.GetTaskAsync(gated.Id, Ct))!.Assignments.Should().ContainSingle(a => !a.IsConfirmed);
+        (await _kit.Service.ReleaseAsync(gated.Id, _sam)).Refusal.Should().Be("Tasks_Refusal_YouAreNotOn");
+        (await _kit.Service.ReleaseAsync(other.Id, _sam)).Refusal.Should().Be("Tasks_Refusal_YouAreNotOn");
+        (await _kit.Service.GetTaskAsync(gated.Id))!.Assignments.Should().ContainSingle(a => !a.IsConfirmed);
     }
 
     [HumansFact]
@@ -205,9 +205,9 @@ public sealed class TaskClaimingTests
         await ClaimAsync(task.Id, _sam);
         await ClaimAsync(task.Id, _robin);
 
-        await _kit.Service.ReleaseAsync(task.Id, _sam, Ct);
+        await _kit.Service.ReleaseAsync(task.Id, _sam);
 
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle().Which.UserId.Should().Be(_robin);
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle().Which.UserId.Should().Be(_robin);
     }
 
     [HumansFact]
@@ -216,7 +216,7 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(needsApproval: true));
         await ClaimAsync(task.Id);
 
-        var result = await _kit.Service.WithdrawRequestAsync(task.Id, _sam, Ct);
+        var result = await _kit.Service.WithdrawRequestAsync(task.Id, _sam);
 
         result.Task!.Assignments.Should().BeEmpty();
         await AuditedAsync(TasksAuditActions.TaskRequestWithdrawn, task.Id, _sam, _sam, "Took back their request");
@@ -230,9 +230,9 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(slots: 2));
         await ClaimAsync(task.Id);
 
-        (await _kit.Service.WithdrawRequestAsync(task.Id, _sam, Ct)).Refusal.Should().Be("Tasks_Refusal_NoYourRequest");
-        (await _kit.Service.WithdrawRequestAsync(task.Id, _robin, Ct)).Refusal.Should().Be("Tasks_Refusal_NoYourRequest");
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle(a => a.IsConfirmed);
+        (await _kit.Service.WithdrawRequestAsync(task.Id, _sam)).Refusal.Should().Be("Tasks_Refusal_NoYourRequest");
+        (await _kit.Service.WithdrawRequestAsync(task.Id, _robin)).Refusal.Should().Be("Tasks_Refusal_NoYourRequest");
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle(a => a.IsConfirmed);
     }
 
     [HumansFact]
@@ -242,7 +242,7 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(title: "Welfare tent", slots: 2, needsApproval: true));
         await ClaimAsync(task.Id);
 
-        var result = await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor, Ct);
+        var result = await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor);
 
         result.Task!.Assignments.Should().ContainSingle().Which.IsConfirmed.Should().BeTrue();
         result.Task.OpenSlots.Should().Be(1);
@@ -262,9 +262,9 @@ public sealed class TaskClaimingTests
     {
         var task = await _kit.CreateAsync(Input(slots: 1, needsApproval: true));
         await ClaimAsync(task.Id, _sam);
-        await _kit.Service.AssignAsync(task.Id, _robin, _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(task.Id, _robin, _kit.Actor);
 
-        var result = await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor, Ct);
+        var result = await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor);
 
         result.Succeeded.Should().BeTrue();
         result.Task!.ConfirmedCount.Should().Be(2);
@@ -275,11 +275,11 @@ public sealed class TaskClaimingTests
     public async Task Approve_WithoutRequest_SendsNothing()
     {
         var task = await _kit.CreateAsync(Input(slots: 2));
-        await _kit.Service.AssignAsync(task.Id, _sam, _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(task.Id, _sam, _kit.Actor);
 
-        (await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NoRequest");
-        (await _kit.Service.ApproveRequestAsync(task.Id, _robin, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NoRequest");
-        (await _kit.Service.ApproveRequestAsync(Guid.NewGuid(), _sam, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NoTask");
+        (await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NoRequest");
+        (await _kit.Service.ApproveRequestAsync(task.Id, _robin, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NoRequest");
+        (await _kit.Service.ApproveRequestAsync(Guid.NewGuid(), _sam, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NoTask");
         _kit.SentEmails.Should().BeEmpty();
     }
 
@@ -291,10 +291,10 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(needsApproval: true));
         await ClaimAsync(task.Id);
 
-        var result = await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor, Ct);
+        var result = await _kit.Service.ApproveRequestAsync(task.Id, _sam, _kit.Actor);
 
         result.Succeeded.Should().BeTrue();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle(a => a.IsConfirmed);
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle(a => a.IsConfirmed);
     }
 
     [HumansFact]
@@ -304,7 +304,7 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(title: "Welfare tent", slots: 1, needsApproval: true, reason: "first aid"));
         await ClaimAsync(task.Id);
 
-        var result = await _kit.Service.DeclineRequestAsync(task.Id, _sam, "  Needs a <b>first-aid</b> certificate  ", _kit.Actor, Ct);
+        var result = await _kit.Service.DeclineRequestAsync(task.Id, _sam, "  Needs a <b>first-aid</b> certificate  ", _kit.Actor);
 
         result.Task!.Assignments.Should().BeEmpty();
         result.Task.ApprovalReason.Should().Be("first aid", "the decline reason is not stored on the task");
@@ -323,7 +323,7 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(needsApproval: true));
         await ClaimAsync(task.Id);
 
-        await _kit.Service.DeclineRequestAsync(task.Id, _sam, "   ", _kit.Actor, Ct);
+        await _kit.Service.DeclineRequestAsync(task.Id, _sam, "   ", _kit.Actor);
 
         _kit.SentEmails.Should().ContainSingle().Which.HtmlBody.Should().NotContain("Reason:");
         await _kit.Audit.Received(1).LogAsync(
@@ -339,10 +339,10 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(needsApproval: true));
         await ClaimAsync(task.Id);
 
-        var result = await _kit.Service.DeclineRequestAsync(task.Id, _sam, new string('x', 201), _kit.Actor, Ct);
+        var result = await _kit.Service.DeclineRequestAsync(task.Id, _sam, new string('x', 201), _kit.Actor);
 
         result.Refusal.Should().Be("Tasks_Refusal_ReasonTooLong");
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle(a => !a.IsConfirmed);
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle(a => !a.IsConfirmed);
         _kit.SentEmails.Should().BeEmpty();
     }
 
@@ -351,12 +351,12 @@ public sealed class TaskClaimingTests
     {
         _kit.GiveEmail(_sam, "sam@example.com");
         var task = await _kit.CreateAsync(Input(slots: 2));
-        await _kit.Service.AssignAsync(task.Id, _sam, _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(task.Id, _sam, _kit.Actor);
 
-        (await _kit.Service.DeclineRequestAsync(task.Id, _sam, "no", _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NoRequest");
-        (await _kit.Service.DeclineRequestAsync(task.Id, _robin, null, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NoRequest");
+        (await _kit.Service.DeclineRequestAsync(task.Id, _sam, "no", _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NoRequest");
+        (await _kit.Service.DeclineRequestAsync(task.Id, _robin, null, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NoRequest");
 
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle(a => a.IsConfirmed);
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle(a => a.IsConfirmed);
         _kit.SentEmails.Should().BeEmpty();
     }
 
@@ -370,16 +370,16 @@ public sealed class TaskClaimingTests
 
         await ClaimAsync(gated.Id, _sam);
         await ClaimAsync(plain.Id, _robin);
-        await _kit.Service.WithdrawRequestAsync(gated.Id, _sam, Ct);
-        await _kit.Service.ReleaseAsync(plain.Id, _robin, Ct);
-        await _kit.Service.AssignAsync(plain.Id, _robin, _kit.Actor, Ct);
-        await _kit.Service.UnassignAsync(plain.Id, _robin, _kit.Actor, Ct);
+        await _kit.Service.WithdrawRequestAsync(gated.Id, _sam);
+        await _kit.Service.ReleaseAsync(plain.Id, _robin);
+        await _kit.Service.AssignAsync(plain.Id, _robin, _kit.Actor);
+        await _kit.Service.UnassignAsync(plain.Id, _robin, _kit.Actor);
         _kit.SentEmails.Should().BeEmpty();
 
         await ClaimAsync(gated.Id, _sam);
         await ClaimAsync(gated.Id, _robin);
-        await _kit.Service.ApproveRequestAsync(gated.Id, _sam, _kit.Actor, Ct);
-        await _kit.Service.DeclineRequestAsync(gated.Id, _robin, null, _kit.Actor, Ct);
+        await _kit.Service.ApproveRequestAsync(gated.Id, _sam, _kit.Actor);
+        await _kit.Service.DeclineRequestAsync(gated.Id, _robin, null, _kit.Actor);
 
         _kit.SentEmails.Select(m => m.TemplateName).Should().Equal("task_request_approved", "task_request_declined");
     }
@@ -390,7 +390,7 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(slots: 3, needsApproval: true));
         await ClaimAsync(task.Id);
 
-        (await _kit.Service.AssignAsync(task.Id, _sam, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_AlreadyOn");
+        (await _kit.Service.AssignAsync(task.Id, _sam, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_AlreadyOn");
     }
 
     [HumansFact]
@@ -399,7 +399,7 @@ public sealed class TaskClaimingTests
         var task = await _kit.CreateAsync(Input(slots: 3, needsApproval: true));
         await ClaimAsync(task.Id);
 
-        (await _kit.Service.UnassignAsync(task.Id, _sam, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NotOn");
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle(a => a.UserId == _sam && !a.IsConfirmed);
+        (await _kit.Service.UnassignAsync(task.Id, _sam, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NotOn");
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle(a => a.UserId == _sam && !a.IsConfirmed);
     }
 }

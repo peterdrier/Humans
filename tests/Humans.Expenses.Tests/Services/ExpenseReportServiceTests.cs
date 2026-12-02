@@ -134,13 +134,13 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var actorId = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(actorId, actorId, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, actorId, "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(actorId, actorId, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, actorId, "Item", 10m)).LineId!.Value;
         await using var stream = new MemoryStream([1, 2, 3]);
         var attachmentIdOutcome = await _sut.AttachFileToLineAsync(
-            id, actorId, lineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+            id, actorId, lineId, "receipt.pdf", "application/pdf", stream);
         attachmentIdOutcome.Succeeded.Should().BeTrue();
-        var attachmentId = (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Lines.Single(l => l.Id == lineId).AttachmentId!.Value;
+        var attachmentId = (await _sut.GetAsync(id))!.Lines.Single(l => l.Id == lineId).AttachmentId!.Value;
         _userService.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var authorization = Substitute.For<IAuthorizationService>();
@@ -210,7 +210,6 @@ public sealed class ExpenseReportServiceTests
     [InlineData("unverifiable")]
     public async Task CreateDraftAsync_Failure_ReportsOnlyConfirmedSavedDrafts(string failureStage)
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var submitter = Guid.NewGuid();
         var actor = Guid.NewGuid();
@@ -238,14 +237,14 @@ public sealed class ExpenseReportServiceTests
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
 
-        var result = await service.CreateDraftAsync(submitter, actor, CategoryAccountNumber, "Draft", ct: ct);
+        var result = await service.CreateDraftAsync(submitter, actor, CategoryAccountNumber, "Draft");
 
         result.Succeeded.Should().BeFalse();
         attemptedId.Should().NotBeNull();
         result.ReportId.Should().Be(failureStage is "after" or "audit" ? attemptedId : null);
         result.OutcomeUncertain.Should().Be(string.Equals(failureStage, "unverifiable", StringComparison.Ordinal));
         await using var verify = new ExpensesDbContext(_expensesOptions);
-        (await verify.ExpenseReports.CountAsync(ct)).Should().Be(string.Equals(failureStage, "before", StringComparison.Ordinal) ? 0 : 1);
+        (await verify.ExpenseReports.CountAsync()).Should().Be(string.Equals(failureStage, "before", StringComparison.Ordinal) ? 0 : 1);
     }
 
     [HumansTheory]
@@ -265,14 +264,14 @@ public sealed class ExpenseReportServiceTests
         _userService.GetUserInfoAsync(submitterId, Arg.Any<CancellationToken>()).Returns(person);
 
         var result = await _sut.CreateDraftAsync(submitterId, Guid.NewGuid(), CategoryAccountNumber, "Project X",
-            preapprovalGrantId: withGrant ? Guid.NewGuid() : null, ct: TestContext.Current.CancellationToken);
+            preapprovalGrantId: withGrant ? Guid.NewGuid() : null);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_SubmitterUnavailable");
         result.ReportId.Should().BeNull();
         result.OutcomeUncertain.Should().BeFalse();
         await using var db = new ExpensesDbContext(_expensesOptions);
-        (await db.ExpenseReports.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await db.ExpenseReports.CountAsync()).Should().Be(0);
         _auditLog.ReceivedCalls().Should().BeEmpty();
         _preapprovalWrites.ReceivedCalls().Should().BeEmpty();
     }
@@ -290,11 +289,10 @@ public sealed class ExpenseReportServiceTests
         _userService.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(person);
         _userService.GetUserInfoAsync(survivorId, Arg.Any<CancellationToken>()).Returns(person);
 
-        var result = await _sut.CreateDraftAsync(archivedId, actorId, CategoryAccountNumber, "Project X",
-            ct: TestContext.Current.CancellationToken);
+        var result = await _sut.CreateDraftAsync(archivedId, actorId, CategoryAccountNumber, "Project X");
 
         result.Succeeded.Should().BeTrue();
-        var report = (await _sut.GetAsync(result.ReportId!.Value, TestContext.Current.CancellationToken))!;
+        var report = (await _sut.GetAsync(result.ReportId!.Value))!;
         report.SubmitterUserId.Should().Be(survivorId);
         if (onBehalf)
             await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseCreatedOnBehalf,
@@ -309,9 +307,9 @@ public sealed class ExpenseReportServiceTests
         var (year, category) = SetupActiveYear();
         var userId = Guid.NewGuid();
 
-        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "test note", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "test note")).ReportId!.Value;
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded.Should().NotBeNull();
         loaded.Status.Should().Be(ExpenseReportStatus.Draft);
         loaded.Total.Should().Be(0m);
@@ -330,12 +328,12 @@ public sealed class ExpenseReportServiceTests
         _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns((BudgetYearDetail?)null);
 
         var submitter = Guid.NewGuid();
-        var result = await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken);
+        var result = await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X");
 
         result.Succeeded.Should().BeFalse();
         result.ReportId.Should().BeNull();
         result.Error.Should().BeNull("an unexpected fault is logged, not shown");
-        (await _sut.GetForSubmitterAsync(submitter, TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await _sut.GetForSubmitterAsync(submitter)).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -344,7 +342,7 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
 
         var submitter = Guid.NewGuid();
-        var result = await _sut.CreateDraftAsync(submitter, submitter, 62999999, null, ct: TestContext.Current.CancellationToken);
+        var result = await _sut.CreateDraftAsync(submitter, submitter, 62999999, null);
 
         result.Succeeded.Should().BeFalse();
         result.ReportId.Should().BeNull();
@@ -364,7 +362,7 @@ public sealed class ExpenseReportServiceTests
         ]);
 
         var submitter = Guid.NewGuid();
-        var result = await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, null, ct: TestContext.Current.CancellationToken);
+        var result = await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, null);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_AccountInactive");
@@ -376,9 +374,9 @@ public sealed class ExpenseReportServiceTests
         var (year, category) = SetupActiveYear();
         var userId = Guid.NewGuid();
 
-        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.HoldedAccountNumber.Should().Be(CategoryAccountNumber);
         loaded.HoldedAccountId.Should().Be(CategoryAccountId);
         loaded.BudgetCategoryId.Should().Be(category.Id);
@@ -391,9 +389,9 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var userId = Guid.NewGuid();
 
-        var id = (await _sut.CreateDraftAsync(userId, userId, OtherAccountNumber, null, ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(userId, userId, OtherAccountNumber, null)).ReportId!.Value;
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.HoldedAccountNumber.Should().Be(OtherAccountNumber);
         loaded.HoldedAccountId.Should().Be(OtherAccountId);
         loaded.BudgetCategoryId.Should().BeNull();
@@ -407,9 +405,9 @@ public sealed class ExpenseReportServiceTests
         _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns((BudgetYearDetail?)null);
         var userId = Guid.NewGuid();
 
-        var id = (await _sut.CreateDraftAsync(userId, userId, OtherAccountNumber, null, ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(userId, userId, OtherAccountNumber, null)).ReportId!.Value;
 
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.BudgetYearId.Should().BeNull();
+        (await _sut.GetAsync(id))!.BudgetYearId.Should().BeNull();
     }
 
     [HumansFact]
@@ -417,7 +415,7 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken);
+        await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X");
 
         // No audit on mere draft creation
         await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(
@@ -431,13 +429,13 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, "updated note", ct: TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, "updated note");
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Note.Should().Be("updated note");
     }
 
@@ -446,7 +444,7 @@ public sealed class ExpenseReportServiceTests
     [HumansFact]
     public async Task GetAsync_ReturnsNull_ForMissingId()
     {
-        var result = await _sut.GetAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _sut.GetAsync(Guid.NewGuid());
         result.Should().BeNull();
     }
 
@@ -457,10 +455,10 @@ public sealed class ExpenseReportServiceTests
         var me = Guid.NewGuid();
         var other = Guid.NewGuid();
 
-        await _sut.CreateDraftAsync(me, me, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken);
-        await _sut.CreateDraftAsync(other, other, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken);
+        await _sut.CreateDraftAsync(me, me, CategoryAccountNumber, "Project X");
+        await _sut.CreateDraftAsync(other, other, CategoryAccountNumber, "Project X");
 
-        var mine = await _sut.GetForSubmitterAsync(me, TestContext.Current.CancellationToken);
+        var mine = await _sut.GetForSubmitterAsync(me);
         mine.Should().HaveCount(1);
         mine[0].SubmitterUserId.Should().Be(me);
     }
@@ -468,7 +466,6 @@ public sealed class ExpenseReportServiceTests
     [HumansFact]
     public async Task MergedSubmitter_List_HasOnlyOwnReports()
     {
-        var ct = TestContext.Current.CancellationToken;
         var (_, category) = SetupActiveYear();
         var survivorId = Guid.NewGuid();
         var sourceId = Guid.NewGuid();
@@ -486,7 +483,7 @@ public sealed class ExpenseReportServiceTests
 
         foreach (var id in new[] { survivorId, sourceId })
         {
-            (await _sut.GetForSubmitterAsync(id, ct)).Select(r => r.Id).Should().BeEquivalentTo([ownReportId, sourceReportId]);
+            (await _sut.GetForSubmitterAsync(id)).Select(r => r.Id).Should().BeEquivalentTo([ownReportId, sourceReportId]);
         }
     }
 
@@ -498,48 +495,47 @@ public sealed class ExpenseReportServiceTests
     [InlineData("iban-snapshot")]
     public async Task MergedSubmitter_HistoricalReports_AreManageable(string operation)
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var sourceId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
         SetupUser(sourceId, "Old Name", "ES9121000418450200051332");
         SetupUser(survivorId, "Current Name", "ES9121000418450200051332");
-        var reportId = (await _sut.CreateDraftAsync(sourceId, sourceId, CategoryAccountNumber, "Supplies", ct: ct)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(reportId, sourceId, "Timber", 10m, ct: ct)).LineId!.Value;
+        var reportId = (await _sut.CreateDraftAsync(sourceId, sourceId, CategoryAccountNumber, "Supplies")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(reportId, sourceId, "Timber", 10m)).LineId!.Value;
         using var receipt = new MemoryStream([1, 2, 3]);
         (await _sut.AttachFileToLineAsync(reportId, sourceId, lineId,
-            "receipt.pdf", "application/pdf", receipt, ct)).Succeeded.Should().BeTrue();
+            "receipt.pdf", "application/pdf", receipt)).Succeeded.Should().BeTrue();
         if (operation is "withdraw" or "iban-snapshot")
-            (await _sut.SubmitAsync(reportId, sourceId, ct)).Succeeded.Should().BeTrue();
-        var survivor = (await _userService.GetUserInfoAsync(survivorId, ct))! with { MergedUserIds = [sourceId] };
+            (await _sut.SubmitAsync(reportId, sourceId)).Succeeded.Should().BeTrue();
+        var survivor = (await _userService.GetUserInfoAsync(survivorId))! with { MergedUserIds = [sourceId] };
         _userService.GetUserInfoAsync(survivorId, Arg.Any<CancellationToken>()).Returns(survivor);
         _userService.GetUserInfoAsync(sourceId, Arg.Any<CancellationToken>()).Returns(survivor);
-        _financeWrite.SetIbanAsync(survivorId, Arg.Any<string?>(), ct).Returns(true);
+        _financeWrite.SetIbanAsync(survivorId, Arg.Any<string?>()).Returns(true);
         _auditLog.ClearReceivedCalls();
 
         switch (operation)
         {
             case "edit":
-                (await _sut.AddLineAsync(reportId, survivorId, "More timber", 5m, ct: ct)).Succeeded.Should().BeTrue();
+                (await _sut.AddLineAsync(reportId, survivorId, "More timber", 5m)).Succeeded.Should().BeTrue();
                 break;
             case "submit":
-                (await _sut.SubmitAsync(reportId, survivorId, ct)).Succeeded.Should().BeTrue();
+                (await _sut.SubmitAsync(reportId, survivorId)).Succeeded.Should().BeTrue();
                 break;
             case "withdraw":
-                (await _sut.WithdrawAsync(reportId, survivorId, ct)).Succeeded.Should().BeTrue();
+                (await _sut.WithdrawAsync(reportId, survivorId)).Succeeded.Should().BeTrue();
                 break;
             case "iban":
-                (await _sut.SaveSubmitterIbanAsync(reportId, survivorId, "ES9121000418450200051332", ct)).Succeeded.Should().BeTrue();
-                await _financeWrite.Received(1).SetIbanAsync(survivorId, "ES9121000418450200051332", ct);
-                await _financeWrite.DidNotReceive().SetIbanAsync(sourceId, Arg.Any<string?>(), ct);
+                (await _sut.SaveSubmitterIbanAsync(reportId, survivorId, "ES9121000418450200051332")).Succeeded.Should().BeTrue();
+                await _financeWrite.Received(1).SetIbanAsync(survivorId, "ES9121000418450200051332");
+                await _financeWrite.DidNotReceive().SetIbanAsync(sourceId, Arg.Any<string?>());
                 break;
             case "iban-snapshot":
-                (await _sut.SaveSubmitterIbanAsync(reportId, survivorId, "DE89370400440532013000", ct)).Succeeded.Should().BeTrue();
-                (await _sut.GetAsync(reportId, ct))!.PayeeIban.Should().Be("DE89370400440532013000");
+                (await _sut.SaveSubmitterIbanAsync(reportId, survivorId, "DE89370400440532013000")).Succeeded.Should().BeTrue();
+                (await _sut.GetAsync(reportId))!.PayeeIban.Should().Be("DE89370400440532013000");
                 break;
         }
 
-        (await _sut.GetAsync(reportId, ct))!.SubmitterUserId.Should().Be(sourceId);
+        (await _sut.GetAsync(reportId))!.SubmitterUserId.Should().Be(sourceId);
 
         // The survivor acting on their own pre-merge report is self, not on-behalf: no on-behalf entries, no raw IBAN.
         var audits = _auditLog.ReceivedCalls()
@@ -561,11 +557,11 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Supplies", 25.50m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Supplies", 25.50m)).LineId!.Value;
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Total.Should().Be(25.50m);
         loaded.Lines.Should().HaveCount(1);
         loaded.Lines[0].Id.Should().Be(lineId);
@@ -580,13 +576,13 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var result = await _sut.AddLineAsync(id, submitter, "Supplies", 25.50m, ct: TestContext.Current.CancellationToken);
+        var result = await _sut.AddLineAsync(id, submitter, "Supplies", 25.50m);
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Total.Should().Be(25.50m);
     }
 
@@ -597,13 +593,13 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineA = (await _sut.AddLineAsync(id, submitter, "A", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        (await _sut.AddLineAsync(id, submitter, "B", 20m, ct: TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineA = (await _sut.AddLineAsync(id, submitter, "A", 10m)).LineId!.Value;
+        (await _sut.AddLineAsync(id, submitter, "B", 20m)).Succeeded.Should().BeTrue();
 
-        await _sut.RemoveLineAsync(id, submitter, lineA, TestContext.Current.CancellationToken);
+        await _sut.RemoveLineAsync(id, submitter, lineA);
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Total.Should().Be(20m);
         loaded.Lines.Should().HaveCount(1);
     }
@@ -613,15 +609,15 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineA = (await _sut.AddLineAsync(id, submitter, "A", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        (await _sut.AddLineAsync(id, submitter, "B", 20m, ct: TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineA = (await _sut.AddLineAsync(id, submitter, "A", 10m)).LineId!.Value;
+        (await _sut.AddLineAsync(id, submitter, "B", 20m)).Succeeded.Should().BeTrue();
 
-        var result = await _sut.RemoveLineAsync(id, submitter, lineA, TestContext.Current.CancellationToken);
+        var result = await _sut.RemoveLineAsync(id, submitter, lineA);
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Total.Should().Be(20m);
     }
 
@@ -632,12 +628,12 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "A", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "A", 10m)).LineId!.Value;
 
-        await _sut.UpdateLineAsync(id, submitter, lineId, "A updated", 15m, TestContext.Current.CancellationToken);
+        await _sut.UpdateLineAsync(id, submitter, lineId, "A updated", 15m);
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Total.Should().Be(15m);
         loaded.Lines[0].Description.Should().Be("A updated");
     }
@@ -647,14 +643,14 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "A", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "A", 10m)).LineId!.Value;
 
-        var result = await _sut.UpdateLineAsync(id, submitter, lineId, "A updated", 15m, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateLineAsync(id, submitter, lineId, "A updated", 15m);
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Total.Should().Be(15m);
     }
 
@@ -665,17 +661,17 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        await _sut.AddMileageLineAsync(id, submitter, "Berlin", "Barcelona", 100m, TestContext.Current.CancellationToken);
-        var line = (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Lines[0];
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        await _sut.AddMileageLineAsync(id, submitter, "Berlin", "Barcelona", 100m);
+        var line = (await _sut.GetAsync(id))!.Lines[0];
         var originalAmount = line.Amount;
 
         // Editing a computed travel line would bypass the receipt waiver — must be rejected.
-        var result = await _sut.UpdateLineAsync(id, submitter, line.Id, "hand-edited", 9999m, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateLineAsync(id, submitter, line.Id, "hand-edited", 9999m);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_TravelLinesComputedCannotEdit");
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Lines[0].Amount.Should().Be(originalAmount);
+        (await _sut.GetAsync(id))!.Lines[0].Amount.Should().Be(originalAmount);
     }
 
     [HumansFact]
@@ -683,17 +679,17 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m)).LineId!.Value;
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var attachIdOutcome = await _sut.AttachFileToLineAsync(
-            id, submitter, lineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+            id, submitter, lineId, "receipt.pdf", "application/pdf", stream);
         attachIdOutcome.Succeeded.Should().BeTrue();
-        var attachId = (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Lines.Single(l => l.Id == lineId).AttachmentId!.Value;
+        var attachId = (await _sut.GetAsync(id))!.Lines.Single(l => l.Id == lineId).AttachmentId!.Value;
 
         attachId.Should().NotBe(Guid.Empty);
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines[0].AttachmentId.Should().Be(attachId);
 
         await _fileStorage.Received(1).SaveAsync(
@@ -715,16 +711,16 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m)).LineId!.Value;
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var result = await _sut.AttachFileToLineAsync(
-            id, submitter, lineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+            id, submitter, lineId, "receipt.pdf", "application/pdf", stream);
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines[0].AttachmentId.Should().NotBeNull();
     }
 
@@ -733,12 +729,12 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m)).LineId!.Value;
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var result = await _sut.AttachFileToLineAsync(
-            id, submitter, lineId, "receipt.exe", "application/octet-stream", stream, TestContext.Current.CancellationToken);
+            id, submitter, lineId, "receipt.exe", "application/octet-stream", stream);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_UnsupportedFileType");
@@ -749,13 +745,12 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m)).LineId!.Value;
         await using var stream = new MemoryStream([1, 2, 3]);
 
         var result = await _sut.AttachFileToLineAsync(
-            id, submitter, lineId, new string('a', 252) + ".pdf", "application/pdf", stream,
-            TestContext.Current.CancellationToken);
+            id, submitter, lineId, new string('a', 252) + ".pdf", "application/pdf", stream);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_FilenameTooLong");
@@ -775,12 +770,12 @@ public sealed class ExpenseReportServiceTests
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await sut.AddLineAsync(id, submitter, "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await sut.AddLineAsync(id, submitter, "Item", 10m)).LineId!.Value;
 
         await using var stream = new MemoryStream(new byte[byteCount]);
         var result = await sut.AttachFileToLineAsync(
-            id, submitter, lineId, fileName, contentType, stream, TestContext.Current.CancellationToken);
+            id, submitter, lineId, fileName, contentType, stream);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be(expectedMessage);
@@ -802,8 +797,7 @@ public sealed class ExpenseReportServiceTests
 
         var result = await _sut.AddLineAsync(
             Guid.NewGuid(), Guid.NewGuid(), "Receipt", 10m,
-            file: new ExpenseFileUpload("receipt.pdf", "application/pdf", content),
-            ct: TestContext.Current.CancellationToken);
+            file: new ExpenseFileUpload("receipt.pdf", "application/pdf", content));
 
         result.Succeeded.Should().BeFalse();
         result.LineId.Should().BeNull();
@@ -856,7 +850,7 @@ public sealed class ExpenseReportServiceTests
         await controller.AddLine(reportId, new AddLineInputModel { Description = "Receipt", Amount = 10m }, file);
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be(
             $"{_localizer["Expenses_Flash_AddLineFailed"]} Please select a file.");
-        (await _expenseRepo.GetAllAsync(TestContext.Current.CancellationToken))
+        (await _expenseRepo.GetAllAsync())
             .Should().BeEmpty();
     }
 
@@ -878,10 +872,10 @@ public sealed class ExpenseReportServiceTests
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
         var result = await sut.AddLineAsync(
-            id, submitter, "Supplies", 25m, ct: TestContext.Current.CancellationToken);
+            id, submitter, "Supplies", 25m);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().BeNull("unexpected persistence failures must not expose implementation details");
@@ -897,22 +891,22 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m)).LineId!.Value;
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var attachIdOutcome = await _sut.AttachFileToLineAsync(
-            id, submitter, lineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+            id, submitter, lineId, "receipt.pdf", "application/pdf", stream);
         attachIdOutcome.Succeeded.Should().BeTrue();
-        var attachId = (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Lines.Single(l => l.Id == lineId).AttachmentId!.Value;
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var attachId = (await _sut.GetAsync(id))!.Lines.Single(l => l.Id == lineId).AttachmentId!.Value;
+        var loaded = await _sut.GetAsync(id);
 
         _fileStorage.TryReadAsync(
                 ExpenseReportService.AttachmentKey(attachId, ".pdf"),
                 Arg.Any<CancellationToken>())
             .Returns([4, 5, 6]);
 
-        var download = await _sut.TryReadAttachmentAsync(loaded!, attachId, TestContext.Current.CancellationToken);
+        var download = await _sut.TryReadAttachmentAsync(loaded!, attachId);
 
         download.Should().NotBeNull();
         download.Bytes.Should().Equal(4, 5, 6);
@@ -927,13 +921,13 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        (await _sut.AddLineAsync(id, submitter, "Item", 10m, ct: TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        (await _sut.AddLineAsync(id, submitter, "Item", 10m)).Succeeded.Should().BeTrue();
         var wrongLineId = Guid.NewGuid();
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var result = await _sut.AttachFileToLineAsync(
-            id, submitter, wrongLineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+            id, submitter, wrongLineId, "receipt.pdf", "application/pdf", stream);
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_LineNotOnReport");
     }
@@ -949,21 +943,20 @@ public sealed class ExpenseReportServiceTests
     [InlineData(true, "verification")]
     public async Task AttachmentRemoval_Failures_DeleteOnlyConfirmedUnlinkedFiles(bool removeLine, string failureStage)
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var submitter = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        var reportId = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Test", ct: ct)).ReportId!.Value;
+        var reportId = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Test")).ReportId!.Value;
         var lineId = (await _sut.AddLineAsync(reportId, submitter, "Item", 10m,
-            removeLine ? ExpenseLineType.Invoice : ExpenseLineType.Receipt, ct: ct)).LineId!.Value;
+            removeLine ? ExpenseLineType.Invoice : ExpenseLineType.Receipt)).LineId!.Value;
         var attachments = new List<ExpenseAttachment> { MakeAttachment(submitter) };
-        await _expenseRepo.ReplaceLineAttachmentAsync(reportId, lineId, attachments[0], ct);
+        await _expenseRepo.ReplaceLineAttachmentAsync(reportId, lineId, attachments[0]);
         if (removeLine)
         {
             var proofId = (await _sut.AddLineAsync(reportId, submitter, "Proof", 10m,
-                parentLineId: lineId, ct: ct)).LineId!.Value;
+                parentLineId: lineId)).LineId!.Value;
             attachments.Add(MakeAttachment(submitter));
-            await _expenseRepo.ReplaceLineAttachmentAsync(reportId, proofId, attachments[1], ct);
+            await _expenseRepo.ReplaceLineAttachmentAsync(reportId, proofId, attachments[1]);
         }
         var remainingFiles = attachments.Select(a => ExpenseReportService.AttachmentKey(a.Id, a.Extension))
             .ToHashSet(StringComparer.Ordinal);
@@ -997,14 +990,14 @@ public sealed class ExpenseReportServiceTests
         var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
 
         var result = removeLine
-            ? await service.RemoveLineAsync(reportId, AsFinance(actor), lineId, ct)
-            : await service.RemoveAttachmentFromLineAsync(reportId, AsFinance(actor), lineId, ct);
+            ? await service.RemoveLineAsync(reportId, AsFinance(actor), lineId)
+            : await service.RemoveAttachmentFromLineAsync(reportId, AsFinance(actor), lineId);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().BeNull();
         await using var verify = new ExpensesDbContext(_expensesOptions);
         var beforeCommit = string.Equals(failureStage, "before", StringComparison.Ordinal);
-        (await verify.ExpenseAttachments.CountAsync(ct)).Should().Be(beforeCommit ? attachments.Count : 0);
+        (await verify.ExpenseAttachments.CountAsync()).Should().Be(beforeCommit ? attachments.Count : 0);
         remainingFiles.Count.Should().Be(beforeCommit || string.Equals(failureStage, "verification", StringComparison.Ordinal)
             ? attachments.Count : 0);
     }
@@ -1024,16 +1017,16 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m)).LineId!.Value;
 
         // Seed attachment directly through repo
         var attach = MakeAttachment(submitter);
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, attach, TestContext.Current.CancellationToken);
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, attach);
 
-        await _sut.RemoveAttachmentFromLineAsync(id, submitter, lineId, TestContext.Current.CancellationToken);
+        await _sut.RemoveAttachmentFromLineAsync(id, submitter, lineId);
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines[0].AttachmentId.Should().BeNull();
 
         Received.InOrder(() =>
@@ -1061,21 +1054,20 @@ public sealed class ExpenseReportServiceTests
         var factory = new TestDbContextFactory<ExpensesDbContext>(options);
         var repo = new ExpenseRepository(factory);
         var service = new ExpenseReportService(repo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
-        var ct = TestContext.Current.CancellationToken;
         var actor = Guid.NewGuid();
-        var id = (await service.CreateDraftAsync(actor, actor, CategoryAccountNumber, "Project X", ct: ct)).ReportId!.Value;
-        var lineId = (await service.AddLineAsync(id, actor, "Item", 10m, ct: ct)).LineId!.Value;
+        var id = (await service.CreateDraftAsync(actor, actor, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await service.AddLineAsync(id, actor, "Item", 10m)).LineId!.Value;
         var attachment = MakeAttachment(actor);
-        await repo.ReplaceLineAttachmentAsync(id, lineId, attachment, ct);
+        await repo.ReplaceLineAttachmentAsync(id, lineId, attachment);
         interceptor.Armed = true;
 
         var result = await service.RemoveAttachmentFromLineAsync(id, actor, lineId, request.Token);
 
         result.Succeeded.Should().BeTrue();
         request.IsCancellationRequested.Should().BeTrue();
-        await using var db = await factory.CreateDbContextAsync(ct);
-        (await db.ExpenseLines.AsNoTracking().SingleAsync(l => l.Id == lineId, ct)).AttachmentId.Should().BeNull();
-        (await db.ExpenseAttachments.AsNoTracking().AnyAsync(a => a.Id == attachment.Id, ct)).Should().BeFalse();
+        await using var db = await factory.CreateDbContextAsync();
+        (await db.ExpenseLines.AsNoTracking().SingleAsync(l => l.Id == lineId)).AttachmentId.Should().BeNull();
+        (await db.ExpenseAttachments.AsNoTracking().AnyAsync(a => a.Id == attachment.Id)).Should().BeFalse();
         await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseAttachmentRemoved,
             "ExpenseReport", id, Arg.Any<string>(), actor, actor, AuditSubjectTypes.User);
         await _fileStorage.Received(1).DeleteAsync(
@@ -1087,11 +1079,11 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 10m)).LineId!.Value;
 
         // No attachment on the line — should not throw
-        var act = async () => await _sut.RemoveAttachmentFromLineAsync(id, submitter, lineId, TestContext.Current.CancellationToken);
+        var act = async () => await _sut.RemoveAttachmentFromLineAsync(id, submitter, lineId);
         await act.Should().NotThrowAsync();
         await _fileStorage.DidNotReceiveWithAnyArgs().DeleteAsync(null!, Arg.Any<CancellationToken>());
     }
@@ -1101,12 +1093,12 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var invoiceId = (await _sut.AddLineAsync(id, submitter, "Invoice 2026-042", 1000m, ExpenseLineType.Invoice, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var invoiceId = (await _sut.AddLineAsync(id, submitter, "Invoice 2026-042", 1000m, ExpenseLineType.Invoice)).LineId!.Value;
 
-        (await _sut.AddLineAsync(id, submitter, "Timber", 400m, parentLineId: invoiceId, ct: TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _sut.AddLineAsync(id, submitter, "Timber", 400m, parentLineId: invoiceId)).Succeeded.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Total.Should().Be(1000m);
         loaded.Lines.Should().HaveCount(2);
         loaded.Lines.Single(l => l.ParentLineId is not null).ParentLineId.Should().Be(invoiceId);
@@ -1117,10 +1109,10 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var receiptId = (await _sut.AddLineAsync(id, submitter, "Plain receipt", 50m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var receiptId = (await _sut.AddLineAsync(id, submitter, "Plain receipt", 50m)).LineId!.Value;
 
-        var result = await _sut.AddLineAsync(id, submitter, "Proof", 10m, parentLineId: receiptId, ct: TestContext.Current.CancellationToken);
+        var result = await _sut.AddLineAsync(id, submitter, "Proof", 10m, parentLineId: receiptId);
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_ProofRowsRequireInvoice");
     }
@@ -1130,9 +1122,9 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var result = await _sut.AddLineAsync(id, submitter, "Proof", 10m, parentLineId: Guid.NewGuid(), ct: TestContext.Current.CancellationToken);
+        var result = await _sut.AddLineAsync(id, submitter, "Proof", 10m, parentLineId: Guid.NewGuid());
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_ParentLineNotFound");
     }
@@ -1148,11 +1140,10 @@ public sealed class ExpenseReportServiceTests
     public async Task AddLineAsync_CompoundAddFails_LeavesNothingBehind(
         string failureStage, bool withFile)
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var submitter = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        var reportId = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Test", ct: ct)).ReportId!.Value;
+        var reportId = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Test")).ReportId!.Value;
         var files = new HashSet<string>(StringComparer.Ordinal);
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
@@ -1202,14 +1193,14 @@ public sealed class ExpenseReportServiceTests
         using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.AddLineAsync(reportId, AsFinance(actor), "Receipt", 10m,
-            file: withFile ? new ExpenseFileUpload("receipt.pdf", "application/pdf", content) : null, ct: ct);
+            file: withFile ? new ExpenseFileUpload("receipt.pdf", "application/pdf", content) : null);
 
         result.Succeeded.Should().BeFalse();
         result.LineId.Should().BeNull();
         await using var verify = new ExpensesDbContext(_expensesOptions);
-        (await verify.ExpenseLines.CountAsync(ct)).Should().Be(0);
-        (await verify.ExpenseAttachments.CountAsync(ct)).Should().Be(0);
-        (await verify.ExpenseReports.SingleAsync(ct)).Total.Should().Be(0m);
+        (await verify.ExpenseLines.CountAsync()).Should().Be(0);
+        (await verify.ExpenseAttachments.CountAsync()).Should().Be(0);
+        (await verify.ExpenseReports.SingleAsync()).Total.Should().Be(0m);
         files.Should().BeEmpty();
     }
 
@@ -1219,16 +1210,15 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
         using var content = new MemoryStream([1, 2, 3]);
         var result = await _sut.AddLineAsync(id, AsFinance(admin), "Timber", 40m,
-            file: new ExpenseFileUpload("receipt.pdf", "application/pdf", content),
-            ct: TestContext.Current.CancellationToken);
+            file: new ExpenseFileUpload("receipt.pdf", "application/pdf", content));
 
         result.Succeeded.Should().BeTrue();
         result.LineId.Should().NotBeNull();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines.Single().AttachmentId.Should().NotBeNull();
         loaded.Lines.Single().Attachment!.OriginalFileName.Should().Be("receipt.pdf");
         await _auditLog.Received(1).LogAsync(
@@ -1246,19 +1236,18 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X")).ReportId!.Value;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("disk full"));
 
         using var content = new MemoryStream([1, 2, 3]);
         var result = await _sut.AddLineAsync(id, AsFinance(admin), "Timber", 40m,
-            file: new ExpenseFileUpload("receipt.pdf", "application/pdf", content),
-            ct: TestContext.Current.CancellationToken);
+            file: new ExpenseFileUpload("receipt.pdf", "application/pdf", content));
 
         result.Succeeded.Should().BeFalse();
         result.LineId.Should().BeNull();
         // The form retries the whole add — a leftover line would duplicate on retry.
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines.Should().BeEmpty();
         loaded.Total.Should().Be(0m);
         await _auditLog.DidNotReceive().LogAsync(
@@ -1273,9 +1262,8 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
-        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X", ct: ct)).ReportId!.Value;
-        using var uploadCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        using var uploadCancellation = new CancellationTokenSource();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
@@ -1289,7 +1277,7 @@ public sealed class ExpenseReportServiceTests
             ct: uploadCancellation.Token);
 
         await action.Should().ThrowAsync<OperationCanceledException>();
-        var loaded = await _sut.GetAsync(id, ct);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines.Should().BeEmpty();
         await _auditLog.DidNotReceive().LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
@@ -1302,22 +1290,20 @@ public sealed class ExpenseReportServiceTests
     [InlineData(true)]
     public async Task AddLineAsync_NameLookupFails_KeepsEdit(bool withFile)
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X", ct: ct)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X")).ReportId!.Value;
         _userService.GetUserInfoAsync(member, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(Task.FromException<UserInfo?>(
                 new IOException("member lookup unavailable"))));
         using var content = new MemoryStream([1, 2, 3]);
 
         var result = await _sut.AddLineAsync(id, AsFinance(admin), "Timber", 40m,
-            file: withFile ? new ExpenseFileUpload("receipt.pdf", "application/pdf", content) : null,
-            ct: ct);
+            file: withFile ? new ExpenseFileUpload("receipt.pdf", "application/pdf", content) : null);
 
         result.Succeeded.Should().BeTrue();
-        var loaded = await _sut.GetAsync(id, ct);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines.Should().ContainSingle(l => l.Id == result.LineId);
         loaded.Total.Should().Be(40m);
         loaded.Lines.Single().AttachmentId.HasValue.Should().Be(withFile);
@@ -1330,23 +1316,22 @@ public sealed class ExpenseReportServiceTests
     [HumansFact]
     public async Task RemoveLineAsync_NameLookupFails_StillCleansFile()
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X", ct: ct)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X")).ReportId!.Value;
         var lineId = (await _sut.AddLineAsync(
-            id, member, "Timber", 40m, ct: ct)).LineId!.Value;
+            id, member, "Timber", 40m)).LineId!.Value;
         var attachment = MakeAttachment(member);
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, attachment, ct);
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, attachment);
         _userService.GetUserInfoAsync(member, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(Task.FromException<UserInfo?>(
                 new IOException("member lookup unavailable"))));
 
-        var result = await _sut.RemoveLineAsync(id, AsFinance(admin), lineId, ct);
+        var result = await _sut.RemoveLineAsync(id, AsFinance(admin), lineId);
 
         result.Succeeded.Should().BeTrue();
-        (await _sut.GetAsync(id, ct))!.Lines.Should().BeEmpty();
+        (await _sut.GetAsync(id))!.Lines.Should().BeEmpty();
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf, ExpensesAuditSubjectTypes.Report, id,
             Arg.Is<string>(description => description.Contains(member.ToString())),
@@ -1361,7 +1346,7 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X")).ReportId!.Value;
         string? storedKey = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -1377,11 +1362,10 @@ public sealed class ExpenseReportServiceTests
 
         using var content = new MemoryStream([1, 2, 3]);
         var result = await _sut.AddLineAsync(id, AsFinance(admin), "Timber", 40m,
-            file: new ExpenseFileUpload("receipt.pdf", "application/pdf", content),
-            ct: TestContext.Current.CancellationToken);
+            file: new ExpenseFileUpload("receipt.pdf", "application/pdf", content));
 
         result.Succeeded.Should().BeFalse();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines.Should().BeEmpty();
         await _fileStorage.Received(1).DeleteAsync(
             storedKey!, CancellationToken.None);
@@ -1396,18 +1380,17 @@ public sealed class ExpenseReportServiceTests
     [InlineData(true)]
     public async Task AttachFileToLineAsync_Replacement_RemovesOldFile(bool cleanupFails)
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: ct)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Timber", 40m, ct: ct)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Timber", 40m)).LineId!.Value;
         var previous = MakeAttachment(submitter);
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, previous, ct);
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, previous);
         var previousKey = ExpenseReportService.AttachmentKey(previous.Id, previous.Extension);
         _fileStorage.DeleteAsync(previousKey, CancellationToken.None).Returns(async _ =>
         {
             await using var db = new ExpensesDbContext(_expensesOptions);
-            (await db.ExpenseAttachments.AnyAsync(a => a.Id == previous.Id, ct)).Should().BeFalse();
+            (await db.ExpenseAttachments.AnyAsync(a => a.Id == previous.Id)).Should().BeFalse();
             await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseAttachmentUploaded,
                 "ExpenseReport", id, Arg.Any<string>(), submitter, submitter, AuditSubjectTypes.User);
             if (cleanupFails) throw new IOException("file cleanup unavailable");
@@ -1415,27 +1398,26 @@ public sealed class ExpenseReportServiceTests
 
         using var content = new MemoryStream([1, 2, 3]);
         var result = await _sut.AttachFileToLineAsync(id, submitter, lineId,
-            "replacement.pdf", "application/pdf", content, ct);
+            "replacement.pdf", "application/pdf", content);
 
         result.Succeeded.Should().BeTrue();
         await using var context = new ExpensesDbContext(_expensesOptions);
-        var replacement = (await context.ExpenseAttachments.ToListAsync(ct)).Should().ContainSingle().Subject;
+        var replacement = (await context.ExpenseAttachments.ToListAsync()).Should().ContainSingle().Subject;
         replacement.Id.Should().NotBe(previous.Id);
-        (await _sut.GetAsync(id, ct))!.Lines.Single().AttachmentId.Should().Be(replacement.Id);
+        (await _sut.GetAsync(id))!.Lines.Single().AttachmentId.Should().Be(replacement.Id);
         await _fileStorage.Received(1).DeleteAsync(previousKey, CancellationToken.None);
     }
 
     [HumansFact]
     public async Task AttachFileToLineAsync_SaveThrows_RestoresPreviousFile()
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: ct)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Timber", 40m, ct: ct)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Timber", 40m)).LineId!.Value;
         var previous = MakeAttachment(submitter);
         previous.HoldedUploadedAt = _clock.GetCurrentInstant();
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, previous, ct);
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, previous);
         var interceptor = new FailAfterCommit();
         var options = new DbContextOptionsBuilder<ExpensesDbContext>(_expensesOptions)
             .AddInterceptors(interceptor).Options;
@@ -1448,12 +1430,12 @@ public sealed class ExpenseReportServiceTests
 
         using var content = new MemoryStream([1, 2, 3]);
         var result = await service.AttachFileToLineAsync(id, submitter, lineId,
-            "replacement.pdf", "application/pdf", content, ct);
+            "replacement.pdf", "application/pdf", content);
 
         result.Succeeded.Should().BeFalse();
-        (await service.GetAsync(id, ct))!.Lines.Single().AttachmentId.Should().Be(previous.Id);
+        (await service.GetAsync(id))!.Lines.Single().AttachmentId.Should().Be(previous.Id);
         await using var context = new ExpensesDbContext(_expensesOptions);
-        (await context.ExpenseAttachments.ToListAsync(ct)).Should().ContainSingle()
+        (await context.ExpenseAttachments.ToListAsync()).Should().ContainSingle()
             .Which.Should().BeEquivalentTo(previous);
         await _fileStorage.Received(1).DeleteAsync(newKey!, CancellationToken.None);
         await _fileStorage.DidNotReceive().DeleteAsync(
@@ -1469,13 +1451,12 @@ public sealed class ExpenseReportServiceTests
     [InlineData(true, "verification")]
     public async Task AttachmentRollback_UncertainSave_DeletesOnlyConfirmedUnlinkedUpload(bool replacing, string failureStage)
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Test", ct: ct)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Receipt", 40m, ct: ct)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Test")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Receipt", 40m)).LineId!.Value;
         var previous = replacing ? MakeAttachment(submitter) : null;
-        if (previous is not null) await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, previous, ct);
+        if (previous is not null) await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, previous);
         var acknowledgement = new FailAfterCommit();
         var options = new DbContextOptionsBuilder<ExpensesDbContext>(_expensesOptions).AddInterceptors(acknowledgement).Options;
         var inner = new ExpenseRepository(new TestDbContextFactory<ExpensesDbContext>(options));
@@ -1509,10 +1490,10 @@ public sealed class ExpenseReportServiceTests
         using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.AttachFileToLineAsync(id, submitter, lineId,
-            "receipt.pdf", "application/pdf", content, ct);
+            "receipt.pdf", "application/pdf", content);
 
         result.Succeeded.Should().BeFalse();
-        var report = (await inner.GetByIdAsync(id, ct))!;
+        var report = (await inner.GetByIdAsync(id))!;
         if (string.Equals(failureStage, "before", StringComparison.Ordinal))
             (report.Lines.Single().AttachmentId != previous?.Id).Should().BeTrue();
         else
@@ -1528,10 +1509,10 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Timber", 40m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Timber", 40m)).LineId!.Value;
         var previousAttachment = MakeAttachment(submitter);
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, previousAttachment, TestContext.Current.CancellationToken);
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, previousAttachment);
         string? replacementKey = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -1548,14 +1529,13 @@ public sealed class ExpenseReportServiceTests
         using var content = new MemoryStream([1, 2, 3]);
         var result = await _sut.AttachFileToLineAsync(
             id, submitter, lineId,
-            "replacement.pdf", "application/pdf", content,
-            TestContext.Current.CancellationToken);
+            "replacement.pdf", "application/pdf", content);
 
         result.Succeeded.Should().BeFalse();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines.Single().AttachmentId.Should().Be(previousAttachment.Id);
         await using var ctx = new ExpensesDbContext(_expensesOptions);
-        (await ctx.ExpenseAttachments.ToListAsync(TestContext.Current.CancellationToken))
+        (await ctx.ExpenseAttachments.ToListAsync())
             .Should().ContainSingle(attachment => attachment.Id == previousAttachment.Id);
         await _fileStorage.Received(1).DeleteAsync(replacementKey!, CancellationToken.None);
         await _fileStorage.DidNotReceive().DeleteAsync(
@@ -1568,17 +1548,16 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
         using var content = new MemoryStream([1, 2, 3]);
         var result = await _sut.AddLineAsync(
             id, submitter, "Timber", 40m,
-            file: new ExpenseFileUpload("virus.exe", "application/octet-stream", content),
-            ct: TestContext.Current.CancellationToken);
+            file: new ExpenseFileUpload("virus.exe", "application/octet-stream", content));
 
         result.Succeeded.Should().BeFalse();
         result.LineId.Should().BeNull();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines.Should().BeEmpty();
     }
 
@@ -1587,9 +1566,9 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var result = await _sut.AddLineAsync(id, submitter, "Trip", 26m, ExpenseLineType.Mileage, ct: TestContext.Current.CancellationToken);
+        var result = await _sut.AddLineAsync(id, submitter, "Trip", 26m, ExpenseLineType.Mileage);
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_OnlyReceiptAndInvoiceLines");
     }
@@ -1601,14 +1580,14 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var invoiceId = (await _sut.AddLineAsync(id, submitter, "Invoice", 1000m, ExpenseLineType.Invoice, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        var proofId = (await _sut.AddLineAsync(id, submitter, "Timber", 400m, parentLineId: invoiceId, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var invoiceId = (await _sut.AddLineAsync(id, submitter, "Invoice", 1000m, ExpenseLineType.Invoice)).LineId!.Value;
+        var proofId = (await _sut.AddLineAsync(id, submitter, "Timber", 400m, parentLineId: invoiceId)).LineId!.Value;
 
         var proofAttachment = MakeAttachment(submitter);
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, proofId, proofAttachment, TestContext.Current.CancellationToken);
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, proofId, proofAttachment);
 
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using var cancellation = new CancellationTokenSource();
         _userService.GetUserInfoAsync(submitter, Arg.Any<CancellationToken>()).Returns(
             call => new ValueTask<UserInfo?>(ReadMemberAsync(call.ArgAt<CancellationToken>(1))));
         async Task<UserInfo?> ReadMemberAsync(CancellationToken readCt)
@@ -1632,7 +1611,7 @@ public sealed class ExpenseReportServiceTests
 
         await _sut.RemoveLineAsync(id, AsFinance(Guid.NewGuid()), invoiceId, cancellation.Token);
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines.Should().BeEmpty();
         loaded.Total.Should().Be(0m);
         auditBeforeCleanup.Should().BeTrue();
@@ -1647,11 +1626,11 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        (await _sut.AddLineAsync(id, submitter, "Invoice, no file", 1000m, ExpenseLineType.Invoice, ct: TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        (await _sut.AddLineAsync(id, submitter, "Invoice, no file", 1000m, ExpenseLineType.Invoice)).Succeeded.Should().BeTrue();
         SetupUser(submitter, "Bob", "ES1234");
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_ReceiptInvoiceNeedAttachment");
     }
@@ -1661,14 +1640,14 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var invoiceId = (await _sut.AddLineAsync(id, submitter, "Invoice", 1000m, ExpenseLineType.Invoice, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var invoiceId = (await _sut.AddLineAsync(id, submitter, "Invoice", 1000m, ExpenseLineType.Invoice)).LineId!.Value;
         var invoiceFile = MakeAttachment(submitter);
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, invoiceId, invoiceFile, TestContext.Current.CancellationToken);
-        (await _sut.AddLineAsync(id, submitter, "Proof, no file", 400m, parentLineId: invoiceId, ct: TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, invoiceId, invoiceFile);
+        (await _sut.AddLineAsync(id, submitter, "Proof, no file", 400m, parentLineId: invoiceId)).Succeeded.Should().BeTrue();
         SetupUser(submitter, "Bob", "ES1234");
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_ReceiptInvoiceNeedAttachment");
     }
@@ -1678,16 +1657,16 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "   ", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "   ")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m)).LineId!.Value;
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter));
         SetupUser(submitter, "Alice Tester", "ES9121000418450200051332");
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_SubjectRequired");
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Draft);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Draft);
     }
 
     [HumansTheory]
@@ -1702,23 +1681,20 @@ public sealed class ExpenseReportServiceTests
         var submitter = Guid.NewGuid();
         var actor = financeAdmin ? Guid.NewGuid() : submitter;
         var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber,
-            "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m,
-            ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter),
-            TestContext.Current.CancellationToken);
+            "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m)).LineId!.Value;
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter));
         _userService.GetUserInfoAsync(submitter, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(submitter, UserFixtures.Profile(), firstName: firstName, lastName: lastName));
         _finance.GetIbanAsync(submitter, Arg.Any<CancellationToken>()).Returns("ES9121000418450200051332");
         if (financeAdmin)
             SetupUser(actor, "Finance Admin", "ES9121000418450200051332");
 
-        var result = await _sut.SubmitAsync(id, actor,
-            TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, actor);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_SubmitterNeedsFirstAndLastName");
-        var loaded = (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(id))!;
         loaded.Status.Should().Be(ExpenseReportStatus.Draft);
         loaded.PayeeName.Should().BeEmpty();
         loaded.PayeeIban.Should().BeEmpty();
@@ -1735,19 +1711,19 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m)).LineId!.Value;
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter));
 
         var legalName = namePartLength == 0
             ? "Alice Tester" : $"{new string('A', namePartLength)} {new string('B', namePartLength)}";
         SetupUser(submitter, legalName, "ES9121000418450200051332");
 
-        var ok = (await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _sut.SubmitAsync(id, submitter)).Succeeded;
 
         ok.Should().BeTrue();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
         loaded.PayeeName.Should().Be(legalName);
         // InMemory does not enforce varchar bounds; the complete snapshot must fit production storage.
@@ -1764,10 +1740,10 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
         SetupUser(submitter, "Bob", "ES1234");
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_ReportNeedsLine");
     }
@@ -1777,11 +1753,11 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        (await _sut.AddLineAsync(id, submitter, "No attachment line", 50m, ct: TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        (await _sut.AddLineAsync(id, submitter, "No attachment line", 50m)).Succeeded.Should().BeTrue();
         SetupUser(submitter, "Bob", "ES1234");
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_ReceiptInvoiceNeedAttachment");
     }
@@ -1791,15 +1767,15 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 50m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 50m)).LineId!.Value;
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter));
 
         // Profile with no IBAN
         _userService.GetUserInfoAsync(submitter, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(submitter, UserFixtures.Profile()));
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_SubmitterNeedsIban");
     }
@@ -1809,12 +1785,12 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m)).LineId!.Value;
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter));
         SetupUser(submitter, "Alice", "ES9121000418450200051332");
 
-        (await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _sut.SubmitAsync(id, submitter)).Succeeded.Should().BeTrue();
 
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseSubmit,
@@ -1830,16 +1806,16 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Item", 100m)).LineId!.Value;
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter));
         SetupUser(submitter, "Alice Tester", "ES9121000418450200051332");
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
     }
 
@@ -1851,7 +1827,7 @@ public sealed class ExpenseReportServiceTests
         var id = Guid.NewGuid();
         await SeedReportWithStatusAsync(id, submitter, category.Id, Guid.NewGuid(), ExpenseReportStatus.Submitted);
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_CouldNotSubmitReport");
@@ -1863,11 +1839,11 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        (await _sut.AddLineAsync(id, submitter, "No attachment line", 50m, ct: TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        (await _sut.AddLineAsync(id, submitter, "No attachment line", 50m)).Succeeded.Should().BeTrue();
         SetupUser(submitter, "Bob", "ES1234");
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_ReceiptInvoiceNeedAttachment");
@@ -1878,14 +1854,14 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        await _sut.AddMileageLineAsync(id, submitter, "Berlin", "Barcelona", 100m, TestContext.Current.CancellationToken);
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        await _sut.AddMileageLineAsync(id, submitter, "Berlin", "Barcelona", 100m);
         SetupUser(submitter, "Alice Tester", "ES9121000418450200051332");
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeTrue();
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Submitted);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Submitted);
     }
 
     [HumansFact]
@@ -1893,11 +1869,11 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        await _sut.AddLineAsync(id, submitter, "Tent", 50m, ct: TestContext.Current.CancellationToken); // Receipt line, no attachment
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        await _sut.AddLineAsync(id, submitter, "Tent", 50m); // Receipt line, no attachment
         SetupUser(submitter, "Alice Tester", "ES9121000418450200051332");
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
     }
@@ -1910,11 +1886,11 @@ public sealed class ExpenseReportServiceTests
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        (await sut.AddLineAsync(id, submitter, "No attachment line", 50m, ct: TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue(); // Receipt line, no attachment
+        var id = (await sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        (await sut.AddLineAsync(id, submitter, "No attachment line", 50m)).Succeeded.Should().BeTrue(); // Receipt line, no attachment
         SetupUser(submitter, "Bob", "ES1234");
 
-        var result = await sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
         logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning,
@@ -1935,9 +1911,9 @@ public sealed class ExpenseReportServiceTests
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await sut.AddLineAsync(id, submitter, "Item", 50m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
+        var id = (await sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await sut.AddLineAsync(id, submitter, "Item", 50m)).LineId!.Value;
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter));
 
         // A dependency throwing plain InvalidOperationException for a genuine runtime fault —
         // NOT the service's own ExpenseValidationException — must still log at Error with the
@@ -1945,7 +1921,7 @@ public sealed class ExpenseReportServiceTests
         _userService.GetUserInfoAsync(submitter, Arg.Any<CancellationToken>())
             .Throws(new InvalidOperationException("IUserWrite: profile cache not initialized"));
 
-        var result = await sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().BeNull("the controller has a localized fallback for unexpected faults");
@@ -1968,16 +1944,13 @@ public sealed class ExpenseReportServiceTests
         var sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X",
-            ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
+        var id = (await sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        using var cancellation = new CancellationTokenSource();
         var exception = new OperationCanceledException(cancellation.Token);
         if (string.Equals(operation, "submit", StringComparison.Ordinal))
         {
-            var lineId = (await sut.AddLineAsync(id, submitter, "Item", 50m,
-                ct: TestContext.Current.CancellationToken)).LineId!.Value;
-            await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
+            var lineId = (await sut.AddLineAsync(id, submitter, "Item", 50m)).LineId!.Value;
+            await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter));
             _userService.GetUserInfoAsync(submitter, cancellation.Token).Throws(exception);
         }
         else
@@ -2022,10 +1995,10 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
 
-        var ok = (await _sut.WithdrawAsync(reportId, submitter, TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _sut.WithdrawAsync(reportId, submitter)).Succeeded;
         ok.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Withdrawn);
     }
 
@@ -2038,10 +2011,10 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(),
             ExpenseReportStatus.CoordinatorEndorsed);
 
-        (await _sut.WithdrawAsync(reportId, submitter, TestContext.Current.CancellationToken))
+        (await _sut.WithdrawAsync(reportId, submitter))
             .Succeeded.Should().BeTrue();
 
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Status
+        (await _sut.GetAsync(reportId))!.Status
             .Should().Be(ExpenseReportStatus.Withdrawn);
     }
 
@@ -2055,11 +2028,11 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Approved);
 
-        var result = await _sut.WithdrawAsync(reportId, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.WithdrawAsync(reportId, submitter);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Flash_WithdrawFailed");
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Status
+        (await _sut.GetAsync(reportId))!.Status
             .Should().Be(ExpenseReportStatus.Approved);
         await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(
             null!, null!, Guid.Empty, null!, Guid.Empty);
@@ -2074,7 +2047,7 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
 
-        (await _sut.WithdrawAsync(reportId, submitter, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _sut.WithdrawAsync(reportId, submitter)).Succeeded.Should().BeTrue();
 
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseWithdraw,
@@ -2091,11 +2064,11 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
 
-        var result = await _sut.WithdrawAsync(reportId, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.WithdrawAsync(reportId, submitter);
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Withdrawn);
     }
 
@@ -2109,7 +2082,7 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
 
-        var result = await _sut.WithdrawAsync(reportId, other, TestContext.Current.CancellationToken);
+        var result = await _sut.WithdrawAsync(reportId, other);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_OnlySubmitterCanWithdraw");
@@ -2127,7 +2100,7 @@ public sealed class ExpenseReportServiceTests
             .SetIbanAsync(submitter, "ES9121000418450200051332", Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var result = await _sut.SaveSubmitterIbanAsync(reportId, submitter, "ES91 2100 0418 4502 0005 1332", TestContext.Current.CancellationToken);
+        var result = await _sut.SaveSubmitterIbanAsync(reportId, submitter, "ES91 2100 0418 4502 0005 1332");
 
         result.Succeeded.Should().BeTrue();
         result.MessageKey.Should().Be("Expenses_Iban_Saved");
@@ -2154,7 +2127,7 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Draft);
 
-        var result = await _sut.SaveSubmitterIbanAsync(reportId, submitter, iban, TestContext.Current.CancellationToken);
+        var result = await _sut.SaveSubmitterIbanAsync(reportId, submitter, iban);
 
         result.Succeeded.Should().BeFalse();
         result.IsValidationError.Should().BeTrue();
@@ -2171,9 +2144,9 @@ public sealed class ExpenseReportServiceTests
         var admin = Guid.NewGuid();
         SetupUser(member, "Dani Member", "ES9121000418450200051332");
 
-        var id = (await _sut.CreateDraftAsync(member, admin, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, admin, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.SubmitterUserId.Should().Be(member, "the report belongs to the member, not the admin who filed it");
         // relatedEntityId is what carries the entry into the *member's* GDPR export — the entity is
         // the report and the actor is the admin, so without it the row never reaches its subject.
@@ -2198,9 +2171,9 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, member, category.Id, year.Id,
             ExpenseReportStatus.CoordinatorEndorsed);
 
-        await _sut.UpdateHeaderAsync(reportId, AsFinance(admin), CategoryAccountNumber, "corrected", ct: TestContext.Current.CancellationToken);
+        await _sut.UpdateHeaderAsync(reportId, AsFinance(admin), CategoryAccountNumber, "corrected");
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Note.Should().Be("corrected");
         loaded.Status.Should().Be(ExpenseReportStatus.CoordinatorEndorsed);
     }
@@ -2223,9 +2196,9 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, member, oldCategoryId, oldYearId,
             ExpenseReportStatus.Submitted);
 
-        await _sut.UpdateHeaderAsync(reportId, AsFinance(admin), oldAccountNumber, "corrected", ct: TestContext.Current.CancellationToken);
+        await _sut.UpdateHeaderAsync(reportId, AsFinance(admin), oldAccountNumber, "corrected");
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Note.Should().Be("corrected");
         loaded.BudgetYearId.Should().Be(oldYearId);
         loaded.BudgetCategoryId.Should().Be(oldCategoryId);
@@ -2243,11 +2216,11 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted);
 
         // The category account maps to the active year, not to this report's year.
-        var result = await _sut.UpdateHeaderAsync(reportId, AsFinance(admin), CategoryAccountNumber, "reclassified", ct: TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(reportId, AsFinance(admin), CategoryAccountNumber, "reclassified");
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_CategoryDifferentBudgetYear");
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.BudgetYearId.Should().Be(oldYearId);
     }
 
@@ -2261,9 +2234,9 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Draft);
 
-        await _sut.UpdateHeaderAsync(reportId, submitter, CategoryAccountNumber, "note", ct: TestContext.Current.CancellationToken);
+        await _sut.UpdateHeaderAsync(reportId, submitter, CategoryAccountNumber, "note");
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.BudgetYearId.Should().Be(year.Id);
     }
 
@@ -2276,12 +2249,12 @@ public sealed class ExpenseReportServiceTests
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
         SetupUser(member, "Dani Member", "ES9121000418450200051332");
-        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        await _sut.UpdateHeaderAsync(id, AsFinance(admin), CategoryAccountNumber, "corrected", ct: TestContext.Current.CancellationToken);
-        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Supplies", 25m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _sut.UpdateLineAsync(id, AsFinance(admin), lineId, "Supplies (corrected)", 30m, TestContext.Current.CancellationToken);
-        await _sut.RemoveLineAsync(id, AsFinance(admin), lineId, TestContext.Current.CancellationToken);
+        await _sut.UpdateHeaderAsync(id, AsFinance(admin), CategoryAccountNumber, "corrected");
+        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Supplies", 25m)).LineId!.Value;
+        await _sut.UpdateLineAsync(id, AsFinance(admin), lineId, "Supplies (corrected)", 30m);
+        await _sut.RemoveLineAsync(id, AsFinance(admin), lineId);
 
         await _auditLog.Received(4).LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
@@ -2303,12 +2276,12 @@ public sealed class ExpenseReportServiceTests
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
         SetupUser(member, "Dani Member", "ES9121000418450200051332");
-        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        await _sut.UpdateHeaderAsync(id, AsFinance(admin), CategoryAccountNumber, "corrected", ct: TestContext.Current.CancellationToken);
-        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Supplies", 25m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _sut.UpdateLineAsync(id, AsFinance(admin), lineId, "Supplies (corrected)", 30m, TestContext.Current.CancellationToken);
-        await _sut.RemoveLineAsync(id, AsFinance(admin), lineId, TestContext.Current.CancellationToken);
+        await _sut.UpdateHeaderAsync(id, AsFinance(admin), CategoryAccountNumber, "corrected");
+        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Supplies", 25m)).LineId!.Value;
+        await _sut.UpdateLineAsync(id, AsFinance(admin), lineId, "Supplies (corrected)", 30m);
+        await _sut.RemoveLineAsync(id, AsFinance(admin), lineId);
 
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
@@ -2324,12 +2297,12 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, "my note", ct: TestContext.Current.CancellationToken);
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Supplies", 25m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _sut.UpdateLineAsync(id, submitter, lineId, "Supplies", 30m, TestContext.Current.CancellationToken);
-        await _sut.RemoveLineAsync(id, submitter, lineId, TestContext.Current.CancellationToken);
+        await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, "my note");
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Supplies", 25m)).LineId!.Value;
+        await _sut.UpdateLineAsync(id, submitter, lineId, "Supplies", 30m);
+        await _sut.RemoveLineAsync(id, submitter, lineId);
 
         await _auditLog.DidNotReceive().LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
@@ -2343,11 +2316,11 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, member, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Supplies", 25m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Supplies", 25m)).LineId!.Value;
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Lines.Should().ContainSingle(l => l.Id == lineId);
         loaded.Total.Should().Be(25m);
     }
@@ -2362,18 +2335,18 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(member, admin, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, admin, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Item", 100m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(admin), TestContext.Current.CancellationToken);
+        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Item", 100m)).LineId!.Value;
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(admin));
 
         SetupUser(member, "Dani Member", "ES9121000418450200051332");
         SetupUser(admin, "Ada Admin", "ES7100302053091234567895");
 
-        var ok = (await _sut.SubmitAsync(id, admin, TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _sut.SubmitAsync(id, admin)).Succeeded;
 
         ok.Should().BeTrue();
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.PayeeName.Should().Be("Dani Member");
         loaded.PayeeIban.Should().Be("ES9121000418450200051332");
 
@@ -2404,7 +2377,7 @@ public sealed class ExpenseReportServiceTests
             .SetIbanAsync(member, "ES9121000418450200051332", Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var result = await _sut.SaveSubmitterIbanAsync(reportId, admin, "ES91 2100 0418 4502 0005 1332", TestContext.Current.CancellationToken);
+        var result = await _sut.SaveSubmitterIbanAsync(reportId, admin, "ES91 2100 0418 4502 0005 1332");
 
         result.Succeeded.Should().BeTrue();
         // The entry's entity type is Profile and its actor is the admin, so relatedEntityId is the
@@ -2425,11 +2398,11 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var member = Guid.NewGuid();
         var admin = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(member, admin, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Item", 10m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(member, admin, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, AsFinance(admin), "Item", 10m)).LineId!.Value;
 
         await using var stream = new MemoryStream([1, 2, 3]);
-        await _sut.AttachFileToLineAsync(id, AsFinance(admin), lineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+        await _sut.AttachFileToLineAsync(id, AsFinance(admin), lineId, "receipt.pdf", "application/pdf", stream);
 
         // Entity is the report and the actor is the admin, so without the related id the upload
         // never reaches the member's own GDPR slice.
@@ -2457,10 +2430,10 @@ public sealed class ExpenseReportServiceTests
             .Returns(true);
 
         var result = await _sut.SaveSubmitterIbanAsync(
-            reportId, admin, "ES91 2100 0418 4502 0005 1332", TestContext.Current.CancellationToken);
+            reportId, admin, "ES91 2100 0418 4502 0005 1332");
 
         result.Succeeded.Should().BeTrue();
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.PayeeIban.Should().Be("ES9121000418450200051332");
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpensePayeeIbanUpdated,
@@ -2484,11 +2457,11 @@ public sealed class ExpenseReportServiceTests
             .Returns(true);
 
         var result = await _sut.SaveSubmitterIbanAsync(
-            reportId, member, "ES91 2100 0418 4502 0005 1332", TestContext.Current.CancellationToken);
+            reportId, member, "ES91 2100 0418 4502 0005 1332");
 
         result.Succeeded.Should().BeTrue();
         // Submit takes the snapshot; a draft has none to correct.
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.PayeeIban.Should().BeEmpty();
+        (await _sut.GetAsync(reportId))!.PayeeIban.Should().BeEmpty();
         await _auditLog.DidNotReceive().LogAsync(
             ExpensesAuditActions.ExpensePayeeIbanUpdated,
             Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
@@ -2508,11 +2481,11 @@ public sealed class ExpenseReportServiceTests
             .Returns(true);
 
         var result = await _sut.SaveSubmitterIbanAsync(
-            reportId, member, "ES91 2100 0418 4502 0005 1332", TestContext.Current.CancellationToken);
+            reportId, member, "ES91 2100 0418 4502 0005 1332");
 
         result.Succeeded.Should().BeTrue();
         // Already booked into Holded — the snapshot is history, not a live payment detail.
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!
+        (await _sut.GetAsync(reportId))!
             .PayeeIban.Should().Be("ES1000750000010000000000");
     }
 
@@ -2526,7 +2499,7 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted, payeeIban: "ES1000750000010000000000");
 
         var result = await _sut.SaveSubmitterIbanAsync(
-            reportId, member, null, TestContext.Current.CancellationToken);
+            reportId, member, null);
 
         result.Succeeded.Should().BeFalse();
         result.IsValidationError.Should().BeTrue();
@@ -2534,7 +2507,7 @@ public sealed class ExpenseReportServiceTests
         // Neither half of the change lands — profile and snapshot stay in agreement.
         await _financeWrite.DidNotReceive().SetIbanAsync(
             Arg.Any<Guid>(), null, Arg.Any<CancellationToken>());
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!
+        (await _sut.GetAsync(reportId))!
             .PayeeIban.Should().Be("ES1000750000010000000000");
     }
 
@@ -2550,10 +2523,10 @@ public sealed class ExpenseReportServiceTests
 
         SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, coordinator);
 
-        var ok = (await _review.CoordinatorEndorseAsync(reportId, coordinator, null, TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _review.CoordinatorEndorseAsync(reportId, coordinator, null)).Succeeded;
         ok.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.CoordinatorEndorsed);
         loaded.CoordinatorEndorsedByUserId.Should().Be(coordinator);
     }
@@ -2565,7 +2538,6 @@ public sealed class ExpenseReportServiceTests
     public async Task CoordinatorQueue_MissingAccount_IsDenied(
         bool accountExists, bool survivorCoordinates)
     {
-        var ct = TestContext.Current.CancellationToken;
         var (year, category) = SetupActiveYear();
         var coordinatorId = Guid.NewGuid();
         var cookieId = survivorCoordinates ? Guid.NewGuid() : coordinatorId;
@@ -2578,7 +2550,7 @@ public sealed class ExpenseReportServiceTests
         var reportId = Guid.NewGuid();
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, year.Id, ExpenseReportStatus.Submitted);
 
-        var reports = await _review.GetCoordinatorQueueAsync(cookieId, ct);
+        var reports = await _review.GetCoordinatorQueueAsync(cookieId);
 
         reports.Select(r => r.Id).Should().BeEquivalentTo(
             accountExists && survivorCoordinates ? new[] { reportId } : []);
@@ -2595,10 +2567,10 @@ public sealed class ExpenseReportServiceTests
         var financeAdmin = Guid.NewGuid();
         _permissions.HasAsync(financeAdmin, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId!.Value), Arg.Any<CancellationToken>()).Returns(false);
 
-        var ok = (await _review.CoordinatorEndorseAsync(reportId, financeAdmin, null, TestContext.Current.CancellationToken, auditReviewerLabel: "Finance admin")).Succeeded;
+        var ok = (await _review.CoordinatorEndorseAsync(reportId, financeAdmin, null, auditReviewerLabel: "Finance admin")).Succeeded;
 
         ok.Should().BeTrue();
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!
+        (await _sut.GetAsync(reportId))!
             .Status.Should().Be(ExpenseReportStatus.CoordinatorEndorsed);
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEndorse, "ExpenseReport", reportId,
@@ -2615,10 +2587,10 @@ public sealed class ExpenseReportServiceTests
         var financeAdmin = Guid.NewGuid();
         _permissions.HasAsync(financeAdmin, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId!.Value), Arg.Any<CancellationToken>()).Returns(false);
 
-        var ok = (await _review.CoordinatorRejectAsync(reportId, financeAdmin, "Missing invoice", TestContext.Current.CancellationToken, auditReviewerLabel: "Finance admin")).Succeeded;
+        var ok = (await _review.CoordinatorRejectAsync(reportId, financeAdmin, "Missing invoice", auditReviewerLabel: "Finance admin")).Succeeded;
 
         ok.Should().BeTrue();
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!
+        (await _sut.GetAsync(reportId))!
             .Status.Should().Be(ExpenseReportStatus.Draft);
     }
 
@@ -2632,7 +2604,7 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted);
         SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, coordinator);
 
-        (await _review.CoordinatorEndorseAsync(reportId, coordinator, null, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.CoordinatorEndorseAsync(reportId, coordinator, null)).Succeeded.Should().BeTrue();
 
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEndorse,
@@ -2651,11 +2623,11 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted);
         SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, coordinator);
 
-        var result = await _review.CoordinatorEndorseAsync(reportId, coordinator, null, TestContext.Current.CancellationToken);
+        var result = await _review.CoordinatorEndorseAsync(reportId, coordinator, null);
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.CoordinatorEndorsed);
     }
 
@@ -2669,10 +2641,10 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted);
         SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, coordinator);
 
-        var ok = (await _review.CoordinatorRejectAsync(reportId, coordinator, "Missing invoice", TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _review.CoordinatorRejectAsync(reportId, coordinator, "Missing invoice")).Succeeded;
         ok.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Draft);
         loaded.LastRejectionReason.Should().Be("Missing invoice");
 
@@ -2693,11 +2665,11 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted);
         SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, coordinator);
 
-        var result = await _review.CoordinatorRejectAsync(reportId, coordinator, "Missing invoice", TestContext.Current.CancellationToken);
+        var result = await _review.CoordinatorRejectAsync(reportId, coordinator, "Missing invoice");
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Draft);
     }
 
@@ -2711,9 +2683,9 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted);
         SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, coordinator);
 
-        (await _review.CoordinatorEndorseAsync(reportId, coordinator, 40m, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.CoordinatorEndorseAsync(reportId, coordinator, 40m)).Succeeded.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.MaxAmount.Should().Be(40m);
     }
 
@@ -2726,11 +2698,11 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
         SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, coordinator);
-        (await _review.CoordinatorEndorseAsync(reportId, coordinator, 40m, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.CoordinatorEndorseAsync(reportId, coordinator, 40m)).Succeeded.Should().BeTrue();
 
-        (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, 25m, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, 25m)).Succeeded.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.MaxAmount.Should().Be(25m);
     }
 
@@ -2739,7 +2711,6 @@ public sealed class ExpenseReportServiceTests
     [InlineData(UserState.Merged)]
     public async Task ApproveAsync_TombstoneSubmitter_KeepsApprovalWithoutEmail(UserState state)
     {
-        var ct = TestContext.Current.CancellationToken;
         var (_, category) = SetupActiveYear();
         var submitter = Guid.NewGuid();
         var reportId = Guid.NewGuid();
@@ -2749,10 +2720,10 @@ public sealed class ExpenseReportServiceTests
             new User { Id = submitter, BurnerName = "Submitter", Email = "submitter@example.org", State = state },
             [], [], null));
 
-        var result = await _review.ApproveAsync(reportId, actor, null, null, ct);
+        var result = await _review.ApproveAsync(reportId, actor, null, null);
 
         result.Succeeded.Should().BeTrue();
-        (await _sut.GetAsync(reportId, ct))!.Status.Should().Be(ExpenseReportStatus.Approved);
+        (await _sut.GetAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Approved);
         _emailService.ReceivedCalls().Should().BeEmpty();
         await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseApprove, "ExpenseReport", reportId,
             Arg.Any<string>(), actor);
@@ -2767,11 +2738,11 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
         SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, coordinator);
-        (await _review.CoordinatorEndorseAsync(reportId, coordinator, 40m, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.CoordinatorEndorseAsync(reportId, coordinator, 40m)).Succeeded.Should().BeTrue();
 
-        (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null)).Succeeded.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.MaxAmount.Should().BeNull();
     }
 
@@ -2784,10 +2755,10 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
 
-        var ok = (await _review.ApproveAsync(reportId, actor, null, null, TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _review.ApproveAsync(reportId, actor, null, null)).Succeeded;
         ok.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Approved);
         loaded.ApprovedByUserId.Should().Be(actor);
         loaded.ApprovedAt.Should().Be(FakeNow);
@@ -2819,7 +2790,7 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted, payeeIban: "ES9121000418450200051332", total: 40m);
         StubSubmitter(submitter, "Ana", "ana@example.com", language);
 
-        var ok = (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, 25m, TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, 25m)).Succeeded;
         ok.Should().BeTrue();
 
         await _emailService.Received(1).SendAsync(
@@ -2844,10 +2815,10 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted);
         StubSubmitter(submitter, "Ana", null, "es");
 
-        var ok = (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null, TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null)).Succeeded;
 
         ok.Should().BeTrue();
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!
+        (await _sut.GetAsync(reportId))!
             .Status.Should().Be(ExpenseReportStatus.Approved);
         await _emailService.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
     }
@@ -2861,7 +2832,6 @@ public sealed class ExpenseReportServiceTests
     [InlineData("notice-cancel")]
     public async Task ApprovalFailureBoundary_AttemptsNoticeOnlyForConfirmedCommits(string failureStage)
     {
-        var ct = TestContext.Current.CancellationToken;
         var (_, category) = SetupActiveYear();
         var reportId = Guid.NewGuid();
         var submitter = Guid.NewGuid();
@@ -2912,12 +2882,12 @@ public sealed class ExpenseReportServiceTests
         var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
         var serviceReview = new ExpenseReviewService(repository, service, _budgetService, _permissions, _userService, _roles, _emailService, TestExpensesEmails.Create(), _auditLog, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReviewService>.Instance);
 
-        var result = await serviceReview.ApproveAsync(reportId, actor, null, null, ct);
+        var result = await serviceReview.ApproveAsync(reportId, actor, null, null);
 
         result.Succeeded.Should().Be(string.Equals(failureStage, "notice-cancel", StringComparison.Ordinal));
         attempts.Should().Be(failureStage is "before" or "verification" ? 0 : 1);
         await using var verify = new ExpensesDbContext(_expensesOptions);
-        (await verify.ExpenseReports.SingleAsync(ct)).Status.Should().Be(
+        (await verify.ExpenseReports.SingleAsync()).Status.Should().Be(
             string.Equals(failureStage, "before", StringComparison.Ordinal) ? ExpenseReportStatus.Submitted : ExpenseReportStatus.Approved);
     }
 
@@ -2933,10 +2903,10 @@ public sealed class ExpenseReportServiceTests
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("smtp down"));
 
-        var result = await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null);
 
         result.Succeeded.Should().BeTrue();
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!
+        (await _sut.GetAsync(reportId))!
             .Status.Should().Be(ExpenseReportStatus.Approved);
     }
 
@@ -2950,7 +2920,7 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Draft);
         StubSubmitter(submitter, "Ana", "ana@example.com", "es");
 
-        var ok = (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null, TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null)).Succeeded;
 
         ok.Should().BeFalse();
         await _emailService.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
@@ -2974,9 +2944,9 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
 
-        (await _review.ApproveAsync(reportId, actor, OtherAccountNumber, null, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.ApproveAsync(reportId, actor, OtherAccountNumber, null)).Succeeded.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.HoldedAccountNumber.Should().Be(OtherAccountNumber);
         loaded.HoldedAccountId.Should().Be(OtherAccountId);
         loaded.BudgetCategoryId.Should().BeNull();
@@ -3002,11 +2972,11 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), Guid.NewGuid(), oldYearId,
             ExpenseReportStatus.Submitted);
 
-        var result = await _review.ApproveAsync(reportId, actor, CategoryAccountNumber, null, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(reportId, actor, CategoryAccountNumber, null);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_CategoryDifferentBudgetYear");
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
         loaded.BudgetYearId.Should().Be(oldYearId);
         await _auditLog.DidNotReceive().LogAsync(
@@ -3019,17 +2989,17 @@ public sealed class ExpenseReportServiceTests
         var (_, category) = SetupActiveYear();
         var actor = Guid.NewGuid();
         var submitter = Guid.NewGuid();
-        var reportId = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var reportId = (await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
         await using (var ctx = new ExpensesDbContext(_expensesOptions))
         {
-            var tracked = await ctx.ExpenseReports.SingleAsync(r => r.Id == reportId, TestContext.Current.CancellationToken);
+            var tracked = await ctx.ExpenseReports.SingleAsync(r => r.Id == reportId);
             tracked.Status = ExpenseReportStatus.Submitted;
-            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await ctx.SaveChangesAsync();
         }
 
-        (await _review.ApproveAsync(reportId, actor, CategoryAccountNumber, null, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.ApproveAsync(reportId, actor, CategoryAccountNumber, null)).Succeeded.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.BudgetCategoryId.Should().Be(category.Id);
         await _auditLog.DidNotReceive().LogAsync(
             ExpensesAuditActions.ExpenseCategoryOverride, Arg.Any<string>(), reportId, Arg.Any<string>(), Arg.Any<Guid>());
@@ -3044,18 +3014,18 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
 
-        var result = await _review.ApproveAsync(reportId, actor, null, null, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(reportId, actor, null, null);
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Approved);
     }
 
     [HumansFact]
     public async Task ApproveAsync_ReturnsFailure_WhenReportMissing()
     {
-        var result = await _review.ApproveAsync(Guid.NewGuid(), Guid.NewGuid(), null, null, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(Guid.NewGuid(), Guid.NewGuid(), null, null);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.OperatorMessage.Should().Contain("Could not approve");
@@ -3071,12 +3041,12 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
         SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, coordinator);
-        (await _review.CoordinatorEndorseAsync(reportId, coordinator, 40m, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.CoordinatorEndorseAsync(reportId, coordinator, 40m)).Succeeded.Should().BeTrue();
 
-        var ok = (await _review.FinanceRejectAsync(reportId, Guid.NewGuid(), "Wrong category", TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _review.FinanceRejectAsync(reportId, Guid.NewGuid(), "Wrong category")).Succeeded;
 
         ok.Should().BeTrue();
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Draft);
         loaded.MaxAmount.Should().Be(40m);
     }
@@ -3090,10 +3060,10 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
 
-        var ok = (await _review.FinanceRejectAsync(reportId, actor, "Wrong category", TestContext.Current.CancellationToken)).Succeeded;
+        var ok = (await _review.FinanceRejectAsync(reportId, actor, "Wrong category")).Succeeded;
         ok.Should().BeTrue();
 
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Draft);
         loaded.LastRejectionReason.Should().Be("Wrong category");
 
@@ -3112,18 +3082,18 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
 
-        var result = await _review.FinanceRejectAsync(reportId, actor, "Wrong category", TestContext.Current.CancellationToken);
+        var result = await _review.FinanceRejectAsync(reportId, actor, "Wrong category");
 
         result.Succeeded.Should().BeTrue();
         result.Error.Should().BeNull();
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.Status.Should().Be(ExpenseReportStatus.Draft);
     }
 
     [HumansFact]
     public async Task FinanceRejectAsync_ReturnsFailure_WhenReportMissing()
     {
-        var result = await _review.FinanceRejectAsync(Guid.NewGuid(), Guid.NewGuid(), "Wrong category", TestContext.Current.CancellationToken);
+        var result = await _review.FinanceRejectAsync(Guid.NewGuid(), Guid.NewGuid(), "Wrong category");
 
         result.Succeeded.Should().BeFalse();
         result.Error!.OperatorMessage.Should().Contain("Could not reject");
@@ -3139,7 +3109,7 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(Guid.NewGuid(), Guid.NewGuid(), category.Id, yearId, ExpenseReportStatus.Approved);
         await SeedReportWithStatusAsync(Guid.NewGuid(), Guid.NewGuid(), category.Id, yearId, ExpenseReportStatus.Withdrawn);
 
-        var queue = await _sut.GetReviewQueueAsync(TestContext.Current.CancellationToken);
+        var queue = await _sut.GetReviewQueueAsync();
         queue.Should().HaveCount(2);
         queue.Should().OnlyContain(r =>
             r.Status != ExpenseReportStatus.Draft && r.Status != ExpenseReportStatus.Withdrawn);
@@ -3155,7 +3125,7 @@ public sealed class ExpenseReportServiceTests
         var userId = Guid.NewGuid();
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = userId }, [], [], null));
-        var result = await _review.GetCoordinatorQueueAsync(userId, TestContext.Current.CancellationToken);
+        var result = await _review.GetCoordinatorQueueAsync(userId);
         result.Should().BeEmpty();
     }
 
@@ -3184,7 +3154,7 @@ public sealed class ExpenseReportServiceTests
 
         _permissions.HasAsync(coordinatorUserId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, teamId), Arg.Any<CancellationToken>()).Returns(true);
 
-        var result = await _review.GetCoordinatorQueueAsync(coordinatorUserId, TestContext.Current.CancellationToken);
+        var result = await _review.GetCoordinatorQueueAsync(coordinatorUserId);
 
         result.Should().HaveCount(1);
         result[0].Id.Should().Be(submittedId);
@@ -3197,16 +3167,16 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         SetupUser(userId, "Alice Tester", "ES9121000418450200051332");
         var reportId = await SeedApprovedReportWithAttachmentAsync(userId);
-        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow, TestContext.Current.CancellationToken);
-        var seededLineId = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Lines[0].Id;
-        await _expenseRepo.SetLineHoldedDocIdAsync(seededLineId, "doc-1", FakeNow, TestContext.Current.CancellationToken);
+        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
+        var seededLineId = (await _sut.GetAsync(reportId))!.Lines[0].Id;
+        await _expenseRepo.SetLineHoldedDocIdAsync(seededLineId, "doc-1", FakeNow);
 
         _finance.GetCreditorStatusAsync(40000007, Arg.Any<CancellationToken>())
             .Returns(new CreditorStatus(Balance: -200m, OwedToMember: 200m,
                 LastPaymentDate: null, TotalPaid: 0m));
 
-        var report = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!, TestContext.Current.CancellationToken);
+        var report = await _sut.GetAsync(reportId);
+        var timeline = await _sut.GetHoldedTimelineAsync(report!);
 
         timeline.Should().NotBeNull();
         timeline.RegisteredInHolded.Should().BeTrue();
@@ -3217,7 +3187,6 @@ public sealed class ExpenseReportServiceTests
     [HumansFact]
     public async Task GetHoldedTimelineAsync_RegisteredTotal_CountsEveryMergedId()
     {
-        var ct = TestContext.Current.CancellationToken;
         var survivorId = Guid.NewGuid();
         var sourceId = Guid.NewGuid();
         SetupActiveYear();
@@ -3227,19 +3196,19 @@ public sealed class ExpenseReportServiceTests
         var sourceReportId = await SeedApprovedReportWithAttachmentAsync(sourceId);
         foreach (var (reportId, docId) in new[] { (survivorReportId, "doc-1"), (sourceReportId, "doc-2") })
         {
-            await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow, ct);
-            var lineId = (await _sut.GetAsync(reportId, ct))!.Lines[0].Id;
-            await _expenseRepo.SetLineHoldedDocIdAsync(lineId, docId, FakeNow, ct);
+            await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
+            var lineId = (await _sut.GetAsync(reportId))!.Lines[0].Id;
+            await _expenseRepo.SetLineHoldedDocIdAsync(lineId, docId, FakeNow);
         }
-        var survivor = await _userService.GetUserInfoAsync(survivorId, ct);
+        var survivor = await _userService.GetUserInfoAsync(survivorId);
         _userService.GetUserInfoAsync(survivorId, Arg.Any<CancellationToken>())
             .Returns(survivor! with { MergedUserIds = [sourceId] });
         _finance.GetCreditorStatusAsync(40000007, Arg.Any<CancellationToken>())
             .Returns(new CreditorStatus(Balance: -200m, OwedToMember: 200m,
                 LastPaymentDate: null, TotalPaid: 0m));
 
-        var report = await _sut.GetAsync(survivorReportId, ct);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!, ct);
+        var report = await _sut.GetAsync(survivorReportId);
+        var timeline = await _sut.GetHoldedTimelineAsync(report!);
 
         timeline!.MemberRegisteredTotal.Should().Be(100m);
         timeline.OtherAmount.Should().Be(100m);
@@ -3256,9 +3225,9 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         SetupUser(userId, "Alice Tester", "ES9121000418450200051332");
         var reportId = await SeedApprovedReportWithAttachmentAsync(userId, maxAmount: 30m);
-        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow, TestContext.Current.CancellationToken);
-        var seededLineId = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Lines[0].Id;
-        await _expenseRepo.SetLineHoldedDocIdAsync(seededLineId, "doc-1", FakeNow, TestContext.Current.CancellationToken);
+        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
+        var seededLineId = (await _sut.GetAsync(reportId))!.Lines[0].Id;
+        await _expenseRepo.SetLineHoldedDocIdAsync(seededLineId, "doc-1", FakeNow);
 
         _finance.GetCreditorStatusAsync(40000007, Arg.Any<CancellationToken>())
             .Returns(new CreditorStatus(Balance: -30m, OwedToMember: 30m,
@@ -3267,8 +3236,8 @@ public sealed class ExpenseReportServiceTests
         if (withdrawn)
             await MarkWithdrawnAfterApprovalAsync(reportId);
 
-        var report = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!, TestContext.Current.CancellationToken);
+        var report = await _sut.GetAsync(reportId);
+        var timeline = await _sut.GetHoldedTimelineAsync(report!);
 
         report!.Total.Should().Be(50m);
         timeline!.MemberRegisteredTotal.Should().Be(30m);
@@ -3286,20 +3255,20 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         SetupUser(userId, "Alice Tester", "ES9121000418450200051332");
 
-        var reportId = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineAId = (await _sut.AddLineAsync(reportId, userId, "A", 40m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        var lineBId = (await _sut.AddLineAsync(reportId, userId, "B", 60m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var reportId = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        var lineAId = (await _sut.AddLineAsync(reportId, userId, "A", 40m)).LineId!.Value;
+        var lineBId = (await _sut.AddLineAsync(reportId, userId, "B", 60m)).LineId!.Value;
         foreach (var lineId in new[] { lineAId, lineBId })
         {
             await using var stream = new MemoryStream([7, 8, 9]);
             await _sut.AttachFileToLineAsync(
-                reportId, userId, lineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+                reportId, userId, lineId, "receipt.pdf", "application/pdf", stream);
         }
-        ((await _sut.SubmitAsync(reportId, userId, TestContext.Current.CancellationToken)).Succeeded).Should().BeTrue();
-        ((await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null, TestContext.Current.CancellationToken)).Succeeded).Should().BeTrue();
+        ((await _sut.SubmitAsync(reportId, userId)).Succeeded).Should().BeTrue();
+        ((await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null)).Succeeded).Should().BeTrue();
 
-        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow, TestContext.Current.CancellationToken);
-        await _expenseRepo.SetLineHoldedDocIdAsync(lineAId, "doc-a", FakeNow, TestContext.Current.CancellationToken);
+        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
+        await _expenseRepo.SetLineHoldedDocIdAsync(lineAId, "doc-a", FakeNow);
 
         _finance.GetCreditorStatusAsync(40000007, Arg.Any<CancellationToken>())
             .Returns(new CreditorStatus(Balance: -40m, OwedToMember: 40m,
@@ -3308,8 +3277,8 @@ public sealed class ExpenseReportServiceTests
         if (withdrawn)
             await MarkWithdrawnAfterApprovalAsync(reportId);
 
-        var report = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!, TestContext.Current.CancellationToken);
+        var report = await _sut.GetAsync(reportId);
+        var timeline = await _sut.GetHoldedTimelineAsync(report!);
 
         timeline!.MemberRegisteredTotal.Should().Be(40m);
         timeline.OtherAmount.Should().Be(0m);
@@ -3322,16 +3291,16 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         SetupUser(userId, "Alice Tester", "ES9121000418450200051332");
         var reportId = await SeedApprovedReportWithAttachmentAsync(userId);
-        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow, TestContext.Current.CancellationToken);
-        var seededLineId = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Lines[0].Id;
-        await _expenseRepo.SetLineHoldedDocIdAsync(seededLineId, "doc-1", FakeNow, TestContext.Current.CancellationToken);
+        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
+        var seededLineId = (await _sut.GetAsync(reportId))!.Lines[0].Id;
+        await _expenseRepo.SetLineHoldedDocIdAsync(seededLineId, "doc-1", FakeNow);
 
         _finance.GetCreditorStatusAsync(40000007, Arg.Any<CancellationToken>())
             .Returns(new CreditorStatus(Balance: -50m, OwedToMember: 50m,
                 LastPaymentDate: new LocalDate(2026, 4, 20), TotalPaid: 50m));
 
-        var report = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!, TestContext.Current.CancellationToken);
+        var report = await _sut.GetAsync(reportId);
+        var timeline = await _sut.GetHoldedTimelineAsync(report!);
 
         timeline!.TotalPaid.Should().Be(50m);
         timeline.PaidOn.Should().Be(new LocalDate(2026, 4, 20));
@@ -3342,12 +3311,12 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var userId = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var result = await _sut.AddMileageLineAsync(id, userId, "Berlin", "Barcelona", 1281m, TestContext.Current.CancellationToken);
+        var result = await _sut.AddMileageLineAsync(id, userId, "Berlin", "Barcelona", 1281m);
 
         result.Succeeded.Should().BeTrue();
-        var line = (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Lines.Single();
+        var line = (await _sut.GetAsync(id))!.Lines.Single();
         line.LineType.Should().Be(ExpenseLineType.Mileage);
         line.Amount.Should().Be(333.06m); // 1281 * 0.26
         line.Description.Should().Be("Berlin to Barcelona, 1281 km @ €0.26 = €333.06");
@@ -3359,12 +3328,12 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var userId = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var result = await _sut.AddPerDiemLineAsync(id, userId, PerDiemKind.Overnight, 3, "Assembly Madrid", TestContext.Current.CancellationToken);
+        var result = await _sut.AddPerDiemLineAsync(id, userId, PerDiemKind.Overnight, 3, "Assembly Madrid");
 
         result.Succeeded.Should().BeTrue();
-        var line = (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Lines.Single();
+        var line = (await _sut.GetAsync(id))!.Lines.Single();
         line.LineType.Should().Be(ExpenseLineType.PerDiem);
         line.Amount.Should().Be(160.02m); // 3 * 53.34
         line.Description.Should().Be("Per diem: 3 days overnight @ €53.34 = €160.02 — Assembly Madrid");
@@ -3376,11 +3345,11 @@ public sealed class ExpenseReportServiceTests
     {
         SetupActiveYear();
         var userId = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var id = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        await _sut.AddPerDiemLineAsync(id, userId, PerDiemKind.DayTrip, 1, null, TestContext.Current.CancellationToken);
+        await _sut.AddPerDiemLineAsync(id, userId, PerDiemKind.DayTrip, 1, null);
 
-        var line = (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Lines.Single();
+        var line = (await _sut.GetAsync(id))!.Lines.Single();
         line.Amount.Should().Be(26.67m);
         line.Description.Should().Be("Per diem: 1 day day-trip @ €26.67 = €26.67");
     }
@@ -3399,7 +3368,6 @@ public sealed class ExpenseReportServiceTests
     public async Task EditCommands_EnforceTheirOwnStatusWindows(ExpenseReportStatus status, bool correction)
     {
         static ExpenseMutationResult Added(ExpenseAddLineResult result) => new(result.Succeeded, result.Error);
-        var ct = TestContext.Current.CancellationToken;
         var owner = Guid.NewGuid();
         var actor = correction ? Guid.NewGuid() : owner;
         var expectedSuccess = status == ExpenseReportStatus.Draft
@@ -3407,37 +3375,37 @@ public sealed class ExpenseReportServiceTests
         foreach (var action in new[] { "Edit", "AddLine", "UpdateLine", "RemoveLine", "AttachFile", "RemoveAttachment" })
         {
             SetupActiveYear();
-            var id = (await _sut.CreateDraftAsync(owner, owner, CategoryAccountNumber, "Original", ct: ct)).ReportId!.Value;
-            var lineId = (await _sut.AddLineAsync(id, owner, "Item", 10m, ct: ct)).LineId!.Value;
-            await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(owner), ct);
+            var id = (await _sut.CreateDraftAsync(owner, owner, CategoryAccountNumber, "Original")).ReportId!.Value;
+            var lineId = (await _sut.AddLineAsync(id, owner, "Item", 10m)).LineId!.Value;
+            await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(owner));
             await using (var context = new ExpensesDbContext(_expensesOptions))
             {
-                var stored = await context.ExpenseReports.SingleAsync(r => r.Id == id, ct);
+                var stored = await context.ExpenseReports.SingleAsync(r => r.Id == id);
                 stored.Status = status;
-                await context.SaveChangesAsync(ct);
+                await context.SaveChangesAsync();
             }
-            var report = (await _sut.GetAsync(id, ct))!;
+            var report = (await _sut.GetAsync(id))!;
             using var content = new MemoryStream([1, 2, 3]);
             var result = action switch
             {
                 "Edit" => (correction
-                    ? await _sut.UpdateHeaderAsync(id, AsFinance(actor), report.HoldedAccountNumber, "Updated", ct: ct)
-                    : await _sut.UpdateHeaderAsync(id, actor, report.HoldedAccountNumber, "Updated", ct: ct)),
+                    ? await _sut.UpdateHeaderAsync(id, AsFinance(actor), report.HoldedAccountNumber, "Updated")
+                    : await _sut.UpdateHeaderAsync(id, actor, report.HoldedAccountNumber, "Updated")),
                 "AddLine" => Added(correction
-                    ? await _sut.AddLineAsync(id, AsFinance(actor), "Item", 20m, ct: ct)
-                    : await _sut.AddLineAsync(id, actor, "Item", 20m, ct: ct)),
+                    ? await _sut.AddLineAsync(id, AsFinance(actor), "Item", 20m)
+                    : await _sut.AddLineAsync(id, actor, "Item", 20m)),
                 "UpdateLine" => (correction
-                    ? await _sut.UpdateLineAsync(id, AsFinance(actor), lineId, "Updated", 20m, ct)
-                    : await _sut.UpdateLineAsync(id, actor, lineId, "Updated", 20m, ct)),
+                    ? await _sut.UpdateLineAsync(id, AsFinance(actor), lineId, "Updated", 20m)
+                    : await _sut.UpdateLineAsync(id, actor, lineId, "Updated", 20m)),
                 "RemoveLine" => (correction
-                    ? await _sut.RemoveLineAsync(id, AsFinance(actor), lineId, ct)
-                    : await _sut.RemoveLineAsync(id, actor, lineId, ct)),
+                    ? await _sut.RemoveLineAsync(id, AsFinance(actor), lineId)
+                    : await _sut.RemoveLineAsync(id, actor, lineId)),
                 "AttachFile" => (correction
-                    ? await _sut.AttachFileToLineAsync(id, AsFinance(actor), lineId, "receipt.pdf", "application/pdf", content, ct)
-                    : await _sut.AttachFileToLineAsync(id, actor, lineId, "receipt.pdf", "application/pdf", content, ct)),
+                    ? await _sut.AttachFileToLineAsync(id, AsFinance(actor), lineId, "receipt.pdf", "application/pdf", content)
+                    : await _sut.AttachFileToLineAsync(id, actor, lineId, "receipt.pdf", "application/pdf", content)),
                 "RemoveAttachment" => (correction
-                    ? await _sut.RemoveAttachmentFromLineAsync(id, AsFinance(actor), lineId, ct)
-                    : await _sut.RemoveAttachmentFromLineAsync(id, actor, lineId, ct)),
+                    ? await _sut.RemoveAttachmentFromLineAsync(id, AsFinance(actor), lineId)
+                    : await _sut.RemoveAttachmentFromLineAsync(id, actor, lineId)),
                 _ => throw new InvalidOperationException(action)
             };
             result.Succeeded.Should().Be(expectedSuccess, $"{action} enforces its {status} window");
@@ -3446,7 +3414,7 @@ public sealed class ExpenseReportServiceTests
             else
             {
                 result.Error!.ResourceKey.Should().Be("Expenses_Validation_ReportCannotBeEditedInStatus", $"{action} refuses {status}");
-                var unchanged = (await _sut.GetAsync(id, ct))!;
+                var unchanged = (await _sut.GetAsync(id))!;
                 unchanged.Total.Should().Be(report.Total);
                 unchanged.Note.Should().Be(report.Note);
                 unchanged.Lines.Should().ContainSingle(line => line.Id == lineId && line.AttachmentId != null);
@@ -3467,7 +3435,7 @@ public sealed class ExpenseReportServiceTests
 
         var lineIds = new List<Guid>();
         await using var ctx = new ExpensesDbContext(_expensesOptions);
-        var report = await ctx.ExpenseReports.SingleAsync(r => r.Id == reportId, TestContext.Current.CancellationToken);
+        var report = await ctx.ExpenseReports.SingleAsync(r => r.Id == reportId);
         report.MaxAmount = maxAmount;
         for (var i = 0; i < amounts.Length; i++)
         {
@@ -3488,7 +3456,7 @@ public sealed class ExpenseReportServiceTests
             });
             if (!declined) report.Total += amounts[i];
         }
-        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await ctx.SaveChangesAsync();
         return (reportId, category.Id, category.TeamId!.Value, [.. lineIds]);
     }
 
@@ -3500,10 +3468,10 @@ public sealed class ExpenseReportServiceTests
         var (reportId, _, _, lines) = await SeedDeclineReportAsync(
             status, Guid.NewGuid(), null, 0, 100m, 50m);
 
-        var result = await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "  Alcohol is not reimbursable  ", TestContext.Current.CancellationToken);
+        var result = await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "  Alcohol is not reimbursable  ");
 
         result.Succeeded.Should().BeTrue();
-        var loaded = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(reportId))!;
         loaded.Total.Should().Be(100m);
         loaded.Payable.Should().Be(100m);
         loaded.Lines.Should().HaveCount(2);
@@ -3525,9 +3493,9 @@ public sealed class ExpenseReportServiceTests
         var (reportId, _, _, lines) = await SeedDeclineReportAsync(
             ExpenseReportStatus.Submitted, Guid.NewGuid(), 400m, 0, 450m, 50m);
 
-        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "Duplicate", TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "Duplicate")).Succeeded.Should().BeTrue();
 
-        var loaded = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(reportId))!;
         loaded.Total.Should().Be(450m);
         loaded.MaxAmount.Should().Be(400m);
         loaded.Payable.Should().Be(400m);
@@ -3539,9 +3507,9 @@ public sealed class ExpenseReportServiceTests
         var (reportId, _, _, lines) = await SeedDeclineReportAsync(
             ExpenseReportStatus.Submitted, Guid.NewGuid(), 400m, 0, 300m, 100m, 50m);
 
-        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[0], "Personal", TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[0], "Personal")).Succeeded.Should().BeTrue();
 
-        var loaded = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(reportId))!;
         loaded.Total.Should().Be(150m);
         loaded.Payable.Should().Be(150m);
         loaded.MaxAmount.Should().Be(400m);
@@ -3555,10 +3523,10 @@ public sealed class ExpenseReportServiceTests
         var (reportId, _, _, lines) = await SeedDeclineReportAsync(
             status, Guid.NewGuid(), null, 1, 50m, 100m);
 
-        var result = await _review.UndoDeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[0], TestContext.Current.CancellationToken);
+        var result = await _review.UndoDeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[0]);
 
         result.Succeeded.Should().BeTrue();
-        var loaded = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(reportId))!;
         loaded.Total.Should().Be(150m);
         loaded.Payable.Should().Be(150m);
         var line = loaded.Lines.Single(l => l.Id == lines[0]);
@@ -3579,10 +3547,10 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Submitted, Guid.NewGuid(), null, 0, 100m, 50m);
         SetupCoordinatorAuthz(categoryId, teamId, coordinator);
 
-        var result = await _review.DeclineLineAsync(reportId, coordinator, lines[1], "Not for this budget", TestContext.Current.CancellationToken);
+        var result = await _review.DeclineLineAsync(reportId, coordinator, lines[1], "Not for this budget");
 
         result.Succeeded.Should().BeTrue();
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Total.Should().Be(100m);
+        (await _sut.GetAsync(reportId))!.Total.Should().Be(100m);
     }
 
     [HumansTheory]
@@ -3595,13 +3563,13 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.CoordinatorEndorsed, Guid.NewGuid(), null, undo ? 1 : 0, 100m, 50m);
         SetupCoordinatorAuthz(categoryId, teamId, coordinator);
 
-        var before = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Total;
+        var before = (await _sut.GetAsync(reportId))!.Total;
         var result = undo
-            ? await _review.UndoDeclineLineAsync(reportId, coordinator, lines[0], TestContext.Current.CancellationToken)
-            : await _review.DeclineLineAsync(reportId, coordinator, lines[1], "Too late", TestContext.Current.CancellationToken);
+            ? await _review.UndoDeclineLineAsync(reportId, coordinator, lines[0])
+            : await _review.DeclineLineAsync(reportId, coordinator, lines[1], "Too late");
 
         result.Succeeded.Should().BeFalse();
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Total.Should().Be(before);
+        (await _sut.GetAsync(reportId))!.Total.Should().Be(before);
     }
 
     [HumansTheory]
@@ -3612,10 +3580,10 @@ public sealed class ExpenseReportServiceTests
     {
         var (reportId, _, _, lines) = await SeedDeclineReportAsync(status, Guid.NewGuid(), null, 0, 100m);
 
-        var result = await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[0], "Too late", TestContext.Current.CancellationToken);
+        var result = await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[0], "Too late");
 
         result.Succeeded.Should().BeFalse();
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Total.Should().Be(100m);
+        (await _sut.GetAsync(reportId))!.Total.Should().Be(100m);
     }
 
     [HumansFact]
@@ -3636,20 +3604,20 @@ public sealed class ExpenseReportServiceTests
                 ParentLineId = lines[0],
                 SortOrder = 9,
             });
-            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await ctx.SaveChangesAsync();
         }
 
-        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "   ", TestContext.Current.CancellationToken))
+        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "   "))
             .Succeeded.Should().BeFalse();
-        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), proofId, "Proof", TestContext.Current.CancellationToken))
+        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), proofId, "Proof"))
             .Succeeded.Should().BeFalse();
 
-        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "First", TestContext.Current.CancellationToken))
+        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "First"))
             .Succeeded.Should().BeTrue();
-        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "Second", TestContext.Current.CancellationToken))
+        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lines[1], "Second"))
             .Succeeded.Should().BeFalse();
 
-        var loaded = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(reportId))!;
         loaded.Total.Should().Be(100m);
         loaded.Lines.Single(l => l.Id == lines[1]).DeclinedReason.Should().Be("First");
         loaded.Lines.Single(l => l.Id == proofId).Declined.Should().BeFalse();
@@ -3663,10 +3631,10 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Draft, submitter, null, 1, 50m, 100m);
 
         var result = await _sut.RemoveLineAsync(
-            reportId, submitter, lines[0], TestContext.Current.CancellationToken);
+            reportId, submitter, lines[0]);
 
         result.Succeeded.Should().BeTrue();
-        var loaded = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(reportId))!;
         loaded.Lines.Should().ContainSingle(l => l.Id == lines[1]);
         loaded.Total.Should().Be(100m);
     }
@@ -3681,14 +3649,14 @@ public sealed class ExpenseReportServiceTests
         ExpenseReportDto? atAudit = null;
         _auditLog.LogAsync(ExpensesAuditActions.ExpenseAttachmentUploaded,
                 Arg.Any<string>(), reportId, Arg.Any<string>(), submitter, submitter, AuditSubjectTypes.User)
-            .Returns(async _ => { atAudit = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken); });
+            .Returns(async _ => { atAudit = await _sut.GetAsync(reportId); });
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var result = await _sut.AttachFileToLineAsync(
-            reportId, submitter, lines[0], "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+            reportId, submitter, lines[0], "receipt.pdf", "application/pdf", stream);
 
         result.Succeeded.Should().BeTrue();
-        var loaded = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(reportId))!;
         var line = loaded.Lines.Single(l => l.Id == lines[0]);
         line.Declined.Should().BeFalse();
         line.DeclinedReason.Should().BeNull();
@@ -3701,12 +3669,11 @@ public sealed class ExpenseReportServiceTests
     [HumansFact]
     public async Task ReplaceFile_ReacceptanceSaveFails_KeepsPreviousReceipt()
     {
-        var ct = TestContext.Current.CancellationToken;
         var submitter = Guid.NewGuid();
         var (reportId, _, _, lines) = await SeedDeclineReportAsync(
             ExpenseReportStatus.Draft, submitter, null, 1, 50m, 100m);
         var previous = MakeAttachment(submitter);
-        await _expenseRepo.ReplaceLineAttachmentAsync(reportId, lines[0], previous, ct);
+        await _expenseRepo.ReplaceLineAttachmentAsync(reportId, lines[0], previous);
         var options = new DbContextOptionsBuilder<ExpensesDbContext>(_expensesOptions)
             .AddInterceptors(new FailReceiptReacceptance()).Options;
         var repo = new ExpenseRepository(new TestDbContextFactory<ExpensesDbContext>(options));
@@ -3717,17 +3684,17 @@ public sealed class ExpenseReportServiceTests
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var result = await service.AttachFileToLineAsync(reportId, submitter,
-            lines[0], "replacement.pdf", "application/pdf", stream, ct);
+            lines[0], "replacement.pdf", "application/pdf", stream);
 
         result.Succeeded.Should().BeFalse();
-        var loaded = (await service.GetAsync(reportId, ct))!;
+        var loaded = (await service.GetAsync(reportId))!;
         var line = loaded.Lines.Single(l => l.Id == lines[0]);
         line.AttachmentId.Should().Be(previous.Id);
         line.DeclinedReason.Should().Be("Not eligible");
         line.DeclinedAt.Should().Be(FakeNow);
         loaded.Total.Should().Be(100m);
         await using var context = new ExpensesDbContext(_expensesOptions);
-        (await context.ExpenseAttachments.ToListAsync(ct)).Should().ContainSingle(a => a.Id == previous.Id);
+        (await context.ExpenseAttachments.ToListAsync()).Should().ContainSingle(a => a.Id == previous.Id);
         await _fileStorage.DidNotReceive().DeleteAsync(
             ExpenseReportService.AttachmentKey(previous.Id, previous.Extension), Arg.Any<CancellationToken>());
         await _fileStorage.Received(1).DeleteAsync(newKey!, CancellationToken.None);
@@ -3749,10 +3716,10 @@ public sealed class ExpenseReportServiceTests
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var result = await _sut.AttachFileToLineAsync(
-            reportId, submitter, lines[0], "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+            reportId, submitter, lines[0], "receipt.pdf", "application/pdf", stream);
 
         result.Succeeded.Should().BeFalse();
-        var loaded = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(reportId))!;
         var line = loaded.Lines.Single(l => l.Id == lines[0]);
         line.Declined.Should().BeTrue();
         line.DeclinedReason.Should().Be("Not eligible");
@@ -3781,21 +3748,21 @@ public sealed class ExpenseReportServiceTests
             .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "contact-123", SupplierAccountNum = 40000007 }]));
         _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new byte[] { 1, 2, 3 });
 
-        var reportId = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "note", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
+        var reportId = (await _sut.CreateDraftAsync(userId, userId, CategoryAccountNumber, "note")).ReportId!.Value;
         var lineIds = new List<Guid>();
         foreach (var (description, amount) in new[] { ("Wood", 50m), ("Nails", 20m) })
         {
-            var lineId = (await _sut.AddLineAsync(reportId, userId, description, amount, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+            var lineId = (await _sut.AddLineAsync(reportId, userId, description, amount)).LineId!.Value;
             lineIds.Add(lineId);
             await using var stream = new MemoryStream([7, 8, 9]);
             (await _sut.AttachFileToLineAsync(
-                reportId, userId, lineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+                reportId, userId, lineId, "receipt.pdf", "application/pdf", stream)).Succeeded.Should().BeTrue();
         }
-        (await _sut.SubmitAsync(reportId, userId, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
-        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lineIds[1], "Personal", TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
-        (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null, TestContext.Current.CancellationToken)).Succeeded.Should().BeTrue();
+        (await _sut.SubmitAsync(reportId, userId)).Succeeded.Should().BeTrue();
+        (await _review.DeclineLineAsync(reportId, AsFinance(DeclineFinanceAdmin), lineIds[1], "Personal")).Succeeded.Should().BeTrue();
+        (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, null)).Succeeded.Should().BeTrue();
 
-        await _backgroundProcessor.DrainHoldedOutboxAsync(100, TestContext.Current.CancellationToken);
+        await _backgroundProcessor.DrainHoldedOutboxAsync(100);
 
         await _holdedWrite.Received(1).CreatePurchaseDocumentAsync(
             Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>());
@@ -3804,7 +3771,7 @@ public sealed class ExpenseReportServiceTests
                 string.Equals(i.Description, "ER: Wood", StringComparison.Ordinal)
                 && i.Lines.Sum(l => l.Amount) == 50m),
             Arg.Any<CancellationToken>());
-        var loaded = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!;
+        var loaded = (await _sut.GetAsync(reportId))!;
         loaded.Lines.Single(l => l.Id == lineIds[0]).HoldedDocId.Should().Be("doc-1");
         loaded.Lines.Single(l => l.Id == lineIds[1]).HoldedDocId.Should().BeNull();
     }
@@ -3835,13 +3802,13 @@ public sealed class ExpenseReportServiceTests
 
         // First report links the member to contact-123 — this is the pre-existing Holded contact.
         await SeedApprovedReportWithAttachmentAsync(userId);
-        await _backgroundProcessor.DrainHoldedOutboxAsync(100, TestContext.Current.CancellationToken);
+        await _backgroundProcessor.DrainHoldedOutboxAsync(100);
         _finance.ClearReceivedCalls();
         _financeWrite.ClearReceivedCalls();
 
         // A fresh report for the same member carries no contact id of its own.
         await SeedApprovedReportWithAttachmentAsync(userId);
-        await _backgroundProcessor.DrainHoldedOutboxAsync(100, TestContext.Current.CancellationToken);
+        await _backgroundProcessor.DrainHoldedOutboxAsync(100);
 
         // The earlier report's contact id (and its account number) are passed as the seed,
         // so Finance reuses the existing contact instead of creating a duplicate.
@@ -3863,8 +3830,8 @@ public sealed class ExpenseReportServiceTests
         var reportId = await SeedApprovedReportWithAttachmentAsync(tombstoneId);
         _userService.GetUserInfoAsync(tombstoneId, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(survivorId, UserFixtures.Profile(), firstName: "Maria", lastName: "Garcia"));
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.SubmitterUserId.Should().Be(tombstoneId);
-        var line = (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Lines[0];
+        (await _sut.GetAsync(reportId))!.SubmitterUserId.Should().Be(tombstoneId);
+        var line = (await _sut.GetAsync(reportId))!.Lines[0];
 
         _financeWrite.EnsureCreditorContactAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
@@ -3881,7 +3848,7 @@ public sealed class ExpenseReportServiceTests
         _budgetService.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(
             MakeCategorySnapshot(category.Id, teamId: null, "Test Category"));
 
-        await _backgroundProcessor.DrainHoldedOutboxAsync(100, TestContext.Current.CancellationToken);
+        await _backgroundProcessor.DrainHoldedOutboxAsync(100);
 
         // Both the binding and its account number land on the survivor, never the tombstone.
         await _financeWrite.Received(1).EnsureCreditorContactAsync(
@@ -3913,7 +3880,7 @@ public sealed class ExpenseReportServiceTests
         var reportId = await SeedApprovedReportWithAttachmentAsync(userId);
 
         // Reload so we can verify the line's attachment key for fileStorage
-        var reportBefore = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var reportBefore = await _sut.GetAsync(reportId);
         var line = reportBefore!.Lines[0];
 
         // Contact enrichment is delegated to Finance.
@@ -3934,7 +3901,7 @@ public sealed class ExpenseReportServiceTests
         _budgetService.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(
             MakeCategorySnapshot(category.Id, teamId: null, "Test Category"));
 
-        await _backgroundProcessor.DrainHoldedOutboxAsync(100, TestContext.Current.CancellationToken);
+        await _backgroundProcessor.DrainHoldedOutboxAsync(100);
 
         // Contact enrichment is delegated to Finance with the legal name, burner and iban
         // (the contact payload itself — Name/TradeName — is covered in HoldedFinanceServiceTests).
@@ -3949,7 +3916,7 @@ public sealed class ExpenseReportServiceTests
             userId, 40000007, ExpenseReportBackgroundProcessor.OutboxJobName, Arg.Any<CancellationToken>());
 
         // The contact link is mirrored onto the report.
-        var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(reportId);
         loaded!.HoldedContactId.Should().Be("contact-123");
         loaded.HoldedSupplierAccountNum.Should().Be(40000007);
     }
@@ -3961,17 +3928,17 @@ public sealed class ExpenseReportServiceTests
     private async Task<Guid> SeedApprovedReportWithAttachmentAsync(
         Guid submitterId, decimal? maxAmount = null)
     {
-        var reportId = (await _sut.CreateDraftAsync(submitterId, submitterId, CategoryAccountNumber, "outbox test note", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(reportId, submitterId, "Test line", 50m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
+        var reportId = (await _sut.CreateDraftAsync(submitterId, submitterId, CategoryAccountNumber, "outbox test note")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(reportId, submitterId, "Test line", 50m)).LineId!.Value;
 
         await using var stream = new MemoryStream([7, 8, 9]);
         await _sut.AttachFileToLineAsync(
-            reportId, submitterId, lineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
+            reportId, submitterId, lineId, "receipt.pdf", "application/pdf", stream);
 
-        var submitted = (await _sut.SubmitAsync(reportId, submitterId, TestContext.Current.CancellationToken)).Succeeded;
+        var submitted = (await _sut.SubmitAsync(reportId, submitterId)).Succeeded;
         if (!submitted) throw new InvalidOperationException("SeedApprovedReportWithAttachmentAsync: SubmitAsync returned false");
 
-        var approved = (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, maxAmount, TestContext.Current.CancellationToken)).Succeeded;
+        var approved = (await _review.ApproveAsync(reportId, Guid.NewGuid(), null, maxAmount)).Succeeded;
         if (!approved) throw new InvalidOperationException("SeedApprovedReportWithAttachmentAsync: ApproveAsync returned false");
 
         return reportId;
@@ -4088,9 +4055,9 @@ public sealed class ExpenseReportServiceTests
     private async Task MarkWithdrawnAfterApprovalAsync(Guid reportId)
     {
         await using var ctx = new ExpensesDbContext(_expensesOptions);
-        var report = await ctx.ExpenseReports.SingleAsync(r => r.Id == reportId, TestContext.Current.CancellationToken);
+        var report = await ctx.ExpenseReports.SingleAsync(r => r.Id == reportId);
         report.Status = ExpenseReportStatus.Withdrawn;
-        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await ctx.SaveChangesAsync();
     }
 
     private async Task SeedReportWithStatusAsync(
@@ -4112,7 +4079,7 @@ public sealed class ExpenseReportServiceTests
         };
         await using var ctx = new ExpensesDbContext(_expensesOptions);
         ctx.ExpenseReports.Add(report);
-        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await ctx.SaveChangesAsync();
     }
 
     private static ExpenseAttachment MakeAttachment(Guid uploaderId) => new()
@@ -4174,21 +4141,20 @@ public sealed class ExpenseReportServiceTests
     public async Task LineAmounts_RefuseFractionalCents_WithoutChangingTheReport(
         bool edit, ExpenseLineType type, string rawAmount)
     {
-        var ct = TestContext.Current.CancellationToken;
         SetupActiveYear();
         var owner = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(owner, owner, CategoryAccountNumber, "Claim", ct: ct)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, owner, "Original", 10m, type, ct: ct)).LineId!.Value;
+        var id = (await _sut.CreateDraftAsync(owner, owner, CategoryAccountNumber, "Claim")).ReportId!.Value;
+        var lineId = (await _sut.AddLineAsync(id, owner, "Original", 10m, type)).LineId!.Value;
         var amount = decimal.Parse(rawAmount, CultureInfo.InvariantCulture);
         _auditLog.ClearReceivedCalls();
 
         var error = edit
-            ? (await _sut.UpdateLineAsync(id, owner, lineId, "Changed", amount, ct)).Error
-            : (await _sut.AddLineAsync(id, owner, "Extra", amount, type, ct: ct)).Error;
+            ? (await _sut.UpdateLineAsync(id, owner, lineId, "Changed", amount)).Error
+            : (await _sut.AddLineAsync(id, owner, "Extra", amount, type)).Error;
 
         error.Should().NotBeNull();
         error.ResourceKey.Should().Be("Expenses_Validation_AmountPrecision");
-        var loaded = (await _sut.GetAsync(id, ct))!;
+        var loaded = (await _sut.GetAsync(id))!;
         loaded.Total.Should().Be(10m);
         loaded.Lines.Should().ContainSingle().Which.Description.Should().Be("Original");
         _auditLog.ReceivedCalls().Should().BeEmpty();
@@ -4203,7 +4169,6 @@ public sealed class ExpenseReportServiceTests
     public async Task ReviewCaps_RequireWholeCents_BeforeDecidingTheReport(
         bool approve, string rawAmount, bool expectedSuccess)
     {
-        var ct = TestContext.Current.CancellationToken;
         var (_, category) = SetupActiveYear();
         var id = Guid.NewGuid();
         await SeedReportWithStatusAsync(id, Guid.NewGuid(), category.Id, Guid.NewGuid(), ExpenseReportStatus.Submitted);
@@ -4211,11 +4176,11 @@ public sealed class ExpenseReportServiceTests
         _auditLog.ClearReceivedCalls();
 
         var result = approve
-            ? await _review.ApproveAsync(id, Guid.NewGuid(), null, amount, ct)
-            : await _review.CoordinatorEndorseAsync(id, Guid.NewGuid(), amount, ct, auditReviewerLabel: "Finance admin");
+            ? await _review.ApproveAsync(id, Guid.NewGuid(), null, amount)
+            : await _review.CoordinatorEndorseAsync(id, Guid.NewGuid(), amount, auditReviewerLabel: "Finance admin");
 
         result.Succeeded.Should().Be(expectedSuccess);
-        var loaded = (await _sut.GetAsync(id, ct))!;
+        var loaded = (await _sut.GetAsync(id))!;
         if (expectedSuccess)
             loaded.MaxAmount.Should().Be(amount);
         else
@@ -4225,7 +4190,7 @@ public sealed class ExpenseReportServiceTests
             loaded.MaxAmount.Should().BeNull();
             _auditLog.ReceivedCalls().Should().BeEmpty();
             _emailService.ReceivedCalls().Should().BeEmpty();
-            (await _expenseRepo.GetLatestOutboxForReportAsync(id, ct)).Should().BeNull();
+            (await _expenseRepo.GetLatestOutboxForReportAsync(id)).Should().BeNull();
         }
     }
 
@@ -4237,7 +4202,6 @@ public sealed class ExpenseReportServiceTests
     [InlineData(true)]
     public async Task Submit_SharedGrant_IsHeldThroughTransactionCompletionAcrossScopes(bool rollbackFirst)
     {
-        var ct = TestContext.Current.CancellationToken;
         var owner = Guid.NewGuid();
         var grant = MakeGrant();
         var firstId = await CreateSubmittableGrantDraftAsync(owner, grant);
@@ -4245,8 +4209,8 @@ public sealed class ExpenseReportServiceTests
         Guid? committedHolder = null;
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns(_ =>
             [grant with { HolderUserId = owner, Status = committedHolder is null ? GrantStatus.Open : GrantStatus.Claimed, ClaimableToday = committedHolder is null }]);
-        _preapprovalWrites.ClaimAsync(grant.Id, Arg.Any<Guid>(), owner, ct,
-            Arg.Any<Action<Func<CancellationToken, Task>>>()).Returns(call =>
+        _preapprovalWrites.ClaimAsync(grant.Id, Arg.Any<Guid>(), owner,
+            CancellationToken.None, afterCommit: Arg.Any<Action<Func<CancellationToken, Task>>>()).Returns(call =>
         {
             var reportId = call.ArgAt<Guid>(1);
             if (committedHolder is { } held && held != reportId)
@@ -4273,7 +4237,7 @@ public sealed class ExpenseReportServiceTests
             if (id == firstId)
             {
                 saving.SetResult();
-                await release.Task.WaitAsync(ct);
+                await release.Task.WaitAsync(TestContext.Current.CancellationToken);
                 if (rollbackFirst) throw new IOException("Report save failed");
             }
             return await _expenseRepo.SubmitAsync(id, call.ArgAt<string>(1), call.ArgAt<string>(2),
@@ -4283,18 +4247,18 @@ public sealed class ExpenseReportServiceTests
             _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(),
             _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock,
             NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
-        var first = ScopedService().SubmitAsync(firstId, owner, ct);
-        await saving.Task.WaitAsync(ct);
-        var next = ScopedService().SubmitAsync(nextId, owner, ct);
+        var first = ScopedService().SubmitAsync(firstId, owner);
+        await saving.Task.WaitAsync(TestContext.Current.CancellationToken);
+        var next = ScopedService().SubmitAsync(nextId, owner);
         release.SetResult();
 
-        var results = await Task.WhenAll(first, next).WaitAsync(ct);
+        var results = await Task.WhenAll(first, next).WaitAsync(TestContext.Current.CancellationToken);
 
         results[0].Succeeded.Should().Be(!rollbackFirst);
         results[1].Succeeded.Should().Be(rollbackFirst);
         committedHolder.Should().Be(rollbackFirst ? nextId : firstId);
-        var firstReport = (await _expenseRepo.GetByIdAsync(firstId, ct))!;
-        var nextReport = (await _expenseRepo.GetByIdAsync(nextId, ct))!;
+        var firstReport = (await _expenseRepo.GetByIdAsync(firstId))!;
+        var nextReport = (await _expenseRepo.GetByIdAsync(nextId))!;
         firstReport.Status.Should().Be(rollbackFirst ? ExpenseReportStatus.Draft : ExpenseReportStatus.Submitted);
         nextReport.Status.Should().Be(rollbackFirst ? ExpenseReportStatus.Submitted : ExpenseReportStatus.Draft);
     }
@@ -4361,7 +4325,7 @@ public sealed class ExpenseReportServiceTests
     private async Task<Guid> CreateGrantDraftAsync(Guid submitter, GrantOption grant)
     {
         StubClaimable(submitter, grant);
-        var result = await _sut.CreateDraftAsync(submitter, submitter, 0, "Project X", grant.Id, TestContext.Current.CancellationToken);
+        var result = await _sut.CreateDraftAsync(submitter, submitter, 0, "Project X", grant.Id);
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
         return result.ReportId!.Value;
     }
@@ -4370,8 +4334,8 @@ public sealed class ExpenseReportServiceTests
     private async Task<Guid> CreateSubmittableGrantDraftAsync(Guid submitter, GrantOption grant)
     {
         var id = await CreateGrantDraftAsync(submitter, grant);
-        var lineId = (await _sut.AddLineAsync(id, submitter, "Fuel", 120m, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
+        var lineId = (await _sut.AddLineAsync(id, submitter, "Fuel", 120m)).LineId!.Value;
+        await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter));
         SetupUser(submitter, "Alice Tester", "ES9121000418450200051332");
         return id;
     }
@@ -4394,7 +4358,7 @@ public sealed class ExpenseReportServiceTests
             CreatedAt = now,
             UpdatedAt = now
         });
-        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await ctx.SaveChangesAsync();
     }
 
     [HumansFact]
@@ -4406,7 +4370,7 @@ public sealed class ExpenseReportServiceTests
 
         var id = await CreateGrantDraftAsync(submitter, grant);
 
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.PreapprovalGrantId.Should().Be(grant.Id);
         loaded.HoldedAccountNumber.Should().Be(GrantAccountNumber);
         loaded.HoldedAccountId.Should().Be(GrantAccountId);
@@ -4425,11 +4389,11 @@ public sealed class ExpenseReportServiceTests
         StubNothingClaimable(submitter);
         PutGrant(someoneElsesGrant);
 
-        var result = await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", someoneElsesGrant.Id, TestContext.Current.CancellationToken);
+        var result = await _sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X", someoneElsesGrant.Id);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_PreapprovalNotTheirs");
-        (await _sut.GetForSubmitterAsync(submitter, TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await _sut.GetForSubmitterAsync(submitter)).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -4442,7 +4406,7 @@ public sealed class ExpenseReportServiceTests
         StubClaimable(admin, adminsGrant);
         StubNothingClaimable(member);
 
-        var result = await _sut.CreateDraftAsync(member, admin, 0, "Project X", adminsGrant.Id, TestContext.Current.CancellationToken);
+        var result = await _sut.CreateDraftAsync(member, admin, 0, "Project X", adminsGrant.Id);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_PreapprovalNotTheirs");
@@ -4459,10 +4423,10 @@ public sealed class ExpenseReportServiceTests
         StubNothingClaimable(submitter);
         PutGrant(grant with { Status = GrantStatus.Claimed });
 
-        var result = await _sut.UpdateHeaderAsync(id, submitter, 0, "fixed", grant.Id, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(id, submitter, 0, "fixed", grant.Id);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.PreapprovalGrantId.Should().Be(grant.Id);
         loaded.Note.Should().Be("fixed");
     }
@@ -4474,10 +4438,10 @@ public sealed class ExpenseReportServiceTests
         var submitter = Guid.NewGuid();
         var id = await CreateGrantDraftAsync(submitter, MakeGrant());
 
-        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, null, null, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, null, null);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.PreapprovalGrantId.Should().BeNull();
         loaded.HoldedAccountNumber.Should().Be(CategoryAccountNumber);
         loaded.BudgetCategoryId.Should().Be(category.Id);
@@ -4498,10 +4462,10 @@ public sealed class ExpenseReportServiceTests
         await SeedGrantReportAsync(id, submitter, held.Id, status, maxAmount: 150m);
         PutGrant(held with { HoldedAccountNumber = 62900600, HoldedAccountId = "acc-new-program" });
 
-        var result = await _sut.UpdateHeaderAsync(id, AsFinance(admin), GrantAccountNumber, "Corrected subject", held.Id, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(id, AsFinance(admin), GrantAccountNumber, "Corrected subject", held.Id);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.HoldedAccountNumber.Should().Be(expectedAccountNumber);
         loaded.HoldedAccountId.Should().Be(expectedAccountId);
         loaded.MaxAmount.Should().Be(150m);
@@ -4522,14 +4486,14 @@ public sealed class ExpenseReportServiceTests
         await SeedGrantReportAsync(id, submitter, held.Id, ExpenseReportStatus.Submitted);
         StubClaimable(submitter, held, other);
 
-        var swapped = await _sut.UpdateHeaderAsync(id, AsFinance(admin), GrantAccountNumber, null, other.Id, TestContext.Current.CancellationToken);
-        var rebooked = await _sut.UpdateHeaderAsync(id, AsFinance(admin), OtherAccountNumber, null, held.Id, TestContext.Current.CancellationToken);
-        var noteOnly = await _sut.UpdateHeaderAsync(id, AsFinance(admin), GrantAccountNumber, "note", held.Id, TestContext.Current.CancellationToken);
+        var swapped = await _sut.UpdateHeaderAsync(id, AsFinance(admin), GrantAccountNumber, null, other.Id);
+        var rebooked = await _sut.UpdateHeaderAsync(id, AsFinance(admin), OtherAccountNumber, null, held.Id);
+        var noteOnly = await _sut.UpdateHeaderAsync(id, AsFinance(admin), GrantAccountNumber, "note", held.Id);
 
         swapped.Error!.ResourceKey.Should().Be("Expenses_Validation_PreapprovalLocked");
         rebooked.Error!.ResourceKey.Should().Be("Expenses_Validation_PreapprovalLocked");
         noteOnly.Succeeded.Should().BeTrue(noteOnly.Error?.ResourceKey);
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.PreapprovalGrantId.Should().Be(held.Id);
         loaded.HoldedAccountNumber.Should().Be(GrantAccountNumber);
         loaded.Note.Should().Be("note");
@@ -4547,10 +4511,10 @@ public sealed class ExpenseReportServiceTests
         _preapprovalWrites.ClaimAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>())
             .Returns(new PreapprovalWriteResult(grant with { MaxAmount = 130m, HoldedAccountNumber = 62900510, HoldedAccountId = "acc-grant-2" }));
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
         loaded.HoldedAccountNumber.Should().Be(62900510);
         loaded.HoldedAccountId.Should().Be("acc-grant-2");
@@ -4572,8 +4536,8 @@ public sealed class ExpenseReportServiceTests
             .Returns(UserInfo.Create(new User { Id = otherManager }, [], [], null));
         ManageGrant(otherManager, MakeGrant());
 
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Submitted);
-        (await _review.GetCoordinatorQueueAsync(otherManager, TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await _sut.GetAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Submitted);
+        (await _review.GetCoordinatorQueueAsync(otherManager)).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -4589,20 +4553,20 @@ public sealed class ExpenseReportServiceTests
             .Returns(UserInfo.Create(new User { Id = manager }, [], [], null));
         ManageGrant(manager, grant);
 
-        (await _review.GetCoordinatorQueueAsync(manager, TestContext.Current.CancellationToken))
+        (await _review.GetCoordinatorQueueAsync(manager))
             .Should().ContainSingle(r => r.Id == reportId);
 
-        var over = await _review.CoordinatorEndorseAsync(reportId, manager, 151m, TestContext.Current.CancellationToken);
+        var over = await _review.CoordinatorEndorseAsync(reportId, manager, 151m);
         over.Error!.OperatorMessage.Should().Contain("cannot exceed the pre-approved 150.00");
 
-        (await _review.CoordinatorEndorseAsync(reportId, manager, null, TestContext.Current.CancellationToken))
+        (await _review.CoordinatorEndorseAsync(reportId, manager, null))
             .Succeeded.Should().BeTrue();
-        var endorsed = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
+        var endorsed = await _sut.GetAsync(reportId);
         endorsed!.Status.Should().Be(ExpenseReportStatus.CoordinatorEndorsed);
         endorsed.MaxAmount.Should().Be(150m, "a blank cap keeps the pre-approved amount");
         await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseEndorse, Arg.Any<string>(), reportId,
             Arg.Is<string>(d => d.StartsWith("Pre-approval manager endorsed", StringComparison.Ordinal)), manager);
-        (await _review.GetCoordinatorQueueAsync(manager, TestContext.Current.CancellationToken))
+        (await _review.GetCoordinatorQueueAsync(manager))
             .Should().BeEmpty("only Submitted reports wait on the first review");
     }
 
@@ -4616,10 +4580,10 @@ public sealed class ExpenseReportServiceTests
         var manager = Guid.NewGuid();
         ManageGrant(manager, grant);
 
-        (await _review.CoordinatorRejectAsync(reportId, manager, "Receipt unreadable", TestContext.Current.CancellationToken))
+        (await _review.CoordinatorRejectAsync(reportId, manager, "Receipt unreadable"))
             .Succeeded.Should().BeTrue();
 
-        (await _sut.GetAsync(reportId, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Draft);
+        (await _sut.GetAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Draft);
         await _preapprovalWrites.DidNotReceiveWithAnyArgs().ReleaseAsync(default, default, default, default, Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
@@ -4632,13 +4596,13 @@ public sealed class ExpenseReportServiceTests
         var id = await CreateSubmittableGrantDraftAsync(submitter, grant);
         StubNothingClaimable(submitter);
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_PreapprovalDeadlinePassed");
         result.Error.Arguments.Should().ContainSingle().Which.Should().Be("2026-05-09");
         await _preapprovalWrites.DidNotReceive().ClaimAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Draft);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Draft);
     }
 
     [HumansFact]
@@ -4650,7 +4614,7 @@ public sealed class ExpenseReportServiceTests
         var id = await CreateSubmittableGrantDraftAsync(submitter, grant);
         _preapprovalWrites.ClaimAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>()).Returns(new PreapprovalWriteResult(grant));
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
     }
@@ -4667,7 +4631,7 @@ public sealed class ExpenseReportServiceTests
         PutGrant(grant with { Status = GrantStatus.Claimed });
         _preapprovalWrites.ClaimAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>()).Returns(new PreapprovalWriteResult(grant));
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
         await _preapprovalWrites.Received(1).ClaimAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
@@ -4685,11 +4649,11 @@ public sealed class ExpenseReportServiceTests
         var id = await CreateSubmittableGrantDraftAsync(submitter, grant);
         PutGrant(grant with { Status = status });
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Error!.ResourceKey.Should().Be(expectedKey);
         await _preapprovalWrites.DidNotReceive().ClaimAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Draft);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Draft);
     }
 
     [HumansTheory]
@@ -4709,14 +4673,14 @@ public sealed class ExpenseReportServiceTests
         _preapprovalWrites.ConsumeAsync(grant.Id, id, actor, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>()).ThrowsAsync(failure);
 
         var result = approve
-            ? await _review.ApproveAsync(id, actor, null, null, TestContext.Current.CancellationToken)
-            : await _sut.SubmitAsync(id, actor, TestContext.Current.CancellationToken);
+            ? await _review.ApproveAsync(id, actor, null, null)
+            : await _sut.SubmitAsync(id, actor);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().BeNull();
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status
+        (await _sut.GetAsync(id))!.Status
             .Should().Be(approve ? ExpenseReportStatus.Submitted : ExpenseReportStatus.Draft);
-        (await _expenseRepo.GetLatestOutboxForReportAsync(id, TestContext.Current.CancellationToken)).Should().BeNull();
+        (await _expenseRepo.GetLatestOutboxForReportAsync(id)).Should().BeNull();
     }
 
     [HumansFact]
@@ -4731,11 +4695,11 @@ public sealed class ExpenseReportServiceTests
         _preapprovalWrites.ClaimAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>())
             .Returns(new PreapprovalWriteResult(Refusal: "Grant is already held by another expense report."));
 
-        var result = await _sut.SubmitAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.SubmitAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_PreapprovalClaimedElsewhere");
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Draft);
         loaded.MaxAmount.Should().BeNull();
     }
@@ -4751,14 +4715,14 @@ public sealed class ExpenseReportServiceTests
         await SeedGrantReportAsync(id, Guid.NewGuid(), grant.Id, ExpenseReportStatus.Submitted, maxAmount: 150m);
         PutGrant(grant with { Status = GrantStatus.Claimed });
 
-        var result = await _review.ApproveAsync(id, actor, null, null, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(id, actor, null, null);
 
         result.Succeeded.Should().BeTrue(result.Error?.OperatorMessage);
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Approved);
         loaded.MaxAmount.Should().Be(140m, "the grant's amount as it is now, not the stamp from submit");
         await _preapprovalWrites.Received(1).ConsumeAsync(grant.Id, id, actor, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
-        (await _expenseRepo.GetLatestOutboxForReportAsync(id, TestContext.Current.CancellationToken))
+        (await _expenseRepo.GetLatestOutboxForReportAsync(id))
             .Should().NotBeNull("the Holded push is queued like any approval");
         completed.Should().Equal(true);
     }
@@ -4772,10 +4736,10 @@ public sealed class ExpenseReportServiceTests
         await SeedGrantReportAsync(id, Guid.NewGuid(), grant.Id, ExpenseReportStatus.Submitted, maxAmount: 150m);
         PutGrant(grant with { Status = GrantStatus.Claimed });
 
-        var result = await _review.ApproveAsync(id, Guid.NewGuid(), null, 100m, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(id, Guid.NewGuid(), null, 100m);
 
         result.Succeeded.Should().BeTrue(result.Error?.OperatorMessage);
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.MaxAmount.Should().Be(100m);
+        (await _sut.GetAsync(id))!.MaxAmount.Should().Be(100m);
     }
 
     [HumansFact]
@@ -4787,12 +4751,12 @@ public sealed class ExpenseReportServiceTests
         await SeedGrantReportAsync(id, Guid.NewGuid(), grant.Id, ExpenseReportStatus.Submitted, maxAmount: 150m);
         PutGrant(grant with { Status = GrantStatus.Claimed });
 
-        var result = await _review.ApproveAsync(id, Guid.NewGuid(), null, 150.01m, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(id, Guid.NewGuid(), null, 150.01m);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.OperatorMessage.Should().Contain("150.00");
         await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Submitted);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Submitted);
     }
 
     [HumansFact]
@@ -4804,12 +4768,12 @@ public sealed class ExpenseReportServiceTests
         await SeedGrantReportAsync(id, Guid.NewGuid(), grant.Id, ExpenseReportStatus.Submitted);
         PutGrant(grant with { Status = GrantStatus.Claimed });
 
-        var result = await _review.ApproveAsync(id, Guid.NewGuid(), OtherAccountNumber, null, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(id, Guid.NewGuid(), OtherAccountNumber, null);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.OperatorMessage.Should().Contain("locked");
         await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
-        var loaded = await _sut.GetAsync(id, TestContext.Current.CancellationToken);
+        var loaded = await _sut.GetAsync(id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
         loaded.HoldedAccountNumber.Should().Be(GrantAccountNumber);
     }
@@ -4823,7 +4787,7 @@ public sealed class ExpenseReportServiceTests
         await SeedGrantReportAsync(id, Guid.NewGuid(), grant.Id, ExpenseReportStatus.Submitted);
         PutGrant(grant with { Status = GrantStatus.Claimed });
 
-        var result = await _review.ApproveAsync(id, Guid.NewGuid(), GrantAccountNumber, null, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(id, Guid.NewGuid(), GrantAccountNumber, null);
 
         result.Succeeded.Should().BeTrue(result.Error?.OperatorMessage);
     }
@@ -4839,12 +4803,12 @@ public sealed class ExpenseReportServiceTests
         _preapprovalWrites.ConsumeAsync(grant.Id, id, Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>())
             .Returns(new PreapprovalWriteResult(Refusal: "Grant was revoked."));
 
-        var result = await _review.ApproveAsync(id, Guid.NewGuid(), null, null, TestContext.Current.CancellationToken);
+        var result = await _review.ApproveAsync(id, Guid.NewGuid(), null, null);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.OperatorMessage.Should().Contain("Reject the report");
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Submitted);
-        (await _expenseRepo.GetLatestOutboxForReportAsync(id, TestContext.Current.CancellationToken)).Should().BeNull();
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Submitted);
+        (await _expenseRepo.GetLatestOutboxForReportAsync(id)).Should().BeNull();
     }
 
     [HumansFact]
@@ -4855,10 +4819,10 @@ public sealed class ExpenseReportServiceTests
         var id = Guid.NewGuid();
         await SeedGrantReportAsync(id, Guid.NewGuid(), grant.Id, ExpenseReportStatus.Submitted);
 
-        var result = await _review.FinanceRejectAsync(id, Guid.NewGuid(), "Receipt unreadable", TestContext.Current.CancellationToken);
+        var result = await _review.FinanceRejectAsync(id, Guid.NewGuid(), "Receipt unreadable");
 
         result.Succeeded.Should().BeTrue();
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Draft);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Draft);
         await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
@@ -4874,10 +4838,10 @@ public sealed class ExpenseReportServiceTests
         await SeedGrantReportAsync(id, submitter, grant.Id, ExpenseReportStatus.Submitted);
         PutGrant(grant);
 
-        var result = await _sut.WithdrawAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.WithdrawAsync(id, submitter);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Withdrawn);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Withdrawn);
         await _preapprovalWrites.Received(1).ReleaseAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         completed.Should().Equal(true);
     }
@@ -4891,11 +4855,11 @@ public sealed class ExpenseReportServiceTests
         var id = Guid.NewGuid();
         await SeedGrantReportAsync(id, submitter, grant.Id, ExpenseReportStatus.Approved);
 
-        var result = await _sut.WithdrawAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.WithdrawAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Flash_WithdrawFailed");
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Approved);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Approved);
         await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
@@ -4911,10 +4875,10 @@ public sealed class ExpenseReportServiceTests
         _preapprovalWrites.ReleaseAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>())
             .Returns(new PreapprovalWriteResult(Refusal: "Grant is not held by this report."));
 
-        var result = await _sut.WithdrawAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.WithdrawAsync(id, submitter);
 
         result.Succeeded.Should().BeFalse();
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Submitted);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Submitted);
     }
 
     [HumansFact]
@@ -4928,10 +4892,10 @@ public sealed class ExpenseReportServiceTests
         await SeedGrantReportAsync(id, submitter, grant.Id, ExpenseReportStatus.Submitted);
         PutGrant(grant);
 
-        var result = await _sut.WithdrawAsync(id, submitter, TestContext.Current.CancellationToken);
+        var result = await _sut.WithdrawAsync(id, submitter);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Status.Should().Be(ExpenseReportStatus.Withdrawn);
+        (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Withdrawn);
         await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
@@ -4947,10 +4911,10 @@ public sealed class ExpenseReportServiceTests
         PutGrant(grant);
         StubNothingClaimable(submitter);
 
-        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, null, null, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, null, null);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.PreapprovalGrantId.Should().BeNull();
+        (await _sut.GetAsync(id))!.PreapprovalGrantId.Should().BeNull();
         await _preapprovalWrites.Received(1).ReleaseAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         completed.Should().Equal(true);
     }
@@ -4967,10 +4931,10 @@ public sealed class ExpenseReportServiceTests
         StubClaimable(submitter, other);
         PutGrant(old);
 
-        var result = await _sut.UpdateHeaderAsync(id, submitter, 0, null, other.Id, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(id, submitter, 0, null, other.Id);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.PreapprovalGrantId.Should().Be(other.Id);
+        (await _sut.GetAsync(id))!.PreapprovalGrantId.Should().Be(other.Id);
         await _preapprovalWrites.Received(1).ReleaseAsync(old.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
@@ -4985,7 +4949,7 @@ public sealed class ExpenseReportServiceTests
         PutGrant(grant);
         StubNothingClaimable(submitter);
 
-        var result = await _sut.UpdateHeaderAsync(id, submitter, 0, "Fixed the receipt", grant.Id, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(id, submitter, 0, "Fixed the receipt", grant.Id);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
         await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
@@ -5003,10 +4967,10 @@ public sealed class ExpenseReportServiceTests
         PutGrant(grant);
         StubNothingClaimable(submitter);
 
-        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, null, null, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, null, null);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.PreapprovalGrantId.Should().BeNull();
+        (await _sut.GetAsync(id))!.PreapprovalGrantId.Should().BeNull();
         await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
@@ -5023,9 +4987,9 @@ public sealed class ExpenseReportServiceTests
         _preapprovalWrites.ReleaseAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>())
             .Returns(new PreapprovalWriteResult(Refusal: "Grant is not held by this report."));
 
-        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, null, null, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdateHeaderAsync(id, submitter, CategoryAccountNumber, null, null);
 
         result.Succeeded.Should().BeFalse();
-        (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.PreapprovalGrantId.Should().Be(grant.Id);
+        (await _sut.GetAsync(id))!.PreapprovalGrantId.Should().Be(grant.Id);
     }
 }

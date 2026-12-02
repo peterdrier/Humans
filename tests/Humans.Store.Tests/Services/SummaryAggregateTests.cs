@@ -46,7 +46,7 @@ public class SummaryAggregateTests
         _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(2026);
 
         result.Year.Should().Be(2026);
         result.ByCounterparty.Should().BeEmpty();
@@ -115,7 +115,7 @@ public class SummaryAggregateTests
                 Arg.Any<CancellationToken>())
             .Returns([order]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(2026);
 
         // By-counterparty
         result.ByCounterparty.Should().HaveCount(1);
@@ -186,7 +186,7 @@ public class SummaryAggregateTests
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([orderA, orderB]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(2026);
 
         // By-item totals
         result.ByItem.Single(i => i.ProductId == productX).TotalQty.Should().Be(6);
@@ -238,7 +238,7 @@ public class SummaryAggregateTests
                 }
             ]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(2026);
 
         result.ByItem.Should().ContainSingle(i => i.ProductId == deadProductId && i.TotalQty == 2);
         result.CrossTab.Products.Should().ContainSingle(p => p.ProductId == deadProductId);
@@ -294,7 +294,7 @@ public class SummaryAggregateTests
                 Order(orderUnpaid, seasonUnpaid, qty: 1, paid: 0m)    // due 10, paid  0  → balance 10  (unpaid)
             ]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(2026);
 
         var paidRow = result.ByCounterparty.Single(r => r.OrderId == orderPaid);
         paidRow.TotalDueEur.Should().Be(20m);
@@ -346,7 +346,7 @@ public class SummaryAggregateTests
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([order]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(2026);
 
         // 3 × 8 = 24.00 + 21% VAT 5.04 = 29.04 — the live total the order page
         // shows for an Open order, not the 36.30 the add-time snapshot would give.
@@ -373,7 +373,7 @@ public class SummaryAggregateTests
                 new Order { Id = Guid.NewGuid(), CampSeasonId = outOfYear, State = OrderState.Open }
             ]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(2026);
 
         result.ByCounterparty.Should().BeEmpty();
         result.CrossTab.Counterparties.Should().BeEmpty();
@@ -417,7 +417,7 @@ public class SummaryAggregateTests
         _repo.GetOrdersForCampSeasonsAsync(
             Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([order]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(2026);
 
         const long expected = 2L * int.MaxValue;
         result.ByItem.Sum(item => item.TotalQty).Should().Be(expected);

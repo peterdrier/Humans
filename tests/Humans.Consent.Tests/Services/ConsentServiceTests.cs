@@ -61,7 +61,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
                     v.Content,
                     v.EffectiveFrom,
                     v.ChangesSummary))
-                .FirstOrDefaultAsync(TestContext.Current.CancellationToken));
+                .FirstOrDefaultAsync());
 
         _legalDocumentSyncService
             .GetActiveRequiredDocumentsForTeamsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -79,7 +79,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
                     .AsNoTracking()
                     .Where(d => d.IsActive && d.IsRequired && teamIds.Contains(d.TeamId))
                     .Include(d => d.Versions)
-                    .ToListAsync(TestContext.Current.CancellationToken);
+                    .ToListAsync();
 
                 return documents.Select(d => ToActiveRequiredDocumentSnapshot(d, teamNamesById)).ToList();
             });
@@ -176,7 +176,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             });
 
         var rows = await _service.GetRequiredConsentRowsForUserAsync(
-            userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+            userId, Guid.NewGuid());
 
         rows.Should().ContainSingle(because: "a document with no effective version yet yields no row");
         rows[0].DocumentVersionId.Should().Be(currentVersion.Id,
@@ -200,10 +200,10 @@ public sealed class ConsentServiceTests : ConsentTestHarness
                 Doc("Aardvark Unsigned", unsignedA)
             });
         SeedConsentRecord(userId, signedVersion.Id);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
         var rows = await _service.GetRequiredConsentRowsForUserAsync(
-            userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+            userId, Guid.NewGuid());
 
         rows.Select(r => r.Title).Should().Equal(
             "Aardvark Unsigned", "Beta Unsigned", "Alpha Signed");
@@ -226,15 +226,15 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedDocumentVersion(versionId, "Privacy Policy", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
         var cached = _cache;
         RequireForVolunteers(versionId);
-        (await cached.GetConsentedVersionIdsAsync(userId, TestContext.Current.CancellationToken))
+        (await cached.GetConsentedVersionIdsAsync(userId))
             .Should().BeEmpty();
 
         var result = await cached.SubmitConsentAsync(userId, versionId, true,
-            "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+            "127.0.0.1", "Agent");
 
         result.Success.Should().BeTrue();
-        (await LegalDb.ConsentRecords.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
-        (await cached.GetConsentedVersionIdsAsync(userId, TestContext.Current.CancellationToken))
+        (await LegalDb.ConsentRecords.CountAsync()).Should().Be(1);
+        (await cached.GetConsentedVersionIdsAsync(userId))
             .Should().Contain(versionId);
         await _humanLifecycleService.Received(1).RestoreConsentSuspensionAsync(userId, CancellationToken.None);
     }
@@ -242,7 +242,6 @@ public sealed class ConsentServiceTests : ConsentTestHarness
     [HumansFact]
     public async Task SubmitConsentAsync_LostSaveAcknowledgement_EvictsEveryMergedAlias()
     {
-        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var sourceId = Guid.NewGuid();
         var info = WrapInUserInfo(userId, UserFixtures.Profile(
@@ -254,7 +253,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedDocumentVersion(versionId, "Privacy Policy",
             new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
         foreach (var id in info.AllUserIds)
-            (await _cache.GetConsentedVersionIdsAsync(id, ct)).Should().BeEmpty();
+            (await _cache.GetConsentedVersionIdsAsync(id)).Should().BeEmpty();
 
         var repository = Substitute.For<IConsentRepository>();
         var persisted = new ConsentRepository(LegalDbFactory);
@@ -270,13 +269,13 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             new ServiceLocatorBuilder().Build(),
             _metrics, Clock, NullLogger<ConsentService>.Instance);
 
-        var submit = () => service.SubmitConsentAsync(sourceId, versionId, true, "127.0.0.1", "Agent", ct);
+        var submit = () => service.SubmitConsentAsync(sourceId, versionId, true, "127.0.0.1", "Agent");
         (await submit.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
-        (await LegalDb.ConsentRecords.SingleAsync(ct)).UserId.Should().Be(userId);
+        (await LegalDb.ConsentRecords.SingleAsync()).UserId.Should().Be(userId);
         foreach (var id in info.AllUserIds)
-            (await _cache.GetConsentedVersionIdsAsync(id, ct)).Should().Contain(versionId);
-        (await _cache.SubmitConsentAsync(sourceId, versionId, true, "127.0.0.1", "Agent", ct))
+            (await _cache.GetConsentedVersionIdsAsync(id)).Should().Contain(versionId);
+        (await _cache.SubmitConsentAsync(sourceId, versionId, true, "127.0.0.1", "Agent"))
             .ErrorKey.Should().Be("AlreadyConsented");
         _metrics.DidNotReceive().RecordConsentGiven();
         await _legalDocumentSyncService.DidNotReceive()
@@ -298,10 +297,10 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var versionId = Guid.NewGuid();
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "Spanish text" });
 
-        var result = await _service.SubmitConsentAsync(requestedId, versionId, true, "192.168.1.1", "TestAgent", TestContext.Current.CancellationToken);
+        var result = await _service.SubmitConsentAsync(requestedId, versionId, true, "192.168.1.1", "TestAgent");
 
         result.Success.Should().BeTrue();
-        var record = await LegalDb.ConsentRecords.FirstAsync(TestContext.Current.CancellationToken);
+        var record = await LegalDb.ConsentRecords.FirstAsync();
         record.UserId.Should().Be(userId);
         record.DocumentVersionId.Should().Be(versionId);
         record.IpAddress.Should().Be("192.168.1.1");
@@ -320,17 +319,17 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "Spanish text" });
 
         var refused = await _service.SubmitConsentAsync(
-            userId, versionId, false, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+            userId, versionId, false, "127.0.0.1", "Agent");
 
         refused.Success.Should().BeFalse();
         refused.ErrorKey.Should().Be("ExplicitConsentRequired");
-        (await LegalDb.ConsentRecords.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await LegalDb.ConsentRecords.CountAsync()).Should().Be(0);
         _metrics.DidNotReceive().RecordConsentGiven();
 
         var signed = await _service.SubmitConsentAsync(
-            userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+            userId, versionId, true, "127.0.0.1", "Agent");
         signed.Success.Should().BeTrue();
-        (await LegalDb.ConsentRecords.SingleAsync(TestContext.Current.CancellationToken))
+        (await LegalDb.ConsentRecords.SingleAsync())
             .ExplicitConsent.Should().BeTrue();
     }
 
@@ -350,17 +349,16 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedDocumentVersion(versionId, "Test Doc", content);
 
         if (review)
-            (await _service.GetConsentReviewDetailAsync(versionId, userId, TestContext.Current.CancellationToken))
+            (await _service.GetConsentReviewDetailAsync(versionId, userId))
                 .Should().BeNull();
         else
         {
-            var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent",
-                TestContext.Current.CancellationToken);
+            var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent");
             result.Success.Should().BeFalse();
             result.ErrorKey.Should().Be("ContentUnavailable");
             _metrics.DidNotReceive().RecordConsentGiven();
         }
-        (await LegalDb.ConsentRecords.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await LegalDb.ConsentRecords.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -370,9 +368,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var versionId = Guid.NewGuid();
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "Spanish text" });
 
-        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent");
 
-        var record = await LegalDb.ConsentRecords.FirstAsync(TestContext.Current.CancellationToken);
+        var record = await LegalDb.ConsentRecords.FirstAsync();
         var expectedHash = Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes("Spanish text"))).ToLowerInvariant();
         record.ContentHash.Should().Be(expectedHash);
@@ -395,9 +393,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             ContentHash = "abc",
             ExplicitConsent = true
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+        var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent");
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("AlreadyConsented");
@@ -406,7 +404,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
     [HumansFact]
     public async Task SubmitConsentAsync_DocumentNotFound_ReturnsError()
     {
-        var result = await _service.SubmitConsentAsync(Guid.NewGuid(), Guid.NewGuid(), true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+        var result = await _service.SubmitConsentAsync(Guid.NewGuid(), Guid.NewGuid(), true, "127.0.0.1", "Agent");
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -420,9 +418,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
         var longAgent = new string('A', 600);
 
-        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", longAgent, TestContext.Current.CancellationToken);
+        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", longAgent);
 
-        var record = await LegalDb.ConsentRecords.FirstAsync(TestContext.Current.CancellationToken);
+        var record = await LegalDb.ConsentRecords.FirstAsync();
         record.UserAgent.Should().HaveLength(500);
     }
 
@@ -436,9 +434,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
         var agent = new string('A', prefixLength) + "😀" + "remaining";
 
-        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", agent, TestContext.Current.CancellationToken);
+        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", agent);
 
-        var record = await LegalDb.ConsentRecords.FirstAsync(TestContext.Current.CancellationToken);
+        var record = await LegalDb.ConsentRecords.FirstAsync();
         record.UserAgent.Should().Be(agent[..expectedLength]);
         new UTF8Encoding(false, true).GetBytes(record.UserAgent).Should().NotBeEmpty();
     }
@@ -468,7 +466,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var versionId = Guid.NewGuid();
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
 
-        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent");
 
         _metrics.Received().RecordConsentGiven();
     }
@@ -480,7 +478,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var versionId = Guid.NewGuid();
         SeedDocumentVersion(versionId, "Privacy Policy", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
 
-        var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+        var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent");
 
         result.DocumentName.Should().Be("Privacy Policy");
     }
@@ -525,7 +523,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedDocumentVersion(versionId, "Privacy Policy", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
         RequireForVolunteers(Guid.NewGuid());
 
-        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent");
 
         await _humanLifecycleService.DidNotReceiveWithAnyArgs()
             .RestoreConsentSuspensionAsync(Guid.Empty, Arg.Any<CancellationToken>());
@@ -544,11 +542,11 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(userId, stubProfile));
 
-        var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+        var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent");
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("StubProfile");
-        (await LegalDb.ConsentRecords.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await LegalDb.ConsentRecords.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -563,10 +561,10 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(userId, activeProfile, burnerName: "Burner", firstName: "First", lastName: "Last"));
 
-        var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
+        var result = await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent");
 
         result.Success.Should().BeTrue();
-        (await LegalDb.ConsentRecords.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await LegalDb.ConsentRecords.CountAsync()).Should().Be(1);
     }
 
     [HumansFact]
@@ -581,9 +579,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedTeam(teamId2, "Team B");
         SeedDocument(teamId1, "Doc A");
         SeedDocument(teamId2, "Doc B");
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var (groups, _) = await _service.GetConsentDashboardAsync(userId, TestContext.Current.CancellationToken);
+        var (groups, _) = await _service.GetConsentDashboardAsync(userId);
 
         groups.Should().HaveCount(2);
     }
@@ -598,9 +596,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedTeam(teamId, "Team");
         SeedDocument(teamId, "Active Doc");
         SeedDocument(teamId, "Inactive Doc", isActive: false);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var (groups, _) = await _service.GetConsentDashboardAsync(userId, TestContext.Current.CancellationToken);
+        var (groups, _) = await _service.GetConsentDashboardAsync(userId);
 
         groups.Should().HaveCount(1);
         groups[0].Documents.Should().HaveCount(1);
@@ -649,9 +647,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             Content = new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "new" },
             CreatedAt = now
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var (groups, _) = await _service.GetConsentDashboardAsync(userId, TestContext.Current.CancellationToken);
+        var (groups, _) = await _service.GetConsentDashboardAsync(userId);
 
         groups.Should().HaveCount(1);
         groups[0].Documents.Should().HaveCount(1);
@@ -668,9 +666,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedTeam(teamId, "Team");
         var versionId = SeedDocument(teamId, "Doc");
         SeedConsentRecord(userId, versionId);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var (groups, _) = await _service.GetConsentDashboardAsync(userId, TestContext.Current.CancellationToken);
+        var (groups, _) = await _service.GetConsentDashboardAsync(userId);
 
         groups.Should().HaveCount(1);
         groups[0].Documents[0].HasConsented.Should().BeTrue();
@@ -685,9 +683,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
 
         SeedTeam(teamId, "Team");
         SeedDocument(teamId, "Doc");
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var (groups, _) = await _service.GetConsentDashboardAsync(userId, TestContext.Current.CancellationToken);
+        var (groups, _) = await _service.GetConsentDashboardAsync(userId);
 
         groups.Should().HaveCount(1);
         groups[0].Documents[0].HasConsented.Should().BeFalse();
@@ -706,9 +704,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var v2 = SeedDocument(teamId, "Doc B");
         SeedConsentRecord(userId, v1, now - Duration.FromHours(2));
         SeedConsentRecord(userId, v2, now - Duration.FromHours(1));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var (_, history) = await _service.GetConsentDashboardAsync(userId, TestContext.Current.CancellationToken);
+        var (_, history) = await _service.GetConsentDashboardAsync(userId);
 
         history.Should().HaveCount(2);
         history[0].ConsentedAt.Should().BeGreaterThan(history[1].ConsentedAt);
@@ -724,9 +722,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
 
         SeedTeam(teamId, "Team");
         SeedDocument(teamId, "Future Doc", effectiveFrom: now + Duration.FromDays(30));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var (groups, _) = await _service.GetConsentDashboardAsync(userId, TestContext.Current.CancellationToken);
+        var (groups, _) = await _service.GetConsentDashboardAsync(userId);
 
         groups.Should().HaveCount(1);
         groups[0].Documents.Should().BeEmpty();
@@ -739,7 +737,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var teamId = Guid.NewGuid();
         MemberOf(userId, teamId);
 
-        var (groups, history) = await _service.GetConsentDashboardAsync(userId, TestContext.Current.CancellationToken);
+        var (groups, history) = await _service.GetConsentDashboardAsync(userId);
 
         groups.Should().BeEmpty();
         history.Should().BeEmpty();
@@ -755,9 +753,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var profile = UserFixtures.Profile(
             createdAt: Clock.GetCurrentInstant());
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(WrapInUserInfo(userId, profile, burnerName: "Test", firstName: "Jane", lastName: "Doe"));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var detail = await _service.GetConsentReviewDetailAsync(versionId, userId, TestContext.Current.CancellationToken);
+        var detail = await _service.GetConsentReviewDetailAsync(versionId, userId);
 
         detail.Should().NotBeNull();
         detail.DocumentName.Should().Be("Test Doc");
@@ -774,9 +772,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var profile = UserFixtures.Profile(
             createdAt: Clock.GetCurrentInstant());
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(WrapInUserInfo(userId, profile, burnerName: "Test", firstName: "Jane", lastName: "Doe"));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
-        var detail = await _service.GetConsentReviewDetailAsync(versionId, userId, TestContext.Current.CancellationToken);
+        var detail = await _service.GetConsentReviewDetailAsync(versionId, userId);
 
         detail.Should().NotBeNull();
         detail.HasAlreadyConsented.Should().BeFalse();
@@ -786,7 +784,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
     [HumansFact]
     public async Task GetConsentReviewDetailAsync_VersionNotFound_ReturnsAllNulls()
     {
-        var detail = await _service.GetConsentReviewDetailAsync(Guid.NewGuid(), Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var detail = await _service.GetConsentReviewDetailAsync(Guid.NewGuid(), Guid.NewGuid());
 
         detail.Should().BeNull();
     }
@@ -799,7 +797,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var detail = await _service.GetConsentReviewDetailAsync(versionId, userId, TestContext.Current.CancellationToken);
+        var detail = await _service.GetConsentReviewDetailAsync(versionId, userId);
 
         detail.Should().NotBeNull();
         detail.HasAlreadyConsented.Should().BeFalse();
@@ -816,7 +814,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var versionId = Guid.NewGuid();
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
         SeedConsentRecord(sourceId, versionId);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
         // The source was merged into the target, so the target's record lists it. The source
         // id still resolves to the target's record (the redirect), and the
@@ -833,7 +831,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
                             createdAt: Clock.GetCurrentInstant()), burnerName: "Burner", firstName: "First", lastName: "Last")
                         : targetInfo)));
 
-        var result = await _service.GetConsentMapForUsersAsync([sourceId, targetId, unrelatedId], TestContext.Current.CancellationToken);
+        var result = await _service.GetConsentMapForUsersAsync([sourceId, targetId, unrelatedId]);
 
         result.Should().ContainKey(targetId);
         result[targetId].Should().Contain(versionId, "target's chain-follow includes the source's explicit consent");
@@ -853,7 +851,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var versionId = Guid.NewGuid();
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
         SeedConsentRecord(sourceId, versionId);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
         var target = WrapInUserInfo(targetId, UserFixtures.Profile(
             createdAt: Clock.GetCurrentInstant()), burnerName: "Burner", firstName: "First", lastName: "Last");
@@ -862,7 +860,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 (((IEnumerable<Guid>)call[0])).ToDictionary(id => id, _ => targetInfo)));
 
-        var result = await _service.GetConsentMapForUsersAsync([targetId, sourceId], TestContext.Current.CancellationToken);
+        var result = await _service.GetConsentMapForUsersAsync([targetId, sourceId]);
 
         result[targetId].Should().Contain(versionId,
             "the survivor keeps the consent signed under the id merged into it, whatever the batch order");
@@ -952,7 +950,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var versionId = Guid.NewGuid();
         SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
         SeedConsentRecord(targetId, versionId);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync(CancellationToken.None);
 
         var target = WrapInUserInfo(targetId, UserFixtures.Profile(
             createdAt: Clock.GetCurrentInstant()), burnerName: "Burner", firstName: "First", lastName: "Last");
@@ -961,7 +959,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 (((IEnumerable<Guid>)call[0])).ToDictionary(id => id, _ => targetInfo)));
 
-        var result = await _service.GetConsentMapForUsersAsync([sourceId], TestContext.Current.CancellationToken);
+        var result = await _service.GetConsentMapForUsersAsync([sourceId]);
 
         result[sourceId].Should().Contain(versionId,
             "the archived id reads as the human it became, consents signed as the survivor included");

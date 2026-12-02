@@ -36,19 +36,19 @@ public sealed class ProgramTests : GrantsTestHarness
         var current = SeedUser();
         var valid = SeedUser();
         var unavailable = SeedUser();
-        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable, Ct));
+        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable));
         Users.GetUserInfoAsync(unavailable, Arg.Any<CancellationToken>())
             .Returns(state is { } value ? snapshot with { State = value } : null);
         var program = update ? await SeedProgramAsync(managers: current) : null;
         var save = Save("Changed", managers: [valid, unavailable]);
 
         var result = update
-            ? await NewService().UpdateProgramAsync(program!.Id, save, actor, Ct)
-            : await NewService().CreateProgramAsync(save, actor, Ct);
+            ? await NewService().UpdateProgramAsync(program!.Id, save, actor)
+            : await NewService().CreateProgramAsync(save, actor);
 
         result.Refusal.Should().NotBeNull();
         await using var db = OpenContext();
-        var stored = await db.Programs.Include(p => p.Managers).ToListAsync(Ct);
+        var stored = await db.Programs.Include(p => p.Managers).ToListAsync();
         if (update)
         {
             var unchanged = stored.Should().ContainSingle().Which;
@@ -73,12 +73,12 @@ public sealed class ProgramTests : GrantsTestHarness
         var save = Save(managers: [archived, survivor]);
 
         var result = update
-            ? await NewService().UpdateProgramAsync(program!.Id, save, actor, Ct)
-            : await NewService().CreateProgramAsync(save, actor, Ct);
+            ? await NewService().UpdateProgramAsync(program!.Id, save, actor)
+            : await NewService().CreateProgramAsync(save, actor);
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
-        var stored = await db.Programs.Include(p => p.Managers).SingleAsync(Ct);
+        var stored = await db.Programs.Include(p => p.Managers).SingleAsync();
         stored.Managers.Select(m => m.UserId).Should().Equal(survivor);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramManagerAdded,
             GrantsAuditSubjectTypes.Program, stored.Id, Arg.Any<string>(), actor, survivor, AuditSubjectTypes.User);
@@ -90,11 +90,11 @@ public sealed class ProgramTests : GrantsTestHarness
         var actor = SeedUser("Board");
         var manager = SeedUser("Manager");
 
-        var result = await NewService().CreateProgramAsync(Save(managers: manager), actor, Ct);
+        var result = await NewService().CreateProgramAsync(Save(managers: manager), actor);
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
-        var program = await db.Programs.Include(p => p.Managers).SingleAsync(Ct);
+        var program = await db.Programs.Include(p => p.Managers).SingleAsync();
         program.Id.Should().Be(result.Value);
         program.Managers.Select(m => m.UserId).Should().Equal(manager);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramCreated, GrantsAuditSubjectTypes.Program, program.Id,
@@ -110,11 +110,11 @@ public sealed class ProgramTests : GrantsTestHarness
     public async Task Create_RefusesMissingNameOrSourceKey(string name, bool fromSource, string? sourceKey)
     {
         var issuer = fromSource ? GrantIssuer.Source : GrantIssuer.Managers;
-        var result = await NewService().CreateProgramAsync(Save(name, issuer, sourceKey), SeedUser(), Ct);
+        var result = await NewService().CreateProgramAsync(Save(name, issuer, sourceKey), SeedUser());
 
         result.Refusal.Should().NotBeNull();
         await using var db = OpenContext();
-        (await db.Programs.CountAsync(Ct)).Should().Be(0);
+        (await db.Programs.CountAsync()).Should().Be(0);
     }
 
     [HumansTheory]
@@ -126,11 +126,11 @@ public sealed class ProgramTests : GrantsTestHarness
         var program = await SeedProgramAsync();
         var service = NewService();
 
-        (await service.CreateProgramAsync(save, SeedUser(), Ct)).Refusal.Should().NotBeNull();
-        (await service.UpdateProgramAsync(program.Id, save, SeedUser(), Ct)).Refusal.Should().NotBeNull();
+        (await service.CreateProgramAsync(save, SeedUser())).Refusal.Should().NotBeNull();
+        (await service.UpdateProgramAsync(program.Id, save, SeedUser())).Refusal.Should().NotBeNull();
 
         await using var db = OpenContext();
-        var stored = await db.Programs.SingleAsync(Ct);
+        var stored = await db.Programs.SingleAsync();
         stored.IssuedBy.Should().Be(GrantIssuer.Managers);
         stored.Status.Should().Be(GrantProgramStatus.Open);
     }
@@ -138,10 +138,10 @@ public sealed class ProgramTests : GrantsTestHarness
     [HumansFact]
     public async Task Create_ManagersProgram_DropsAnySourceKey()
     {
-        var result = await NewService().CreateProgramAsync(Save(sourceKey: "low-income"), SeedUser(), Ct);
+        var result = await NewService().CreateProgramAsync(Save(sourceKey: "low-income"), SeedUser());
 
         await using var db = OpenContext();
-        (await db.Programs.SingleAsync(p => p.Id == result.Value, Ct)).SourceKey.Should().BeNull();
+        (await db.Programs.SingleAsync(p => p.Id == result.Value)).SourceKey.Should().BeNull();
     }
 
     [HumansFact]
@@ -152,11 +152,11 @@ public sealed class ProgramTests : GrantsTestHarness
         var newManager = SeedUser("New");
         var program = await SeedProgramAsync(managers: oldManager);
 
-        var result = await NewService().UpdateProgramAsync(program.Id, Save("Renamed", managers: newManager), actor, Ct);
+        var result = await NewService().UpdateProgramAsync(program.Id, Save("Renamed", managers: newManager), actor);
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
-        var saved = await db.Programs.Include(p => p.Managers).SingleAsync(Ct);
+        var saved = await db.Programs.Include(p => p.Managers).SingleAsync();
         saved.Name.Should().Be("Renamed");
         saved.Managers.Select(m => m.UserId).Should().Equal(newManager);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramEdited, GrantsAuditSubjectTypes.Program, program.Id,
@@ -183,11 +183,11 @@ public sealed class ProgramTests : GrantsTestHarness
             Users, Notifications, Email, EmailFactory, AuditLog, Settings, Clock, Logger);
 
         Func<Task> update = () => service.UpdateProgramAsync(
-            program.Id, Save("Renamed", managers: newManager), actor, Ct);
+            program.Id, Save("Renamed", managers: newManager), actor);
 
         await update.Should().ThrowAsync<IOException>();
         await using var db = OpenContext();
-        var saved = await db.Programs.Include(p => p.Managers).SingleAsync(Ct);
+        var saved = await db.Programs.Include(p => p.Managers).SingleAsync();
         saved.Name.Should().Be(program.Name);
         saved.Managers.Select(m => m.UserId).Should().Equal(oldManager);
         AuditLog.ReceivedCalls().Should().BeEmpty();
@@ -213,21 +213,21 @@ public sealed class ProgramTests : GrantsTestHarness
         var closed = await SeedProgramAsync(GrantIssuer.Source, "low-income", status: GrantProgramStatus.Closed, name: "Old");
         var service = NewService();
 
-        (await service.CreateProgramAsync(Save("Second", GrantIssuer.Source, "low-income"), actor, Ct)).Refusal
+        (await service.CreateProgramAsync(Save("Second", GrantIssuer.Source, "low-income"), actor)).Refusal
             .Should().Contain("already the open program");
-        (await service.UpdateProgramAsync(closed.Id, Save("Old", GrantIssuer.Source, "low-income"), actor, Ct)).Refusal
+        (await service.UpdateProgramAsync(closed.Id, Save("Old", GrantIssuer.Source, "low-income"), actor)).Refusal
             .Should().Contain("already the open program");
-        (await service.CreateProgramAsync(Save("Other key", GrantIssuer.Source, "workers"), actor, Ct)).Refusal
+        (await service.CreateProgramAsync(Save("Other key", GrantIssuer.Source, "workers"), actor)).Refusal
             .Should().BeNull();
     }
 
     [HumansFact]
     public async Task Create_TakesTheYearFromTheChosenEvent()
     {
-        var result = await NewService().CreateProgramAsync(Save(), SeedUser(), Ct);
+        var result = await NewService().CreateProgramAsync(Save(), SeedUser());
 
         await using var db = OpenContext();
-        var program = await db.Programs.SingleAsync(p => p.Id == result.Value, Ct);
+        var program = await db.Programs.SingleAsync(p => p.Id == result.Value);
         program.EventSettingsId.Should().Be(Event2027.Id);
         program.Year.Should().Be(2027);
     }
@@ -241,11 +241,11 @@ public sealed class ProgramTests : GrantsTestHarness
         Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([Event2027, withdrawn]);
 
         var result = await NewService().CreateProgramAsync(
-            Save() with { EventSettingsId = deleted ? withdrawn.Id : Guid.NewGuid() }, SeedUser(), Ct);
+            Save() with { EventSettingsId = deleted ? withdrawn.Id : Guid.NewGuid() }, SeedUser());
 
         result.Refusal.Should().Be("Pick an event.");
         await using var db = OpenContext();
-        (await db.Programs.CountAsync(Ct)).Should().Be(0);
+        (await db.Programs.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -256,11 +256,11 @@ public sealed class ProgramTests : GrantsTestHarness
         var program = await SeedProgramAsync();
         var actor = SeedUser();
 
-        (await NewService().UpdateProgramAsync(program.Id, Save() with { EventSettingsId = autumn.Id }, actor, Ct))
+        (await NewService().UpdateProgramAsync(program.Id, Save() with { EventSettingsId = autumn.Id }, actor))
             .Refusal.Should().BeNull();
 
         await using var db = OpenContext();
-        (await db.Programs.SingleAsync(Ct)).EventSettingsId.Should().Be(autumn.Id);
+        (await db.Programs.SingleAsync()).EventSettingsId.Should().Be(autumn.Id);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramEdited, GrantsAuditSubjectTypes.Program, program.Id,
             Arg.Is<string>(d => d.Contains("event Nowhere 2027 → Autumn 2027")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -271,17 +271,17 @@ public sealed class ProgramTests : GrantsTestHarness
         var autumn = BurnFixtures.Burn(eventName: "Autumn 2027", year: 2027, gateOpeningDate: new LocalDate(2027, 10, 1));
         Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([autumn, Event2027]);
         var program = await SeedProgramAsync();
-        (await Db.Programs.SingleAsync(Ct)).EventSettingsId = null;
-        await Db.SaveChangesAsync(Ct);
+        (await Db.Programs.SingleAsync()).EventSettingsId = null;
+        await Db.SaveChangesAsync();
         var service = NewService();
 
-        var info = (await service.GetProgramAsync(program.Id, Ct))!;
+        var info = (await service.GetProgramAsync(program.Id))!;
         info.EventSettingsId.Should().BeNull();
         info.EventName.Should().Be("2027");
         info.Year.Should().Be(2027);
 
         await using var db = OpenContext();
-        (await db.Programs.SingleAsync(Ct)).EventSettingsId.Should().BeNull();
+        (await db.Programs.SingleAsync()).EventSettingsId.Should().BeNull();
     }
 
     [HumansFact]
@@ -292,7 +292,7 @@ public sealed class ProgramTests : GrantsTestHarness
         var program = await SeedProgramAsync();
         var actor = SeedUser();
 
-        await NewService().UpdateProgramAsync(program.Id, Save() with { EventSettingsId = twin.Id }, actor, Ct);
+        await NewService().UpdateProgramAsync(program.Id, Save() with { EventSettingsId = twin.Id }, actor);
 
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramEdited, GrantsAuditSubjectTypes.Program, program.Id,
             Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
@@ -305,6 +305,6 @@ public sealed class ProgramTests : GrantsTestHarness
         var moved = Event2027 with { Year = 2028, GateOpeningDate = new LocalDate(2028, 1, 5) };
         Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([moved]);
 
-        (await NewService().GetProgramAsync(program.Id, Ct))!.Year.Should().Be(2028);
+        (await NewService().GetProgramAsync(program.Id))!.Year.Should().Be(2028);
     }
 }

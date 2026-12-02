@@ -26,7 +26,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     {
         var group = await SeedWorkgroupAsync();
         var actor = group.Members.Single().UserId;
-        var people = await Users.GetUserInfosAsync([actor], Ct);
+        var people = await Users.GetUserInfosAsync([actor]);
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(c =>
             {
@@ -61,12 +61,12 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
                 group.DeliverableKind, group.Audience, group.TargetDate, group.DiscordChannelUrl), cancellation.Token);
 
         await using var db = OpenContext();
-        (await db.LogEntries.SingleAsync(e => e.WorkgroupId == group.Id, Ct)).Kind
+        (await db.LogEntries.SingleAsync(e => e.WorkgroupId == group.Id)).Kind
             .Should().Be(statusRequest ? WorkgroupLogKind.StatusRequested : WorkgroupLogKind.ScopeChanged);
         if (statusRequest)
             NotificationCalls().Should().ContainSingle().Which.GetArguments()
                 .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
-        else (await db.Workgroups.FindAsync([group.Id], Ct))!.Deliverable.Should().Be("Changed deliverable");
+        else (await db.Workgroups.FindAsync([group.Id]))!.Deliverable.Should().Be("Changed deliverable");
     }
 
     [HumansTheory]
@@ -85,28 +85,28 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             await AddMemberAsync(group.Id, member, isPending: string.Equals(action, "approve", StringComparison.Ordinal));
         await using var beforeDb = OpenContext();
         var before = await beforeDb.Members.AsNoTracking().Where(m => m.WorkgroupId == group.Id)
-            .Select(m => new { m.Id, m.UserId, m.Role, m.LeftAt, m.IsPending, m.JoinedAt }).ToListAsync(Ct);
+            .Select(m => new { m.Id, m.UserId, m.Role, m.LeftAt, m.IsPending, m.JoinedAt }).ToListAsync();
         var options = new DbContextOptionsBuilder<WorkgroupsDbContext>(
                 (DbContextOptions<WorkgroupsDbContext>)Db.GetService<IDbContextOptions>())
             .AddInterceptors(new FailMembershipLogSave()).Options;
         var service = NewService(new WorkgroupRepository(new TestDbContextFactory<WorkgroupsDbContext>(options)));
         Func<Task> mutate = action switch
         {
-            "add" => () => service.AddMemberAsync(group.Id, coordinator, member, ct: Ct),
-            "approve" => () => service.ApproveMemberAsync(group.Id, coordinator, member, ct: Ct),
-            "leave" => () => service.LeaveAsync(group.Id, member, null, ct: Ct),
-            "handover" => () => service.LeaveAsync(group.Id, coordinator, member, ct: Ct),
-            "appoint" => () => service.AppointCoordinatorsAsync(group.Id, coordinator, [member], ct: Ct),
-            _ => () => service.SetCoordinatorsAsync(group.Id, coordinator, [member], ct: Ct)
+            "add" => () => service.AddMemberAsync(group.Id, coordinator, member),
+            "approve" => () => service.ApproveMemberAsync(group.Id, coordinator, member),
+            "leave" => () => service.LeaveAsync(group.Id, member, null),
+            "handover" => () => service.LeaveAsync(group.Id, coordinator, member),
+            "appoint" => () => service.AppointCoordinatorsAsync(group.Id, coordinator, [member]),
+            _ => () => service.SetCoordinatorsAsync(group.Id, coordinator, [member])
         };
 
         await mutate.Should().ThrowAsync<IOException>();
 
         await using var afterDb = OpenContext();
         var after = await afterDb.Members.AsNoTracking().Where(m => m.WorkgroupId == group.Id)
-            .Select(m => new { m.Id, m.UserId, m.Role, m.LeftAt, m.IsPending, m.JoinedAt }).ToListAsync(Ct);
+            .Select(m => new { m.Id, m.UserId, m.Role, m.LeftAt, m.IsPending, m.JoinedAt }).ToListAsync();
         after.Should().BeEquivalentTo(before);
-        (await afterDb.LogEntries.CountAsync(Ct)).Should().Be(0);
+        (await afterDb.LogEntries.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
         NotificationCalls().Should().BeEmpty();
     }
@@ -170,7 +170,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         await mutate.Should().NotThrowAsync();
 
         await using var db = OpenContext();
-        var entries = await db.LogEntries.Where(e => e.WorkgroupId == group.Id).ToListAsync(Ct);
+        var entries = await db.LogEntries.Where(e => e.WorkgroupId == group.Id).ToListAsync();
         entries.Should().HaveCount(action switch { "handover" => 2, "join" => 0, _ => 1 });
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
         if (string.Equals(action, "join", StringComparison.Ordinal))
@@ -213,24 +213,24 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(failure));
         await using var beforeContext = OpenContext();
         var before = await beforeContext.Members.Where(m => m.WorkgroupId == group.Id)
-            .AsNoTracking().ToListAsync(Ct);
+            .AsNoTracking().ToListAsync();
         var service = NewService();
         Func<Task> mutate = action switch
         {
-            "leave" => () => service.LeaveAsync(group.Id, member, null, ct: Ct),
-            "handover" => () => service.LeaveAsync(group.Id, coordinator, member, ct: Ct),
-            "appoint" => () => service.AppointCoordinatorsAsync(group.Id, coordinator, [member], ct: Ct),
-            _ => () => service.SetCoordinatorsAsync(group.Id, coordinator, [member], ct: Ct)
+            "leave" => () => service.LeaveAsync(group.Id, member, null),
+            "handover" => () => service.LeaveAsync(group.Id, coordinator, member),
+            "appoint" => () => service.AppointCoordinatorsAsync(group.Id, coordinator, [member]),
+            _ => () => service.SetCoordinatorsAsync(group.Id, coordinator, [member])
         };
 
         (await mutate.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
         await using var afterContext = OpenContext();
         var after = await afterContext.Members.Where(m => m.WorkgroupId == group.Id)
-            .AsNoTracking().ToListAsync(Ct);
+            .AsNoTracking().ToListAsync();
         after.Select(m => (m.Id, m.UserId, m.Role, m.LeftAt))
             .Should().BeEquivalentTo(before.Select(m => (m.Id, m.UserId, m.Role, m.LeftAt)));
-        (await afterContext.LogEntries.AnyAsync(e => e.WorkgroupId == group.Id, Ct)).Should().BeFalse();
+        (await afterContext.LogEntries.AnyAsync(e => e.WorkgroupId == group.Id)).Should().BeFalse();
     }
 
     [HumansTheory]
@@ -250,7 +250,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             _ => [coordinator, .. others]
         };
 
-        var act = () => NewService().SetCoordinatorsAsync(workgroup.Id, coordinator, wanted, ct: Ct);
+        var act = () => NewService().SetCoordinatorsAsync(workgroup.Id, coordinator, wanted);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.CoordinatorCount);
@@ -264,7 +264,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var stranger = SeedUser("Stranger");
 
         var act = () => NewService().SetCoordinatorsAsync(
-            workgroup.Id, coordinator, [coordinator, stranger], ct: Ct);
+            workgroup.Id, coordinator, [coordinator, stranger]);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.CoordinatorsMustBeMembers);
@@ -286,23 +286,23 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var service = NewService();
 
         var result = appointment
-            ? await service.AppointCoordinatorsAsync(workgroup.Id, actor, [coordinator, second], Ct)
-            : await service.SetCoordinatorsAsync(workgroup.Id, actor, [coordinator, second], Ct);
+            ? await service.AppointCoordinatorsAsync(workgroup.Id, actor, [coordinator, second])
+            : await service.SetCoordinatorsAsync(workgroup.Id, actor, [coordinator, second]);
 
         await using var ctx = OpenContext();
-        var members = await ctx.Members.Where(m => m.WorkgroupId == workgroup.Id).ToListAsync(Ct);
+        var members = await ctx.Members.Where(m => m.WorkgroupId == workgroup.Id).ToListAsync();
         if (!appointment && status == WorkgroupStatus.Dormant)
         {
             result.Refusal!.Key.Should().Be(WorkgroupErrorKeys.Frozen);
             members.Single(m => m.UserId == second).Role.Should().Be(WorkgroupMemberRole.Member);
-            (await ctx.LogEntries.AnyAsync(Ct)).Should().BeFalse();
+            (await ctx.LogEntries.AnyAsync()).Should().BeFalse();
             AuditLog.ReceivedCalls().Should().BeEmpty();
             return;
         }
         result.Refusal.Should().BeNull();
         members.Where(m => m.Role == WorkgroupMemberRole.Coordinator).Select(m => m.UserId)
             .Should().BeEquivalentTo([coordinator, second]);
-        var log = await ctx.LogEntries.SingleAsync(Ct);
+        var log = await ctx.LogEntries.SingleAsync();
         log.Kind.Should().Be(WorkgroupLogKind.CoordinatorChanged);
         log.AuthorUserId.Should().Be(appointment ? null : actor);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupCoordinatorsChanged,
@@ -315,7 +315,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         var coordinator = workgroup.Members.Single().UserId;
 
-        var act = () => NewService().LeaveAsync(workgroup.Id, coordinator, null, ct: Ct);
+        var act = () => NewService().LeaveAsync(workgroup.Id, coordinator, null);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.LastCoordinatorNeedsReplacement);
@@ -329,10 +329,10 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var replacement = SeedUser("Replacement");
         await AddMemberAsync(workgroup.Id, replacement);
 
-        await NewService().LeaveAsync(workgroup.Id, coordinator, replacement, ct: Ct);
+        await NewService().LeaveAsync(workgroup.Id, coordinator, replacement);
 
         await using var ctx = OpenContext();
-        var members = await ctx.Members.Where(m => m.WorkgroupId == workgroup.Id).ToListAsync(Ct);
+        var members = await ctx.Members.Where(m => m.WorkgroupId == workgroup.Id).ToListAsync();
         members.Single(m => m.UserId == coordinator).LeftAt.Should().NotBeNull();
         members.Single(m => m.UserId == replacement).Role.Should().Be(WorkgroupMemberRole.Coordinator);
     }
@@ -344,10 +344,10 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var member = SeedUser("Member");
         await AddMemberAsync(workgroup.Id, member);
 
-        await NewService().LeaveAsync(workgroup.Id, member, null, ct: Ct);
+        await NewService().LeaveAsync(workgroup.Id, member, null);
 
         await using var ctx = OpenContext();
-        (await ctx.Members.SingleAsync(m => m.UserId == member, Ct)).LeftAt.Should().NotBeNull();
+        (await ctx.Members.SingleAsync(m => m.UserId == member)).LeftAt.Should().NotBeNull();
     }
 
     [HumansFact]
@@ -356,7 +356,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(
             status: WorkgroupStatus.Dormant, dormantReason: WorkgroupDormantReason.Quiet);
 
-        var act = () => NewService().JoinAsync(workgroup.Id, SeedUser(), Ct);
+        var act = () => NewService().JoinAsync(workgroup.Id, SeedUser());
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.Frozen);
@@ -367,9 +367,9 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync();
         var member = SeedUser();
-        await NewService().JoinAsync(workgroup.Id, member, Ct);
+        await NewService().JoinAsync(workgroup.Id, member);
 
-        var act = () => NewService().JoinAsync(workgroup.Id, member, Ct);
+        var act = () => NewService().JoinAsync(workgroup.Id, member);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.MembershipPending);
@@ -381,13 +381,13 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         var requester = SeedUser("Requester");
 
-        await NewService().JoinAsync(workgroup.Id, requester, Ct);
+        await NewService().JoinAsync(workgroup.Id, requester);
 
-        var info = (await NewService().GetByIdAsync(workgroup.Id, Ct))!;
+        var info = (await NewService().GetByIdAsync(workgroup.Id))!;
         info.IsMember(requester).Should().BeFalse();
         info.IsPendingMember(requester).Should().BeTrue();
         info.CurrentMemberUserIds().Should().NotContain(requester);
-        (await OpenContext().LogEntries.AnyAsync(e => e.WorkgroupId == workgroup.Id, Ct)).Should().BeFalse();
+        (await OpenContext().LogEntries.AnyAsync(e => e.WorkgroupId == workgroup.Id)).Should().BeFalse();
         await Notifications.Received(1).SendAsync(
             WorkgroupsNotificationSources.WorkgroupMembershipRequested,
             Arg.Any<Notifications.Contracts.NotificationClass>(),
@@ -408,13 +408,13 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         await AddMemberAsync(workgroup.Id, requester, isPending: true);
         var actor = asAdmin ? SeedUser("Secretary") : coordinator;
 
-        var result = await NewService().ApproveMemberAsync(workgroup.Id, actor, requester, Ct);
+        var result = await NewService().ApproveMemberAsync(workgroup.Id, actor, requester);
 
         result.Refusal.Should().BeNull();
-        var info = (await NewService().GetByIdAsync(workgroup.Id, Ct))!;
+        var info = (await NewService().GetByIdAsync(workgroup.Id))!;
         info.IsMember(requester).Should().BeTrue();
         info.PendingMembers().Should().BeEmpty();
-        (await OpenContext().LogEntries.SingleAsync(e => e.WorkgroupId == workgroup.Id, Ct)).Kind
+        (await OpenContext().LogEntries.SingleAsync(e => e.WorkgroupId == workgroup.Id)).Kind
             .Should().Be(WorkgroupLogKind.MemberJoined);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMembershipApproved, Arg.Any<string>(), workgroup.Id,
             Arg.Any<string>(), actor, requester, "User");
@@ -435,13 +435,13 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var requester = SeedUser("Requester");
         await AddMemberAsync(workgroup.Id, requester, isPending: true);
 
-        var result = await NewService().DeclineMemberAsync(workgroup.Id, coordinator, requester, ct: Ct);
+        var result = await NewService().DeclineMemberAsync(workgroup.Id, coordinator, requester);
 
         result.Refusal.Should().BeNull();
-        var row = await OpenContext().Members.SingleAsync(m => m.UserId == requester, Ct);
+        var row = await OpenContext().Members.SingleAsync(m => m.UserId == requester);
         row.LeftAt.Should().NotBeNull();
-        (await NewService().GetByIdAsync(workgroup.Id, Ct))!.PendingMembers().Should().BeEmpty();
-        (await OpenContext().LogEntries.AnyAsync(e => e.WorkgroupId == workgroup.Id, Ct)).Should().BeFalse();
+        (await NewService().GetByIdAsync(workgroup.Id))!.PendingMembers().Should().BeEmpty();
+        (await OpenContext().LogEntries.AnyAsync(e => e.WorkgroupId == workgroup.Id)).Should().BeFalse();
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMembershipDeclined, Arg.Any<string>(), workgroup.Id,
             Arg.Any<string>(), coordinator, requester, "User");
         await Notifications.Received(1).SendAsync(
@@ -460,9 +460,9 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var coordinator = workgroup.Members.Single().UserId;
         var stranger = SeedUser("Stranger");
 
-        (await NewService().ApproveMemberAsync(workgroup.Id, coordinator, stranger, ct: Ct)).Refusal!.Key
+        (await NewService().ApproveMemberAsync(workgroup.Id, coordinator, stranger)).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NoPendingRequest);
-        (await NewService().DeclineMemberAsync(workgroup.Id, coordinator, stranger, ct: Ct)).Refusal!.Key
+        (await NewService().DeclineMemberAsync(workgroup.Id, coordinator, stranger)).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NoPendingRequest);
     }
 
@@ -474,14 +474,14 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var group = await SeedWorkgroupAsync();
         var coordinator = group.Members.Single().UserId;
         var target = SeedUser("Terminal");
-        var person = (await Users.GetUserInfoAsync(target, Ct))! with { State = state, MergedAt = Clock.GetCurrentInstant() };
+        var person = (await Users.GetUserInfoAsync(target))! with { State = state, MergedAt = Clock.GetCurrentInstant() };
         Users.GetUserInfoAsync(target, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(person));
 
-        var result = await NewService().AddMemberAsync(group.Id, coordinator, target, ct: Ct);
+        var result = await NewService().AddMemberAsync(group.Id, coordinator, target);
 
         result.Refusal!.Key.Should().Be(WorkgroupErrorKeys.NotFound);
         await using var ctx = OpenContext();
-        (await ctx.Members.CountAsync(m => m.UserId == target, Ct)).Should().Be(0);
+        (await ctx.Members.CountAsync(m => m.UserId == target)).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -493,15 +493,15 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var survivor = SeedUser("Survivor");
         await AddMemberAsync(group.Id, survivor, isPending: true);
         var source = Guid.NewGuid();
-        var survivorInfo = await Users.GetUserInfoAsync(survivor, Ct);
+        var survivorInfo = await Users.GetUserInfoAsync(survivor);
         Users.GetUserInfoAsync(source, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(survivorInfo));
 
-        (await NewService().AddMemberAsync(group.Id, coordinator, source, ct: Ct)).Refusal.Should().BeNull();
+        (await NewService().AddMemberAsync(group.Id, coordinator, source)).Refusal.Should().BeNull();
 
         await using var ctx = OpenContext();
-        var member = await ctx.Members.SingleAsync(m => m.UserId == survivor, Ct);
+        var member = await ctx.Members.SingleAsync(m => m.UserId == survivor);
         member.IsPending.Should().NotBe(true);
-        (await ctx.Members.CountAsync(m => m.UserId == source, Ct)).Should().Be(0);
+        (await ctx.Members.CountAsync(m => m.UserId == source)).Should().Be(0);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMemberAdded, Arg.Any<string>(), group.Id,
             Arg.Any<string>(), coordinator, survivor, "User");
     }
@@ -513,12 +513,12 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var coordinator = workgroup.Members.Single().UserId;
         var newcomer = SeedUser("Newcomer");
 
-        var result = await NewService().AddMemberAsync(workgroup.Id, coordinator, newcomer, ct: Ct);
+        var result = await NewService().AddMemberAsync(workgroup.Id, coordinator, newcomer);
 
         result.Refusal.Should().BeNull();
-        var info = (await NewService().GetByIdAsync(workgroup.Id, Ct))!;
+        var info = (await NewService().GetByIdAsync(workgroup.Id))!;
         info.IsMember(newcomer).Should().BeTrue();
-        (await OpenContext().LogEntries.SingleAsync(e => e.WorkgroupId == workgroup.Id, Ct)).Kind
+        (await OpenContext().LogEntries.SingleAsync(e => e.WorkgroupId == workgroup.Id)).Kind
             .Should().Be(WorkgroupLogKind.MemberJoined);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMemberAdded, Arg.Any<string>(), workgroup.Id,
             Arg.Any<string>(), coordinator, newcomer, "User");
@@ -533,10 +533,10 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var requester = SeedUser("Requester");
         await AddMemberAsync(workgroup.Id, requester, isPending: true);
 
-        var result = await NewService().AddMemberAsync(workgroup.Id, coordinator, requester, ct: Ct);
+        var result = await NewService().AddMemberAsync(workgroup.Id, coordinator, requester);
 
         result.Refusal.Should().BeNull();
-        (await OpenContext().Members.Where(m => m.UserId == requester).ToListAsync(Ct))
+        (await OpenContext().Members.Where(m => m.UserId == requester).ToListAsync())
             .Should().ContainSingle().Which.IsPending.Should().NotBe(true);
     }
 
@@ -546,9 +546,9 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         var coordinator = workgroup.Members.Single().UserId;
 
-        (await NewService().AddMemberAsync(workgroup.Id, coordinator, coordinator, ct: Ct)).Refusal!.Key
+        (await NewService().AddMemberAsync(workgroup.Id, coordinator, coordinator)).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.AlreadyAMember);
-        (await NewService().AddMemberAsync(workgroup.Id, coordinator, Guid.NewGuid(), ct: Ct)).Refusal!.Key
+        (await NewService().AddMemberAsync(workgroup.Id, coordinator, Guid.NewGuid())).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NotFound);
     }
 
@@ -559,11 +559,11 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var requester = SeedUser("Requester");
         await AddMemberAsync(workgroup.Id, requester, isPending: true);
 
-        var result = await NewService().LeaveAsync(workgroup.Id, requester, null, ct: Ct);
+        var result = await NewService().LeaveAsync(workgroup.Id, requester, null);
 
         result.Refusal.Should().BeNull();
-        (await OpenContext().Members.SingleAsync(m => m.UserId == requester, Ct)).LeftAt.Should().NotBeNull();
-        (await OpenContext().LogEntries.AnyAsync(e => e.WorkgroupId == workgroup.Id, Ct)).Should().BeFalse();
+        (await OpenContext().Members.SingleAsync(m => m.UserId == requester)).LeftAt.Should().NotBeNull();
+        (await OpenContext().LogEntries.AnyAsync(e => e.WorkgroupId == workgroup.Id)).Should().BeFalse();
         await GoogleSync.DidNotReceive().RequestSyncAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
@@ -575,10 +575,10 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var requester = SeedUser("Requester");
         await AddMemberAsync(workgroup.Id, requester, isPending: true);
 
-        var result = await NewService().LeaveAsync(workgroup.Id, coordinator, requester, ct: Ct);
+        var result = await NewService().LeaveAsync(workgroup.Id, coordinator, requester);
 
         result.Refusal!.Key.Should().Be(WorkgroupErrorKeys.CoordinatorsMustBeMembers);
-        (await OpenContext().Members.SingleAsync(m => m.UserId == coordinator, Ct)).LeftAt.Should().BeNull();
+        (await OpenContext().Members.SingleAsync(m => m.UserId == coordinator)).LeftAt.Should().BeNull();
     }
 
     [HumansTheory]
@@ -595,14 +595,14 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
 
         var result = action switch
         {
-            "close" => await service.CloseAsync(workgroup.Id, SeedUser("Secretary"), "Quiet", Ct),
-            "withdraw" => await service.WithdrawAsync(workgroup.Id, SeedUser("Secretary"), "Withdrawn", Ct),
-            _ => await service.MarkDoneAsync(workgroup.Id, coordinator, WorkgroupDormantReason.Delivered, Ct)
+            "close" => await service.CloseAsync(workgroup.Id, SeedUser("Secretary"), "Quiet"),
+            "withdraw" => await service.WithdrawAsync(workgroup.Id, SeedUser("Secretary"), "Withdrawn"),
+            _ => await service.MarkDoneAsync(workgroup.Id, coordinator, WorkgroupDormantReason.Delivered)
         };
 
         result.Refusal.Should().BeNull();
-        (await OpenContext().Members.SingleAsync(m => m.UserId == requester, Ct)).LeftAt.Should().NotBeNull();
-        (await service.GetByIdAsync(workgroup.Id, Ct))!.PendingMembers().Should().BeEmpty();
+        (await OpenContext().Members.SingleAsync(m => m.UserId == requester)).LeftAt.Should().NotBeNull();
+        (await service.GetByIdAsync(workgroup.Id))!.PendingMembers().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -613,7 +613,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var requester = SeedUser("Requester");
         await AddMemberAsync(workgroup.Id, requester, isPending: true);
 
-        var act = () => NewService().SetCoordinatorsAsync(workgroup.Id, coordinator, [requester], ct: Ct);
+        var act = () => NewService().SetCoordinatorsAsync(workgroup.Id, coordinator, [requester]);
 
         (await act()).Refusal!.Key.Should().Be(WorkgroupErrorKeys.CoordinatorsMustBeMembers);
     }
@@ -623,14 +623,14 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync();
         var requester = SeedUser("Curious");
-        await NewService().RequestStatusAsync(workgroup.Id, requester, "How's it going?", Ct);
+        await NewService().RequestStatusAsync(workgroup.Id, requester, "How's it going?");
 
-        await NewService().RequestStatusAsync(workgroup.Id, requester, "Again?", Ct);
+        await NewService().RequestStatusAsync(workgroup.Id, requester, "Again?");
 
         // Asking is not rate-limited: the section does not track who asked when.
         await using var ctx = OpenContext();
         (await ctx.LogEntries.CountAsync(
-                e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.StatusRequested, Ct))
+                e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.StatusRequested))
             .Should().Be(2);
     }
 
@@ -640,13 +640,13 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         var first = SeedUser("First");
         var second = SeedUser("Second");
-        await NewService().RequestStatusAsync(workgroup.Id, first, null, Ct);
+        await NewService().RequestStatusAsync(workgroup.Id, first, null);
 
-        await NewService().RequestStatusAsync(workgroup.Id, second, null, Ct);
+        await NewService().RequestStatusAsync(workgroup.Id, second, null);
 
         await using var ctx = OpenContext();
         (await ctx.LogEntries.CountAsync(
-                e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.StatusRequested, Ct))
+                e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.StatusRequested))
             .Should().Be(2);
     }
 
@@ -657,11 +657,11 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var author = SeedUser("Author");
         var surveyId = SeedSurvey(author);
 
-        await NewService().LinkSurveyAsync(workgroup.Id, author, surveyId, Ct);
+        await NewService().LinkSurveyAsync(workgroup.Id, author, surveyId);
 
         await using var ctx = OpenContext();
         var entry = await ctx.LogEntries.SingleAsync(
-            e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.SurveySubmitted, Ct);
+            e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.SurveySubmitted);
         entry.SurveyId.Should().Be(surveyId);
     }
 
@@ -673,7 +673,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var member = SeedUser("Member");
         var surveyId = SeedSurvey(author);
 
-        var act = () => NewService().LinkSurveyAsync(workgroup.Id, member, surveyId, Ct);
+        var act = () => NewService().LinkSurveyAsync(workgroup.Id, member, surveyId);
 
         (await act()).Refusal!.Key.Should().Be(WorkgroupErrorKeys.SurveyNotYours);
     }
@@ -684,7 +684,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         var member = SeedUser("Member");
 
-        var act = () => NewService().LinkSurveyAsync(workgroup.Id, member, Guid.NewGuid(), Ct);
+        var act = () => NewService().LinkSurveyAsync(workgroup.Id, member, Guid.NewGuid());
 
         (await act()).Refusal!.Key.Should().Be(WorkgroupErrorKeys.SurveyNotYours);
     }
@@ -697,11 +697,11 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var today = Clock.GetCurrentInstant().InUtc().Date;
         var entryId = (await NewService().AddLogEntryAsync(
             workgroup.Id, member,
-            new WorkgroupLogEntrySave(WorkgroupLogKind.Note, today, null, "First wording"), Ct)).Value;
+            new WorkgroupLogEntrySave(WorkgroupLogKind.Note, today, null, "First wording"))).Value;
 
         await NewService().UpdateLogEntryAsync(
             entryId, member,
-            new WorkgroupLogEntrySave(WorkgroupLogKind.Note, today, null, "Second wording"), Ct);
+            new WorkgroupLogEntrySave(WorkgroupLogKind.Note, today, null, "Second wording"));
 
         // The row is overwritten in place, so the audit entry is the only trace that the
         // members read something else before.
@@ -718,12 +718,12 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var now = Clock.GetCurrentInstant();
         var meetingId = (await NewService().CreateMeetingAsync(
             workgroup.Id, member,
-            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false), Ct)).Value;
+            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false))).Value;
 
         await NewService().UpdateMeetingAsync(
             meetingId, member,
             new WorkgroupMeetingSave("Sync, moved", now.Plus(Duration.FromDays(1)),
-                now.Plus(Duration.FromDays(1)).Plus(Duration.FromHours(1)), null, null, false), Ct);
+                now.Plus(Duration.FromDays(1)).Plus(Duration.FromHours(1)), null, null, false));
 
         await AuditLog.Received(1).LogAsync(
             WorkgroupsAuditActions.WorkgroupMeetingUpdated, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
@@ -738,9 +738,9 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var now = Clock.GetCurrentInstant();
         var meetingId = (await NewService().CreateMeetingAsync(
             workgroup.Id, member,
-            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false), Ct)).Value;
+            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false))).Value;
 
-        await NewService().DeleteMeetingAsync(meetingId, member, Ct);
+        await NewService().DeleteMeetingAsync(meetingId, member);
 
         await AuditLog.Received(1).LogAsync(
             WorkgroupsAuditActions.WorkgroupMeetingDeleted, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
@@ -755,12 +755,12 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var now = Clock.GetCurrentInstant();
         var meetingId = (await NewService().CreateMeetingAsync(
             workgroup.Id, member,
-            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false), Ct)).Value;
-        await NewService().DeleteMeetingAsync(meetingId, member, Ct);
+            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false))).Value;
+        await NewService().DeleteMeetingAsync(meetingId, member);
 
         // The tombstoned row is still readable, so a replayed delete is refused rather than
         // re-stamped and audited a second time.
-        var replay = async () => await NewService().DeleteMeetingAsync(meetingId, member, Ct);
+        var replay = async () => await NewService().DeleteMeetingAsync(meetingId, member);
 
         (await replay()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NotFound);
@@ -777,14 +777,14 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var now = Clock.GetCurrentInstant();
         var meetingId = (await NewService().CreateMeetingAsync(
             workgroup.Id, member,
-            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false), Ct)).Value;
-        await NewService().DeleteMeetingAsync(meetingId, member, Ct);
+            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false))).Value;
+        await NewService().DeleteMeetingAsync(meetingId, member);
 
         // Same unfiltered read, same class of bug: a deleted meeting must not be editable either.
         var edit = async () => await NewService().UpdateMeetingAsync(
             meetingId, member,
             new WorkgroupMeetingSave("Back from the dead", now, now.Plus(Duration.FromHours(1)),
-                null, null, false), Ct);
+                null, null, false));
 
         (await edit()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NotFound);
@@ -805,13 +805,13 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
 
         var edit = await NewService().UpdateLogEntryAsync(
             entry.Id, member,
-            new WorkgroupLogEntrySave(WorkgroupLogKind.Note, entry.OccurredOn, "Rewritten", "Rewritten body"), Ct);
-        var delete = await NewService().DeleteLogEntryAsync(entry.Id, member, Ct);
+            new WorkgroupLogEntrySave(WorkgroupLogKind.Note, entry.OccurredOn, "Rewritten", "Rewritten body"));
+        var delete = await NewService().DeleteLogEntryAsync(entry.Id, member);
 
         edit.Refusal!.Key.Should().Be(WorkgroupErrorKeys.SystemLogEntry);
         delete.Refusal!.Key.Should().Be(WorkgroupErrorKeys.SystemLogEntry);
         await using var ctx = OpenContext();
-        var stored = await ctx.LogEntries.SingleAsync(e => e.Id == entry.Id, Ct);
+        var stored = await ctx.LogEntries.SingleAsync(e => e.Id == entry.Id);
         stored.Kind.Should().Be(kind);
         stored.Title.Should().BeNull();
         stored.Body.Should().BeNull();
@@ -829,12 +829,12 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         WorkgroupLogEntrySave Notes(Guid meetingId) =>
             new(WorkgroupLogKind.MeetingNotes, now.InUtc().Date, "Sync", "Agreed the plan", meetingId);
 
-        var linked = await NewService().AddLogEntryAsync(workgroup.Id, member, Notes(own.Id), Ct);
-        var refused = await NewService().AddLogEntryAsync(workgroup.Id, member, Notes(foreign.Id), Ct);
+        var linked = await NewService().AddLogEntryAsync(workgroup.Id, member, Notes(own.Id));
+        var refused = await NewService().AddLogEntryAsync(workgroup.Id, member, Notes(foreign.Id));
 
         refused.Refusal!.Key.Should().Be(WorkgroupErrorKeys.NotFound);
         await using var ctx = OpenContext();
-        (await ctx.LogEntries.SingleAsync(e => e.Id == linked.Value, Ct)).MeetingId.Should().Be(own.Id);
+        (await ctx.LogEntries.SingleAsync(e => e.Id == linked.Value)).MeetingId.Should().Be(own.Id);
     }
 
     [HumansFact]
@@ -845,10 +845,10 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var now = Clock.GetCurrentInstant();
         var meeting = await AddMeetingAsync(workgroup.Id, now);
         var save = new WorkgroupLogEntrySave(WorkgroupLogKind.MeetingNotes, now.InUtc().Date, "Sync", "Draft", meeting.Id);
-        var entryId = (await NewService().AddLogEntryAsync(workgroup.Id, member, save, Ct)).Value;
-        await NewService().DeleteMeetingAsync(meeting.Id, member, Ct);
+        var entryId = (await NewService().AddLogEntryAsync(workgroup.Id, member, save)).Value;
+        await NewService().DeleteMeetingAsync(meeting.Id, member);
 
-        var edit = await NewService().UpdateLogEntryAsync(entryId, member, save with { Body = "Final" }, Ct);
+        var edit = await NewService().UpdateLogEntryAsync(entryId, member, save with { Body = "Final" });
 
         edit.Refusal.Should().BeNull();
     }
@@ -874,11 +874,11 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         AuditLog.ClearReceivedCalls();
 
         var result = update
-            ? await NewService().UpdateMeetingAsync(meeting!.Id, member, save, Ct)
-            : await NewService().CreateMeetingAsync(workgroup.Id, member, save, Ct);
+            ? await NewService().UpdateMeetingAsync(meeting!.Id, member, save)
+            : await NewService().CreateMeetingAsync(workgroup.Id, member, save);
 
         await using var ctx = OpenContext();
-        var stored = await ctx.Meetings.ToListAsync(Ct);
+        var stored = await ctx.Meetings.ToListAsync();
         if (string.Equals(frequency, "DAILY", StringComparison.Ordinal))
         {
             result.Refusal.Should().BeNull();
@@ -906,7 +906,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var now = Clock.GetCurrentInstant();
 
         var result = await NewService().CreateMeetingAsync(workgroup.Id, member,
-            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false, null, rule, zone), Ct);
+            new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, false, null, rule, zone));
 
         result.Refusal!.Key.Should().Be(WorkgroupErrorKeys.RecurrenceInvalid);
     }

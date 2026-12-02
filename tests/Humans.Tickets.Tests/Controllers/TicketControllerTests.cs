@@ -189,7 +189,6 @@ public class TicketControllerTests
     [InlineData(AuditedAction.ExportDonations, AccountScenario.Missing)]
     public async Task AuditedOperations_ResolveTheActorBeforeReadingOrWriting(AuditedAction action, AccountScenario account)
     {
-        var ct = TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
@@ -209,7 +208,6 @@ public class TicketControllerTests
             Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
         var http = new DefaultHttpContext
         {
-            RequestAborted = ct,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
         };
         var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(), backfill, dashboard,
@@ -236,9 +234,9 @@ public class TicketControllerTests
                 case AuditedAction.ParticipationBackfill:
                     await backfill.Received(1).BackfillFromCsvAsync(2026, "input", actorId, CancellationToken.None);
                     break;
-                case AuditedAction.ExportAttendees: await queries.Received(1).GetAttendeeExportDataAsync(actorId, ct); break;
-                case AuditedAction.ExportOrders: await queries.Received(1).GetOrderExportDataAsync(actorId, ct); break;
-                case AuditedAction.ExportDonations: await queries.Received(1).GetDonationExportDataAsync(actorId, ct); break;
+                case AuditedAction.ExportAttendees: await queries.Received(1).GetAttendeeExportDataAsync(actorId); break;
+                case AuditedAction.ExportOrders: await queries.Received(1).GetOrderExportDataAsync(actorId); break;
+                case AuditedAction.ExportDonations: await queries.Received(1).GetDonationExportDataAsync(actorId); break;
             }
         }
         if (account != AccountScenario.Merged)

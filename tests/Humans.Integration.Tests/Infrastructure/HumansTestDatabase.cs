@@ -23,16 +23,14 @@ public sealed class HumansTestDatabase : IAsyncLifetime
         if (IntegrationTestGate.SkipReason is not null)
             return;
 
-        var ct = TestContext.Current.CancellationToken;
-
         // Parallel tests each hold an app host with its own pool, which on a big runner passes Postgres' default 100.
         _postgres = new PostgreSqlBuilder("postgres:16-alpine")
             .WithCommand("-c", "max_connections=500")
             .Build();
-        await _postgres.StartAsync(ct);
+        await _postgres.StartAsync();
         _adminConnectionString = _postgres.GetConnectionString();
 
-        var templateConnectionString = await CreateEmptyDatabaseAsync(TemplateDatabase, ct);
+        var templateConnectionString = await CreateEmptyDatabaseAsync(TemplateDatabase, CancellationToken.None);
 
         // Released before cloning: CREATE DATABASE … TEMPLATE refuses a database with live sessions.
         await using (var migrator = new HumansWebApplicationFactory(templateConnectionString))
@@ -40,7 +38,7 @@ public sealed class HumansTestDatabase : IAsyncLifetime
             await migrator.InitializeAsync();
         }
 
-        await TerminateBackendsAsync(TemplateDatabase, ct);
+        await TerminateBackendsAsync(TemplateDatabase);
     }
 
     public async ValueTask DisposeAsync()
@@ -65,7 +63,7 @@ public sealed class HumansTestDatabase : IAsyncLifetime
     /// <summary>Called after every test, or a full run leaves ~120 schema copies in the container.</summary>
     public async Task DropDatabaseAsync(string name, CancellationToken ct)
     {
-        await TerminateBackendsAsync(name, ct);
+        await TerminateBackendsAsync(name);
         await ExecuteAdminAsync($"DROP DATABASE IF EXISTS {Quote(name)}", ct);
     }
 
@@ -87,16 +85,16 @@ public sealed class HumansTestDatabase : IAsyncLifetime
         await command.ExecuteNonQueryAsync(ct);
     }
 
-    private async Task TerminateBackendsAsync(string name, CancellationToken ct)
+    private async Task TerminateBackendsAsync(string name)
     {
         await using var connection = new NpgsqlConnection(_adminConnectionString);
-        await connection.OpenAsync(ct);
+        await connection.OpenAsync(CancellationToken.None);
         await using var command = connection.CreateCommand();
         command.CommandText =
             "SELECT pg_terminate_backend(pid) FROM pg_stat_activity " +
             "WHERE datname = @d AND pid <> pg_backend_pid()";
         command.Parameters.AddWithValue("d", name);
-        await command.ExecuteNonQueryAsync(ct);
+        await command.ExecuteNonQueryAsync(CancellationToken.None);
     }
 
     /// <summary>Names are composed here, never from test input; quoting keeps capitals and hyphens working.</summary>

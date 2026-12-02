@@ -34,9 +34,9 @@ public sealed class RepositoryTests
             UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
         };
 
-        await _repo.AddProductAsync(product, Xunit.TestContext.Current.CancellationToken);
+        await _repo.AddProductAsync(product);
 
-        var fetched = await _repo.GetActiveProductsForYearAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var fetched = await _repo.GetActiveProductsForYearAsync(2026);
         fetched.Should().HaveCount(1);
         fetched[0].Id.Should().Be(product.Id);
         fetched[0].Name.Should().Be("Tent rental");
@@ -47,26 +47,25 @@ public sealed class RepositoryTests
     [HumansFact]
     public async Task Payments_MissingMethodName_ListedUntilSet()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var legacyId = Guid.NewGuid();
-        await _repo.AddPaymentAsync(new Payment { Id = legacyId, OrderId = Guid.NewGuid(), AmountEur = 10m, Method = PaymentMethod.Stripe }, ct);
-        await _repo.AddPaymentAsync(new Payment { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), AmountEur = 5m, Method = PaymentMethod.Refund, MethodName = PaymentMethod.Refund }, ct);
+        await _repo.AddPaymentAsync(new Payment { Id = legacyId, OrderId = Guid.NewGuid(), AmountEur = 10m, Method = PaymentMethod.Stripe });
+        await _repo.AddPaymentAsync(new Payment { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), AmountEur = 5m, Method = PaymentMethod.Refund, MethodName = PaymentMethod.Refund });
 
-        (await _repo.GetPaymentsMissingMethodNameAsync(ct)).Select(p => p.Id).Should().Equal(legacyId);
+        (await _repo.GetPaymentsMissingMethodNameAsync()).Select(p => p.Id).Should().Equal(legacyId);
 
-        await _repo.SetPaymentMethodNameAsync(legacyId, PaymentMethod.Stripe, ct);
+        await _repo.SetPaymentMethodNameAsync(legacyId, PaymentMethod.Stripe);
 
-        (await _repo.GetPaymentsMissingMethodNameAsync(ct)).Should().BeEmpty();
+        (await _repo.GetPaymentsMissingMethodNameAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task GetActiveProductsForYearAsync_Products_FilteredByYearActive()
     {
-        await _repo.AddProductAsync(MakeProduct(year: 2026, isActive: true, name: "A"), Xunit.TestContext.Current.CancellationToken);
-        await _repo.AddProductAsync(MakeProduct(year: 2026, isActive: false, name: "B"), Xunit.TestContext.Current.CancellationToken);
-        await _repo.AddProductAsync(MakeProduct(year: 2025, isActive: true, name: "C"), Xunit.TestContext.Current.CancellationToken);
+        await _repo.AddProductAsync(MakeProduct(year: 2026, isActive: true, name: "A"));
+        await _repo.AddProductAsync(MakeProduct(year: 2026, isActive: false, name: "B"));
+        await _repo.AddProductAsync(MakeProduct(year: 2025, isActive: true, name: "C"));
 
-        var results = await _repo.GetActiveProductsForYearAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var results = await _repo.GetActiveProductsForYearAsync(2026);
 
         results.Should().HaveCount(1);
         results[0].Name.Should().Be("A");
@@ -84,9 +83,9 @@ public sealed class RepositoryTests
             UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
         };
 
-        await _repo.AddOrderAsync(order, Xunit.TestContext.Current.CancellationToken);
+        await _repo.AddOrderAsync(order);
 
-        var fetched = await _repo.GetOrderWithLinesAsync(orderId, Xunit.TestContext.Current.CancellationToken);
+        var fetched = await _repo.GetOrderWithLinesAsync(orderId);
         fetched.Should().NotBeNull();
         fetched.Id.Should().Be(orderId);
         fetched.Lines.Should().BeEmpty();
@@ -96,22 +95,21 @@ public sealed class RepositoryTests
     [HumansFact]
     public async Task GetOrdersWithMissingYearAsync_Orders_OnlyYearZero()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var missing = new Order
         {
             Id = Guid.NewGuid(),
             CampSeasonId = Guid.NewGuid(),
             Year = 0,
         };
-        await _repo.AddOrderAsync(missing, ct);
+        await _repo.AddOrderAsync(missing);
         await _repo.AddOrderAsync(new Order
         {
             Id = Guid.NewGuid(),
             CampSeasonId = Guid.NewGuid(),
             Year = 2026,
-        }, ct);
+        });
 
-        var results = await _repo.GetOrdersWithMissingYearAsync(ct);
+        var results = await _repo.GetOrdersWithMissingYearAsync();
 
         results.Should().ContainSingle().Which.Id.Should().Be(missing.Id);
     }
@@ -122,7 +120,6 @@ public sealed class RepositoryTests
         // The order is read before several slow Holded calls; a Stripe webhook can settle a payment
         // in between. Writing the stale aggregate back would lose the settlement, and there is no
         // concurrency token to catch it.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var orderId = Guid.NewGuid();
         var lineId = Guid.NewGuid();
         var paymentId = Guid.NewGuid();
@@ -135,7 +132,7 @@ public sealed class RepositoryTests
             State = OrderState.Open,
             CreatedAt = at,
             UpdatedAt = at,
-        }, ct);
+        });
         await _repo.AddLineAsync(new OrderLine
         {
             Id = lineId,
@@ -146,7 +143,7 @@ public sealed class RepositoryTests
             VatRateSnapshot = 21m,
             AddedAt = at,
             AddedByUserId = Guid.NewGuid(),
-        }, ct);
+        });
         await _repo.AddPaymentAsync(new Payment
         {
             Id = paymentId,
@@ -156,14 +153,14 @@ public sealed class RepositoryTests
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_1",
             ReceivedAt = at,
-        }, ct);
+        });
 
         // Issuance reads the order — with the payment still Pending.
-        var stale = await _repo.GetOrderWithLinesAsync(orderId, ct);
+        var stale = await _repo.GetOrderWithLinesAsync(orderId);
         stale.Should().NotBeNull();
 
         // …and while Holded is being called, the webhook settles it.
-        await _repo.UpdatePaymentStatusAsync(paymentId, PaymentStatus.Paid, ct);
+        await _repo.UpdatePaymentStatusAsync(paymentId, PaymentStatus.Paid);
 
         stale.State = OrderState.InvoiceIssued;
         stale.Lines.Single().UnitPriceSnapshot = 5m;
@@ -177,9 +174,9 @@ public sealed class RepositoryTests
             IssuedByUserId = Guid.NewGuid(),
         };
         stale.IssuedInvoiceId = invoice.Id;
-        await _repo.SaveIssuedInvoiceAsync(invoice, stale, ct);
+        await _repo.SaveIssuedInvoiceAsync(invoice, stale);
 
-        var reloaded = await _repo.GetOrderWithLinesAsync(orderId, ct);
+        var reloaded = await _repo.GetOrderWithLinesAsync(orderId);
         reloaded!.Payments.Single().Status.Should().Be(PaymentStatus.Paid);
         // The columns issuance does own still land.
         reloaded.State.Should().Be(OrderState.InvoiceIssued);

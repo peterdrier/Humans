@@ -43,7 +43,7 @@ public class OrderAuthorizationHandlerTests
         _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new OrderAuthorizationHandler(_campService, _permissions, _users, _shifts, _clock, new HttpContextAccessor());
+        _handler = new OrderAuthorizationHandler(_campService, _permissions, _users, _shifts, _clock);
     }
 
     [HumansTheory]

@@ -55,16 +55,15 @@ public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task GuidePages_Render_ShowSidebar()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         SeedRenderedPages("README", "Profiles", "Glossary");
 
         foreach (var url in new[] { "/Guide", "/Guide/Profiles", "/Guide/Glossary" })
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
 
             html.Should().Contain("Intro copy, always visible.",
                 $"GET {url} must render the page body through the section's own view");
@@ -81,13 +80,12 @@ public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task RoleBlocks_Rendered_FilteredPerViewer()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         // Anonymous sees Volunteer blocks only, which also proves the controller routes without a principal.
         SeedRenderedPages("README");
-        var anonymous = await Client.GetAsync("/Guide", ct);
+        var anonymous = await Client.GetAsync("/Guide");
         anonymous.StatusCode.Should().Be(HttpStatusCode.OK);
-        var anonymousHtml = await anonymous.Content.ReadAsStringAsync(ct);
+        var anonymousHtml = await anonymous.Content.ReadAsStringAsync();
         anonymousHtml.Should().Contain("Volunteer-scoped copy.");
         anonymousHtml.Should().NotContain("Board-scoped copy.");
         anonymousHtml.Should().NotContain("Refresh from GitHub",
@@ -95,9 +93,9 @@ public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTest
 
         // Admin sees every block, and the AdminOnly refresh form.
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var admin = await Client.GetAsync("/Guide", ct);
+        var admin = await Client.GetAsync("/Guide");
         admin.StatusCode.Should().Be(HttpStatusCode.OK);
-        var adminHtml = await admin.Content.ReadAsStringAsync(ct);
+        var adminHtml = await admin.Content.ReadAsStringAsync();
         adminHtml.Should().Contain("Volunteer-scoped copy.");
         adminHtml.Should().Contain("Board-scoped copy.");
         adminHtml.Should().Contain("Refresh from GitHub");
@@ -106,13 +104,11 @@ public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task Guide_UnknownStem_RendersNotFound()
     {
-        // A 404 with a body: the status alone would pass with Views/Guide/NotFound.cshtml missing.
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var response = await Client.GetAsync("/Guide/NoSuchPage", ct);
+        var response = await Client.GetAsync("/Guide/NoSuchPage");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("Page Not Found");
     }
 }

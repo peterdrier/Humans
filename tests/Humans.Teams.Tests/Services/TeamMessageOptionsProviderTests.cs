@@ -51,7 +51,7 @@ public class TeamMessageOptionsProviderTests
         StubTeam(TeamMemberRole.Coordinator);
         StubResources(Resource());
 
-        var options = await _provider.GetOptionsAsync(_viewerId, Xunit.TestContext.Current.CancellationToken);
+        var options = await _provider.GetOptionsAsync(_viewerId);
 
         options.Should().ContainSingle()
             .Which.Should().Be(new TeamMessageOption(_teamId, "Infrastructure", "infra@nobodies.team"));
@@ -62,7 +62,7 @@ public class TeamMessageOptionsProviderTests
     {
         StubTeam(TeamMemberRole.Member);
 
-        var options = await _provider.GetOptionsAsync(_viewerId, Xunit.TestContext.Current.CancellationToken);
+        var options = await _provider.GetOptionsAsync(_viewerId);
 
         options.Should().BeEmpty();
         await _teamResourceService.DidNotReceiveWithAnyArgs().GetResourcesByTeamIdsAsync(default!);
@@ -74,7 +74,7 @@ public class TeamMessageOptionsProviderTests
         StubTeam(TeamMemberRole.Coordinator, isActive: false);
         StubResources(Resource());
 
-        var options = await _provider.GetOptionsAsync(_viewerId, Xunit.TestContext.Current.CancellationToken);
+        var options = await _provider.GetOptionsAsync(_viewerId);
 
         options.Should().BeEmpty();
     }
@@ -85,7 +85,7 @@ public class TeamMessageOptionsProviderTests
         StubTeam(TeamMemberRole.Coordinator, groupPrefix: null);
         StubResources(Resource());
 
-        var options = await _provider.GetOptionsAsync(_viewerId, Xunit.TestContext.Current.CancellationToken);
+        var options = await _provider.GetOptionsAsync(_viewerId);
 
         options.Should().BeEmpty();
     }
@@ -96,7 +96,7 @@ public class TeamMessageOptionsProviderTests
         StubTeam(TeamMemberRole.Coordinator);
         StubResources(Resource(synced: false));
 
-        var options = await _provider.GetOptionsAsync(_viewerId, Xunit.TestContext.Current.CancellationToken);
+        var options = await _provider.GetOptionsAsync(_viewerId);
 
         options.Should().BeEmpty();
     }
@@ -107,7 +107,7 @@ public class TeamMessageOptionsProviderTests
         StubTeam(TeamMemberRole.Coordinator);
         StubResources(Resource(errorMessage: "Google API error (403)"));
 
-        var options = await _provider.GetOptionsAsync(_viewerId, Xunit.TestContext.Current.CancellationToken);
+        var options = await _provider.GetOptionsAsync(_viewerId);
 
         options.Should().BeEmpty();
     }
@@ -118,7 +118,7 @@ public class TeamMessageOptionsProviderTests
         StubTeam(TeamMemberRole.Coordinator);
         StubResources(Resource(isActive: false));
 
-        var options = await _provider.GetOptionsAsync(_viewerId, Xunit.TestContext.Current.CancellationToken);
+        var options = await _provider.GetOptionsAsync(_viewerId);
 
         options.Should().BeEmpty();
     }
@@ -130,7 +130,7 @@ public class TeamMessageOptionsProviderTests
         StubTeam(TeamMemberRole.Coordinator);
         StubResources(Resource(name: "infra@nobodies.team", url: "https://groups.google.com/a/nobodies.team/g/other"));
 
-        var options = await _provider.GetOptionsAsync(_viewerId, Xunit.TestContext.Current.CancellationToken);
+        var options = await _provider.GetOptionsAsync(_viewerId);
 
         options.Should().BeEmpty();
     }
@@ -141,7 +141,7 @@ public class TeamMessageOptionsProviderTests
         StubTeam(TeamMemberRole.Coordinator);
         StubResources(Resource(type: GoogleResourceType.DriveFolder, url: "https://drive.google.com/drive/folders/abc"));
 
-        var options = await _provider.GetOptionsAsync(_viewerId, Xunit.TestContext.Current.CancellationToken);
+        var options = await _provider.GetOptionsAsync(_viewerId);
 
         options.Should().BeEmpty();
     }

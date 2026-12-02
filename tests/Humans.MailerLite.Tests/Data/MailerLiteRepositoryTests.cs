@@ -16,41 +16,38 @@ public sealed class MailerLiteRepositoryTests
     [HumansFact]
     public async Task Upsert_ConcurrentWritesOnOneKey_ProduceOneRow()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var at = Instant.FromUtc(2026, 8, 21, 6, 0);
 
         // The daily job and an admin's "Sync Audience" click landing together.
         await Task.WhenAll(Enumerable.Range(0, 8)
-            .Select(i => _repo.UpsertSyncStateAsync(State("has-shift", at.Plus(Duration.FromSeconds(i))), ct)));
+            .Select(i => _repo.UpsertSyncStateAsync(State("has-shift", at.Plus(Duration.FromSeconds(i))))));
 
-        var rows = await _repo.GetSyncStatesAsync(ct);
+        var rows = await _repo.GetSyncStatesAsync();
         rows.Should().ContainSingle().Which.Key.Should().Be("has-shift");
     }
 
     [HumansFact]
     public async Task Upsert_DifferentKeys_EachGetTheirOwnRow()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var at = Instant.FromUtc(2026, 8, 21, 6, 0);
 
-        await _repo.UpsertSyncStateAsync(State("has-shift", at), ct);
-        await _repo.UpsertSyncStateAsync(State(MailerLiteSyncKeys.Reconciliation, at), ct);
+        await _repo.UpsertSyncStateAsync(State("has-shift", at));
+        await _repo.UpsertSyncStateAsync(State(MailerLiteSyncKeys.Reconciliation, at));
 
-        (await _repo.GetSyncStatesAsync(ct)).Should().HaveCount(2);
+        (await _repo.GetSyncStatesAsync()).Should().HaveCount(2);
     }
 
     [HumansFact]
     public async Task Upsert_ExistingRow_KeepsRowId()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var first = await _repo.UpsertSyncStateAsync(
-            State("has-shift", Instant.FromUtc(2026, 8, 20, 6, 0), "first run"), ct);
+            State("has-shift", Instant.FromUtc(2026, 8, 20, 6, 0), "first run"));
 
         var second = await _repo.UpsertSyncStateAsync(
-            State("has-shift", Instant.FromUtc(2026, 8, 21, 6, 0), "second run"), ct);
+            State("has-shift", Instant.FromUtc(2026, 8, 21, 6, 0), "second run"));
 
         second.Id.Should().Be(first.Id);
-        var current = await _repo.GetSyncStateAsync("has-shift", ct);
+        var current = await _repo.GetSyncStateAsync("has-shift");
         current!.Summary.Should().Be("second run");
         current.LastSyncAt.Should().Be(Instant.FromUtc(2026, 8, 21, 6, 0));
     }
@@ -58,7 +55,6 @@ public sealed class MailerLiteRepositoryTests
     [HumansFact]
     public async Task GetSyncState_UnknownKey_IsNull()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        (await _repo.GetSyncStateAsync("never-synced", ct)).Should().BeNull();
+        (await _repo.GetSyncStateAsync("never-synced")).Should().BeNull();
     }
 }

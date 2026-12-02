@@ -66,11 +66,11 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
             PlacementChangeableUntilOffset = changeableUntil,
             UpdatedAt = Clock.GetCurrentInstant(),
         });
-        await CityPlanningDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CityPlanningDb.SaveChangesAsync();
     }
 
     private async Task<BarrioPlacementState> StateAsync() =>
-        (await _sut.GetSettingsAsync(TestContext.Current.CancellationToken))!.PlacementState;
+        (await _sut.GetSettingsAsync())!.PlacementState;
 
     // Each boundary sits on Madrid midnight (22:00 UTC the evening before), so a UTC reading
     // of "today" would land on the wrong side of every one of them.
@@ -95,7 +95,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         await SeedScheduleAsync();
 
-        var settings = (await _sut.GetSettingsAsync(TestContext.Current.CancellationToken))!;
+        var settings = (await _sut.GetSettingsAsync())!;
 
         settings.PlacementOpensOffset.Should().Be(OpensOffset);
         settings.PlacementOpensOn.Should().Be(new LocalDate(2026, 6, 1));
@@ -134,7 +134,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         await SeedScheduleAsync(year: 2025);
 
-        var settings = (await _sut.GetSettingsAsync(TestContext.Current.CancellationToken, 2025))!;
+        var settings = (await _sut.GetSettingsAsync(year: 2025))!;
 
         settings.PlacementState.Should().Be(BarrioPlacementState.Closed);
         settings.PlacementOpensOn.Should().BeNull();
@@ -172,9 +172,9 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         await SeedScheduleAsync(placementOverride: false);
         var adminId = Guid.NewGuid();
 
-        await _sut.ClearPlacementOverrideAsync(adminId, TestContext.Current.CancellationToken);
+        await _sut.ClearPlacementOverrideAsync(adminId);
 
-        var settings = (await _sut.GetSettingsAsync(TestContext.Current.CancellationToken))!;
+        var settings = (await _sut.GetSettingsAsync())!;
         settings.PlacementOverride.Should().BeNull();
         settings.PlacementState.Should().Be(BarrioPlacementState.Open);
         await _auditLog.Received(1).LogAsync(
@@ -192,10 +192,10 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         var (leadId, seasonId) = SetUpLead();
         await SeedScheduleAsync();
-        await _sut.SaveCampPolygonAsync(seasonId, GeoJson, 100, leadId, cancellationToken: TestContext.Current.CancellationToken);
+        await _sut.SaveCampPolygonAsync(seasonId, GeoJson, 100, leadId);
         Clock.Reset(Instant.FromUtc(2026, 6, 24, 12, 0));
 
-        (await _sut.CanUserEditAsync(leadId, seasonId, TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await _sut.CanUserEditAsync(leadId, seasonId)).Should().BeTrue();
     }
 
     [HumansFact]
@@ -205,7 +205,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         await SeedScheduleAsync();
         Clock.Reset(Instant.FromUtc(2026, 6, 24, 12, 0));
 
-        (await _sut.CanUserEditAsync(leadId, seasonId, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await _sut.CanUserEditAsync(leadId, seasonId)).Should().BeFalse();
     }
 
     [HumansFact]
@@ -214,7 +214,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         var (leadId, seasonId) = SetUpLead();
         await SeedScheduleAsync();
 
-        (await _sut.CanUserEditAsync(leadId, seasonId, TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await _sut.CanUserEditAsync(leadId, seasonId)).Should().BeTrue();
     }
 
     [HumansFact]
@@ -222,10 +222,10 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         var (leadId, seasonId) = SetUpLead();
         await SeedScheduleAsync();
-        await _sut.SaveCampPolygonAsync(seasonId, GeoJson, 100, leadId, cancellationToken: TestContext.Current.CancellationToken);
+        await _sut.SaveCampPolygonAsync(seasonId, GeoJson, 100, leadId);
         Clock.Reset(Instant.FromUtc(2026, 6, 28, 12, 0));
 
-        (await _sut.CanUserEditAsync(leadId, seasonId, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await _sut.CanUserEditAsync(leadId, seasonId)).Should().BeFalse();
     }
 
     [HumansFact]
@@ -234,10 +234,10 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         var (_, otherSeasonId) = SetUpLead();
         var (leadId, _) = SetUpLead();
         await SeedScheduleAsync();
-        await _sut.SaveCampPolygonAsync(otherSeasonId, GeoJson, 100, Guid.NewGuid(), cancellationToken: TestContext.Current.CancellationToken);
+        await _sut.SaveCampPolygonAsync(otherSeasonId, GeoJson, 100, Guid.NewGuid());
         Clock.Reset(Instant.FromUtc(2026, 6, 24, 12, 0));
 
-        (await _sut.CanUserEditAsync(leadId, otherSeasonId, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await _sut.CanUserEditAsync(leadId, otherSeasonId)).Should().BeFalse();
     }
 
     [HumansFact]
@@ -245,10 +245,10 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         var adminId = Guid.NewGuid();
 
-        var result = await _sut.UpdatePlacementScheduleAsync(OpensOffset, ClosesOffset, ChangeableUntilOffset, adminId, TestContext.Current.CancellationToken);
+        var result = await _sut.UpdatePlacementScheduleAsync(OpensOffset, ClosesOffset, ChangeableUntilOffset, adminId);
 
         result.Success.Should().BeTrue();
-        var row = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        var row = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         row.PlacementOpensOffset.Should().Be(OpensOffset);
         row.PlacementClosesOffset.Should().Be(ClosesOffset);
         row.PlacementChangeableUntilOffset.Should().Be(ChangeableUntilOffset);
@@ -270,10 +270,10 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         await SeedScheduleAsync();
 
-        var result = await _sut.UpdatePlacementScheduleAsync(null, null, null, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _sut.UpdatePlacementScheduleAsync(null, null, null, Guid.NewGuid());
 
         result.Success.Should().BeTrue();
-        var settings = (await _sut.GetSettingsAsync(TestContext.Current.CancellationToken))!;
+        var settings = (await _sut.GetSettingsAsync())!;
         settings.PlacementOpensOffset.Should().BeNull();
         settings.PlacementClosesOffset.Should().BeNull();
         settings.PlacementChangeableUntilOffset.Should().BeNull();
@@ -290,11 +290,11 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     public async Task UpdatePlacementScheduleAsync_InconsistentDays_AreRefused(
         int? opens, int? closes, int? changeableUntil, string errorKey)
     {
-        var result = await _sut.UpdatePlacementScheduleAsync(opens, closes, changeableUntil, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _sut.UpdatePlacementScheduleAsync(opens, closes, changeableUntil, Guid.NewGuid());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be(errorKey);
-        (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync()).Should().Be(0);
         _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 

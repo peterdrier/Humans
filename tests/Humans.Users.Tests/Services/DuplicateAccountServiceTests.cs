@@ -59,7 +59,7 @@ public sealed class DuplicateAccountServiceTests
         var second = MakeInfo(Guid.NewGuid(), identityEmailColumn: "same@example.org") with { State = UserState.Active };
         SetUsers(first, second);
 
-        var group = (await Sut.DetectDuplicatesAsync(Xunit.TestContext.Current.CancellationToken)).Should().ContainSingle().Subject;
+        var group = (await Sut.DetectDuplicatesAsync()).Should().ContainSingle().Subject;
         var account = group.Accounts.Single(a => a.UserId == first.Id);
 
         account.MembershipStatus.Should().Be(expected);
@@ -71,7 +71,7 @@ public sealed class DuplicateAccountServiceTests
         var survivor = Guid.NewGuid();
         SetUsers(MakeInfo(survivor, emails: [Email(survivor, "john@foo.com", verified: true, primary: true)]));
 
-        var groups = await Sut.DetectDuplicatesAsync(Xunit.TestContext.Current.CancellationToken);
+        var groups = await Sut.DetectDuplicatesAsync();
 
         groups.Should().BeEmpty(
             "a tombstone still carries its pre-merge User.Email column and would re-collide "
@@ -92,7 +92,7 @@ public sealed class DuplicateAccountServiceTests
             MakeInfo(b, emails: [Email(b, "dup@foo.com", verified: true, primary: true)]),
             MakeInfo(typedIt, emails: [Email(typedIt, "dup@foo.com", verified: false)]));
 
-        var groups = await Sut.DetectDuplicatesAsync(Xunit.TestContext.Current.CancellationToken);
+        var groups = await Sut.DetectDuplicatesAsync();
 
         // Anyone can type anyone's address: an unconfirmed one makes no pair.
         groups.Should().ContainSingle("two live accounts sharing a verified email is a real duplicate")
@@ -109,7 +109,7 @@ public sealed class DuplicateAccountServiceTests
                 emails: [Email(legacy, "new@hotmail.fr", verified: true, primary: true)]),
             MakeInfo(bare, emails: [Email(bare, "old@gmail.com", verified: true, primary: true)]));
 
-        var groups = await Sut.DetectDuplicatesAsync(Xunit.TestContext.Current.CancellationToken);
+        var groups = await Sut.DetectDuplicatesAsync();
 
         groups.Should().ContainSingle().Which.Accounts.Select(a => a.UserId)
             .Should().BeEquivalentTo([legacy, bare]);
@@ -125,7 +125,7 @@ public sealed class DuplicateAccountServiceTests
             MakeInfo(a, emails: [Email(a, "dup@foo.com", verified: true, primary: true)]),
             MakeInfo(b, emails: [Email(b, "dup@foo.com", verified: true, primary: true)]));
 
-        await Sut.DetectDuplicatesAsync(Xunit.TestContext.Current.CancellationToken);
+        await Sut.DetectDuplicatesAsync();
 
         await _audit.Received(1).LogAsync(
             UsersAuditActions.DuplicateAccountFlagged, nameof(User), low, Arg.Any<string>(),
@@ -148,7 +148,7 @@ public sealed class DuplicateAccountServiceTests
                     null, null, null, null, null, high, nameof(User), "already flagged")
             ]));
 
-        var groups = await Sut.DetectDuplicatesAsync(Xunit.TestContext.Current.CancellationToken);
+        var groups = await Sut.DetectDuplicatesAsync();
 
         groups.Should().ContainSingle("the pair is still surfaced to the queue");
         await _audit.DidNotReceive().LogAsync(

@@ -76,18 +76,17 @@ public sealed class HoldedBankMovementSyncTests
     [HumansFact]
     public async Task Sync_Window_ReplacesOnlyThatWindow()
     {
-        var ct = TestContext.Current.CancellationToken;
         Feed(Line("a", 1), Line("b", 5));
-        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9), ct: ct);
+        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9));
 
         // Each sync replaces only its own window: "a" outlives the 5-9 sync and goes with the 1-4 one.
         Feed(Line("b", 5, "reconciled"));
-        (await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 5), new LocalDate(2026, 8, 9), ct: ct))
+        (await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 5), new LocalDate(2026, 8, 9)))
             .Should().BeTrue();
         Feed(Line("c", 6));
-        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 4), ct: ct);
+        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 4));
 
-        var mirror = await _service.GetBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9), ct);
+        var mirror = await _service.GetBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9));
         mirror.LastSyncAt.Should().Be(FixedNow);
         mirror.Movements.Select(m => (m.Id, m.Status)).Should().BeEquivalentTo([("b", "reconciled"), ("c", "pending")]);
     }
@@ -95,36 +94,34 @@ public sealed class HoldedBankMovementSyncTests
     [HumansFact]
     public async Task Sync_EmptyFeed_StampsOnlyOwnTreasury()
     {
-        var ct = TestContext.Current.CancellationToken;
         LocalDate from = new(2026, 8, 1), to = new(2026, 8, 9);
         Feed();
-        (await _service.SyncBankMovementsAsync("t1", from, to, ct: ct)).Should().BeTrue();
+        (await _service.SyncBankMovementsAsync("t1", from, to)).Should().BeTrue();
 
-        (await _service.GetBankMovementsAsync("t1", from, to, ct)).LastSyncAt.Should().Be(FixedNow);
-        (await _service.GetBankMovementsAsync("t2", from, to, ct)).LastSyncAt.Should().BeNull();
+        (await _service.GetBankMovementsAsync("t1", from, to)).LastSyncAt.Should().Be(FixedNow);
+        (await _service.GetBankMovementsAsync("t2", from, to)).LastSyncAt.Should().BeNull();
     }
 
     [HumansFact]
     public async Task Sync_SeveralTreasuries_TracksEachSeparately()
     {
-        var ct = TestContext.Current.CancellationToken;
         LocalDate from = new(2026, 8, 1), to = new(2026, 8, 9);
         Feed(Line("a", 1), Line("b", 2));
         _client.ListBankMovementsAsync("t2", from, to, Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>())
             .Returns<IReadOnlyList<HoldedBankMovementDto>>(_ => throw new HoldedTransientException("t2 down"));
 
-        await _service.SyncBankMovementsAsync("t1", from, to, ct: ct);
-        (await Record.ExceptionAsync(() => _service.SyncBankMovementsAsync("t2", from, to, ct: ct)))
+        await _service.SyncBankMovementsAsync("t1", from, to);
+        (await Record.ExceptionAsync(() => _service.SyncBankMovementsAsync("t2", from, to)))
             .Should().BeOfType<HoldedTransientException>();
 
-        var rows = (await _service.GetSummaryAsync(ct)).SyncStates;
+        var rows = (await _service.GetSummaryAsync()).SyncStates;
         rows.Should().ContainSingle(r => r.Kind == "BankMovements · t1")
             .Which.Should().Match<HoldedSyncStateRow>(r =>
                 r.Status == "Idle" && r.LastCount == 2 && r.LastError == null && r.LastSyncAt == FixedNow);
         rows.Should().ContainSingle(r => r.Kind == "BankMovements · t2")
             .Which.Should().Match<HoldedSyncStateRow>(r =>
                 r.Status == "Error" && r.LastError == "t2 down" && r.LastSyncAt == null);
-        (await _service.GetBankMovementsAsync("t2", from, to, ct)).LastSyncAt.Should().BeNull();
+        (await _service.GetBankMovementsAsync("t2", from, to)).LastSyncAt.Should().BeNull();
     }
 }
 

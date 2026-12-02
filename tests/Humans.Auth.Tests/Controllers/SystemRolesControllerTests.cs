@@ -51,11 +51,11 @@ public sealed class SystemRolesControllerTests
 
     private readonly IStringLocalizer<SharedResource> _localizer;
 
-    private SystemRolesController BuildController(CancellationToken aborted = default)
+    private SystemRolesController BuildController()
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, ActorId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)], "test"));
-        var http = new DefaultHttpContext { User = principal, RequestAborted = aborted };
+        var http = new DefaultHttpContext { User = principal };
         return new SystemRolesController(
             _users, _roles, _write, _clock, _authorization, _catalog, NullLogger<SystemRolesController>.Instance, _localizer)
         {
@@ -82,14 +82,13 @@ public sealed class SystemRolesControllerTests
     [HumansFact]
     public async Task Roles_RendersFilteredRoster()
     {
-        using var source = new CancellationTokenSource();
         var summary = new SystemRoleSummarySnapshot(
             Guid.NewGuid(), TargetId, "m@example.org", "Member", RoleNames.Board,
             Now - Duration.FromDays(1), null, "n", ActorId, "Actor");
-        _roles.GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, source.Token)
+        _roles.GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, Arg.Any<CancellationToken>())
             .Returns(([summary], 51));
 
-        var result = await BuildController(source.Token).Roles(RoleNames.Board, showInactive: true, page: 2);
+        var result = await BuildController().Roles(RoleNames.Board, showInactive: true, page: 2);
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         view.ViewName.Should().BeNull();
@@ -98,22 +97,21 @@ public sealed class SystemRolesControllerTests
         model.ShowInactive.Should().BeTrue();
         model.TotalCount.Should().Be(51);
         model.SystemRoles.Should().ContainSingle().Which.IsActive.Should().BeTrue();
-        await _roles.Received(1).GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, source.Token);
+        await _roles.Received(1).GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task AddRoleGet_ListsAssignableRoles()
     {
         GivenKnownUsers();
-        using var source = new CancellationTokenSource();
 
-        var result = await BuildController(source.Token).AddRole(TargetId);
+        var result = await BuildController().AddRole(TargetId);
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model
             .Should().BeOfType<CreateSystemRoleViewModel>().Subject;
         model.UserId.Should().Be(TargetId);
         model.AvailableRoles.Should().Equal(SystemRoleRules.Assignable(BuildController().User, _catalog));
-        await _users.Received(1).GetRawUserInfoAsync(TargetId, source.Token);
+        await _users.Received(1).GetRawUserInfoAsync(TargetId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

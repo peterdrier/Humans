@@ -378,7 +378,7 @@ public class AccountProvisioningServiceTests
             .Returns(_ => { Transaction.Current.Should().BeNull(); return Task.CompletedTask; });
 
         Func<Task> act = () => _service.ReplaceUnverifiedEmailAsync(
-            row.UserId, row.Id, row.Email, "Victim", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            row.UserId, row.Id, row.Email, "Victim", ContactSource.TicketTailor);
         await act.Should().ThrowAsync<InvalidOperationException>();
 
         _userEmailFake.All.Should().ContainSingle().Which.Should().BeSameAs(row);
@@ -403,7 +403,7 @@ public class AccountProvisioningServiceTests
             return Task.CompletedTask;
         });
         var result = await _service.ReplaceUnverifiedEmailAsync(
-            row.UserId, row.Id, row.Email, "Victim", ContactSource.MailerLite, Xunit.TestContext.Current.CancellationToken);
+            row.UserId, row.Id, row.Email, "Victim", ContactSource.MailerLite);
 
         using (transaction)
         {
@@ -429,7 +429,7 @@ public class AccountProvisioningServiceTests
         _userManager.When(manager => manager.CreateAsync(Arg.Any<User>())).Do(_ =>
             Transaction.Current!.EnlistVolatile(new RejectCommit(), EnlistmentOptions.None));
         var act = () => _service.ReplaceUnverifiedEmailAsync(
-            row.UserId, row.Id, row.Email, "Victim", ContactSource.MailerLite, Xunit.TestContext.Current.CancellationToken);
+            row.UserId, row.Id, row.Email, "Victim", ContactSource.MailerLite);
 
         await act.Should().ThrowAsync<TransactionAbortedException>();
 
@@ -466,7 +466,7 @@ public class AccountProvisioningServiceTests
         });
         var plannedEmailId = string.Equals(change, "Missing", StringComparison.Ordinal) ? Guid.NewGuid() : row.Id;
         Func<Task> act = () => _service.ReplaceUnverifiedEmailAsync(
-            row.UserId, plannedEmailId, row.Email, "Victim", ContactSource.MailerLite, Xunit.TestContext.Current.CancellationToken);
+            row.UserId, plannedEmailId, row.Email, "Victim", ContactSource.MailerLite);
         await act.Should().ThrowAsync<InvalidOperationException>();
         _userEmailFake.All.Should().Contain(row);
         _userEmailFake.All.Should().HaveCount(string.Equals(change, "Ambiguous", StringComparison.Ordinal) ? 2 : 1);
@@ -500,7 +500,7 @@ public class AccountProvisioningServiceTests
     public async Task FindOrCreateUserByEmailAsync_NoAccount_CreatesUser()
     {
         var result = await _service.FindOrCreateUserByEmailAsync(
-            "alice@example.com", "Alice Smith", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "alice@example.com", "Alice Smith", ContactSource.TicketTailor);
 
         result.Created.Should().BeTrue();
         // User.Email is not the identity: the verified row is.
@@ -542,7 +542,7 @@ public class AccountProvisioningServiceTests
         });
 
         var result = await _service.FindOrCreateUserByEmailAsync(
-            "bob@example.com", "Bob Jones", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "bob@example.com", "Bob Jones", ContactSource.TicketTailor);
 
         result.Created.Should().BeFalse();
         result.UserId.Should().Be(existingUser.Id);
@@ -585,7 +585,7 @@ public class AccountProvisioningServiceTests
         });
 
         var result = await _service.FindOrCreateUserByEmailAsync(
-            "carol@secondary.com", "Carol", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "carol@secondary.com", "Carol", ContactSource.TicketTailor);
 
         result.Created.Should().BeFalse();
         result.UserId.Should().Be(existingUser.Id);
@@ -595,12 +595,12 @@ public class AccountProvisioningServiceTests
     public async Task FindOrCreateUserByEmailAsync_DoesNotCreateDuplicates()
     {
         var result1 = await _service.FindOrCreateUserByEmailAsync(
-            "dave@example.com", "Dave", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "dave@example.com", "Dave", ContactSource.TicketTailor);
 
         result1.Created.Should().BeTrue();
 
         var result2 = await _service.FindOrCreateUserByEmailAsync(
-            "dave@example.com", "Dave Smith", ContactSource.MailerLite, Xunit.TestContext.Current.CancellationToken);
+            "dave@example.com", "Dave Smith", ContactSource.MailerLite);
 
         result2.Created.Should().BeFalse();
         result2.UserId.Should().Be(result1.UserId);
@@ -611,14 +611,14 @@ public class AccountProvisioningServiceTests
     {
         // First call from TicketTailor
         var result1 = await _service.FindOrCreateUserByEmailAsync(
-            "emma@example.com", "Emma", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "emma@example.com", "Emma", ContactSource.TicketTailor);
 
         result1.Created.Should().BeTrue();
         StoredUser(result1.UserId).ContactSource.Should().Be(ContactSource.TicketTailor);
 
         // Second call from MailerLite — should find existing, not re-create
         var result2 = await _service.FindOrCreateUserByEmailAsync(
-            "emma@example.com", "Emma Jones", ContactSource.MailerLite, Xunit.TestContext.Current.CancellationToken);
+            "emma@example.com", "Emma Jones", ContactSource.MailerLite);
 
         result2.Created.Should().BeFalse();
         result2.UserId.Should().Be(result1.UserId);
@@ -654,7 +654,7 @@ public class AccountProvisioningServiceTests
         });
 
         var result = await _service.FindOrCreateUserByEmailAsync(
-            "frank@example.com", "Frank", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "frank@example.com", "Frank", ContactSource.TicketTailor);
 
         result.Created.Should().BeFalse();
         result.UserId.Should().Be(existingUser.Id);
@@ -665,7 +665,7 @@ public class AccountProvisioningServiceTests
     public async Task FindOrCreateUserByEmailAsync_Nameless_UsesEmailPrefix()
     {
         var result = await _service.FindOrCreateUserByEmailAsync(
-            "grace@example.com", null, ContactSource.MailerLite, Xunit.TestContext.Current.CancellationToken);
+            "grace@example.com", null, ContactSource.MailerLite);
 
         result.Created.Should().BeTrue();
         StoredUser(result.UserId).BurnerName.Should().Be("grace");
@@ -675,13 +675,13 @@ public class AccountProvisioningServiceTests
     public async Task FindOrCreateUserByEmailAsync_IsIdempotent_MultipleCalls()
     {
         var result1 = await _service.FindOrCreateUserByEmailAsync(
-            "henry@example.com", "Henry", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "henry@example.com", "Henry", ContactSource.TicketTailor);
 
         var result2 = await _service.FindOrCreateUserByEmailAsync(
-            "henry@example.com", "Henry", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "henry@example.com", "Henry", ContactSource.TicketTailor);
 
         var result3 = await _service.FindOrCreateUserByEmailAsync(
-            "henry@example.com", "Henry", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "henry@example.com", "Henry", ContactSource.TicketTailor);
 
         result1.UserId.Should().Be(result2.UserId);
         result2.UserId.Should().Be(result3.UserId);
@@ -699,7 +699,7 @@ public class AccountProvisioningServiceTests
     public async Task FindOrCreateUserByEmailAsync_Created_HasVerifiedPrimary()
     {
         var result = await _service.FindOrCreateUserByEmailAsync(
-            "ivy@example.com", "Ivy", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+            "ivy@example.com", "Ivy", ContactSource.TicketTailor);
 
         result.Created.Should().BeTrue();
 
@@ -717,7 +717,7 @@ public class AccountProvisioningServiceTests
     {
         // Email-row policy routes through IUserEmailService, not the repository.
         var result = await _service.FindOrCreateUserByEmailAsync(
-            "jane@example.com", "Jane", ContactSource.MailerLite, Xunit.TestContext.Current.CancellationToken);
+            "jane@example.com", "Jane", ContactSource.MailerLite);
 
         result.Created.Should().BeTrue();
         await _userEmailService.Received(1)
@@ -731,7 +731,6 @@ public class AccountProvisioningServiceTests
     [Xunit.InlineData(true)]
     public async Task Import_CreationFails_RollsBackUser(bool profileFailure)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _userEmailFake.ThrowOnAddProvisioned = !profileFailure;
         _userService.EnsureStubProfileAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<CancellationToken>())
@@ -749,7 +748,7 @@ public class AccountProvisioningServiceTests
                 return Task.CompletedTask;
             });
         Func<Task> import = async () => await _service.FindOrCreateUserByEmailAsync(
-            "atomic@example.org", "Imported", ContactSource.MailerLite, ct);
+            "atomic@example.org", "Imported", ContactSource.MailerLite);
 
         await import.Should().ThrowAsync<InvalidOperationException>();
 
@@ -761,7 +760,7 @@ public class AccountProvisioningServiceTests
         _userService.EnsureStubProfileAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(true);
 
-        var retry = await _service.FindOrCreateUserByEmailAsync("atomic@example.org", "Imported", ContactSource.MailerLite, ct);
+        var retry = await _service.FindOrCreateUserByEmailAsync("atomic@example.org", "Imported", ContactSource.MailerLite);
 
         retry.Created.Should().BeTrue();
         _userRepo.All.Should().ContainSingle().Which.Id.Should().Be(retry.UserId);
@@ -773,7 +772,6 @@ public class AccountProvisioningServiceTests
     [Xunit.InlineData(true)]
     public async Task Provisioning_Retry_RepairsMissingProfile(bool imported)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         if (imported)
         {
             // A partial account left by an earlier build; new import creation now rolls back.
@@ -802,9 +800,9 @@ public class AccountProvisioningServiceTests
         async Task ProvisionAsync()
         {
             if (imported)
-                await _service.FindOrCreateUserByEmailAsync("retry@example.org", "Retry Human", ContactSource.TicketTailor, ct);
+                await _service.FindOrCreateUserByEmailAsync("retry@example.org", "Retry Human", ContactSource.TicketTailor);
             else
-                await _service.CompleteSignInLinkSignupAsync("retry@example.org", "Retry Human", "First", "Last", ct);
+                await _service.CompleteSignInLinkSignupAsync("retry@example.org", "Retry Human", "First", "Last");
         }
 
         Func<Task> first = ProvisionAsync;
@@ -842,7 +840,7 @@ public class AccountProvisioningServiceTests
         names[field] = " " + new string('x', length) + " ";
 
         var result = await _service.CompleteSignInLinkSignupAsync(
-            "length@example.com", names[0], names[1], names[2], Xunit.TestContext.Current.CancellationToken);
+            "length@example.com", names[0], names[1], names[2]);
 
         if (length > 256)
         {
@@ -866,7 +864,7 @@ public class AccountProvisioningServiceTests
     public async Task CompleteSignInLinkSignup_CreatesStubProfile()
     {
         var result = await _service.CompleteSignInLinkSignupAsync(
-            "magic@example.com", " Magic Human ", " Legal ", " Surname ", Xunit.TestContext.Current.CancellationToken);
+            "magic@example.com", " Magic Human ", " Legal ", " Surname ");
 
         result.Outcome.Should().Be(SignInLinkSignupOutcome.Created);
         result.UserId.Should().NotBeNull();
@@ -903,7 +901,7 @@ public class AccountProvisioningServiceTests
         });
 
         var result = await _service.CompleteSignInLinkSignupAsync(
-            "existing@example.com", "Ignored", "Ignored", "Ignored", Xunit.TestContext.Current.CancellationToken);
+            "existing@example.com", "Ignored", "Ignored", "Ignored");
 
         result.Outcome.Should().Be(SignInLinkSignupOutcome.ExistingUser);
         result.UserId.Should().Be(user.Id);
@@ -921,7 +919,7 @@ public class AccountProvisioningServiceTests
         _userEmailFake.RefuseAddVerified = refusal;
 
         var result = await _service.CompleteSignInLinkSignupAsync(
-            "rollback@example.com", "Rollback", "First", "Last", Xunit.TestContext.Current.CancellationToken);
+            "rollback@example.com", "Rollback", "First", "Last");
 
         result.Outcome.Should().Be(SignInLinkSignupOutcome.Failed);
         result.UserId.Should().BeNull();

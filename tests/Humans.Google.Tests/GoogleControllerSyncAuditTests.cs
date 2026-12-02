@@ -30,7 +30,7 @@ public sealed class GoogleControllerSyncAuditTests
     {
         var actorId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
-        var controller = BuildSut(TestContext.Current.CancellationToken);
+        var controller = BuildSut();
         controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"));
         _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(
@@ -51,40 +51,37 @@ public sealed class GoogleControllerSyncAuditTests
     [HumansFact]
     public async Task Resource_WithUnknownId_ReturnsNotFound()
     {
-        using var cancellation = new CancellationTokenSource();
         var id = Guid.NewGuid();
-        var result = await BuildSut(cancellation.Token).Resource(id);
+        var result = await BuildSut().Resource(id);
 
         result.Should().BeOfType<NotFoundResult>();
-        await _resources.Received(1).GetResourceByIdAsync(id, cancellation.Token);
+        await _resources.Received(1).GetResourceByIdAsync(id, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task Human_WithUnknownId_ReturnsNotFound()
     {
-        using var cancellation = new CancellationTokenSource();
         var id = Guid.NewGuid();
-        var result = await BuildSut(cancellation.Token).Human(id);
+        var result = await BuildSut().Human(id);
 
         result.Should().BeOfType<NotFoundResult>();
-        await _users.Received(1).GetUserInfoAsync(id, cancellation.Token);
+        await _users.Received(1).GetUserInfoAsync(id, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task ActivityLog_InclusiveDates_ConvertToUtcRange()
     {
-        using var cancellation = new CancellationTokenSource();
         IReadOnlyList<GoogleSyncLogView> views = [];
         _syncLog.GetRecentAsync(default, default, default, default, default, default)
             .ReturnsForAnyArgs(views);
 
-        var result = await BuildSut(cancellation.Token).ActivityLog(
+        var result = await BuildSut().ActivityLog(
             new LocalDate(2026, 10, 1), new LocalDate(2026, 10, 3), GoogleSyncLogAction.AccessRevoked,
             GoogleSyncSource.ManualSync, false, "Docs");
 
         await _syncLog.Received(1).GetRecentAsync(
             Instant.FromUtc(2026, 10, 1, 0, 0), Instant.FromUtc(2026, 10, 4, 0, 0),
-            GoogleSyncLogAction.AccessRevoked, GoogleSyncSource.ManualSync, false, "Docs", cancellation.Token);
+            GoogleSyncLogAction.AccessRevoked, GoogleSyncSource.ManualSync, false, "Docs", Arg.Any<CancellationToken>());
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<ActivityLogViewModel>().Subject;
         model.Entries.Should().BeSameAs(views);
         model.Resource.Should().Be("Docs");
@@ -96,7 +93,7 @@ public sealed class GoogleControllerSyncAuditTests
     public async Task UpdateSyncSetting_InvalidBinding_SkipsWrite(bool malformed)
     {
         var actorId = Guid.NewGuid();
-        var controller = BuildSut(TestContext.Current.CancellationToken);
+        var controller = BuildSut();
         controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"));
         var actor = UserInfo.Create(new User { Id = actorId, BurnerName = "Admin" }, [], [], null);
@@ -124,28 +121,27 @@ public sealed class GoogleControllerSyncAuditTests
     [HumansFact]
     public async Task EmailFlagViolations_OrdersByBurnerNameIgnoringCase()
     {
-        var token = TestContext.Current.CancellationToken;
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
         var emails = Substitute.For<IUserEmailService>();
-        emails.GetEmailFlagViolationsAsync(token).Returns(
+        emails.GetEmailFlagViolationsAsync().Returns(
             [new UserEmailFlagViolation(second, 2, 0, true), new UserEmailFlagViolation(first, 2, 2, true)]);
-        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), token)
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [first] = UserInfo.Create(new User { Id = first, BurnerName = "aaron" }, [], [], null),
                 [second] = UserInfo.Create(new User { Id = second, BurnerName = "Zara" }, [], [], null)
             });
 
-        var result = (await BuildSut(token).EmailFlagViolations(emails, token))
+        var result = (await BuildSut().EmailFlagViolations(emails))
             .Should().BeOfType<ViewResult>().Subject;
         result.Model.Should().BeAssignableTo<IReadOnlyList<UserEmailFlagViolation>>().Subject
             .Select(v => v.UserId).Should().Equal(first, second);
         await _users.Received(1).GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.ToHashSet().SetEquals(new[] { first, second })), token);
+            Arg.Is<IEnumerable<Guid>>(ids => ids.ToHashSet().SetEquals(new[] { first, second })));
     }
 
-    private GoogleController BuildSut(CancellationToken token) => new(
+    private GoogleController BuildSut() => new(
         _users,
         Substitute.For<IGoogleSyncManagement>(),
         Substitute.For<IGoogleGroupSync>(),
@@ -157,6 +153,6 @@ public sealed class GoogleControllerSyncAuditTests
         _syncLog,
         NullLogger<GoogleController>.Instance)
     {
-        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestAborted = token } }
+        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };
 }

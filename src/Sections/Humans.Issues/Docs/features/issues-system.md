@@ -42,7 +42,7 @@ Issues is the only in-app reporting path.
 - Detail view shows full description, screenshot, reporter link with admin popover (handlers only), assignee, GitHub link, timestamps, due date, resolved-by
 - Handlers can update status (Triage / Open / InProgress / Resolved / WontFix / Duplicate), assignee, section, and GitHub issue number from the detail panel via auto-submitting selects
 - `Section` is editable in any non-terminal state — re-routing an issue is just changing its `Section` string
-- Nav badge on "Issues" link shows count of actionable items via the section's own `IssuesUserMenuViewComponent` chrome contribution; the per-viewer count comes from `IssuesService.GetActionableCountForViewerAsync` with the request-abort token
+- Nav badge on "Issues" link shows count of actionable items via the section's own `IssuesUserMenuViewComponent` chrome contribution; the per-viewer count comes from `IssuesService.GetActionableCountForViewerAsync`
 
 ### US-28.3: API Access for Claude Code
 
@@ -74,7 +74,7 @@ Issues is the only in-app reporting path.
 - When status changes, the reporter and current assignee are notified
 - When an issue is assigned, the new assignee is notified
 - Emails are queued via the email outbox (`OutboxEmailService`) and localized in the recipient's preferred language (en/es/de/fr/it/ca/nl)
-- Once a submission, comment, status or assignment change is saved, its notifications, email and submitted-alert resolution finish even if the browser disconnects. Reads and persistence before that save retain request cancellation. Cancellation exceptions from detached email follow-ups are logged without failing the saved reply or skipping inbox notices and resolution; a failed notification language group is logged while later groups continue. Actionable badge counts query current rows on each read, including after routing changes, retention or erasure.
+- Once a submission, comment, status or assignment change is saved, its notifications, email and submitted-alert resolution finish even if the browser disconnects. Cancellation exceptions from detached email follow-ups are logged without failing the saved reply or skipping inbox notices and resolution; a failed notification language group is logged while later groups continue. Actionable badge counts query current rows on each read, including after routing changes, retention or erasure.
 - Comment emails skip missing or tombstoned reporter accounts without undoing the saved reply or resolution. Live merge survivors remain deliverable.
 - Effective notification email comes from the resolved reporter’s `UserInfo.Email`, alongside the same snapshot’s name and culture, so verified-email and forwarding rules apply
 

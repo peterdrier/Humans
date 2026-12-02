@@ -17,7 +17,7 @@ public sealed class CampsToolTests
         _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns([Camp("open", CampSeasonStatus.Active), Camp("draft", CampSeasonStatus.Pending)]);
 
-        var result = await new CampsTool(_camps).ListAsync(ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await new CampsTool(_camps).ListAsync();
 
         result.Select(c => c.Slug).Should().Equal("open");
     }

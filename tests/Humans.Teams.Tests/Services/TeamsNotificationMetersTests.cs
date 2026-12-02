@@ -28,10 +28,9 @@ public sealed class TeamsNotificationMetersTests : IDisposable
     {
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(Teams(3, 4), Teams(1));
         var admin = Viewer(RoleNames.Admin);
-        var ct = TestContext.Current.CancellationToken;
 
-        var first = await _sut.GetMetersAsync(admin, Guid.NewGuid(), ct);
-        var second = await _sut.GetMetersAsync(admin, Guid.NewGuid(), ct);
+        var first = await _sut.GetMetersAsync(admin, Guid.NewGuid());
+        var second = await _sut.GetMetersAsync(admin, Guid.NewGuid());
 
         var meter = first.Should().ContainSingle().Subject;
         meter.Title.Should().Be("Team join requests pending");
@@ -45,7 +44,7 @@ public sealed class TeamsNotificationMetersTests : IDisposable
     [HumansFact]
     public async Task NonAdmin_GetsNoMeter()
     {
-        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board), Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board), Guid.NewGuid());
 
         meters.Should().BeEmpty();
         await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync();

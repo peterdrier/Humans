@@ -66,7 +66,7 @@ public class ServiceTeamOrdersTests
         Order? captured = null;
         await _repo.AddOrderAsync(Arg.Do<Order>(o => captured = o), Arg.Any<CancellationToken>());
 
-        var creation = await _service.CreateTeamOrderAsync(teamId, userId, TestContext.Current.CancellationToken);
+        var creation = await _service.CreateTeamOrderAsync(teamId, userId);
         creation.Succeeded.Should().BeTrue();
         creation.ErrorKey.Should().BeNull();
         var id = creation.CreatedId!.Value;
@@ -89,7 +89,7 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderForTeamAsync(teamId, 2026, Arg.Any<CancellationToken>())
             .Returns(new Order { Id = Guid.NewGuid(), TeamId = teamId, Year = 2026 });
 
-        var result = await _service.CreateTeamOrderAsync(teamId, userId, TestContext.Current.CancellationToken);
+        var result = await _service.CreateTeamOrderAsync(teamId, userId);
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_TeamOrderExists");
         result.CreatedId.Should().BeNull();
@@ -105,7 +105,7 @@ public class ServiceTeamOrdersTests
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(MakeDepartment(teamId, "Sub", userId, parentTeamId: parentId));
 
-        var result = await _service.CreateTeamOrderAsync(teamId, userId, TestContext.Current.CancellationToken);
+        var result = await _service.CreateTeamOrderAsync(teamId, userId);
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_DepartmentOnly");
         result.CreatedId.Should().BeNull();
@@ -118,7 +118,7 @@ public class ServiceTeamOrdersTests
         var teamId = Guid.NewGuid();
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns((TeamInfo?)null);
 
-        var result = await _service.CreateTeamOrderAsync(teamId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _service.CreateTeamOrderAsync(teamId, Guid.NewGuid());
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_TeamMissing");
         result.CreatedId.Should().BeNull();
@@ -135,7 +135,7 @@ public class ServiceTeamOrdersTests
         var rejection = await _service.UpdateCounterpartyAsync(
                 orderId,
                 new OrderCounterpartyInput("N", null, null, null, null),
-                Guid.NewGuid(), TestContext.Current.CancellationToken);
+                Guid.NewGuid());
         rejection.Succeeded.Should().BeFalse();
         rejection.ErrorKey.Should().Be("Store_NonBillableText");
         await _repo.DidNotReceive().UpdateOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
@@ -148,7 +148,7 @@ public class ServiceTeamOrdersTests
             counterpartyType: OrderCounterpartyType.Team,
             balanceEur: 0m);
 
-        var result = await _service.CreateStripeCheckoutSessionAsync(teamOrder, 10m, "https://x", TestContext.Current.CancellationToken);
+        var result = await _service.CreateStripeCheckoutSessionAsync(teamOrder, 10m, "https://x");
         result.ErrorKey.Should().Be("Store_NonBillableText");
         result.SessionUrl.Should().BeNull();
     }
@@ -164,8 +164,7 @@ public class ServiceTeamOrdersTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
                 "evt_team", StoreCheckoutEventKind.CheckoutSessionCompleted,
-                new StoreCheckoutSessionData("cs_team", orderId, "pi_x", 10m, PaymentStatus: "paid")),
-                TestContext.Current.CancellationToken));
+                new StoreCheckoutSessionData("cs_team", orderId, "pi_x", 10m, PaymentStatus: "paid"))));
     }
 
     [HumansFact]
@@ -203,7 +202,7 @@ public class ServiceTeamOrdersTests
             return Task.CompletedTask;
         });
 
-        var result = await _service.AddLineAsync(orderId, product.Id, 1, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _service.AddLineAsync(orderId, product.Id, 1, Guid.NewGuid());
         result.Succeeded.Should().BeTrue();
 
         await _repo.Received(1).UpdateOrderAsync(
@@ -248,7 +247,7 @@ public class ServiceTeamOrdersTests
         _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
-        var data = await _service.GetIndexDataAsync(userId, ct: TestContext.Current.CancellationToken);
+        var data = await _service.GetIndexDataAsync(userId);
 
         data.Counterparties.Should().HaveCount(1);
         data.Counterparties[0].CounterpartyType.Should().Be(OrderCounterpartyType.Team);
@@ -272,7 +271,7 @@ public class ServiceTeamOrdersTests
         _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
-        var data = await _service.GetIndexDataAsync(userId, ct: TestContext.Current.CancellationToken);
+        var data = await _service.GetIndexDataAsync(userId);
 
         data.Counterparties.Should().BeEmpty();
     }
@@ -290,7 +289,7 @@ public class ServiceTeamOrdersTests
         _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
-        var data = await _service.GetAllCounterpartiesIndexDataAsync(ct: TestContext.Current.CancellationToken);
+        var data = await _service.GetAllCounterpartiesIndexDataAsync();
 
         data.Counterparties.Should().ContainSingle(c =>
             c.CounterpartyType == OrderCounterpartyType.Team && c.CounterpartyId == otherDeptId);
@@ -325,7 +324,7 @@ public class ServiceTeamOrdersTests
                     Id = Guid.NewGuid(), OrderId = orderId, ProductId = productId,
                     Qty = 7, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m }} }]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(2026);
 
         result.ByCounterparty.Should().ContainSingle(r =>
             r.CounterpartyType == OrderCounterpartyType.Team
@@ -372,7 +371,7 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(new Order { Id = orderId, CampSeasonId = Guid.NewGuid(), Year = 2026 });
 
-        await _service.DeleteOrderAsync(orderId, actor, TestContext.Current.CancellationToken);
+        await _service.DeleteOrderAsync(orderId, actor);
 
         await _repo.Received(1).DeleteOrderAsync(orderId, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
@@ -398,7 +397,7 @@ public class ServiceTeamOrdersTests
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
 
@@ -428,7 +427,7 @@ public class ServiceTeamOrdersTests
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
 
@@ -461,7 +460,7 @@ public class ServiceTeamOrdersTests
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
 
@@ -484,7 +483,7 @@ public class ServiceTeamOrdersTests
                 IssuedInvoiceId = Guid.NewGuid(),
             });
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
 
@@ -498,7 +497,7 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns((Order?)null);
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
     }
@@ -517,7 +516,7 @@ public class ServiceTeamOrdersTests
                 new() { Id = Guid.NewGuid(), CampSeasonId = seasonId, Year = 2026 }
             });
 
-        var result = await _service.CreateOrderAsync(seasonId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _service.CreateOrderAsync(seasonId, Guid.NewGuid());
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_CampOrderExists");
         result.CreatedId.Should().BeNull();
@@ -541,7 +540,7 @@ public class ServiceTeamOrdersTests
                 new() { Id = Guid.NewGuid(), CampSeasonId = seasonId, Year = 0 }
             });
 
-        var result = await _service.CreateOrderAsync(seasonId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _service.CreateOrderAsync(seasonId, Guid.NewGuid());
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_CampOrderExists");
         result.CreatedId.Should().BeNull();

@@ -32,7 +32,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
             WebsiteScopeHarness.Active("in@x.com", inWebsite: true),
             WebsiteScopeHarness.Active("out@x.com", inWebsite: false));
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.TotalPulled.Should().Be(1);
         plan.Decisions.Should().ContainSingle(d => d.Email == "in@x.com");
@@ -49,7 +49,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
         harness.SetUsers(harness.Human(ghostId, "ghost@x.com",
             optedOut: false, source: "MailerLiteSync", subscribedAt: AfterCutoff));
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Decisions.Should().ContainSingle(d =>
             d.Outcome == SubscriberOutcome.ResetMarketingFlag && d.TargetUserId == ghostId);
@@ -66,7 +66,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
         harness.SetUsers(harness.Human(id, "member@x.com",
             optedOut: false, source: "MailerLiteSync", subscribedAt: AfterCutoff));
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Counts.ResetMarketingFlag.Should().Be(0);
     }
@@ -88,7 +88,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
             optedOut: false, source: "MailerLiteSync", subscribedAt: AfterCutoff));
         harness.MatchVerified(websiteEmail, id);
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Counts.ResetMarketingFlag.Should().Be(0);
         plan.Decisions.Should().NotContain(d => d.Outcome == SubscriberOutcome.ResetMarketingFlag);
@@ -106,7 +106,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
         harness.SetUsers(harness.Human(id, "early@x.com",
             optedOut: false, source: "MailerLiteSync", subscribedAt: BeforeCutoff));
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Counts.ResetMarketingFlag.Should().Be(0);
     }
@@ -121,7 +121,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
         harness.SetUsers(harness.Human(id, "self@x.com",
             optedOut: false, source: "Profile", subscribedAt: AfterCutoff));
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Counts.ResetMarketingFlag.Should().Be(0);
     }
@@ -136,7 +136,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
         harness.SetUsers(harness.Human(id, "out@x.com",
             optedOut: true, source: "MailerLiteSync", subscribedAt: null));
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Counts.ResetMarketingFlag.Should().Be(0);
     }
@@ -155,7 +155,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
             [new SubscriberDecision("ghost@x.com", "n/a", SubscriberOutcome.ResetMarketingFlag, ghostId, null, null)],
             TotalPulled: 1);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: null, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: null);
 
         result.MarketingFlagsReset.Should().Be(1);
         await harness.PrefWrite.Received(1).ResetPreferenceAsync(
@@ -176,7 +176,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
             [new SubscriberDecision(storedEmail, "n/a", SubscriberOutcome.ResetMarketingFlag, id, null, null)],
             TotalPulled: 1);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid());
 
         result.MarketingFlagsReset.Should().Be(0);
         await harness.PrefWrite.DidNotReceive().ResetPreferenceAsync(
@@ -198,7 +198,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
             [new SubscriberDecision("self@x.com", "n/a", SubscriberOutcome.ResetMarketingFlag, id, null, null)],
             TotalPulled: 1);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: null, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: null);
 
         result.MarketingFlagsReset.Should().Be(0);
         await harness.PrefWrite.DidNotReceive().ResetPreferenceAsync(
@@ -211,7 +211,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
         var harness = new WebsiteScopeHarness(includeWebsiteGroup: false);
         harness.SetSubscribers(WebsiteScopeHarness.Active("anyone@x.com", inWebsite: false));
 
-        var act = async () => await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await harness.Service.BuildPlanAsync();
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*Website*");

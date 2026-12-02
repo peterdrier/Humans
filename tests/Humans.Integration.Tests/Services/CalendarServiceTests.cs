@@ -45,7 +45,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
 
         created.Id.Should().NotBe(Guid.Empty);
 
-        var fetched = await read.GetEventInfoAsync(created.Id, TestContext.Current.CancellationToken);
+        var fetched = await read.GetEventInfoAsync(created.Id);
         fetched.Should().NotBeNull();
         fetched.Title.Should().Be("Community call");
         fetched.OwningTeamId.Should().Be(team.Id);
@@ -80,7 +80,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             from: Instant.FromUtc(2026, 6, 1, 0, 0),
             to: Instant.FromUtc(2026, 7, 1, 0, 0),
             viewerZone: DateTimeZone.Utc,
-            teamId: team.Id, ct: TestContext.Current.CancellationToken);
+            teamId: team.Id);
 
         occ.Should().ContainSingle(o => o.Title == "Inside");
         occ.Should().NotContain(o => o.Title == "Outside");
@@ -113,7 +113,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             Instant.FromUtc(2026, 6, 1, 0, 0),
             Instant.FromUtc(2026, 7, 1, 0, 0),
             viewerZone: DateTimeZone.Utc,
-            teamId: a.Id, ct: TestContext.Current.CancellationToken);
+            teamId: a.Id);
 
         occ.Should().ContainSingle(o => o.Title == "A-evt");
         occ.Should().NotContain(o => o.Title == "B-evt");
@@ -135,13 +135,13 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             Instant.FromUtc(2026, 6, 15, 17, 0),
             Instant.FromUtc(2026, 6, 15, 18, 0), false, null, null), uid);
 
-        await svc.DeleteEventAsync(ev.Id, uid, TestContext.Current.CancellationToken);
+        await svc.DeleteEventAsync(ev.Id, uid);
 
         var occ = await read.GetOccurrencesInWindowAsync(
             Instant.FromUtc(2026, 6, 1, 0, 0),
             Instant.FromUtc(2026, 7, 1, 0, 0),
             viewerZone: DateTimeZone.Utc,
-            teamId: team.Id, ct: TestContext.Current.CancellationToken);
+            teamId: team.Id);
 
         occ.Should().BeEmpty();
     }
@@ -175,7 +175,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             from: Instant.FromUtc(2026, 3, 1, 0, 0),
             to: Instant.FromUtc(2026, 5, 1, 0, 0),
             viewerZone: zone,
-            teamId: team.Id, ct: TestContext.Current.CancellationToken);
+            teamId: team.Id);
 
         occ.Should().HaveCount(4);
         foreach (var o in occ)
@@ -209,7 +209,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             Instant.FromUtc(2026, 1, 1, 0, 0),
             Instant.FromUtc(2026, 2, 1, 0, 0),
             viewerZone: DateTimeZone.Utc,
-            teamId: team.Id, ct: TestContext.Current.CancellationToken);
+            teamId: team.Id);
 
         occ.Should().BeEmpty();
     }
@@ -235,13 +235,13 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
 
         // Cancel the 3rd occurrence (2026-05-19 19:00 Madrid).
         var cancel = new LocalDateTime(2026, 5, 19, 19, 0).InZoneLeniently(zone).ToInstant();
-        await svc.CancelOccurrenceAsync(ev.Id, cancel, uid, TestContext.Current.CancellationToken);
+        await svc.CancelOccurrenceAsync(ev.Id, cancel, uid);
 
         var occ = await read.GetOccurrencesInWindowAsync(
             Instant.FromUtc(2026, 5, 1, 0, 0),
             Instant.FromUtc(2026, 6, 1, 0, 0),
             viewerZone: zone,
-            teamId: team.Id, ct: TestContext.Current.CancellationToken);
+            teamId: team.Id);
 
         occ.Should().HaveCount(3);
         occ.Select(o => o.OccurrenceStartUtc).Should().NotContain(cancel);
@@ -276,13 +276,13 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             OverrideTitle: "Special week",
             OverrideDescription: null,
             OverrideLocation: null,
-            OverrideLocationUrl: null), uid, TestContext.Current.CancellationToken);
+            OverrideLocationUrl: null), uid);
 
         var occ = await read.GetOccurrencesInWindowAsync(
             Instant.FromUtc(2026, 5, 1, 0, 0),
             Instant.FromUtc(2026, 6, 1, 0, 0),
             viewerZone: zone,
-            teamId: team.Id, ct: TestContext.Current.CancellationToken);
+            teamId: team.Id);
 
         occ.Should().HaveCount(4);
         var special = occ.Single(o => string.Equals(o.Title, "Special week", StringComparison.Ordinal));
@@ -309,10 +309,10 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
         var updated = await svc.UpdateEventWithResultAsync(ev.Id, new CreateCalendarEventDto(
             "Updated", "new desc", "Hall", null, team.Id,
             Instant.FromUtc(2026, 7, 2, 17, 0),
-            Instant.FromUtc(2026, 7, 2, 18, 0), false, null, null), uid, TestContext.Current.CancellationToken);
+            Instant.FromUtc(2026, 7, 2, 18, 0), false, null, null), uid);
         updated.Succeeded.Should().BeTrue(updated.ErrorMessage);
 
-        var fetched = await read.GetEventInfoAsync(ev.Id, TestContext.Current.CancellationToken);
+        var fetched = await read.GetEventInfoAsync(ev.Id);
         fetched.Should().NotBeNull();
         fetched.Title.Should().Be("Updated");
         fetched.Description.Should().Be("new desc");
@@ -335,7 +335,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             Instant.FromUtc(2026, 5, 1, 18, 0),
             false,
             RecurrenceRule: "FREQ=NOT_A_REAL_FREQ",
-            RecurrenceTimezone: "Europe/Madrid"), uid, TestContext.Current.CancellationToken);
+            RecurrenceTimezone: "Europe/Madrid"), uid);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Be("Calendar_InvalidTimedRecurrence");
@@ -362,7 +362,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             Instant.FromUtc(2026, 5, 2, 18, 0),
             false,
             RecurrenceRule: "FREQ=NOT_A_REAL_FREQ",
-            RecurrenceTimezone: "Europe/Madrid"), uid, TestContext.Current.CancellationToken);
+            RecurrenceTimezone: "Europe/Madrid"), uid);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Be("Calendar_InvalidTimedRecurrence");
@@ -384,16 +384,16 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             Instant.FromUtc(2026, 8, 1, 10, 0),
             Instant.FromUtc(2026, 8, 1, 11, 0), false, null, null), uid);
 
-        await svc.DeleteEventAsync(ev.Id, uid, TestContext.Current.CancellationToken);
+        await svc.DeleteEventAsync(ev.Id, uid);
 
-        (await read.GetEventInfoAsync(ev.Id, TestContext.Current.CancellationToken)).Should().BeNull();
+        (await read.GetEventInfoAsync(ev.Id)).Should().BeNull();
     }
 
     // Create is published only in its result-returning form; unwrap once here instead of at every seeding call.
     private static async Task<CalendarEvent> CreateAsync(
         ICalendarService svc, CreateCalendarEventDto dto, Guid userId)
     {
-        var result = await svc.CreateEventWithResultAsync(dto, userId, TestContext.Current.CancellationToken);
+        var result = await svc.CreateEventWithResultAsync(dto, userId);
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         return result.Event!;
     }
@@ -411,7 +411,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             UpdatedAt = now,
         };
         db.Teams.Add(team);
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
         // The row went in behind the Teams cache, which the calendar's owning-team check reads.
         Factory.Services.GetRequiredService<Humans.Teams.Services.CachingTeamService>().InvalidateActiveTeamsCache();
         return team;

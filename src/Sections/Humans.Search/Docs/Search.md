@@ -77,7 +77,7 @@ None — Search owns no tables. It is a read-only fan-out over the contributed c
 - The Humans bucket has no visibility filter for the GUID path to bypass, but resolution is not unconditional: `CachingUserService.SearchUsersAsync` returns an id hit only for a human with a non-rejected `Profile`, the same eligibility gate the text loop applies per candidate. The GUID path skips only the `PersonSearchFields.PublicAll` field mask.
 - **The destination page's own scoping wins, including when it shows less than the GUID resolved.** Both known cases are settled behavior, closed as designed: `/Camps/{slug}` renders a non-public season's detail page to any viewer (nobodies-collective/Humans#993), and a rota GUID from a past event resolves to a `/Shifts?departmentId=` link that lists only the current event's rotas (nobodies-collective/Humans#998). Neither is a Search-layer change.
 - `Features:Events` gates the Events category end to end through its `IsEnabled`: with the flag off it is not listed, so the search call, the filter chip, the hint label and the results heading are all absent.
-- A service exception, including dependency cancellation while the request is live, is logged at Error and renders the form with the query and filter preserved plus localized unavailable feedback. It never displays zero-count result chips or the no-matches message for a failed search. Cancellation of the request token propagates through the exception filter without a controller log entry.
+- A service exception is logged at Error and renders the form with the query and filter preserved plus localized unavailable feedback. It never displays zero-count result chips or the no-matches message for a failed search.
 
 ## Negative Access Rules
 

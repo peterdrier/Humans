@@ -258,8 +258,6 @@ The three booking POSTs start the booking off the request (`SepaBookingRunner`) 
 | `GET /Finance/ExpenseRecon?year=` | Expense-report vs Holded reconciliation (peterdrier/Humans#2207): totals with a "0 problems" health line, problem lines first, orphan purchases, each member's account split into expense purchases, SEPA paid, unclaimed and other movements, with open SEPA transfers. The view orders lines by problem/status/newest date, orphans newest-first, and members warning-first then ordinal name ignoring case; reconciliation computation imposes no display order. Ledger mirror plus the cached contact list, no write, no fix buttons (it links to Duplicate docs, SEPA transfers and Creditors). Linked from `/Finance/Creditors` |
 | `POST /Finance/HoldedDuplicates/Apply` | Sync the purchase-document and contact mirrors, re-read the notes of each document it would delete, delete the duplicates (documents, then the emptied contacts), one audit entry per id, then a purchase-document and ledger sync; renders what happened with the creditor balances before and after |
 
-The provisioning preview, unmatched queue, creditor overview (including member-name lookup), and creditor statement forward the browser abort token through their existing read APIs. Remote provisioning and payout writes remain independent of the browser connection.
-
 ### Pleo booking
 
 | Route | Purpose |
@@ -290,7 +288,7 @@ The provisioning preview, unmatched queue, creditor overview (including member-n
 
 - Handled Holded read failures for creditor/duplicate planning and the SEPA page or sweep retain Warning logs with their reason, without exception stacks. Existing unavailable-data, omitted-balance and no-write fallbacks remain. Handled SEPA reconciliation refusals, chunk retries and verification failures also retain Warning and their reasons without exception stacks; an unverified reconciliation stays pending.
 
-- Provisioning, SEPA generation/booking/withdrawal (including whole-file cancellation), duplicate removal, creditor binding changes and IBAN reveals resolve the acting account through Users before calling the service. Merged sessions use the surviving actor ID; missing accounts retain the action's Challenge/Forbid response and perform no operation. Account reads observe request cancellation, while each service call retains its existing cancellation boundary.
+- Provisioning, SEPA generation/booking/withdrawal (including whole-file cancellation), duplicate removal, creditor binding changes and IBAN reveals resolve the acting account through Users before calling the service. Merged sessions use the surviving actor ID; missing accounts retain the action's Challenge/Forbid response and perform no operation.
 
 - Duplicate-document previews order member groups by creditor account then contact name ignoring case, and empty unbound contacts by account number in the view. The plan carries account metadata without display sorting; apply explicitly preserves the account/name processing sequence.
 
@@ -309,7 +307,6 @@ The provisioning preview, unmatched queue, creditor overview (including member-n
   booking commands keep their detached write boundary. Cancellation from either started unit is a dependency
   fault with its original cause; shutdown stops the next unit. Matching, payment references, amounts and
   handled-refusal policy are unchanged.
-- The SEPA payout list forwards request cancellation through payout loading and member-name lookup.
 - Provisioning-plan, expense-account and category-map reads retain caller cancellation through the active Budget year lookup.
 
 - A purchase doc is attributed **as a whole, by its first product line's** booked account (plus the union of doc-level and line-level tags), and its full `Total` lands on that one category. A multi-line doc booked across several Holded accounts is not split; line-level attribution is a deliberate later refinement. The booked account and the tag union come from the Holded mirror.

@@ -107,7 +107,7 @@ public class BackdoorApiKeyServiceTests
         var theirs = ExistingKey();
         _repository.GetAllAsync(Arg.Any<CancellationToken>()).Returns([mine, theirs]);
 
-        var rows = await _sut.ListAsync(Principal(_actor, role), Xunit.TestContext.Current.CancellationToken);
+        var rows = await _sut.ListAsync(Principal(_actor, role));
 
         rows.Should().HaveCount(count);
         rows.Single(r => r.Id == mine.Id).ViewerMayManage.Should().BeTrue();
@@ -128,7 +128,7 @@ public class BackdoorApiKeyServiceTests
         _roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>())
             .Returns([board, _owner]);
 
-        var candidates = await _sut.GetOwnerCandidatesAsync(Xunit.TestContext.Current.CancellationToken);
+        var candidates = await _sut.GetOwnerCandidatesAsync();
 
         candidates.Should().BeEquivalentTo([_owner, board]);
     }
@@ -172,7 +172,7 @@ public class BackdoorApiKeyServiceTests
         var stranded = new BackdoorApiKey { Id = Guid.NewGuid(), UserId = suspended, Label = "b", KeyHash = "h2", DisplayPrefix = "hmn_b" };
         _repository.GetAllAsync(Arg.Any<CancellationToken>()).Returns([good, stranded]);
 
-        var rows = await _sut.ListAsync(Principal(_actor, RoleNames.Admin), Xunit.TestContext.Current.CancellationToken);
+        var rows = await _sut.ListAsync(Principal(_actor, RoleNames.Admin));
 
         rows.Single(r => r.Id == good.Id).IsOwnerEligible.Should().BeTrue();
         rows.Single(r => r.Id == stranded.Id).IsOwnerEligible.Should().BeFalse();
@@ -186,7 +186,7 @@ public class BackdoorApiKeyServiceTests
         key.CreatedAt = Now - BackdoorApiKeyService.ShortKeyLifetime;
         _repository.GetAllAsync(Arg.Any<CancellationToken>()).Returns([key]);
 
-        var row = (await _sut.ListAsync(Principal(_actor, RoleNames.Admin), Xunit.TestContext.Current.CancellationToken)).Single();
+        var row = (await _sut.ListAsync(Principal(_actor, RoleNames.Admin))).Single();
 
         row.ExpiresAt.Should().Be(Now);
         row.IsExpired.Should().BeTrue();
@@ -524,7 +524,7 @@ public class BackdoorApiKeyServiceTests
         var key = ExistingKey();
         _repository.GetForUserAsync(_owner, Arg.Any<CancellationToken>()).Returns([key]);
 
-        var slices = await _sut.ContributeForUserAsync(_owner, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(_owner, CancellationToken.None);
 
         var slice = slices.Should().ContainSingle().Subject;
         slice.SectionName.Should().Be(BackdoorApiKeyService.BackdoorApiKeys);
@@ -537,7 +537,7 @@ public class BackdoorApiKeyServiceTests
     {
         _repository.GetForUserAsync(_owner, Arg.Any<CancellationToken>()).Returns([]);
 
-        var slices = await _sut.ContributeForUserAsync(_owner, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(_owner, CancellationToken.None);
 
         slices.Should().ContainSingle().Which.Data.Should().BeNull();
     }
@@ -552,7 +552,7 @@ public class BackdoorApiKeyServiceTests
     [HumansFact]
     public async Task Erase_OwnerKeys_AreHardDeleted()
     {
-        await _sut.EraseForUserAsync(_owner, Xunit.TestContext.Current.CancellationToken);
+        await _sut.EraseForUserAsync(_owner, CancellationToken.None);
 
         await _repository.Received(1).EraseForUserAsync(_owner, Arg.Any<CancellationToken>());
     }
@@ -562,7 +562,7 @@ public class BackdoorApiKeyServiceTests
     {
         var survivor = Guid.NewGuid();
 
-        await _sut.ReassignAsync(_owner, survivor, _actor, Now, Xunit.TestContext.Current.CancellationToken);
+        await _sut.ReassignAsync(_owner, survivor, _actor, Now, CancellationToken.None);
 
         await _repository.Received(1).ReassignToUserAsync(_owner, survivor, Arg.Any<CancellationToken>());
     }

@@ -16,13 +16,12 @@ public sealed class CampComplianceAccessHandlerTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IShiftService _shiftManagement = Substitute.For<IShiftService>();
     private readonly CampComplianceAccessHandler _handler;
-    private readonly HttpContextAccessor _httpContext = new();
 
     public CampComplianceAccessHandlerTests()
     {
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new CampComplianceAccessHandler(_shiftManagement, _users, _httpContext);
+        _handler = new CampComplianceAccessHandler(_shiftManagement, _users);
         _shiftManagement.CanManageOrApproveAnyShiftsAsync(Arg.Any<Guid>()).Returns(false);
     }
 

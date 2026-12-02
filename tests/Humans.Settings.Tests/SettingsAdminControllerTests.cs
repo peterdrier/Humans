@@ -66,11 +66,8 @@ public sealed class SettingsAdminControllerTests
         var controller = BuildSut();
         var cookieId = Guid.Parse(controller.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var survivorId = Guid.NewGuid();
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        controller.HttpContext.RequestAborted = ct;
         _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            call.Arg<CancellationToken>().Should().Be(ct);
             return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
                 UserInfo.Create(new User { Id = survivorId }, [], [], null));
         });
@@ -81,9 +78,9 @@ public sealed class SettingsAdminControllerTests
         var eventId = Guid.NewGuid();
         Func<Task<IActionResult>> invoke = action switch
         {
-            SettingsMutation.SaveForm => () => controller.Index(MakeForm(eventId, false), ct),
-            SettingsMutation.SetTimeZone => () => controller.TimeZone("Europe/Madrid", ct),
-            SettingsMutation.Activate => () => controller.Activate(eventId, ct),
+            SettingsMutation.SaveForm => () => controller.Index(MakeForm(eventId, false)),
+            SettingsMutation.SetTimeZone => () => controller.TimeZone("Europe/Madrid"),
+            SettingsMutation.Activate => () => controller.Activate(eventId),
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
         };
 
@@ -94,7 +91,6 @@ public sealed class SettingsAdminControllerTests
             (await invoke()).Should().BeOfType<RedirectResult>();
             var write = _settings.ReceivedCalls().Should().ContainSingle().Subject;
             write.GetArguments()[1].Should().Be(survivorId);
-            write.GetArguments()[2].Should().Be(ct);
             return;
         }
 
@@ -160,7 +156,7 @@ public sealed class SettingsAdminControllerTests
         var model = (EventSettingsViewModel)binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", model);
 
-        (await controller.Index(model, TestContext.Current.CancellationToken)).Should().BeOfType<RedirectResult>();
+        (await controller.Index(model)).Should().BeOfType<RedirectResult>();
 
         if (omitted.Length > 0)
         {
@@ -193,7 +189,7 @@ public sealed class SettingsAdminControllerTests
         // stranded and the next save would mint another one.
         var id = Guid.NewGuid();
 
-        var result = await BuildSut().Index(MakeForm(id, isActive: false), TestContext.Current.CancellationToken);
+        var result = await BuildSut().Index(MakeForm(id, isActive: false));
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be($"/Settings?event={id}#event");
         await _settings.Received(1).SaveEventSettingsAsync(
@@ -206,7 +202,7 @@ public sealed class SettingsAdminControllerTests
     {
         var sut = BuildSut();
 
-        var result = await sut.Index(MakeForm(id: null, isActive: false), TestContext.Current.CancellationToken);
+        var result = await sut.Index(MakeForm(id: null, isActive: false));
 
         result.Should().BeOfType<RedirectResult>();
         await _settings.Received(1).SaveEventSettingsAsync(
@@ -223,7 +219,7 @@ public sealed class SettingsAdminControllerTests
         var sut = BuildSut();
         var id = Guid.NewGuid();
 
-        var result = await sut.Index(MakeForm(id, isActive: true), TestContext.Current.CancellationToken);
+        var result = await sut.Index(MakeForm(id, isActive: true));
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be($"/Settings?event={id}#event");
         sut.TempData[TempDataKeys.ErrorMessage].Should().Be(conflict);
@@ -237,7 +233,7 @@ public sealed class SettingsAdminControllerTests
             .Returns(Task.FromException<EventSettingsSaveResult>(failure));
         var sut = BuildSut();
 
-        Func<Task> act = async () => await sut.Index(MakeForm(Guid.NewGuid(), isActive: true), TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await sut.Index(MakeForm(Guid.NewGuid(), isActive: true));
 
         (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
         sut.TempData.Should().BeEmpty();
@@ -251,7 +247,7 @@ public sealed class SettingsAdminControllerTests
         var sut = BuildSut();
         sut.ModelState.AddModelError(nameof(EventSettingsViewModel.EventName), "Event name is required.");
 
-        var result = await sut.Index(MakeForm(id: null, isActive: false), TestContext.Current.CancellationToken);
+        var result = await sut.Index(MakeForm(id: null, isActive: false));
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#event");
         sut.TempData[TempDataKeys.ErrorMessage].Should().Be("Event name is required.");
@@ -271,7 +267,7 @@ public sealed class SettingsAdminControllerTests
         };
 
         var result = await sut.Index(
-            MakeForm(Guid.NewGuid(), isActive: false), TestContext.Current.CancellationToken);
+            MakeForm(Guid.NewGuid(), isActive: false));
 
         result.Should().BeOfType<ChallengeResult>();
         await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!, default);
@@ -284,7 +280,7 @@ public sealed class SettingsAdminControllerTests
         _settings.ActivateEventSettingsAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new EventSettingsSaveResult(true));
 
-        var result = await BuildSut().Activate(id, TestContext.Current.CancellationToken);
+        var result = await BuildSut().Activate(id);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be($"/Settings?event={id}#event");
     }
@@ -297,7 +293,7 @@ public sealed class SettingsAdminControllerTests
             .Returns(new EventSettingsSaveResult(false, "That event no longer exists."));
         var sut = BuildSut();
 
-        var result = await sut.Activate(id, TestContext.Current.CancellationToken);
+        var result = await sut.Activate(id);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#event");
         sut.TempData[TempDataKeys.ErrorMessage].Should().Be("That event no longer exists.");
@@ -310,7 +306,7 @@ public sealed class SettingsAdminControllerTests
             .Returns(new EventSettingsSaveResult(true));
         var sut = BuildSut();
 
-        var result = await sut.TimeZone("Atlantic/Canary", TestContext.Current.CancellationToken);
+        var result = await sut.TimeZone("Atlantic/Canary");
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#event");
         sut.TempData.Should().ContainKey(TempDataKeys.SuccessMessage);
@@ -323,7 +319,7 @@ public sealed class SettingsAdminControllerTests
             .Returns(new EventSettingsSaveResult(false, "Invalid IANA timezone ID."));
         var sut = BuildSut();
 
-        var result = await sut.TimeZone("Mars/Olympus", TestContext.Current.CancellationToken);
+        var result = await sut.TimeZone("Mars/Olympus");
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#event");
         sut.TempData[TempDataKeys.ErrorMessage].Should().Be("Invalid IANA timezone ID.");

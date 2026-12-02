@@ -26,13 +26,12 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 60000)]
     public async Task MyConversations_Renders_UsesOwnResourceSet()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var response = await Client.GetAsync("/Agent/Conversations", ct);
+        var response = await Client.GetAsync("/Agent/Conversations");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("My conversations");      // Agent_HistoryTitle
         html.Should().Contain("No conversations yet.");  // Agent_HistoryEmpty
@@ -46,14 +45,13 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     {
         // Only Spanish proves the satellites shipped. Accept-Language doesn't reach a signed-in user, so set the
         // preference through IUserService, which also invalidates the cached UserInfo the culture provider reads.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
-        await SetPreferredLanguageAsync(userId, "es", ct);
+        await SetPreferredLanguageAsync(userId, "es");
 
-        var response = await Client.GetAsync("/Agent/Conversations", ct);
+        var response = await Client.GetAsync("/Agent/Conversations");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         // HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
         html.Should().Contain("Mis conversaciones");        // Agent_HistoryTitle
@@ -64,14 +62,13 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 60000)]
     public async Task ConversationTranscript_Renders_EveryCarvedKey()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
-        var conversationId = await SeedConversationAsync(userId, ct);
+        var conversationId = await SeedConversationAsync(userId);
 
-        var response = await Client.GetAsync($"/Agent/Conversation/{conversationId}", ct);
+        var response = await Client.GetAsync($"/Agent/Conversation/{conversationId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Conversation with the Assistant");         // Agent_ConversationTitle
         html.Should().Contain("<h4>Messages</h4>");                      // Agent_ConversationTranscript
@@ -86,12 +83,11 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     {
         // An RCL asset comes from the static-web-assets manifest; a file provider that can't see it emits the bare href
         // with no ?v= rather than failing.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
-        var conversationId = await SeedConversationAsync(userId, ct);
+        var conversationId = await SeedConversationAsync(userId);
 
-        var response = await Client.GetAsync($"/Agent/Conversation/{conversationId}", ct);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var response = await Client.GetAsync($"/Agent/Conversation/{conversationId}");
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain($"href=\"{AgentCssPath}?v=",
             because: "asp-append-version must still resolve the stylesheet after it moves");
@@ -101,12 +97,11 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     public async Task HelpWidget_AgentAssets_HaveCacheHash()
     {
         // HelpWidget links the stylesheet always and the script only when the agent is on.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
-        await EnableAgentAsync(ct);
+        await EnableAgentAsync();
 
-        var response = await Client.GetAsync("/Agent/Conversations", ct);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var response = await Client.GetAsync("/Agent/Conversations");
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Assistant");                       // Agent_PanelTitle — widget is on
         html.Should().Contain($"href=\"{AgentCssPath}?v=");
@@ -116,12 +111,10 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 60000)]
     public async Task StaticAssets_Served_FromOwnRCL()
     {
-        // An href resolving doesn't mean the file is served.
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         foreach (var asset in new[] { AgentCssPath, AgentWidgetJsPath })
         {
-            var response = await Client.GetAsync(asset, ct);
+            var response = await Client.GetAsync(asset);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {asset} must be served");
         }
     }
@@ -129,9 +122,8 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 60000)]
     public async Task AdminAgentPages_Render_ReturnOk()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var conversationId = await SeedConversationAsync(userId, ct);
+        var conversationId = await SeedConversationAsync(userId);
 
         var urls = new[]
         {
@@ -145,31 +137,31 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
 
         foreach (var url in urls)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().NotContain("Agent_", $"GET {url} rendered a raw resource key");
         }
     }
 
-    private async Task SetPreferredLanguageAsync(Guid userId, string culture, CancellationToken ct)
+    private async Task SetPreferredLanguageAsync(Guid userId, string culture)
     {
         using var scope = Factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<IUserWrite>();
-        await users.SetPreferredLanguageAsync(userId, culture, ct);
+        await users.SetPreferredLanguageAsync(userId, culture, CancellationToken.None);
     }
 
-    private async Task EnableAgentAsync(CancellationToken ct)
+    private async Task EnableAgentAsync()
     {
         using var adminClient = Factory.CreateClient();
         var actorUserId = await Factory.SignInAsFullyOnboardedAsync(adminClient, DevPersona.Admin);
         using var scope = Factory.Services.CreateScope();
         var settings = scope.ServiceProvider.GetRequiredService<IAgentSettingsService>();
-        await settings.UpdateAsync(s => s.Enabled = true, actorUserId, ct);
+        await settings.UpdateAsync(s => s.Enabled = true, actorUserId, CancellationToken.None);
     }
 
-    private async Task<Guid> SeedConversationAsync(Guid userId, CancellationToken ct)
+    private async Task<Guid> SeedConversationAsync(Guid userId)
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AgentDbContext>();
@@ -194,7 +186,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
             CreatedAt = startedAt,
             Model = "claude-sonnet-4-6",
         });
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(CancellationToken.None);
         return conversation.Id;
     }
 }

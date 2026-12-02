@@ -12,7 +12,6 @@ public class GlobalTimeoutDemoTest
     public async Task CooperativeLoop_ExceedsTimeout_IsCancelled()
     {
         // Timeout fires before the 5s delay, cancelling it; xUnit reports that as a timeout failure.
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
+        await Task.Delay(TimeSpan.FromSeconds(5));
     }
 }

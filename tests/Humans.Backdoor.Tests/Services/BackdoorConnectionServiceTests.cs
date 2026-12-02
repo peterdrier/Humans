@@ -50,7 +50,7 @@ public sealed class BackdoorConnectionServiceTests
         _repository.GetConnectionAsync(connection.Id, Arg.Any<CancellationToken>()).Returns(connection);
         var actorId = Guid.NewGuid();
 
-        var result = await _sut.RevokeAsync(connection.Id, Principal(actorId, role), Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.RevokeAsync(connection.Id, Principal(actorId, role));
 
         result.Should().Be(allowed);
         await _tokens.Received(allowed ? 1 : 0).RevokeByAuthorizationIdAsync(connection.Id.ToString(), Arg.Any<CancellationToken>());
@@ -83,7 +83,7 @@ public sealed class BackdoorConnectionServiceTests
         };
         _repository.GetConnectionsAsync(Arg.Any<CancellationToken>()).Returns([mine, theirs]);
 
-        var rows = await _sut.ListAsync(Principal(actorId, role), Xunit.TestContext.Current.CancellationToken);
+        var rows = await _sut.ListAsync(Principal(actorId, role));
 
         rows.Should().HaveCount(count);
         rows.Single(r => r.Id == mine.Id).ViewerMayManage.Should().BeTrue();

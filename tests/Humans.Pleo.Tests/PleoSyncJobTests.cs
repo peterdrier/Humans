@@ -42,7 +42,7 @@ public sealed class PleoSyncJobTests
         _pleo.SyncAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new PleoPermanentException("403"));
 
         var logger = new CapturingLogger<PleoSyncJob>();
-        await new PleoSyncJob(_pleo, logger).ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await new PleoSyncJob(_pleo, logger).ExecuteAsync();
 
         var entry = logger.Entries.Should().ContainSingle().Subject;
         entry.Level.Should().Be(Microsoft.Extensions.Logging.LogLevel.Warning);

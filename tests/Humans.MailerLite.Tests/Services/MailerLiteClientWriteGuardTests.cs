@@ -24,16 +24,15 @@ public class MailerLiteClientWriteGuardTests
         handler.EnqueueJson(HttpStatusCode.OK,
             """{"data":{"id":"42","name":"Humans - Test","created_at":"2026-01-01 00:00:00","active_count":0,"unsubscribed_count":0,"unconfirmed_count":0,"bounced_count":0,"junk_count":0}}""");
         var client = NewClient(handler);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await client.ListGroupsAsync(ct);
+        await client.ListGroupsAsync();
 
-        var create = async () => await client.CreateGroupAsync("Humans - Test", ct);
+        var create = async () => await client.CreateGroupAsync("Humans - Test");
         await create.Should().ThrowAsync<InvalidOperationException>().WithMessage("*CreateGroup*");
-        (await client.ListGroupsAsync(ct)).Should().BeEmpty();
+        (await client.ListGroupsAsync()).Should().BeEmpty();
 
-        var group = await client.CreateGroupAsync("Humans - Test", ct);
+        var group = await client.CreateGroupAsync("Humans - Test");
         group.Id.Should().Be("42");
-        (await client.ListGroupsAsync(ct)).Should().ContainSingle().Which.Should().Be(group);
+        (await client.ListGroupsAsync()).Should().ContainSingle().Which.Should().Be(group);
     }
 
     [HumansFact]
@@ -41,7 +40,7 @@ public class MailerLiteClientWriteGuardTests
     {
         var client = NewClient(new ScriptedHandler());
 
-        var act = async () => await client.CreateGroupAsync("Newsletter", Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.CreateGroupAsync("Newsletter");
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*Humans - *");
@@ -57,7 +56,7 @@ public class MailerLiteClientWriteGuardTests
             """{"data":[{"id":"99","name":"Newsletter","created_at":"2026-01-01 00:00:00","active_count":0,"unsubscribed_count":0,"unconfirmed_count":0,"bounced_count":0,"junk_count":0}],"meta":{"current_page":1,"last_page":1}}""");
         var client = NewClient(handler);
 
-        var act = async () => await client.AssignSubscriberToGroupAsync("sub-1", "99", Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.AssignSubscriberToGroupAsync("sub-1", "99");
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*Humans - *");
@@ -72,7 +71,7 @@ public class MailerLiteClientWriteGuardTests
             """{"data":[{"id":"99","name":"Newsletter","created_at":"2026-01-01 00:00:00","active_count":0,"unsubscribed_count":0,"unconfirmed_count":0,"bounced_count":0,"junk_count":0}],"meta":{"current_page":1,"last_page":1}}""");
         var client = NewClient(handler);
 
-        var act = async () => await client.UnassignSubscriberFromGroupAsync("sub-1", "99", Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.UnassignSubscriberFromGroupAsync("sub-1", "99");
 
         await act.Should().ThrowAsync<InvalidOperationException>();
     }
@@ -87,7 +86,7 @@ public class MailerLiteClientWriteGuardTests
         var client = NewClient(handler);
 
         var act = async () => await client.BulkImportSubscribersToGroupAsync(
-            "99", ["a@example.com"], Xunit.TestContext.Current.CancellationToken);
+            "99", ["a@example.com"]);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
     }

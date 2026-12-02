@@ -51,7 +51,7 @@ public class AttendeeContactImportServiceApplyTests
             TotalUnmatched: 1);
 
         var actorId = Guid.NewGuid();
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { attendeeId }, actorId, Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { attendeeId }, actorId);
 
         result.AttachedToExistingVerified.Should().Be(1);
         result.UsersCreated.Should().Be(0);
@@ -177,7 +177,7 @@ public class AttendeeContactImportServiceApplyTests
             ],
             1);
 
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { attendeeId }, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { attendeeId }, Guid.NewGuid());
 
         result.UnverifiedRowsDeletedAndUserCreated.Should().Be(1);
         result.UsersCreated.Should().Be(1);
@@ -224,7 +224,7 @@ public class AttendeeContactImportServiceApplyTests
                     AttendeeImportOutcome.CreateNewUser, null, null, null, null)
         ], 2);
 
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { pickedId }, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { pickedId }, Guid.NewGuid());
 
         result.TotalAttempted.Should().Be(1);
         result.UsersCreated.Should().Be(1);
@@ -277,7 +277,7 @@ public class AttendeeContactImportServiceApplyTests
                 ObservedNames: ["Sara Smith"])
         ], 2);
 
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { leadId }, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { leadId }, Guid.NewGuid());
 
         result.TotalAttempted.Should().Be(1);
         result.UsersCreated.Should().Be(1);
@@ -340,7 +340,7 @@ public class AttendeeContactImportServiceApplyTests
                 AdditionalAttendeeIds: [extraId])
         ], 2);
 
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { leadId }, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { leadId }, Guid.NewGuid());
 
         result.AttachedToExistingVerified.Should().Be(1);
         lead.MatchedUserId.Should().Be(targetUserId);
@@ -393,7 +393,7 @@ public class AttendeeContactImportServiceApplyTests
                 AdditionalAttendeeIds: [driftedId])
         ], 2);
 
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { leadId }, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { leadId }, Guid.NewGuid());
 
         // Lead still wins; drifted is silently skipped (logged), not vanished.
         result.UsersCreated.Should().Be(1);
@@ -415,7 +415,7 @@ public class AttendeeContactImportServiceApplyTests
                     AttendeeImportOutcome.CreateNewUser, null, null, null, null)
         ], 1);
 
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { goneId }, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { goneId }, Guid.NewGuid());
 
         result.VanishedBetweenPlanAndApply.Should().Be(1);
         result.UsersCreated.Should().Be(0);
@@ -461,7 +461,7 @@ public class AttendeeContactImportServiceApplyTests
                     AttendeeImportOutcome.CreateNewUser, null, null, null, null)
         ], 2);
 
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { failId, okId }, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { failId, okId }, Guid.NewGuid());
 
         result.Errors.Should().Be(1);
         result.UsersCreated.Should().Be(1);

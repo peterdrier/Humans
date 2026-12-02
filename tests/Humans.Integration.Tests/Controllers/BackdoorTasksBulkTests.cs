@@ -16,9 +16,8 @@ public class BackdoorTasksBulkTests(HumansTestDatabase database) : IntegrationTe
     [HumansFact(Timeout = 60000)]
     public async Task Bulk_InvalidRows_Returns422ListingAll()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var key = await CreateKeyAsync(adminId, ct);
+        var key = await CreateKeyAsync(adminId);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/backdoor/tasks/bulk")
         {
@@ -36,8 +35,8 @@ public class BackdoorTasksBulkTests(HumansTestDatabase database) : IntegrationTe
 
         // A separate client: the admin's session cookie must not stand in for the key.
         using var keyClient = Factory.CreateClient();
-        var response = await keyClient.SendAsync(request, ct);
-        var body = await response.Content.ReadAsStringAsync(ct);
+        var response = await keyClient.SendAsync(request);
+        var body = await response.Content.ReadAsStringAsync();
 
         response.StatusCode.Should().Be((HttpStatusCode)422, body);
         var problems = JsonDocument.Parse(body).RootElement.GetProperty("problems").EnumerateArray()
@@ -48,9 +47,9 @@ public class BackdoorTasksBulkTests(HumansTestDatabase database) : IntegrationTe
         problems.Should().Contain((2, "priority"), body);
     }
 
-    private async Task<string> CreateKeyAsync(Guid ownerUserId, CancellationToken ct)
+    private async Task<string> CreateKeyAsync(Guid ownerUserId)
     {
-        var page = await Client.GetStringAsync("/Backdoor", ct);
+        var page = await Client.GetStringAsync("/Backdoor", CancellationToken.None);
         var token = Regex.Match(page, "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<t>[^\"]+)\"",
             RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(2)).Groups["t"].Value;
 
@@ -59,10 +58,10 @@ public class BackdoorTasksBulkTests(HumansTestDatabase database) : IntegrationTe
             new("__RequestVerificationToken", token),
             new("ownerUserId", ownerUserId.ToString()),
             new("label", "integration"),
-        ]), ct);
+        ]), CancellationToken.None);
         created.StatusCode.Should().Be(HttpStatusCode.Found);
 
-        var shown = await Client.GetStringAsync("/Backdoor", ct);
+        var shown = await Client.GetStringAsync("/Backdoor", CancellationToken.None);
         var match = Regex.Match(shown, "user-select-all[^>]*>(?<k>[^<]+)<", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(2));
         match.Success.Should().BeTrue("the new key is shown once after the redirect");
         return match.Groups["k"].Value.Trim();

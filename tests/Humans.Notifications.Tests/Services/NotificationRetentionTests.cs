@@ -84,16 +84,15 @@ public class NotificationRetentionTests : IDisposable
     [HumansFact]
     public async Task RetentionJob_RecordsSuccessAfterThePurgeCompletes()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var retention = Substitute.For<INotificationInboxService>();
-        retention.PurgeExpiredAsync(ct).Returns((2, 3, 4));
+        retention.PurgeExpiredAsync().Returns((2, 3, 4));
         var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<CleanupNotificationsJob>();
         var job = new CleanupNotificationsJob(retention, metrics, logger);
 
-        await job.ExecuteAsync(ct);
+        await job.ExecuteAsync();
 
-        await retention.Received(1).PurgeExpiredAsync(ct);
+        await retention.Received(1).PurgeExpiredAsync();
         metrics.Received(1).RecordJobRun("cleanup_notifications", "success");
         metrics.DidNotReceive().RecordJobRun("cleanup_notifications", "failure");
         logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
@@ -143,11 +142,11 @@ public class NotificationRetentionTests : IDisposable
         };
 
         await _dbContext.Notifications.AddRangeAsync(oldResolved, recentResolved, unresolvedActionable);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _retention.PurgeExpiredAsync(Xunit.TestContext.Current.CancellationToken);
+        await _retention.PurgeExpiredAsync();
 
-        var remaining = await _dbContext.Notifications.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var remaining = await _dbContext.Notifications.ToListAsync();
         remaining.Should().HaveCount(2);
         remaining.Select(n => n.Title).Should().Contain("Recent resolved");
         remaining.Select(n => n.Title).Should().Contain("Unresolved actionable");
@@ -193,11 +192,11 @@ public class NotificationRetentionTests : IDisposable
         };
 
         await _dbContext.Notifications.AddRangeAsync(staleInformational, recentInformational, oldActionable);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _retention.PurgeExpiredAsync(Xunit.TestContext.Current.CancellationToken);
+        await _retention.PurgeExpiredAsync();
 
-        var remaining = await _dbContext.Notifications.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var remaining = await _dbContext.Notifications.ToListAsync();
         remaining.Should().HaveCount(2);
         remaining.Select(n => n.Title).Should().Contain("Recent informational");
         remaining.Select(n => n.Title).Should().Contain("Old actionable");
@@ -232,11 +231,11 @@ public class NotificationRetentionTests : IDisposable
         };
 
         await _dbContext.Notifications.AddRangeAsync(retired, live);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _retention.PurgeExpiredAsync(Xunit.TestContext.Current.CancellationToken);
+        await _retention.PurgeExpiredAsync();
 
-        var remaining = await _dbContext.Notifications.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var remaining = await _dbContext.Notifications.ToListAsync();
         remaining.Should().ContainSingle().Which.Title.Should().Be("Live issue");
     }
 }

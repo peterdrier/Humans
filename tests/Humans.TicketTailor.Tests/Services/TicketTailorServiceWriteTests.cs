@@ -20,15 +20,14 @@ public class TicketTailorServiceWriteTests
         var handler = new RecordingHttpHandler();
         var content = handler.EnqueueResponse(HttpStatusCode.OK, "unexpected response");
         var service = TicketTailorTestHost.CreateService(handler);
-        var ct = TestContext.Current.CancellationToken;
         Func<Task> write = operation switch
         {
-            TicketTailorUnreadableWrite.Void => () => service.VoidIssuedTicketAsync("tt_1", true, ct),
+            TicketTailorUnreadableWrite.Void => () => service.VoidIssuedTicketAsync("tt_1", true),
             TicketTailorUnreadableWrite.Issue => () => service.IssueTicketAsync(new IssueTicketRequest(
                 EventId: null, TicketTypeId: null, HoldId: "hold_1",
-                FullName: "Test User", Email: null, SendEmail: false, ExternalReference: null), ct),
+                FullName: "Test User", Email: null, SendEmail: false, ExternalReference: null)),
             _ => () => service.GenerateDiscountCodesAsync(
-                new DiscountCodeSpec(1, DiscountType.Percentage, 25m, null), ct)
+                new DiscountCodeSpec(1, DiscountType.Percentage, 25m, null))
         };
 
         if (operation is TicketTailorUnreadableWrite.Discount)
@@ -445,8 +444,7 @@ public class TicketTailorServiceWriteTests
 
         var service = TicketTailorTestHost.CreateService(handler);
         var codes = await service.GenerateDiscountCodesAsync(
-            new DiscountCodeSpec(Count: 2, DiscountType: type, DiscountValue: value, ExpiresAt: expiry),
-            TestContext.Current.CancellationToken);
+            new DiscountCodeSpec(Count: 2, DiscountType: type, DiscountValue: value, ExpiresAt: expiry));
 
         codes.Should().Equal("NOBO-ONE", "NOBO-TWO");
         handler.Requests.Should().HaveCount(2);
@@ -476,7 +474,7 @@ public class TicketTailorServiceWriteTests
         var service = TicketTailorTestHost.CreateService(handler);
 
         var generate = () => service.GenerateDiscountCodesAsync(
-            new DiscountCodeSpec(1, DiscountType.Percentage, 25m, null), TestContext.Current.CancellationToken);
+            new DiscountCodeSpec(1, DiscountType.Percentage, 25m, null));
 
         var failure = await generate.Should().ThrowAsync<HttpRequestException>();
         failure.Which.Message.Should().Contain("missing required code");

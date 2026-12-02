@@ -89,7 +89,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     {
         using var shutdown = new CancellationTokenSource();
         var cursor = Clock.GetCurrentInstant() - Duration.FromDays(1);
-        var stored = await TicketsDb.TicketSyncStates.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var stored = await TicketsDb.TicketSyncStates.SingleAsync();
         stored.LastSyncAt = cursor;
         stored.LastError = "Previous diagnostic";
         if (boundary == SyncReadBoundary.Stripe)
@@ -99,7 +99,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             TicketsDb.TicketOrders.Add(order);
             _stripeService.IsConfigured.Returns(true);
         }
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         var observed = CancellationToken.None;
         void Read(SyncReadBoundary name, CancellationToken ct)
         {
@@ -139,7 +139,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
 
         error.Should().BeAssignableTo<OperationCanceledException>();
         observed.Should().Be(shutdown.Token);
-        var resumed = (await _ticketRepository.GetSyncStateAsync(Xunit.TestContext.Current.CancellationToken))!;
+        var resumed = (await _ticketRepository.GetSyncStateAsync())!;
         resumed.SyncStatus.Should().Be(TicketSyncStatus.Idle);
         resumed.LastSyncAt.Should().Be(cursor);
         resumed.LastError.Should().Be("Previous diagnostic");
@@ -158,10 +158,10 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     {
         using var shutdown = new CancellationTokenSource();
         var cursor = Clock.GetCurrentInstant() - Duration.FromDays(1);
-        var stored = await TicketsDb.TicketSyncStates.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var stored = await TicketsDb.TicketSyncStates.SingleAsync();
         stored.LastSyncAt = cursor;
         stored.LastError = "Previous diagnostic";
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         var probe = new CancelSyncStateSave(shutdown, stage);
         var options = new DbContextOptionsBuilder<TicketsDbContext>(
                 (DbContextOptions<TicketsDbContext>)TicketsDb.GetService<IDbContextOptions>())
@@ -180,7 +180,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         error.Should().BeAssignableTo<OperationCanceledException>();
         probe.Triggered.Should().BeTrue();
         probe.DetachedIdleSave.Should().BeTrue();
-        var resumed = (await _ticketRepository.GetSyncStateAsync(Xunit.TestContext.Current.CancellationToken))!;
+        var resumed = (await _ticketRepository.GetSyncStateAsync())!;
         resumed.SyncStatus.Should().Be(TicketSyncStatus.Idle);
         resumed.LastSyncAt.Should().Be(cursor);
         resumed.LastError.Should().Be("Previous diagnostic");
@@ -261,24 +261,22 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     [Xunit.InlineData(true)]
     public async Task ScheduledSync_SwitchedOff_DoesNotRun(bool enabled)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var sync = Substitute.For<ITicketSyncService>();
-        sync.IsScheduledSyncEnabledAsync(ct).Returns(enabled);
-        sync.SyncAsync(ct).Returns(new TicketSyncResult(0, 0, 0, 0, 0));
+        sync.IsScheduledSyncEnabledAsync().Returns(enabled);
+        sync.SyncAsync().Returns(new TicketSyncResult(0, 0, 0, 0, 0));
         var job = new TicketSyncJob(sync, Options.Create(new TicketVendorSettings
         { EventId = "ev_test_123", ApiKey = "test_key" }), new CapturingLogger<TicketSyncJob>());
 
-        await job.ExecuteAsync(ct);
-        await sync.Received(enabled ? 1 : 0).SyncAsync(ct);
+        await job.ExecuteAsync();
+        await sync.Received(enabled ? 1 : 0).SyncAsync();
 
-        await job.RunNowAsync(ct);
-        await sync.Received(enabled ? 2 : 1).SyncAsync(ct);
+        await job.RunNowAsync();
+        await sync.Received(enabled ? 2 : 1).SyncAsync();
     }
 
     [HumansFact]
     public async Task ScheduledSyncSwitch_Saved_IsAudited()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var audit = Substitute.For<IAuditLogService>();
         var service = new TicketSyncService(_ticketRepository, new TicketTransferRepository(TicketsDbFactory),
             _vendorService, _stripeService, Clock, Options.Create(new TicketVendorSettings()),
@@ -286,11 +284,11 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             _campaignService, _shiftManagementService, audit);
         var actor = Guid.NewGuid();
 
-        (await service.IsScheduledSyncEnabledAsync(ct)).Should().BeFalse();
+        (await service.IsScheduledSyncEnabledAsync()).Should().BeFalse();
 
-        await service.SetScheduledSyncEnabledAsync(true, actor, ct);
+        await service.SetScheduledSyncEnabledAsync(true, actor);
 
-        (await service.IsScheduledSyncEnabledAsync(ct)).Should().BeTrue();
+        (await service.IsScheduledSyncEnabledAsync()).Should().BeTrue();
         await audit.Received(1).LogAsync(TicketsAuditActions.TicketScheduledSyncEnabled, "TicketSettings", Guid.Empty,
             Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -300,7 +298,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     [Xunit.InlineData(true)]
     public async Task InterruptedSync_DiagnosticSaveFailureRetainsOriginalException(bool requestAborted)
     {
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Xunit.TestContext.Current.CancellationToken);
+        using var cancellation = new CancellationTokenSource();
         Exception failure = requestAborted
             ? new OperationCanceledException(cancellation.Token)
             : new HttpRequestException("Vendor refused the sync", null, System.Net.HttpStatusCode.Forbidden);
@@ -345,20 +343,19 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     [Xunit.InlineData(true)]
     public async Task ReassignAsync_Writes_ShareOneTransaction(bool failTransferWrite)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var from = Guid.NewGuid();
         var to = Guid.NewGuid();
         var order = MakePaidOrder(discountAmount: null, prices: [150m]);
         order.MatchedUserId = from;
         order.Attendees.Single().MatchedUserId = from;
         TicketsDb.TicketOrders.Add(order);
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
         var probe = new MergeTransactionProbe();
         var options = new DbContextOptionsBuilder<TicketsDbContext>(
                 (DbContextOptions<TicketsDbContext>)TicketsDb.GetService<IDbContextOptions>())
             .AddInterceptors(probe).Options;
         var transferRepository = Substitute.For<ITicketTransferRepository>();
-        transferRepository.ReassignUserAsync(from, to, ct).Returns(_ =>
+        transferRepository.ReassignUserAsync(from, to).Returns(_ =>
         {
             probe.Observe();
             return failTransferWrite
@@ -373,22 +370,22 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
 
         if (failTransferWrite)
         {
-            Func<Task> merge = () => service.ReassignAsync(from, to, Guid.NewGuid(), Clock.GetCurrentInstant(), ct);
+            Func<Task> merge = () => service.ReassignAsync(from, to, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
             await merge.Should().ThrowAsync<IOException>();
         }
         else
         {
-            await service.ReassignAsync(from, to, Guid.NewGuid(), Clock.GetCurrentInstant(), ct);
-            await using var read = await TicketsDbFactory.CreateDbContextAsync(ct);
-            (await read.TicketOrders.SingleAsync(ct)).MatchedUserId.Should().Be(to);
-            (await read.TicketAttendees.SingleAsync(ct)).MatchedUserId.Should().Be(to);
+            await service.ReassignAsync(from, to, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
+            await using var read = await TicketsDbFactory.CreateDbContextAsync();
+            (await read.TicketOrders.SingleAsync()).MatchedUserId.Should().Be(to);
+            (await read.TicketAttendees.SingleAsync()).MatchedUserId.Should().Be(to);
         }
 
         probe.TransactionIds.Should().HaveCount(2).And.NotContainNulls();
         probe.TransactionIds.Distinct(StringComparer.Ordinal).Should().ContainSingle();
         probe.CompletedStatus.Should().Be(failTransferWrite ? TransactionStatus.Aborted : TransactionStatus.Committed);
         Transaction.Current.Should().BeNull();
-        await transferRepository.Received(1).ReassignUserAsync(from, to, ct);
+        await transferRepository.Received(1).ReassignUserAsync(from, to);
     }
 
     private sealed class MergeTransactionProbe : SaveChangesInterceptor
@@ -427,12 +424,12 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new List<VendorTicketDto>());
 
-        var result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SyncAsync();
 
         result.OrdersSynced.Should().Be(2);
         result.AttendeesSynced.Should().Be(0);
 
-        var dbOrders = await TicketsDb.TicketOrders.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbOrders = await TicketsDb.TicketOrders.ToListAsync();
         dbOrders.Should().HaveCount(2);
         dbOrders.Select(o => o.VendorOrderId).Should().BeEquivalentTo("ord_001", "ord_002");
     }
@@ -453,10 +450,10 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             .Returns(new StripePaymentDetails("card", "visa", StripeFee: 1.20m, ApplicationFee: 0.45m,
                 FeeTax: 0.25m, WithheldTax: 0.10m));
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
+        await _service.SyncAsync();
 
-        var order = await TicketsDb.TicketOrders.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var order = await TicketsDb.TicketOrders.AsNoTracking().SingleAsync();
         order.StripeFee.Should().Be(1.20m);
         order.ApplicationFee.Should().Be(0.45m);
         order.FeeTax.Should().Be(0.25m);
@@ -482,15 +479,15 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
                 Arg.Any<IReadOnlyCollection<DiscountCodeRedemption>>(), Arg.Any<CancellationToken>())
             .Throws(new InvalidOperationException(error));
 
-        var act = () => _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.SyncAsync();
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage(error);
 
         // Orders and attendees have already committed; readers must reload those rows.
-        (await TicketsDb.TicketOrders.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken))
+        (await TicketsDb.TicketOrders.AsNoTracking().SingleAsync())
             .VendorOrderId.Should().Be("ord_partial");
-        (await TicketsDb.TicketAttendees.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken))
+        (await TicketsDb.TicketAttendees.AsNoTracking().SingleAsync())
             .VendorTicketId.Should().Be("ti_partial");
-        var state = await TicketsDb.TicketSyncStates.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var state = await TicketsDb.TicketSyncStates.AsNoTracking().SingleAsync();
         state.SyncStatus.Should().Be(TicketSyncStatus.Error);
         state.LastError.Should().Be(oversizedError ? new string('e', 1999) : error);
     }
@@ -502,7 +499,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         SeedUser(userId);
         // Seed email in LOWERCASE — order will use UPPERCASE to test case-insensitivity
         SeedUserEmail(userId, "alice@example.com", isOAuth: true);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var orders = new List<VendorOrderDto>
         {
@@ -514,11 +511,11 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new List<VendorTicketDto>());
 
-        var result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SyncAsync();
 
         result.OrdersMatched.Should().Be(1);
 
-        var dbOrder = await TicketsDb.TicketOrders.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbOrder = await TicketsDb.TicketOrders.SingleAsync();
         dbOrder.MatchedUserId.Should().Be(userId);
     }
 
@@ -536,7 +533,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             .Returns(new List<VendorTicketDto>());
 
         // First sync
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         // Update the order's total for second sync
         var updatedOrders = new List<VendorOrderDto>
@@ -547,9 +544,9 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             .Returns(updatedOrders);
 
         // Second sync
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
-        var dbOrders = await TicketsDb.TicketOrders.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbOrders = await TicketsDb.TicketOrders.ToListAsync();
         dbOrders.Should().ContainSingle();
         dbOrders[0].BuyerName.Should().Be("Alice Updated");
         dbOrders[0].TotalAmount.Should().Be(75m);
@@ -576,7 +573,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             Arg.Any<CancellationToken>())
             .Returns(1);
 
-        var result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SyncAsync();
 
         result.CodesRedeemed.Should().Be(1);
 
@@ -591,18 +588,18 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     {
         // A deferred sync must not move the cursor: the next run re-fetches from the last success.
         var lastSuccess = Instant.FromUtc(2026, 2, 1, 0, 0);
-        var seeded = await TicketsDb.TicketSyncStates.FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
+        var seeded = await TicketsDb.TicketSyncStates.FirstAsync(s => s.Id == 1);
         seeded.LastSyncAt = lastSuccess;
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Throws(new HttpRequestException("API unavailable"));
 
-        var result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SyncAsync();
 
         result.OrdersSynced.Should().Be(0);
         var syncState = await TicketsDb.TicketSyncStates.AsNoTracking()
-            .FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(s => s.Id == 1);
         syncState.SyncStatus.Should().Be(TicketSyncStatus.Idle);
         syncState.LastError.Should().BeNull();
         syncState.LastSyncAt.Should().Be(lastSuccess);
@@ -620,14 +617,14 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
 
         TicketSyncResult? result = null;
         Func<Task> act = async () =>
-            result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+            result = await _service.SyncAsync();
 
         // The no-rethrow behavior is what stops the Hangfire retry storm — assert it explicitly.
         await act.Should().NotThrowAsync();
 
         result!.OrdersSynced.Should().Be(0);
         var syncState = await TicketsDb.TicketSyncStates.AsNoTracking()
-            .FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(s => s.Id == 1);
         syncState.SyncStatus.Should().Be(TicketSyncStatus.Idle);
         syncState.LastError.Should().BeNull();
     }
@@ -639,12 +636,12 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Throws(new TaskCanceledException("The operation was canceled."));
 
-        var act = () => _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.SyncAsync();
 
         await act.Should().ThrowAsync<TaskCanceledException>();
 
         var syncState = await TicketsDb.TicketSyncStates.AsNoTracking()
-            .FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(s => s.Id == 1);
         syncState.SyncStatus.Should().Be(TicketSyncStatus.Error);
         syncState.LastError.Should().NotBeNull();
     }
@@ -654,19 +651,19 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     {
         // A failed sync must not move the cursor: the next run re-fetches from the last success.
         var lastSuccess = Instant.FromUtc(2026, 2, 1, 0, 0);
-        var seeded = await TicketsDb.TicketSyncStates.FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
+        var seeded = await TicketsDb.TicketSyncStates.FirstAsync(s => s.Id == 1);
         seeded.LastSyncAt = lastSuccess;
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Throws(new HttpRequestException("Unauthorized", null, System.Net.HttpStatusCode.Unauthorized));
 
-        var act = () => _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.SyncAsync();
 
         await act.Should().ThrowAsync<HttpRequestException>();
 
         var syncState = await TicketsDb.TicketSyncStates.AsNoTracking()
-            .FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(s => s.Id == 1);
         syncState.SyncStatus.Should().Be(TicketSyncStatus.Error);
         syncState.LastError.Should().Be("Unauthorized");
         syncState.LastSyncAt.Should().Be(lastSuccess);
@@ -697,7 +694,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             Substitute.For<ISettingsService>(),
             Substitute.For<IAuditLogService>());
 
-        var result = await service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await service.SyncAsync();
 
         result.OrdersSynced.Should().Be(0);
         result.AttendeesSynced.Should().Be(0);
@@ -725,15 +722,15 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             .Returns(tickets);
 
         // First sync
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         // Second sync with same data
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
-        var dbOrders = await TicketsDb.TicketOrders.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbOrders = await TicketsDb.TicketOrders.ToListAsync();
         dbOrders.Should().ContainSingle();
 
-        var dbAttendees = await TicketsDb.TicketAttendees.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbAttendees = await TicketsDb.TicketAttendees.ToListAsync();
         dbAttendees.Should().ContainSingle();
         dbAttendees[0].AttendeeName.Should().Be("Alice");
     }
@@ -757,9 +754,9 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(tickets);
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
-        var order = await TicketsDb.TicketOrders.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var order = await TicketsDb.TicketOrders.SingleAsync();
         order.VatAmount.Should().Be(28.64m);
     }
 
@@ -782,9 +779,9 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(tickets);
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
-        var order = await TicketsDb.TicketOrders.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var order = await TicketsDb.TicketOrders.SingleAsync();
         order.VatAmount.Should().Be(9.09m);
     }
 
@@ -849,11 +846,11 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(tickets);
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         var syncedOrders = await TicketsDb.TicketOrders
             .OrderBy(o => o.VendorOrderId)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
 
         syncedOrders.Should().HaveCount(2);
         syncedOrders.Should().OnlyContain(o => o.VatAmount == 0m);
@@ -881,19 +878,19 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(tickets);
 
-        var result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SyncAsync();
 
         result.OrdersSynced.Should().Be(500);
         result.AttendeesSynced.Should().Be(700);
 
-        var dbOrders = await TicketsDb.TicketOrders.CountAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbOrders = await TicketsDb.TicketOrders.CountAsync();
         dbOrders.Should().Be(500);
 
-        var dbAttendees = await TicketsDb.TicketAttendees.CountAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbAttendees = await TicketsDb.TicketAttendees.CountAsync();
         dbAttendees.Should().Be(700);
 
         var syncState = await TicketsDb.TicketSyncStates.AsNoTracking()
-            .FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(s => s.Id == 1);
         syncState.SyncStatus.Should().Be(TicketSyncStatus.Idle);
         syncState.LastSyncAt.Should().NotBeNull();
     }
@@ -907,7 +904,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var userId = Guid.NewGuid();
         SeedUser(userId);
         SeedUserEmail(userId, "alice@example.com", isOAuth: true);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
             .Returns(BurnFixtures.Burn(year: 2026));
@@ -924,14 +921,14 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetCheckInsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new List<VendorCheckInDto> { MakeCheckInDto("tkt_chk", checkInInstant) });
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         await _participations.Received(1).RecordParticipationAsync(
             userId, 2026, ParticipationStatus.Attended,
             checkInInstant, Arg.Any<CancellationToken>());
 
         // Check-in is persisted on the attendee; its status is left "valid".
-        var dbAttendee = await TicketsDb.TicketAttendees.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbAttendee = await TicketsDb.TicketAttendees.SingleAsync();
         dbAttendee.CheckedInAt.Should().Be(checkInInstant);
         dbAttendee.Status.Should().Be(TicketAttendeeStatus.Valid);
     }
@@ -942,7 +939,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var userId = Guid.NewGuid();
         SeedUser(userId);
         SeedUserEmail(userId, "alice@example.com", isOAuth: true);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
             .Returns(BurnFixtures.Burn(year: 2026));
@@ -965,7 +962,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
                 MakeCheckInDto("tkt_b", earlier),
             });
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         await _participations.Received(1).RecordParticipationAsync(
             userId, 2026, ParticipationStatus.Attended,
@@ -978,7 +975,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var userId = Guid.NewGuid();
         SeedUser(userId);
         SeedUserEmail(userId, "alice@example.com", isOAuth: true);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
             .Returns(BurnFixtures.Burn(year: 2026));
@@ -991,7 +988,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
                 MakeTicketDto("tkt_v", "ord_v", "Alice", "alice@example.com", status: "valid")
             });
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         await _participations.Received(1).RecordParticipationAsync(
             userId, 2026, ParticipationStatus.Ticketed,
@@ -1007,7 +1004,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var userId = Guid.NewGuid();
         SeedUser(userId);
         SeedUserEmail(userId, "alice@example.com", isOAuth: true);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
             .Returns(BurnFixtures.Burn(year: 2026));
@@ -1026,7 +1023,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
                 MakeTicketDto("tkt_same", "ord_same", "Alice", "alice@example.com", status: "valid")
             });
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         await _participations.DidNotReceive().RecordParticipationAsync(
             Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<ParticipationStatus>(),
@@ -1042,7 +1039,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var userId = Guid.NewGuid();
         SeedUser(userId);
         SeedUserEmail(userId, "alice@example.com", isOAuth: true);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
             .Returns(BurnFixtures.Burn(year: 2026));
@@ -1061,7 +1058,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
                 MakeTicketDto("tkt_void", "ord_void", "Alice", "alice@example.com", status: "void")
             });
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         await _participations.Received(1).RemoveTicketSyncParticipationAsync(
             userId, 2026, Arg.Any<CancellationToken>());
@@ -1078,7 +1075,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var userId = Guid.NewGuid();
         SeedUser(userId);
         SeedUserEmail(userId, "alice@example.com", isOAuth: true);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
             .Returns(BurnFixtures.Burn(year: 2026));
@@ -1101,7 +1098,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetCheckInsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new List<VendorCheckInDto> { MakeCheckInDto("tkt_chk", checkInInstant) });
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         await _participations.Received(1).RecordParticipationAsync(
             userId, 2026, ParticipationStatus.Attended,
@@ -1125,9 +1122,9 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(tickets);
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
-        var dbAttendee = await TicketsDb.TicketAttendees.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbAttendee = await TicketsDb.TicketAttendees.SingleAsync();
         dbAttendee.Barcode.Should().Be("bc-123");
     }
 

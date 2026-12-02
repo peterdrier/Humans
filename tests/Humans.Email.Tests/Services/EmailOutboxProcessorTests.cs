@@ -76,7 +76,7 @@ public class EmailOutboxProcessorTests : IDisposable
                 .ThrowsAsync(failure);
         var scheduled = new ProcessEmailOutboxJob(_job, _metrics);
 
-        var error = await Record.ExceptionAsync(() => scheduled.ExecuteAsync(TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(() => scheduled.ExecuteAsync());
 
         if (failed) error.Should().BeSameAs(failure);
         else error.Should().BeNull();
@@ -132,7 +132,7 @@ public class EmailOutboxProcessorTests : IDisposable
     {
         var message = await SeedMessageAsync(EmailOutboxStatus.Queued);
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
         await _transport.Received(1).SendAsync(
             message.RecipientEmail,
@@ -144,7 +144,7 @@ public class EmailOutboxProcessorTests : IDisposable
             Arg.Any<IDictionary<string, string>?>(),
             Arg.Any<CancellationToken>());
 
-        var updated = await FreshQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var updated = await FreshQuery().SingleAsync();
         updated.Status.Should().Be(EmailOutboxStatus.Sent);
         updated.SentAt.Should().Be(_clock.GetCurrentInstant());
         updated.PickedUpAt.Should().BeNull();
@@ -162,9 +162,9 @@ public class EmailOutboxProcessorTests : IDisposable
             Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("SMTP timeout"));
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
-        var updated = await FreshQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var updated = await FreshQuery().SingleAsync();
         updated.Status.Should().Be(EmailOutboxStatus.Failed);
         updated.RetryCount.Should().Be(1);
         updated.LastError.Should().Contain("SMTP timeout");
@@ -205,10 +205,10 @@ public class EmailOutboxProcessorTests : IDisposable
             _repo, _outboxService, transport, _metrics, _meters, _clock, settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
-        await processor.ProcessQueuedAsync(TestContext.Current.CancellationToken);
-        await processor.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await processor.ProcessQueuedAsync();
+        await processor.ProcessQueuedAsync();
 
-        var row = await FreshQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var row = await FreshQuery().SingleAsync();
         row.Status.Should().Be(sendFails ? EmailOutboxStatus.Failed : EmailOutboxStatus.Sent);
         row.RetryCount.Should().Be(sendFails ? 1 : 0);
         row.SentAt.HasValue.Should().Be(!sendFails);
@@ -230,9 +230,9 @@ public class EmailOutboxProcessorTests : IDisposable
             _repo, _outboxService, transport, _metrics, _meters, _clock, settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
-        await processor.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await processor.ProcessQueuedAsync();
 
-        var updated = await FreshQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var updated = await FreshQuery().SingleAsync();
         updated.Status.Should().Be(EmailOutboxStatus.Failed);
         updated.SentAt.Should().BeNull();
         updated.RetryCount.Should().Be(1);
@@ -250,7 +250,7 @@ public class EmailOutboxProcessorTests : IDisposable
         var batchSettings = Options.Create(new EmailSettings { OutboxBatchSize = 10, OutboxMaxRetries = 10 });
         var job = NewProcessor(batchSettings);
 
-        await job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await job.ProcessQueuedAsync();
 
         await _transport.Received(10).SendAsync(
             Arg.Any<string>(), Arg.Any<string?>(),
@@ -268,7 +268,7 @@ public class EmailOutboxProcessorTests : IDisposable
 
         await SeedMessageAsync(EmailOutboxStatus.Queued);
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
         await _transport.DidNotReceive().SendAsync(
             Arg.Any<string>(), Arg.Any<string?>(),
@@ -283,9 +283,9 @@ public class EmailOutboxProcessorTests : IDisposable
         // Message picked up 6 minutes ago but never completed (simulates crash)
         var message = await SeedMessageAsync(EmailOutboxStatus.Queued);
         message.PickedUpAt = _clock.GetCurrentInstant() - Duration.FromMinutes(6);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
         await _transport.Received(1).SendAsync(
             message.RecipientEmail,
@@ -294,7 +294,7 @@ public class EmailOutboxProcessorTests : IDisposable
             Arg.Any<string?>(), Arg.Any<IDictionary<string, string>?>(),
             Arg.Any<CancellationToken>());
 
-        var updated = await FreshQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var updated = await FreshQuery().SingleAsync();
         updated.Status.Should().Be(EmailOutboxStatus.Sent);
         updated.SentAt.Should().Be(_clock.GetCurrentInstant());
     }
@@ -305,9 +305,9 @@ public class EmailOutboxProcessorTests : IDisposable
         // Message picked up 2 minutes ago — still within the 5 minute window
         var message = await SeedMessageAsync(EmailOutboxStatus.Queued);
         message.PickedUpAt = _clock.GetCurrentInstant() - Duration.FromMinutes(2);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
         await _transport.DidNotReceive().SendAsync(
             Arg.Any<string>(), Arg.Any<string?>(),
@@ -324,9 +324,9 @@ public class EmailOutboxProcessorTests : IDisposable
         message.RetryCount = 3;
         message.NextRetryAt = _clock.GetCurrentInstant() - Duration.FromMinutes(1);
         message.LastError = "previous error";
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
         await _transport.Received(1).SendAsync(
             message.RecipientEmail,
@@ -335,7 +335,7 @@ public class EmailOutboxProcessorTests : IDisposable
             Arg.Any<string?>(), Arg.Any<IDictionary<string, string>?>(),
             Arg.Any<CancellationToken>());
 
-        var updated = await FreshQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var updated = await FreshQuery().SingleAsync();
         updated.Status.Should().Be(EmailOutboxStatus.Sent);
         updated.SentAt.Should().Be(_clock.GetCurrentInstant());
     }
@@ -361,7 +361,7 @@ public class EmailOutboxProcessorTests : IDisposable
         var drain = () => _job.ProcessQueuedAsync(cancellation.Token);
 
         await drain.Should().ThrowAsync<OperationCanceledException>();
-        var rows = await FreshQuery().ToDictionaryAsync(row => row.Id, TestContext.Current.CancellationToken);
+        var rows = await FreshQuery().ToDictionaryAsync(row => row.Id);
         rows[first.Id].Status.Should().Be(transportFails ? EmailOutboxStatus.Failed : EmailOutboxStatus.Sent);
         rows[first.Id].RetryCount.Should().Be(transportFails ? 1 : 0);
         if (transportFails)
@@ -375,7 +375,7 @@ public class EmailOutboxProcessorTests : IDisposable
         }
         rows[second.Id].Status.Should().Be(EmailOutboxStatus.Queued);
         rows[second.Id].RetryCount.Should().Be(0);
-        var counts = await FreshCountsQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var counts = await FreshCountsQuery().SingleAsync();
         counts.SentCount.Should().Be(transportFails ? 0 : 1);
         counts.FailedCount.Should().Be(transportFails ? 1 : 0);
         await _transport.Received(1).SendAsync(
@@ -511,9 +511,9 @@ public class EmailOutboxProcessorTests : IDisposable
     {
         var message = await SeedMessageAsync(EmailOutboxStatus.Queued);
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
-        var row = await FreshCountsQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var row = await FreshCountsQuery().SingleAsync();
         row.Date.Should().Be(_clock.GetCurrentInstant().InUtc().Date);
         row.TemplateName.Should().Be(message.TemplateName);
         row.SentCount.Should().Be(1);
@@ -531,9 +531,9 @@ public class EmailOutboxProcessorTests : IDisposable
             Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("SMTP timeout"));
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
-        var row = await FreshCountsQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var row = await FreshCountsQuery().SingleAsync();
         row.SentCount.Should().Be(0);
         row.FailedCount.Should().Be(1);
     }
@@ -547,7 +547,7 @@ public class EmailOutboxProcessorTests : IDisposable
         if (testAddress)
         {
             message.RecipientEmail = "member@localhost";
-            await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await _dbContext.SaveChangesAsync();
         }
         var acknowledgement = new FailedSentSaveAcknowledgement();
         var options = new DbContextOptionsBuilder<EmailDbContext>(_options)
@@ -557,16 +557,16 @@ public class EmailOutboxProcessorTests : IDisposable
             repository, _outboxService, _transport, _metrics, _meters, _clock, _settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
-        var failure = await Record.ExceptionAsync(() => processor.ProcessQueuedAsync(TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(() => processor.ProcessQueuedAsync());
 
-        var stored = await FreshQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var stored = await FreshQuery().SingleAsync();
         stored.Status.Should().Be(EmailOutboxStatus.Sent);
         stored.RetryCount.Should().Be(0);
         stored.LastError.Should().BeNull();
         stored.NextRetryAt.Should().BeNull();
         stored.SentAt.Should().NotBeNull();
         failure.Should().BeSameAs(acknowledgement.Failure);
-        (await FreshCountsQuery().ToListAsync(TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await FreshCountsQuery().ToListAsync()).Should().BeEmpty();
         _metrics.DidNotReceive().RecordEmailFailed(Arg.Any<string>());
     }
 
@@ -614,7 +614,7 @@ public class EmailOutboxProcessorTests : IDisposable
             repo, _outboxService, _transport, _metrics, _meters, _clock, _settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
-        await processor.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await processor.ProcessQueuedAsync();
 
         await repo.Received(1).MarkSentAsync(message.Id, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
         await repo.DidNotReceive().MarkFailedAsync(
@@ -659,12 +659,12 @@ public class EmailOutboxProcessorTests : IDisposable
             CreatedAt = Instant.FromUtc(2026, 3, 14, 23, 0, 0)
         };
         await _dbContext.EmailOutboxMessages.AddRangeAsync(
-            [message1, message2], TestContext.Current.CancellationToken);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+            [message1, message2]);
+        await _dbContext.SaveChangesAsync();
 
-        await processor.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await processor.ProcessQueuedAsync();
 
-        var rows = await FreshCountsQuery().OrderBy(r => r.Date).ToListAsync(TestContext.Current.CancellationToken);
+        var rows = await FreshCountsQuery().OrderBy(r => r.Date).ToListAsync();
         rows.Should().HaveCount(2);
         rows[0].Date.Should().Be(new LocalDate(2026, 3, 14));
         rows[1].Date.Should().Be(new LocalDate(2026, 3, 15));
@@ -681,17 +681,17 @@ public class EmailOutboxProcessorTests : IDisposable
         // good (never retried) and stays out of the tally, which counts real mail.
         var message = await SeedMessageAsync(EmailOutboxStatus.Queued);
         message.RecipientEmail = testAddress;
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
-        var updated = await FreshQuery().SingleAsync(TestContext.Current.CancellationToken);
+        var updated = await FreshQuery().SingleAsync();
         updated.Status.Should().Be(EmailOutboxStatus.Sent);
 
         await _transport.DidNotReceiveWithAnyArgs().SendAsync(
             default!, default, default!, default!, default);
 
-        var counts = await FreshCountsQuery().ToListAsync(TestContext.Current.CancellationToken);
+        var counts = await FreshCountsQuery().ToListAsync();
         counts.Should().BeEmpty();
     }
 
@@ -702,9 +702,9 @@ public class EmailOutboxProcessorTests : IDisposable
         var message = await SeedMessageAsync(EmailOutboxStatus.Failed);
         message.RetryCount = 2;
         message.NextRetryAt = _clock.GetCurrentInstant() + Duration.FromMinutes(10);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _job.ProcessQueuedAsync(TestContext.Current.CancellationToken);
+        await _job.ProcessQueuedAsync();
 
         await _transport.DidNotReceive().SendAsync(
             Arg.Any<string>(), Arg.Any<string?>(),
@@ -758,7 +758,7 @@ public class EmailOutboxProcessorTests : IDisposable
         };
 
         _dbContext.EmailOutboxMessages.Add(message);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return message;
     }
 }

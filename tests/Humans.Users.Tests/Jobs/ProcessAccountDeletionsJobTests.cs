@@ -177,7 +177,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new IOException($"Failed to deliver to {email}: {name}", new Exception("private body"))));
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         var calls = _logger.ReceivedCalls().Where(call => string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal))
             .Select(call => call.GetArguments()).ToList();
@@ -196,7 +196,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         _userService.GetAccountsDueForAnonymizationAsync(Now, Arg.Any<CancellationToken>())
             .Returns([]);
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         await _userService.DidNotReceiveWithAnyArgs()
             .GetRawUserInfoAsync(Guid.Empty, Arg.Any<CancellationToken>());
@@ -220,7 +220,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
 
         GivenUser(userId, "test@example.com", "Test User", language);
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         await _gdprService.Received(1).EraseForUserAsync(
             userId, Arg.Any<CancellationToken>());
@@ -254,7 +254,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
             .Returns((UserInfo?)null);
         GivenUser(goodId, "other@example.com", "Other User", "es");
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.RecipientEmail == "other@example.com"
@@ -280,7 +280,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         var job = new ProcessAccountDeletionsJob(
             _userService, _accountDeletionService, _emailService, _emailMessages, _auditLogService, metrics, _logger, _clock);
 
-        await job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await job.ExecuteAsync();
 
         metrics.Received(1).RecordJobRun("process_account_deletions", "success");
         metrics.DidNotReceive().RecordJobRun("process_account_deletions", "failure");
@@ -312,7 +312,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         var job = new ProcessAccountDeletionsJob(
             _userService, _accountDeletionService, _emailService, _emailMessages, _auditLogService, metrics, _logger, _clock);
 
-        var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken));
+        var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync());
 
         error.Should().BeOfType<AggregateException>().Subject.InnerExceptions
             .Should().ContainSingle().Which.Should().BeSameAs(failure);
@@ -350,7 +350,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         _userService.SetDeletionPendingAsync(userId, requestedAt, scheduledFor, hold, Arg.Any<CancellationToken>())
             .Returns(true);
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         await _gdprService.Received(held ? 0 : 1).EraseForUserAsync(userId, Arg.Any<CancellationToken>());
         await _userService.Received(held ? 1 : 0).SetDeletionPendingAsync(

@@ -35,8 +35,7 @@ public class HoldedClientTreasuryTests
 
         var client = Make(handler);
         await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         capturedPath.Should().Be("/api/v2/treasury/accounts/tr-1/bank-movements");
         capturedQuery.Should().Contain("start_date=2026-08-01");
@@ -55,8 +54,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         movements.Should().HaveCount(1);
         var m = movements[0];
@@ -84,8 +82,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)), logger);
 
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 10, 1), new LocalDate(2026, 10, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 10, 1), new LocalDate(2026, 10, 31));
 
         movements.Select(m => m.Date).Should().Equal(new LocalDate(2026, 10, 16), new LocalDate(2026, 10, 20));
         logger.Entries.Should().NotContain(e => e.Level == LogLevel.Warning);
@@ -102,8 +99,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 10, 1), new LocalDate(2026, 10, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 10, 1), new LocalDate(2026, 10, 31));
 
         movements.Single().BookedAt.Should().Be(Instant.FromUtc(2026, 10, 20, 16, 13, 31));
     }
@@ -120,7 +116,7 @@ public class HoldedClientTreasuryTests
         }));
 
         var id = await client.CreateTreasuryPaymentAsync(HoldedTreasuryPaymentKind.Collection, "contact-1", "tr-1", 10.5m,
-            new LocalDate(2026, 6, 3), "Store order x", Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 6, 3), "Store order x");
 
         id.Should().Be("pay-9");
         body.Should().Contain("\"type\":\"collection\"").And.Contain("\"contact_id\":\"contact-1\"")
@@ -140,8 +136,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 10, 1), new LocalDate(2026, 10, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 10, 1), new LocalDate(2026, 10, 31));
 
         movements.Select(m => m.Date).Should().Equal(new LocalDate(2026, 10, 13), new LocalDate(2026, 10, 14));
     }
@@ -158,8 +153,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 7, 1), new LocalDate(2026, 7, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 7, 1), new LocalDate(2026, 7, 31));
 
         movements.Single().Date.Should().Be(new LocalDate(2026, 7, 20));
     }
@@ -176,8 +170,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         movements.Should().ContainSingle();
         movements[0].Id.Should().Be("m2");
@@ -197,8 +190,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         movements.Select(m => m.Id).Should().Equal("m1", "m2");
     }
@@ -219,8 +211,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)), logger);
 
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         movements.Select(m => m.Id).Should().Equal("m3");
         logger.Entries.Should().Contain(e =>
@@ -241,8 +232,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var act = async () => await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         (await act.Should().ThrowAsync<HoldedPermanentException>())
             .Which.BankMovementId.Should().Be("m1");
@@ -266,14 +256,14 @@ public class HoldedClientTreasuryTests
         var to = new LocalDate(2026, 8, 31);
 
         var blocked = async () => await client.ListBankMovementsAsync(
-            "tr-1", from, to, Xunit.TestContext.Current.CancellationToken,
-            new HashSet<string>(StringComparer.Ordinal) { "m1" });
+            "tr-1", from, to,
+            skipUnreadableDateIds: new HashSet<string>(StringComparer.Ordinal) { "m1" });
         (await blocked.Should().ThrowAsync<HoldedPermanentException>())
             .Which.BankMovementId.Should().Be("m3");
 
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", from, to, Xunit.TestContext.Current.CancellationToken,
-            new HashSet<string>(StringComparer.Ordinal) { "m1", "m3" });
+            "tr-1", from, to,
+            skipUnreadableDateIds: new HashSet<string>(StringComparer.Ordinal) { "m1", "m3" });
 
         movements.Select(m => m.Id).Should().Equal("m2");
         logger.Entries.Should().Contain(e =>
@@ -292,8 +282,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var act = async () => await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         (await act.Should().ThrowAsync<HoldedPermanentException>())
             .WithMessage("*status*");
@@ -311,8 +300,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var act = async () => await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         (await act.Should().ThrowAsync<HoldedPermanentException>())
             .WithMessage("*id*");
@@ -330,8 +318,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var read = async () => await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         await read.Should().ThrowAsync<HoldedApiException>();
     }
@@ -345,8 +332,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """{"items":[{"id":""")));
 
         var act = async () => await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         await act.Should().ThrowAsync<HoldedApiException>();
     }
@@ -359,8 +345,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var act = async () => await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         await act.Should().ThrowAsync<HoldedApiException>();
     }
@@ -389,8 +374,7 @@ public class HoldedClientTreasuryTests
 
         var client = Make(handler);
         var movements = await client.ListBankMovementsAsync(
-            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31),
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         movements.Should().HaveCount(2);
         callCount.Should().Be(2);
@@ -417,8 +401,7 @@ public class HoldedClientTreasuryTests
             [
                 new HoldedReconcileDocumentRef("pay-1", HoldedReconcileDocumentType.Payment),
                 new HoldedReconcileDocumentRef("pay-2", HoldedReconcileDocumentType.Payment),
-            ],
-            Xunit.TestContext.Current.CancellationToken);
+            ]);
 
         capturedPath.Should().Be("/api/v2/treasury/accounts/tr-1/bank-movements/m1/reconcile");
         capturedMethod.Should().Be("POST");
@@ -432,8 +415,7 @@ public class HoldedClientTreasuryTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.BadRequest, "{}")));
 
         var act = async () => await client.ReconcileBankMovementAsync(
-            "tr-1", "m1", [new HoldedReconcileDocumentRef("pay-1", HoldedReconcileDocumentType.Payment)],
-            Xunit.TestContext.Current.CancellationToken);
+            "tr-1", "m1", [new HoldedReconcileDocumentRef("pay-1", HoldedReconcileDocumentType.Payment)]);
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }

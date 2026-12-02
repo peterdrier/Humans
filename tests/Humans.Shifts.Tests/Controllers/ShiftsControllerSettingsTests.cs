@@ -72,9 +72,7 @@ public sealed class ShiftsControllerSettingsTests
     [InlineData(AccountScenario.Missing)]
     public async Task Settings_ResolvesItsAuditActorBeforeReadingOrSaving(AccountScenario account)
     {
-        var ct = TestContext.Current.CancellationToken;
         var controller = BuildSut();
-        controller.HttpContext.RequestAborted = ct;
         var cookieId = Guid.Parse(controller.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var actorId = Guid.NewGuid();
         _userService.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>

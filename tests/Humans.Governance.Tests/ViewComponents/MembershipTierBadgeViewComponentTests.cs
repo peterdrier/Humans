@@ -24,7 +24,7 @@ public sealed class MembershipTierBadgeViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = ct } }
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext () }
             }
         };
     }

@@ -88,7 +88,7 @@ public class CreditorPayabilityTests
         _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns([Transfer()]);
         var service = MakeService();
 
-        var (rows, _, _) = await service.ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await service.ListCreditorAccountsAsync();
         var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m, Guid.NewGuid());
 
         var row = rows.Should().ContainSingle().Subject;
@@ -113,7 +113,7 @@ public class CreditorPayabilityTests
             generatedAt: string.Equals(state, "stale", StringComparison.Ordinal) ? FixedNow - Duration.FromDays(120) : null)]);
         var service = MakeService();
 
-        var (rows, _, _) = await service.ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await service.ListCreditorAccountsAsync();
         var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m, Guid.NewGuid());
 
         rows.Should().ContainSingle().Which.PendingPayoutFileName.Should().BeNull();
@@ -128,7 +128,7 @@ public class CreditorPayabilityTests
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.Of([Doc("doc-a", 4800m), Doc("doc-b", 4800m)]));
         var service = MakeService();
 
-        var (rows, _, _) = await service.ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await service.ListCreditorAccountsAsync();
         var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m, Guid.NewGuid());
 
         var row = rows.Should().ContainSingle().Subject;
@@ -146,7 +146,7 @@ public class CreditorPayabilityTests
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.NeverSynced);
         var service = MakeService();
 
-        var (rows, _, _) = await service.ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await service.ListCreditorAccountsAsync();
         var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m, Guid.NewGuid());
 
         rows.Should().ContainSingle().Which.HasDuplicateDocuments.Should().BeNull();
@@ -164,7 +164,7 @@ public class CreditorPayabilityTests
         _expenses.GetHoldedBookingsAsync(Arg.Any<CancellationToken>()).Returns([Booking("doc-a"), Booking("doc-b")]);
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.Of([Doc("doc-a", 4800m), Doc("doc-b", 4800m)]));
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         rows.Should().ContainSingle().Which.HasDuplicateDocuments.Should().BeFalse();
     }
@@ -191,7 +191,7 @@ public class CreditorPayabilityTests
         ]));
         var service = MakeService();
 
-        var (rows, _, _) = await service.ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await service.ListCreditorAccountsAsync();
         var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 1m)], 10000m, Guid.NewGuid());
 
         rows.Should().ContainSingle().Which.NotPayableReason.Should().Contain(reason);

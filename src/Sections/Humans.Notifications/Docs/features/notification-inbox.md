@@ -66,7 +66,7 @@ Dispatch checks `CommunicationPreference.InboxEnabled` and suppresses informatio
 ## UI Components
 
 ### Bell Icon (Nav Bar)
-Three-state badge: no badge / success dot (informational only) / danger count (actionable). `NotificationBellViewComponent` calls `NotificationInboxService.GetUnreadBadgeCountsAsync` with the request-abort token. Each read queries current unread, unresolved recipient counts, so a read begun before a mutation cannot cache stale counts afterward. Shared-resolution, merge and retention changes are visible on the next read.
+Three-state badge: no badge / success dot (informational only) / danger count (actionable). `NotificationBellViewComponent` calls `NotificationInboxService.GetUnreadBadgeCountsAsync`. Each read queries current unread, unresolved recipient counts, so a read begun before a mutation cannot cache stale counts afterward. Shared-resolution, merge and retention changes are visible on the next read.
 
 ### Popup
 340px dropdown from bell, right-aligned. It lists only unread, unresolved items, so opening an item or "Mark all as read" takes it off the bell; the inbox page still holds it until it is resolved, dismissed or purged. A failing meter contributor is logged and skipped without hiding healthy meters; caller cancellation still stops the read. Sections: "Needs your attention" (actionable), "Work queues" (meters, each saying which role it is shown for), then "Recent" (informational). Footer: "Mark all as read" + "See all notifications". Empty state: "You're all caught up."

@@ -178,7 +178,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         var job = new SuspendNonCompliantMembersJob(
             sweep, metrics, Substitute.For<ILogger<SuspendNonCompliantMembersJob>>(), _clock);
 
-        await job.ExecuteAsync(TestContext.Current.CancellationToken);
+        await job.ExecuteAsync();
 
         metrics.Received(1).RecordJobRun("suspend_noncompliant_members", "success");
         metrics.DidNotReceive().RecordJobRun("suspend_noncompliant_members", "failure");
@@ -193,7 +193,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             .Returns(new List<Guid> { user.Id });
         StubSuspendSucceeds([user.Id]);
 
-        await _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken);
+        await _sut.SuspendNonCompliantAsync();
 
         await _userService.Received(1).SuspendProfilesForMissingConsentAsync(
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(user.Id)),
@@ -212,7 +212,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(failure));
 
         var thrown = await Assert.ThrowsAsync<IOException>(() =>
-            _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken));
+            _sut.SuspendNonCompliantAsync());
 
         Assert.Same(failure, thrown);
         await _userService.DidNotReceive().SuspendProfilesForMissingConsentAsync(
@@ -234,7 +234,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
                 users.ToDictionary(user => user.Id, user => UserInfoFixtures.FromUser(user))));
         StubSuspendSucceeds(ids.Take(2).ToList());
 
-        await _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken);
+        await _sut.SuspendNonCompliantAsync();
 
         foreach (var userId in ids.Take(2))
         {
@@ -253,7 +253,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         _consentService.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), Arg.Any<CancellationToken>())
             .Returns(new List<Guid>());
 
-        await _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken);
+        await _sut.SuspendNonCompliantAsync();
 
         await _userService.DidNotReceive().SuspendProfilesForMissingConsentAsync(
             Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
@@ -275,7 +275,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid>());
 
-        await _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken);
+        await _sut.SuspendNonCompliantAsync();
 
         await _emailService.DidNotReceive().SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "access_suspended"), Arg.Any<CancellationToken>());
@@ -300,7 +300,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        await _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken);
+        await _sut.SuspendNonCompliantAsync();
 
         await _emailService.DidNotReceive().SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "access_suspended"), Arg.Any<CancellationToken>());
@@ -320,7 +320,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             .Returns(new List<Guid> { user.Id });
         StubSuspendSucceeds([user.Id]);
 
-        await _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken);
+        await _sut.SuspendNonCompliantAsync();
 
         // The builder is sealed with no interface, so the sent message is the assertion surface.
         await _emailService.Received(1).SendAsync(
@@ -342,7 +342,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             .Returns(new List<Guid> { user.Id });
         StubSuspendSucceeds([user.Id]);
 
-        await _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken);
+        await _sut.SuspendNonCompliantAsync();
 
         var args = _notificationService.ReceivedCalls().Single().GetArguments();
         Assert.Equal("Dein Konto wurde gesperrt", args[3]);
@@ -362,7 +362,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             .Returns(new List<Guid> { user.Id });
         StubSuspendSucceeds([user.Id]);
 
-        await _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken);
+        await _sut.SuspendNonCompliantAsync();
 
         await _notificationService.Received(1).SendAsync(
             UsersNotificationSources.AccessSuspended,
@@ -386,7 +386,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             .Returns(new List<Guid> { user.Id });
         StubSuspendSucceeds([user.Id]);
 
-        await _sut.SuspendNonCompliantAsync(TestContext.Current.CancellationToken);
+        await _sut.SuspendNonCompliantAsync();
 
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.MemberSuspended,

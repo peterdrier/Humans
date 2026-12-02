@@ -81,9 +81,9 @@ public class GoogleWorkspaceSyncBridgeDependencyInjectionTests
         var b = new StubGoogleGroupMembershipClient(
             NullLogger<StubGoogleGroupMembershipClient>.Instance);
 
-        await a.CreateMembershipAsync("g", "alice@nobodies.team", Xunit.TestContext.Current.CancellationToken);
+        await a.CreateMembershipAsync("g", "alice@nobodies.team");
 
-        var bList = await b.ListMembershipsAsync("g", Xunit.TestContext.Current.CancellationToken);
+        var bList = await b.ListMembershipsAsync("g");
         bList.Memberships.Should().BeEmpty();
     }
 }

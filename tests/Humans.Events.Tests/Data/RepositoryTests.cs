@@ -51,9 +51,9 @@ public sealed class EventRepositoryTests : IDisposable
         var inactive = SeedCategory("Inactive", "inactive", 0, isActive: false);
         var second = SeedCategory("Second", "second", 2);
         var first = SeedCategory("First", "first", 1);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        var result = await _repo.GetActiveCategoriesAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetActiveCategoriesAsync();
 
         result.Select(c => c.Id).Should().BeEquivalentTo([first.Id, second.Id]);
         result.Should().NotContain(c => c.Id == inactive.Id);
@@ -63,10 +63,10 @@ public sealed class EventRepositoryTests : IDisposable
     public async Task CategorySlugExistsAsync_HonoursExcludeId()
     {
         var category = SeedCategory("Music", "music", 1);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        (await _repo.CategorySlugExistsAsync("music", excludeId: null, ct: Xunit.TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await _repo.CategorySlugExistsAsync("music", excludeId: category.Id, ct: Xunit.TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await _repo.CategorySlugExistsAsync("music", excludeId: null)).Should().BeTrue();
+        (await _repo.CategorySlugExistsAsync("music", excludeId: category.Id)).Should().BeFalse();
     }
 
     [HumansFact]
@@ -80,9 +80,9 @@ public sealed class EventRepositoryTests : IDisposable
         var newer = SeedEvent(category.Id, userId, EventStatus.Approved, submittedAt: Instant.FromUtc(2026, 5, 2, 12, 0));
         SeedEvent(category.Id, otherUserId, EventStatus.Pending, submittedAt: Instant.FromUtc(2026, 5, 3, 12, 0));
         SeedEvent(category.Id, userId, EventStatus.Pending, submittedAt: Instant.FromUtc(2026, 5, 4, 12, 0), campId: Guid.NewGuid());
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        var result = await _repo.GetUserSubmissionsAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetUserSubmissionsAsync(userId);
 
         result.Select(e => e.Id).Should().BeEquivalentTo([newer.Id, older.Id]);
     }
@@ -105,14 +105,14 @@ public sealed class EventRepositoryTests : IDisposable
         SeedEvent(includedCategory.Id, Guid.NewGuid(), EventStatus.Pending, submittedAt: _clock.GetCurrentInstant(), campId: campId, venueId: venue.Id);
         SeedEvent(excludedCategory.Id, Guid.NewGuid(), EventStatus.Approved, submittedAt: _clock.GetCurrentInstant(), campId: campId, venueId: venue.Id);
         SeedEvent(includedCategory.Id, Guid.NewGuid(), EventStatus.Approved, submittedAt: _clock.GetCurrentInstant(), campId: Guid.NewGuid(), venueId: venue.Id);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
         var result = await _repo.GetApprovedEventsAsync(
             campId,
             venue.Id,
             includedCategory.Id,
             q: null,
-            excludedSlugs: ["adult"], ct: Xunit.TestContext.Current.CancellationToken);
+            excludedSlugs: ["adult"]);
 
         result.Should().ContainSingle();
         result[0].Id.Should().Be(matching.Id);
@@ -127,9 +127,9 @@ public sealed class EventRepositoryTests : IDisposable
         SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Approved, _clock.GetCurrentInstant());
         SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Draft, _clock.GetCurrentInstant());
         SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Withdrawn, _clock.GetCurrentInstant());
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        var result = await _repo.GetModerationStatusCountsAsync(null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetModerationStatusCountsAsync(null);
 
         result.Should().ContainKey(EventStatus.Pending).WhoseValue.Should().Be(2);
         result.Should().ContainKey(EventStatus.Approved).WhoseValue.Should().Be(1);
@@ -144,9 +144,9 @@ public sealed class EventRepositoryTests : IDisposable
         var category = SeedCategory("Workshop", "workshop", 1);
         var older = SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Pending, Instant.FromUtc(2026, 5, 1, 12, 0));
         var newer = SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Pending, Instant.FromUtc(2026, 5, 2, 12, 0));
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        var result = await _repo.GetEventsByStatusAsync(EventStatus.Pending, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetEventsByStatusAsync(EventStatus.Pending);
 
         result.Select(e => e.Id).Should().BeEquivalentTo([older.Id, newer.Id]);
     }
@@ -164,9 +164,9 @@ public sealed class EventRepositoryTests : IDisposable
             BuildFavourite(userId, later.Id),
             BuildFavourite(userId, earlier.Id),
             BuildFavourite(userId, pending.Id));
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        var result = await _repo.GetFavouritesWithEventsAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetFavouritesWithEventsAsync(userId);
 
         result.Select(f => f.GuideEventId).Should().BeEquivalentTo([earlier.Id, later.Id]);
     }
@@ -176,13 +176,13 @@ public sealed class EventRepositoryTests : IDisposable
     {
         var userId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
-        await _db.EventFavourites.AddAsync(BuildFavourite(userId, eventId), Xunit.TestContext.Current.CancellationToken);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.EventFavourites.AddAsync(BuildFavourite(userId, eventId));
+        await _db.SaveChangesAsync();
 
-        var removed = await _repo.RemoveFavouriteAsync(userId, eventId, dayOffset: 2, Xunit.TestContext.Current.CancellationToken);
+        var removed = await _repo.RemoveFavouriteAsync(userId, eventId, dayOffset: 2);
 
         removed.Should().BeTrue();
-        (await _repo.GetFavouriteEventIdsAsync(userId, Xunit.TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await _repo.GetFavouriteEventIdsAsync(userId)).Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -201,7 +201,7 @@ public sealed class EventRepositoryTests : IDisposable
         var repo = new EventRepository(new TestDbContextFactory<EventGuideDbContext>(options));
         var favourite = BuildFavourite(Guid.NewGuid(), Guid.NewGuid(), dayOffset: null);
         Func<Task<bool>> add = () => repo.AddFavouriteIfAbsentAsync(
-            favourite, Xunit.TestContext.Current.CancellationToken);
+            favourite);
 
         if (isDuplicate)
             (await add()).Should().BeFalse();
@@ -222,10 +222,10 @@ public sealed class EventRepositoryTests : IDisposable
         var userId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
 
-        (await _repo.AddFavouriteIfAbsentAsync(BuildFavourite(userId, eventId, dayOffset: 2), Xunit.TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await _repo.AddFavouriteIfAbsentAsync(BuildFavourite(userId, eventId, dayOffset: 4), Xunit.TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await _repo.AddFavouriteIfAbsentAsync(BuildFavourite(userId, eventId, dayOffset: 2))).Should().BeTrue();
+        (await _repo.AddFavouriteIfAbsentAsync(BuildFavourite(userId, eventId, dayOffset: 4))).Should().BeTrue();
 
-        var favourites = await _repo.GetFavouritesForContributorAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var favourites = await _repo.GetFavouritesForContributorAsync(userId);
         favourites.Select(f => f.DayOffset).Should().BeEquivalentTo([2, 4]);
     }
 
@@ -237,12 +237,12 @@ public sealed class EventRepositoryTests : IDisposable
         await _db.EventFavourites.AddRangeAsync(
             BuildFavourite(userId, eventId, dayOffset: 2),
             BuildFavourite(userId, eventId, dayOffset: 4));
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        var removed = await _repo.RemoveFavouriteAsync(userId, eventId, dayOffset: null, Xunit.TestContext.Current.CancellationToken);
+        var removed = await _repo.RemoveFavouriteAsync(userId, eventId, dayOffset: null);
 
         removed.Should().BeTrue();
-        (await _repo.GetFavouritesForContributorAsync(userId, Xunit.TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await _repo.GetFavouritesForContributorAsync(userId)).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -253,12 +253,12 @@ public sealed class EventRepositoryTests : IDisposable
         await _db.EventFavourites.AddRangeAsync(
             BuildFavourite(userId, eventId, dayOffset: 2),
             BuildFavourite(userId, eventId, dayOffset: 4));
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        var removed = await _repo.RemoveFavouriteAsync(userId, eventId, dayOffset: 2, Xunit.TestContext.Current.CancellationToken);
+        var removed = await _repo.RemoveFavouriteAsync(userId, eventId, dayOffset: 2);
 
         removed.Should().BeTrue();
-        (await _repo.GetFavouritesForContributorAsync(userId, Xunit.TestContext.Current.CancellationToken))
+        (await _repo.GetFavouritesForContributorAsync(userId))
             .Should().ContainSingle(f => f.DayOffset == 4);
     }
 
@@ -272,9 +272,9 @@ public sealed class EventRepositoryTests : IDisposable
         pendingCamp.RecurrenceDays = "1,2";
         SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Rejected, _clock.GetCurrentInstant(), campId: Guid.NewGuid());
         SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Pending, _clock.GetCurrentInstant());
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        var result = await _repo.GetActiveCampEventsAsync(null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetActiveCampEventsAsync(null);
 
         result.Select(e => e.Id).Should().BeEquivalentTo([pendingCamp.Id, approvedCamp.Id]);
         result.Should().OnlyContain(e => e.CampId.HasValue);
@@ -296,11 +296,11 @@ public sealed class EventRepositoryTests : IDisposable
         var unassigned = SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Pending, _clock.GetCurrentInstant(), campId: campId);
         var other = SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Pending, _clock.GetCurrentInstant(), campId: campId);
         other.EventSettingsId = Guid.NewGuid();
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
         Guid? filter = unscoped ? null : thisEvent;
 
-        var counts = await _repo.GetModerationStatusCountsAsync(filter, Xunit.TestContext.Current.CancellationToken);
-        var overlaps = await _repo.GetActiveCampEventsAsync(filter, Xunit.TestContext.Current.CancellationToken);
+        var counts = await _repo.GetModerationStatusCountsAsync(filter);
+        var overlaps = await _repo.GetActiveCampEventsAsync(filter);
 
         counts.Should().ContainKey(EventStatus.Pending).WhoseValue.Should().Be(unscoped ? 3 : 1);
         overlaps.Select(e => e.Id).Should().BeEquivalentTo(unscoped
@@ -311,7 +311,6 @@ public sealed class EventRepositoryTests : IDisposable
     [HumansFact]
     public async Task PointReads_Event_LoadRelatedRows()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var category = SeedCategory("Workshop", "workshop", 1);
         var venue = SeedVenue("Main stage", 1);
         var submitterId = Guid.NewGuid();
@@ -319,11 +318,11 @@ public sealed class EventRepositoryTests : IDisposable
         var individual = SeedEvent(category.Id, submitterId, EventStatus.Pending, _clock.GetCurrentInstant(), venueId: venue.Id);
         var camp = SeedEvent(category.Id, submitterId, EventStatus.Pending, _clock.GetCurrentInstant(), campId: campId);
         _db.EventModerationActions.Add(BuildModerationAction(individual.Id, Guid.NewGuid(), EventModerationActionType.ResubmitRequested));
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
-        var user = await _repo.GetUserEventAsync(individual.Id, submitterId, ct);
-        var details = await _repo.GetEventWithDetailsAsync(individual.Id, ct);
-        var campEvent = await _repo.GetCampEventAsync(camp.Id, campId, ct);
+        var user = await _repo.GetUserEventAsync(individual.Id, submitterId);
+        var details = await _repo.GetEventWithDetailsAsync(individual.Id);
+        var campEvent = await _repo.GetCampEventAsync(camp.Id, campId);
 
         foreach (var e in new[] { user!, details! })
         {
@@ -339,22 +338,20 @@ public sealed class EventRepositoryTests : IDisposable
     {
         var category = SeedCategory("Workshop", "workshop", 1);
         var guideEvent = SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Pending, _clock.GetCurrentInstant());
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
         var moderatorId = Guid.NewGuid();
 
         guideEvent.Status = EventStatus.ResubmitRequested;
         await _repo.SaveModeratedEventAsync(
-            guideEvent, BuildModerationAction(guideEvent.Id, moderatorId, EventModerationActionType.ResubmitRequested),
-            Xunit.TestContext.Current.CancellationToken);
+            guideEvent, BuildModerationAction(guideEvent.Id, moderatorId, EventModerationActionType.ResubmitRequested));
         guideEvent.Status = EventStatus.Approved;
         await _repo.SaveModeratedEventAsync(
-            guideEvent, BuildModerationAction(guideEvent.Id, moderatorId, EventModerationActionType.Approved),
-            Xunit.TestContext.Current.CancellationToken);
+            guideEvent, BuildModerationAction(guideEvent.Id, moderatorId, EventModerationActionType.Approved));
 
         var actions = await _db.EventModerationActions.AsNoTracking()
             .Where(a => a.GuideEventId == guideEvent.Id)
             .Select(a => a.Action)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         actions.Should().BeEquivalentTo(
             [EventModerationActionType.ResubmitRequested, EventModerationActionType.Approved]);
     }
@@ -362,7 +359,6 @@ public sealed class EventRepositoryTests : IDisposable
     [HumansFact]
     public async Task ReassignToUserAsync_SourceRows_MoveToTarget()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var category = SeedCategory("Workshop", "workshop", 1);
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
@@ -374,32 +370,31 @@ public sealed class EventRepositoryTests : IDisposable
         await _db.EventFavourites.AddRangeAsync(
             BuildFavourite(source, favouriteEvent, dayOffset: 2),
             BuildFavourite(other, favouriteEvent, dayOffset: 2));
-        await _db.EventPreferences.AddAsync(BuildPreference(source, "[\"adult\"]"), ct);
-        await _db.SaveChangesAsync(ct);
+        await _db.EventPreferences.AddAsync(BuildPreference(source, "[\"adult\"]"));
+        await _db.SaveChangesAsync();
         var mergedAt = _clock.GetCurrentInstant().Plus(Duration.FromHours(1));
 
-        await _repo.ReassignToUserAsync(source, target, mergedAt, ct);
+        await _repo.ReassignToUserAsync(source, target, mergedAt);
 
-        var events = await _db.Events.AsNoTracking().ToDictionaryAsync(e => e.Id, ct);
+        var events = await _db.Events.AsNoTracking().ToDictionaryAsync(e => e.Id);
         events[personal.Id].SubmitterUserId.Should().Be(target);
         events[barrio.Id].SubmitterUserId.Should().Be(target);
         events[personal.Id].LastUpdatedAt.Should().Be(mergedAt);
         events[unrelated.Id].SubmitterUserId.Should().Be(other);
         events[unrelated.Id].LastUpdatedAt.Should().Be(_clock.GetCurrentInstant());
-        (await _repo.GetFavouritesForContributorAsync(target, ct)).Select(f => (f.GuideEventId, f.DayOffset))
+        (await _repo.GetFavouritesForContributorAsync(target)).Select(f => (f.GuideEventId, f.DayOffset))
             .Should().BeEquivalentTo([(favouriteEvent, (int?)2)]);
-        (await _repo.GetFavouritesForContributorAsync(other, ct)).Should().ContainSingle();
-        (await _repo.GetFavouritesForContributorAsync(source, ct)).Should().BeEmpty();
-        var preference = await _repo.GetPreferenceAsync(target, ct);
+        (await _repo.GetFavouritesForContributorAsync(other)).Should().ContainSingle();
+        (await _repo.GetFavouritesForContributorAsync(source)).Should().BeEmpty();
+        var preference = await _repo.GetPreferenceAsync(target);
         preference!.ExcludedCategorySlugs.Should().Be("[\"adult\"]");
         preference.UpdatedAt.Should().Be(mergedAt);
-        (await _repo.GetPreferenceAsync(source, ct)).Should().BeNull();
+        (await _repo.GetPreferenceAsync(source)).Should().BeNull();
     }
 
     [HumansFact]
     public async Task ReassignToUserAsync_TargetHasFavourite_DropsDuplicate()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
         var (wholeOnTarget, wholeOnSource, sameDay, otherDay) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
@@ -415,26 +410,25 @@ public sealed class EventRepositoryTests : IDisposable
         var targetPreference = BuildPreference(target, "[\"spiritual\"]");
         var sourcePreference = BuildPreference(source, "[\"adult\"]");
         await _db.EventPreferences.AddRangeAsync(targetPreference, sourcePreference);
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
-        await _repo.ReassignToUserAsync(source, target, _clock.GetCurrentInstant().Plus(Duration.FromHours(1)), ct);
+        await _repo.ReassignToUserAsync(source, target, _clock.GetCurrentInstant().Plus(Duration.FromHours(1)));
 
         // Survivor wins: a target favourite that already covers the source's is kept as-is.
-        (await _repo.GetFavouritesForContributorAsync(target, ct)).Select(f => (f.GuideEventId, f.DayOffset))
+        (await _repo.GetFavouritesForContributorAsync(target)).Select(f => (f.GuideEventId, f.DayOffset))
             .Should().BeEquivalentTo(new (Guid, int?)[]
             {
                 (wholeOnTarget, null), (wholeOnSource, 3), (sameDay, 5), (otherDay, 4), (otherDay, 2)
             });
-        (await _repo.GetFavouritesForContributorAsync(source, ct)).Should().BeEmpty();
-        (await _repo.GetPreferenceAsync(target, ct)).Should().BeEquivalentTo(targetPreference);
-        (await _repo.GetPreferenceAsync(source, ct)).Should().BeEquivalentTo(sourcePreference,
+        (await _repo.GetFavouritesForContributorAsync(source)).Should().BeEmpty();
+        (await _repo.GetPreferenceAsync(target)).Should().BeEquivalentTo(targetPreference);
+        (await _repo.GetPreferenceAsync(source)).Should().BeEquivalentTo(sourcePreference,
             "the losing preference stays on the archived account as history");
     }
 
     [HumansFact]
     public async Task ReassignToUserAsync_RerunIsANoOp()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var category = SeedCategory("Workshop", "workshop", 1);
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
@@ -445,17 +439,17 @@ public sealed class EventRepositoryTests : IDisposable
             BuildFavourite(target, eventId, dayOffset: 1),
             BuildFavourite(source, Guid.NewGuid(), dayOffset: null));
         await _db.EventPreferences.AddRangeAsync(BuildPreference(source, "[]"), BuildPreference(target, "[\"adult\"]"));
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
         var firstRun = _clock.GetCurrentInstant().Plus(Duration.FromHours(1));
-        await _repo.ReassignToUserAsync(source, target, firstRun, ct);
-        var favouritesAfterFirst = await _repo.GetFavouritesForContributorAsync(target, ct);
-        var preferencesAfterFirst = await _db.EventPreferences.AsNoTracking().ToListAsync(ct);
+        await _repo.ReassignToUserAsync(source, target, firstRun);
+        var favouritesAfterFirst = await _repo.GetFavouritesForContributorAsync(target);
+        var preferencesAfterFirst = await _db.EventPreferences.AsNoTracking().ToListAsync();
 
-        await _repo.ReassignToUserAsync(source, target, firstRun.Plus(Duration.FromHours(1)), ct);
+        await _repo.ReassignToUserAsync(source, target, firstRun.Plus(Duration.FromHours(1)));
 
-        (await _repo.GetFavouritesForContributorAsync(target, ct)).Should().BeEquivalentTo(favouritesAfterFirst);
-        (await _db.EventPreferences.AsNoTracking().ToListAsync(ct)).Should().BeEquivalentTo(preferencesAfterFirst);
-        var moved = await _db.Events.AsNoTracking().SingleAsync(e => e.Id == submission.Id, ct);
+        (await _repo.GetFavouritesForContributorAsync(target)).Should().BeEquivalentTo(favouritesAfterFirst);
+        (await _db.EventPreferences.AsNoTracking().ToListAsync()).Should().BeEquivalentTo(preferencesAfterFirst);
+        var moved = await _db.Events.AsNoTracking().SingleAsync(e => e.Id == submission.Id);
         moved.SubmitterUserId.Should().Be(target);
         moved.LastUpdatedAt.Should().Be(firstRun, "a rerun finds nothing left to move");
     }

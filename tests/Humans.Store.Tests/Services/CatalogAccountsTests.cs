@@ -38,7 +38,7 @@ public class CatalogAccountsTests
     [HumansFact]
     public async Task Choices_UnarchivedChart_SplitIntoThreeBlocks()
     {
-        var choices = await _catalog.GetAccountChoicesAsync(TestContext.Current.CancellationToken);
+        var choices = await _catalog.GetAccountChoicesAsync();
 
         choices.Income.Should().BeEquivalentTo(new[]
         {
@@ -57,7 +57,7 @@ public class CatalogAccountsTests
         _repo.GetProductByIdAsync(product.Id, Arg.Any<CancellationToken>()).Returns(product);
         var draft = CatalogService.MapProduct(product) with { HoldedRevenueAccountNum = 75900009 };
 
-        var result = await _catalog.UpdateProductAsync(draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _catalog.UpdateProductAsync(draft, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("Income account 75900009 is no longer in the Holded chart");
@@ -71,7 +71,7 @@ public class CatalogAccountsTests
         _repo.GetProductByIdAsync(product.Id, Arg.Any<CancellationToken>()).Returns(product);
         var draft = CatalogService.MapProduct(product) with { UnitPriceEur = 12m };
 
-        var result = await _catalog.UpdateProductAsync(draft, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _catalog.UpdateProductAsync(draft, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
     }
@@ -86,7 +86,7 @@ public class CatalogAccountsTests
         var result = await _catalog.SaveAccountsAsync(2026, [
             new ProductAccounts(gas.Id, 75900008, 62900001, 62990001),
             new ProductAccounts(ice.Id, 75900008, null, null),
-        ], Guid.NewGuid(), TestContext.Current.CancellationToken);
+        ], Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
         await _repo.Received(1).UpdateProductAsync(
@@ -109,7 +109,7 @@ public class CatalogAccountsTests
         var result = await _catalog.SaveAccountsAsync(2026, [
             new ProductAccounts(gas.Id, 75900008, null, null),
             new ProductAccounts(ice.Id, null, 62990001, null),
-        ], Guid.NewGuid(), TestContext.Current.CancellationToken);
+        ], Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Be("Ice: Cost account 62990001 is no longer in the Holded chart. Pick another.");
@@ -120,9 +120,8 @@ public class CatalogAccountsTests
     public async Task Settings_StripeTreasury_SavedWithAudit()
     {
         var actor = Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
 
-        var saved = await _catalog.SaveSettingsAsync(new StoreSettingsDto(" 6a22e0f6e5e9f791670d311a ", 400m), actor, ct);
+        var saved = await _catalog.SaveSettingsAsync(new StoreSettingsDto(" 6a22e0f6e5e9f791670d311a ", 400m), actor);
 
         saved.Succeeded.Should().BeTrue();
         await _repo.Received(1).SaveSettingsAsync(

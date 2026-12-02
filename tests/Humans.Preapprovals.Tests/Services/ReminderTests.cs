@@ -28,7 +28,7 @@ public sealed class ReminderTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(claimBy: Today.PlusDays(5));
         await SeedGrantAsync(program);
         await SeedGrantAsync(program);
-        var grants = await new PreapprovalRepository(DbFactory).GetGrantsByStatusAsync(GrantStatus.Open, Ct);
+        var grants = await new PreapprovalRepository(DbFactory).GetGrantsByStatusAsync(GrantStatus.Open);
         var repository = Substitute.For<IPreapprovalRepository>();
         repository.GetGrantsByStatusAsync(GrantStatus.Open, shutdown.Token).Returns(grants);
         repository.GetRemindersSentAsync(Arg.Any<IReadOnlyCollection<Guid>>(), shutdown.Token).Returns([]);
@@ -78,7 +78,7 @@ public sealed class ReminderTests : PreapprovalsTestHarness
         using var shutdown = new CancellationTokenSource();
         var program = await SeedProgramAsync(claimBy: Today.PlusDays(5));
         await SeedGrantAsync(program);
-        var grants = await new PreapprovalRepository(DbFactory).GetGrantsByStatusAsync(GrantStatus.Open, Ct);
+        var grants = await new PreapprovalRepository(DbFactory).GetGrantsByStatusAsync(GrantStatus.Open);
         var repository = Substitute.For<IPreapprovalRepository>();
         repository.GetGrantsByStatusAsync(GrantStatus.Open, shutdown.Token).Returns(grants);
         repository.GetRemindersSentAsync(Arg.Any<IReadOnlyCollection<Guid>>(), shutdown.Token)
@@ -125,8 +125,8 @@ public sealed class ReminderTests : PreapprovalsTestHarness
             return Task.CompletedTask;
         });
 
-        await service.SendDeadlineRemindersAsync(Ct);
-        await service.SendDeadlineRemindersAsync(Ct);
+        await service.SendDeadlineRemindersAsync();
+        await service.SendDeadlineRemindersAsync();
 
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Any<string?>(), Arg.Any<string?>(),
@@ -140,7 +140,7 @@ public sealed class ReminderTests : PreapprovalsTestHarness
             auditAfterCommit.Should().BeTrue();
         }
         await using var db = OpenContext();
-        var markers = await db.RemindersSent.ToListAsync(Ct);
+        var markers = await db.RemindersSent.ToListAsync();
         markers.Should().ContainSingle().Which.Should().BeEquivalentTo(new { GrantId = grant.Id, Kind = ReminderKind.D14, program.ClaimBy });
         var stored = await ReadGrantAsync(grant.Id);
         stored.Status.Should().Be(GrantStatus.Open);
@@ -153,16 +153,16 @@ public sealed class ReminderTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(claimBy: Today.PlusDays(10));
         var grant = await SeedGrantAsync(program);
         var service = NewReminders();
-        await service.SendDeadlineRemindersAsync(Ct);
+        await service.SendDeadlineRemindersAsync();
         SetToday(Today.PlusDays(8));
 
-        await service.SendDeadlineRemindersAsync(Ct);
+        await service.SendDeadlineRemindersAsync();
 
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.High,
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
         await using var db = OpenContext();
-        (await db.RemindersSent.Select(r => r.Kind).ToListAsync(Ct)).Should().BeEquivalentTo([ReminderKind.D14, ReminderKind.D3]);
+        (await db.RemindersSent.Select(r => r.Kind).ToListAsync()).Should().BeEquivalentTo([ReminderKind.D14, ReminderKind.D3]);
     }
 
     [HumansFact]
@@ -177,11 +177,11 @@ public sealed class ReminderTests : PreapprovalsTestHarness
         var expired = await SeedGrantAsync(past);
         await SeedGrantAsync(far);
 
-        await NewReminders().SendDeadlineRemindersAsync(Ct);
+        await NewReminders().SendDeadlineRemindersAsync();
 
         await Notifications.DidNotReceiveWithAnyArgs().SendAsync(default!, default, default, default!, default!);
         await using var db = OpenContext();
-        (await db.RemindersSent.CountAsync(Ct)).Should().Be(0);
+        (await db.RemindersSent.CountAsync()).Should().Be(0);
         (await ReadGrantAsync(expired.Id)).Status.Should().Be(GrantStatus.Open, "a passed deadline changes nothing");
     }
 
@@ -191,20 +191,20 @@ public sealed class ReminderTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(claimBy: Today.PlusDays(10));
         var grant = await SeedGrantAsync(program);
         var service = NewReminders();
-        await service.SendDeadlineRemindersAsync(Ct);
+        await service.SendDeadlineRemindersAsync();
 
         await using (var db = OpenContext())
         {
-            (await db.Programs.FindAsync([program.Id], Ct))!.ClaimBy = Today.PlusDays(12);
-            await db.SaveChangesAsync(Ct);
+            (await db.Programs.FindAsync([program.Id]))!.ClaimBy = Today.PlusDays(12);
+            await db.SaveChangesAsync();
         }
-        await service.SendDeadlineRemindersAsync(Ct);
+        await service.SendDeadlineRemindersAsync();
 
         await Notifications.Received(2).SendAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
         await using var check = OpenContext();
-        (await check.RemindersSent.Select(r => r.ClaimBy).ToListAsync(Ct)).Should().BeEquivalentTo([Today.PlusDays(10), Today.PlusDays(12)]);
+        (await check.RemindersSent.Select(r => r.ClaimBy).ToListAsync()).Should().BeEquivalentTo([Today.PlusDays(10), Today.PlusDays(12)]);
     }
 
     [HumansTheory]
@@ -228,22 +228,22 @@ public sealed class ReminderTests : PreapprovalsTestHarness
             Email.SendAsync(Arg.Is<EmailMessage>(m => m.RecipientEmail.StartsWith(broken.ToString(), StringComparison.Ordinal)), Arg.Any<CancellationToken>())
                 .Returns(_ => recovered ? Task.CompletedTask : throw failure);
 
-        var act = () => NewReminders().SendDeadlineRemindersAsync(Ct);
+        var act = () => NewReminders().SendDeadlineRemindersAsync();
 
         var error = await act.Should().ThrowAsync<AggregateException>();
         error.Which.InnerExceptions.Should().ContainSingle().Which.Should().BeSameAs(failure);
 
         await using var db = OpenContext();
-        var markers = await db.RemindersSent.ToListAsync(Ct);
+        var markers = await db.RemindersSent.ToListAsync();
         markers.Should().ContainSingle().Which.GrantId.Should().Be(ok.Id);
         await AuditLog.DidNotReceive().LogAsync(PreapprovalsAuditActions.PreapprovalReminderSent,
             PreapprovalsAuditSubjectTypes.Grant, failed.Id, Arg.Any<string>(), PreapprovalDeadlineReminders.ReminderJobName,
             program.Id, PreapprovalsAuditSubjectTypes.Program);
 
         recovered = true;
-        await NewReminders().SendDeadlineRemindersAsync(Ct);
+        await NewReminders().SendDeadlineRemindersAsync();
         await using var afterRetry = OpenContext();
-        (await afterRetry.RemindersSent.Select(marker => marker.GrantId).ToListAsync(Ct))
+        (await afterRetry.RemindersSent.Select(marker => marker.GrantId).ToListAsync())
             .Should().BeEquivalentTo([failed.Id, ok.Id]);
         await Email.Received(1).SendAsync(
             Arg.Is<EmailMessage>(message => message.RecipientEmail.StartsWith(fine.ToString(), StringComparison.Ordinal)),

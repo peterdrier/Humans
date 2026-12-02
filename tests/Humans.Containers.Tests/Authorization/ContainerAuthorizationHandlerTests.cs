@@ -31,7 +31,7 @@ public sealed class ContainerAuthorizationHandlerTests
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], profile: null));
         _settings.GetActiveEventSettings().Returns(ActiveEvent(2027));
-        _handler = new ContainerAuthorizationHandler(_campService, _cityPlanningService, _settings, _users, new HttpContextAccessor());
+        _handler = new ContainerAuthorizationHandler(_campService, _cityPlanningService, _settings, _users);
         _cityPlanningService.IsCityPlanningTeamMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(false);
     }

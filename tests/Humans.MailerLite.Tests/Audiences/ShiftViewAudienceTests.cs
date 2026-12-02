@@ -30,7 +30,7 @@ public class ShiftViewAudienceTests
         };
 
         var members = await NewAudience<HasShiftSetupAudience>(views)
-            .ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+            .ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([build]);
     }
@@ -50,7 +50,7 @@ public class ShiftViewAudienceTests
         };
 
         var members = await NewAudience<HasShiftEventAudience>(views)
-            .ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+            .ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([@event]);
     }
@@ -70,7 +70,7 @@ public class ShiftViewAudienceTests
         };
 
         var members = await NewAudience<HasShiftStrikeAudience>(views)
-            .ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+            .ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([strike]);
     }

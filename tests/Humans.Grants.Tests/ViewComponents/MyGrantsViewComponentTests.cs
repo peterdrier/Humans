@@ -24,8 +24,8 @@ public sealed class MyGrantsViewComponentTests : GrantsTestHarness
         var older = await SeedProgramAsync(name: "Older");
         await using (var db = OpenContext())
         {
-            (await db.Programs.SingleAsync(p => p.Id == older.Id, Ct)).Year = Today.Year - 1;
-            await db.SaveChangesAsync(Ct);
+            (await db.Programs.SingleAsync(p => p.Id == older.Id)).Year = Today.Year - 1;
+            await db.SaveChangesAsync();
         }
         var revokedThisYear = await SeedGrantAsync(older, holder, revoked: true);
         var expiredThisYear = await SeedGrantAsync(older, holder, expiresOn: Today.PlusDays(-1));

@@ -46,7 +46,7 @@ public sealed class TaskServiceTests
     public async Task Create_RefusesARelativeDateWithoutAnEvent()
     {
         var result = await _kit.Service.CreateAsync(
-            Input(start: new(IsRelative: true, SpringGate)), _kit.Actor, Ct);
+            Input(start: new(IsRelative: true, SpringGate)), _kit.Actor);
 
         result.Refusal.Should().Be("Tasks_Refusal_EventNeededForRelative");
     }
@@ -55,7 +55,7 @@ public sealed class TaskServiceTests
     public async Task Create_RefusesADueDateBeforeTheStart()
     {
         var result = await _kit.Service.CreateAsync(
-            Input(start: new(false, new(2027, 3, 5)), due: new(false, new(2027, 3, 1))), _kit.Actor, Ct);
+            Input(start: new(false, new(2027, 3, 5)), due: new(false, new(2027, 3, 1))), _kit.Actor);
 
         result.Refusal.Should().Be("Tasks_Refusal_DueBeforeStart");
     }
@@ -73,7 +73,7 @@ public sealed class TaskServiceTests
             _ => Guid.NewGuid(),
         };
 
-        var result = await _kit.Service.CreateAsync(Input(team: team), _kit.Actor, Ct);
+        var result = await _kit.Service.CreateAsync(Input(team: team), _kit.Actor);
 
         result.Refusal.Should().Be("Tasks_Refusal_NoTeam");
     }
@@ -88,7 +88,7 @@ public sealed class TaskServiceTests
     [HumansFact]
     public async Task Create_RefusesAWithdrawnEvent()
     {
-        var result = await _kit.Service.CreateAsync(Input(eventId: Withdrawn), _kit.Actor, Ct);
+        var result = await _kit.Service.CreateAsync(Input(eventId: Withdrawn), _kit.Actor);
 
         result.Refusal.Should().Be("Tasks_Refusal_NoEvent");
     }
@@ -96,9 +96,9 @@ public sealed class TaskServiceTests
     [HumansFact]
     public async Task Create_RefusesBadInput()
     {
-        (await _kit.Service.CreateAsync(Input(title: "  "), _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NoTitle");
-        (await _kit.Service.CreateAsync(Input(slots: 0), _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NoSlots");
-        (await _kit.Service.CreateAsync(Input(title: new string('x', 201)), _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_TitleTooLong");
+        (await _kit.Service.CreateAsync(Input(title: "  "), _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NoTitle");
+        (await _kit.Service.CreateAsync(Input(slots: 0), _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NoSlots");
+        (await _kit.Service.CreateAsync(Input(title: new string('x', 201)), _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_TitleTooLong");
     }
 
     [HumansFact]
@@ -118,7 +118,7 @@ public sealed class TaskServiceTests
 
         // The form posts the date as the old event shows it.
         var result = await _kit.Service.UpdateAsync(
-            task.Id, Input(eventId: Autumn, due: new(true, SpringGate.PlusDays(-3))), _kit.Actor, Ct);
+            task.Id, Input(eventId: Autumn, due: new(true, SpringGate.PlusDays(-3))), _kit.Actor);
 
         result.Task!.Due!.DayOffset.Should().Be(-3);
         result.Task.Due.Resolved.Should().Be(AutumnGate.PlusDays(-3));
@@ -131,7 +131,7 @@ public sealed class TaskServiceTests
         var task = await _kit.CreateAsync(Input(eventId: Spring, due: new(true, SpringGate.PlusDays(-3))));
 
         var result = await _kit.Service.UpdateAsync(
-            task.Id, Input(eventId: Autumn, due: new(true, AutumnGate.PlusDays(5))), _kit.Actor, Ct);
+            task.Id, Input(eventId: Autumn, due: new(true, AutumnGate.PlusDays(5))), _kit.Actor);
 
         result.Task!.Due!.DayOffset.Should().Be(5);
     }
@@ -142,7 +142,7 @@ public sealed class TaskServiceTests
         var task = await _kit.CreateAsync(Input(eventId: Spring, due: new(true, SpringGate)));
 
         var result = await _kit.Service.UpdateAsync(
-            task.Id, Input(eventId: null, due: new(true, SpringGate)), _kit.Actor, Ct);
+            task.Id, Input(eventId: null, due: new(true, SpringGate)), _kit.Actor);
 
         result.Refusal.Should().Be("Tasks_Refusal_EventNeededForRelative");
     }
@@ -152,7 +152,7 @@ public sealed class TaskServiceTests
     {
         var task = await _kit.CreateAsync();
 
-        var result = await _kit.Service.UpdateAsync(task.Id, Input(team: Art), _kit.Actor, Ct);
+        var result = await _kit.Service.UpdateAsync(task.Id, Input(team: Art), _kit.Actor);
 
         result.Task!.Owner.Id.Should().Be(Art);
         result.Task.TeamName.Should().Be("Art");
@@ -167,15 +167,15 @@ public sealed class TaskServiceTests
     {
         var task = await _kit.CreateAsync();
 
-        (await _kit.Service.SetStatusAsync(task.Id, TaskItemStatus.Blocked, "  ", _kit.Actor, Ct))
+        (await _kit.Service.SetStatusAsync(task.Id, TaskItemStatus.Blocked, "  ", _kit.Actor))
             .Refusal.Should().Be("Tasks_Refusal_NoteNeeded");
 
-        var blocked = await _kit.Service.SetStatusAsync(task.Id, TaskItemStatus.Blocked, " waiting for the permit ", _kit.Actor, Ct);
+        var blocked = await _kit.Service.SetStatusAsync(task.Id, TaskItemStatus.Blocked, " waiting for the permit ", _kit.Actor);
         blocked.Task!.BlockedNote.Should().Be("waiting for the permit");
 
-        var started = await _kit.Service.SetStatusAsync(task.Id, TaskItemStatus.InProgress, "ignored", _kit.Actor, Ct);
+        var started = await _kit.Service.SetStatusAsync(task.Id, TaskItemStatus.InProgress, "ignored", _kit.Actor);
         started.Task!.BlockedNote.Should().BeNull();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.BlockedNote.Should().BeNull();
+        (await _kit.Service.GetTaskAsync(task.Id))!.BlockedNote.Should().BeNull();
     }
 
     [HumansFact]
@@ -183,15 +183,15 @@ public sealed class TaskServiceTests
     {
         var waiting = await _kit.CreateAsync(Input(title: "Paint"));
         var first = await _kit.CreateAsync(Input(title: "Build"));
-        (await _kit.Service.AddDependencyAsync(waiting.Id, first.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(waiting.Id, first.Id, _kit.Actor)).Succeeded.Should().BeTrue();
 
-        (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!.IsWaiting.Should().BeTrue();
+        (await _kit.Service.GetTaskAsync(waiting.Id))!.IsWaiting.Should().BeTrue();
 
         await _kit.SetStatusAsync(first.Id, TaskItemStatus.InProgress);
-        (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!.IsWaiting.Should().BeTrue();
+        (await _kit.Service.GetTaskAsync(waiting.Id))!.IsWaiting.Should().BeTrue();
 
         await _kit.SetStatusAsync(first.Id, TaskItemStatus.Done);
-        (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!.IsWaiting.Should().BeFalse();
+        (await _kit.Service.GetTaskAsync(waiting.Id))!.IsWaiting.Should().BeFalse();
     }
 
     [HumansFact]
@@ -199,11 +199,11 @@ public sealed class TaskServiceTests
     {
         var waiting = await _kit.CreateAsync(Input(title: "Paint"));
         var first = await _kit.CreateAsync(Input(title: "Build"));
-        await _kit.Service.AddDependencyAsync(waiting.Id, first.Id, _kit.Actor, Ct);
+        await _kit.Service.AddDependencyAsync(waiting.Id, first.Id, _kit.Actor);
 
         await _kit.SetStatusAsync(first.Id, TaskItemStatus.Cancelled);
 
-        (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!.IsWaiting.Should().BeFalse();
+        (await _kit.Service.GetTaskAsync(waiting.Id))!.IsWaiting.Should().BeFalse();
     }
 
     [HumansFact]
@@ -211,11 +211,11 @@ public sealed class TaskServiceTests
     {
         var waiting = await _kit.CreateAsync(Input(title: "Paint"));
         var first = await _kit.CreateAsync(Input(title: "Build"));
-        await _kit.Service.AddDependencyAsync(waiting.Id, first.Id, _kit.Actor, Ct);
+        await _kit.Service.AddDependencyAsync(waiting.Id, first.Id, _kit.Actor);
 
         await _kit.SetStatusAsync(waiting.Id, TaskItemStatus.Done);
 
-        (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!.IsWaiting.Should().BeFalse();
+        (await _kit.Service.GetTaskAsync(waiting.Id))!.IsWaiting.Should().BeFalse();
     }
 
     [HumansFact]
@@ -223,14 +223,14 @@ public sealed class TaskServiceTests
     {
         var waiting = await _kit.CreateAsync(Input(title: "Paint"));
         var first = await _kit.CreateAsync(Input(title: "Build"));
-        await _kit.Service.AddDependencyAsync(waiting.Id, first.Id, _kit.Actor, Ct);
+        await _kit.Service.AddDependencyAsync(waiting.Id, first.Id, _kit.Actor);
 
-        var info = (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!;
+        var info = (await _kit.Service.GetTaskAsync(waiting.Id))!;
 
         info.IsWaiting.Should().BeTrue();
         info.Status.Should().Be(TaskItemStatus.Todo);
         // Dependencies are shown, never enforced: a waiting task can still be started and finished.
-        (await _kit.Service.SetStatusAsync(waiting.Id, TaskItemStatus.Done, null, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.SetStatusAsync(waiting.Id, TaskItemStatus.Done, null, _kit.Actor)).Succeeded.Should().BeTrue();
     }
 
     [HumansFact]
@@ -240,13 +240,13 @@ public sealed class TaskServiceTests
         var b = await _kit.CreateAsync(Input(title: "B", team: Art));
         var c = await _kit.CreateAsync(Input(title: "C"));
 
-        (await _kit.Service.AddDependencyAsync(a.Id, a.Id, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_DependsOnSelf");
-        (await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
-        (await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_DependencyExists");
-        (await _kit.Service.AddDependencyAsync(b.Id, c.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(a.Id, a.Id, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_DependsOnSelf");
+        (await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_DependencyExists");
+        (await _kit.Service.AddDependencyAsync(b.Id, c.Id, _kit.Actor)).Succeeded.Should().BeTrue();
 
-        (await _kit.Service.AddDependencyAsync(b.Id, a.Id, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_DependencyCycle");
-        (await _kit.Service.AddDependencyAsync(c.Id, a.Id, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_DependencyCycle");
+        (await _kit.Service.AddDependencyAsync(b.Id, a.Id, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_DependencyCycle");
+        (await _kit.Service.AddDependencyAsync(c.Id, a.Id, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_DependencyCycle");
     }
 
     [HumansFact]
@@ -254,10 +254,10 @@ public sealed class TaskServiceTests
     {
         var a = await _kit.CreateAsync(Input(title: "A"));
         var b = await _kit.CreateAsync(Input(title: "B"));
-        await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor, Ct);
+        await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor);
 
-        (await _kit.Service.RemoveDependencyAsync(a.Id, b.Id, _kit.Actor, Ct)).Task!.WaitingOn.Should().BeEmpty();
-        (await _kit.Service.RemoveDependencyAsync(a.Id, b.Id, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NoDependency");
+        (await _kit.Service.RemoveDependencyAsync(a.Id, b.Id, _kit.Actor)).Task!.WaitingOn.Should().BeEmpty();
+        (await _kit.Service.RemoveDependencyAsync(a.Id, b.Id, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NoDependency");
     }
 
     [HumansFact]
@@ -265,13 +265,13 @@ public sealed class TaskServiceTests
     {
         var a = await _kit.CreateAsync(Input(title: "A"));
         var b = await _kit.CreateAsync(Input(title: "B"));
-        await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor, Ct);
+        await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor);
 
-        var result = await _kit.Service.DeleteAsync(b.Id, _kit.Actor, Ct);
+        var result = await _kit.Service.DeleteAsync(b.Id, _kit.Actor);
 
         result.Removed!.Title.Should().Be("B");
-        (await _kit.Service.GetTaskAsync(b.Id, Ct)).Should().BeNull();
-        (await _kit.Service.GetTaskAsync(a.Id, Ct))!.WaitingOn.Should().BeEmpty();
+        (await _kit.Service.GetTaskAsync(b.Id)).Should().BeNull();
+        (await _kit.Service.GetTaskAsync(a.Id))!.WaitingOn.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -280,7 +280,7 @@ public sealed class TaskServiceTests
         var task = await _kit.CreateAsync(Input(slots: 4));
         TaskInfo? info = null;
         for (var i = 0; i < 5; i++)
-            info = (await _kit.Service.AssignAsync(task.Id, Guid.NewGuid(), _kit.Actor, Ct)).Task;
+            info = (await _kit.Service.AssignAsync(task.Id, Guid.NewGuid(), _kit.Actor)).Task;
 
         info!.ConfirmedCount.Should().Be(5);
         info.SlotCount.Should().Be(4);
@@ -292,9 +292,9 @@ public sealed class TaskServiceTests
     {
         var task = await _kit.CreateAsync(Input(slots: 3));
         for (var i = 0; i < 3; i++)
-            await _kit.Service.AssignAsync(task.Id, Guid.NewGuid(), _kit.Actor, Ct);
+            await _kit.Service.AssignAsync(task.Id, Guid.NewGuid(), _kit.Actor);
 
-        var result = await _kit.Service.UpdateAsync(task.Id, Input(slots: 1), _kit.Actor, Ct);
+        var result = await _kit.Service.UpdateAsync(task.Id, Input(slots: 1), _kit.Actor);
 
         result.Task!.SlotCount.Should().Be(1);
         result.Task.ConfirmedCount.Should().Be(3);
@@ -308,10 +308,10 @@ public sealed class TaskServiceTests
         var nobody = Guid.NewGuid();
         _kit.Users.GetUserInfoAsync(nobody, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        (await _kit.Service.AssignAsync(task.Id, person, _kit.Actor, Ct)).Task!.OpenSlots.Should().Be(1);
-        (await _kit.Service.AssignAsync(task.Id, person, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_AlreadyOn");
-        (await _kit.Service.AssignAsync(task.Id, nobody, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NoPerson");
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle();
+        (await _kit.Service.AssignAsync(task.Id, person, _kit.Actor)).Task!.OpenSlots.Should().Be(1);
+        (await _kit.Service.AssignAsync(task.Id, person, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_AlreadyOn");
+        (await _kit.Service.AssignAsync(task.Id, nobody, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NoPerson");
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle();
     }
 
     [HumansTheory]
@@ -321,17 +321,17 @@ public sealed class TaskServiceTests
     {
         var task = await _kit.CreateAsync();
         var personId = Guid.NewGuid();
-        await _kit.Service.AssignAsync(task.Id, personId, _kit.Actor, Ct);
-        await _kit.Service.EraseForUserAsync(personId, Ct);
-        var person = (await _kit.Users.GetUserInfoAsync(personId, Ct))!;
+        await _kit.Service.AssignAsync(task.Id, personId, _kit.Actor);
+        await _kit.Service.EraseForUserAsync(personId, CancellationToken.None);
+        var person = (await _kit.Users.GetUserInfoAsync(personId))!;
         person = legacy ? person with { IdentityEmailColumn = "erased@gdpr.local" } : person with { State = UserState.Deleted };
         _kit.Users.GetUserInfoAsync(personId, Arg.Any<CancellationToken>()).Returns(person);
         _kit.Audit.ClearReceivedCalls();
 
-        var result = await _kit.Service.AssignAsync(task.Id, personId, _kit.Actor, Ct);
+        var result = await _kit.Service.AssignAsync(task.Id, personId, _kit.Actor);
 
         result.Refusal.Should().Be("Tasks_Refusal_NoPerson");
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().BeEmpty();
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().BeEmpty();
         _kit.Audit.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -343,12 +343,12 @@ public sealed class TaskServiceTests
         var task = await _kit.CreateAsync();
         var archivedId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
-        var survivor = (await _kit.Users.GetUserInfoAsync(survivorId, Ct))! with { MergedUserIds = [archivedId] };
+        var survivor = (await _kit.Users.GetUserInfoAsync(survivorId))! with { MergedUserIds = [archivedId] };
         _kit.Users.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(survivor);
-        if (alreadyAssigned) await _kit.Service.AssignAsync(task.Id, survivorId, _kit.Actor, Ct);
+        if (alreadyAssigned) await _kit.Service.AssignAsync(task.Id, survivorId, _kit.Actor);
         _kit.Audit.ClearReceivedCalls();
 
-        var result = await _kit.Service.AssignAsync(task.Id, archivedId, _kit.Actor, Ct);
+        var result = await _kit.Service.AssignAsync(task.Id, archivedId, _kit.Actor);
 
         if (alreadyAssigned)
         {
@@ -361,7 +361,7 @@ public sealed class TaskServiceTests
             await _kit.Audit.Received(1).LogAsync(TasksAuditActions.TaskAssigned, TaskService.AuditSubjectType, task.Id,
                 Arg.Any<string>(), _kit.Actor, survivorId, AuditSubjectTypes.User);
         }
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle().Which.UserId.Should().Be(survivorId);
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle().Which.UserId.Should().Be(survivorId);
     }
 
     [HumansFact]
@@ -369,10 +369,10 @@ public sealed class TaskServiceTests
     {
         var task = await _kit.CreateAsync();
         var person = Guid.NewGuid();
-        await _kit.Service.AssignAsync(task.Id, person, _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(task.Id, person, _kit.Actor);
 
-        (await _kit.Service.UnassignAsync(task.Id, person, _kit.Actor, Ct)).Task!.Assignments.Should().BeEmpty();
-        (await _kit.Service.UnassignAsync(task.Id, person, _kit.Actor, Ct)).Refusal.Should().Be("Tasks_Refusal_NotOn");
+        (await _kit.Service.UnassignAsync(task.Id, person, _kit.Actor)).Task!.Assignments.Should().BeEmpty();
+        (await _kit.Service.UnassignAsync(task.Id, person, _kit.Actor)).Refusal.Should().Be("Tasks_Refusal_NotOn");
     }
 
     [HumansFact]
@@ -381,13 +381,13 @@ public sealed class TaskServiceTests
         var a = await _kit.CreateAsync(Input(title: "A"));
         var b = await _kit.CreateAsync(Input(title: "B"));
         var person = Guid.NewGuid();
-        await _kit.Service.UpdateAsync(a.Id, Input(title: "A2"), _kit.Actor, Ct);
-        await _kit.Service.SetStatusAsync(a.Id, TaskItemStatus.Blocked, "permit", _kit.Actor, Ct);
-        await _kit.Service.AssignAsync(a.Id, person, _kit.Actor, Ct);
-        await _kit.Service.UnassignAsync(a.Id, person, _kit.Actor, Ct);
-        await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor, Ct);
-        await _kit.Service.RemoveDependencyAsync(a.Id, b.Id, _kit.Actor, Ct);
-        await _kit.Service.DeleteAsync(b.Id, _kit.Actor, Ct);
+        await _kit.Service.UpdateAsync(a.Id, Input(title: "A2"), _kit.Actor);
+        await _kit.Service.SetStatusAsync(a.Id, TaskItemStatus.Blocked, "permit", _kit.Actor);
+        await _kit.Service.AssignAsync(a.Id, person, _kit.Actor);
+        await _kit.Service.UnassignAsync(a.Id, person, _kit.Actor);
+        await _kit.Service.AddDependencyAsync(a.Id, b.Id, _kit.Actor);
+        await _kit.Service.RemoveDependencyAsync(a.Id, b.Id, _kit.Actor);
+        await _kit.Service.DeleteAsync(b.Id, _kit.Actor);
 
         foreach (var action in new[]
                  {
@@ -404,8 +404,8 @@ public sealed class TaskServiceTests
     [HumansFact]
     public async Task ARefusedWriteWritesNoAuditEntry()
     {
-        await _kit.Service.CreateAsync(Input(title: ""), _kit.Actor, Ct);
-        await _kit.Service.DeleteAsync(Guid.NewGuid(), _kit.Actor, Ct);
+        await _kit.Service.CreateAsync(Input(title: ""), _kit.Actor);
+        await _kit.Service.DeleteAsync(Guid.NewGuid(), _kit.Actor);
 
         await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
             default!, default!, default, default!, default(Guid), default, default);
@@ -420,7 +420,7 @@ public sealed class TaskServiceTests
         var done = await _kit.CreateAsync(Input(title: "Done", eventId: Spring));
         await _kit.SetStatusAsync(done.Id, TaskItemStatus.Done);
 
-        var all = await _kit.Service.GetTasksAsync(Ct);
+        var all = await _kit.Service.GetTasksAsync();
         var listed = _kit.Service.Listed(all);
 
         listed.Select(t => t.Id).Should().BeEquivalentTo([spring.Id, none.Id]);
@@ -437,7 +437,7 @@ public sealed class TaskServiceTests
         await _kit.SetStatusAsync(done.Id, TaskItemStatus.Done);
 
         async Task<IEnumerable<Guid>> IdsAsync(TaskListScope scope) =>
-            _kit.Service.Listed(await _kit.Service.GetTasksAsync(Ct), scope).Select(t => t.Id);
+            _kit.Service.Listed(await _kit.Service.GetTasksAsync(), scope).Select(t => t.Id);
 
         (await IdsAsync(new(IncludeFinished: true))).Should().BeEquivalentTo([spring.Id, none.Id, done.Id]);
         (await IdsAsync(new(AnyEvent: true))).Should().BeEquivalentTo([spring.Id, none.Id, autumn.Id]);
@@ -449,16 +449,16 @@ public sealed class TaskServiceTests
     {
         await _kit.CreateAsync(Input(title: "One", team: Production, slots: 3));
         var two = await _kit.CreateAsync(Input(title: "Two", team: Production, slots: 2));
-        await _kit.Service.AssignAsync(two.Id, Guid.NewGuid(), _kit.Actor, Ct);
-        await _kit.Service.AssignAsync(two.Id, Guid.NewGuid(), _kit.Actor, Ct);
-        await _kit.Service.AssignAsync(two.Id, Guid.NewGuid(), _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(two.Id, Guid.NewGuid(), _kit.Actor);
+        await _kit.Service.AssignAsync(two.Id, Guid.NewGuid(), _kit.Actor);
+        await _kit.Service.AssignAsync(two.Id, Guid.NewGuid(), _kit.Actor);
         await _kit.SetStatusAsync(two.Id, TaskItemStatus.Blocked, "permit");
         var art = await _kit.CreateAsync(Input(title: "Art", team: Art, hidden: true));
         await _kit.SetStatusAsync(art.Id, TaskItemStatus.Blocked, "paint");
         var finished = await _kit.CreateAsync(Input(title: "Finished", team: Art));
         await _kit.SetStatusAsync(finished.Id, TaskItemStatus.Done);
 
-        var summary = await _kit.Service.GetAdminSummaryAsync(Ct);
+        var summary = await _kit.Service.GetAdminSummaryAsync();
 
         summary.Teams.Select(t => t.TeamName).Should().BeEquivalentTo(["Art", "Production"]);
         var production = summary.Teams.Single(t => string.Equals(t.TeamName, "Production", StringComparison.Ordinal));
