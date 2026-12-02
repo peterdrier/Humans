@@ -8,10 +8,6 @@ internal sealed class ProfileSummaryViewModel
     public Guid UserId { get; set; }
     public string? Email { get; set; }
     public string? PreferredLanguage { get; set; }
-    public string? MembershipTier { get; set; }
-
-    /// <summary>Shown instead of the tier: a Board seat outranks it.</summary>
-    public bool IsBoardMember { get; set; }
     public string? MembershipStatus { get; set; }
     public DateTime? MemberSince { get; set; }
     public DateTime? LastSignIn { get; set; }

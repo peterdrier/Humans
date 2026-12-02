@@ -55,10 +55,7 @@
                                 }
                             </div>
                             <div class="text-end">
-                                @if (item.MembershipTier != MembershipTier.Volunteer)
-                                {
-                                    <span class="badge bg-info me-1">@item.MembershipTier</span>
-                                }
+                                <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@item.UserId" view-mode="@ProfileCardViewMode.Admin" />
                                 @if (item.RequiredConsentCount > 0)
                                 {
                                     var allSigned = item.ConsentCount >= item.RequiredConsentCount;
@@ -112,10 +109,7 @@
                                 }
                             </div>
                             <div class="text-end">
-                                @if (item.MembershipTier != MembershipTier.Volunteer)
-                                {
-                                    <span class="badge bg-info me-1">@item.MembershipTier</span>
-                                }
+                                <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@item.UserId" view-mode="@ProfileCardViewMode.Admin" />
                                 <span class="badge bg-danger">@Localizer["Consent_Queue_FlaggedBadge"]</span>
                                 @if (item.RequiredConsentCount > 0)
                                 {

@@ -40,18 +40,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Onboarding_ReviewProfileSummary" xml:space="preserve">
-    <value>Resum del perfil</value>
-  </data>
-  <data name="Onboarding_ReviewLegalName" xml:space="preserve">
-    <value>Nom legal</value>
-  </data>
-  <data name="Onboarding_ReviewApplicationMotivation" xml:space="preserve">
-    <value>Motivació de la sol·licitud</value>
-  </data>
-  <data name="Onboarding_ReviewNotesPlaceholder" xml:space="preserve">
-    <value>Notes opcionals...</value>
-  </data>
   <data name="Onboarding_BannerText" xml:space="preserve">
     <value>Acaba de configurar el teu compte per accedir als torns i a les funcions d'equip.</value>
   </data>

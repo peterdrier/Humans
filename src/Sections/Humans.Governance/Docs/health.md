@@ -93,8 +93,7 @@ Written fresh from the shapes, not from today's folders.
 - **Presentation**: one controller per audience (own applications, Board voting, the section
   index, member-facing votes, vote administration); view components for the member dashboard
   and the admin dashboard; one admin nav group; one job contribution carrying three jobs.
-- **Contracts leaf**: membership-tier and active-term reads, `MembershipTier` and
-  `MembershipStatusLabels`. Applications, state snapshots and `ApplicationStatus` stay
+- **Contracts leaf**: membership-tier and active-term reads and `MembershipTier`. Applications, state snapshots and `ApplicationStatus` stay
   internal. Governance publishes no write interface.
 
 Nothing that is only called from inside the section belongs on an interface.
@@ -238,8 +237,8 @@ Settled decisions. Do not re-litigate.
   `ISystemRoleService`. It is not: injecting them directly closes a DI cycle through
   `ISystemTeamSync` and trips `ValidateOnBuild`. Same for the lazy `IConsentService`
   resolve through `IServiceProvider` inside `MembershipCalculator`.
-- `Humans.Governance` references whole sections, `Humans.Consent` and `Humans.Onboarding`,
-  for their resource markers alone. Both are acyclic and disclosed in the csproj.
+- `Humans.Governance` references the whole `Humans.Consent` section for `ILegalDocumentService`
+  (the statutes on `/Governance`). It is acyclic and disclosed in the csproj.
 - The Contracts leaf exists as a separate project, not a folder, because Base-resident consumers
   read through it; a folder inside the section would make Base reference a section.
 - `FinalizeAsync` loads the votes and calls `RemoveRange` rather than `ExecuteDeleteAsync`

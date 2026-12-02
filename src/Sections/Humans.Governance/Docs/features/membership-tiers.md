@@ -5,7 +5,6 @@
   src/Sections/Humans.Users/Controllers/ProfileController.cs
   src/Sections/Humans.Users/Domain/Profile.cs
   src/Humans.Base/Constants/SystemTeamIds.cs
-  src/Sections/Humans.Governance.Contracts/MembershipStatusLabels.cs
   src/Sections/Humans.Governance.Contracts/**
 -->
 <!-- freshness:flag-on-change
