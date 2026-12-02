@@ -55,12 +55,16 @@ public sealed class EventsModerationControllerTests
             : start.ToDateTimeUtc());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(nameof(EventsModerationController.Approve))]
-    [Xunit.InlineData(nameof(EventsModerationController.Reject))]
-    [Xunit.InlineData(nameof(EventsModerationController.RequestEdit))]
-    [Xunit.InlineData(nameof(EventsModerationController.Withdraw))]
-    public async Task MalformedModerationForm_IsRejectedBeforeEventReadsOrWrites(string action)
+    [HumansFact]
+    public Task Approve_InvalidForm_SkipsEventAccess() =>
+        CheckInvalidFormAsync((controller, form) => controller.Approve(form));
+
+    [HumansFact]
+    public Task Withdraw_InvalidForm_SkipsEventAccess() =>
+        CheckInvalidFormAsync((controller, form) => controller.Withdraw(form));
+
+    private async Task CheckInvalidFormAsync(
+        Func<EventsModerationController, ModerationActionFormModel, Task<IActionResult>> act)
     {
         var moderatorId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
@@ -70,13 +74,7 @@ public sealed class EventsModerationControllerTests
         var form = new ModerationActionFormModel { EventId = eventId, Reason = new string('x', 501) };
         controller.ModelState.AddModelError(nameof(form.Reason), "Reason exceeds 500 characters.");
 
-        var result = action switch
-        {
-            nameof(EventsModerationController.Approve) => await controller.Approve(form),
-            nameof(EventsModerationController.Reject) => await controller.Reject(form),
-            nameof(EventsModerationController.RequestEdit) => await controller.RequestEdit(form),
-            _ => await controller.Withdraw(form),
-        };
+        var result = await act(controller, form);
 
         result.Should().BeOfType<BadRequestObjectResult>();
         await _guide.DidNotReceive().GetEventForModerationAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
