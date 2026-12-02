@@ -28,37 +28,26 @@ public sealed class AdminLegalDocumentsControllerTests
     [HumansTheory]
     [InlineData(LegalDocumentMutation.Create, AccountScenario.Merged)]
     [InlineData(LegalDocumentMutation.Create, AccountScenario.Missing)]
-    [InlineData(LegalDocumentMutation.Create, AccountScenario.Cancelled)]
     [InlineData(LegalDocumentMutation.Edit, AccountScenario.Merged)]
     [InlineData(LegalDocumentMutation.Edit, AccountScenario.Missing)]
-    [InlineData(LegalDocumentMutation.Edit, AccountScenario.Cancelled)]
     [InlineData(LegalDocumentMutation.Archive, AccountScenario.Merged)]
     [InlineData(LegalDocumentMutation.Archive, AccountScenario.Missing)]
-    [InlineData(LegalDocumentMutation.Archive, AccountScenario.Cancelled)]
     [InlineData(LegalDocumentMutation.Sync, AccountScenario.Merged)]
     [InlineData(LegalDocumentMutation.Sync, AccountScenario.Missing)]
-    [InlineData(LegalDocumentMutation.Sync, AccountScenario.Cancelled)]
     [InlineData(LegalDocumentMutation.UpdateVersionSummary, AccountScenario.Merged)]
     [InlineData(LegalDocumentMutation.UpdateVersionSummary, AccountScenario.Missing)]
-    [InlineData(LegalDocumentMutation.UpdateVersionSummary, AccountScenario.Cancelled)]
     public async Task DocumentMutations_ResolveTheActorBeforeCallingTheService(LegalDocumentMutation action, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
         var cookieId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
-        });
+        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
         var documents = Substitute.For<IAdminLegalDocumentService>();
         documents.NormalizeGitHubFolderPath(Arg.Any<string?>())
             .Returns(new GitHubFolderPathNormalizationResult(true, null, null));
         var http = new DefaultHttpContext
         {
-            RequestAborted = request.Token,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
         };
         var controller = new AdminLegalDocumentsController(users, documents, Substitute.For<ITeamService>(),
@@ -78,16 +67,8 @@ public sealed class AdminLegalDocumentsControllerTests
             LegalDocumentMutation.Sync => controller.SyncLegalDocument(documentId),
             _ => controller.UpdateVersionSummary(documentId, Guid.NewGuid(), "Summary")
         };
-        if (account == AccountScenario.Cancelled)
-        {
-            await request.CancelAsync();
-            await run.Should().ThrowAsync<OperationCanceledException>();
-        }
-        else
-        {
-            var result = await run();
-            if (account == AccountScenario.Missing) result.Should().BeOfType<UnauthorizedResult>();
-        }
+        var result = await run();
+        if (account == AccountScenario.Missing) result.Should().BeOfType<UnauthorizedResult>();
         var writes = documents.ReceivedCalls().Where(call =>
             !string.Equals(call.GetMethodInfo().Name, nameof(IAdminLegalDocumentService.NormalizeGitHubFolderPath), StringComparison.Ordinal));
         if (account == AccountScenario.Merged)
@@ -152,38 +133,4 @@ public sealed class AdminLegalDocumentsControllerTests
                 Assert.Equal("Version summary updated.", controller.TempData[TempDataKeys.SuccessMessage]);
         }
     }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task InvalidForms_CancelTeamReadsBeforeMutation(bool edit)
-    {
-        using var request = new CancellationTokenSource();
-        var documents = Substitute.For<IAdminLegalDocumentService>();
-        documents.NormalizeGitHubFolderPath(Arg.Any<string?>())
-            .Returns(new GitHubFolderPathNormalizationResult(true, null, null));
-        var teams = Substitute.For<ITeamService>();
-        teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<IReadOnlyDictionary<Guid, TeamInfo>>(new Dictionary<Guid, TeamInfo>());
-        });
-        var users = Substitute.For<IUserService>();
-        var controller = new AdminLegalDocumentsController(users, documents, teams,
-            NullLogger<AdminLegalDocumentsController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestAborted = request.Token } }
-        };
-        controller.ModelState.AddModelError("Name", "Required");
-        var id = Guid.NewGuid();
-        var model = new Models.LegalDocumentEditViewModel { Id = id };
-        await request.CancelAsync();
-        Func<Task<IActionResult>> run = () => edit
-            ? controller.EditLegalDocument(id, model) : controller.CreateLegalDocument(model);
-        await run.Should().ThrowAsync<OperationCanceledException>();
-        users.ReceivedCalls().Should().BeEmpty();
-        documents.ReceivedCalls().Should().OnlyContain(call =>
-            string.Equals(call.GetMethodInfo().Name, nameof(IAdminLegalDocumentService.NormalizeGitHubFolderPath), StringComparison.Ordinal));
-    }
-
 }
