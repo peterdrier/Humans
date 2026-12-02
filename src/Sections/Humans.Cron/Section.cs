@@ -1,3 +1,4 @@
+using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
@@ -41,6 +42,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         }
 
         services.AddScoped<CronRunsPruneJob>();
+        services.AddSingleton<IAuditActionContributor, CronAuditActions>();
 
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {

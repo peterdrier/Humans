@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Cron.Data;
 using Humans.Cron.Domain;
@@ -17,6 +18,7 @@ public sealed class CronServiceTests
     private static readonly Instant Now = Instant.FromUtc(2026, 12, 2, 12, 0);
 
     private readonly ICronRepository _repo = Substitute.For<ICronRepository>();
+    private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
 
     private sealed class Job : IRecurringJob
     {
@@ -31,11 +33,12 @@ public sealed class CronServiceTests
 
     private CronService CreateService()
     {
-        var services = new ServiceCollection().BuildServiceProvider();
+        var services = new ServiceCollection().AddScoped<Job>().AddScoped(_ => Substitute.For<ICronService>())
+            .BuildServiceProvider();
         var runner = new CronRunner(
             services.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IHostApplicationLifetime>(),
             new CronSettings(true), NullLogger<CronRunner>.Instance);
-        return new CronService(_repo, new CronJobs([new Contributor()], services), runner, new FakeClock(Now));
+        return new CronService(_repo, new CronJobs([new Contributor()], services), runner, _audit, new FakeClock(Now));
     }
 
     private static CronRun Run(string jobId, Instant startedAt) => new()
@@ -72,5 +75,18 @@ public sealed class CronServiceTests
         await CreateService().PruneAsync(Xunit.TestContext.Current.CancellationToken);
 
         await _repo.Received(1).DeleteStartedBeforeAsync(Now - Duration.FromDays(90), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task RunNow_Started_AuditsActor()
+    {
+        var actor = Guid.NewGuid();
+
+        var result = await CreateService().RunNowAsync("notifications-cleanup", actor, Xunit.TestContext.Current.CancellationToken);
+
+        result.Should().Be(RunNowResult.Started);
+        await _audit.Received(1).LogAsync(
+            CronAuditActions.CronJobRunByHand, "CronRun", Arg.Any<Guid>(), Arg.Any<string>(), actor,
+            Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 }

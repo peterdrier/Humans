@@ -58,6 +58,8 @@ Admin page: English only, no localization keys. Linked from the admin nav as "Cr
 - On shutdown, runs in flight are waited for; a job that stops on the shutdown signal is recorded as Interrupted.
 - A failed run is recorded as Failed with its exception type and shows red on `/Cron`. It is not retried before its
   next scheduled time.
+- Every Run now writes a `CronJobRunByHand` audit entry naming the admin and the run (a job can delete members'
+  data).
 - `cron-runs-prune` (daily 03:50 UTC) deletes runs that started more than 90 days ago.
 - `Cron:SchedulerEnabled` (default true) turns the schedule off; test hosts turn it off. Run now still works.
 - A bad cron or an unresolvable job type is shown Broken on the page; it never stops the app.
@@ -77,7 +79,7 @@ Admin page: English only, no localization keys. Linked from the admin nav as "Cr
 
 ## Architecture
 
-- `CronService` (`ICronService`, internal) is the only caller of `ICronRepository`, which owns `cron_runs`.
+- `CronService` (`ICronService`, internal) starts Run now and audits it, and is the only caller of `ICronRepository`, which owns `cron_runs`.
 - `CronJobs` (singleton): the contributed jobs and their state. `CronRunner` (singleton): the per-job lock, one DI
   scope per run, and the run record. `CronScheduler` (hosted, only when the schedule is on): the clock loop and the
   start-up catch-up.

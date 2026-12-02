@@ -23,8 +23,11 @@ internal sealed class CronRunner(
 
     public bool IsRunning(string jobId) => _gates.TryGetValue(jobId, out var gate) && gate.CurrentCount == 0;
 
-    /// <summary>Starts a run unless the job's last run is still going. A scheduled tick that finds it busy is recorded as skipped.</summary>
-    public bool TryStart(CronJob job, CronRunTrigger trigger)
+    /// <summary>
+    /// Starts a run and returns its id, or null when the job's last run is still going. A scheduled tick that finds it
+    /// busy is recorded as skipped.
+    /// </summary>
+    public Guid? TryStart(CronJob job, CronRunTrigger trigger)
     {
         var gate = _gates.GetOrAdd(job.Id, _ => new SemaphoreSlim(1, 1));
         if (!gate.Wait(0))
@@ -32,11 +35,12 @@ internal sealed class CronRunner(
             logger.LogInformation("Cron job {JobId} is still running; this {Trigger} does nothing", job.Id, trigger);
             if (trigger == CronRunTrigger.Schedule)
                 Track(WithServiceAsync(s => s.RecordSkippedAsync(job.Id, CancellationToken.None), job.Id));
-            return false;
+            return null;
         }
 
-        Track(Task.Run(() => RunAsync(job, trigger, gate)));
-        return true;
+        var runId = Guid.NewGuid();
+        Track(Task.Run(() => RunAsync(runId, job, trigger, gate)));
+        return runId;
     }
 
     /// <summary>Lets runs in flight finish on shutdown, so none is cut off with its scope disposed under it.</summary>
@@ -52,7 +56,7 @@ internal sealed class CronRunner(
         }
     }
 
-    private async Task RunAsync(CronJob job, CronRunTrigger trigger, SemaphoreSlim gate)
+    private async Task RunAsync(Guid runId, CronJob job, CronRunTrigger trigger, SemaphoreSlim gate)
     {
         // The app's shutdown signal, the same token Hangfire handed its jobs: a job checks it between units of work.
         var stopping = lifetime.ApplicationStopping;
@@ -60,7 +64,7 @@ internal sealed class CronRunner(
         {
             await using var scope = scopes.CreateAsyncScope();
             var cron = scope.ServiceProvider.GetRequiredService<ICronService>();
-            var runId = await cron.StartRunAsync(job.Id, trigger, CancellationToken.None);
+            await cron.StartRunAsync(runId, job.Id, trigger, CancellationToken.None);
 
             var (result, errorType) = await ExecuteAsync(scope.ServiceProvider, job, stopping);
 

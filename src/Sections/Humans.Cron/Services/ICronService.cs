@@ -6,7 +6,10 @@ namespace Humans.Cron.Services;
 
 internal interface ICronService : IApplicationService
 {
-    Task<Guid> StartRunAsync(string jobId, CronRunTrigger trigger, CancellationToken ct = default);
+    Task StartRunAsync(Guid runId, string jobId, CronRunTrigger trigger, CancellationToken ct = default);
+
+    /// <summary>An admin's Run now: starts the job unless it is running, and audits who started it.</summary>
+    Task<RunNowResult> RunNowAsync(string jobId, Guid actorUserId, CancellationToken ct = default);
 
     Task FinishRunAsync(Guid runId, CronRunResult result, string? errorType, CancellationToken ct = default);
 
@@ -24,4 +27,11 @@ internal interface ICronService : IApplicationService
     Task<CronOverview> GetOverviewAsync(CancellationToken ct = default);
 
     Task<CronJobRuns?> GetJobRunsAsync(string jobId, CancellationToken ct = default);
+}
+
+internal enum RunNowResult
+{
+    NotFound,
+    Started,
+    AlreadyRunning,
 }

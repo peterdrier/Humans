@@ -47,7 +47,7 @@ public sealed class CronRunnerTests
         var ct = Xunit.TestContext.Current.CancellationToken;
         var (runner, job) = Create<FailingJob>();
 
-        runner.TryStart(job, CronRunTrigger.RunNow).Should().BeTrue();
+        runner.TryStart(job, CronRunTrigger.RunNow).Should().NotBeNull();
         await runner.WaitForRunsAsync(ct);
 
         await _cron.Received(1).FinishRunAsync(
@@ -60,8 +60,8 @@ public sealed class CronRunnerTests
         var ct = Xunit.TestContext.Current.CancellationToken;
         var (runner, job) = Create<WaitingJob>();
 
-        runner.TryStart(job, CronRunTrigger.Schedule).Should().BeTrue();
-        runner.TryStart(job, CronRunTrigger.Schedule).Should().BeFalse();
+        runner.TryStart(job, CronRunTrigger.Schedule).Should().NotBeNull();
+        runner.TryStart(job, CronRunTrigger.Schedule).Should().BeNull();
         _release.SetResult();
         await runner.WaitForRunsAsync(ct);
 

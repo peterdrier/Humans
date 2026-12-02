@@ -1,3 +1,4 @@
+using Humans.Audit.Contracts;
 using Humans.Cron.Data;
 using Humans.Cron.Domain;
 using Humans.Cron.Models;
@@ -5,25 +6,33 @@ using NodaTime;
 
 namespace Humans.Cron.Services;
 
-internal sealed class CronService(ICronRepository repo, CronJobs jobs, CronRunner runner, IClock clock) : ICronService
+internal sealed class CronService(
+    ICronRepository repo, CronJobs jobs, CronRunner runner, IAuditLogService audit, IClock clock) : ICronService
 {
     /// <summary>Peter, 2026-12-02: enough to see a pattern, short enough that the table stays small.</summary>
     internal static readonly Duration KeepRunsFor = Duration.FromDays(90);
 
     private const int RunsShown = 100;
 
-    public async Task<Guid> StartRunAsync(string jobId, CronRunTrigger trigger, CancellationToken ct = default)
-    {
-        var run = new CronRun
+    public Task StartRunAsync(Guid runId, string jobId, CronRunTrigger trigger, CancellationToken ct = default) =>
+        repo.AddAsync(new CronRun
         {
-            Id = Guid.NewGuid(),
+            Id = runId,
             JobId = jobId,
             Trigger = trigger,
             StartedAt = clock.GetCurrentInstant(),
             Result = CronRunResult.Running,
-        };
-        await repo.AddAsync(run, ct);
-        return run.Id;
+        }, ct);
+
+    public async Task<RunNowResult> RunNowAsync(string jobId, Guid actorUserId, CancellationToken ct = default)
+    {
+        if (jobs.FindRunnable(jobId) is not { } job)
+            return RunNowResult.NotFound;
+        if (runner.TryStart(job, CronRunTrigger.RunNow) is not { } runId)
+            return RunNowResult.AlreadyRunning;
+
+        await audit.LogAsync(CronAuditActions.CronJobRunByHand, "CronRun", runId, $"Ran {job.Id} by hand", actorUserId);
+        return RunNowResult.Started;
     }
 
     public Task FinishRunAsync(Guid runId, CronRunResult result, string? errorType, CancellationToken ct = default) =>

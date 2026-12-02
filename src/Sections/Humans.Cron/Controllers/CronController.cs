@@ -1,7 +1,6 @@
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Users.Contracts;
-using Humans.Cron.Domain;
 using Humans.Cron.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,10 +11,7 @@ namespace Humans.Cron.Controllers;
 [Route("Cron")]
 internal sealed class CronController(
     IUserService userService,
-    ICronService cron,
-    CronJobs jobs,
-    CronRunner runner,
-    ILogger<CronController> logger) : HumansControllerBase(userService)
+    ICronService cron) : HumansControllerBase(userService)
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await cron.GetOverviewAsync(ct));
@@ -27,21 +23,25 @@ internal sealed class CronController(
     [HttpPost("{id}/RunNow")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public IActionResult RunNow(string id, string? returnTo)
+    public async Task<IActionResult> RunNow(string id, string? returnTo, CancellationToken ct)
     {
-        if (jobs.FindRunnable(id) is not { } job)
-            return NotFound();
+        if (GetCurrentUserId() is not { } userId)
+            return Challenge();
 
-        if (runner.TryStart(job, CronRunTrigger.RunNow))
+        switch (await cron.RunNowAsync(id, userId, ct))
         {
-            logger.LogInformation("Admin started cron job {JobId} by hand", id);
-            SetSuccess($"Started {id}. Its result shows here when it finishes.");
-        }
-        else
-        {
-            SetInfo($"{id} is already running.");
+            case RunNowResult.NotFound:
+                return NotFound();
+            case RunNowResult.Started:
+                SetSuccess($"Started {id}. Its result shows here when it finishes.");
+                break;
+            default:
+                SetInfo($"{id} is already running.");
+                break;
         }
 
-        return string.Equals(returnTo, "job", StringComparison.Ordinal) ? RedirectToAction(nameof(Job), new { id }) : RedirectToAction(nameof(Index));
+        return string.Equals(returnTo, "job", StringComparison.Ordinal)
+            ? RedirectToAction(nameof(Job), new { id })
+            : RedirectToAction(nameof(Index));
     }
 }
