@@ -124,6 +124,7 @@ dotnet run --project src/Humans.Web
 - How review works, its tiers, and the review hard rules no one may waive: [`REVIEW.md`](REVIEW.md).
 - Reviewer findings — Codex, Claude bot, Gemini, humans — are hypotheses, not a work list. Verify each against the code before changing anything ([`review-finding-triage`](memory/process/review-finding-triage.md)); every finding ends with a disposition reply in its thread ([`pr-review-feedback-handling`](memory/process/pr-review-feedback-handling.md)).
 - The session that opened a PR tends it itself; never hand it off to a separate steward session (hand-offs fail too often in the cloud). Before acting on any CI or review event, read [`.claude/steward.md`](.claude/steward.md). Unattended review rounds are capped at five review-round commits — bot/CI response commits only, not the PR's own deliverable ([`review-round-budget`](memory/process/review-round-budget.md)); a skill may set a lower ceiling — past that, stop and surface it. Waiting on a PR means the session's event subscription and nothing else; never schedule periodic self check-ins ([`no-scheduled-pr-checkins`](memory/process/no-scheduled-pr-checkins.md)).
+- If you are blocked on Peter, label the issue or PR `needs-peter` and say why in a comment; on the NUC use `tower queue add`.
 
 ## How it works
 
