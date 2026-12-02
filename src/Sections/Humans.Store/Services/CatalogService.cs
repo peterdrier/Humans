@@ -92,7 +92,7 @@ internal sealed class CatalogService(
         if (oldPrice != draft.UnitPriceEur)
             await audit.LogAsync(
                 StoreAuditActions.StoreProductPriceChanged, StoreAuditSubjectTypes.Product, product.Id,
-                $"Price for {product.Name} changed from {oldPrice:0.00} to {draft.UnitPriceEur:0.00}",
+                string.Create(CultureInfo.InvariantCulture, $"Price for {product.Name} changed from {oldPrice:0.00} to {draft.UnitPriceEur:0.00}"),
                 actorUserId);
         return AdminMutationResult.Success;
     }

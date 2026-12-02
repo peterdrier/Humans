@@ -80,7 +80,7 @@ public sealed class Section :
         var summary = await sp.GetRequiredService<Service>().GetStoreSummaryAsync(activeEvent.Year, ct);
         var orders = summary.ByCounterparty.Count;
         var totalEur = summary.ByCounterparty.Sum(o => o.TotalDueEur);
-        return new AdminTileValue(orders.ToString("N0", CultureInfo.CurrentCulture), Detail: $"€{totalEur:N0} total, active year");
+        return new AdminTileValue(orders.ToString("N0", CultureInfo.CurrentCulture), Detail: string.Create(CultureInfo.CurrentCulture, $"€{totalEur:N0} total, active year"));
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

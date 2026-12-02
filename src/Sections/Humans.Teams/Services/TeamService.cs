@@ -205,7 +205,7 @@ internal sealed class TeamService(
                 TeamId = membership.TeamId,
                 UserId = userId,
                 OccurredAt = now,
-                DeduplicationKey = $"{membership.TeamMemberId}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{now}"
+                DeduplicationKey = string.Create(CultureInfo.InvariantCulture, $"{membership.TeamMemberId}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{now}")
             })
             .ToList();
 
@@ -488,7 +488,7 @@ internal sealed class TeamService(
         };
         await repo.AddEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), grant.Id,
-            $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})", actorUserId);
+            string.Create(CultureInfo.InvariantCulture, $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})"), actorUserId);
         return new();
     }
 
@@ -507,7 +507,7 @@ internal sealed class TeamService(
         grant.UpdatedAt = clock.GetCurrentInstant();
         await repo.UpdateEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}", actorUserId);
+            string.Create(CultureInfo.InvariantCulture, $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}"), actorUserId);
         return new();
     }
 

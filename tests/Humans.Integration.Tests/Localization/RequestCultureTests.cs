@@ -17,13 +17,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Integration.Tests.Localization;
 
 /// <summary>
-/// Request culture through the real pipeline (peterdrier/Humans#2581). Guards pass today and must keep passing once
-/// <see cref="CultureInfo.CurrentCulture"/> follows the user; broken facts prove what is wrong today.
+/// Request culture through the real pipeline (peterdrier/Humans#2581): <see cref="CultureInfo.CurrentCulture"/>
+/// follows the member, while forms, query strings and machine inputs stay invariant.
 /// </summary>
 public sealed class RequestCultureTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
-    private const string Issue = "peterdrier/Humans#2581";
-
     protected override HumansWebApplicationFactory CreateFactory(string connectionString) =>
         new ProbeFactory(connectionString);
 
@@ -72,32 +70,13 @@ public sealed class RequestCultureTests(HumansTestDatabase database) : Integrati
         }
     }
 
-    [BrokenFact(Issue, Timeout = 60000)]
+    [HumansFact(Timeout = 60000)]
     public async Task Request_SpanishUser_FormatsInSpanish()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var formatted = await SendAsync(HttpMethod.Get, "/culture-probe/implicit", "es", ct);
 
         formatted.Should().Be($"es|60,5|{new DateTime(2026, 6, 5).ToString(CultureInfo.GetCultureInfo("es"))}");
-    }
-
-    [BrokenFact(Issue, Timeout = 60000)]
-    public async Task TextDecimalInput_CommaCulture_RoundTrips()
-    {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var inputs = await SendAsync(HttpMethod.Get, "/culture-probe/inputs", "es", ct);
-        var shown = inputs.Split('|').Single(v => v.StartsWith("text=", StringComparison.Ordinal))["text=".Length..];
-        using var form = new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["Amount"] = shown,
-            ["Latitude"] = "40.4168",
-            ["Date"] = "2026-06-05",
-        });
-
-        var echo = await SendAsync(HttpMethod.Post, "/culture-probe/bind", "es", ct, form);
-
-        shown.Should().Be("60,50");
-        echo.Should().Be("es|60.50|40.4168|2026-06-05");
     }
 
     private async Task<string> SendAsync(HttpMethod method, string url, string culture, CancellationToken ct,
@@ -142,7 +121,7 @@ public sealed class CultureProbeController : Controller
 
     [HttpGet("implicit")]
     public IActionResult Implicit() =>
-        Content($"{CultureInfo.CurrentUICulture.Name}|{60.5m}|{new DateTime(2026, 6, 5)}");
+        Content(string.Create(CultureInfo.CurrentCulture, $"{CultureInfo.CurrentUICulture.Name}|{60.5m}|{new DateTime(2026, 6, 5)}"));
 
     [HttpGet("inputs")]
     public IActionResult Inputs() => Content(string.Join('|',

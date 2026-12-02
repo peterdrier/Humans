@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Humans.Base.Threading;
 
 /// <summary>
@@ -64,7 +66,7 @@ public sealed class TrackedLock
                 "Lock '{LockName}' timed out after {ElapsedMs}ms waiting for acquisition",
                 Name, (long)elapsed.TotalMilliseconds);
             throw new TimeoutException(
-                $"Lock '{Name}' was not acquired within {_timeout.TotalSeconds:0}s.");
+                string.Create(CultureInfo.InvariantCulture, $"Lock '{Name}' was not acquired within {_timeout.TotalSeconds:0}s."));
         }
 
         var level = WaitToLogLevel(elapsed, _debugThreshold, _informationThreshold, _warningThreshold);

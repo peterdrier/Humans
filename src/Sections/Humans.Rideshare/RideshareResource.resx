@@ -135,7 +135,7 @@
   <data name="Rideshare_Field_CanContributeToFuel" xml:space="preserve"><value>I can chip in for fuel</value></data>
   <data name="Rideshare_Field_Notes" xml:space="preserve"><value>Notes</value></data>
   <data name="Rideshare_Save" xml:space="preserve"><value>Save</value></data>
-  <data name="Rideshare_InvalidDate" xml:space="preserve"><value>Enter a valid date.</value></data>
+  <data name="Rideshare_InvalidDate" xml:space="preserve"><value>Enter the date as year-month-day, like 2026-06-05.</value></data>
   <data name="Rideshare_OfferSaved" xml:space="preserve"><value>Your ride offer is posted.</value></data>
   <data name="Rideshare_OfferCancelled" xml:space="preserve"><value>Your ride offer is cancelled.</value></data>
   <data name="Rideshare_RequestSaved" xml:space="preserve"><value>Your ride request is posted.</value></data>

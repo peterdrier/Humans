@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Humans.MailerLite.Services;
 using Humans.MailerLite.Services.Dtos;
@@ -172,7 +173,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
     public async Task Paging_SlicesPagesIndependentlyPerSection()
     {
         var rows = Enumerable.Range(0, 150)
-            .Select(i => new DebugExpectedRow(Guid.NewGuid(), $"User {i:D3}", $"user{i:D3}@example.com"))
+            .Select(i => new DebugExpectedRow(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D3}"), string.Create(CultureInfo.InvariantCulture, $"user{i:D3}@example.com")))
             .ToList();
         var options = new DebugTableOptions(PageSizes: [50, 100, 200], DefaultPageSize: 50);
 
@@ -216,7 +217,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
     public void Paging_InvalidPageSize_FallsBackToDefault()
     {
         var rows = Enumerable.Range(0, 30)
-            .Select(i => new DebugExpectedRow(Guid.NewGuid(), $"User {i:D2}", $"u{i:D2}@x.com"))
+            .Select(i => new DebugExpectedRow(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D2}"), string.Create(CultureInfo.InvariantCulture, $"u{i:D2}@x.com")))
             .ToList();
         var options = new DebugTableOptions(PageSizes: [50, 100, 200], DefaultPageSize: 50);
 
@@ -230,7 +231,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
     public void Paging_PageBeyondLast_ClampsToLastPage()
     {
         var rows = Enumerable.Range(0, 30)
-            .Select(i => new DebugExpectedRow(Guid.NewGuid(), $"User {i:D2}", $"u{i:D2}@x.com"))
+            .Select(i => new DebugExpectedRow(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D2}"), string.Create(CultureInfo.InvariantCulture, $"u{i:D2}@x.com")))
             .ToList();
         var options = new DebugTableOptions(PageSizes: [10], DefaultPageSize: 10);
 
@@ -258,17 +259,17 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
             var requested = state with { Page = page };
             if (string.Equals(section, "expected", StringComparison.Ordinal))
             {
-                var rows = Enumerable.Range(0, count).Select(i => new DebugExpectedRow(Guid.NewGuid(), $"User {i:D3}", $"u{i}@x.com")).ToList();
+                var rows = Enumerable.Range(0, count).Select(i => new DebugExpectedRow(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D3}"), $"u{i}@x.com")).ToList();
                 var result = MailerLiteAudienceDebugSnapshotBuilder.PageExpected(rows, requested, options);
                 return (result.Rows.Select(r => r.Name).ToList(), result.State, result.Total);
             }
             if (string.Equals(section, "ml", StringComparison.Ordinal))
             {
-                var rows = Enumerable.Range(0, count).Select(i => new DebugMlRow(null, $"User {i:D3}", $"u{i}@x.com", null)).ToList();
+                var rows = Enumerable.Range(0, count).Select(i => new DebugMlRow(null, string.Create(CultureInfo.InvariantCulture, $"User {i:D3}"), $"u{i}@x.com", null)).ToList();
                 var result = MailerLiteAudienceDebugSnapshotBuilder.PageMl(rows, requested, options);
                 return (result.Rows.Select(r => r.Name).ToList(), result.State, result.Total);
             }
-            var nonPrimary = Enumerable.Range(0, count).Select(i => new DebugNonPrimaryRow(Guid.NewGuid(), $"User {i:D3}", $"u{i}@x.com", $"p{i}@x.com")).ToList();
+            var nonPrimary = Enumerable.Range(0, count).Select(i => new DebugNonPrimaryRow(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D3}"), $"u{i}@x.com", $"p{i}@x.com")).ToList();
             var nonPrimaryResult = MailerLiteAudienceDebugSnapshotBuilder.PageNonPrimary(nonPrimary, requested, options);
             return (nonPrimaryResult.Rows.Select(r => r.Name).ToList(), nonPrimaryResult.State, nonPrimaryResult.Total);
         }
@@ -277,7 +278,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
         last.Total.Should().Be(count);
         last.State.Page.Should().Be(count == 0 ? 1 : 2);
         last.State.PageSize.Should().Be(50);
-        last.Names.Should().Equal(Enumerable.Range(count == 0 ? 0 : 50, count == 0 ? 0 : 10).Select(i => $"User {i:D3}"));
+        last.Names.Should().Equal(Enumerable.Range(count == 0 ? 0 : 50, count == 0 ? 0 : 10).Select(i => string.Create(CultureInfo.InvariantCulture, $"User {i:D3}")));
     }
 
     private static IMailerLiteAudience StubAudience(string key, string groupName, IEnumerable<Guid> members)

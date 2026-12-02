@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Google.Domain;
 using Humans.Google.Contracts;
 using Humans.Audit.Contracts;
@@ -99,7 +100,7 @@ internal sealed class GoogleWorkspaceSyncService(
                     await googleSyncLog.LogAsync(
                         GoogleSyncLogAction.AccessGranted, resource.Id,
                         $"Failed to grant Drive access ({effectiveLevel}) to {userEmail} ({resource.Name}): " +
-                        $"HTTP {result.Error?.StatusCode} — {result.Error?.RawMessage}",
+                        string.Create(CultureInfo.InvariantCulture, $"HTTP {result.Error?.StatusCode} — {result.Error?.RawMessage}"),
                         nameof(GoogleWorkspaceSyncService),
                         userEmail, apiRole, syncSource, success: false,
                         errorMessage: result.Error?.RawMessage,
@@ -107,7 +108,7 @@ internal sealed class GoogleWorkspaceSyncService(
                     await HandleDriveAddFailureAsync(resource, userEmail, userId, identityEmail, result.Error, grantCt);
                     return new GoogleResourceGrantResult(GoogleResourceGrantOutcome.Failed, userId, identityEmail,
                         Retryable: !DrivePermissionErrorPolicy.IsPermanentFailure(result.Error?.StatusCode),
-                        ErrorMessage: $"{resource.Name}: HTTP {result.Error?.StatusCode} — {result.Error?.RawMessage}");
+                        ErrorMessage: string.Create(CultureInfo.InvariantCulture, $"{resource.Name}: HTTP {result.Error?.StatusCode} — {result.Error?.RawMessage}"));
             }
             throw new InvalidOperationException($"Unknown Drive permission outcome {result.Outcome}");
         }
@@ -321,7 +322,7 @@ internal sealed class GoogleWorkspaceSyncService(
         {
             var message =
                 $"Failed to create Drive subfolder '{name}' under {parentFolderId} " +
-                $"(HTTP {result.Error?.StatusCode}): {result.Error?.RawMessage}";
+                string.Create(CultureInfo.InvariantCulture, $"(HTTP {result.Error?.StatusCode}): {result.Error?.RawMessage}");
             logger.LogWarning("{Message}", message);
             throw new InvalidOperationException(message);
         }

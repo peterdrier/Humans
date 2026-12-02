@@ -88,7 +88,7 @@ public sealed class Section :
         var reports = await sp.GetRequiredService<IExpenseReportManagement>().GetAllAsync(ct);
         return new AdminTileValue(
             reports.Count.ToString("N0", CultureInfo.CurrentCulture),
-            Detail: $"€{reports.Sum(r => r.Total):N0} total, all statuses");
+            Detail: string.Create(CultureInfo.CurrentCulture, $"€{reports.Sum(r => r.Total):N0} total, all statuses"));
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
