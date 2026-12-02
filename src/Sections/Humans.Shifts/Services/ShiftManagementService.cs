@@ -197,16 +197,13 @@ internal sealed class ShiftManagementService(
         IReadOnlyCollection<Guid>? rotaIds = null, CancellationToken ct = default)
     {
         var rotas = await repo.GetRotaRowsAsync(rotaIds, ct);
-        return rotas.Select(ToAdminRota).ToList();
-    }
-
-    private static ShiftAdminRota ToAdminRota(Rota rota) =>
-        new(
+        return rotas.Select(rota => new ShiftAdminRota(
             ToRotaInfo(rota),
             [.. rota.Shifts.Select(s => new ShiftAdminShift(
                 ToShiftInfo(s),
                 [.. s.ShiftSignups.Select(ss => new ShiftAdminSignup(
-                    ss.Id, ss.UserId, ss.SignupBlockId, ss.Status, ss.CreatedAt))]))]);
+                    ss.Id, ss.UserId, ss.SignupBlockId, ss.Status, ss.CreatedAt))]))])).ToList();
+    }
 
     public async Task<ShiftSummary?> BuildSummaryAsync(
         BurnSettingsInfo activeEvent,
