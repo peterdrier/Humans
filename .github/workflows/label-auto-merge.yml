@@ -58,7 +58,7 @@ jobs:
               && !/^docs\/(guide|features)\/|^docs\/docs\.csproj$/.test(p);
             const isDependency = p => /^(Directory\.Packages\.props|\.config\/dotnet-tools\.json|(tests\/e2e|tools\/look-audit)\/package(-lock)?\.json)$/.test(p);
             const isTest = p => /^tests\/(Humans\.[^/]+\.Tests|e2e)\/.+/.test(p)
-              && !/^tests\/(Humans\.Analyzers\.Tests|Humans\.Web\.Tests\/Architecture)\//.test(p)
+              && !/^tests\/Humans\.Analyzers\.Tests\/|\/Architecture\/|ArchitectureTests\.cs$/.test(p)
               && !/\.csproj$|\/package(-lock)?\.json$/.test(p);
             const isAsset = p => image.test(p) || /^src\/Humans\.Web\/wwwroot\/img\/logo-library\/[^/]+\/.+/.test(p);
 
