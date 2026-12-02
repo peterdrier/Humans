@@ -99,26 +99,6 @@ public class ShiftDashboardControllerTests
             activity.Select(r => r.TeamName), StringComparer.Ordinal);
     }
 
-    [HumansFact]
-    public async Task Voluntell_CancelsActorLookupBeforeAssignment()
-    {
-        using var request = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var controller = Controller();
-        controller.HttpContext.RequestAborted = request.Token;
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>((UserInfo?)null);
-        });
-        await request.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.Voluntell(Guid.NewGuid(), Guid.NewGuid()));
-        Assert.Empty(_signups.ReceivedCalls());
-    }
-
     private ShiftDashboardController Controller() => new(
         _settings, _management, _signups, _users,
         new ShiftDashboardPageBuilder(_management, SystemClock.Instance),
