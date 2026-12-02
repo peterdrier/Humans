@@ -174,8 +174,7 @@ builder.Services.AddHangfire((sp, config) => config
     .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
     .UseSimpleAssemblyNameTypeSerializer()
     .UseRecommendedSerializerSettings()
-    .UseStorage(sp.GetRequiredService<JobStorage>())
-    .UseFilter(new JobRunMetricsFilter()));
+    .UseStorage(sp.GetRequiredService<JobStorage>()));
 
 // Off for hosts that must not run jobs, such as test hosts, where a cron tick would mutate the database mid-assertion.
 var hangfireServerEnabled = builder.Configuration.GetSettingValue(

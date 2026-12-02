@@ -134,7 +134,7 @@ downstream side effects. Cross-section calls via `IUserService`,
 `IConsentService` (who is past the consent deadline), `IEmailService`, the section's own `UsersEmails` builder, `INotificationEmitter`,
 `IAuditLogService`. Google access ends at the next Google reconciliation,
 which excludes suspended humans. No direct DB access or `IMemoryCache`.
-Per-member suspension metrics stay here; job run metrics are counted for every Hangfire job by the Shell.
+Per-member suspension metrics stay here.
 
 ### UsersMetricsService (Singleton, hosted)
 
