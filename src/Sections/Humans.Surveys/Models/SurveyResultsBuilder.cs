@@ -28,7 +28,12 @@ internal static class SurveyResultsBuilder
             Respondents = view.IdentifiedRespondents
                 .OrderBy(respondent => respondent.SubmittedAt)
                 .ThenBy(respondent => respondent.ResponseId)
-                .Select(r => BuildRespondent(r, zone)).ToList(),
+                .Select(r => new SurveyResultsRespondentViewModel
+                {
+                    UserId = r.UserId,
+                    SubmittedAt = r.SubmittedAt is { } submittedAt ? submittedAt.ToDateTime(zone) : "—",
+                    Answers = r.Answers,
+                }).ToList(),
             IsEmbargoed = scoped.IsEmbargoed,
             RankedQuestions = scoped.RankedQuestions ?? new Dictionary<Guid, RankedQuestionResult>(),
             IsAsociadoVote = scoped.IsAsociadoVote,
@@ -41,7 +46,22 @@ internal static class SurveyResultsBuilder
     {
         var all = aggregates
             .OrderBy(q => q.PageNumber).ThenBy(q => q.Order)
-            .Select((q, index) => BuildQuestion(q, index + 1))
+            .Select((q, index) => new SurveyResultsQuestionViewModel
+            {
+                Number = index + 1,
+                HelpText = q.HelpText,
+                FollowUpOf = q.FollowUpOf,
+                AskedWhen = q.AskedWhen,
+                FreeTextByParentChoice = q.FreeTextByParentChoice,
+                QuestionId = q.QuestionId,
+                Prompt = q.Prompt,
+                Type = q.Type,
+                OptionCounts = q.OptionCounts.OrderBy(option => option.Order).ToList(),
+                Grid = q.Grid,
+                RatingDistribution = q.RatingDistribution,
+                RatingAverage = q.RatingAverage is { } avg ? avg.ToString("0.0", CultureInfo.CurrentUICulture) : null,
+                FreeTextAnswers = q.FreeTextAnswers,
+            })
             .ToList();
         var byId = all.ToDictionary(q => q.QuestionId);
         var top = new List<SurveyResultsQuestionViewModel>();
@@ -54,33 +74,6 @@ internal static class SurveyResultsBuilder
         }
         return top;
     }
-
-    private static SurveyResultsQuestionViewModel BuildQuestion(QuestionAggregate q, int number) => new()
-    {
-        Number = number,
-        HelpText = q.HelpText,
-        FollowUpOf = q.FollowUpOf,
-        AskedWhen = q.AskedWhen,
-        FreeTextByParentChoice = q.FreeTextByParentChoice,
-        QuestionId = q.QuestionId,
-        Prompt = q.Prompt,
-        Type = q.Type,
-        OptionCounts = q.OptionCounts.OrderBy(option => option.Order).ToList(),
-        Grid = q.Grid,
-        RatingDistribution = q.RatingDistribution,
-        RatingAverage = q.RatingAverage is { } avg ? avg.ToString("0.0", CultureInfo.CurrentUICulture) : null,
-        FreeTextAnswers = q.FreeTextAnswers,
-    };
-
-    private static SurveyResultsRespondentViewModel BuildRespondent(RespondentDetail r, DateTimeZone zone) => new()
-    {
-        UserId = r.UserId,
-        SubmittedAt = FormatInstant(r.SubmittedAt, zone),
-        Answers = r.Answers,
-    };
-
-    private static string FormatInstant(Instant? instant, DateTimeZone zone) =>
-        instant is null ? "—" : instant.Value.ToDateTime(zone);
 }
 
 internal sealed class SurveyResultsViewModel
