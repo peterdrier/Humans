@@ -605,11 +605,11 @@ internal sealed class WorkgroupService(
 
     // Read in all supported cultures under the localized "Budget set" badge, so it carries figures only, never English prose.
     internal static string BudgetLogBody(Workgroup w) => w.BudgetAmount is { } amount
-        ? $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR · {w.HoldedAccountNumber}"
+        ? string.Create(CultureInfo.InvariantCulture, $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR · {w.HoldedAccountNumber}")
         : "—";
 
     internal static string BudgetAuditSummary(Workgroup w) => w.BudgetAmount is { } amount
-        ? $"Budget set to {amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR, account {w.HoldedAccountNumber}"
+        ? string.Create(CultureInfo.InvariantCulture, $"Budget set to {amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR, account {w.HoldedAccountNumber}")
         : "Budget cleared";
 
     /// <summary>

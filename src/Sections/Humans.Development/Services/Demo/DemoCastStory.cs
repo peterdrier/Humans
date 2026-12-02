@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Base.Demo;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Options;
@@ -89,7 +90,7 @@ internal sealed class DemoCastStory(
         var place = Places[n % Places.Length];
         var firstName = place.FirstNames[n / Places.Length % place.FirstNames.Length];
         var lastName = LastNames[n * 7 % LastNames.Length];
-        var burnerName = $"{BurnerFirst[n % BurnerFirst.Length]} {BurnerSecond[n * 3 % BurnerSecond.Length]} {n:D3}";
+        var burnerName = string.Create(CultureInfo.InvariantCulture, $"{BurnerFirst[n % BurnerFirst.Length]} {BurnerSecond[n * 3 % BurnerSecond.Length]} {n:D3}");
         var now = clock.GetCurrentInstant();
 
         if (await userService.GetUserInfoAsync(userId) is null)
@@ -103,7 +104,7 @@ internal sealed class DemoCastStory(
         }
 
         // @localhost: not a .local tombstone, and Email never sends to it.
-        var email = $"demo-{world.Generation}-{n:D3}@localhost";
+        var email = string.Create(CultureInfo.InvariantCulture, $"demo-{world.Generation}-{n:D3}@localhost");
         var added = await userEmailService.AddVerifiedEmailAsync(userId, email, ct);
         if (added.ErrorKey is not null)
             throw new InvalidOperationException($"Could not add {email}: {added.ErrorKey}");

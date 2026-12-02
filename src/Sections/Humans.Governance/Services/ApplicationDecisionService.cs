@@ -416,12 +416,6 @@ internal sealed class ApplicationDecisionService(
             TermExpiresAt = a.TermExpiresAt.ToInvariantDate(),
             BoardMeetingDate = a.BoardMeetingDate.ToInvariantDate(),
             a.DecisionNote,
-            StateHistory = a.StateHistory.OrderBy(sh => sh.ChangedAt).Select(sh => new
-            {
-                sh.Status,
-                ChangedAt = sh.ChangedAt.ToIso8601(),
-                sh.Notes
-            })
         }).ToList();
 
         return [new UserDataSlice(Applications, shaped)];
@@ -436,7 +430,7 @@ internal sealed class ApplicationDecisionService(
                 "(Ley Orgánica 1/2002 Art. 14 — register of members and book of Board acts; " +
                 "GDPR Art. 17(3)(b)). Every free-text field the human wrote or that was written " +
                 "about them — motivation, additional info, contribution, role understanding, " +
-                "review and decision notes, state-history notes, and their own Board-vote notes " +
+                "review and decision notes, and their own Board-vote notes " +
                 "— is cleared."
         };
 

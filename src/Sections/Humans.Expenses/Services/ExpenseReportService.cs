@@ -1049,7 +1049,7 @@ internal sealed class ExpenseReportService(
                         reportId, actorUserId, allowedStatuses, lineId, file.FileName, file.ContentType, file.Content, ct);
                 if (attachmentRefusal is null)
                     await AuditOnBehalfEditAsync(report!, actorUserId,
-                        $"Added {(parentLineId is null ? "line" : "proof row")} \"{description}\" €{amount}", CancellationToken.None);
+                        string.Create(CultureInfo.InvariantCulture, $"Added {(parentLineId is null ? "line" : "proof row")} \"{description}\" €{amount}"), CancellationToken.None);
             }
             catch
             {
@@ -1115,7 +1115,7 @@ internal sealed class ExpenseReportService(
         var (added, report) = await AddLineWithoutAuditAsync(
             reportId, [ExpenseReportStatus.Draft], description, amount, lineType, null, ct);
         if (added.Error is not null) return new(false, added.Error);
-        await AuditOnBehalfEditAsync(report!, actorUserId, $"Added line \"{description}\" €{amount}", ct);
+        await AuditOnBehalfEditAsync(report!, actorUserId, string.Create(CultureInfo.InvariantCulture, $"Added line \"{description}\" €{amount}"), ct);
         return ExpenseMutationResult.Success;
     }
 
@@ -1182,7 +1182,7 @@ internal sealed class ExpenseReportService(
         if (!ok) throw new InvalidOperationException("Failed to update line.");
 
         await AuditOnBehalfEditAsync(report, actorUserId,
-            $"Updated line \"{existing.Description}\" €{existing.Amount} to \"{description}\" €{amount}", ct);
+            string.Create(CultureInfo.InvariantCulture, $"Updated line \"{existing.Description}\" €{existing.Amount} to \"{description}\" €{amount}"), ct);
 
         return ExpenseMutationResult.Success;
     }
@@ -1210,7 +1210,7 @@ internal sealed class ExpenseReportService(
             await AuditOnBehalfEditAsync(report, actorUserId,
                 removed is null
                     ? $"Removed line {lineId}"
-                    : $"Removed line \"{removed.Description}\" €{removed.Amount}", CancellationToken.None);
+                    : string.Create(CultureInfo.InvariantCulture, $"Removed line \"{removed.Description}\" €{removed.Amount}"), CancellationToken.None);
             return ExpenseMutationResult.Success;
         }
         finally

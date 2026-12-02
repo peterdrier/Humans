@@ -69,15 +69,15 @@ internal sealed record StoreInvoicePlan(
             if (kept < 0m)
             {
                 refusal ??= $"More deposit was returned for {productNames[productId]} than was charged "
-                    + $"(EUR {charged:0.00} charged, EUR {charged - kept:0.00} returned).";
+                    + string.Create(CultureInfo.InvariantCulture, $"(EUR {charged:0.00} charged, EUR {charged - kept:0.00} returned).");
                 continue;
             }
             if (kept == 0m) continue;
             if (SolveNetPrice(kept, KeptDepositVatRate) is { } net)
                 lines.Add(new Line(productId, $"{productNames[productId]} – kept deposit", 1m, net, KeptDepositVatRate));
             else
-                refusal ??= $"The kept deposit of EUR {kept:0.00} for {productNames[productId]} can't be invoiced to the "
-                    + $"cent at {KeptDepositVatRate:0}% VAT.";
+                refusal ??= string.Create(CultureInfo.InvariantCulture, $"The kept deposit of EUR {kept:0.00} for {productNames[productId]} can't be invoiced to the ")
+                    + string.Create(CultureInfo.InvariantCulture, $"cent at {KeptDepositVatRate:0}% VAT.");
         }
 
         var depositsCharged = chargedByProduct.Sum(x => x.Eur);
@@ -92,7 +92,7 @@ internal sealed record StoreInvoicePlan(
         if (writeOff != 0m)
         {
             if (SolveDiscount(lines, undiscounted.Total, target) is { } p) discount = p;
-            else refusal ??= $"A write-off of EUR {writeOff:0.00} can't be put on the invoice as a discount to the cent.";
+            else refusal ??= string.Create(CultureInfo.InvariantCulture, $"A write-off of EUR {writeOff:0.00} can't be put on the invoice as a discount to the cent.");
         }
         var model = Model(lines, discount);
 
@@ -111,9 +111,9 @@ internal sealed record StoreInvoicePlan(
         if (order.Payments.Any(p => p.Method == PaymentMethod.Refund && p.Status == PaymentStatus.Pending))
             return "A refund is still pending in Stripe; wait for it to go through before invoicing.";
         if (totals.BalanceEur < 0m)
-            return $"The camp is owed a refund of EUR {-totals.BalanceEur:0.00}; refund it in Stripe and record it before invoicing.";
+            return string.Create(CultureInfo.InvariantCulture, $"The camp is owed a refund of EUR {-totals.BalanceEur:0.00}; refund it in Stripe and record it before invoicing.");
         if (totals.BalanceEur > 0m)
-            return $"The camp still owes EUR {totals.BalanceEur:0.00}; it must pay, or the shortfall be written off, before invoicing.";
+            return string.Create(CultureInfo.InvariantCulture, $"The camp still owes EUR {totals.BalanceEur:0.00}; it must pay, or the shortfall be written off, before invoicing.");
         return null;
     }
 

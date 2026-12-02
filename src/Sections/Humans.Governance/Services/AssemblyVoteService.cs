@@ -456,7 +456,7 @@ internal sealed class AssemblyVoteService(
             "auditing the extension", vote.Id,
             _ => audit.LogAsync(
                 GovernanceAuditActions.AssemblyVoteExtended, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-                $"Extended assembly vote {vote.Id} from {previous} to {newClosesAt}.",
+                string.Create(CultureInfo.InvariantCulture, $"Extended assembly vote {vote.Id} from {previous} to {newClosesAt}."),
                 adminUserId));
 
         // Re-arm the T-24h reminder: stamps up to now mean "told about the old deadline"; later

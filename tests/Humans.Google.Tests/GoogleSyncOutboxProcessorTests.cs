@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Google.Jobs;
 using Humans.Google.Contracts;
 using AwesomeAssertions;
@@ -359,7 +360,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         // admin links a Workspace account.
         var outboxEvent = await SeedOutboxEventAsync(
             GoogleSyncOutboxEventTypes.AddUserToTeamResources,
-            deduplicationKey: $"{Guid.NewGuid()}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{_clock.GetCurrentInstant()}");
+            deduplicationKey: string.Create(CultureInfo.InvariantCulture, $"{Guid.NewGuid()}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{_clock.GetCurrentInstant()}"));
 
         await _processor.ProcessQueuedAsync();
 

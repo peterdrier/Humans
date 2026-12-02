@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
@@ -438,7 +439,7 @@ internal sealed class UserService(
             FirstName = user.FirstName ?? string.Empty,
             LastName = user.LastName ?? string.Empty,
             Birthday = profile.DateOfBirth is not null
-                ? $"{profile.DateOfBirth.Value.Month:D2}-{profile.DateOfBirth.Value.Day:D2}"
+                ? string.Create(CultureInfo.InvariantCulture, $"{profile.DateOfBirth.Value.Month:D2}-{profile.DateOfBirth.Value.Day:D2}")
                 : null,
             profile.City,
             profile.CountryCode,

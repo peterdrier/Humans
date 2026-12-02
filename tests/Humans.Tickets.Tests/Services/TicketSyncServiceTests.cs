@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Audit.Contracts;
 using Humans.Tickets.Jobs;
 using System.Transactions;
@@ -860,15 +861,15 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     public async Task SyncOrdersAndAttendeesAsync_HandlesRealisticScale()
     {
         var orders = Enumerable.Range(1, 500)
-            .Select(i => MakeOrderDto($"ord_{i:D4}", $"Buyer {i}", $"buyer{i}@example.com"))
+            .Select(i => MakeOrderDto(string.Create(CultureInfo.InvariantCulture, $"ord_{i:D4}"), $"Buyer {i}", $"buyer{i}@example.com"))
             .ToList();
 
         // 700 attendees spread across the first 500 orders
         // (some orders get 2 attendees, some get 1)
         var tickets = Enumerable.Range(1, 700)
             .Select(i => MakeTicketDto(
-                $"tkt_{i:D4}",
-                $"ord_{((i - 1) % 500) + 1:D4}",
+                string.Create(CultureInfo.InvariantCulture, $"tkt_{i:D4}"),
+                string.Create(CultureInfo.InvariantCulture, $"ord_{((i - 1) % 500) + 1:D4}"),
                 $"Attendee {i}",
                 $"attendee{i}@example.com"))
             .ToList();

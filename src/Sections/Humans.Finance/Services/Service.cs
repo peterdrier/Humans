@@ -118,7 +118,7 @@ internal sealed class Service(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to refresh the Holded chart while {Purpose} account '{Name}'",
-                existingAccountNum is null ? "creating" : $"linking existing {existingAccountNum} as", name);
+                existingAccountNum is null ? "creating" : string.Create(CultureInfo.InvariantCulture, $"linking existing {existingAccountNum} as"), name);
             throw;
         }
 
@@ -1457,7 +1457,7 @@ internal sealed class Service(
         var empty = contactById.Values
             .Where(c => IsMemberCreditorAccount(c.SupplierAccountNum)
                         && !boundContacts.Contains(c.Id) && !docsByContact[c.Id].Any())
-            .Select(c => (AccountNum: c.SupplierAccountNum!.Value, Summary: $"{c.SupplierAccountNum} {c.Name} ({c.Id})"))
+            .Select(c => (AccountNum: c.SupplierAccountNum!.Value, Summary: string.Create(CultureInfo.InvariantCulture, $"{c.SupplierAccountNum} {c.Name} ({c.Id})")))
             .ToList();
 
         return new HoldedDuplicatesVm(members, empty, null);
@@ -1758,7 +1758,7 @@ internal sealed class Service(
                             : matches.Count == 0
                                 ? account is null
                                     ? $"its text names no creditor account, and no unbooked transfer is for {Euros(Math.Abs(m.Amount))}"
-                                    : $"no unbooked transfer of {Euros(Math.Abs(m.Amount))} on account {account}"
+                                    : string.Create(CultureInfo.InvariantCulture, $"no unbooked transfer of {Euros(Math.Abs(m.Amount))} on account {account}")
                                 : matches.Count > 1
                                     ? account is null
                                         ? $"{matches.Count} unbooked transfers are for {Euros(Math.Abs(m.Amount))} and its text names no creditor account — book it by hand"

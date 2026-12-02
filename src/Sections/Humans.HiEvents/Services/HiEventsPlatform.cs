@@ -125,7 +125,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         if (ToMinor(order.TotalGross) != request.Lines.Sum(l => l.AmountMinor))
         {
             throw new TicketingPlatformException(
-                $"Hi.Events order {order.Id} totals {order.TotalGross}, not the requested lines.");
+                string.Create(CultureInfo.InvariantCulture, $"Hi.Events order {order.Id} totals {order.TotalGross}, not the requested lines."));
         }
 
         var paymentUrl = order.PaymentLinkUrl

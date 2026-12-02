@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Shifts.Services.Dtos;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
@@ -235,7 +236,7 @@ internal sealed class VolunteerTrackingExportService(
             MethodologyBlurb: "Rows = humans with >=1 confirmed shift in range. Cell color = the team they worked most " +
                 "hours that day. White cell = day before their first confirmed shift (arrival day). " +
                 "Totals row = humans on-site that day (used for meal counts). Names shown are playa names.",
-            FilterSummary: $"Department: {deptName} - Range: {request.StartDate} -> {request.EndDate} ({periodLabel})",
+            FilterSummary: string.Create(CultureInfo.CurrentCulture, $"Department: {deptName} - Range: {request.StartDate} -> {request.EndDate} ({periodLabel})"),
             GeneratedAtUtc: request.GeneratedAtUtc,
             GeneratedByName: request.ActorPlayaName,
             Days: days,
