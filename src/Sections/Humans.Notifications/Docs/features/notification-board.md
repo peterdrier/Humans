@@ -175,7 +175,7 @@ Every source today, and what it becomes. Audience is who the entry is published 
 | Board-vote meter | Governance | one per (application, board member) still to vote, since "awaiting *your* vote" is per person | `Role:Board`, with a single-member recipient set on each entry, so a Board membership refresh attributes to the role | voted or decided |
 | AccessSuspended | Users | one while suspended | `User` | unsuspended |
 | ReConsentRequired, LegalDocumentPublished, consents things-to-do | Consent | one per required consent outstanding | `User` | consent signed |
-| Consent-review meter, onboarding-pending meter | Consent | one per profile awaiting review | `Role:ConsentAdmin`, `Role:Board`, `Role:ShiftsAdmin` | reviewed |
+| Consent-review meter, onboarding-pending meter | Consent | one per profile awaiting review | `Role:ConsentAdmin`, `Role:Board` | reviewed |
 | Pending-deletions meter | Users | one per pending deletion | `Role:Admin` | deletion executed or cancelled |
 | SyncError, failed-sync meter | Google | one per failed sync event | `Role:Admin` | retried or discarded |
 | Ticket-sync meter | Tickets | one while in error state | `Role:Admin` | sync recovers |
@@ -185,6 +185,10 @@ Every source today, and what it becomes. Audience is who the entry is published 
 | Dietary things-to-do | Cantina | one while the dietary preference is empty; text varies by whether a qualifying cantina signup exists, as today | `User` | preference set |
 | Medical things-to-do | Users | one while medical conditions are empty and the dietary preference is still open | `User` | medical saved or preference set |
 | RideshareInterestReceived | Rideshare | one per pending interest awaiting your decision on your trip or request | `User` | accepted, declined, or withdrawn |
+| Survey things-to-do | Surveys | one per open survey you were invited to or that is public to you, still unanswered | `User` | answered or survey closed |
+| Workgroup membership-requests things-to-do | Workgroups | one per workgroup you coordinate with pending members | `User` (each coordinator) | no pending members left |
+| Workgroup update-due things-to-do | Workgroups | one per workgroup you coordinate whose update is due | `User` (each coordinator) | update posted |
+| Task-requests things-to-do | Tasks | one per team where you hold the Tasks manage permission and tasks have waiting requests | `User` (each permission holder) | no waiting requests left |
 | AssemblyVoteOpened | Governance | one per open assembly vote you are on the roster for | `User` | the vote closes or is cancelled (retracting one voter's entry on cast needs a user+key resolve `INotificationAutoResolve` does not have — in the central debt ledger) |
 
 Every-active-user fan-out (`LegalDocumentSyncService.TryFanoutAsync`) is deleted; the consents entry covers it per user.

@@ -153,7 +153,7 @@ Custom dates must form a complete, valid pair with representable timezone-conver
 
 - [`src/Sections/Humans.Shifts/Docs/Shifts.md`](../Shifts.md) — section invariant doc; the `VolunteerBuildStatus` sub-section under § Data Model is the canonical entity reference.
 - [`src/Sections/Humans.Shifts/Docs/features/shift-management.md`](shift-management.md) — base rotas / shifts / signups model; the gap algorithm reads `ShiftSignup` rows it produces.
-- [`src/Sections/Humans.Shifts/Docs/features/shift-signup-visibility.md`](shift-signup-visibility.md) — site-wide signup-visibility policy; the tracking page does not reuse that policy (its access is the new `ShiftsPolicies.ManageVolunteers` gate, not the public-signup-list gate).
+- [`src/Sections/Humans.Shifts/Docs/features/shift-signup-visibility.md`](shift-signup-visibility.md) — site-wide signup-visibility policy; the tracking page does not reuse that policy (the page is on `ShiftsPolicies.Read` and its writes on `ShiftsPolicies.ManageVolunteers`, not the public-signup-list gate).
 - [`src/Sections/Humans.Tickets/Docs/features/event-participation.md`](../../../Humans.Tickets/Docs/features/event-participation.md) — `EventParticipation.Status` of `Ticketed` / `Attended` is the pre-filter for the declared-but-unbooked cohort; `NotAttending` also drops a user from Cohort A.
 - [`memory/architecture/display-sort-in-controllers.md`](../../../../../memory/architecture/display-sort-in-controllers.md) — why the row sort lives in `VolunteerTrackingController`, not the service or repo.
 - [`memory/architecture/no-cross-section-ef-joins.md`](../../../../../memory/architecture/no-cross-section-ef-joins.md) — why `VolunteerBuildStatus.UserId` is a bare `Guid` with no nav.

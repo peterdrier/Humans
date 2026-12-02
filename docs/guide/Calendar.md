@@ -42,7 +42,7 @@ The unfiltered calendar also shows public items from other parts of the system, 
 
 ### Add an event
 
-Go to `/Calendar/Event/Create`. Every event needs a title and a team it belongs to — the team list covers every active, non-hidden team. Tick **All-day event** and you pick a start date and an end date (the end date is included, so a one-day event uses the same date twice); leave it unticked and you pick a start time and an optional end time instead. You can also add a description, a location, and a link. For repeating events, set how often it repeats and the timezone (the default is Madrid time).
+Go to `/Calendar/Event/Create`. Every event needs a title and a team it belongs to — the team list covers every active, non-hidden team. Tick **All-day event** and you pick a start date and an end date (the end date is included, so a one-day event uses the same date twice); leave it unticked and you pick a start time and an optional end time instead. You can also add a description, a location, and a link. For repeating events, set how often it repeats and the timezone (the default is the zone picked at the top of the calendar pages).
 
 ### Edit or cancel
 
@@ -52,7 +52,7 @@ Every event page ends with a change-history panel listing who created, edited, o
 
 ### Subscribe in your own calendar app
 
-Below the month grid at `/Calendar` is your personal feed card. The first time, press **Create my feed URL** to get your URL. Copy it into any calendar app that subscribes to iCal feeds and it shows your shift signups, the guide events you saved and your working groups' meetings — not the community calendar's events. The URL is private: anyone who has it can read the feed. **Regenerate URL** replaces it, and every copy you handed out before stops working.
+Below the month grid at `/Calendar` is your personal feed card. The first time, press **Create my feed URL** to get your URL. Copy it into any calendar app that subscribes to iCal feeds and it shows your shift signups, the guide events you saved, your working groups' meetings and announced General Assemblies — not the community calendar's events. The URL is private: anyone who has it can read the feed. **Regenerate URL** replaces it, and every copy you handed out before stops working.
 
 ## Related sections
 
