@@ -1,0 +1,15 @@
+@* A section RCL doesn't inherit the host's _ViewImports: every namespace and tag helper must be named here. *@
+@using Humans.Base
+@using Humans.Base.Authorization
+@using Humans.Base.Extensions
+@using Humans.Base.Interfaces
+@using Humans.Base.Models
+@using Humans.Base.Models.Tables
+@using Humans.Cron.Domain
+@using Humans.Cron.Models
+@using Humans.Cron.Services
+@using Microsoft.AspNetCore.Html
+@using NodaTime
+@* No CronResource: /Cron is an admin-only page (localization-admin-exempt). *@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper *, Humans.Base

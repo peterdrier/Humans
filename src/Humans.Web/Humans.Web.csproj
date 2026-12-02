@@ -36,6 +36,7 @@
     <ProjectReference Include="..\Sections\Humans.EarlyEntry\Humans.EarlyEntry.csproj" />
     <ProjectReference Include="..\Sections\Humans.Camps\Humans.Camps.csproj" />
     <ProjectReference Include="..\Sections\Humans.Campaigns\Humans.Campaigns.csproj" />
+    <ProjectReference Include="..\Sections\Humans.Cron\Humans.Cron.csproj" />
     <ProjectReference Include="..\Sections\Humans.Cantina\Humans.Cantina.csproj" />
     <ProjectReference Include="..\Sections\Humans.CityPlanning\Humans.CityPlanning.csproj" />
     <ProjectReference Include="..\Sections\Humans.Containers\Humans.Containers.csproj" />
