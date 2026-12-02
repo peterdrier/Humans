@@ -158,6 +158,7 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - API-key timestamps on the operator key page use the shared display formatter in Europe/Madrid time, with date ordering and month names following the UI culture; unused or unbounded timestamps still read "never".
 - Surveys response exports pass the authenticated API key owner to the Surveys service for its disclosure audit (survey id and row count); requests without an actor cannot export.
 - Surveys Markdown response exports use the owning section’s table escaping, preserving literal backslashes and pipes in prompts, names and answers within their cells.
+- Surveys definition JSON carries the full question graph, including comment prompts and trigger option values, ranked ballot settings, and unavailable candidate values supplied by Surveys.
 - Surveys aggregate JSON orders questions by authored page and position, and choice option counts by authored option position, using owner-supplied metadata without adding JSON fields.
 - Surveys response timestamps use the shared ISO-8601 UTC formatter; the `since` filter parses with `DateFormattingExtensions.Iso8601InstantPattern`.
 - Surveys response exports preserve the owning section's privacy rules: closed Asociado ballots have no identity or submission timestamps and order by response id. A `since` filter cannot match their suppressed timestamps.
