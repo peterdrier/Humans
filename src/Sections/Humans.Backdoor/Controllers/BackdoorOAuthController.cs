@@ -30,7 +30,7 @@ internal sealed class BackdoorOAuthController(
         if (request is null || client is null) return BadRequest();
 
         var userId = GetCurrentUserId();
-        if (userId is null || !await keys.IsEligibleAsync(userId.Value, ct)) return Forbid();
+        if (userId is null || !await keys.MayConnectAsync(userId.Value, ct)) return Forbid();
 
         if (!AsksForThisServer(request)) return Refuse(Errors.InvalidTarget);
 

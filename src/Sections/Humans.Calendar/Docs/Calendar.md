@@ -102,6 +102,8 @@ All calendar-event routes are under `[Route("Calendar")]` on `CalendarController
 iCal feed is a separate `[Route("api/ical")]` on `ICalFeedApiController`
 (`GET /api/ical/{userId:guid}/{token:guid}.ics`).
 
+The MCP tool `my_calendar` (`Mcp/MyCalendarTool.cs`, any signed-in member) returns the caller's own feed items for the next 1 to 90 days through `IICalFeedService`, the same items as their `.ics`, so it shows nothing the feed does not.
+
 | Method | Route | Action |
 |--------|-------|--------|
 | GET | `/Calendar` | Month grid (`Index`); `?year`, `?month`, `?teamId` |

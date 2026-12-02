@@ -15,6 +15,9 @@ internal sealed class BackdoorKeysViewModel
 
     public int ShortKeyLifetimeDays { get; init; }
 
+    /// <summary>False for a member who may only connect through "Sign in with Humans": no key form or list.</summary>
+    public bool ShowsKeys { get; init; }
+
     /// <summary>Admin and Board read every key, so the list names each owner.</summary>
     public bool ShowsOwners { get; init; }
 

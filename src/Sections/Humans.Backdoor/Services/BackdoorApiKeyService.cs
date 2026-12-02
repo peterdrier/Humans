@@ -59,7 +59,7 @@ internal sealed class BackdoorApiKeyService(
         if (label.Length > MaxLabelLength)
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.LabelTooLong);
 
-        var owner = await GetEligibleOwnerAsync(ownerUserId, ct);
+        var owner = await GetKeyOwnerAsync(ownerUserId, ct);
         if (owner is null)
         {
             logger.LogWarning(
@@ -114,7 +114,7 @@ internal sealed class BackdoorApiKeyService(
             return BackdoorKeyCreateResult.Failed(error!.Value);
 
         // Re-checked so a suspended or scope-less owner cannot rotate their way to a fresh credential.
-        var owner = await GetEligibleOwnerAsync(key.UserId, ct);
+        var owner = await GetKeyOwnerAsync(key.UserId, ct);
         if (owner is null)
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.NotEligible);
 
@@ -144,7 +144,7 @@ internal sealed class BackdoorApiKeyService(
         var owners = new Dictionary<Guid, (bool Eligible, bool AdminOrBoard)>();
         foreach (var ownerId in keys.Select(k => k.UserId).Distinct())
         {
-            var owner = await GetEligibleOwnerAsync(ownerId, ct);
+            var owner = await GetKeyOwnerAsync(ownerId, ct);
             owners[ownerId] = (owner is not null, owner is not null && await IsAdminOrBoardAsync(owner, ct));
         }
 
@@ -167,7 +167,7 @@ internal sealed class BackdoorApiKeyService(
         List<Guid> candidates = [];
         foreach (var id in ids)
         {
-            var owner = await GetEligibleOwnerAsync(id, ct);
+            var owner = await GetKeyOwnerAsync(id, ct);
             if (owner is not null && await IsAdminOrBoardAsync(owner, ct))
                 candidates.Add(id);
         }
@@ -175,7 +175,13 @@ internal sealed class BackdoorApiKeyService(
     }
 
     public async Task<bool> IsEligibleAsync(Guid userId, CancellationToken ct = default) =>
-        await GetEligibleOwnerAsync(userId, ct) is not null;
+        await GetKeyOwnerAsync(userId, ct) is not null;
+
+    public async Task<bool> MayConnectAsync(Guid userId, CancellationToken ct = default) =>
+        await GetEligibleOwnerAsync(userId, keys: false, ct) is not null;
+
+    private Task<BackdoorKeyOwner?> GetKeyOwnerAsync(Guid userId, CancellationToken ct) =>
+        GetEligibleOwnerAsync(userId, keys: true, ct);
 
     /// <summary>
     /// Refused, not auto-revoked: a role can expire or be revoked and an account suspended, but a restored role
@@ -188,7 +194,7 @@ internal sealed class BackdoorApiKeyService(
         var key = await repository.FindActiveByHashAsync(Hash(presentedKey), ct);
         if (key is null) return null;
 
-        var owner = await GetEligibleOwnerAsync(key.UserId, ct);
+        var owner = await GetKeyOwnerAsync(key.UserId, ct);
         if (owner is null)
         {
             logger.LogWarning(
@@ -217,6 +223,7 @@ internal sealed class BackdoorApiKeyService(
         {
             BackdoorScope.AdminAndBoard => owner.Roles.Any(a => a.RoleName is RoleNames.Admin or RoleNames.Board),
             BackdoorScope.Tasks => (await permissions.GetOwnersAsync(owner.UserId, TasksPermissions.Manage, ct)).Count > 0,
+            BackdoorScope.Member => await users.GetUserInfoAsync(owner.UserId, ct) is { State: UserState.Active, HasRequiredNameFields: true },
             _ => false,
         };
 
@@ -224,13 +231,17 @@ internal sealed class BackdoorApiKeyService(
     /// The state check is not redundant: suspension moves <c>users.State</c> and leaves role assignments standing, so a
     /// role-only test would keep a suspended owner's key working.
     /// </summary>
-    private async Task<BackdoorKeyOwner?> GetEligibleOwnerAsync(Guid userId, CancellationToken ct)
+    /// <remarks>
+    /// <see cref="BackdoorScope.Member"/> admits "Sign in with Humans" only, never a key (Peter, 2026-12-02), so it is
+    /// skipped when <paramref name="keys"/> is set.
+    /// </remarks>
+    private async Task<BackdoorKeyOwner?> GetEligibleOwnerAsync(Guid userId, bool keys, CancellationToken ct)
     {
         var user = await users.GetUserInfoAsync(userId, ct);
         if (user is null || user.State != UserState.Active) return null;
 
         var owner = new BackdoorKeyOwner(userId, await roles.GetActiveForUserAsync(userId, ct));
-        foreach (var scope in Enum.GetValues<BackdoorScope>())
+        foreach (var scope in Enum.GetValues<BackdoorScope>().Where(s => !keys || s != BackdoorScope.Member))
         {
             if (await AdmitsAsync(owner, scope, ct))
                 return owner;
