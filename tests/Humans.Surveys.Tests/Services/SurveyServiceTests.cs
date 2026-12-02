@@ -1547,9 +1547,6 @@ public class SurveyServiceTests
 
     [HumansTheory]
     [InlineData("missing")]
-    [InlineData("deleted")]
-    [InlineData("merged")]
-    [InlineData("legacy")]
     [InlineData("alias")]
     public async Task SendInvitesAsync_UnavailableAudience_SkipsInvitation(string account)
     {
@@ -1561,13 +1558,6 @@ public class SurveyServiceTests
         var user = UserInfoWithName(account is "alias" ? Guid.NewGuid() : requestedId, "Human")
             with
         { IdentityEmailColumn = "human@example.org" };
-        user = account switch
-        {
-            "deleted" => user with { State = UserState.Deleted },
-            "merged" => user with { State = UserState.Merged },
-            "legacy" => user with { IdentityEmailColumn = "archived@deleted.local" },
-            _ => user
-        };
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
             .Returns(account is "missing" ? new Dictionary<Guid, UserInfo>()
                 : new Dictionary<Guid, UserInfo> { [requestedId] = user });
@@ -1606,38 +1596,6 @@ public class SurveyServiceTests
         await _repo.DidNotReceive().AddInvitationAsync(Arg.Is<SurveyInvitation>(i => i.UserId == archivedId),
             Arg.Any<CancellationToken>());
         await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.UserId == survivorId), CancellationToken.None);
-    }
-
-    [HumansTheory]
-    [InlineData(UserState.Deleted, false)]
-    [InlineData(UserState.Merged, false)]
-    [InlineData(UserState.Active, true)]
-    public async Task SendDueRemindersAsync_TombstoneRecipient_LeavesReminderUnsent(UserState state, bool legacy)
-    {
-        var userId = Guid.NewGuid();
-        var survey = SurveyWith(SurveyStatus.Open, SurveyAudienceType.Team, Guid.NewGuid());
-        var invitation = new SurveyInvitation
-        {
-            Id = Guid.NewGuid(),
-            SurveyId = survey.Id,
-            UserId = userId,
-            SentAt = _clock.GetCurrentInstant() - Duration.FromDays(8)
-        };
-        _repo.GetInvitationsDueForReminderAsync(Arg.Any<Instant>()).Returns([invitation]);
-        _repo.GetByIdAsync(survey.Id).Returns(survey);
-        var user = UserInfoWithName(userId, "Human") with
-        {
-            State = state,
-            IdentityEmailColumn = legacy ? "archived@deleted.local" : "human@example.org"
-        };
-        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
-            .Returns(new Dictionary<Guid, UserInfo> { [userId] = user });
-
-        (await CreateReminderSender().SendDueRemindersAsync()).Should().Be(0);
-
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        await _repo.DidNotReceiveWithAnyArgs().SetReminderSentAsync(default, default, default);
-        invitation.ReminderSentAt.Should().BeNull();
     }
 
     [HumansFact]

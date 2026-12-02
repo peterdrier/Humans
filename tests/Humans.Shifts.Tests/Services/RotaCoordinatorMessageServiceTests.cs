@@ -24,8 +24,6 @@ public sealed class RotaCoordinatorMessageServiceTests
 {
     public enum EnqueueFailure { Fault, Cancellation }
     public enum MessageScope { Rota, Team }
-    public enum RecipientAccount { Deleted, Merged, Legacy }
-
     private readonly IShiftManagementRepository _repo = Substitute.For<IShiftManagementRepository>();
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
@@ -66,45 +64,6 @@ public sealed class RotaCoordinatorMessageServiceTests
         foreach (var id in rotaIds)
             if (await _repo.GetRotaAsync(id, RotaReadShape.View) is { } rota) rotas.Add(rota);
         return rotas;
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(MessageScope.Rota, RecipientAccount.Deleted)]
-    [Xunit.InlineData(MessageScope.Rota, RecipientAccount.Merged)]
-    [Xunit.InlineData(MessageScope.Rota, RecipientAccount.Legacy)]
-    [Xunit.InlineData(MessageScope.Team, RecipientAccount.Deleted)]
-    [Xunit.InlineData(MessageScope.Team, RecipientAccount.Merged)]
-    [Xunit.InlineData(MessageScope.Team, RecipientAccount.Legacy)]
-    public async Task Dispatch_TombstoneRecipient_SkipsEmail(MessageScope scope, RecipientAccount account)
-    {
-        var teamId = StubTeam();
-        var es = StubEvent();
-        var recipientId = Guid.NewGuid();
-        var senderId = Guid.NewGuid();
-        var shift = MakeShift(Guid.Empty, 30, 10);
-        var rota = MakeTeamRota(teamId, es, "Rota", [(shift, [recipientId])]);
-        _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
-            .Returns([rota]);
-        _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
-        StubUsers(senderId, recipientId);
-        var recipient = MakeUserInfoWithEmail(recipientId, "human@example.org", "Human");
-        recipient = account switch
-        {
-            RecipientAccount.Deleted => recipient with { State = UserState.Deleted },
-            RecipientAccount.Merged => recipient with { State = UserState.Merged },
-            _ => recipient with { IdentityEmailColumn = "archived@deleted.local" }
-        };
-        _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(recipientId)))
-            .Returns(new Dictionary<Guid, UserInfo> { [recipientId] = recipient });
-        var service = CreateSut();
-
-        var count = scope == MessageScope.Team
-            ? (await service.SendTeamRotasMessageAsync(teamId, senderId, "Hello", true, TeamRotasAudienceFilter.Default)).RecipientCount
-            : (await service.SendRotaMessageAsync(rota.Id, senderId, "Hello", true)).RecipientCount;
-
-        count.Should().Be(0);
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        _auditLog.ReceivedCalls().Should().ContainSingle();
     }
 
     [HumansTheory]
@@ -159,7 +118,6 @@ public sealed class RotaCoordinatorMessageServiceTests
         {
             [archivedId] = survivor,
             [survivorId] = survivor,
-            [deletedId] = MakeUserInfoWithEmail(deletedId, "deleted@example.org", "Deleted") with { State = UserState.Deleted }
         });
 
         var preview = await CreateSut().GetTeamRotasRecipientPreviewAsync(teamId, TeamRotasAudienceFilter.Default);

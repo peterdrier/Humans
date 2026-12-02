@@ -507,7 +507,7 @@ internal sealed class ApplicationDecisionService(
         try
         {
             var user = await userService.GetUserInfoAsync(application.UserId, cancellationToken);
-            if (user is null || user.IsTombstone)
+            if (user is null)
             {
                 logger.LogWarning("Skipping {DecisionName} email for application {ApplicationId}: user {UserId} is unavailable",
                     decisionName, application.Id, application.UserId);

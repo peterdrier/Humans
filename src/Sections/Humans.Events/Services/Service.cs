@@ -217,7 +217,7 @@ internal sealed class EventService(
         try
         {
             var submitter = await userService.GetUserInfoAsync(guideEvent.SubmitterUserId, CancellationToken.None);
-            if (submitter is null || submitter.IsTombstone || string.IsNullOrWhiteSpace(submitter.Email))
+            if (submitter is null || string.IsNullOrWhiteSpace(submitter.Email))
             {
                 logger.LogWarning(
                     "Skipping lifecycle email for event {EventId}: submitter {SubmitterId} is unavailable or has no notification email",

@@ -210,7 +210,7 @@ internal sealed class TaskService(
         if (!snapshot.Tasks.TryGetValue(taskId, out var task))
             return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
         var person = await users.GetUserInfoAsync(userId, ct);
-        if (person is null || person.IsTombstone)
+        if (person is null)
             return Refuse("Tasks_Refusal_NoPerson", actorUserId, taskId);
         userId = person.Id;
         if (task.Assignments.Any(a => a.UserId == userId))

@@ -65,7 +65,7 @@ internal sealed class NotificationEmitter(
 
         recipientUserIds = recipientUserIds.Distinct().ToArray();
         var people = await users.GetUserInfosAsync(recipientUserIds, cancellationToken);
-        var available = people.Values.Where(person => !person.IsTombstone).ToArray();
+        var available = people.Values.ToArray();
         if (available.Length < recipientUserIds.Count)
             logger.LogWarning("Skipping {Count} unavailable notification recipient(s) for source {Source}",
                 recipientUserIds.Count - available.Length, source.Name);

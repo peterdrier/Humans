@@ -1485,19 +1485,24 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserInfoAsync_GdprErasedId_ReturnsOwnRow()
+    public async Task GetUserInfoAsync_GdprErasedId_ReturnsNull()
     {
-        // Erasure reuses MergedAt but leaves MergedToUserId null: there is no survivor to
-        // redirect to, and every AuditLog/Consent/Budget row referencing them must still
-        // render "Deleted User" rather than nothing.
         var (_, _, _, d) = SeedChain();
         var sut = CreateSut();
 
-        var erased = await sut.GetUserInfoAsync(d);
+        (await sut.GetUserInfoAsync(d)).Should().BeNull();
+        (await sut.GetRawUserInfoAsync(d))!.IsGdprAnonymized.Should().BeTrue();
+    }
 
-        erased!.Id.Should().Be(d);
-        erased.State.Should().Be(UserState.Deleted);
-        erased.IsGdprAnonymized.Should().BeTrue();
+    [HumansFact]
+    public async Task GetUserInfosAsync_GdprErasedId_IsAbsent()
+    {
+        var (_, _, c, d) = SeedChain();
+        var sut = CreateSut();
+
+        var infos = await sut.GetUserInfosAsync([c, d]);
+
+        infos.Keys.Should().BeEquivalentTo([c]);
     }
 
     [HumansFact]
@@ -1572,7 +1577,7 @@ public class CachingUserServiceTests
 
         var resolved = await sut.GetUserInfoAsync(a);
 
-        resolved!.Id.Should().Be(b, "the walk stops at the first repeat rather than looping");
+        resolved.Should().BeNull("the walk stops at the first repeat, which is a merged row");
     }
 
     [HumansFact]

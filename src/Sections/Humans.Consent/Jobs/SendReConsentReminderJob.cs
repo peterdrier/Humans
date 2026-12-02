@@ -54,7 +54,6 @@ internal sealed class SendReConsentReminderJob(
             var users = await userService.GetUserInfosAsync(userIds, cancellationToken);
             var recipients = userIds.Select(id => users.GetValueOrDefault(id))
                 .OfType<UserInfo>()
-                .Where(user => !user.IsTombstone)
                 .DistinctBy(user => user.Id)
                 .ToList();
             var lastSent = await reminders.GetLastSentAsync(recipients, cancellationToken);

@@ -756,38 +756,6 @@ public class CalendarControllerICalTests
             Arg.Any<OverrideOccurrenceDto>(), _viewer, Arg.Any<CancellationToken>());
     }
 
-    public enum PersonalFeedAction { View, Create, Rotate }
-
-    [HumansTheory]
-    [Xunit.InlineData(UserState.Deleted, PersonalFeedAction.View)]
-    [Xunit.InlineData(UserState.Merged, PersonalFeedAction.View)]
-    [Xunit.InlineData(UserState.Deleted, PersonalFeedAction.Create)]
-    [Xunit.InlineData(UserState.Merged, PersonalFeedAction.Create)]
-    [Xunit.InlineData(UserState.Deleted, PersonalFeedAction.Rotate)]
-    [Xunit.InlineData(UserState.Merged, PersonalFeedAction.Rotate)]
-    public async Task PersonalFeed_TombstoneViewer_DoesNotAccessToken(UserState state, PersonalFeedAction action)
-    {
-        _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(
-            new User { Id = _viewer, State = state, PreferredLanguage = "en" }, [], [], null));
-        _feedTokens.GetAsync(_viewer, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
-
-        if (action == PersonalFeedAction.View)
-        {
-            var model = await IndexModelAsync();
-            model.ICalUrl.Should().BeNull();
-            model.CanCreateICal.Should().BeFalse();
-        }
-        else
-        {
-            var controller = CreateController();
-            var result = action == PersonalFeedAction.Create
-                ? await controller.CreateIcal()
-                : await controller.RegenerateIcal();
-            result.Should().BeOfType<ChallengeResult>();
-        }
-        _feedTokens.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansFact]
     public async Task Index_ExistingToken_RendersFeedUrl()
     {

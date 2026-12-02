@@ -23,8 +23,7 @@ internal static class FacilitatedMessageRequestBuilder
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(model);
 
-        if (sender.IsTombstone || recipient.IsTombstone
-            || string.IsNullOrWhiteSpace(recipient.Email) || string.IsNullOrWhiteSpace(sender.Email))
+        if (string.IsNullOrWhiteSpace(recipient.Email) || string.IsNullOrWhiteSpace(sender.Email))
             return null;
 
         return new FacilitatedMessageRequest(

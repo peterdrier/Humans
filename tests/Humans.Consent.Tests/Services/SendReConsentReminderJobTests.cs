@@ -26,36 +26,6 @@ public sealed class SendReConsentReminderJobTests
     public enum CooldownHistory { Never, Recent, Expired }
 
     [HumansTheory]
-    [InlineData(UserState.Deleted)]
-    [InlineData(UserState.Merged)]
-    public async Task ExecuteAsync_TombstoneRecipient_LeavesCooldownUnstamped(UserState state)
-    {
-        var now = Instant.FromUtc(2026, 10, 2, 4, 0);
-        var unavailable = MakeUser("archived@example.org") with { State = state };
-        var available = MakeUser("human@example.org");
-        var consent = Substitute.For<IConsentService>();
-        consent.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>()).Returns([unavailable.Id, available.Id]);
-        var legal = Substitute.For<ILegalDocumentSyncManagement>();
-        legal.GetRequiredVersionsAsync().Returns([]);
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
-            .Returns(new Dictionary<Guid, UserInfo> { [unavailable.Id] = unavailable, [available.Id] = available });
-        var repo = Substitute.For<IConsentReminderRepository>();
-        repo.GetByUserIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>()).Returns([]);
-        var email = Substitute.For<IEmailService>();
-        var job = new SendReConsentReminderJob(consent, legal, users, new ConsentReminderService(repo, users), email,
-            TestConsentEmails.Create(), Options.Create(new EmailSettings { ConsentReminderCooldownDays = 7 }),
-            Substitute.For<IHumansMetrics>(), NullLogger<SendReConsentReminderJob>.Instance, new FakeClock(now));
-
-        await job.ExecuteAsync();
-
-        var message = (EmailMessage)email.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[0]!;
-        message.UserId.Should().Be(available.Id);
-        await repo.DidNotReceive().UpsertAsync(unavailable.Id, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-        await repo.Received(1).UpsertAsync(available.Id, now, CancellationToken.None);
-    }
-
-    [HumansTheory]
     [InlineData(CooldownHistory.Never)]
     [InlineData(CooldownHistory.Recent)]
     [InlineData(CooldownHistory.Expired)]

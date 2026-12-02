@@ -75,7 +75,7 @@ internal sealed class ShiftSignupService(
     private async Task<Guid?> ResolveEnrolleeAsync(Guid userId, Enrollment enrollment)
     {
         var user = await users.GetUserInfoAsync(userId);
-        var eligible = enrollment.Voluntold ? user is { IsTombstone: false } : user?.State == UserState.Active;
+        var eligible = enrollment.Voluntold ? user is not null : user?.State == UserState.Active;
         return eligible ? user!.Id : null;
     }
 

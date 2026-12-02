@@ -1161,30 +1161,6 @@ public sealed class CampaignServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(UserState.Deleted, false)]
-    [Xunit.InlineData(UserState.Merged, false)]
-    [Xunit.InlineData(UserState.Active, true)]
-    public async Task SendWaveAsync_TombstoneMember_SkipsAllocation(UserState state, bool legacy)
-    {
-        var campaign = await SeedActiveCampaignWithCodesAsync(["AVAILABLE"]);
-        var user = SeedUser();
-        _people[user.Id] = user with { State = state, IdentityEmailColumn = legacy ? "archived@deleted.local" : user.Email };
-        var team = SeedTeam("Unavailable recipient");
-        SeedTeamMember(team.Id, user.Id);
-
-        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id);
-        preview.EligibleCount.Should().Be(0);
-        preview.CodesRemainingAfterSend.Should().Be(1);
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
-
-        result.Success.Should().BeTrue();
-        result.SentCount.Should().Be(0);
-        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(0);
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        _notifications.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
     public async Task SendWaveAsync_MergedAliases_AllocatesOnce(bool includeSurvivor)
@@ -1245,28 +1221,6 @@ public sealed class CampaignServiceTests
         result.SentCount.Should().Be(0);
         (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(1);
         _emailService.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(UserState.Deleted, false)]
-    [Xunit.InlineData(UserState.Merged, false)]
-    [Xunit.InlineData(UserState.Active, true)]
-    public async Task ResendToGrantAsync_TombstoneRecipient_RefusesEnqueue(UserState state, bool legacy)
-    {
-        var campaign = await SeedActiveCampaignWithCodesAsync(["GRANTED"]);
-        var user = SeedUser();
-        var team = SeedTeam("Resend recipient");
-        SeedTeamMember(team.Id, user.Id);
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
-        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
-        _emailService.ClearReceivedCalls();
-        _people[user.Id] = user with { State = state, IdentityEmailColumn = legacy ? "archived@deleted.local" : user.Email };
-
-        var act = () => _service.ResendToGrantAsync(_actorId, grant.Id);
-
-        await act.Should().ThrowAsync<InvalidOperationException>();
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(1);
     }
 
     [HumansFact]

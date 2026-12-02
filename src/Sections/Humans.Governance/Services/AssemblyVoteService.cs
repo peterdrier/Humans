@@ -1274,7 +1274,7 @@ internal sealed class AssemblyVoteService(
 
         return roster
             .Where(r => r.UserId is not null
-                && infos.TryGetValue(r.UserId.Value, out var info) && !info.IsTombstone
+                && infos.TryGetValue(r.UserId.Value, out var info)
                 && !string.IsNullOrWhiteSpace(info.Email))
             .GroupBy(r => infos[r.UserId!.Value].Id)
             .Select(g =>
@@ -2244,7 +2244,7 @@ internal sealed class AssemblyVoteService(
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         if (assembly is null
             || !(await users.GetUserInfosAsync([userId], ct)).TryGetValue(userId, out var info)
-            || info.IsTombstone || string.IsNullOrWhiteSpace(info.Email)) return null;
+            || string.IsNullOrWhiteSpace(info.Email)) return null;
 
         var language = info.PreferredLanguage.IsSupportedCultureCode()
             ? info.PreferredLanguage : CultureCatalog.DefaultCultureCode;

@@ -317,27 +317,6 @@ public sealed class TaskServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Assign_Tombstone_DoesNotRecreateErasedLink(bool legacy)
-    {
-        var task = await _kit.CreateAsync();
-        var personId = Guid.NewGuid();
-        await _kit.Service.AssignAsync(task.Id, personId, _kit.Actor);
-        await _kit.Service.EraseForUserAsync(personId, CancellationToken.None);
-        var person = (await _kit.Users.GetUserInfoAsync(personId))!;
-        person = legacy ? person with { IdentityEmailColumn = "erased@gdpr.local" } : person with { State = UserState.Deleted };
-        _kit.Users.GetUserInfoAsync(personId, Arg.Any<CancellationToken>()).Returns(person);
-        _kit.Audit.ClearReceivedCalls();
-
-        var result = await _kit.Service.AssignAsync(task.Id, personId, _kit.Actor);
-
-        result.Refusal.Should().Be("Tasks_Refusal_NoPerson");
-        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().BeEmpty();
-        _kit.Audit.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
     public async Task Assign_ArchivedId_UsesSurvivor(bool alreadyAssigned)
     {
         var task = await _kit.CreateAsync();

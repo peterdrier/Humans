@@ -78,7 +78,7 @@ The recipient set is computed once per dispatch:
 
 1. Load the rota's shifts and signups through `IShiftRotaRows`, with its calendar resolved from Settings.
 2. Filter the loaded signups to `Pending` or `Confirmed` in memory.
-3. Resolve recipient accounts through `IUserService.GetUserInfosAsync`; skip missing accounts, tombstones and unavailable notification addresses, recording skipped counts for the audit.
+3. Resolve recipient accounts through `IUserService.GetUserInfosAsync`; skip missing or erased accounts and unavailable notification addresses, recording skipped counts for the audit.
 4. Group signups by the resolved survivor ID. Each human receives one email combining their matching shifts across merged aliases, with each shift listed once.
 
 Both compose previews reuse the dispatch's availability filter and show each resolved human once.

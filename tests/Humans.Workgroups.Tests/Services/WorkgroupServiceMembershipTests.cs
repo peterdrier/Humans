@@ -466,25 +466,6 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             .Should().Be(WorkgroupErrorKeys.NoPendingRequest);
     }
 
-    [HumansTheory]
-    [InlineData(UserState.Deleted)]
-    [InlineData(UserState.Merged)]
-    public async Task AddMember_TerminalAccount_DoesNotCreateMembership(UserState state)
-    {
-        var group = await SeedWorkgroupAsync();
-        var coordinator = group.Members.Single().UserId;
-        var target = SeedUser("Terminal");
-        var person = (await Users.GetUserInfoAsync(target))! with { State = state, MergedAt = Clock.GetCurrentInstant() };
-        Users.GetUserInfoAsync(target, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(person));
-
-        var result = await NewService().AddMemberAsync(group.Id, coordinator, target);
-
-        result.Refusal!.Key.Should().Be(WorkgroupErrorKeys.NotFound);
-        await using var ctx = OpenContext();
-        (await ctx.Members.CountAsync(m => m.UserId == target)).Should().Be(0);
-        AuditLog.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansFact]
     public async Task AddMember_MergeAlias_ApprovesSurvivorPendingRequest()
     {

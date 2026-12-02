@@ -212,7 +212,7 @@ internal sealed class PreapprovalService(
     internal async Task<UserInfo?> ResolveAvailablePersonAsync(Guid userId, CancellationToken ct)
     {
         var person = await users.GetUserInfoAsync(userId, ct);
-        if (person is not null && !person.IsTombstone) return person;
+        if (person is not null) return person;
         logger.LogWarning("Preapproval write refused for unavailable person {UserId}", userId);
         return null;
     }

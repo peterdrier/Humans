@@ -68,7 +68,7 @@ internal sealed class TermRenewalReminderJob(
                     continue;
                 }
 
-                if (!applicantsById.TryGetValue(application.UserId, out var applicant) || applicant.IsTombstone)
+                if (!applicantsById.TryGetValue(application.UserId, out var applicant))
                 {
                     logger.LogWarning(
                         "User {UserId} is unavailable while sending renewal reminder for {Tier}",
