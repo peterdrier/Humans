@@ -68,7 +68,7 @@ jobs:
               const reviews = comments.filter(c => c.body.startsWith('## Debt review')
                 && c.user.login === owner);
               const latest = reviews.at(-1);
-              return !!latest && /\*\*Recommendation:\s*merge\.?\*\*/i.test(latest.body);
+              return !!latest && /^\W*Recommendation\W*merge\W*$/im.test(latest.body);
             }
 
             async function decide() {
