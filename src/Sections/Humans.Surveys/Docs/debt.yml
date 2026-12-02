@@ -5,9 +5,6 @@ next_id: 9
 inbox:
   - added: 2026-12-01
     id: SURVEYS-6
-    what: "SurveyController works out facts the response service also decides: Asociado-vote eligibility in RenderPage (by injecting SurveyAudience directly, the same predicate SurveyResponseService.AdvanceWizardAsync checks), the answerable window, the anonymity tier a ballot is stored under, the visible-page list, and the ineligible-reason mapping twice (PublicThankYou and ResolvePublicAccessAsync). SurveyAdminController.ValidateAudience repeats the team and cutoff checks SurveyDefinitionValidation already makes, only to place the error on a field. The service should carry these on the context DTOs it already returns, which adds members to ISurveyResponses results. Found by section-doctor 2026-12-01."
+    what: "SurveyController works out facts the response service also decides: Asociado-vote eligibility in RenderPage (by injecting SurveyAudience directly, the same predicate SurveyResponseService.AdvanceWizardAsync checks), the answerable window, the anonymity tier a ballot is stored under, the visible-page list, and the ineligible-reason mapping twice (PublicThankYou and ResolvePublicAccessAsync). The service should carry these on the context DTOs it already returns, which adds members to ISurveyResponses results. Found by section-doctor 2026-12-01."
     review: panel
-  - added: 2026-12-01
-    id: SURVEYS-7
-    what: "/Survey/Admin is not an exempt admin path, yet SurveyAdminController sets hardcoded English messages (Official, translation, send and ranked-availability results) and shows Error.DiagnosticMessage to the user; Official is reachable by Read roles. These need Surveys_ resource keys in every culture. Found by section-doctor 2026-12-01."
-    review: light
+    status: partial
