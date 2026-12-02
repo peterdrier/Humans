@@ -1,0 +1,117 @@
+name: Label PRs that could merge themselves
+
+# Trial (from 2026-12-02): every PR gets exactly one label, "auto-merge: yes" or
+# "auto-merge: no", so Peter can judge the call before anything merges itself.
+# Labels only: nothing here merges, and GitHub auto-merge stays off.
+# The call comes from changed files only, never from PR text. A PR is "yes" when
+# no file is on the never list and every file fits ONE of the kinds below.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: label-auto-merge-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    # On comments, only a Debt review report on a PR can change the call.
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request && startsWith(github.event.comment.body, '## Debt review'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const YES = 'auto-merge: yes';
+            const NO = 'auto-merge: no';
+            const pull_number = context.payload.pull_request?.number ?? context.payload.issue.number;
+            const pr = context.payload.pull_request
+              ?? (await github.rest.pulls.get({ owner, repo, pull_number })).data;
+            const files = await github.paginate(github.rest.pulls.listFiles,
+              { owner, repo, pull_number, per_page: 100 });
+            const paths = files.flatMap(f => f.previous_filename ? [f.filename, f.previous_filename] : [f.filename]);
+
+            // Money, sign-in and personal-data sections, with their test projects.
+            const guarded = 'Finance|Holded|Pleo|Stripe|Budget|Expenses|Grants|Store|Tickets|BoxOffice'
+              + '|Pretix|HiEvents|TicketTailor|LowIncome|Auth|Backdoor|Users|Onboarding|Gdpr|Consent|Preapprovals';
+            const never = [
+              /(^|\/)Migrations\//,
+              /^\.github\//,
+              /(^|\/)deploy\//,
+              new RegExp(`^src/Sections/Humans\\.(${guarded})(\\.Contracts)?/`),
+              new RegExp(`^tests/Humans\\.(${guarded})\\.Tests/`),
+              /^docs\/architecture\/peters-[^/]*rules\.md$/,
+            ];
+
+            const image = /\.(png|jpe?g|gif|svg|webp|ico)$/i;
+            const isDocs = p => /^([^/]+\.md|memory\/.*|docs\/.*)$/.test(p)
+              && !/^docs\/(guide|features)\/|^docs\/docs\.csproj$/.test(p);
+            const isDependency = p => /^(Directory\.Packages\.props|\.config\/dotnet-tools\.json|(tests\/e2e|tools\/look-audit)\/package(-lock)?\.json)$/.test(p);
+            const isTest = p => /^tests\/(Humans\.[^/]+\.Tests|e2e)\/.+/.test(p)
+              && !/^tests\/Humans\.Analyzers\.Tests\/|\/Architecture\/|ArchitectureTests\.cs$/.test(p)
+              && !/\.csproj$|\/package(-lock)?\.json$/.test(p);
+            const isAsset = p => image.test(p) || /^src\/Humans\.Web\/wwwroot\/img\/logo-library\/[^/]+\/.+/.test(p);
+
+            async function debtReviewSaysMerge() {
+              const comments = await github.paginate(github.rest.issues.listComments,
+                { owner, repo, issue_number: pull_number, per_page: 100 });
+              const reviews = comments.filter(c => c.body.startsWith('## Debt review')
+                && c.user.login === owner);
+              const latest = reviews.at(-1);
+              if (!latest || !/^\W*Recommendation\W*merge\W*$/im.test(latest.body)) return false;
+              // A push after the review is unreviewed code.
+              const head = (await github.rest.repos.getCommit({ owner, repo, ref: pr.head.sha })).data;
+              return new Date(latest.created_at) > new Date(head.commit.committer.date);
+            }
+
+            async function decide() {
+              if (paths.length === 0) return 'no changed files';
+              const blocked = paths.find(p => never.some(re => re.test(p)));
+              if (blocked) return `never list: ${blocked}`;
+              const all = test => paths.every(test);
+              if (all(isDocs)) return null;
+              // Branch names are only trusted on branches pushed to this repo, not forks.
+              const sameRepo = pr.head.repo?.full_name === `${owner}/${repo}`;
+              const depsBranch = pr.user.login === 'dependabot[bot]' || (sameRepo && /^deps\/weekly-/.test(pr.head.ref));
+              if (depsBranch && all(isDependency)) return null;
+              if (sameRepo && /^codex\/daily-debt\//.test(pr.head.ref)) {
+                return (await debtReviewSaysMerge()) ? null : 'debt PR without a Debt review that says merge';
+              }
+              if (all(isTest)) {
+                const added = files.reduce((n, f) => n + f.additions, 0);
+                const removed = files.reduce((n, f) => n + f.deletions, 0);
+                return removed > added ? null : `tests only, but adds ${added} lines and removes ${removed}`;
+              }
+              if (all(isAsset)) return null;
+              return 'files outside any auto-merge kind';
+            }
+
+            const reason = await decide();
+            const want = reason ? NO : YES;
+            const drop = reason ? YES : NO;
+            core.info(`PR #${pull_number}: ${want}${reason ? ` (${reason})` : ''}`);
+
+            const have = pr.labels.map(l => l.name);
+            if (!have.includes(want)) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name: want });
+              } catch {
+                await github.rest.issues.createLabel({ owner, repo, name: want,
+                  color: reason ? 'd4c5f9' : '0e8a16',
+                  description: 'Trial: what the agent would let merge itself (labels only)' });
+              }
+              await github.rest.issues.addLabels({ owner, repo, issue_number: pull_number, labels: [want] });
+            }
+            if (have.includes(drop)) {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number: pull_number, name: drop });
+            }
