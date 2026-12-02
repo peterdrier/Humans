@@ -37,7 +37,7 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
         first.Should().NotContain(line => line.Contains("failed", StringComparison.OrdinalIgnoreCase));
         var crowd = await MadeCrowdAsync(generation: 1);
         crowd.Should().HaveCount(CastSize);
-        (await UserInfosAsync(crowd)).Should().AllSatisfy(u => u.IsTombstone.Should().BeFalse());
+        (await UserInfosAsync(crowd)).Should().AllSatisfy(u => u.Should().NotBeNull());
         (await LedgerAsync()).Where(e => e.Key.StartsWith(RotaKeyPrefix, StringComparison.Ordinal))
             .Should().NotBeEmpty().And.AllSatisfy(e => e.State.Should().Be(DemoLedgerState.Made));
 
@@ -47,7 +47,7 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
 
         var reset = await RunAsync(reset: true, adminId);
         reset.Should().Contain("Generation 1 retired.");
-        (await UserInfosAsync(crowd)).Should().AllSatisfy(u => u.IsTombstone.Should().BeTrue());
+        (await UserInfosAsync(crowd)).Should().AllSatisfy(u => u.Should().BeNull(), "a retired cast member is erased");
         (await MadeCrowdAsync(generation: 2)).Should().HaveCount(CastSize)
             .And.NotIntersectWith(crowd);
         (await LedgerAsync()).Where(e => e.Generation == 1 && e.Key.StartsWith(TeamsDemo.TeamKeyPrefix, StringComparison.Ordinal))
@@ -73,13 +73,13 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
                 && e.Key.StartsWith(DemoCast.HumanKeyPrefix, StringComparison.Ordinal))
             .Select(e => e.EntityId)];
 
-    private async Task<List<UserInfo>> UserInfosAsync(IEnumerable<Guid> ids)
+    private async Task<List<UserInfo?>> UserInfosAsync(IEnumerable<Guid> ids)
     {
         using var scope = _demoHost.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<IUserService>();
-        var infos = new List<UserInfo>();
+        var infos = new List<UserInfo?>();
         foreach (var id in ids)
-            infos.Add((await users.GetUserInfoAsync(id))!);
+            infos.Add(await users.GetUserInfoAsync(id));
         return infos;
     }
 }
