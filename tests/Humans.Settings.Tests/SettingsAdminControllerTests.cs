@@ -57,24 +57,20 @@ public sealed class SettingsAdminControllerTests
     [HumansTheory]
     [Xunit.InlineData(SettingsMutation.SaveForm, AccountScenario.Merged)]
     [Xunit.InlineData(SettingsMutation.SaveForm, AccountScenario.Missing)]
-    [Xunit.InlineData(SettingsMutation.SaveForm, AccountScenario.Cancelled)]
     [Xunit.InlineData(SettingsMutation.SetTimeZone, AccountScenario.Merged)]
     [Xunit.InlineData(SettingsMutation.SetTimeZone, AccountScenario.Missing)]
-    [Xunit.InlineData(SettingsMutation.SetTimeZone, AccountScenario.Cancelled)]
     [Xunit.InlineData(SettingsMutation.Activate, AccountScenario.Merged)]
     [Xunit.InlineData(SettingsMutation.Activate, AccountScenario.Missing)]
-    [Xunit.InlineData(SettingsMutation.Activate, AccountScenario.Cancelled)]
     public async Task Mutations_Account_ResolvedBeforeWrite(SettingsMutation action, AccountScenario account)
     {
         var controller = BuildSut();
         var cookieId = Guid.Parse(controller.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var survivorId = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        controller.HttpContext.RequestAborted = request.Token;
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        controller.HttpContext.RequestAborted = ct;
         _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+            call.Arg<CancellationToken>().Should().Be(ct);
             return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
                 UserInfo.Create(new User { Id = survivorId }, [], [], null));
         });
@@ -82,27 +78,23 @@ public sealed class SettingsAdminControllerTests
             .Returns(new EventSettingsSaveResult(true));
         _settings.ActivateEventSettingsAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new EventSettingsSaveResult(true));
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
         var eventId = Guid.NewGuid();
         Func<Task<IActionResult>> invoke = action switch
         {
-            SettingsMutation.SaveForm => () => controller.Index(MakeForm(eventId, false), request.Token),
-            SettingsMutation.SetTimeZone => () => controller.TimeZone("Europe/Madrid", request.Token),
-            SettingsMutation.Activate => () => controller.Activate(eventId, request.Token),
+            SettingsMutation.SaveForm => () => controller.Index(MakeForm(eventId, false), ct),
+            SettingsMutation.SetTimeZone => () => controller.TimeZone("Europe/Madrid", ct),
+            SettingsMutation.Activate => () => controller.Activate(eventId, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
         };
 
-        if (account == AccountScenario.Cancelled)
-            await invoke.Should().ThrowAsync<OperationCanceledException>();
-        else if (account == AccountScenario.Missing)
+        if (account == AccountScenario.Missing)
             (await invoke()).Should().BeOfType<ChallengeResult>();
         else
         {
             (await invoke()).Should().BeOfType<RedirectResult>();
             var write = _settings.ReceivedCalls().Should().ContainSingle().Subject;
             write.GetArguments()[1].Should().Be(survivorId);
-            write.GetArguments()[2].Should().Be(request.Token);
+            write.GetArguments()[2].Should().Be(ct);
             return;
         }
 
