@@ -24,15 +24,12 @@
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <ProjectReference Include="..\Humans.Governance.Contracts\Humans.Governance.Contracts.csproj" />
+    <!-- ILegalDocumentService for the statutes on /Governance. Acyclic: Humans.Consent
+         references Humans.Governance.Contracts, never this project. -->
     <ProjectReference Include="..\Humans.Consent\Humans.Consent.csproj" />
     <ProjectReference Include="..\Humans.Email.Contracts\Humans.Email.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
-    <!-- ConsentResource only. Acyclic — Humans.Consent references
-         Humans.Governance.Contracts, never this project. -->
-    <!-- OnboardingResource only — a resource marker is a section type, not a Contracts one.
-         Acyclic: Humans.Onboarding names only Humans.Governance.Contracts. -->
-    <ProjectReference Include="..\Humans.Onboarding\Humans.Onboarding.csproj" />
     <ProjectReference Include="..\Humans.Google\Humans.Google.csproj" />
     <!--
       Calendar's contributor fan-out inverts the dependency arrow: ICalendarFeedContributor

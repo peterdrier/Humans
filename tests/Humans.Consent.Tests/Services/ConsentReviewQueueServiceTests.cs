@@ -4,7 +4,6 @@ using Humans.Consent.Contracts;
 using Humans.Consent.Data;
 using Humans.Consent.Domain;
 using Humans.Consent.Services;
-using Humans.Governance.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
@@ -20,7 +19,6 @@ public sealed class ConsentReviewQueueServiceTests
     private readonly IConsentReviewRepository _reviewRepository = Substitute.For<IConsentReviewRepository>();
     private readonly ConsentReviewService _consentWrite;
     private readonly IConsentService _consentService = Substitute.For<IConsentService>();
-    private readonly IGovernanceService _governance = Substitute.For<IGovernanceService>();
     private readonly Dictionary<Guid, ConsentReviewInfo> _reviews = [];
 
     public ConsentReviewQueueServiceTests()
@@ -47,7 +45,6 @@ public sealed class ConsentReviewQueueServiceTests
             _userService,
             _consentService,
             _consentWrite,
-            _governance,
             NullLogger<ConsentReviewQueueService>.Instance);
 
     [HumansFact]
