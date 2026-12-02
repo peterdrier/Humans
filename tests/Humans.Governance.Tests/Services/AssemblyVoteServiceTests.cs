@@ -101,7 +101,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
         };
         var controller = new GovernanceVotesAdminController(users, votes, FixedOrgTimeZone.Madrid,
-            NullLogger<GovernanceVotesAdminController>.Instance)
+            Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
@@ -209,7 +209,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         if (admin)
         {
             var controller = new GovernanceVotesAdminController(_fx.Users, votes, FixedOrgTimeZone.Madrid,
-                NullLogger<GovernanceVotesAdminController>.Instance)
+                Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
             { ControllerContext = context };
             var view = (await controller.Index(TestContext.Current.CancellationToken))
                 .Should().BeOfType<ViewResult>().Subject;
@@ -1049,7 +1049,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.Users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
-            NullLogger<GovernanceVotesAdminController>.Instance)
+            Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
@@ -1123,7 +1123,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
         var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
-            NullLogger<GovernanceVotesAdminController>.Instance)
+            Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),

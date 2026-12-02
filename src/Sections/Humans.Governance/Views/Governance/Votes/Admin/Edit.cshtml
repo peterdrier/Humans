@@ -23,9 +23,14 @@
     @if (Model.IsAgendaItem)
     {
         <partial name="~/Views/Governance/Votes/Admin/_AgendaItemSettings.cshtml" model="Model" />
+        <partial name="~/Views/Governance/Votes/Admin/_ElectionItem.cshtml" model="Model" />
     }
 
-    <div class="card mb-3">
+    @{
+        var agendaSection = Model.IsAgendaItem ? "other" : null;
+        var hideForElection = Model.IsAgendaItem && Model.ItemType == AgendaItemType.Election;
+    }
+    <div class="card mb-3" data-item="@agendaSection" hidden="@hideForElection">
         <div class="card-header fw-semibold">Title</div>
         <div class="card-body">
             @foreach (var culture in Model.Cultures)
@@ -39,7 +44,7 @@
         </div>
     </div>
 
-    <div class="card mb-3">
+    <div class="card mb-3" data-item="@agendaSection" hidden="@hideForElection">
         <div class="card-header fw-semibold">Official text (Markdown)</div>
         <div class="card-body">
             <p class="text-muted small">
@@ -66,7 +71,7 @@
                 </div>
                 <div class="col-md-8">
                     <label asp-for="InfoUrl" class="form-label small">Information link (optional)</label>
-                    <input asp-for="InfoUrl" type="url" class="form-control form-control-sm" maxlength="2000" placeholder="https://…" />
+                    <input asp-for="InfoUrl" type="url" class="form-control form-control-sm" maxlength="2000" placeholder="https://…" data-off-when-hidden />
                     <span asp-validation-for="InfoUrl" class="text-danger small"></span>
                 </div>
             </div>
@@ -152,99 +157,86 @@
         </div>
     }
 
-    <div class="card mb-3" id="optionsCard" hidden="@(Model.IsAgendaItem && Model.ItemType != AgendaItemType.Election)">
-        <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-            <span>@(Model.IsAgendaItem ? "Candidates" : "Options (RankedChoice only)")</span>
-            <button type="button" id="addOptionBtn" class="btn btn-outline-primary btn-sm">Add option</button>
-        </div>
-        <div class="card-body">
-            <div class="mb-3" style="max-width:12rem;">
-                <label asp-for="Seats" class="form-label small">Seats</label>
-                <input asp-for="Seats" type="number" min="1" class="form-control form-control-sm" placeholder="1" />
-                <div class="form-text">How many people this vote elects.</div>
+    @if (!Model.IsAgendaItem)
+    {
+        <div class="card mb-3" id="optionsCard">
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                <span>Options (RankedChoice only)</span>
+                <button type="button" id="addOptionBtn" class="btn btn-outline-primary btn-sm">Add option</button>
             </div>
-            @{
-                var keys = Model.Options.Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
-            }
-            @foreach (var item in Model.OtherAgendaItems.Where(i => i.Kind == AssemblyVoteKind.RankedChoice))
-            {
-                var shared = item.Options.Where(o => keys.Contains(o.Key)).Select(o => o.Label).ToList();
-                @* Only an earlier item's winners are left out here; Open refuses a blank or shared order. *@
-                var place = item.AgendaOrder is { } other && Model.AgendaOrder is { } own && other != own
-                    ? (other < own ? "earlier in the chain" : "later in the chain")
-                    : "order unclear, give each ranked item its own agenda order";
-                @if (shared.Count > 0)
-                {
-                    @* Same key = same person: a mistyped key would let someone win twice. *@
-                    <p class="small mb-1">Also standing in “@item.Title” (@place): @string.Join(", ", shared)</p>
-                }
-            }
-            <p class="text-muted small">
-                A ranked vote needs at least two options before it can open. Until the candidates are
-                known, save the draft with none. Authored order is the order the rows are posted in.
-                Each option needs a stable key (used in stored ballots) and a label per culture.
-                A candidate can also be linked to the member they are, so their name shows with
-                its profile card; the label stays the official text. Ignored for a YesNo vote.
-            </p>
-            <div id="optionRows">
-                @foreach (var row in Model.Options)
-                {
-                    var rowKey = Guid.NewGuid().ToString("N");
+            <div class="card-body">
+                <div class="mb-3" style="max-width:12rem;">
+                    <label asp-for="Seats" class="form-label small">Seats</label>
+                    <input asp-for="Seats" type="number" min="1" class="form-control form-control-sm" placeholder="1" />
+                    <div class="form-text">How many people this vote elects.</div>
+                </div>
+                <p class="text-muted small">
+                    A ranked vote needs at least two options before it can open. Until the candidates are
+                    known, save the draft with none. Authored order is the order the rows are posted in.
+                    Each option needs a stable key (used in stored ballots) and a label per culture.
+                    A candidate can also be linked to the member they are, so their name shows with
+                    its profile card; the label stays the official text. Ignored for a YesNo vote.
+                </p>
+                <div id="optionRows">
+                    @foreach (var row in Model.Options)
+                    {
+                        var rowKey = Guid.NewGuid().ToString("N");
+                        <div class="option-row border rounded p-2 mb-2">
+                            <input type="hidden" name="Options.Index" value="@rowKey" />
+                            <div class="d-flex gap-2 align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="input-group input-group-sm mb-2">
+                                        <span class="input-group-text">Key</span>
+                                        <input type="text" name="Options[@rowKey].Key" class="form-control" value="@row.Key" maxlength="100" placeholder="stable key, e.g. motion-a" />
+                                    </div>
+                                    @foreach (var culture in Model.Cultures)
+                                    {
+                                        row.Label.TryGetValue(culture, out var labelValue);
+                                        <div class="input-group input-group-sm mb-1">
+                                            <span class="input-group-text" style="min-width:6rem;">@culture.ToDisplayLanguageName()</span>
+                                            <input type="text" name="Options[@rowKey].Label[@culture]" class="form-control" value="@labelValue" />
+                                        </div>
+                                    }
+                                    <div class="mt-2">
+                                        <label class="form-label small mb-1" for="human-search-option-@rowKey">Member (optional)</label>
+                                        <vc:human-search field-name="@($"Options[{rowKey}].UserId")" instance-key="@($"option-{rowKey}")"
+                                                         placeholder="Link the member this candidate is" selected-user-id="@row.UserId" />
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-outline-danger btn-sm remove-option-row">&times;</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <template id="optionRowTemplate">
                     <div class="option-row border rounded p-2 mb-2">
-                        <input type="hidden" name="Options.Index" value="@rowKey" />
+                        <input type="hidden" name="Options.Index" value="__ROWKEY__" />
                         <div class="d-flex gap-2 align-items-start">
                             <div class="flex-grow-1">
                                 <div class="input-group input-group-sm mb-2">
                                     <span class="input-group-text">Key</span>
-                                    <input type="text" name="Options[@rowKey].Key" class="form-control" value="@row.Key" maxlength="100" placeholder="stable key, e.g. motion-a" />
+                                    <input type="text" name="Options[__ROWKEY__].Key" class="form-control" maxlength="100" placeholder="stable key, e.g. motion-a" />
                                 </div>
                                 @foreach (var culture in Model.Cultures)
                                 {
-                                    row.Label.TryGetValue(culture, out var labelValue);
                                     <div class="input-group input-group-sm mb-1">
                                         <span class="input-group-text" style="min-width:6rem;">@culture.ToDisplayLanguageName()</span>
-                                        <input type="text" name="Options[@rowKey].Label[@culture]" class="form-control" value="@labelValue" />
+                                        <input type="text" name="Options[__ROWKEY__].Label[@culture]" class="form-control" />
                                     </div>
                                 }
                                 <div class="mt-2">
-                                    <label class="form-label small mb-1" for="human-search-option-@rowKey">Member (optional)</label>
-                                    <vc:human-search field-name="@($"Options[{rowKey}].UserId")" instance-key="@($"option-{rowKey}")"
-                                                     placeholder="Link the member this candidate is" selected-user-id="@row.UserId" />
+                                    <label class="form-label small mb-1" for="human-search-option-__ROWKEY__">Member (optional)</label>
+                                    <vc:human-search field-name="Options[__ROWKEY__].UserId" instance-key="option-__ROWKEY__"
+                                                     placeholder="Link the member this candidate is" />
                                 </div>
                             </div>
                             <button type="button" class="btn btn-outline-danger btn-sm remove-option-row">&times;</button>
                         </div>
                     </div>
-                }
+                </template>
             </div>
-            <template id="optionRowTemplate">
-                <div class="option-row border rounded p-2 mb-2">
-                    <input type="hidden" name="Options.Index" value="__ROWKEY__" />
-                    <div class="d-flex gap-2 align-items-start">
-                        <div class="flex-grow-1">
-                            <div class="input-group input-group-sm mb-2">
-                                <span class="input-group-text">Key</span>
-                                <input type="text" name="Options[__ROWKEY__].Key" class="form-control" maxlength="100" placeholder="stable key, e.g. motion-a" />
-                            </div>
-                            @foreach (var culture in Model.Cultures)
-                            {
-                                <div class="input-group input-group-sm mb-1">
-                                    <span class="input-group-text" style="min-width:6rem;">@culture.ToDisplayLanguageName()</span>
-                                    <input type="text" name="Options[__ROWKEY__].Label[@culture]" class="form-control" />
-                                </div>
-                            }
-                            <div class="mt-2">
-                                <label class="form-label small mb-1" for="human-search-option-__ROWKEY__">Member (optional)</label>
-                                <vc:human-search field-name="Options[__ROWKEY__].UserId" instance-key="option-__ROWKEY__"
-                                                 placeholder="Link the member this candidate is" />
-                            </div>
-                        </div>
-                        <button type="button" class="btn btn-outline-danger btn-sm remove-option-row">&times;</button>
-                    </div>
-                </div>
-            </template>
         </div>
-    </div>
+    }
 
     <div class="d-flex justify-content-between mb-5">
         @if (Model.IsAgendaItem)

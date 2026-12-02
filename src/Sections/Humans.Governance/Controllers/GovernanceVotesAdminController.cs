@@ -8,6 +8,7 @@ using Humans.Governance.Services.Dtos;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace Humans.Governance.Controllers;
 
@@ -22,6 +23,7 @@ internal sealed class GovernanceVotesAdminController(
     IUserService userService,
     IAssemblyVoteService voteService,
     IOrgTimeZone orgTimeZone,
+    IStringLocalizer<GovernanceResource> localizer,
     ILogger<GovernanceVotesAdminController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
@@ -50,6 +52,7 @@ internal sealed class GovernanceVotesAdminController(
             return await FormAsync(CreateView, model, ct);
         }
 
+        ApplyRole(model);
         var draft = model.ToDraft(orgTimeZone.Zone);
         var (voteId, result) = await voteService.CreateDraftAsync(draft, actor.Id, ct);
         if (voteId is null)
@@ -92,6 +95,7 @@ internal sealed class GovernanceVotesAdminController(
         if (!ModelState.IsValid)
             return await RedisplayEditAsync(voteId, model, BindingProblem(), ct);
 
+        ApplyRole(model);
         var draft = model.ToDraft(orgTimeZone.Zone);
         var result = await voteService.UpdateDraftAsync(voteId, draft, actor.Id, ct);
         if (result == AssemblyVoteActionResult.Ok && IsTranslate(submitAction))
@@ -340,8 +344,33 @@ internal sealed class GovernanceVotesAdminController(
     private const string CreateView = "~/Views/Governance/Votes/Admin/Create.cshtml";
     private const string EditView = "~/Views/Governance/Votes/Admin/Edit.cshtml";
 
+    /// <summary>An election's title is its role, in every culture's own words.</summary>
+    private void ApplyRole(AssemblyVoteDraftFormViewModel model)
+    {
+        if (model.ItemType != AgendaItemType.Election
+            || !AssemblyVoteDraftFormViewModel.ElectionRoles.Any(r => string.Equals(r.Role, model.Role, StringComparison.Ordinal)))
+            return;
+
+        model.Title = CultureCatalog.SupportedCultureCodes.ToDictionary(
+            culture => culture, culture => RoleTitle(model.Role!, culture), StringComparer.OrdinalIgnoreCase);
+    }
+
+    private string RoleTitle(string role, string culture)
+    {
+        using var scope = new CultureScope(culture);
+        return localizer[$"Governance_Position_{role}"].Value;
+    }
+
     private async Task<IActionResult> FormAsync(string view, AssemblyVoteDraftFormViewModel model, CancellationToken ct)
     {
+        if (model.ItemType == AgendaItemType.Election && model.Role is null
+            && model.Title.TryGetValue("en", out var english))
+        {
+            model.Role = AssemblyVoteDraftFormViewModel.ElectionRoles
+                .Select(r => r.Role)
+                .FirstOrDefault(role => string.Equals(RoleTitle(role, "en"), english, StringComparison.Ordinal));
+        }
+
         model.Assemblies = [.. (await voteService.GetAssembliesAsync(ct)).OrderByDescending(a => a.StartsAt)];
         if (model.GeneralAssemblyId is { } assemblyId
             && await voteService.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: true, ct) is { } agenda)

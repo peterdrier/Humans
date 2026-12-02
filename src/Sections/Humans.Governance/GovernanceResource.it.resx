@@ -863,6 +863,8 @@
   <data name="Governance_Position_Secretary" xml:space="preserve"><value>Segreteria</value></data>
   <data name="Governance_Position_Treasurer" xml:space="preserve"><value>Tesoreria</value></data>
   <data name="Governance_Position_None" xml:space="preserve"><value>Nessuna carica</value></data>
+  <data name="Governance_Position_Vocal" xml:space="preserve"><value>Consigliere/a (Vocal)</value></data>
+  <data name="Governance_Votes_CandidateLink" xml:space="preserve"><value>Su questa candidatura</value></data>
   <data name="Governance_Save" xml:space="preserve"><value>Salva</value></data>
   <data name="Governance_BoardPositionSaved" xml:space="preserve"><value>Carica del Consiglio salvata.</value></data>
   <data name="Governance_BoardPositionNotOnBoard" xml:space="preserve"><value>Solo un membro attuale del Consiglio può ricoprire una carica.</value></data>

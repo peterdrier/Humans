@@ -863,6 +863,8 @@
   <data name="Governance_Position_Secretary" xml:space="preserve"><value>Secrétariat</value></data>
   <data name="Governance_Position_Treasurer" xml:space="preserve"><value>Trésorerie</value></data>
   <data name="Governance_Position_None" xml:space="preserve"><value>Aucune fonction</value></data>
+  <data name="Governance_Position_Vocal" xml:space="preserve"><value>Membre du bureau (Vocal)</value></data>
+  <data name="Governance_Votes_CandidateLink" xml:space="preserve"><value>À propos de cette candidature</value></data>
   <data name="Governance_Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="Governance_BoardPositionSaved" xml:space="preserve"><value>Fonction au Conseil enregistrée.</value></data>
   <data name="Governance_BoardPositionNotOnBoard" xml:space="preserve"><value>Seul un membre actuel du Conseil peut occuper une fonction.</value></data>
