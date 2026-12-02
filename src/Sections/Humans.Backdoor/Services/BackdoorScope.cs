@@ -13,6 +13,9 @@ internal enum BackdoorScope
 
     /// <summary>Holds <c>Tasks.Manage</c> on some team, which TasksAdmin and Admin do everywhere.</summary>
     Tasks,
+
+    /// <summary>Any active member who has filled in the names the site asks for before any page.</summary>
+    Member,
 }
 
 /// <summary>Required on every key-authed controller and MCP tool: <c>BackdoorApiKeyAuthFilter</c> and

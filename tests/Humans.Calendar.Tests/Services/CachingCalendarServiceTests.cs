@@ -21,13 +21,27 @@ namespace Humans.Calendar.Tests.Services;
 
 public sealed class CachingCalendarServiceTests
 {
-    [HumansTheory]
-    [InlineData("create")]
-    [InlineData("update")]
-    [InlineData("delete")]
-    [InlineData("cancel")]
-    [InlineData("override")]
-    public async Task Mutation_SaveAcknowledgementFails_ReloadsCommittedCalendar(string operation)
+    [HumansFact]
+    public Task UpdateEventWithResult_SaveAcknowledgementFails_ReloadsCalendar() =>
+        CheckCommittedSaveAsync(async (sut, ev, _) =>
+        {
+            var dto = new CreateCalendarEventDto("After", null, null, null, ev.OwningTeamId,
+                ev.StartUtc, ev.EndUtc, false, ev.RecurrenceRule, ev.RecurrenceTimezone);
+            (await sut.UpdateEventWithResultAsync(ev.Id, dto, Guid.NewGuid(), TestContext.Current.CancellationToken))
+                .Succeeded.Should().BeFalse();
+        });
+
+    [HumansFact]
+    public Task CancelOccurrence_SaveAcknowledgementFails_ReloadsCalendar() =>
+        CheckCommittedSaveAsync(async (sut, ev, failure) =>
+        {
+            Func<Task> mutate = () => sut.CancelOccurrenceAsync(ev.Id, ev.StartUtc,
+                Guid.NewGuid(), TestContext.Current.CancellationToken);
+            (await mutate.Should().ThrowAsync<DbUpdateException>()).Which.Should().BeSameAs(failure);
+        });
+
+    private static async Task CheckCommittedSaveAsync(
+        Func<CachingCalendarService, CalendarEvent, DbUpdateException, Task> mutate)
     {
         var acknowledgement = new FailedSaveAcknowledgement();
         var options = new DbContextOptionsBuilder<CalendarDbContext>()
@@ -59,25 +73,7 @@ public sealed class CachingCalendarServiceTests
             NullLogger<CachingCalendarService>.Instance);
         await WarmAsync(sut);
         acknowledgement.Fail = true;
-        var dto = new CreateCalendarEventDto("After", null, null, null, before.OwningTeamId,
-            before.StartUtc, before.EndUtc, false, ev.RecurrenceRule, ev.RecurrenceTimezone);
-
-        if (string.Equals(operation, "create", StringComparison.Ordinal))
-            (await sut.CreateEventWithResultAsync(dto, Guid.NewGuid(), ct)).Succeeded.Should().BeFalse();
-        else if (string.Equals(operation, "update", StringComparison.Ordinal))
-            (await sut.UpdateEventWithResultAsync(ev.Id, dto, Guid.NewGuid(), ct)).Succeeded.Should().BeFalse();
-        else
-        {
-            Func<Task> mutate = operation switch
-            {
-                "delete" => () => sut.DeleteEventAsync(ev.Id, Guid.NewGuid(), ct),
-                "cancel" => () => sut.CancelOccurrenceAsync(ev.Id, before.StartUtc, Guid.NewGuid(), ct),
-                _ => () => sut.OverrideOccurrenceAsync(ev.Id, before.StartUtc,
-                    new OverrideOccurrenceDto(before.StartUtc, before.EndUtc, "Override", null, null, null),
-                    Guid.NewGuid(), ct),
-            };
-            (await mutate.Should().ThrowAsync<DbUpdateException>()).Which.Should().BeSameAs(acknowledgement.Failure);
-        }
+        await mutate(sut, ev, acknowledgement.Failure);
 
         var stored = await inner.GetAllEventInfosAsync(ct);
         (await sut.GetAllEventInfosAsync(ct)).Should().BeEquivalentTo(stored,

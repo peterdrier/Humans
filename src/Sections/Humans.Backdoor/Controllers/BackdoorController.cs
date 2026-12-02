@@ -33,9 +33,9 @@ internal sealed class BackdoorController(
         var (userMissing, me) = await RequireCurrentUserAsync(ct);
         if (userMissing is not null) return userMissing;
 
-        if (!await SeesEveryKeyAsync() && !await keys.IsEligibleAsync(me.Id, ct)) return Forbid();
+        if (!await SeesEveryKeyAsync() && !await keys.MayConnectAsync(me.Id, ct)) return Forbid();
 
-        return View(await BuildViewModelAsync(TempData[NewKeyTempDataKey] as string, ct));
+        return View(await BuildViewModelAsync(me.Id, TempData[NewKeyTempDataKey] as string, ct));
     }
 
     /// <summary>No owner means the caller's own key; naming someone else is Admin-only.</summary>
@@ -115,7 +115,7 @@ internal sealed class BackdoorController(
         (await authorization.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded;
 
     private async Task<BackdoorKeysViewModel> BuildViewModelAsync(
-        string? newPlaintextKey, CancellationToken ct)
+        Guid viewerId, string? newPlaintextKey, CancellationToken ct)
     {
         var rows = await keys.ListAsync(User, ct);
         var seesEveryKey = await SeesEveryKeyAsync();
@@ -129,6 +129,7 @@ internal sealed class BackdoorController(
             NewPlaintextKey = newPlaintextKey,
             ShortKeyLifetimeDays = (int)BackdoorApiKeyService.ShortKeyLifetime.TotalDays,
             ShowsOwners = seesEveryKey,
+            ShowsKeys = seesEveryKey || await keys.IsEligibleAsync(viewerId, ct),
             Connections = [.. connectionRows.OrderByDescending(c => c.CreatedAt)],
             McpAddress = Section.McpResource(Request),
             ClaudeClientId = BackdoorOAuthClients.Claude.ClientId,

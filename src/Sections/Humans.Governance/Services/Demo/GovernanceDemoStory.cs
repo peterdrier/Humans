@@ -121,7 +121,8 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
     private static IReadOnlyList<AssemblyVoteDraftOption> Candidates(
         IReadOnlyDictionary<string, Guid> people, params string[] keys) =>
         [.. keys.Select((key, i) => new AssemblyVoteDraftOption(
-            key, i, Text(Names[key], Names[key]), people.TryGetValue(key, out var id) ? id : null))];
+            key, i, Text(Names[key], Names[key]), people.TryGetValue(key, out var id) ? id : null,
+            string.Equals(key, "carla", StringComparison.Ordinal) ? "https://example.org/candidates/carla" : null))];
 
     private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
     {

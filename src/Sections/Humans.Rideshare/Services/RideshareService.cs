@@ -47,7 +47,8 @@ internal sealed class RideshareService(
 
         var interests = graph.Trips
             .SelectMany(t => t.Interests)
-            .Select(ToView)
+            .Select(i => new InterestView(
+                i.Id, i.FromUserId, i.TripId, i.RequestId, i.Seats, i.Message, i.Status, i.CreatedAt))
             .ToList();
         var trips = graph.Trips
             .Select(ToView)
@@ -60,7 +61,10 @@ internal sealed class RideshareService(
         return new RideshareSnapshot(
             evt.Id,
             evt.EventName,
-            graph.Settings is null ? null : ToView(graph.Settings),
+            graph.Settings is null ? null : new SettingsView(
+                graph.Settings.DestinationLabel, graph.Settings.DestinationLatitude, graph.Settings.DestinationLongitude,
+                graph.Settings.InboundWindowStart, graph.Settings.InboundWindowEnd,
+                graph.Settings.OutboundWindowStart, graph.Settings.OutboundWindowEnd),
             trips,
             requests,
             interests);
@@ -448,13 +452,6 @@ internal sealed class RideshareService(
             && activeTrips.TryGetValue(i.TripId, out var trip)
             && trip.Direction == r.Direction && RideshareTrip.CoversDate(trip.DepartureDate, trip.ExpectedDurationDays, r.DesiredDate)),
         r.CreatedAt);
-
-    private static InterestView ToView(RideshareInterest i) => new(
-        i.Id, i.FromUserId, i.TripId, i.RequestId, i.Seats, i.Message, i.Status, i.CreatedAt);
-
-    private static SettingsView ToView(RideshareSettings s) => new(
-        s.DestinationLabel, s.DestinationLatitude, s.DestinationLongitude,
-        s.InboundWindowStart, s.InboundWindowEnd, s.OutboundWindowStart, s.OutboundWindowEnd);
 
     public async Task<RideshareMutationResult> ExpressInterestAsync(
         Guid fromUserId, Guid tripId, Guid? requestId, int seats, string? message, CancellationToken ct = default)

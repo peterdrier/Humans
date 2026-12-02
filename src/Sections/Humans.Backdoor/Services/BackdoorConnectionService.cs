@@ -34,7 +34,7 @@ internal sealed class BackdoorConnectionService(
     public async Task<ClaimsIdentity?> ApproveAsync(
         Guid userId, BackdoorOAuthClient client, string resource, CancellationToken ct = default)
     {
-        if (!await keys.IsEligibleAsync(userId, ct))
+        if (!await keys.MayConnectAsync(userId, ct))
         {
             logger.LogWarning("Sign in with Humans refused for {UserId}: no Backdoor scope admits them", userId);
             return null;

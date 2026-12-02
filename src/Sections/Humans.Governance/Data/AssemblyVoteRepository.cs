@@ -499,7 +499,10 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .ToListAsync(ct);
 
         foreach (var option in options)
+        {
             option.UserId = null;
+            option.Url = null;
+        }
 
         await ctx.SaveChangesAsync(ct);
         return options.Count;

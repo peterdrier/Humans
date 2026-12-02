@@ -48,10 +48,18 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        var card = document.getElementById('optionsCard');
         var election = document.getElementById('item-type-Election');
-        if (!card || !election) return;
-        function sync() { card.hidden = !election.checked; }
+        if (!election) return;
+        // A hidden section's marked fields are disabled too: they are not posted, and a required
+        // one does not block saving a motion.
+        function sync() {
+            document.querySelectorAll('[data-item]').forEach(function (section) {
+                section.hidden = (section.dataset.item === 'election') !== election.checked;
+                section.querySelectorAll('[data-off-when-hidden]').forEach(function (field) {
+                    field.disabled = section.hidden;
+                });
+            });
+        }
         document.querySelectorAll('input[name="ItemType"]').forEach(function (radio) {
             radio.addEventListener('change', sync);
         });

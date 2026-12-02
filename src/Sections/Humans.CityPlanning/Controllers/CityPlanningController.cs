@@ -359,13 +359,7 @@ internal sealed class CityPlanningController(
             return RedirectToAction(nameof(Containers), new { year });
         }
 
-        return await TryCreateContainerAsync(model, campId, year, user!.Id, cancellationToken);
-    }
-
-    private async Task<IActionResult> TryCreateContainerAsync(
-        ContainerFormModel model, Guid campId, int year, Guid actorUserId, CancellationToken ct)
-    {
-        var result = await containerService.CreateAsync(model.ToContainerData(campId), actorUserId, ct);
+        var result = await containerService.CreateAsync(model.ToContainerData(campId), user!.Id, cancellationToken);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container create refused for camp {CampId}, year {Year}: {ErrorKey}", campId, year, key);
@@ -394,16 +388,10 @@ internal sealed class CityPlanningController(
             return RedirectToAction(nameof(Containers), new { year });
         }
 
-        return await TryUpdateContainerAsync(id, model, container.CampId, year, user!.Id, cancellationToken);
-    }
-
-    private async Task<IActionResult> TryUpdateContainerAsync(
-        Guid id, ContainerFormModel model, Guid campId, int year, Guid actorUserId, CancellationToken ct)
-    {
-        var result = await containerService.UpdateAsync(id, model.ToContainerData(campId), actorUserId, ct);
+        var result = await containerService.UpdateAsync(id, model.ToContainerData(container.CampId), user!.Id, cancellationToken);
         if (result.ErrorKey is { } key)
         {
-            logger.LogWarning("Container update refused for camp {CampId}, year {Year}: {ErrorKey}", campId, year, key);
+            logger.LogWarning("Container update refused for camp {CampId}, year {Year}: {ErrorKey}", container.CampId, year, key);
             SetError(containersLocalizer[key, result.ErrorArgs ?? []].Value);
             return RedirectToAction(nameof(Containers), new { year });
         }

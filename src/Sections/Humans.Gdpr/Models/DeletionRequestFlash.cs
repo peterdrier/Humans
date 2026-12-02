@@ -10,7 +10,11 @@ internal sealed record DeletionRequestFlash(bool Success, string ResourceKey, In
     public static DeletionRequestFlash From(DeletionRequestResult result)
     {
         if (!result.Success)
-            return new(false, ErrorResourceKeyFor(result.ErrorKey), null);
+            return new(false,
+                string.Equals(result.ErrorKey, "AlreadyPending", StringComparison.Ordinal)
+                    ? "Gdpr_Deletion_AlreadyPending"
+                    : "Gdpr_Deletion_RequestFailed",
+                null);
 
         return new(
             true,
@@ -20,9 +24,4 @@ internal sealed record DeletionRequestFlash(bool Success, string ResourceKey, In
 
     public string Format(IStringLocalizer<GdprResource> localizer) =>
         localizer[ResourceKey, EffectiveDeletionDate.ToDate() ?? string.Empty];
-
-    private static string ErrorResourceKeyFor(string? errorKey) =>
-        string.Equals(errorKey, "AlreadyPending", StringComparison.Ordinal)
-            ? "Gdpr_Deletion_AlreadyPending"
-            : "Gdpr_Deletion_RequestFailed";
 }

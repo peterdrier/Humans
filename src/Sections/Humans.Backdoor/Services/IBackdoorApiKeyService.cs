@@ -31,8 +31,14 @@ internal interface IBackdoorApiKeyService : IApplicationService
     /// <summary>Active Admin and Board accounts offered as owners when an Admin creates a key, unordered.</summary>
     Task<IReadOnlyList<Guid>> GetOwnerCandidatesAsync(CancellationToken ct = default);
 
-    /// <summary>Whether some <see cref="BackdoorScope"/> admits this active account, so it may hold a key.</summary>
+    /// <summary>
+    /// Whether some <see cref="BackdoorScope"/> other than <see cref="BackdoorScope.Member"/> admits this active
+    /// account, so it may hold a key.
+    /// </summary>
     Task<bool> IsEligibleAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Whether any <see cref="BackdoorScope"/>, members included, admits this active account to the MCP endpoint.</summary>
+    Task<bool> MayConnectAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>
     /// Null when the key is unknown, revoked, expired, or its owner no longer qualifies. Stamps last-used only when it

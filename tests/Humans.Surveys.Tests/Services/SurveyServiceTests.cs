@@ -2164,29 +2164,6 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task SendInvitesAsync_CancelledBeforeBatch_CreatesNothing()
-    {
-        var teamId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var survey = SurveyWith(SurveyStatus.Open, SurveyAudienceType.Team, teamId);
-        _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
-        _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, userId));
-
-        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, string.Empty, string.Empty) with { IdentityEmailColumn = "u@example.org" } }));
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-
-        var act = () => CreateInvitations().SendInvitesAsync(survey.Id, Guid.NewGuid(), aborted.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        await _repo.DidNotReceive().AddInvitationAsync(Arg.Any<SurveyInvitation>(), Arg.Any<CancellationToken>());
-        await _emailService.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
-        await _repo.DidNotReceive().UpdateInvitationStatusAsync(
-            Arg.Any<Guid>(), EmailOutboxStatus.Failed, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task SendInvitesAsync_NotOpen_ReturnsRefusal()
     {
         var survey = SurveyWith(SurveyStatus.Draft, SurveyAudienceType.Team, Guid.NewGuid());
@@ -2722,6 +2699,117 @@ public class SurveyServiceTests
         await _repo.DidNotReceive().GetInvitationByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
+    [HumansTheory]
+    [InlineData(true, false, ResponseAnonymity.CompletionTracked)]
+    [InlineData(false, true, null)]
+    [InlineData(false, false, ResponseAnonymity.Identified)]
+    public async Task ResolveAnswerContextAsync_Representation_UsesSurveyRules(
+        bool vote, bool allowAnonymous, ResponseAnonymity? expected)
+    {
+        var survey = SurveyWith(SurveyStatus.Open, null, null);
+        survey.IsAsociadoVote = vote;
+        survey.AllowAnonymous = allowAnonymous;
+        var invitation = InvitationFor(survey.Id, Guid.NewGuid());
+        _tokenProvider.Resolve("good").Returns((invitation.Id, null));
+        _repo.GetInvitationByIdAsync(invitation.Id, Arg.Any<CancellationToken>()).Returns(invitation);
+        _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
+
+        var context = (await CreateResponses().ResolveAnswerContextAsync("good", TestContext.Current.CancellationToken)).Context!;
+
+        context.FixedAnonymity.Should().Be(expected);
+    }
+
+    [HumansTheory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public async Task ResolveAnswerContextAsync_ClosingWindow_ReportsAvailability(int closesInMinutes, bool expected)
+    {
+        var survey = SurveyWith(SurveyStatus.Open, null, null);
+        survey.ClosesAt = _clock.GetCurrentInstant() + Duration.FromMinutes(closesInMinutes);
+        var invitation = InvitationFor(survey.Id, Guid.NewGuid());
+        _tokenProvider.Resolve("good").Returns((invitation.Id, null));
+        _repo.GetInvitationByIdAsync(invitation.Id, Arg.Any<CancellationToken>()).Returns(invitation);
+        _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
+        _repo.GetIdByPublicSlugAsync("feedback", Arg.Any<CancellationToken>()).Returns(survey.Id);
+        var service = CreateResponses();
+
+        var invited = (await service.ResolveAnswerContextAsync("good", TestContext.Current.CancellationToken)).Context!;
+        var publicContext = await service.ResolvePublicContextAsync("feedback", null, TestContext.Current.CancellationToken);
+
+        invited.IsAnswerable.Should().Be(expected);
+        publicContext!.IsAnswerable.Should().Be(expected);
+    }
+
+    [HumansTheory]
+    [InlineData(0, 1)]
+    [InlineData(2, 3)]
+    public async Task GetWizardContextAsync_Page_ResolvesVisibleGraph(int page, int expectedPage)
+    {
+        var survey = SurveyWith(SurveyStatus.Open, null, null);
+        var trigger = Guid.NewGuid();
+        var visible = Guid.NewGuid();
+        survey.Questions =
+        [
+            new SurveyQuestion { Id = trigger, PageNumber = 1, Type = SurveyQuestionType.SingleChoice },
+            new SurveyQuestion
+            {
+                Id = Guid.NewGuid(), PageNumber = 2, Type = SurveyQuestionType.ShortText,
+                ShowIf = new BranchCondition
+                {
+                    Combine = BranchCombine.All,
+                    Clauses = [new BranchClause { QuestionId = trigger, Operator = BranchOperator.Is, OptionValues = ["yes"] }],
+                },
+            },
+            new SurveyQuestion { Id = visible, PageNumber = 3, Type = SurveyQuestionType.ShortText },
+        ];
+        _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
+        var state = new SurveyWizardState
+        {
+            SurveyId = survey.Id,
+            CurrentPage = page,
+            Answers = new Dictionary<string, SurveyWizardAnswer>(StringComparer.Ordinal)
+            {
+                [trigger.ToString()] = new() { SelectedOptionValues = ["no"] },
+            },
+        };
+
+        var context = await CreateResponses().GetWizardContextAsync(state, TestContext.Current.CancellationToken);
+
+        context.ClosedReason.Should().BeNull();
+        context.Page.Should().Be(expectedPage);
+        context.Questions.Select(question => question.Id).Should().Equal(expectedPage == 1 ? trigger : visible);
+        context.Pages.Should().Equal(1, 3);
+        state.CurrentPage.Should().Be(page, "rendering persists the service's navigation result");
+    }
+
+    [HumansFact]
+    public async Task GetWizardContextAsync_EmptySurvey_ReportsEmpty()
+    {
+        var survey = SurveyWith(SurveyStatus.Open, null, null);
+        _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
+
+        var context = await CreateResponses().GetWizardContextAsync(
+            new SurveyWizardState { SurveyId = survey.Id }, TestContext.Current.CancellationToken);
+
+        context.ClosedReason.Should().Be("empty");
+    }
+
+    [HumansFact]
+    public async Task GetWizardContextAsync_IneligibleAsociado_ClosesVote()
+    {
+        var survey = SurveyWith(SurveyStatus.Open, SurveyAudienceType.Asociados, null);
+        survey.IsAsociadoVote = true;
+        _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
+
+        var context = await CreateResponses().GetWizardContextAsync(
+            new SurveyWizardState { SurveyId = survey.Id, UserId = Guid.NewGuid() }, TestContext.Current.CancellationToken);
+
+        context.Refusal.Should().Be(SurveyWizardOutcome.Ineligible);
+        context.ClosedReason.Should().Be("ineligible-asociado");
+        context.Questions.Should().BeEmpty();
+    }
+
     [HumansFact]
     public async Task ResolveAnswerContextAsync_ExistingDraft_FlagsResumable()
     {
@@ -2876,6 +2964,7 @@ public class SurveyServiceTests
         ctx.Definition.Id.Should().Be(survey.Id);
         ctx.Definition.Status.Should().Be(SurveyStatus.Open);
         ctx.Access.Should().Be(SurveyPublicAccess.Allowed);
+        ctx.FixedAnonymity.Should().Be(ResponseAnonymity.Anonymous);
     }
 
     [HumansFact]
@@ -2909,6 +2998,7 @@ public class SurveyServiceTests
 
         ctx.Should().NotBeNull();
         ctx.Access.Should().Be(SurveyPublicAccess.Allowed);
+        ctx.FixedAnonymity.Should().Be(ResponseAnonymity.Identified);
         await _teamService.DidNotReceive()
             .GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -2936,6 +3026,23 @@ public class SurveyServiceTests
         eligible.Access.Should().Be(SurveyPublicAccess.Allowed);
         ineligible.Should().NotBeNull();
         ineligible.Access.Should().Be(SurveyPublicAccess.Ineligible);
+    }
+
+    [HumansFact]
+    public async Task ResolvePublicContextAsync_IneligibleAsociado_ReportsVoteRefusal()
+    {
+        var survey = SurveyWith(SurveyStatus.Open, SurveyAudienceType.Asociados, null);
+        survey.IsAsociadoVote = true;
+        survey.AllowAnonymous = false;
+        _repo.GetIdByPublicSlugAsync("vote", Arg.Any<CancellationToken>()).Returns(survey.Id);
+        _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
+
+        var context = await CreateResponses().ResolvePublicContextAsync(
+            "vote", Guid.NewGuid(), TestContext.Current.CancellationToken);
+
+        context!.Access.Should().Be(SurveyPublicAccess.Ineligible);
+        context.IneligibleReason.Should().Be("ineligible-asociado");
+        context.FixedAnonymity.Should().Be(ResponseAnonymity.CompletionTracked);
     }
 
     [HumansFact]

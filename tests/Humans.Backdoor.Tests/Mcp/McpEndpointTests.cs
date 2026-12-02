@@ -1,5 +1,6 @@
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
+using Humans.Base.Extensions;
 using System.ComponentModel;
 using System.Net;
 using System.Net.Http.Json;
@@ -57,7 +58,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     {
         _keys.ResolveOwnerAsync(AdminKey, Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(_admin, []));
         _keys.ResolveOwnerAsync(TasksKey, Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(_tasksManager, []));
-        _keys.IsEligibleAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        _keys.MayConnectAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _keys.AdmitsAsync(_admin, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(true);
         _keys.AdmitsAsync(_tasksManager, BackdoorScope.Tasks, Arg.Any<CancellationToken>()).Returns(true);
     }
@@ -87,7 +88,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         var result = await client.CallToolAsync("hello", cancellationToken: ct);
 
-        var hello = result.StructuredContent!.Value;
+        var hello = Json(result);
         hello.GetProperty("userId").GetGuid().Should().Be(_admin);
         hello.GetProperty("name").GetString().Should().Be("Peter");
         hello.GetProperty("signedInWith").GetString().Should().Be("API key");
@@ -125,7 +126,45 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         var tools = await client.ListToolsAsync(cancellationToken: ct);
 
-        tools.Select(t => t.Name).Should().Equal("hello");
+        tools.Select(t => t.Name).Should().NotContain("unscoped");
+    }
+
+    [HumansFact]
+    public async Task CallTool_AuthorizeLabel_RunsAsKeyOwnerNotBrowser()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        await using var client = await ConnectAsync(TasksKey, ct, extraTool: true);
+
+        var result = await client.CallToolAsync("whoami", cancellationToken: ct);
+
+        result.IsError.Should().NotBe(true);
+        result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text.Should().Be(_tasksManager.ToString());
+    }
+
+    [HumansFact]
+    public async Task ListTools_PolicyNotMet_HidesTool()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        await using var client = await ConnectAsync(TasksKey, ct, extraTool: true);
+
+        var tools = await client.ListToolsAsync(cancellationToken: ct);
+
+        tools.Select(t => t.Name).Should().Contain("whoami").And.NotContain("admin_only");
+    }
+
+    [HumansFact]
+    public async Task CallTool_PolicyNotMet_Refused()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        await using var client = await ConnectAsync(TasksKey, ct, extraTool: true);
+
+        var call = async () =>
+        {
+            var result = await client.CallToolAsync("admin_only", cancellationToken: ct);
+            if (result.IsError == true) throw new McpProtocolException("refused", McpErrorCode.InvalidRequest);
+        };
+
+        await call.Should().ThrowAsync<McpProtocolException>();
     }
 
     [HumansFact]
@@ -168,7 +207,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         await using var client = await ConnectWithTokenAsync(baseUri, tokens.AccessToken, ct);
         var result = await client.CallToolAsync("hello", cancellationToken: ct);
 
-        var hello = result.StructuredContent!.Value;
+        var hello = Json(result);
         hello.GetProperty("userId").GetGuid().Should().Be(BrowserSession.UserId);
         hello.GetProperty("signedInWith").GetString().Should().Be("Sign in with Humans");
     }
@@ -273,7 +312,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     public async Task Authorize_PersonNoScopeAdmits_Forbidden()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
-        _keys.IsEligibleAsync(BrowserSession.UserId, Arg.Any<CancellationToken>()).Returns(false);
+        _keys.MayConnectAsync(BrowserSession.UserId, Arg.Any<CancellationToken>()).Returns(false);
         var baseUri = await StartAsync(ct);
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
 
@@ -292,6 +331,9 @@ public sealed class McpEndpointTests : IAsyncDisposable
     // The default 5 s server/discover probe can time out on a slow CI runner, and the SDK's
     // initialize fallback then sends a stale MCP-Protocol-Version header.
     private static McpClientOptions ProbeWithoutTimeout => new() { DiscoverProbeTimeout = Timeout.InfiniteTimeSpan };
+
+    private static JsonElement Json(ModelContextProtocol.Protocol.CallToolResult result) =>
+        JsonDocument.Parse(result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text).RootElement;
 
     private async Task<McpClient> ConnectAsync(string key, CancellationToken ct, bool extraTool = false)
     {
@@ -326,7 +368,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
             .ConfigureApplicationPartManager(parts => parts.FeatureProviders.Add(new ApprovalPageOnly()));
         var mcp = Section.AddMcp(builder.Services);
         if (extraTool)
-            mcp.WithTools<UnscopedTool>();
+            mcp.WithTools<UnscopedTool>().WithTools<MemberTool>().WithTools<AdminTool>();
 
         // The test host serves plain HTTP; production sits behind TLS.
         builder.Services.Configure<OpenIddictServerAspNetCoreOptions>(o => o.DisableTransportSecurityRequirement = true);
@@ -447,5 +489,23 @@ public sealed class McpEndpointTests : IAsyncDisposable
     {
         [McpServerTool(Name = "unscoped"), Description("Declares no scope.")]
         public static string Run() => "should never run";
+    }
+
+    /// <summary>How another section's tool declares who may use it.</summary>
+    [McpServerToolType]
+    [Microsoft.AspNetCore.Authorization.Authorize]
+    private sealed class MemberTool
+    {
+        [McpServerTool(Name = "whoami"), Description("Any member.")]
+        public static string Run(RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> context) =>
+            context.User!.GetUserId().ToString()!;
+    }
+
+    [McpServerToolType]
+    [Microsoft.AspNetCore.Authorization.Authorize(Policy = PolicyNames.AdminOnly)]
+    private sealed class AdminTool
+    {
+        [McpServerTool(Name = "admin_only"), Description("Admins.")]
+        public static string Run() => "admin";
     }
 }

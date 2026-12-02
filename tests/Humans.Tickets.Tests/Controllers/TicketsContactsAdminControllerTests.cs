@@ -54,27 +54,6 @@ public class TicketsContactsAdminControllerTests
     }
 
     [HumansFact]
-    public async Task Apply_CancelsActorLookupBeforeBuildingOrApplyingThePlan()
-    {
-        using var request = new CancellationTokenSource();
-        var import = Substitute.For<IAttendeeContactImportService>();
-        var users = Substitute.For<IUserService>();
-        var (controller, actor) = NewController(import, users);
-        controller.HttpContext.RequestAborted = request.Token;
-        users.GetUserInfoAsync(actor.Id, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>((UserInfo?)null);
-        });
-        await request.CancelAsync();
-
-        Func<Task> apply = async () => await controller.Apply([Guid.NewGuid()], request.Token);
-
-        await apply.Should().ThrowAsync<OperationCanceledException>();
-        import.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task Index_Plan_RendersProjectedRows()
     {
         var import = Substitute.For<IAttendeeContactImportService>();

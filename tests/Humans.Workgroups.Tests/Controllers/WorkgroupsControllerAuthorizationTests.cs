@@ -1,6 +1,5 @@
 using Humans.Calendar.Contracts;
 using Humans.Calendar;
-using Humans.Governance.Contracts;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Primitives;
@@ -715,7 +714,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         _localizer[Arg.Any<string>(), Arg.Any<object[]>()]
             .Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
         var controller = new WorkgroupsController(
-            service ?? NewService(), Users, Roles, Governance,
+            service ?? NewService(), Users,
             _localizer,
             CalendarLocalizer(),
             Settings,
@@ -743,15 +742,13 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
     }
 
     [HumansTheory]
-    [InlineData(nameof(MembershipTier.Volunteer), false)]
-    [InlineData(nameof(MembershipTier.Colaborador), true)]
-    [InlineData(nameof(MembershipTier.Asociado), true)]
-    public async Task Details_BudgetBlockVisibility_FollowsMembershipTier(string tierName, bool expected)
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Details_Budget_ShowsOnlyToAdministrators(bool isBoard, bool expected)
     {
-        var tier = Enum.Parse<MembershipTier>(tierName);
         var workgroup = await SeedWorkgroupAsync();
-        var viewer = SeedUser("Viewer", tier: tier);
-        var controller = BuildController(viewer, isBoard: false);
+        var viewer = SeedUser("Viewer");
+        var controller = BuildController(viewer, isBoard);
 
         var result = await controller.Details(workgroup.Slug, Ct);
 

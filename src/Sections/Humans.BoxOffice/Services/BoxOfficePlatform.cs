@@ -331,12 +331,13 @@ internal sealed class BoxOfficePlatform(
         {
             await new SessionService(Client()).ExpireAsync(platformOrderId, cancellationToken: ct);
         }
-        catch (StripeException)
+        catch (StripeException ex)
         {
-            // Stripe refuses to expire a session that is no longer open; only one that is or may still be paid is a problem.
+            // A lost expiry reply is safe only when Stripe confirms the checkout can no longer take payment.
             var session = await GetSessionAsync(platformOrderId, ct);
-            if (string.Equals(session.Status, "complete", StringComparison.Ordinal) && !IsFailed(session.PaymentIntent))
-                throw new TicketingPlatformException($"Checkout Session {platformOrderId} is already complete.");
+            if (!string.Equals(session.Status, "expired", StringComparison.Ordinal)
+                && !(string.Equals(session.Status, "complete", StringComparison.Ordinal) && IsFailed(session.PaymentIntent)))
+                throw new TicketingPlatformException($"Checkout Session {platformOrderId} could not be expired (state: {session.Status}).", ex);
         }
     }
 

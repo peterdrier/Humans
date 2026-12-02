@@ -91,8 +91,7 @@ derivation matches because each step of the pipeline has exactly one home.
    `GuideContentServiceTests.GetPageAsync_RenderTimesOut_IsUnavailable`).
 10. A cancelled request stops a fetch without publishing a partial refresh: the per-file catch
     lets cancellation through before any cache write
-    (`src/Sections/Humans.Guide/Services/GuideContentService.cs:96`;
-    `GuideContentServiceTests.RefreshAllAsync_CancelledFetch_StopsWithoutReplacingWarmCache`).
+    (`src/Sections/Humans.Guide/Services/GuideContentService.cs:96`).
 11. `guide:<stem>` cache entries are written by `GuideContentService` and nothing else
     (`src/Sections/Humans.Guide/Services/GuideContentService.cs:18`).
 12. The stem set and the markdown folder match exactly in both directions

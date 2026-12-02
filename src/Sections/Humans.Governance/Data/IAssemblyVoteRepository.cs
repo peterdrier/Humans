@@ -180,8 +180,8 @@ internal interface IAssemblyVoteRepository : IRepository
     Task<int> AnonymizeRosterForUserAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>
-    /// Art. 17 erasure: nulls <c>UserId</c> on every option linked to the user. The label stays,
-    /// as the record of who stood. Returns the number of options unlinked.
+    /// Art. 17 erasure: nulls <c>UserId</c> and <c>Url</c> on every option linked to the user. The
+    /// label stays, as the record of who stood. Returns the number of options unlinked.
     /// </summary>
     Task<int> UnlinkCandidaciesAsync(Guid userId, CancellationToken ct = default);
 

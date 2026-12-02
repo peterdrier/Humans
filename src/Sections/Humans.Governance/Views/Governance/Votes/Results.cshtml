@@ -150,25 +150,28 @@
     </div>
 </div>
 
-<div class="card mb-4">
-    @* "as adopted" only when it was. A motion that failed or tied adopted nothing, and a
-       heading saying otherwise misstates the legal outcome on the page the Secretary reads
-       into the acta. The official verdict decides, not the indicative one. An election adopts
-       no text, and who it elects can depend on earlier items, so it is always "voted on". *@
-    <div class="card-header">
-        @Localizer[results.Result.Method != AssemblyVoteMethod.RankedPairs
-                   && results.Result.Official.Verdict == AssemblyVoteVerdict.Passed
-            ? "Governance_Votes_OfficialTextAdoptedHeading"
-            : "Governance_Votes_OfficialTextVotedHeading"]
+@if (!string.IsNullOrWhiteSpace(vote.OfficialText))
+{
+    <div class="card mb-4">
+        @* "as adopted" only when it was. A motion that failed or tied adopted nothing, and a
+           heading saying otherwise misstates the legal outcome on the page the Secretary reads
+           into the acta. The official verdict decides, not the indicative one. An election adopts
+           no text, and who it elects can depend on earlier items, so it is always "voted on". *@
+        <div class="card-header">
+            @Localizer[results.Result.Method != AssemblyVoteMethod.RankedPairs
+                       && results.Result.Official.Verdict == AssemblyVoteVerdict.Passed
+                ? "Governance_Votes_OfficialTextAdoptedHeading"
+                : "Governance_Votes_OfficialTextVotedHeading"]
+        </div>
+        <div class="card-body">
+            @if (vote.IsTranslation)
+            {
+                <p class="alert alert-warning">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
+            }
+            @Html.SanitizedMarkdown(vote.OfficialText)
+        </div>
     </div>
-    <div class="card-body">
-        @if (vote.IsTranslation)
-        {
-            <p class="alert alert-warning">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
-        }
-        @Html.SanitizedMarkdown(vote.OfficialText)
-    </div>
-</div>
+}
 
 <div class="card mb-4">
     <div class="card-header">@Localizer["Governance_Votes_ActaHeading"]</div>

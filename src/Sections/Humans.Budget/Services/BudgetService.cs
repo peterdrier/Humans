@@ -424,11 +424,7 @@ internal sealed class BudgetService(
     public async Task<IReadOnlyList<BudgetYearSummarySnapshot>> GetAllYearsAsync(bool includeArchived = false, CancellationToken ct = default)
     {
         var years = await repository.GetAllYearsAsync(includeArchived, ct);
-        return years.Select(ToYearSummarySnapshot).ToList();
-    }
-
-    private static BudgetYearSummarySnapshot ToYearSummarySnapshot(BudgetYear year) =>
-        new(
+        return years.Select(year => new BudgetYearSummarySnapshot(
             year.Id,
             year.Year,
             year.Name,
@@ -442,7 +438,8 @@ internal sealed class BudgetService(
                     group.IsRestricted,
                     group.IsDepartmentGroup))
                 .ToList(),
-            year.PlatformEventId);
+            year.PlatformEventId)).ToList();
+    }
 
     public async Task<BudgetYearDetail?> GetYearByIdAsync(Guid id, CancellationToken ct = default)
     {
@@ -539,16 +536,7 @@ internal sealed class BudgetService(
             }
         }
 
-        return ToCategorySnapshot(category, teamNamesById);
-    }
-
-    public async Task<IReadOnlyList<TeamInfo>> GetActiveTeamsAsync(CancellationToken ct = default) =>
-        (await teamService.GetTeamsAsync(ct)).Values.Where(team => team.IsActive).ToList();
-
-    private static BudgetCategorySnapshot ToCategorySnapshot(
-        BudgetCategory category,
-        IReadOnlyDictionary<Guid, string> teamNamesById) =>
-        new(
+        return new BudgetCategorySnapshot(
             category.Id,
             category.BudgetGroupId,
             category.Name,
@@ -583,6 +571,10 @@ internal sealed class BudgetService(
                     item.IsCashflowOnly,
                     item.SortOrder))
                 .ToList());
+    }
+
+    public async Task<IReadOnlyList<TeamInfo>> GetActiveTeamsAsync(CancellationToken ct = default) =>
+        (await teamService.GetTeamsAsync(ct)).Values.Where(team => team.IsActive).ToList();
 
     public Task<Guid?> GetLineItemCategoryIdAsync(Guid id, CancellationToken ct = default) =>
         repository.GetLineItemCategoryIdAsync(id, ct);

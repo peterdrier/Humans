@@ -126,7 +126,6 @@ internal sealed class UsersAdminAccountMergesController(
     {
         UserId = account.UserId,
         Email = account.Email,
-        MembershipTier = account.MembershipTier,
         MembershipStatus = account.MembershipStatus,
         LastSignIn = account.LastSignIn,
         MemberSince = account.CreatedAt,

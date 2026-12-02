@@ -1,5 +1,4 @@
 using Humans.Calendar.Contracts;
-using Humans.Governance.Contracts;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Humans.Holded.Contracts;
@@ -96,10 +95,6 @@ internal sealed class WorkgroupPageViewModel
 
     public required IReadOnlyDictionary<Guid, UserInfo> People { get; init; }
 
-    /// <summary>Non-Volunteer tiers only.</summary>
-    public IReadOnlyDictionary<Guid, MembershipTier> Tiers { get; init; } = new Dictionary<Guid, MembershipTier>();
-
-    public required IReadOnlySet<Guid> BoardUserIds { get; init; }
 
     public required bool IsMember { get; init; }
 

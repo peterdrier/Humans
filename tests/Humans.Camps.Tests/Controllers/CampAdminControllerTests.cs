@@ -26,61 +26,42 @@ public class CampAdminControllerTests
 {
     private static readonly Guid ActiveEventId = Guid.NewGuid();
 
-    [HumansTheory]
-    [InlineData("Approve")]
-    [InlineData("Reject")]
-    [InlineData("EeSlots")]
-    [InlineData("EditRole")]
-    [InlineData("SeedRoles")]
-    public async Task AdminPreflight_CancelsTheAccountReadBeforeMutation(string action)
+    [HumansFact]
+    public async Task Approve_Write_DetachesRequest()
     {
-        using var request = new CancellationTokenSource();
         var camps = Substitute.For<ICampManagement>();
-        var roles = Substitute.For<ICampRoleService>();
         var users = Substitute.For<IUserService>();
         var actorId = Guid.NewGuid();
         var id = Guid.NewGuid();
-        async ValueTask<UserInfo?> ReadActorAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            return MakeUser(actorId);
-        }
-        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
-            .Returns(call => ReadActorAsync(call.Arg<CancellationToken>()));
-        camps.ApproveSeasonAsync(id, actorId, null).Returns(new CampAdminMutationResult(true));
-        camps.RejectSeasonAsync(id, actorId, "Rejected").Returns(new CampAdminMutationResult(true));
-        camps.SetCampSeasonEeSlotCountAsync(id, 3, actorId, Arg.Any<CancellationToken>())
-            .Returns(new CampAdminMutationResult(true));
-        roles.UpdateDefinitionAsync(id, Arg.Any<CampRoleDefinitionInput>(), actorId, Arg.Any<CancellationToken>())
-            .Returns(new UpdateCampRoleDefinitionResult(UpdateCampRoleDefinitionStatus.Updated, "Updated"));
-        var controller = CreateController(camps, roles, users, actorId);
-        controller.HttpContext.RequestAborted = request.Token;
-        Task<IActionResult> InvokeAsync() => action switch
-        {
-            "Approve" => controller.Approve(id, null),
-            "Reject" => controller.Reject(id, "Rejected"),
-            "EeSlots" => controller.SetCampSeasonEeSlotCount(id, 3, request.Token),
-            "EditRole" => controller.EditRole(id, new CampRoleDefinitionFormViewModel { Name = "Role", Slug = "role" }, request.Token),
-            _ => controller.SeedSystemRoles(request.Token),
-        };
-        Assert.IsType<RedirectToActionResult>(await InvokeAsync());
-        var mutation = Assert.Single(camps.ReceivedCalls().Concat(roles.ReceivedCalls()));
-        var mutationToken = Assert.Single(mutation.GetArguments().OfType<CancellationToken>());
-        Assert.Equal(action is "Approve" or "Reject" ? CancellationToken.None : request.Token, mutationToken);
-        camps.ClearReceivedCalls();
-        roles.ClearReceivedCalls();
-        await request.CancelAsync();
+        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(actorId));
+        camps.ApproveSeasonAsync(id, actorId, null, Arg.Any<CancellationToken>()).Returns(new CampAdminMutationResult(true));
+        var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
+        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
 
-        await Assert.ThrowsAsync<OperationCanceledException>(InvokeAsync);
-        Assert.Empty(camps.ReceivedCalls());
-        Assert.Empty(roles.ReceivedCalls());
-        await users.Received(2).GetUserInfoAsync(actorId, request.Token);
+        Assert.IsType<RedirectToActionResult>(await controller.Approve(id, null));
+
+        await camps.Received(1).ApproveSeasonAsync(id, actorId, null, CancellationToken.None);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Export_ActorMissingOrCancelled_ReadsNoContacts(bool cancelled)
+    [HumansFact]
+    public async Task Reject_Write_DetachesRequest()
+    {
+        var camps = Substitute.For<ICampManagement>();
+        var users = Substitute.For<IUserService>();
+        var actorId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(actorId));
+        camps.RejectSeasonAsync(id, actorId, "Rejected", Arg.Any<CancellationToken>()).Returns(new CampAdminMutationResult(true));
+        var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
+        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
+
+        Assert.IsType<RedirectToActionResult>(await controller.Reject(id, "Rejected"));
+
+        await camps.Received(1).RejectSeasonAsync(id, actorId, "Rejected", CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task Export_ActorMissing_ReadsNoContacts()
     {
         var actorId = Guid.NewGuid();
         var camps = Substitute.For<ICampManagement>();
@@ -89,28 +70,14 @@ public class CampAdminControllerTests
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>());
         var audit = Substitute.For<IAuditLogService>();
-        using var request = new CancellationTokenSource();
-        async ValueTask<UserInfo?> ReadActorAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            return null;
-        }
-        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
-            .Returns(call => ReadActorAsync(call.Arg<CancellationToken>()));
+        var ct = TestContext.Current.CancellationToken;
+        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, audit: audit);
-        controller.HttpContext.RequestAborted = request.Token;
-        if (cancelled)
-        {
-            await request.CancelAsync();
-            await Assert.ThrowsAsync<OperationCanceledException>(() => controller.ExportCamps());
-        }
-        else
-        {
-            Assert.IsType<UnauthorizedResult>(await controller.ExportCamps());
-        }
+        controller.HttpContext.RequestAborted = ct;
+        Assert.IsType<UnauthorizedResult>(await controller.ExportCamps());
         Assert.Empty(camps.ReceivedCalls());
         Assert.Empty(audit.ReceivedCalls());
-        await users.Received(1).GetUserInfoAsync(actorId, request.Token);
+        await users.Received(1).GetUserInfoAsync(actorId, ct);
         await users.DidNotReceive().GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
     }
 

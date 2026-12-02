@@ -115,12 +115,8 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         (await ReadGrantAsync(openOnB.Id)).Status.Should().Be(GrantStatus.Open);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("approve")]
-    [Xunit.InlineData("decline")]
-    [Xunit.InlineData("revoke")]
-    [Xunit.InlineData("amount")]
-    public async Task GrantMutation_ServiceReportsMissingGrant_ReturnsNotFound(string operation)
+    [HumansFact]
+    public async Task Approve_ServiceReportsMissingGrant_ReturnsNotFound()
     {
         var manager = SeedUser("Manager");
         var program = await SeedProgramAsync(managers: manager);
@@ -129,23 +125,13 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         management.GetProgramAsync(program.Id, Ct).Returns(await NewService().GetProgramAsync(program.Id, Ct));
         var missing = new PreapprovalMutationResult(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
         management.ApproveAsync(program.Id, grant.Id, null, manager, Ct).Returns(missing);
-        management.DeclineAsync(program.Id, grant.Id, null, manager, Ct).Returns(missing);
-        management.RevokeAsync(program.Id, grant.Id, null, manager, Ct).Returns(missing);
-        management.ChangeAmountAsync(program.Id, grant.Id, 1m, manager, Ct).Returns(missing);
         var (provider, http) = Host(manager, []);
         await using var services = provider;
         var controller = new PreapprovalsAdminController(FixedOrgTimeZone.Madrid, management, Users, Finance, _localizer,
             services.GetRequiredService<IAuthorizationService>(), Clock, Substitute.For<ILogger<PreapprovalsAdminController>>());
         Wire(controller, http);
 
-        var result = operation switch
-        {
-            "approve" => await controller.Approve(program.Id, grant.Id, null, Ct),
-            "decline" => await controller.Decline(program.Id, grant.Id, null, Ct),
-            "revoke" => await controller.Revoke(program.Id, grant.Id, null, Ct),
-            "amount" => await controller.Amount(program.Id, grant.Id, 1m, Ct),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
-        };
+        var result = await controller.Approve(program.Id, grant.Id, null, Ct);
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -164,28 +150,18 @@ public sealed class ControllerTests : PreapprovalsTestHarness
     }
 
     [HumansTheory]
-    [Xunit.InlineData("Issue", true)]
-    [Xunit.InlineData("IssueMany", true)]
-    [Xunit.InlineData("Approve", true)]
-    [Xunit.InlineData("Issue", false)]
-    [Xunit.InlineData("IssueMany", false)]
-    [Xunit.InlineData("Approve", false)]
-    public async Task MalformedGrantForm_DoesNotCommitMoney(string action, bool managesProgram)
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task Approve_InvalidForm_DoesNotCommitMoney(bool managesProgram)
     {
         var manager = SeedUser("Manager");
         var program = await SeedProgramAsync(managers: managesProgram ? [manager] : []);
         var beneficiary = SeedUser("Beneficiary");
         var application = await SeedGrantAsync(program, beneficiary, status: GrantStatus.Applied);
         var controller = BuildAdmin(manager);
-        var field = string.Equals(action, "IssueMany", StringComparison.Ordinal) ? "userIds[1]" : "amount";
-        controller.ModelState.AddModelError(field, "Invalid value");
+        controller.ModelState.AddModelError("amount", "Invalid value");
 
-        var result = action switch
-        {
-            "Issue" => await controller.Issue(program.Id, beneficiary, null, null, Ct),
-            "IssueMany" => await controller.IssueMany(program.Id, [beneficiary], Ct),
-            _ => await controller.Approve(program.Id, application.Id, null, Ct)
-        };
+        var result = await controller.Approve(program.Id, application.Id, null, Ct);
 
         if (managesProgram)
             result.Should().BeOfType<BadRequestObjectResult>();

@@ -57,18 +57,22 @@
     </div>
 }
 
-<details class="card mb-4">
-    <summary class="card-header" style="cursor:pointer; min-height:44px; display:flex; align-items:center;">
-        @Localizer["Governance_Votes_OfficialTextHeading"]
-    </summary>
-    <div class="card-body">
-        @if (vote.IsTranslation)
-        {
-            <p class="alert alert-warning">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
-        }
-        @Html.SanitizedMarkdown(vote.OfficialText)
-    </div>
-</details>
+@* An election may have no text: its ballot is the candidates. *@
+@if (!string.IsNullOrWhiteSpace(vote.OfficialText))
+{
+    <details class="card mb-4">
+        <summary class="card-header" style="cursor:pointer; min-height:44px; display:flex; align-items:center;">
+            @Localizer["Governance_Votes_OfficialTextHeading"]
+        </summary>
+        <div class="card-body">
+            @if (vote.IsTranslation)
+            {
+                <p class="alert alert-warning">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
+            }
+            @Html.SanitizedMarkdown(vote.OfficialText)
+        </div>
+    </details>
+}
 
 @* Above the ballot, not in the tap cards: those are buttons, and a profile link cannot sit inside one. *@
 <partial name="~/Views/Governance/Votes/_Candidates.cshtml" model="vote.Options" />

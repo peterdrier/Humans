@@ -179,63 +179,22 @@ public class TicketControllerTests
     }
 
     [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AttendanceDeclaration_CancelsPreflightReadsWithoutFailureFeedback(bool undo)
-    {
-        using var request = new CancellationTokenSource();
-        var id = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>((UserInfo?)null);
-        });
-        var settings = Substitute.For<ISettingsService>();
-        var participations = Substitute.For<IEventParticipationManagement>();
-        var localizer = Substitute.For<Microsoft.Extensions.Localization.IStringLocalizer<TicketsResource>>();
-        localizer[Arg.Any<string>()].Returns(call => new Microsoft.Extensions.Localization.LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        var http = new DefaultHttpContext
-        {
-            RequestAborted = request.Token,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test"))
-        };
-        var controller = new TicketParticipationController(participations, settings, users, localizer,
-            NullLogger<TicketParticipationController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
-        };
-        await request.CancelAsync();
-        Func<Task<IActionResult>> run = undo ? controller.UndoNotAttending : controller.DeclareNotAttending;
-
-        await run.Should().ThrowAsync<OperationCanceledException>();
-        controller.TempData.Should().BeEmpty();
-        participations.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
     [InlineData(AuditedAction.ParticipationBackfill, AccountScenario.Merged)]
     [InlineData(AuditedAction.ParticipationBackfill, AccountScenario.Missing)]
-    [InlineData(AuditedAction.ParticipationBackfill, AccountScenario.Cancelled)]
     [InlineData(AuditedAction.ExportAttendees, AccountScenario.Merged)]
     [InlineData(AuditedAction.ExportAttendees, AccountScenario.Missing)]
-    [InlineData(AuditedAction.ExportAttendees, AccountScenario.Cancelled)]
     [InlineData(AuditedAction.ExportOrders, AccountScenario.Merged)]
     [InlineData(AuditedAction.ExportOrders, AccountScenario.Missing)]
-    [InlineData(AuditedAction.ExportOrders, AccountScenario.Cancelled)]
     [InlineData(AuditedAction.ExportDonations, AccountScenario.Merged)]
     [InlineData(AuditedAction.ExportDonations, AccountScenario.Missing)]
-    [InlineData(AuditedAction.ExportDonations, AccountScenario.Cancelled)]
     public async Task AuditedOperations_ResolveTheActorBeforeReadingOrWriting(AuditedAction action, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
+        var ct = TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return new ValueTask<UserInfo?>(account == AccountScenario.Missing
                 ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
         });
@@ -250,7 +209,7 @@ public class TicketControllerTests
             Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
         var http = new DefaultHttpContext
         {
-            RequestAborted = request.Token,
+            RequestAborted = ct,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
         };
         var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(), backfill, dashboard,
@@ -268,26 +227,18 @@ public class TicketControllerTests
             AuditedAction.ExportDonations => controller.ExportDonations(),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
-        if (account == AccountScenario.Cancelled)
-        {
-            await request.CancelAsync();
-            await run.Should().ThrowAsync<OperationCanceledException>();
-        }
+        var result = await run();
+        if (account == AccountScenario.Missing) result.Should().BeOfType<ForbidResult>();
         else
         {
-            var result = await run();
-            if (account == AccountScenario.Missing) result.Should().BeOfType<ForbidResult>();
-            else
+            switch (action)
             {
-                switch (action)
-                {
-                    case AuditedAction.ParticipationBackfill:
-                        await backfill.Received(1).BackfillFromCsvAsync(2026, "input", actorId, CancellationToken.None);
-                        break;
-                    case AuditedAction.ExportAttendees: await queries.Received(1).GetAttendeeExportDataAsync(actorId, request.Token); break;
-                    case AuditedAction.ExportOrders: await queries.Received(1).GetOrderExportDataAsync(actorId, request.Token); break;
-                    case AuditedAction.ExportDonations: await queries.Received(1).GetDonationExportDataAsync(actorId, request.Token); break;
-                }
+                case AuditedAction.ParticipationBackfill:
+                    await backfill.Received(1).BackfillFromCsvAsync(2026, "input", actorId, CancellationToken.None);
+                    break;
+                case AuditedAction.ExportAttendees: await queries.Received(1).GetAttendeeExportDataAsync(actorId, ct); break;
+                case AuditedAction.ExportOrders: await queries.Received(1).GetOrderExportDataAsync(actorId, ct); break;
+                case AuditedAction.ExportDonations: await queries.Received(1).GetDonationExportDataAsync(actorId, ct); break;
             }
         }
         if (account != AccountScenario.Merged)

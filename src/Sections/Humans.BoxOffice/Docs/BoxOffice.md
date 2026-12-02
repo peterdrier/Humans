@@ -85,7 +85,7 @@ None. The section owns no tables. The Checkout Session is the record of the paym
   unset) only names sessions to `ITicketingPlatformEvents`, by the event's object: a Checkout Session names itself; a
   charge, refund or dispute names the sessions of its PaymentIntent; anything else names none. An invalid signature
   answers 400, so a wrong secret shows as failed deliveries in Stripe.
-- Cancelling expires the session; Stripe refusing that is an error only when the session is complete and not failed.
+- Cancelling expires the session. If the expiry request fails, cancellation succeeds only when a follow-up read confirms the session is expired or complete with a failed payment. An open, paid or processing checkout remains a cancellation failure, so Tickets retains its order reservation. The original Stripe error is retained for diagnosis.
 - `Setup` shows the shared Tickets key and webhook secret only as set or missing, and test or live mode from the key prefix. `CheckAsync` delegates to `IStripeService.CheckAccountAsync`: one Checkout Session with the Tickets key, and balance transaction, payout and PaymentIntent probes with the `Tickets` mirror account read key. It also reports a missing webhook secret; it cannot test the refund permission without refunding.
 - Backend setup checks propagate caller cancellation instead of reporting a vendor failure; independent transport timeouts remain diagnostic findings.
 - `ListOrdersAsync` lists every Checkout Session created in the period, whatever made it, since the account sells tickets only. Each session carries `humans_ticket_count` (ticket lines, free ones included) for reconciliation; one without it has no count. Refunds are read only for a charge that shows some. `EventRefOf` is always null.

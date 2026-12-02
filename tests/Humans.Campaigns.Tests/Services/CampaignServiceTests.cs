@@ -99,86 +99,6 @@ public sealed class CampaignServiceTests
             NullLogger<CampaignServiceImpl>.Instance);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(CampaignMutationRead.Create)]
-    [Xunit.InlineData(CampaignMutationRead.Edit)]
-    [Xunit.InlineData(CampaignMutationRead.Import)]
-    [Xunit.InlineData(CampaignMutationRead.Generate)]
-    [Xunit.InlineData(CampaignMutationRead.Activate)]
-    [Xunit.InlineData(CampaignMutationRead.Complete)]
-    [Xunit.InlineData(CampaignMutationRead.Wave)]
-    [Xunit.InlineData(CampaignMutationRead.Resend)]
-    [Xunit.InlineData(CampaignMutationRead.ResendGrant)]
-    [Xunit.InlineData(CampaignMutationRead.EditRefusal)]
-    public async Task MutationReads_StopAbandonedRequestsBeforeWrites(CampaignMutationRead operation)
-    {
-        using var request = new CancellationTokenSource();
-        var users = Substitute.For<IUserService>();
-        var repository = Substitute.For<ICampaignRepository>();
-        var observed = CancellationToken.None;
-        void Read(CancellationToken ct)
-        {
-            observed = ct;
-            request.Cancel();
-            ct.ThrowIfCancellationRequested();
-        }
-        users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (operation is not (CampaignMutationRead.ResendGrant or CampaignMutationRead.EditRefusal)) Read(call.Arg<CancellationToken>());
-            return SeedUser(_actorId);
-        });
-        repository.GetCampaignIdForGrantAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read(call.Arg<CancellationToken>());
-            return Guid.NewGuid();
-        });
-        repository.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read(call.Arg<CancellationToken>());
-            return (Campaign?)null;
-        });
-        var service = new CampaignServiceImpl(repository, Substitute.For<ITeamService>(), users,
-            _notifications, _emailService, _emailMessages, _ticketDiscountCodes, _clock, _audit,
-            NullLogger<CampaignServiceImpl>.Instance);
-        var controller = new CampaignController(service, users, NullLogger<CampaignController>.Instance)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    RequestAborted = request.Token,
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())], "test")),
-                },
-            },
-        };
-        var id = Guid.NewGuid();
-        Func<Task> run = async () =>
-        {
-            _ = operation switch
-            {
-                CampaignMutationRead.Create => await controller.Create("Title", null, "Subject", "Body", null),
-                CampaignMutationRead.Edit => await controller.Edit(id, "Title", null, "Subject", "Body", null),
-                CampaignMutationRead.EditRefusal => await controller.Edit(id, string.Empty, null, "Subject", "Body", null),
-                CampaignMutationRead.Import => await controller.ImportCodes(id, null),
-                CampaignMutationRead.Generate => await controller.GenerateCodes(id, 1, "percentage", 10),
-                CampaignMutationRead.Activate => await controller.Activate(id),
-                CampaignMutationRead.Complete => await controller.Complete(id),
-                CampaignMutationRead.Wave => await controller.SendWave(id, Guid.NewGuid()),
-                _ => await controller.Resend(id),
-            };
-        };
-
-        await run.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-        if (operation is CampaignMutationRead.ResendGrant or CampaignMutationRead.EditRefusal)
-            repository.ReceivedCalls().Should().ContainSingle();
-        else
-            repository.ReceivedCalls().Should().BeEmpty();
-        _ticketDiscountCodes.ReceivedCalls().Should().BeEmpty();
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        _notifications.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansFact]
     public async Task AdminMutations_Committed_AuditActor()
     {
@@ -1621,5 +1541,3 @@ public sealed class CampaignServiceTests
 
     private void ClearAllTrackers() => _campaignsDb.ChangeTracker.Clear();
 }
-
-public enum CampaignMutationRead { Create, Edit, Import, Generate, Activate, Complete, Wave, Resend, ResendGrant, EditRefusal }

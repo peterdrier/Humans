@@ -163,6 +163,9 @@ internal interface ISurveyResponses : IApplicationService
         string culture,
         CancellationToken ct = default);
 
+    /// <summary>Rechecks response access and resolves the visible page graph without writing response data.</summary>
+    Task<SurveyWizardContext> GetWizardContextAsync(SurveyWizardState state, CancellationToken ct = default);
+
     /// <summary>
     /// Advances the answering wizard one step from a posted page: captures the page's visible answers
     /// into <paramref name="state"/>, autosaves Identified drafts, validates required-visible questions, then navigates
@@ -370,7 +373,8 @@ internal sealed record SurveyAnswerLink(SurveyAnswerContext? Context, SurveyLink
 /// Everything the wizard entry needs for one invited person: the survey definition (reused
 /// <see cref="SurveyDetail"/>), the invitee identity from the token's invitation, and any resumable
 /// Identified draft. <see cref="DraftResponseId"/> is that in-progress Identified response, when one
-/// response already exists for this invitee.
+/// response already exists for this invitee. A null <see cref="FixedAnonymity"/> leaves the representation
+/// to the respondent; otherwise the service has selected the only permitted tier.
 /// </summary>
 internal sealed record SurveyAnswerContext(
     Guid SurveyId,
@@ -379,19 +383,43 @@ internal sealed record SurveyAnswerContext(
     SurveyDetail Definition,
     IReadOnlyList<SurveyDraftAnswer> DraftAnswers,
     Guid? DraftResponseId,
-    bool IsEligible = true)
+    bool IsEligible = true,
+    bool IsAnswerable = true,
+    ResponseAnonymity? FixedAnonymity = null)
 {
     public bool HasResumableDraft => DraftResponseId is not null;
+    public ResponseAnonymity ResumeAnonymity => FixedAnonymity ?? ResponseAnonymity.Identified;
+    public Guid? ResumeDraftResponseId => ResumeAnonymity == ResponseAnonymity.Identified ? DraftResponseId : null;
 }
 
 /// <summary>
 /// A survey resolved from its public slug: the survey id plus the reused editable definition
-/// (<see cref="SurveyDetail"/>). Representation is selected when the respondent starts.
+/// (<see cref="SurveyDetail"/>). A null <see cref="FixedAnonymity"/> requires a respondent choice at start.
 /// </summary>
 internal sealed record SurveyPublicContext(
     Guid SurveyId,
     SurveyDetail Definition,
-    SurveyPublicAccess Access = SurveyPublicAccess.Allowed);
+    SurveyPublicAccess Access = SurveyPublicAccess.Allowed,
+    bool IsAnswerable = true,
+    ResponseAnonymity? FixedAnonymity = null,
+    string IneligibleReason = "ineligible");
+
+/// <summary>Service-owned access and branching facts for rendering a wizard page.</summary>
+internal sealed record SurveyWizardContext(
+    SurveyDetail? Definition,
+    SurveyWizardOutcome? Refusal,
+    int Page,
+    IReadOnlyList<QuestionInput> Questions,
+    IReadOnlyList<int> Pages)
+{
+    public string? ClosedReason => Refusal switch
+    {
+        SurveyWizardOutcome.NotFound => "survey-removed",
+        SurveyWizardOutcome.Closed => "closed",
+        SurveyWizardOutcome.Ineligible => "ineligible-asociado",
+        _ => Questions.Count == 0 ? "empty" : null,
+    };
+}
 
 internal enum SurveyPublicAccess
 {

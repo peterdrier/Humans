@@ -14,14 +14,11 @@
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-4">@Localizer["Consent_Queue_LegalName"]</dt>
-                    <dd class="col-sm-8">@Model.FirstName @Model.LastName</dd>
+                    <dd class="col-sm-8">@Model.FirstName @Model.LastName <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Admin" /></dd>
 
                     @* Admin_* keys are SharedResource's — the section set does not carry them. *@
                     <dt class="col-sm-4">@SharedLocalizer["Admin_Joined"]</dt>
                     <dd class="col-sm-8">@Model.ProfileCreatedAt.ToDate()</dd>
-
-                    <dt class="col-sm-4">@SharedLocalizer["AdminHuman_MembershipTier"]</dt>
-                    <dd class="col-sm-8">@Model.MembershipTier</dd>
                 </dl>
             </div>
         </div>

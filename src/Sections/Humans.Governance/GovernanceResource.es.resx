@@ -863,6 +863,8 @@
   <data name="Governance_Position_Secretary" xml:space="preserve"><value>Secretaría</value></data>
   <data name="Governance_Position_Treasurer" xml:space="preserve"><value>Tesorería</value></data>
   <data name="Governance_Position_None" xml:space="preserve"><value>Sin cargo</value></data>
+  <data name="Governance_Position_Vocal" xml:space="preserve"><value>Vocal</value></data>
+  <data name="Governance_Votes_CandidateLink" xml:space="preserve"><value>Sobre esta candidatura</value></data>
   <data name="Governance_Save" xml:space="preserve"><value>Guardar</value></data>
   <data name="Governance_BoardPositionSaved" xml:space="preserve"><value>Cargo de la Junta guardado.</value></data>
   <data name="Governance_BoardPositionNotOnBoard" xml:space="preserve"><value>Solo un miembro actual de la Junta puede ocupar un cargo.</value></data>
@@ -1032,4 +1034,16 @@
 &lt;p&gt;Gracias,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidaturas: {0}</value></data>
   <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>La votación termina durante la asamblea</value></data>
+  <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve">
+    <value>Resumen del perfil</value>
+  </data>
+  <data name="Governance_BoardVoting_LegalName" xml:space="preserve">
+    <value>Nombre legal</value>
+  </data>
+  <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
+    <value>Motivación de la solicitud</value>
+  </data>
+  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
+    <value>Notas opcionales...</value>
+  </data>
 </root>
