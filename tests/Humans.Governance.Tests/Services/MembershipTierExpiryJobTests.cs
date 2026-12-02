@@ -39,7 +39,7 @@ public sealed class MembershipTierExpiryJobTests
             new CachingGovernanceService(Substitute.For<IServiceScopeFactory>(),
                 NullLogger<CachingGovernanceService>.Instance),
             new FakeClock(Instant.FromUtc(2028, 1, 1, 0, 5)));
-        _job = new MembershipTierExpiryJob(_governance, 
+        _job = new MembershipTierExpiryJob(_governance,
             NullLogger<MembershipTierExpiryJob>.Instance, new FakeClock(Instant.FromUtc(2028, 1, 1, 0, 5)));
     }
 
