@@ -19,7 +19,6 @@ internal sealed class NonCompliantMemberSuspension(
     UsersEmails emailMessages,
     INotificationEmitter notificationService,
     IAuditLogService auditLogService,
-    IHumansMetrics metrics,
     ILogger<NonCompliantMemberSuspension> logger) : INonCompliantMemberSuspension
 {
     private static readonly ResourceManager NoticeResources = new(typeof(UsersResource));
@@ -127,7 +126,7 @@ internal sealed class NonCompliantMemberSuspension(
                 "User {UserId} ({Email}) suspended",
                 user.Id, effectiveEmail);
 
-            metrics.RecordMemberSuspended("job");
+            UsersMetricsService.MembersSuspended.Add(1, new KeyValuePair<string, object?>("source", "job"));
         }
 
         logger.LogInformation(

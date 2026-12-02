@@ -121,7 +121,7 @@ restore state transitions.
 ### HumanLifecycleService (Scoped)
 
 No repository. Fans out over `IUserService`, `INotificationEmitter`,
-`INotificationAutoResolve`, `IAuditLogService`, `IHumansMetrics`. No direct
+`INotificationAutoResolve`, `IAuditLogService`. No direct
 DB access or cache. All `Profile.State` writes go through `IUserService`, the
 unified user/profile write surface which invalidates its read model downstream.
 
@@ -132,9 +132,16 @@ No repository. Implements `SuspendNonCompliantMembersJob`'s body
 have not re-consented after the grace period and runs each suspension's
 downstream side effects. Cross-section calls via `IUserService`,
 `IConsentService` (who is past the consent deadline), `IEmailService`, the section's own `UsersEmails` builder, `INotificationEmitter`,
-`IAuditLogService` and `IHumansMetrics`. Google access ends at the next Google reconciliation,
+`IAuditLogService`. Google access ends at the next Google reconciliation,
 which excludes suspended humans. No direct DB access or `IMemoryCache`.
-Per-member suspension metrics stay here; run success/failure metrics belong to the scheduled job.
+Per-member suspension metrics stay here; job run metrics are counted for every Hangfire job by the Shell.
+
+### UsersMetricsService (Singleton, hosted)
+
+No repository, no cache. Polled gauge service: reads `IUserService.GetAllUserInfosAsync`
+to publish `humans.humans_total` (by status), `humans.pending_volunteers` and
+`humans.pending_deletions`, and owns the `humans.members_suspended_total` counter that
+`HumanLifecycleService` and `NonCompliantMemberSuspension` increment.
 
 ### UsersEmails (Scoped, internal)
 

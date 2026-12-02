@@ -7,7 +7,6 @@ namespace Humans.Notifications.Jobs;
 [DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class CleanupNotificationsJob(
     INotificationInboxService notifications,
-    IHumansMetrics metrics,
     ILogger<CleanupNotificationsJob> logger) : IRecurringJob
 {
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
@@ -20,8 +19,6 @@ internal sealed class CleanupNotificationsJob(
             logger.LogInformation(
                 "CleanupNotificationsJob: deleted {ResolvedCount} resolved, {StaleCount} stale informational, and {RetiredCount} retired-source notifications",
                 resolvedDeleted, staleDeleted, retiredDeleted);
-
-            metrics.RecordJobRun("cleanup_notifications", "success");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -30,7 +27,6 @@ internal sealed class CleanupNotificationsJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("cleanup_notifications", "failure");
             logger.LogError(ex, "Error cleaning up notifications");
             throw;
         }

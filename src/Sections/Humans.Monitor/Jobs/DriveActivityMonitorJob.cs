@@ -8,7 +8,6 @@ namespace Humans.Monitor.Jobs;
 [DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class DriveActivityMonitorJob(
     IDriveActivityMonitorService monitorService,
-    IHumansMetrics metrics,
     ILogger<DriveActivityMonitorJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -30,7 +29,6 @@ internal sealed class DriveActivityMonitorJob(
                 logger.LogInformation("Drive activity monitor completed: no anomalies detected");
             }
 
-            metrics.RecordJobRun("drive_activity_monitor", "success");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -39,7 +37,6 @@ internal sealed class DriveActivityMonitorJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("drive_activity_monitor", "failure");
             logger.LogError(ex, "Error during Drive activity monitor check");
             throw;
         }

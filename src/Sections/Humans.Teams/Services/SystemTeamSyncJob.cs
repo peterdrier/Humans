@@ -31,7 +31,6 @@ internal sealed class SystemTeamSyncJob(
     IAuditLogService auditLogService,
     IEmailService emailService,
     TeamsEmails emailMessages,
-    IHumansMetrics metrics,
     ILogger<SystemTeamSyncJob> logger,
     IClock clock) : ISystemTeamSync
 {
@@ -67,12 +66,10 @@ internal sealed class SystemTeamSyncJob(
                 logger.LogInformation("Skipping Google Group reconcile after system team sync because Google Workspace is not configured");
             }
 
-            metrics.RecordJobRun("system_team_sync", "success");
             logger.LogInformation("Completed system team sync");
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("system_team_sync", "failure");
             logger.LogError(ex, "Error during system team sync");
             throw;
         }

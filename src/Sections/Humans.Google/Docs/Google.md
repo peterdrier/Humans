@@ -213,7 +213,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
   before each next phase and group-settings repair. Requested shutdown warns without an
   exception and propagates after completing the accumulated admin notifications independently
   of shutdown. An interrupted run records no success; genuine earlier phase failures still
-  produce the existing partial-failure metric and summary. Phase timeouts while the job token
+  produce the admin summary. Phase timeouts while the job token
   remains live follow normal failure isolation. Returned Group errors, settings-check errors and unsuccessful
   settings repairs reach that summary; corrected-drift counts include only acknowledged repairs.
   Notification faults remain best-effort errors, including independent cancellation from their

@@ -59,43 +59,36 @@ public class NotificationRetentionTests : IDisposable
             if (kind == RetentionFailureKind.Shutdown) await shutdown.CancelAsync();
             throw failure;
         });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<CleanupNotificationsJob>();
-        var job = new CleanupNotificationsJob(retention, metrics, logger);
+        var job = new CleanupNotificationsJob(retention, logger);
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeSameAs(failure);
         await retention.Received(1).PurgeExpiredAsync(shutdown.Token);
-        metrics.DidNotReceive().RecordJobRun("cleanup_notifications", "success");
         if (kind == RetentionFailureKind.Shutdown)
         {
-            metrics.DidNotReceive().RecordJobRun("cleanup_notifications", "failure");
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
             logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
         }
         else
         {
-            metrics.Received(1).RecordJobRun("cleanup_notifications", "failure");
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
         }
     }
 
     [HumansFact]
-    public async Task RetentionJob_RecordsSuccessAfterThePurgeCompletes()
+    public async Task RetentionJob_PurgesWithoutError()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var retention = Substitute.For<INotificationInboxService>();
         retention.PurgeExpiredAsync(ct).Returns((2, 3, 4));
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<CleanupNotificationsJob>();
-        var job = new CleanupNotificationsJob(retention, metrics, logger);
+        var job = new CleanupNotificationsJob(retention, logger);
 
         await job.ExecuteAsync(ct);
 
         await retention.Received(1).PurgeExpiredAsync(ct);
-        metrics.Received(1).RecordJobRun("cleanup_notifications", "success");
-        metrics.DidNotReceive().RecordJobRun("cleanup_notifications", "failure");
         logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
     }
 
