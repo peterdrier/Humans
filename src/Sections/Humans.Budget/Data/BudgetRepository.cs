@@ -1010,7 +1010,9 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         if (totalRevenue > 0)
         {
-            projection.StripeFeePercent = Math.Round(totalStripeFees / totalRevenue * 100m, 2);
+            // Projections add the configured fixed fee separately.
+            var variableStripeFees = totalStripeFees - totalTickets * projection.StripeFeeFixed;
+            projection.StripeFeePercent = Math.Round(variableStripeFees / totalRevenue * 100m, 2);
             projection.PlatformFeePercent = Math.Round(totalPlatformFees / totalRevenue * 100m, 2);
         }
 
