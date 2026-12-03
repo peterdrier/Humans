@@ -15,8 +15,10 @@ namespace Humans.Base.Interfaces;
 /// Teams schedules against <c>ISystemTeamSync</c>. Its entry point is
 /// <c>ExecuteAsync(CancellationToken)</c>, which every job type carries whether or not it
 /// implements <see cref="IRecurringJob"/>.
+///
+/// <paramref name="Description"/> is a short Markdown explainer of what the job does, shown on <c>/Cron</c>.
 /// </remarks>
-public sealed record RecurringJobDescriptor(string Id, Type JobType, string Cron);
+public sealed record RecurringJobDescriptor(string Id, Type JobType, string Cron, string Description);
 
 /// <summary>The recurring jobs a section owns. Shell schedules and sweeps the merged set.</summary>
 public interface ISectionJobs : ISectionContribution

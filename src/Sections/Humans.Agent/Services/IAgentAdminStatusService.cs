@@ -20,6 +20,5 @@ internal sealed record AgentAdminStatusReport(
     IReadOnlyList<AgentOutcomeBucket> Outcomes7Days,
     IReadOnlyList<AgentTopDoc> TopDocs7Days,
     IReadOnlyList<AgentTopUser> TopUsers7Days,
-    AgentRetentionRunSnapshot Retention,
     string BalanceUnavailableReason,
     bool SettingsStoreWarm);

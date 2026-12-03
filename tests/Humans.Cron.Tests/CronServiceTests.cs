@@ -28,7 +28,7 @@ public sealed class CronServiceTests
     private sealed class Contributor : ISectionJobs
     {
         public IEnumerable<RecurringJobDescriptor> Jobs(IServiceProvider services) =>
-            [new("cron-runs-prune", typeof(Job), "50 3 * * *"), new("notifications-cleanup", typeof(Job), "30 4 * * *")];
+            [new("cron-runs-prune", typeof(Job), "50 3 * * *", ""), new("notifications-cleanup", typeof(Job), "30 4 * * *", "")];
     }
 
     private CronService CreateService()
@@ -38,7 +38,8 @@ public sealed class CronServiceTests
         var runner = new CronRunner(
             services.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IHostApplicationLifetime>(),
             new CronSettings(true), NullLogger<CronRunner>.Instance);
-        return new CronService(_repo, new CronJobs([new Contributor()], services), runner, _audit, new FakeClock(Now));
+        return new CronService(_repo, new CronJobs([new Contributor()], services), runner, _audit, new FakeClock(Now),
+            FixedOrgTimeZone.Madrid);
     }
 
     private static CronRun Run(string jobId, Instant startedAt) => new()

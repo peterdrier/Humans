@@ -27,7 +27,6 @@ internal sealed class AgentService : IAgentService
     private readonly IAgentRateLimitStore _rateLimit;
     private readonly IAgentDistressCheck _distressCheck;
     private readonly IAgentRepository _repo;
-    private readonly IAgentRetentionRunStore _retentionRuns;
     private readonly IAgentUserContextProvider _snapshots;
     private readonly IAgentPreloadCorpusBuilder _preload;
     private readonly IAgentPromptAssembler _assembler;
@@ -43,7 +42,6 @@ internal sealed class AgentService : IAgentService
         IAgentRateLimitStore rateLimit,
         IAgentDistressCheck distressCheck,
         IAgentRepository repo,
-        IAgentRetentionRunStore retentionRuns,
         IAgentUserContextProvider snapshots,
         IAgentPreloadCorpusBuilder preload,
         IAgentPromptAssembler assembler,
@@ -55,7 +53,7 @@ internal sealed class AgentService : IAgentService
         IUserService users)
     {
         _settings = settings; _rateLimit = rateLimit; _distressCheck = distressCheck;
-        _repo = repo; _retentionRuns = retentionRuns; _snapshots = snapshots; _preload = preload;
+        _repo = repo; _snapshots = snapshots; _preload = preload;
         _assembler = assembler; _tools = tools; _client = client;
         _anthropicOptions = anthropicOptions.Value;
         _clock = clock; _logger = logger; _users = users;
@@ -63,14 +61,8 @@ internal sealed class AgentService : IAgentService
 
     public async Task<int> PurgeExpiredConversationsAsync(CancellationToken cancellationToken)
     {
-        var now = _clock.GetCurrentInstant();
-        var cutoff = now - Duration.FromDays(_settings.Current.RetentionDays);
-        var deleted = await _repo.PurgeConversationsOlderThanAsync(cutoff, cancellationToken);
-
-        // Record even when nothing was deleted, so an operator can see the job is alive; after the purge, so a throw
-        // shows as "last run was earlier" rather than a green tick.
-        _retentionRuns.Record(now, deleted);
-        return deleted;
+        var cutoff = _clock.GetCurrentInstant() - Duration.FromDays(_settings.Current.RetentionDays);
+        return await _repo.PurgeConversationsOlderThanAsync(cutoff, cancellationToken);
     }
 
     public async IAsyncEnumerable<AgentTurnToken> AskAsync(
