@@ -139,31 +139,52 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
         var now = Instant.FromUtc(2026, 6, 1, 12, 0);
         var ownEvent = new CalendarEvent
         {
-            Id = Guid.NewGuid(), Title = "Planning", CreatedByUserId = _user, CreatedAt = now,
+            Id = Guid.NewGuid(),
+            Title = "Planning",
+            CreatedByUserId = _user,
+            CreatedAt = now,
         };
         var deletedEvent = new CalendarEvent
         {
-            Id = Guid.NewGuid(), Title = "Old planning", CreatedByUserId = merged,
-            CreatedAt = now, DeletedAt = now,
+            Id = Guid.NewGuid(),
+            Title = "Old planning",
+            CreatedByUserId = merged,
+            CreatedAt = now,
+            DeletedAt = now,
         };
         var otherEvent = new CalendarEvent
         {
-            Id = Guid.NewGuid(), Title = "Other team", CreatedByUserId = other, CreatedAt = now,
+            Id = Guid.NewGuid(),
+            Title = "Other team",
+            CreatedByUserId = other,
+            CreatedAt = now,
         };
         var ownException = new CalendarEventException
         {
-            Id = Guid.NewGuid(), EventId = otherEvent.Id, CreatedByUserId = _user, CreatedAt = now,
-            OriginalOccurrenceDate = new LocalDate(2026, 6, 2), IsCancelled = true,
+            Id = Guid.NewGuid(),
+            EventId = otherEvent.Id,
+            CreatedByUserId = _user,
+            CreatedAt = now,
+            OriginalOccurrenceDate = new LocalDate(2026, 6, 2),
+            IsCancelled = true,
         };
         var mergedException = new CalendarEventException
         {
-            Id = Guid.NewGuid(), EventId = deletedEvent.Id, CreatedByUserId = merged, CreatedAt = now,
-            OriginalOccurrenceDate = new LocalDate(2026, 6, 3), IsCancelled = true,
+            Id = Guid.NewGuid(),
+            EventId = deletedEvent.Id,
+            CreatedByUserId = merged,
+            CreatedAt = now,
+            OriginalOccurrenceDate = new LocalDate(2026, 6, 3),
+            IsCancelled = true,
         };
         var otherException = new CalendarEventException
         {
-            Id = Guid.NewGuid(), EventId = ownEvent.Id, CreatedByUserId = other, CreatedAt = now,
-            OriginalOccurrenceDate = new LocalDate(2026, 6, 4), IsCancelled = true,
+            Id = Guid.NewGuid(),
+            EventId = ownEvent.Id,
+            CreatedByUserId = other,
+            CreatedAt = now,
+            OriginalOccurrenceDate = new LocalDate(2026, 6, 4),
+            IsCancelled = true,
         };
         _db.CalendarEvents.AddRange(ownEvent, deletedEvent, otherEvent);
         _db.CalendarEventExceptions.AddRange(ownException, mergedException, otherException);

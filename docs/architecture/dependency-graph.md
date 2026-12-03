@@ -29,6 +29,7 @@ graph LR
     CityPlanning
     Consent
     Containers
+    Cron
     Debug
     Development
     EarlyEntry
@@ -198,6 +199,7 @@ graph LR
     Guide -.-> Teams
     HiEvents --> Stripe
     HiEvents -.-> Tickets
+    Holded --> Audit
     Holded -.-> Finance
     Issues --> Audit
     Issues --> Auth

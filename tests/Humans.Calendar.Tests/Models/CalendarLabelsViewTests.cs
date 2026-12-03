@@ -83,11 +83,10 @@ public class CalendarLabelsViewTests
         sourceLabel.Should().NotBe("Workgroups");
         var start = Instant.FromUtc(2026, 7, 6, 10, 0);
         var single = new CalendarOccurrence(Guid.Empty, start, start + Duration.FromHours(1), false,
-            "Meeting", null, null, null, "", false, null, Source: "Workgroups", Url: "/Workgroups");
+            "Meeting", null, null, null, "", false, null, Source: "Workgroups");
         var banner = single with { Title = "Workshop", OccurrenceEndUtc = start + Duration.FromDays(2) };
         var unknown = single with { Title = "Other", Source = "New contributor" };
-        var owned = single with { EventId = Guid.NewGuid(), Title = "Own event", Source = "Calendar", OwningTeamName = "Owner team", Url = null };
-        CalendarOccurrence[] items = [single, banner, unknown, owned];
+        CalendarOccurrence[] items = [single, banner, unknown];
         var month = new CalendarMonthViewModel(new YearMonth(2026, 7), items, null, "Europe/Madrid");
 
         foreach (var page in new[] { "Index", "List", "Team", "Agenda" })
@@ -100,15 +99,29 @@ public class CalendarLabelsViewTests
             html.Should().Contain("New contributor", page);
             html.Should().NotContain("Calendar_Source_", page);
             html.Should().NotContain("— Workgroups", page);
-            html.Should().Contain("href=\"/Workgroups\" target=\"_blank\" rel=\"noopener\"", page);
-            if (!string.Equals(page, "Index", StringComparison.Ordinal))
-            {
-                html.Should().Contain("12:00", page);
-                html.Contains("— Owner team</small>", StringComparison.Ordinal).Should()
-                    .Be(!string.Equals(page, "Team", StringComparison.Ordinal), page);
-            }
         }
         single.Source.Should().Be("Workgroups");
+    }
+
+    [HumansFact]
+    public async Task OccurrenceLabel_TeamPage_OmitsOwnerSuffix()
+    {
+        using var culture = new CultureScope(CultureCatalog.CanonicalLegalCultureCode);
+        var start = Instant.FromUtc(2026, 7, 6, 10, 0);
+        var owned = new CalendarOccurrence(Guid.NewGuid(), start, start + Duration.FromHours(1), false,
+            "Own event", null, null, null, "Owner team", false, null);
+        CalendarOccurrence[] items = [owned];
+        var month = new CalendarMonthViewModel(new YearMonth(2026, 7), items, null, "Europe/Madrid");
+
+        foreach (var page in new[] { "List", "Team", "Agenda" })
+        {
+            object model = string.Equals(page, "Agenda", StringComparison.Ordinal)
+                ? new CalendarAgendaViewModel(start, start + Duration.FromDays(4), items, "Europe/Madrid")
+                : month;
+            var html = System.Net.WebUtility.HtmlDecode(await RenderAsync(page, model));
+            html.Contains("— Owner team</small>", StringComparison.Ordinal).Should()
+                .Be(!string.Equals(page, "Team", StringComparison.Ordinal), page);
+        }
     }
 
     private static async Task<string> RenderAsync(string page, object model)

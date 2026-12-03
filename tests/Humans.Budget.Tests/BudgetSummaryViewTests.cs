@@ -82,8 +82,7 @@ public class BudgetSummaryViewTests
         var yearId = Guid.NewGuid();
         var category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 12.34m,
             ExpenditureType.OpEx, null, 0, null,
-            [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", -12.34m, null, null, null,
-                new NodaTime.LocalDate(2027, 3, 1), 21, false, false, 0)]);
+            [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", -12.34m, null, null, null, null, 0, false, false, 0)]);
         var year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Draft, false,
         [
             new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, false, false, false, null, []),
@@ -106,14 +105,6 @@ public class BudgetSummaryViewTests
         foreach (var (controller, page, model) in pages)
         {
             var html = await RenderAsync(page, model, controller);
-            if (string.Equals(page, "CategoryDetail", StringComparison.Ordinal))
-            {
-                var title = string.Equals(controller, "Budget", StringComparison.Ordinal)
-                    ? new System.Resources.ResourceManager(typeof(BudgetResource)).GetString("Budget_VatProjections", CultureInfo.CurrentUICulture)!
-                    : "VAT Projections";
-                html.Should().Contain(HtmlEncoder.Default.Encode(title));
-                html.Should().Contain(HtmlEncoder.Default.Encode("+" + (2.14m).ToEuro()));
-            }
             foreach (Match form in Regex.Matches(html, "<form\\b[^>]*>.*?</form>", RegexOptions.Singleline | RegexOptions.NonBacktracking))
             {
                 var inputs = Regex.Matches(form.Value, "<input\\b[^>]*>", RegexOptions.NonBacktracking)
@@ -149,6 +140,26 @@ public class BudgetSummaryViewTests
             }
         }
         tested.Should().Be(11);
+    }
+
+    [HumansFact]
+    public async Task CategoryDetail_VatProjections_RenderOnBothPages()
+    {
+        using var culture = new CultureScope("en");
+        var category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 12.34m,
+            ExpenditureType.OpEx, null, 0, null,
+            [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", -12.34m, null, null, null,
+                new NodaTime.LocalDate(2027, 3, 1), 21, false, false, 0)]);
+
+        var member = await RenderAsync("CategoryDetail", new CategoryDetailViewModel { Category = category, Teams = [] });
+        var admin = await RenderAsync("CategoryDetail", category, "BudgetAdmin");
+
+        var vat = HtmlEncoder.Default.Encode("+" + 2.14m.ToEuro());
+        member.Should().Contain(HtmlEncoder.Default.Encode(
+            new System.Resources.ResourceManager(typeof(BudgetResource)).GetString("Budget_VatProjections", CultureInfo.CurrentUICulture)!));
+        member.Should().Contain(vat);
+        admin.Should().Contain(HtmlEncoder.Default.Encode("VAT Projections"));
+        admin.Should().Contain(vat);
     }
 
     private static async Task<string> RenderAsync(string page, object model, string controller = "Budget")
