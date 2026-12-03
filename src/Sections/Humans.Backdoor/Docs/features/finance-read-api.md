@@ -9,6 +9,7 @@ Holded bookkeeping cleanup keeps turning up breaks that start in Humans: an expe
 **As the owner of a Backdoor key with FinanceAdmin or Admin,** I can read expense reports with their Holded push state, creditor accounts with all their bindings, a creditor's ledger, the category map, SEPA transfers, the expense reconciliation and the purchase-doc sync state, so I can reconcile Holded against Humans.
 
 - Every route is `GET` and returns JSON; nothing writes to the DB or Holded.
+- Expense-report list and detail responses always include `createdAt` as ISO-8601 UTC. Draft reports retain a null `submittedAt`.
 - No or unknown `X-Api-Key` → 401 on every route.
 - An account with two bindings lists both; bindings without a `400000xx` appear in `unresolved`. Nothing picks a winner.
 - The attachment route returns the stored bytes with their content type and file name.
