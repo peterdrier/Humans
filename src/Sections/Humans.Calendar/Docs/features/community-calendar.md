@@ -196,7 +196,3 @@ All-day events carry only `LocalDate` ranges, including their recurrence bounds 
 
 - [Calendar section invariants](../Calendar.md) — current data model, routing, and architecture status (`CalendarDbContext` owns the `calendar_*` tables, and `CachingCalendarService` decorates the read path)
 - [Teams & Working Groups](../../../Humans.Teams/Docs/features/Teams-feature.md) — Calendar events are owned by teams; the team reference is recorded on every audit entry for team-scoped audit filtering
-
-## GDPR export
-
-The section’s existing contributor exports events and occurrence exceptions authored by the account or its merged identities, including soft-deleted records. Exception authorship is independent of the parent event’s creator. Shared calendar records survive creator erasure by Peter’s ruling (peterdrier/Humans#2860); feed credentials are deleted.

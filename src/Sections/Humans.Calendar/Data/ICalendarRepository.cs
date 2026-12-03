@@ -9,8 +9,14 @@ internal interface ICalendarRepository : IRepository
     /// <summary>Includes exceptions. Null when missing or soft-deleted.</summary>
     Task<CalendarEvent?> GetEventByIdAsync(Guid id, CancellationToken ct = default);
 
-    /// <summary>Events with their exceptions; soft-deleted records are included only for the GDPR export.</summary>
-    Task<IReadOnlyList<CalendarEvent>> GetAllAsync(CancellationToken ct = default, bool includeDeleted = false);
+    /// <summary>Every non-soft-deleted event, with its exceptions.</summary>
+    Task<IReadOnlyList<CalendarEvent>> GetAllAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Events, soft-deleted ones included, that any of <paramref name="userIds"/> created or edited an occurrence
+    /// of; each carries all its exceptions.
+    /// </summary>
+    Task<IReadOnlyList<CalendarEvent>> GetCreatedByAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 
     /// <summary>The caller validates the entity first.</summary>
     Task AddAsync(CalendarEvent ev, CancellationToken ct = default);

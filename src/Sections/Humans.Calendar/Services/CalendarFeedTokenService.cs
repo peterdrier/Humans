@@ -1,9 +1,9 @@
 using Humans.Calendar.Data;
+using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Users.Contracts;
 using NodaTime;
-using Humans.Base.Extensions;
 
 namespace Humans.Calendar.Services;
 
@@ -40,67 +40,54 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
             CalendarFeedToken,
             new { HasFeed = await GetAsync(userId, ct) is not null })];
 
-    internal const string CalendarFeedToken = "CalendarFeedToken";
-    internal const string CalendarCreatedEvents = "CalendarCreatedEvents";
-    internal const string CalendarCreatedExceptions = "CalendarCreatedExceptions";
-
+    /// <summary>
+    /// Covers the whole chain: a merge leaves <c>CreatedByUserId</c> on the archived account, and Calendar may not
+    /// call Users to find those ids itself.
+    /// </summary>
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForIdentityChainAsync(
         Guid userId, IReadOnlyList<Guid> allUserIds, CancellationToken ct)
     {
-        var events = await repo.GetAllAsync(ct, includeDeleted: true);
-        return
-        [
-            new(CalendarCreatedEvents, events.Where(e => allUserIds.Contains(e.CreatedByUserId)).Select(e => new
-            {
-                e.Id,
-                e.Title,
-                e.Description,
-                e.Location,
-                e.LocationUrl,
-                e.OwningTeamId,
-                e.IsAllDay,
-                StartUtc = e.StartUtc.ToIso8601(),
-                EndUtc = e.EndUtc.ToIso8601(),
-                StartDate = e.StartDate.ToInvariantDate(),
-                EndDateExclusive = e.EndDateExclusive.ToInvariantDate(),
-                e.RecurrenceRule,
-                e.RecurrenceTimezone,
-                RecurrenceUntilUtc = e.RecurrenceUntilUtc.ToIso8601(),
-                RecurrenceUntilDate = e.RecurrenceUntilDate.ToInvariantDate(),
-                e.CreatedByUserId,
-                CreatedAt = e.CreatedAt.ToIso8601(),
-                UpdatedAt = e.UpdatedAt.ToIso8601(),
-                DeletedAt = e.DeletedAt.ToIso8601(),
-            }).ToList()),
-            new(CalendarCreatedExceptions, events.SelectMany(e => e.Exceptions)
-                .Where(e => allUserIds.Contains(e.CreatedByUserId)).Select(e => new
+        var ids = allUserIds.ToHashSet();
+        var events = await repo.GetCreatedByAsync(ids, ct);
+        return [new UserDataSlice(CalendarEventsCreated, new
+        {
+            Events = events
+                .Where(e => ids.Contains(e.CreatedByUserId))
+                .OrderBy(e => e.CreatedAt)
+                .Select(e => new
                 {
-                    e.Id,
-                    e.EventId,
-                    OriginalOccurrenceStartUtc = e.OriginalOccurrenceStartUtc.ToIso8601(),
-                    OriginalOccurrenceDate = e.OriginalOccurrenceDate.ToInvariantDate(),
-                    e.IsCancelled,
-                    OverrideStartUtc = e.OverrideStartUtc.ToIso8601(),
-                    OverrideEndUtc = e.OverrideEndUtc.ToIso8601(),
-                    OverrideStartDate = e.OverrideStartDate.ToInvariantDate(),
-                    OverrideEndDateExclusive = e.OverrideEndDateExclusive.ToInvariantDate(),
-                    e.OverrideTitle,
-                    e.OverrideDescription,
-                    e.OverrideLocation,
-                    e.OverrideLocationUrl,
-                    e.CreatedByUserId,
+                    e.Title,
+                    StartUtc = e.StartUtc.ToIso8601(),
+                    StartDate = e.StartDate.ToInvariantDate(),
                     CreatedAt = e.CreatedAt.ToIso8601(),
-                    UpdatedAt = e.UpdatedAt.ToIso8601(),
-                }).ToList()),
-        ];
+                    DeletedAt = e.DeletedAt.ToIso8601()
+                })
+                .ToList(),
+            OccurrenceEdits = events
+                .SelectMany(e => e.Exceptions.Where(x => ids.Contains(x.CreatedByUserId)), (e, x) => (e.Title, Edit: x))
+                .OrderBy(p => p.Edit.CreatedAt)
+                .Select(p => new
+                {
+                    EventTitle = p.Title,
+                    OriginalStartUtc = p.Edit.OriginalOccurrenceStartUtc.ToIso8601(),
+                    OriginalDate = p.Edit.OriginalOccurrenceDate.ToInvariantDate(),
+                    p.Edit.IsCancelled,
+                    CreatedAt = p.Edit.CreatedAt.ToIso8601()
+                })
+                .ToList()
+        })];
     }
+
+    internal const string CalendarFeedToken = "CalendarFeedToken";
+    internal const string CalendarEventsCreated = "CalendarEventsCreated";
 
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [CalendarFeedToken] = null,
-            [CalendarCreatedEvents] = "Retained: shared calendar events are not personal data; creator links remain as deleted-user references.",
-            [CalendarCreatedExceptions] = "Retained: shared calendar occurrence exceptions are not personal data; creator links remain as deleted-user references.",
+            [CalendarEventsCreated] =
+                "Retained: a calendar entry is a team's schedule that other people rely on, not the creator's " +
+                "personal data (Peter, 2026-09-20). After erasure the creator shows as a deleted user."
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
