@@ -9,7 +9,31 @@
     var broken = inCron.Count(j => j.State == CronJobState.Broken);
     var running = inCron.Count(j => j.IsRunning);
 
-    Func<CronJobRow, IHtmlContent> jobCell = @<text><a asp-action="Job" asp-route-id="@item.Id"><code>@item.Id</code></a></text>;
+    var daily = Model.Jobs.Where(j => j.Timing.Cadence == CronCadence.Daily)
+        .Select(j => new CronAgendaRow(j.Timing.Times[0], j))
+        .OrderBy(r => r.At.TimeOfDay).ThenBy(r => r.Job.Id, StringComparer.Ordinal).ToList();
+    var weekly = Model.Jobs.Where(j => j.Timing.Cadence == CronCadence.Weekly)
+        .SelectMany(j => j.Timing.Times.Select(t => new CronAgendaRow(t, j)))
+        .OrderBy(r => (int)r.At.DayOfWeek).ThenBy(r => r.At.TimeOfDay).ThenBy(r => r.Job.Id, StringComparer.Ordinal).ToList();
+    var often = Model.Jobs.Where(j => j.Timing.Cadence == CronCadence.Often).ToList();
+    var tabs = new (CronTab Tab, string Label, int Count)[]
+    {
+        (CronTab.All, "All jobs", Model.Jobs.Count),
+        (CronTab.Daily, "Daily", daily.Count),
+        (CronTab.Weekly, "Weekly", weekly.Select(r => r.Job.Id).Distinct(StringComparer.Ordinal).Count()),
+        (CronTab.Often, "Often", often.Count),
+    };
+
+    Func<CronJobRow, IHtmlContent> jobCell = @<text>
+        <a asp-action="Job" asp-route-id="@item.Id"><code>@item.Id</code></a>
+        @if (!string.IsNullOrWhiteSpace(item.Description))
+        {
+            <details class="small mt-1">
+                <summary class="text-muted">What it does</summary>
+                <div class="mt-1">@Html.SanitizedMarkdown(item.Description)</div>
+            </details>
+        }
+    </text>;
     Func<CronJobRow, IHtmlContent> stateCell = @<text>
         <status-badge value="@item.State" text="@CronFormat.Label(item.State)" />
         @if (item.Problem is not null)
@@ -28,7 +52,7 @@
             <span class="ms-1">@run.StartedAt.ToMonthDayTime(zone)</span>
             <span class="text-muted small ms-1">@CronFormat.Took(run.Took)</span>
         }
-        else
+        else if (item.State != CronJobState.Hangfire)
         {
             <span class="text-muted">Not yet</span>
         }
@@ -51,6 +75,9 @@
             </button>
         </form>
     </text>;
+    Func<CronAgendaRow, IHtmlContent> agendaJobCell = @<text>@jobCell(item.Job)</text>;
+    Func<CronAgendaRow, IHtmlContent> agendaStateCell = @<text>@stateCell(item.Job)</text>;
+    Func<CronAgendaRow, IHtmlContent> agendaLastRunCell = @<text>@lastRunCell(item.Job)</text>;
 }
 
 <page-header title="Cron">
@@ -70,34 +97,100 @@
     <partial name="_StatTile" model='new StatTileViewModel("Broken", broken.ToString(), Subline: "Cannot be scheduled", Severity: broken > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
 </div>
 
-<div class="card mb-4">
-    <div class="card-header"><i class="fa-solid fa-clock me-1"></i>Run by Cron</div>
-    @{
-        var cronTable = TableModel.For(inCron)
-            .Template("Job", jobCell, sortBy: r => r.Id)
-            .Column("Section", r => r.Section)
-            .Template("Status", stateCell, sortBy: r => r.State.ToString())
-            .Column("Schedule (UTC)", r => r.Cron, o => o.Code().Css("text-nowrap"))
-            .Template("Next run", nextRunCell, c => c.Css("text-nowrap"), sortBy: r => r.NextRunAt?.ToUnixTimeTicks())
-            .Template("Last run", lastRunCell, c => c.Css("text-nowrap"), sortBy: r => r.LastRun?.StartedAt.ToUnixTimeTicks())
-            .Template("", actionCell, c => c.NoSort().End())
-            .Empty("No job runs in Cron yet.")
-            .Build();
+<ul class="nav nav-tabs mb-4">
+    @foreach (var (tab, label, count) in tabs)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.Tab == tab ? "active" : "")" aria-current="@(Model.Tab == tab ? "page" : null)"
+               asp-action="Index" asp-route-tab="@(tab == CronTab.All ? null : tab.ToString())">
+                @label <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">@count</span>
+            </a>
+        </li>
     }
-    <partial name="_Table" model="cronTable" />
-</div>
+</ul>
 
-@if (inHangfire.Count > 0)
+@switch (Model.Tab)
 {
-    <details class="card">
-        <summary class="card-header">@inHangfire.Count jobs still run in Hangfire</summary>
-        @{
-            var hangfireTable = TableModel.For(inHangfire)
-                .Column("Job", r => r.Id, o => o.Code())
-                .Column("Section", r => r.Section)
-                .Column("Schedule (UTC)", r => string.IsNullOrWhiteSpace(r.Cron) ? "off" : r.Cron, o => o.Code().Css("text-nowrap"))
-                .Build();
+    case CronTab.Daily:
+        <div class="card">
+            <div class="card-header"><i class="fa-solid fa-calendar-day me-1"></i>Once a day, in the order they run</div>
+            @{
+                var dailyTable = TableModel.For(daily)
+                    .Column("Time", r => r.At.TimeOfDay.ToTime(), c => c.Css("text-nowrap"))
+                    .Template("Job", agendaJobCell, sortBy: r => r.Job.Id)
+                    .Column("Section", r => r.Job.Section)
+                    .Template("Status", agendaStateCell, sortBy: r => r.Job.State.ToString())
+                    .Template("Last run", agendaLastRunCell, c => c.Css("text-nowrap"), sortBy: r => r.Job.LastRun?.StartedAt.ToUnixTimeTicks())
+                    .Empty("No job runs once a day.")
+                    .Build();
+            }
+            <partial name="_Table" model="dailyTable" />
+        </div>
+        break;
+    case CronTab.Weekly:
+        <div class="card">
+            <div class="card-header"><i class="fa-solid fa-calendar-week me-1"></i>Some days of the week, Monday first</div>
+            @{
+                var weeklyTable = TableModel.For(weekly)
+                    .Column("Day", r => r.At.DayOfWeek.ToString(), c => c.Css("text-nowrap"))
+                    .Column("Time", r => r.At.TimeOfDay.ToTime(), c => c.Css("text-nowrap"))
+                    .Template("Job", agendaJobCell, sortBy: r => r.Job.Id)
+                    .Column("Section", r => r.Job.Section)
+                    .Template("Status", agendaStateCell, sortBy: r => r.Job.State.ToString())
+                    .Template("Last run", agendaLastRunCell, c => c.Css("text-nowrap"), sortBy: r => r.Job.LastRun?.StartedAt.ToUnixTimeTicks())
+                    .Empty("No job runs only on some days.")
+                    .Build();
+            }
+            <partial name="_Table" model="weeklyTable" />
+        </div>
+        break;
+    case CronTab.Often:
+        <div class="card">
+            <div class="card-header"><i class="fa-solid fa-rotate me-1"></i>More than once a day</div>
+            @{
+                var oftenTable = TableModel.For(often)
+                    .Column("How often", r => r.Timing.Every, c => c.Css("text-nowrap"))
+                    .Template("Job", jobCell, sortBy: r => r.Id)
+                    .Column("Section", r => r.Section)
+                    .Template("Status", stateCell, sortBy: r => r.State.ToString())
+                    .Template("Last run", lastRunCell, c => c.Css("text-nowrap"), sortBy: r => r.LastRun?.StartedAt.ToUnixTimeTicks())
+                    .Empty("No job runs more than once a day.")
+                    .Build();
+            }
+            <partial name="_Table" model="oftenTable" />
+        </div>
+        break;
+    default:
+        <div class="card mb-4">
+            <div class="card-header"><i class="fa-solid fa-clock me-1"></i>Run by Cron</div>
+            @{
+                var cronTable = TableModel.For(inCron)
+                    .Template("Job", jobCell, sortBy: r => r.Id)
+                    .Column("Section", r => r.Section)
+                    .Template("Status", stateCell, sortBy: r => r.State.ToString())
+                    .Column("Schedule (UTC)", r => r.Cron, o => o.Code().Css("text-nowrap"))
+                    .Template("Next run", nextRunCell, c => c.Css("text-nowrap"), sortBy: r => r.NextRunAt?.ToUnixTimeTicks())
+                    .Template("Last run", lastRunCell, c => c.Css("text-nowrap"), sortBy: r => r.LastRun?.StartedAt.ToUnixTimeTicks())
+                    .Template("", actionCell, c => c.NoSort().End())
+                    .Empty("No job runs in Cron yet.")
+                    .Build();
+            }
+            <partial name="_Table" model="cronTable" />
+        </div>
+
+        @if (inHangfire.Count > 0)
+        {
+            <details class="card">
+                <summary class="card-header">@inHangfire.Count jobs still run in Hangfire</summary>
+                @{
+                    var hangfireTable = TableModel.For(inHangfire)
+                        .Template("Job", jobCell, sortBy: r => r.Id)
+                        .Column("Section", r => r.Section)
+                        .Column("Schedule (UTC)", r => string.IsNullOrWhiteSpace(r.Cron) ? "off" : r.Cron, o => o.Code().Css("text-nowrap"))
+                        .Build();
+                }
+                <partial name="_Table" model="hangfireTable" />
+            </details>
         }
-        <partial name="_Table" model="hangfireTable" />
-    </details>
+        break;
 }

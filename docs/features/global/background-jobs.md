@@ -27,7 +27,7 @@ Several system operations need to run automatically without user interaction: sy
 | MembershipTierExpiryJob | Daily 00:05 UTC | Downgrade Colaborador/Asociado tiers whose term lapsed (to another in-term tier, else Volunteer), one `TierDowngraded` audit each |
 | AssemblyVoteLapseJob | Hourly | Close assembly votes past their announced deadline and send the T-24h ballot reminder to unvoted roster members |
 | ProcessEmailOutboxJob | Frequent | Send emails queued in the outbox table |
-| CleanupEmailOutboxJob | Weekly (Sun 3:00 AM) | Delete old processed outbox entries |
+| CleanupEmailOutboxJob | Weekly (Sun 3:00 AM) (Cron) | `email-outbox-cleanup`: delete sent outbox messages older than 120 days (`Email:OutboxRetentionDays`) |
 | ProcessGoogleSyncOutboxJob | Frequent | Process Google sync outbox (add/remove from Groups and Drive) |
 | TicketSyncJob | Every 15 min (configurable) | Sync ticket orders from the ticket vendor; skipped while the scheduled sync is turned off on `/Settings#tickets` |
 | TicketCheckoutReconcileJob | Every 5 minutes | `tickets-checkout-reconcile`: reconcile open checkout orders whose webhook never arrived |
@@ -37,7 +37,7 @@ Several system operations need to run automatically without user interaction: sy
 | TicketingBudgetSyncJob | Daily 4:30 AM | Materialize weekly ticket actuals into budget line items |
 | SendSurveyReminderJob | Daily 9:00 AM | Send 7-day reminder to survey invitees who haven't responded |
 | CleanupNotificationsJob | Daily 4:30 AM (Cron) | `notifications-cleanup`: delete resolved (>7 days), stale informational (>30 days), and retired-source unresolved notifications |
-| CleanupIssuesJob | Daily 5:00 AM | Purge issues that entered a terminal state (Resolved/WontFix/Duplicate) at least 6 months ago, plus their screenshot directories |
+| CleanupIssuesJob | Daily 5:00 AM (Cron) | `issues-cleanup`: Purge issues that entered a terminal state (Resolved/WontFix/Duplicate) at least 6 months ago, plus their screenshot directories |
 | SystemTeamSyncJob | Hourly | Sync system team membership + Google permissions |
 | GoogleResourceReconciliationJob | Daily 3:00 AM | Full Google resource reconciliation |
 | DriveActivityMonitorJob | Hourly | Check Drive Activity API for anomalous permission changes |
@@ -46,9 +46,9 @@ Several system operations need to run automatically without user interaction: sy
 | StripeMirrorSyncJob | Daily 3:30 AM | `stripe-mirror-sync` (Stripe): sweep the Stripe accounts into the local mirror; skips with an info log when no key is configured, fails when any account's sweep fails |
 | PleoSyncJob | Daily 3:15 AM | `pleo-sync` (Pleo): full sweep of Pleo entries, chart, cardholders and balance into the mirror; skips with an info log when `PLEO_API_KEY`/`PLEO_COMPANY_ID` are unset |
 | ExpenseReconJob | Daily 3:30 AM | `expense-recon` (Finance): after the doc sync and the ledger sweep, recompute the expense-report vs Holded reconciliation report from the local mirrors and log its problem and warning totals (the report itself is `/Finance/ExpenseRecon`) |
-| RetentionPeriodJob | Daily 3:40 AM | `settings-retention-period` (Settings): asks every `IRetentionPeriodContributor` (temporary audit entries, camp polygon history, gate scans, Google sync log, Holded API calls) to delete rows older than the app-wide retention period (`/Settings#retention`, default 365 days), and audits each count |
-| AgentConversationRetentionJob | Daily 3:15 AM | Purge agent conversations past the retention window |
-| BackdoorOAuthPruneJob | Daily 3:40 AM | `backdoor-oauth-prune` (Backdoor): delete expired, spent and revoked sign-in tokens and connections that no longer work |
+| RetentionPeriodJob | Daily 3:40 AM (Cron) | `settings-retention-period` (Settings): asks every `IRetentionPeriodContributor` (temporary audit entries, camp polygon history, gate scans, Google sync log, Holded API calls) to delete rows older than the app-wide retention period (`/Settings#retention`, default 365 days), and audits each count |
+| AgentConversationRetentionJob | Daily 3:15 AM (Cron) | `agent-conversation-retention`: purge agent conversations past the retention window |
+| BackdoorOAuthPruneJob | Daily 3:40 AM (Cron) | `backdoor-oauth-prune` (Backdoor): delete expired, spent and revoked sign-in tokens and connections that no longer work |
 | MailerLiteAudienceSyncJob | Opt-in; no default schedule | Sync all MailerLite audiences. Always contributed, scheduled only when `MailerLite:AudienceSyncCron` is set to a cron expression; the setting ships empty, so by default syncing is on demand via the `/MailerLite/Admin` "Push Now" button |
 | WorkgroupRhythmJob | Daily 6:00 AM | Workgroups' daily reporting-rhythm pass (design §13) |
 | PreapprovalRemindersJob | Daily 5:00 AM | `preapprovals-reminders`: 14-day and 3-day claim-deadline reminders to Open pre-approval holders, each recorded once per `(grant, kind, deadline)` in `preapproval_sent_reminders`; never changes a grant |

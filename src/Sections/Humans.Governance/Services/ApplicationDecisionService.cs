@@ -29,7 +29,6 @@ internal sealed class ApplicationDecisionService(
     GovernanceEmails emailMessages,
     INotificationEmitter notificationService,
     GovernanceBodySync bodySync,
-    IHumansMetrics metrics,
     CachingGovernanceService tierCache,
     CachingGovernanceManagement badgeCache,
     IClock clock,
@@ -153,7 +152,7 @@ internal sealed class ApplicationDecisionService(
                 : $"{application.MembershipTier} application {decision}",
             reviewerUserId);
 
-        metrics.RecordApplicationProcessed(decision);
+        GovernanceMetricsService.ApplicationsProcessed.Add(1, new KeyValuePair<string, object?>("action", decision));
         logger.LogInformation(
             "Application {ApplicationId} {Decision} by {UserId}",
             application.Id, decision, reviewerUserId);
@@ -266,7 +265,7 @@ internal sealed class ApplicationDecisionService(
             $"{application.MembershipTier} application withdrawn",
             userId);
 
-        metrics.RecordApplicationProcessed("withdrawn");
+        GovernanceMetricsService.ApplicationsProcessed.Add(1, new KeyValuePair<string, object?>("action", "withdrawn"));
         logger.LogInformation(
             "User {UserId} withdrew application {ApplicationId}",
             userId, applicationId);

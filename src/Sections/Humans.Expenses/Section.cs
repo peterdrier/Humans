@@ -94,7 +94,8 @@ public sealed class Section :
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "expenses-holded-outbox", typeof(HoldedExpenseOutboxJob), "*/5 * * * *");
+            "expenses-holded-outbox", typeof(HoldedExpenseOutboxJob), "*/5 * * * *",
+            "Pushes approved expense reports to Holded as purchase documents.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

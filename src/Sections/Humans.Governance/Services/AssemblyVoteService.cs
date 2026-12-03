@@ -2079,15 +2079,19 @@ internal sealed class AssemblyVoteService(
         return assembly is null ? null : await AgendaForAsync(assembly, viewerIsBoardOrAdmin, ct);
     }
 
-    public async Task<GeneralAssemblyAgenda?> GetNextAgendaAsync(
+    public async Task<IReadOnlyList<GeneralAssemblyAgenda>> GetUpcomingAgendasAsync(
         bool viewerIsBoardOrAdmin, CancellationToken ct = default)
     {
         var now = clock.GetCurrentInstant();
-        var next = (await repository.GetAssembliesAsync(ct))
+        var agendas = new List<GeneralAssemblyAgenda>();
+        foreach (var assembly in (await repository.GetAssembliesAsync(ct))
             .Where(a => a.StartsAt > now && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
-            .MinBy(a => a.StartsAt);
+            .OrderBy(a => a.StartsAt))
+        {
+            if (await AgendaForAsync(assembly, viewerIsBoardOrAdmin, ct) is { } agenda) agendas.Add(agenda);
+        }
 
-        return next is null ? null : await AgendaForAsync(next, viewerIsBoardOrAdmin, ct);
+        return agendas;
     }
 
     public async Task<GeneralAssemblyDraft?> GetAssemblyDraftAsync(Guid assemblyId, CancellationToken ct = default)

@@ -139,6 +139,10 @@
     </div>
 </div>
 
+<vc:audit-log subject-type="@HoldedAuditActions.SyncSubjectType"
+              actions="@HoldedAuditActions.HoldedNightlySyncSkipped.Name" limit="10"
+              title="Skipped nightly syncs" empty-text="No skipped nightly sync phases." />
+
 <script>
     // A sweep can take a while and a second submit only earns a "skipped" toast; disable on click.
     document.querySelectorAll('.js-sync-form').forEach(function (form) {

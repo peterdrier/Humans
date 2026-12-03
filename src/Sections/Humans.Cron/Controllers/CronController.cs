@@ -1,6 +1,7 @@
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Users.Contracts;
+using Humans.Cron.Models;
 using Humans.Cron.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,8 @@ internal sealed class CronController(
     ICronService cron) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct) => View(await cron.GetOverviewAsync(ct));
+    public async Task<IActionResult> Index([FromQuery] CronTab tab, CancellationToken ct) =>
+        View(await cron.GetOverviewAsync(ct) with { Tab = tab });
 
     [HttpGet("{id}")]
     public async Task<IActionResult> Job(string id, CancellationToken ct) =>

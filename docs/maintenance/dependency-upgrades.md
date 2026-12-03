@@ -25,7 +25,7 @@ Out of scope: the .NET SDK band in `global.json` and moving the framework (`Micr
 7. **Open one PR** to `origin/main`, titled `chore(deps): weekly upgrades YYYY-MM-DD`, with:
    - **Upgraded:** table of package, from, to, and what changed or was fixed (one line each).
    - **Held back:** package, available version, reason. File an issue on peterdrier/Humans only for one that needs real work.
-   - **Needs Peter:** numbered one-line decisions, if any.
+   - **Needs Peter:** numbered one-line decisions, if any. When there are any, add the `question` label to the PR ([`questions-for-peter`](../../memory/process/questions-for-peter.md)).
 8. **Tend it** until CI is green, under the normal steward rules. If nothing is outdated, open no PR and say so in one line.
 
 ## Dependabot PRs

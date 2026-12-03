@@ -20,9 +20,38 @@ internal enum CronJobState
     Broken,
 }
 
-/// <summary>One contributed job as Cron sees it.</summary>
+/// <summary>Which agenda view on <c>/Cron</c> a job belongs to.</summary>
+internal enum CronCadence
+{
+    /// <summary>No schedule, or one that falls due less than once a week.</summary>
+    None,
+
+    /// <summary>More than once a day.</summary>
+    Often,
+
+    /// <summary>Once every day.</summary>
+    Daily,
+
+    /// <summary>Some days of the week.</summary>
+    Weekly,
+}
+
+/// <summary>
+/// When a job runs over the coming week, in org time: <see cref="Every"/> says in words how often an often job runs,
+/// <see cref="Times"/> lists each run of a daily or weekly job.
+/// </summary>
+internal sealed record CronTiming(CronCadence Cadence, string? Every, IReadOnlyList<LocalDateTime> Times)
+{
+    public static readonly CronTiming None = new(CronCadence.None, null, []);
+}
+
+/// <summary>
+/// One contributed job as Cron sees it. <see cref="Schedule"/> is parsed for jobs Hangfire still runs too, so the
+/// agenda views show them.
+/// </summary>
 internal sealed record CronJob(
-    string Id, string Section, Type JobType, string Cron, CronExpression? Schedule, CronJobState State, string? Problem)
+    string Id, string Section, Type JobType, string Cron, CronExpression? Schedule, CronJobState State, string? Problem,
+    string Description)
 {
     /// <summary>The first time the schedule falls due after <paramref name="after"/>, or null when it never does.</summary>
     public Instant? NextAfter(Instant after) =>
@@ -30,6 +59,37 @@ internal sealed record CronJob(
 
     /// <summary>Whether the schedule fell due in (<paramref name="from"/>, <paramref name="to"/>].</summary>
     public bool FellDueBetween(Instant from, Instant to) => NextAfter(from) is { } next && next <= to;
+
+    /// <summary>Sorts the job into an agenda view from its runs in the week after <paramref name="from"/>.</summary>
+    public CronTiming Timing(Instant from, DateTimeZone zone)
+    {
+        if (Schedule is null)
+            return CronTiming.None;
+        var start = from.ToDateTimeUtc();
+        var runs = Schedule.GetOccurrences(start, start.AddDays(7), fromInclusive: false, toInclusive: true)
+            .Select(Instant.FromDateTimeUtc).ToList();
+        var local = runs.Select(r => r.InZone(zone).LocalDateTime).ToList();
+        if (runs.Count > 7)
+            return new(CronCadence.Often, Every(runs), []);
+        if (runs.Count == 7 && local.Select(t => t.Date).Distinct().Count() == 7)
+            return new(CronCadence.Daily, null, local);
+        return runs.Count == 0 ? CronTiming.None : new(CronCadence.Weekly, null, local);
+    }
+
+    private static string Every(List<Instant> runs)
+    {
+        var gaps = runs.Zip(runs.Skip(1), (a, b) => b - a).Distinct().ToList();
+        if (gaps.Count > 1)
+            return runs.Count % 7 == 0 ? $"{runs.Count / 7} times a day" : $"{runs.Count} times a week";
+        var minutes = (int)gaps[0].TotalMinutes;
+        return minutes switch
+        {
+            1 => "Every minute",
+            60 => "Every hour",
+            _ when minutes % 60 == 0 => $"Every {minutes / 60} hours",
+            _ => $"Every {minutes} minutes",
+        };
+    }
 }
 
 /// <summary>Every job sections contribute, read once at start-up.</summary>
@@ -55,16 +115,17 @@ internal sealed class CronJobs
 
     internal static CronJob Describe(string section, RecurringJobDescriptor d)
     {
+        var schedule = CronExpression.TryParse(d.Cron, out var parsed) ? parsed : null;
+        CronJob Job(CronJobState state, string? problem = null) =>
+            new(d.Id, section, d.JobType, d.Cron, schedule, state, problem, d.Description);
+
         if (!CronJobIds.All.Contains(d.Id))
-            return new(d.Id, section, d.JobType, d.Cron, null, CronJobState.Hangfire, null);
+            return Job(CronJobState.Hangfire);
         if (!typeof(IRecurringJob).IsAssignableFrom(d.JobType))
-            return new(d.Id, section, d.JobType, d.Cron, null, CronJobState.Broken,
-                $"{d.JobType.Name} does not implement IRecurringJob.");
+            return Job(CronJobState.Broken, $"{d.JobType.Name} does not implement IRecurringJob.");
         if (string.IsNullOrWhiteSpace(d.Cron))
-            return new(d.Id, section, d.JobType, d.Cron, null, CronJobState.Off, null);
-        if (!CronExpression.TryParse(d.Cron, out var schedule))
-            return new(d.Id, section, d.JobType, d.Cron, null, CronJobState.Broken, $"'{d.Cron}' is not a cron expression.");
-        return new(d.Id, section, d.JobType, d.Cron, schedule, CronJobState.Scheduled, null);
+            return Job(CronJobState.Off);
+        return schedule is null ? Job(CronJobState.Broken, $"'{d.Cron}' is not a cron expression.") : Job(CronJobState.Scheduled);
     }
 
     private static string SectionOf(ISectionJobs contributor) =>

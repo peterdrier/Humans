@@ -11,6 +11,7 @@ Holded bookkeeping cleanup keeps turning up breaks that start in Humans: an expe
 - Every route is `GET` and returns JSON; nothing writes to the DB or Holded.
 - No or unknown `X-Api-Key` → 401 on every route.
 - An account with two bindings lists both; bindings without a `400000xx` appear in `unresolved`. Nothing picks a winner.
+- Every expense report, in the list and the detail, carries `createdAt`, so a draft (no `submittedAt`) still has a date.
 - The attachment route returns the stored bytes with their content type and file name.
 - No response contains an unmasked IBAN — not in any JSON string, not in an attachment's download filename. The attachment bytes themselves pass through untouched.
 

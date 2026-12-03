@@ -74,6 +74,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "issues-cleanup", typeof(CleanupIssuesJob), "0 5 * * *");
+            "issues-cleanup", typeof(CleanupIssuesJob), "0 5 * * *",
+            "Deletes reported issues closed (resolved, won't fix or duplicate) more than 6 months ago, with their screenshots.");
     }
 }

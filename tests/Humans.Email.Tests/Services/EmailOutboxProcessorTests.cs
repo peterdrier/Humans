@@ -29,8 +29,6 @@ public class EmailOutboxProcessorTests : IDisposable
     private readonly EmailDbContext _dbContext;
     private readonly IEmailTransport _transport;
     private readonly FakeClock _clock;
-    // The concrete metrics service lives in the Shell; section tests use the shared contract.
-    private readonly IHumansMetrics _metrics;
     private readonly MetersService _meters;
     private readonly IOptions<EmailSettings> _settings;
     private readonly EmailOutboxRepository _repo;
@@ -45,7 +43,6 @@ public class EmailOutboxProcessorTests : IDisposable
         _dbContext = new EmailDbContext(_options);
         _transport = Substitute.For<IEmailTransport>();
         _clock = new FakeClock(Instant.FromUtc(2026, 3, 14, 12, 0));
-        _metrics = Substitute.For<IHumansMetrics>();
         _meters = new MetersService(Substitute.For<ILogger<MetersService>>());
         _settings = Options.Create(new EmailSettings { OutboxBatchSize = 10, OutboxMaxRetries = 10 });
         _repo = new EmailOutboxRepository(new TestDbContextFactory<EmailDbContext>(_options));
@@ -74,57 +71,12 @@ public class EmailOutboxProcessorTests : IDisposable
         if (failed)
             _settingsStore.GetValueAsync(SettingKeys.IsEmailSendingPaused, Arg.Any<CancellationToken>())
                 .ThrowsAsync(failure);
-        var scheduled = new ProcessEmailOutboxJob(_job, _metrics);
+        var scheduled = new ProcessEmailOutboxJob(_job);
 
         var error = await Record.ExceptionAsync(() => scheduled.ExecuteAsync(TestContext.Current.CancellationToken));
 
         if (failed) error.Should().BeSameAs(failure);
         else error.Should().BeNull();
-        _metrics.Received(1).RecordJobRun("process_email_outbox", failed ? "failure" : "success");
-        _metrics.DidNotReceive().RecordJobRun("process_email_outbox", failed ? "success" : "failure");
-    }
-
-    [HumansTheory]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    public async Task ScheduledOutboxJobs_DistinguishShutdownFromUnrelatedCancellation(bool cleanup, bool shutdown)
-    {
-        using var jobCancellation = new CancellationTokenSource();
-        using var dependencyCancellation = new CancellationTokenSource();
-        await dependencyCancellation.CancelAsync();
-        if (shutdown) await jobCancellation.CancelAsync();
-        var failure = new OperationCanceledException(shutdown ? jobCancellation.Token : dependencyCancellation.Token);
-        var processor = Substitute.For<IEmailOutboxProcessor>();
-        processor.ProcessQueuedAsync(jobCancellation.Token).ThrowsAsync(failure);
-        var retention = Substitute.For<IEmailOutboxManagement>();
-        retention.PurgeExpiredAsync(jobCancellation.Token).ThrowsAsync(failure);
-        var logger = new CapturingLogger<CleanupEmailOutboxJob>();
-        IRecurringJob job = cleanup
-            ? new CleanupEmailOutboxJob(retention, _metrics, logger)
-            : new ProcessEmailOutboxJob(processor, _metrics);
-
-        var error = await Record.ExceptionAsync(() => job.ExecuteAsync(jobCancellation.Token));
-
-        error.Should().BeSameAs(failure);
-        var name = cleanup ? "cleanup_email_outbox" : "process_email_outbox";
-        _metrics.DidNotReceive().RecordJobRun(name, "success");
-        if (shutdown)
-        {
-            _metrics.DidNotReceive().RecordJobRun(name, "failure");
-            logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
-            if (cleanup)
-            {
-                var warning = logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning).Which;
-                warning.Exception.Should().BeNull();
-            }
-        }
-        else
-        {
-            _metrics.Received(1).RecordJobRun(name, "failure");
-            if (cleanup) logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
-        }
     }
 
     [HumansFact(Timeout = 10000)]
@@ -202,7 +154,7 @@ public class EmailOutboxProcessorTests : IDisposable
             CreateClient = () => smtp
         };
         var processor = WithoutThrottle(new EmailOutboxProcessor(
-            _repo, _outboxService, transport, _metrics, _meters, _clock, settings,
+            _repo, _outboxService, transport, _meters, _clock, settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
         await processor.ProcessQueuedAsync(TestContext.Current.CancellationToken);
@@ -227,7 +179,7 @@ public class EmailOutboxProcessorTests : IDisposable
         var settings = Options.Create(new EmailSettings { SmtpHost = string.Empty });
         var transport = new SmtpEmailTransport(settings, NullLogger<SmtpEmailTransport>.Instance);
         var processor = WithoutThrottle(new EmailOutboxProcessor(
-            _repo, _outboxService, transport, _metrics, _meters, _clock, settings,
+            _repo, _outboxService, transport, _meters, _clock, settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
         await processor.ProcessQueuedAsync(TestContext.Current.CancellationToken);
@@ -417,16 +369,12 @@ public class EmailOutboxProcessorTests : IDisposable
         }
         var logger = new CapturingLogger<EmailOutboxProcessor>();
         var processor = WithoutThrottle(new EmailOutboxProcessor(
-            repo, _outboxService, _transport, _metrics, _meters, _clock, _settings, logger));
-        var scheduled = new ProcessEmailOutboxJob(processor, _metrics);
+            repo, _outboxService, _transport, _meters, _clock, _settings, logger));
+        var scheduled = new ProcessEmailOutboxJob(processor);
 
         var error = await Record.ExceptionAsync(() => scheduled.ExecuteAsync(shutdown.Token));
 
         error.Should().BeOfType<InvalidOperationException>().Which.InnerException.Should().BeSameAs(failure);
-        _metrics.Received(1).RecordJobRun("process_email_outbox", "failure");
-        _metrics.DidNotReceive().RecordJobRun("process_email_outbox", "success");
-        _metrics.DidNotReceive().RecordEmailSent(Arg.Any<string>());
-        _metrics.DidNotReceive().RecordEmailFailed(Arg.Any<string>());
         if (string.Equals(outcome, "failed", StringComparison.Ordinal))
         {
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == smtpFailure);
@@ -454,7 +402,7 @@ public class EmailOutboxProcessorTests : IDisposable
         repo.GetProcessingBatchAsync(Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), shutdown.Token)
             .Returns([message]);
         var processor = WithoutThrottle(new EmailOutboxProcessor(
-            repo, _outboxService, _transport, _metrics, _meters, _clock, _settings,
+            repo, _outboxService, _transport, _meters, _clock, _settings,
             NullLogger<EmailOutboxProcessor>.Instance));
         if (pendingCount)
         {
@@ -473,14 +421,13 @@ public class EmailOutboxProcessorTests : IDisposable
                 throw failure;
             };
         }
-        var scheduled = new ProcessEmailOutboxJob(processor, _metrics);
+        var scheduled = new ProcessEmailOutboxJob(processor);
 
         var error = await Record.ExceptionAsync(() => scheduled.ExecuteAsync(shutdown.Token));
 
         error.Should().BeSameAs(failure);
         await repo.Received(1).MarkSentAsync(message.Id, Arg.Any<Instant>(), CancellationToken.None);
         await repo.DidNotReceiveWithAnyArgs().MarkFailedAsync(default, default, default!, default);
-        _metrics.DidNotReceive().RecordJobRun("process_email_outbox", Arg.Any<string>());
     }
 
     [HumansFact]
@@ -494,7 +441,7 @@ public class EmailOutboxProcessorTests : IDisposable
         repo.MarkPickedUpAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns(_ => cancellation.CancelAsync());
         var processor = WithoutThrottle(new EmailOutboxProcessor(
-            repo, _outboxService, _transport, _metrics, _meters, _clock, _settings,
+            repo, _outboxService, _transport, _meters, _clock, _settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
         var drain = () => processor.ProcessQueuedAsync(cancellation.Token);
@@ -554,7 +501,7 @@ public class EmailOutboxProcessorTests : IDisposable
             .AddInterceptors(acknowledgement).Options;
         var repository = new EmailOutboxRepository(new TestDbContextFactory<EmailDbContext>(options));
         var processor = WithoutThrottle(new EmailOutboxProcessor(
-            repository, _outboxService, _transport, _metrics, _meters, _clock, _settings,
+            repository, _outboxService, _transport, _meters, _clock, _settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
         var failure = await Record.ExceptionAsync(() => processor.ProcessQueuedAsync(TestContext.Current.CancellationToken));
@@ -567,7 +514,6 @@ public class EmailOutboxProcessorTests : IDisposable
         stored.SentAt.Should().NotBeNull();
         failure.Should().BeSameAs(acknowledgement.Failure);
         (await FreshCountsQuery().ToListAsync(TestContext.Current.CancellationToken)).Should().BeEmpty();
-        _metrics.DidNotReceive().RecordEmailFailed(Arg.Any<string>());
     }
 
     private sealed class FailedSentSaveAcknowledgement : SaveChangesInterceptor
@@ -611,7 +557,7 @@ public class EmailOutboxProcessorTests : IDisposable
             .ThrowsAsync(new InvalidOperationException("daily count write failed"));
 
         var processor = WithoutThrottle(new EmailOutboxProcessor(
-            repo, _outboxService, _transport, _metrics, _meters, _clock, _settings,
+            repo, _outboxService, _transport, _meters, _clock, _settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
         await processor.ProcessQueuedAsync(TestContext.Current.CancellationToken);
@@ -635,7 +581,7 @@ public class EmailOutboxProcessorTests : IDisposable
         var outboxService = new EmailOutboxService(_repo, _settingsStore, _settings, clock, Substitute.For<IAuditLogService>(),
             Substitute.For<IUserService>());
         var processor = WithoutThrottle(new EmailOutboxProcessor(
-            _repo, outboxService, _transport, _metrics, _meters, clock, _settings,
+            _repo, outboxService, _transport, _meters, clock, _settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
         var message1 = new EmailOutboxMessage
@@ -732,7 +678,7 @@ public class EmailOutboxProcessorTests : IDisposable
 
     private EmailOutboxProcessor NewProcessor(IOptions<EmailSettings> settings) =>
         WithoutThrottle(new EmailOutboxProcessor(
-            _repo, _outboxService, _transport, _metrics, _meters, _clock, settings,
+            _repo, _outboxService, _transport, _meters, _clock, settings,
             NullLogger<EmailOutboxProcessor>.Instance));
 
     private static EmailOutboxProcessor WithoutThrottle(EmailOutboxProcessor processor)

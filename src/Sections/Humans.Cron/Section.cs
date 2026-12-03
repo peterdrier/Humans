@@ -73,6 +73,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        yield return new RecurringJobDescriptor("cron-runs-prune", typeof(CronRunsPruneJob), "50 3 * * *");
+        yield return new RecurringJobDescriptor("cron-runs-prune", typeof(CronRunsPruneJob), "50 3 * * *",
+            "Deletes Cron's run history older than 90 days.");
     }
 }

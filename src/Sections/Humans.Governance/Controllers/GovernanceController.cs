@@ -34,7 +34,7 @@ internal sealed class GovernanceController(
         var data = await governanceIndexService.GetIndexDataAsync(user.Id, ct);
         var boardInfos = await UserService.GetUserInfosAsync(data.BoardMemberIds, ct);
         var positions = await boardSeats.GetPositionsAsync(ct);
-        var nextAssembly = await voteService.GetNextAgendaAsync(RoleChecks.IsAdminOrBoard(User), ct);
+        var upcomingAssemblies = await voteService.GetUpcomingAgendasAsync(RoleChecks.IsAdminOrBoard(User), ct);
 
         var viewModel = new GovernanceIndexViewModel
         {
@@ -58,7 +58,7 @@ internal sealed class GovernanceController(
             OpenVotes = data.OpenVotes.OrderBy(v => v.ClosesAt).ToList(),
             UnvotedApplicationCount = data.UnvotedApplicationCount,
             YourAccess = [.. data.YourAccess.OrderBy(a => a.Body)],
-            NextAssembly = nextAssembly
+            UpcomingAssemblies = upcomingAssemblies
         };
 
         return View(viewModel);

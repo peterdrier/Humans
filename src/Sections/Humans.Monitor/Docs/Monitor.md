@@ -55,8 +55,7 @@ pages and data.
   a failure, with the original exception preserved. A dependency cancellation during resource
   reads while the job token remains live is handled as an ordinary resource failure.
 - A requested job shutdown logs a warning without an exception and propagates cancellation;
-  it records neither a success nor a failure metric. Unexpected failures still log their
-  exception and record a failure.
+  unexpected failures still log their exception and rethrow.
 - When every resource query fails, the service throws so Hangfire records a failed run.
 - The manual controller action catches that exception, logs it, shows an error banner, and
   redirects to the filtered Audit Log page.

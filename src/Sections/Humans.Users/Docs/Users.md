@@ -88,8 +88,7 @@ starting its bulk suspension. Once started, the bulk write and every changed use
 email and in-app notice finish independently of shutdown: already-suspended users are not
 selected by the next sweep. Notice failures retain their best-effort logging policy. A
 cancellation from the detached suspension dependency remains a failure with its original
-exception preserved. Requested shutdown before the write logs a warning without an exception
-and records neither a job success nor a job failure metric.
+exception preserved. Requested shutdown before the write logs a warning without an exception.
 
 `UserStateEvaluator.Classify`'s `isGdprDeleted` (→ `UserState.Deleted`) is keyed on the minted tombstone email (`deleted-<id>@deleted.local`, written by `ApplyExpiredDeletionAnonymizationAsync`), never on a user-editable name field — `DisplayName`/`BurnerName` are things a member can type, and a burner name of "Deleted User" must not read as erasure (nobodies-collective/Humans#1742). The legacy name-shape recognition, BurnerName sentinel fallback and `users.legacy-gdpr-tombstones` registration are retired: production `GET https://humans.nobodies.team/api/data-migrations` reported `{"key":"users.legacy-gdpr-tombstones","pending":0,"done":true}` on 2026-10-22. Names alone never identify erasure, and `UserInfo.BurnerName` reads only the User column (a blank one on a minted-email tombstone resolves to the erasure sentinel). The legacy `DisplayName` column remains scrubbed/exported until its separate approved drop.
 
@@ -251,9 +250,8 @@ Authentication routes are served by `AccountController`, which lives in `Humans.
 The operator-only user directory renders its sort-control label directly, without a missing resource key.
 
 The scheduled deletion sweep honours shutdown before each next account and propagates
-cancellation from erasure. A requested shutdown logs a warning without its exception and
-records no success/failure metric, unless an earlier account already failed: those failures
-remain an aggregate failure. Committed erasures still finish their audit and privacy-safe
+cancellation from erasure. A requested shutdown logs a warning without its exception;
+earlier account failures still surface as an aggregate failure. Committed erasures still finish their audit and privacy-safe
 confirmation delivery independently of shutdown. Cancellation from the detached cache refresh
 after successful erasure remains a fault with its original exception preserved; refresh after
 incomplete erasure retains the existing best-effort policy that preserves the erasure error.
@@ -664,7 +662,8 @@ Email Problems remediation buttons use the shared `data-confirm` handler: each c
 - Membership tier (Volunteer, Colaborador, Asociado) is owned by Governance, not the profile and not a role assignment. Users never reads tier applications: profile setup carries no tier card (members apply from Governance's own pages), and the admin detail page shows the association badge with a link to the Board's application list filtered to that person (`/Governance/Applications/Admin?userId=`).
 - The Consent Admin review (status, approval, rejection record) is Consent's (`consent_reviews`, Users decomposition commit 12) and gates nothing here: Volunteer admission is name + required consents. Users holds only the resulting `UserState.Rejected`. The admin detail page's consent-check badge and rejection alert are Consent's `AdminDetail` user part. No member-facing things-to-do names the review ([`member-copy-distractions`](../../../../memory/product/member-copy-distractions.md)).
 - App access is gated by the stored `User.State` (`UserState`: Bare/Active/DeletePending/Suspended/Rejected/Deleted/Merged/AdminSuspended). `Profile` carries no state column. `UserStateClassifier.IsWalled` is the one definition of the states shown the account-status wall (Suspended/AdminSuspended/Rejected/Deleted/Merged); `MembershipRequiredFilter` and Gdpr's `/Gdpr/Status` both read it.
-- `SuspendNonCompliantMembersJob` owns the suspension sweep's run metrics: every completed invocation records one success, including an empty candidate list or no changed users; failures are recorded and rethrown at that same boundary. `NonCompliantMemberSuspension` records only per-member suspension metrics.
+- `SuspendNonCompliantMembersJob` rethrows failures so Hangfire sees a failed run. `NonCompliantMemberSuspension` records only per-member suspension metrics.
+- The `humans.humans_total` status gauge follows stored account state: Active → active; Suspended/AdminSuspended → suspended; Bare → pending; all other states → inactive. `humans.pending_volunteers` counts Bare accounts awaiting required names. Consent review annotations do not affect these counts; scheduled deletions remain a separate gauge.
 - The consent-expiry sweep attempts an audit for every committed suspension, even when prepared notice metadata is missing. Audit persistence is best-effort and does not change the committed suspension.
 - Suspension notices use the recipient’s supported preferred language (English fallback), including the title, action, and consent-expiry email reason. Administrative suspension reasons are excerpted only when needed to fit the 2,000-character notification body; the full original reason remains in the suspension audit entry. Admin and consent-expiry notices reuse the account-status resources; suspension audit entries keep their existing text and actor.
 - `HumanLifecycleService` keeps caller cancellation on reads and suspension-state writes. After a successful state write, administrative suspension notices and both manual/consent-recovery notice resolution finish independently of caller cancellation; delivery failures remain best effort.

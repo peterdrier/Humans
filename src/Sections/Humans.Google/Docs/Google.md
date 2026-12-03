@@ -213,7 +213,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
   before each next phase and group-settings repair. Requested shutdown warns without an
   exception and propagates after completing the accumulated admin notifications independently
   of shutdown. An interrupted run records no success; genuine earlier phase failures still
-  produce the existing partial-failure metric and summary. Phase timeouts while the job token
+  produce the admin summary. Phase timeouts while the job token
   remains live follow normal failure isolation. Returned Group errors, settings-check errors and unsuccessful
   settings repairs reach that summary; corrected-drift counts include only acknowledged repairs.
   Notification faults remain best-effort errors, including independent cancellation from their
@@ -256,7 +256,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 - Team provisioning returns `GoogleResourceGrantResult`, carrying the resolved owner and exact attempted email row, retryability and failure details. `Accepted` means Google creates or confirms an existing Drive grant and no grant fails. Disabled Drive sync, no resources and queued group reconciliation return `Deferred`; failed grants or ineligible addresses return `Failed`. Only `Accepted` lets the outbox mark the address Valid; resource existence alone is never verification.
 - Successful outbox dispatch finishes its applicable Google-email status update before marking the event processed and counting success. A dispatch/status persistence failure keeps the event pending under the existing retry limit rather than closing it with an unreachable retry count.
 - Direct Drive grants keep preflight reads cancellable, then finish the permission call, plus-address fallback, sync log and target-rejection status independently of cancellation. Cancellation stops the next resource. The outbox likewise finishes a returned grant's status and acknowledgement or failure tracking before stopping the next event; requested preflight cancellation propagates without consuming a retry, while an independent dependency timeout remains a failure.
-- Outbox shutdown is reported as a warning without an exception or a job success/failure metric.
+- Outbox shutdown is reported as a warning without an exception.
   Cancellation from a detached grant or completion dependency remains a fault even if shutdown
   arrives concurrently. A returned grant's status-save failure follows normal retry tracking;
   failure to persist that tracking escapes as a job failure with the original exception preserved.
@@ -303,7 +303,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 - The reconciliation job runs daily at 03:00, detecting drift between expected and actual Google resource state.
 - On every applied or failed Drive/Group permission grant or revocation, `GoogleWorkspaceSyncService` / `GoogleGroupSyncService` / `GoogleDriveAccessSyncService` append a `google_sync_log_entries` row via `IGoogleSyncLogService.LogAsync`, carrying `success: false` + the API error on failure. Group recipient failures record the resource error, failed sync log and applicable scoped retry before updating the attempted Users email row; a status-write failure propagates with those diagnostics preserved.
 - Source-claimed groups without a linked resource row still log applied and failed membership writes with `ResourceId = Guid.Empty`, the group key in the description and the known member ID. Auto-provisioning a missing claimed group writes `GoogleResourceProvisioned` to the audit trail. Existing sync-log export and erasure cover these rows.
-- The daily reconciliation job runs `IGoogleDriveSync.ReconcileAllAsync` once for all registered source claims, including linked team files/folders and Workgroups folders. Retired teams' resources are deactivated only in `AddAndRemove` after every linked resource of the selected type reconciles without error; API failures remain visible and block deactivation. Per-resource errors in the returned result count as a failed Drive phase: the job records `partial_failure` and sends a SyncError alert. Source-only claims (no linked resource row, e.g. Workgroup folders) show the folder id read-only on the sync dashboard, with no per-resource Audit or Execute controls.
+- The daily reconciliation job runs `IGoogleDriveSync.ReconcileAllAsync` once for all registered source claims, including linked team files/folders and Workgroups folders. Retired teams' resources are deactivated only in `AddAndRemove` after every linked resource of the selected type reconciles without error; API failures remain visible and block deactivation. Per-resource errors in the returned result count as a failed Drive phase: the job sends a SyncError alert. Source-only claims (no linked resource row, e.g. Workgroup folders) show the folder id read-only on the sync dashboard, with no per-resource Audit or Execute controls.
 
 ## Cross-Section Dependencies
 

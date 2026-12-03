@@ -38,7 +38,7 @@ public sealed class CronRunnerTests
             services.GetRequiredService<IServiceScopeFactory>(), _lifetime, new CronSettings(true),
             NullLogger<CronRunner>.Instance);
         var id = "notifications-cleanup";
-        return (runner, CronJobs.Describe("Test", new RecurringJobDescriptor(id, typeof(TJob), "30 4 * * *")));
+        return (runner, CronJobs.Describe("Test", new RecurringJobDescriptor(id, typeof(TJob), "30 4 * * *", "")));
     }
 
     [HumansFact]

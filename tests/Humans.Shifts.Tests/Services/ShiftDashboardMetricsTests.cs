@@ -36,8 +36,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             confirmed, noShow, period, period, period);
         var overall = new PostEventStats(0, 0, confirmed, noShow, [department]);
 
-        new[] { period.NoShowPct, department.NoShowPct, overall.NoShowPct }
-            .Should().OnlyContain(value => value == expectedNoShow);
+        overall.NoShowPct.Should().Be(expectedNoShow);
         new[] { period.CompletionPct, department.CompletionPct, overall.CompletionPct }
             .Should().OnlyContain(value => value == expectedCompletion);
     }

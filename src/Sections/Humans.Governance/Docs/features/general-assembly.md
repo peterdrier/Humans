@@ -53,6 +53,8 @@ press emails it to the association in each person's language.
 | Member | nothing (404, no home card) | `/Governance/Assembly/{id}` and the home card |
 | Board, Admin | both, marked "not announced yet" | both |
 
+`/Governance` shows one home card for every assembly still to start that the viewer may see, soonest first.
+
 Items show title, text, kind and majority line, information link and status; opened or closed items link
 to their vote page. `/Governance/Votes` and the vote page keep hiding drafts.
 

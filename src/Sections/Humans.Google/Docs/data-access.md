@@ -193,7 +193,8 @@ events are dispatched via `IGoogleSyncManagement`, then the user's
 (`Valid` when the grant result is `Accepted`, `Rejected` on a permanent
 vendor failure — HTTP 400/403/404). Cross-section calls via `IUserService`,
 `ITeamService`, `IGoogleSyncManagement`, plus
-`IGoogleDriveActivityClient` (credential signal), `IHumansMetrics` and `IClock`.
+`IGoogleDriveActivityClient` (credential signal) and `IClock`; it counts
+`humans.sync_operations_total` on `GoogleMetricsService`'s counter.
 No `IMemoryCache`.
 
 ### GoogleRemovalNotificationService (Scoped)
