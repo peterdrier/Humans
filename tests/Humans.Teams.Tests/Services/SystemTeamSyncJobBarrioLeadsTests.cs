@@ -37,7 +37,6 @@ public class SystemTeamSyncJobBarrioLeadsTests
     private readonly IAuditLogService _auditLogService = Substitute.For<IAuditLogService>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly TeamsEmails _emailMessages = TestTeamsEmails.Create();
-    private readonly IHumansMetrics _metrics = Substitute.For<IHumansMetrics>();
 
     private SystemTeamSyncJob CreateJob(IConsentService? consentService = null, ITeamResourceService? resources = null)
     {
@@ -63,7 +62,6 @@ public class SystemTeamSyncJobBarrioLeadsTests
             _auditLogService,
             _emailService,
             _emailMessages,
-            _metrics,
             NullLogger<SystemTeamSyncJob>.Instance,
             _clock);
     }
@@ -367,7 +365,6 @@ public class SystemTeamSyncJobBarrioLeadsTests
         await job.ExecuteAsync();
 
         await _googleGroupSync.DidNotReceiveWithAnyArgs().ReconcileAllAsync(default);
-        _metrics.Received(1).RecordJobRun("system_team_sync", "success");
     }
 
     [HumansFact]

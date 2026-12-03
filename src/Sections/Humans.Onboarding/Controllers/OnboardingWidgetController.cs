@@ -130,14 +130,7 @@ internal sealed class OnboardingWidgetController(
     {
         var userId = CurrentUserId();
         var result = await signupService.SignUpAsync(userId, shiftId);
-        if (!result.Success)
-        {
-            SetError(result.Error ?? localizer["Onboarding_ShiftsSignUpFailed"].Value);
-            return RedirectToAction(nameof(Shifts));
-        }
-        if (result.Warning is { } warning)
-            SetInfo(warning);
-        return RedirectToAction(nameof(Consents));
+        return SignupResponse(result, "Onboarding_ShiftsSignUpFailed");
     }
 
     [HttpPost]
@@ -152,9 +145,14 @@ internal sealed class OnboardingWidgetController(
         }
 
         var result = await signupService.SignUpRangeAsync(userId, rotaId, startDayOffset, endDayOffset);
+        return SignupResponse(result, "Onboarding_ShiftsSignUpRangeFailed");
+    }
+
+    private IActionResult SignupResponse(SignupResult result, string failureKey)
+    {
         if (!result.Success)
         {
-            SetError(result.Error ?? localizer["Onboarding_ShiftsSignUpRangeFailed"].Value);
+            SetError(result.Error ?? localizer[failureKey].Value);
             return RedirectToAction(nameof(Shifts));
         }
         if (result.Warning is { } warning)

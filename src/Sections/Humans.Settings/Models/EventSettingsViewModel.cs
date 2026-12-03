@@ -48,7 +48,7 @@ internal sealed class EventSettingsViewModel
 
 internal sealed record EventSettingsParseResult(
     EventSettingsInfo? Settings,
-    IReadOnlyList<string> Errors)
+    IReadOnlyList<(string FieldName, string Message)> Errors)
 {
     public bool Success => Settings is not null && Errors.Count == 0;
 }
@@ -99,11 +99,11 @@ internal static class EventSettingsFormMapper
 
     internal static EventSettingsParseResult Parse(EventSettingsViewModel model)
     {
-        var errors = new List<string>();
+        var errors = new List<(string FieldName, string Message)>();
 
         var parsedDate = LocalDatePattern.Iso.Parse(model.GateOpeningDate);
         if (!parsedDate.Success)
-            errors.Add("Gate opening date could not be read. Use year-month-day, like 2026-06-05.");
+            errors.Add((nameof(model.GateOpeningDate), "Gate opening date could not be read. Use year-month-day, like 2026-06-05."));
 
         Instant? earlyEntryClose = null;
         if (!string.IsNullOrEmpty(model.EarlyEntryClose))
@@ -112,14 +112,14 @@ internal static class EventSettingsFormMapper
             if (parsedInstant.Success)
                 earlyEntryClose = parsedInstant.Value;
             else
-                errors.Add("Early entry close could not be read. Use a UTC time, like 2026-06-05T14:30:00Z.");
+                errors.Add((nameof(model.EarlyEntryClose), "Early entry close could not be read. Use a UTC time, like 2026-06-05T14:30:00Z."));
         }
 
-        var earlyEntryCapacity = ParseDictionary(model.EarlyEntryCapacityJson, errors) ?? [];
+        var earlyEntryCapacity = ParseDictionary(model.EarlyEntryCapacityJson, nameof(model.EarlyEntryCapacityJson), errors) ?? [];
 
         var barriosAllocation = string.IsNullOrWhiteSpace(model.BarriosEarlyEntryAllocationJson)
             ? null
-            : ParseDictionary(model.BarriosEarlyEntryAllocationJson, errors);
+            : ParseDictionary(model.BarriosEarlyEntryAllocationJson, nameof(model.BarriosEarlyEntryAllocationJson), errors);
 
         if (errors.Count > 0)
             return new EventSettingsParseResult(null, errors);
@@ -150,7 +150,7 @@ internal static class EventSettingsFormMapper
     }
 
     private static Dictionary<int, int>? ParseDictionary(
-        string? json, List<string> errors)
+        string? json, string fieldName, List<(string FieldName, string Message)> errors)
     {
         if (string.IsNullOrWhiteSpace(json))
             return null;
@@ -161,7 +161,7 @@ internal static class EventSettingsFormMapper
         }
         catch (JsonException ex)
         {
-            errors.Add($"Invalid JSON: {ex.Message}");
+            errors.Add((fieldName, $"Invalid JSON: {ex.Message}"));
             return null;
         }
     }

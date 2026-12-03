@@ -66,7 +66,6 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
             bodyComposer,
             Substitute.For<IImmediateOutboxProcessor>(),
             _transport,
-            Substitute.For<IHumansMetrics>(),
             new FakeClock(Now),
             Substitute.For<ICommunicationPreferenceManagement>(),
             NullLogger<OutboxEmailService>.Instance);
@@ -92,7 +91,6 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
             emailService,
             usersEmails,
             Substitute.For<IAuditLogService>(),
-            Substitute.For<IHumansMetrics>(),
             NullLogger<ProcessAccountDeletionsJob>.Instance,
             new FakeClock(Now));
     }

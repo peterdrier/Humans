@@ -238,7 +238,6 @@ internal sealed class CampAdminController(
         {
             Active = active,
             Deactivated = deactivated,
-            PublicYear = year,
         });
     }
 
@@ -265,7 +264,6 @@ internal sealed class CampAdminController(
 
         var vm = new CampRoleDrillDownViewModel
         {
-            Slug = data.Definition.Slug,
             RouteKey = string.IsNullOrWhiteSpace(data.Definition.Slug)
                 ? data.Definition.Id.ToString()
                 : data.Definition.Slug,

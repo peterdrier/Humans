@@ -33,4 +33,3 @@ Shifts are grouped by event phase:
 ### What Happens Automatically
 
 - Confirmation emails are sent when your signup is approved
-- Reminder notifications are sent before your shift starts

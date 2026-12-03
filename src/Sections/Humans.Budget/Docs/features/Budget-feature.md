@@ -255,13 +255,14 @@ Outbound invoices to members/barrios:
     computation; no donation handling or quarter-boundary splitting exists in the sync)
 - **Projections** via `IBudgetManagement.GetProjectedRemainingTicketsAsync`:
   - The overview reads only the remaining ticket count, summed from virtual (non-persisted) weeks from current week to event date (inclusive, including a one-day final week when the event is on Monday). Preview and persisted projections share bounded date arithmetic through the maximum supported event date; neither advances beyond the final day.
-  - Each week projects `DailySalesRate` × days within the sales period (plus the initial burst in the first week), excluding days before Start Date even though labels retain ISO-week bounds. An inverted sales period produces no projection rows; the nightly sync refreshes average ticket price and fee percentages from actuals, never the daily rate.
+  - Each week projects `DailySalesRate` × days within the sales period (plus the initial burst in the first week), excluding days before Start Date even though labels retain ISO-week bounds. An inverted sales period produces no projection rows; the nightly sync refreshes average ticket price and fee percentages from actuals, never the daily rate. The learned Stripe percentage excludes the configured fixed fee per ticket, which projections add separately.
   - Fees computed on revenue; VAT on revenue at the projection's VAT rate (inclusive
     formula), while the projected Stripe/TicketTailor fee line items carry the assumed 21% fee VAT rate
 - **Budget totals** exclude `IsCashflowOnly` line items from income/expense/profit/charts
 - **UI changes:**
   - Ticketing group badge ("Ticketing") on year detail views
   - Projection parameters form (collapsible) with Save button
+  - Live ticket targets follow the saved projection's weekly schedule, rounding, launch burst and minimum. The target control estimates a daily rate after subtracting actual sales and the pending burst; weekly rounding can make the resulting count differ from the requested target.
   - "Sync Actuals" button for manual trigger
   - Auto-generated line items visually distinct: `table-light` row, "Auto" badge
   - Cashflow-only items show "Cashflow" badge

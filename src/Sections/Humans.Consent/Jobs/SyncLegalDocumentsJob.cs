@@ -8,7 +8,6 @@ namespace Humans.Consent.Jobs;
 [DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class SyncLegalDocumentsJob(
     ILegalDocumentSyncRunner runner,
-    IHumansMetrics metrics,
     ILogger<SyncLegalDocumentsJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -19,8 +18,6 @@ internal sealed class SyncLegalDocumentsJob(
         try
         {
             await runner.SyncAsync(cancellationToken);
-
-            metrics.RecordJobRun("sync_legal_documents", "success");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -29,7 +26,6 @@ internal sealed class SyncLegalDocumentsJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("sync_legal_documents", "failure");
             logger.LogError(ex, "Error syncing legal documents");
             throw;
         }

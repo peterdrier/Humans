@@ -28,8 +28,7 @@ internal static class ShiftBrowseMapper
     /// <summary>The onboarding widget omits the department, as it has no department grouping.</summary>
     internal static RotaShiftGroup BuildRotaGroup(
         IGrouping<Guid, UrgentShiftInfo> rotaGroup,
-        string? departmentName = null,
-        string? departmentSlug = null)
+        string? departmentName = null)
     {
         var rota = rotaGroup.MinBy(x => x.Shift.Id)!.Rota;
         var shifts = rotaGroup

@@ -293,53 +293,7 @@
     }
 </div>
 
-@if (vatProjections.Any())
-{
-    <div class="card mt-4">
-        <div class="card-header">
-            <i class="fa-solid fa-receipt me-1"></i>@Localizer["Budget_VatProjections"]
-        </div>
-        <div class="table-responsive">
-            <table class="table table-sm mb-0">
-                <thead>
-                    <tr>
-                        <th>@Localizer["Budget_Source"]</th>
-                        <th class="text-end">@Localizer["Budget_VatAmount"]</th>
-                        <th>@Localizer["Budget_Rate"]</th>
-                        <th>@Localizer["Budget_Direction"]</th>
-                        <th>@Localizer["Budget_SettlementDate"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var vat in vatProjections)
-                    {
-                        <tr class="fst-italic text-muted">
-                            <td>
-                                <i class="fa-solid fa-receipt me-1"></i>
-                                @Localizer["Budget_VatOn", vat.SourceDescription]
-                            </td>
-                            <td class="text-end @(vat.IsExpense ? "text-danger" : "text-success")">
-                                @(vat.IsExpense ? "-" : "+")@vat.VatAmount.ToEuro()
-                            </td>
-                            <td><span class="badge bg-warning text-dark">@vat.VatRate%</span></td>
-                            <td>
-                                @if (vat.IsExpense)
-                                {
-                                    <span class="badge bg-danger">@Localizer["Budget_VatLiability"]</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-success">@Localizer["Budget_VatCredit"]</span>
-                                }
-                            </td>
-                            <td>@vat.SettlementDate.ToDate()</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-}
+@await Html.PartialAsync("_VatProjections", ((IReadOnlyList<VatProjection>)vatProjections, true))
 
 <div class="mt-3">
     <a asp-action="Index" class="btn btn-outline-secondary">

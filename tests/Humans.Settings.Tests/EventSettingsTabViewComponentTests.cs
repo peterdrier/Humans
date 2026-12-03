@@ -1,3 +1,6 @@
+using Humans.Settings.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Settings.Contracts;
@@ -36,7 +39,7 @@ public sealed class EventSettingsTabViewComponentTests
         Status: EventSettingsStatus.Active);
 
     private async Task<EventSettingsTabViewModel> InvokeAsAsync(
-        bool authorized, string? eventQuery = null, EventSettingsInfo? active = null)
+        bool authorized, string? eventQuery = null, EventSettingsInfo? active = null, EventSettingsViewModel? rejected = null)
     {
         _settings.GetActiveEventSettings().Returns(active ?? MakeInfo());
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<string>())
@@ -46,11 +49,13 @@ public sealed class EventSettingsTabViewComponentTests
         if (eventQuery is not null)
             httpContext.Request.QueryString = new QueryString($"?event={eventQuery}");
 
+        var viewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary());
+        if (rejected is not null) viewData[nameof(EventSettingsViewModel)] = rejected;
         var sut = new EventSettingsTabViewComponent(_settings, _authorization)
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = httpContext },
+                ViewContext = new ViewContext { HttpContext = httpContext, ViewData = viewData },
             },
         };
 
@@ -65,6 +70,29 @@ public sealed class EventSettingsTabViewComponentTests
 
         model.CanEdit.Should().BeFalse();
         model.Settings.Should().NotBeNull("the read-only view still needs the values to display");
+    }
+
+    [HumansFact]
+    public async Task InvokeAsync_RejectedForm_PreservesSubmission()
+    {
+        var rejected = new EventSettingsViewModel { EventName = "Unsaved changes", EarlyEntryCapacityJson = "{" };
+
+        var model = await InvokeAsAsync(authorized: true, rejected: rejected);
+
+        model.Settings.Should().BeSameAs(rejected);
+        _settings.DidNotReceive().GetActiveEventSettings();
+    }
+
+    [HumansFact]
+    public async Task InvokeAsync_NonAdmin_IgnoresRejectedForm()
+    {
+        var active = MakeInfo();
+        var rejected = new EventSettingsViewModel { EventName = "Unsaved changes" };
+
+        var model = await InvokeAsAsync(authorized: false, active: active, rejected: rejected);
+
+        model.Settings!.EventName.Should().Be(active.EventName);
+        model.CanEdit.Should().BeFalse();
     }
 
     [HumansFact]

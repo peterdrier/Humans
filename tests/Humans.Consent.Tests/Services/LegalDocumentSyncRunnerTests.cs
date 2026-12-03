@@ -38,21 +38,18 @@ public sealed class LegalDocumentSyncRunnerTests
         var runner = Substitute.For<ILegalDocumentSyncRunner>();
         runner.SyncAsync(shutdown.Token).Returns(async _ =>
         { if (kind is SyncJobFailureKind.Shutdown) await shutdown.CancelAsync(); throw failure; });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<SyncLegalDocumentsJob>();
-        var job = new SyncLegalDocumentsJob(runner, metrics, logger, new FakeClock(Instant.FromUtc(2026, 10, 2, 4, 0)));
+        var job = new SyncLegalDocumentsJob(runner, logger, new FakeClock(Instant.FromUtc(2026, 10, 2, 4, 0)));
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeSameAs(failure);
-        metrics.DidNotReceive().RecordJobRun("sync_legal_documents", "success");
         if (kind is SyncJobFailureKind.Shutdown)
         {
-            metrics.DidNotReceive().RecordJobRun("sync_legal_documents", "failure");
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
             logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
         }
-        else metrics.Received(1).RecordJobRun("sync_legal_documents", "failure");
+        else logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Error);
     }
 
     [HumansFact]

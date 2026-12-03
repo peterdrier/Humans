@@ -111,7 +111,6 @@ internal sealed class BudgetController(
             var (errorResult, _) = await RequireCurrentUserAsync();
             if (errorResult is not null) return errorResult;
 
-            var isFinanceAdmin = (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
             var category = await budgetService.GetCategoryByIdAsync(id);
             if (category is null) return NotFound();
             if (!(await authService.AuthorizeAsync(User, category, BudgetOperationRequirement.View)).Succeeded)
@@ -123,7 +122,6 @@ internal sealed class BudgetController(
             {
                 Category = category,
                 CanEdit = canEdit,
-                IsFinanceAdmin = isFinanceAdmin,
                 Teams = (await budgetService.GetActiveTeamsAsync())
                     .OrderBy(t => t.Name, StringComparer.Ordinal)
                     .ToList()

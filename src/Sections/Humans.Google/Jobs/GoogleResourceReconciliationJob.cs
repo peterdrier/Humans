@@ -19,7 +19,6 @@ internal sealed class GoogleResourceReconciliationJob(
     IGoogleDriveSync googleDriveSync,
     IGoogleDriveActivityClient googleClient,
     INotificationService notificationService,
-    IHumansMetrics metrics,
     ILogger<GoogleResourceReconciliationJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -32,7 +31,6 @@ internal sealed class GoogleResourceReconciliationJob(
         if (!googleClient.IsConfigured)
         {
             logger.LogInformation("Skipping Google resource reconciliation because Google Workspace is not configured");
-            metrics.RecordJobRun("google_resource_reconciliation", "skipped");
             return;
         }
 
@@ -227,13 +225,11 @@ internal sealed class GoogleResourceReconciliationJob(
                 logger.LogError(ex, "Failed to dispatch SyncError notification for phase failures");
             }
 
-            metrics.RecordJobRun("google_resource_reconciliation", "partial_failure");
             if (completed)
                 logger.LogInformation("Completed Google resource reconciliation with phase failures");
         }
         else if (completed)
         {
-            metrics.RecordJobRun("google_resource_reconciliation", "success");
             logger.LogInformation("Completed Google resource reconciliation");
         }
     }

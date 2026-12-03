@@ -13,7 +13,6 @@ namespace Humans.Governance.Jobs;
 [DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class MembershipTierExpiryJob(
     MembershipTierService governance,
-    IHumansMetrics metrics,
     ILogger<MembershipTierExpiryJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -31,7 +30,6 @@ internal sealed class MembershipTierExpiryJob(
                 total += (await governance.ExpireAsync(tier, today, cancellationToken)).Count;
             }
 
-            metrics.RecordJobRun("membership_tier_expiry", "success");
             logger.LogInformation("Membership tier expiry finished; downgraded {Count} member(s)", total);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -41,7 +39,6 @@ internal sealed class MembershipTierExpiryJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("membership_tier_expiry", "failure");
             logger.LogError(ex, "Error during membership tier expiry");
             throw;
         }
