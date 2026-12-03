@@ -170,7 +170,6 @@ internal sealed class StubTicketVendorService : ITicketVendorService
 
                 tickets.Add(ticketDto);
 
-                // The first ticket of each paid order is checked in.
                 if (t == 0)
                 {
                     var gateDay = new LocalDate(2026, 7, 8);
