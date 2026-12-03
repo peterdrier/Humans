@@ -82,7 +82,8 @@ public class BudgetSummaryViewTests
         var yearId = Guid.NewGuid();
         var category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 12.34m,
             ExpenditureType.OpEx, null, 0, null,
-            [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", -12.34m, null, null, null, null, 0, false, false, 0)]);
+            [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", -12.34m, null, null, null,
+                new NodaTime.LocalDate(2027, 3, 1), 21, false, false, 0)]);
         var year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Draft, false,
         [
             new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, false, false, false, null, []),
@@ -105,6 +106,14 @@ public class BudgetSummaryViewTests
         foreach (var (controller, page, model) in pages)
         {
             var html = await RenderAsync(page, model, controller);
+            if (string.Equals(page, "CategoryDetail", StringComparison.Ordinal))
+            {
+                var title = string.Equals(controller, "Budget", StringComparison.Ordinal)
+                    ? new System.Resources.ResourceManager(typeof(BudgetResource)).GetString("Budget_VatProjections", CultureInfo.CurrentUICulture)!
+                    : "VAT Projections";
+                html.Should().Contain(HtmlEncoder.Default.Encode(title));
+                html.Should().Contain(HtmlEncoder.Default.Encode("+" + (2.14m).ToEuro()));
+            }
             foreach (Match form in Regex.Matches(html, "<form\\b[^>]*>.*?</form>", RegexOptions.Singleline | RegexOptions.NonBacktracking))
             {
                 var inputs = Regex.Matches(form.Value, "<input\\b[^>]*>", RegexOptions.NonBacktracking)
