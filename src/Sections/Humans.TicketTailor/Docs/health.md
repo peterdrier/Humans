@@ -33,8 +33,8 @@ account. It stores nothing, caches nothing, and talks to nobody but Tickets and 
 - `Docs/` — the invariant doc (`TicketTailor.md`), the data-access map, this target, the
   section debt ledger.
 - `Contracts/` — deliberately empty (the port is Tickets'); a README says so.
-- `tests/Humans.TicketTailor.Tests` — one client test class over a request-capturing handler
-  and one service factory; a stub dataset test; a registration test for the environment switch;
+- `tests/Humans.TicketTailor.Tests` — a read-side and a discount-code client test class over a
+  single request-capturing handler and one service factory; a stub dataset test; a registration test for the environment switch;
   the port-signature test.
 
 ## Invariants
@@ -46,44 +46,44 @@ account. It stores nothing, caches nothing, and talks to nobody but Tickets and 
   when empty, so `IsConfigured` is true and Tickets' sync runs against the fixture
   (`src/Sections/Humans.TicketTailor/Section.cs:40`).
 - The Basic auth header is set only when `ApiKey` is non-empty
-  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:44`).
+  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:40`).
 - Every list read pages until `links.next` is null
-  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:188`); missing data or
+  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:184`); missing data or
   links, an item without an id, and an empty page that still links onward each throw
-  `HttpRequestException` (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:178`),
-  as do a repeated cursor and a walk past the 500-page cap (`src/Humans.Base/Http/ApiClientBase.cs:128`),
+  `HttpRequestException` (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:174`),
+  as do a repeated cursor and a walk past the 500-page cap (`src/Humans.Base/Http/ApiClientBase.cs:129`),
   so a broken walk never returns a partial list.
 - Each page is timed on its own under the public method's name, never the whole walk
-  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:164`).
+  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:160`).
 - Orders and issued tickets filter on `updated_at.gte`; check-ins filter on `created_at.gte`
   (upload time, not scan time) so a late-uploaded offline scan is never skipped
-  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:138`).
+  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:134`).
 - A check-in is reported only when a ticket's net quantity across records is positive; its
   time is the earliest positive record's `check_in_at`, falling back to `created_at`
-  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:402`).
+  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:280`).
 - Attendee email is the answer to the custom question whose text is exactly `Email`,
   else the ticket's top-level email
-  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:488`).
+  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:366`).
 - Money crosses the boundary in euros: vendor cents divided by 100 on the way in
-  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:95`), monetary discount
+  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:91`), monetary discount
   values multiplied by 100 on the way out
-  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:241`).
+  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:235`).
 - An order without a total, status, EUR currency or creation time throws rather than being
   mapped with invented values
-  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:76`).
+  (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:72`).
 - A missing event body, name or issued-ticket count throws rather than reporting an unnamed or
-  zero-sold event (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:208`).
+  zero-sold event (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:204`).
 - Every method throws `HttpRequestException` on failure, with the response's status code where
-  there was one (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:61`).
+  there was one (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:57`).
 - Both implementations are `internal` — the HUM0034 analyzer keeps every type outside
-  `Contracts/` internal (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:22`) —
+  `Contracts/` internal (`src/Sections/Humans.TicketTailor/Services/TicketTailorService.cs:19`) —
   so only `Section.Register` binds them; only Tickets injects the port, and the port has this
   live/stub pair plus Tickets' caching decorator as its implementations
   (`tests/Humans.Web.Tests/Architecture/TicketVendorPortArchitectureTests.cs`).
 - The stub dataset is deterministic: the first order is `peter@nobodies.team`; every paid
   order holds one or two valid tickets and every non-paid order one void ticket; check-ins
   fall on 2026-07-08; incremental syncs (`since` set) return no tickets and no check-ins
-  (`src/Sections/Humans.TicketTailor/Services/StubTicketVendorService.cs:44`). Exact totals
+  (`src/Sections/Humans.TicketTailor/Services/StubTicketVendorService.cs:51`). Exact totals
   are the tests' to own.
 
 ## Seams
