@@ -273,12 +273,20 @@ internal sealed class ShiftSignupService(
 
     private ShiftSignup StageSignup(Guid userId, Guid shiftId, Enrollment enrollment, Instant now, bool autoConfirm, Guid? blockId)
     {
-        var signup = NewSignup(userId, shiftId, enrollment.ActorUserId, now, autoConfirm, blockId);
-        if (enrollment.Voluntold)
+        var signup = new ShiftSignup
         {
-            signup.Enrolled = true;
-            signup.EnrolledByUserId = enrollment.ActorUserId;
-        }
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            ShiftId = shiftId,
+            SignupBlockId = blockId,
+            Status = autoConfirm ? SignupStatus.Confirmed : SignupStatus.Pending,
+            ReviewedByUserId = autoConfirm ? enrollment.ActorUserId ?? userId : null,
+            ReviewedAt = autoConfirm ? now : null,
+            CreatedAt = now,
+            UpdatedAt = now,
+            Enrolled = enrollment.Voluntold,
+            EnrolledByUserId = enrollment.Voluntold ? enrollment.ActorUserId : null
+        };
 
         repo.AddRange([signup]);
         return signup;
@@ -598,20 +606,6 @@ internal sealed class ShiftSignupService(
 
     private Task<bool> IsPrivilegedAsync(Guid userId, Guid teamId) =>
         shiftMgmt.CanApproveSignupsAsync(userId, teamId);
-
-    private static ShiftSignup NewSignup(
-        Guid userId, Guid shiftId, Guid? actorUserId, Instant now, bool autoConfirm, Guid? blockId = null) => new()
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            ShiftId = shiftId,
-            SignupBlockId = blockId,
-            Status = autoConfirm ? SignupStatus.Confirmed : SignupStatus.Pending,
-            ReviewedByUserId = autoConfirm ? actorUserId ?? userId : null,
-            ReviewedAt = autoConfirm ? now : null,
-            CreatedAt = now,
-            UpdatedAt = now
-        };
 
     public async Task<ShiftSignupTeamProbe?> GetTeamProbeAsync(Guid id, ShiftSignupTeamProbeScope scope, CancellationToken ct = default) =>
         (await serviceProvider.GetRequiredService<IShiftRotaRows>().GetRotaRowsAsync(ct: ct))
