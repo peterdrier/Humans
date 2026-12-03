@@ -3,7 +3,7 @@
 - Invocation: unattended (coordinator note: follow README as an unattended run)
 - Anchor commit: `12bd4e1f2` (origin/main at branch point); branch `section-doctor/2026-12-03T060934Z`.
 - Budget: 2.5h.
-- PR: pending
+- PR: peterdrier/Humans#2888
 
 ## Assessment summary
 
