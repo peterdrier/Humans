@@ -32,14 +32,14 @@ internal sealed class FacilitatedMessageController(
     public async Task<IActionResult> SendMessage(Guid id)
     {
         var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (currentUser is null || currentUser.IsTombstone)
             return NotFound();
 
         if (currentUser.Id == id)
             return RedirectToProfile(id);
 
         var targetInfo = await UserService.GetUserInfoAsync(id);
-        if (targetInfo is null)
+        if (targetInfo is null || targetInfo.IsTombstone)
             return NotFound();
         id = targetInfo.Id;
         if (currentUser.Id == id)
@@ -66,15 +66,15 @@ internal sealed class FacilitatedMessageController(
     public async Task<IActionResult> SendMessage(Guid id, SendMessageViewModel model)
     {
         var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (currentUser is null || currentUser.IsTombstone)
             return NotFound();
 
         if (currentUser.Id == id)
             return RedirectToProfile(id);
 
         var participants = await UserService.GetUserInfosAsync([id, currentUser.Id]);
-        if (!participants.TryGetValue(id, out var targetUser)
-            || !participants.TryGetValue(currentUser.Id, out var sender))
+        if (!participants.TryGetValue(id, out var targetUser) || targetUser.IsTombstone
+            || !participants.TryGetValue(currentUser.Id, out var sender) || sender.IsTombstone)
             return NotFound();
         id = targetUser.Id;
         if (currentUser.Id == id)

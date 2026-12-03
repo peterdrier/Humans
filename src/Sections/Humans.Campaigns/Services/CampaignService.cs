@@ -573,7 +573,7 @@ internal sealed class CampaignService(
         try
         {
             var user = await userService.GetUserInfoAsync(grant.UserId, ct);
-            if (user is null)
+            if (user is null || user.IsTombstone)
                 throw new InvalidOperationException($"User {grant.UserId} for grant {grantId} is unavailable.");
             if (user.Email is not { Length: > 0 } recipientEmail)
                 throw new InvalidOperationException(
@@ -609,7 +609,7 @@ internal sealed class CampaignService(
             var users = await userService.GetUserInfosAsync(teamUserIds, ct);
             foreach (var userId in teamUserIds)
             {
-                if (!users.TryGetValue(userId, out var user))
+                if (!users.TryGetValue(userId, out var user) || user.IsTombstone)
                 {
                     logger.LogWarning(
                         "User {UserId} is unavailable for campaign {CampaignId}; skipping",

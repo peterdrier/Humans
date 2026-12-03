@@ -3119,7 +3119,7 @@ internal sealed class Service(
         {
             infos.TryGetValue(t.UserId, out var member);
             var recipient = member?.Email;
-            if (member is null || string.IsNullOrWhiteSpace(recipient))
+            if (member is null || member.IsTombstone || string.IsNullOrWhiteSpace(recipient))
             {
                 logger.LogWarning(
                     "Skipping SEPA payout email for transfer {TransferId}: member {UserId} is unavailable or has no notification email",
@@ -3152,7 +3152,7 @@ internal sealed class Service(
             var infos = await users.GetUserInfosAsync([t.UserId], ct);
             infos.TryGetValue(t.UserId, out var member);
             var recipient = member?.Email;
-            if (member is null || string.IsNullOrWhiteSpace(recipient))
+            if (member is null || member.IsTombstone || string.IsNullOrWhiteSpace(recipient))
             {
                 logger.LogWarning(
                     "Skipping SEPA withdrawal email for transfer {TransferId}: member {UserId} is unavailable or has no notification email",

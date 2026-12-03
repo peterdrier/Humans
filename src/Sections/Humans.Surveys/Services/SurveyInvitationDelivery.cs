@@ -153,7 +153,7 @@ internal sealed class SurveyInvitationDelivery(
         var users = await userService.GetUserInfosAsync(candidates, ct);
         foreach (var userId in candidates)
         {
-            if (!users.TryGetValue(userId, out var user) || user.Id != userId)
+            if (!users.TryGetValue(userId, out var user) || user.IsTombstone || user.Id != userId)
             {
                 logger.LogWarning("User {UserId} is unavailable for survey {SurveyId}; skipping invitation", userId, surveyId);
                 continue;
@@ -223,7 +223,7 @@ internal sealed class SurveyInvitationDelivery(
                     continue;
                 }
 
-                if (!users.TryGetValue(inv.UserId, out var user)
+                if (!users.TryGetValue(inv.UserId, out var user) || user.IsTombstone
                     || user.Email is not { } email || string.IsNullOrWhiteSpace(email))
                 {
                     logger.LogWarning(

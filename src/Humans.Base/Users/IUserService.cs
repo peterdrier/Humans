@@ -22,7 +22,9 @@ public interface IUserService
 
     /// <summary>
     /// Keyed by the requested id, valued by the resolved record: all three ids of an A→B→C chain map to C. Ids with
-    /// no user, or an erased one, are absent. Duplicates in <paramref name="userIds"/> are fine; callers need not de-duplicate.
+    /// no user are absent. An erased id keeps its own <see cref="UserState.Deleted"/> row, so name displays still read
+    /// "Deleted User"; callers that act on people check <see cref="UserInfo.IsTombstone"/>. Duplicates in
+    /// <paramref name="userIds"/> are fine; callers need not de-duplicate.
     /// </summary>
     ValueTask<IReadOnlyDictionary<Guid, UserInfo>> GetUserInfosAsync(
         IEnumerable<Guid> userIds,

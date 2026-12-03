@@ -184,8 +184,8 @@ internal sealed class CachingUserService(
         foreach (var id in userIds.Distinct())
         {
             var info = await GetAsync(id, ct).ConfigureAwait(false);
-            if (info is not null && Resolve(info) is { IsTombstone: false } resolved)
-                result[id] = Stamp(resolved);
+            if (info is not null)
+                result[id] = Stamp(Resolve(info));
         }
 
         return result;

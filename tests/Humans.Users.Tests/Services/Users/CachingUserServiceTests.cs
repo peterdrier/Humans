@@ -1495,14 +1495,16 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task GetUserInfosAsync_GdprErasedId_IsAbsent()
+    public async Task GetUserInfosAsync_GdprErasedId_KeepsErasedRow()
     {
-        var (_, _, c, d) = SeedChain();
+        // Name displays read in batch, so an erased person still renders "Deleted User".
+        var (_, _, _, d) = SeedChain();
         var sut = CreateSut();
 
-        var infos = await sut.GetUserInfosAsync([c, d]);
+        var infos = await sut.GetUserInfosAsync([d]);
 
-        infos.Keys.Should().BeEquivalentTo([c]);
+        infos[d].State.Should().Be(UserState.Deleted);
+        infos[d].IsGdprAnonymized.Should().BeTrue();
     }
 
     [HumansFact]

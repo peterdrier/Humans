@@ -12,9 +12,9 @@ line into 37 service sites and added malformed-URL tolerance to clients. Each co
 
 **How to apply:**
 - Before adding a check, name what produces the state. Nothing does → no check.
-- `IUserService.GetUserInfoAsync` and `GetUserInfosAsync` resolve a merged id to its survivor and never return an
-  erased account: null, or absent from the dictionary. Never check `IsTombstone` on what they return; a null check
-  covers it. Only code that must see the erased row itself calls `GetRawUserInfoAsync`.
+- `IUserService.GetUserInfoAsync` resolves a merged id to its survivor and never returns an erased account, so a
+  null check covers it: never check `IsTombstone` on what it returns. `GetUserInfosAsync` keeps erased rows so name
+  displays read "Deleted User"; a caller that acts on those people checks `IsTombstone`.
   The same check repeated across callers belongs in one owner read, not in each caller.
 - A malformed setting only an admin can enter needs no tolerance code. Let the call that uses it fail and log;
   never at boot or DI resolution ([`no-startup-guards`](../architecture/no-startup-guards.md)).

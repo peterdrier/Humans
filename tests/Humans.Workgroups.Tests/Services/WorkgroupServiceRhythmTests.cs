@@ -48,14 +48,20 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task UpdateNudge_UnavailableCoordinator_CountsOnlyLiveRecipients(bool hasLiveCoordinator)
+    [Xunit.InlineData(null, false)]
+    [Xunit.InlineData(UserState.Deleted, false)]
+    [Xunit.InlineData(UserState.Merged, false)]
+    [Xunit.InlineData(null, true)]
+    [Xunit.InlineData(UserState.Deleted, true)]
+    [Xunit.InlineData(UserState.Merged, true)]
+    public async Task UpdateNudge_UnavailableCoordinator_CountsOnlyLiveRecipients(UserState? state, bool hasLiveCoordinator)
     {
         var unavailable = SeedUser("Unavailable");
         var live = SeedUser("Live coordinator");
+        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable));
         var liveInfo = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(live));
         var people = new Dictionary<Guid, UserInfo> { [live] = liveInfo };
+        if (state is { } value) people[unavailable] = snapshot with { State = value };
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<IEnumerable<Guid>>().Where(people.ContainsKey).ToDictionary(id => id, id => people[id]));
         var group = await SeedWorkgroupAsync(coordinatorUserId: unavailable,

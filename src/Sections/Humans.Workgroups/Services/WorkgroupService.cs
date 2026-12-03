@@ -1456,6 +1456,7 @@ internal sealed class WorkgroupService(
         // In-app notices are keyed by user id: deliver to the live id the read resolved to.
         var recipients = recipientUserIds.Select(id => people.GetValueOrDefault(id))
             .OfType<UserInfo>()
+            .Where(person => !person.IsTombstone)
             .DistinctBy(person => person.Id)
             .Select(person =>
         {
@@ -1528,7 +1529,7 @@ internal sealed class WorkgroupService(
         {
             infos.TryGetValue(id, out var info);
             var address = info?.Email;
-            if (info is null || string.IsNullOrWhiteSpace(address))
+            if (info is null || info.IsTombstone || string.IsNullOrWhiteSpace(address))
             {
                 logger.LogWarning(
                     "Skipping workgroup {Kind} email for {UserId} on {WorkgroupId}: unavailable recipient or no effective email",

@@ -193,7 +193,7 @@ internal sealed class RotaCoordinatorMessageService(
     internal static IReadOnlyDictionary<Guid, UserInfo> GetAvailableRecipients(
         IEnumerable<Guid> userIds, IReadOnlyDictionary<Guid, UserInfo> infos) =>
         userIds.Distinct()
-            .Where(id => infos.TryGetValue(id, out var user)
+            .Where(id => infos.TryGetValue(id, out var user) && !user.IsTombstone
                 && !string.IsNullOrWhiteSpace(user.Email))
             .ToDictionary(id => id, id => infos[id]);
 
@@ -268,7 +268,7 @@ internal sealed class RotaCoordinatorMessageService(
         }
 
         if (byUser.Count == 0)
-            return new DispatchSummary(0, 0, 0, 0);
+            return new DispatchSummary(0, 0, 0, 0, 0);
 
         var recipientIds = byUser.Keys;
         var infos = await userService.GetUserInfosAsync(recipientIds, ct);
@@ -276,6 +276,7 @@ internal sealed class RotaCoordinatorMessageService(
 
         var requested = 0;
         var notFound = 0;
+        var deleted = 0;
         var noEmail = 0;
         var failed = 0;
         foreach (var userId in recipientIds.Where(id => !recipientInfos.ContainsKey(id)))
@@ -285,6 +286,11 @@ internal sealed class RotaCoordinatorMessageService(
             {
                 reason = "user not found";
                 notFound++;
+            }
+            else if (user.IsTombstone)
+            {
+                reason = "user deleted";
+                deleted++;
             }
             else
             {
@@ -340,7 +346,7 @@ internal sealed class RotaCoordinatorMessageService(
             }
         }
 
-        return new DispatchSummary(requested, notFound, noEmail, failed);
+        return new DispatchSummary(requested, notFound, deleted, noEmail, failed);
     }
 
 
@@ -355,11 +361,13 @@ internal sealed class RotaCoordinatorMessageService(
     private sealed record DispatchSummary(
         int Requested,
         int UserNotFound,
+        int UserDeleted,
         int NoEmail,
         int Failed)
     {
         public string AuditSuffix =>
             (UserNotFound > 0 ? $" ({UserNotFound} skipped: user not found)" : string.Empty)
+            + (UserDeleted > 0 ? $" ({UserDeleted} skipped: user deleted)" : string.Empty)
             + (NoEmail > 0 ? $" ({NoEmail} skipped: no email address)" : string.Empty)
             + (Failed > 0 ? $" ({Failed} failed: enqueue error)" : string.Empty);
 

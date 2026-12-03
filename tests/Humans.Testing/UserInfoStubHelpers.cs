@@ -9,7 +9,7 @@ namespace Humans.Testing;
 
 /// <summary>
 /// Stubs the user-info readers from the test's in-memory Users store: the User, its UserEmails and Profile, empty
-/// collections for the rest. Like the real by-id reads, only the raw read returns an erased row.
+/// collections for the rest. Like the real single read, only the raw single read returns an erased row.
 /// </summary>
 internal static class UserInfoStubHelpers
 {
@@ -26,7 +26,7 @@ internal static class UserInfoStubHelpers
             .Returns(callInfo =>
             {
                 using var db = new UsersDbContext(options);
-                return new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(Live(Read(db, callInfo.Arg<IEnumerable<Guid>>())));
+                return new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(Read(db, callInfo.Arg<IEnumerable<Guid>>()));
             });
         return userService;
     }
@@ -53,11 +53,11 @@ internal static class UserInfoStubHelpers
         userService
             .GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(callInfo =>
-                new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(Live(Read(dbContext, callInfo.Arg<IEnumerable<Guid>>()))));
+                new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(Read(dbContext, callInfo.Arg<IEnumerable<Guid>>())));
         return userService;
     }
 
-    /// <summary>Reuses one shared context. Unknown and erased ids read as null; the raw read returns erased rows.</summary>
+    /// <summary>Reuses one shared context. Unknown and erased ids read as null from the single read; the raw and batch reads return erased rows.</summary>
     public static T StubGetUserInfoFromContext<T>(this T userService, UsersDbContext dbContext)
         where T : IUserService
     {
