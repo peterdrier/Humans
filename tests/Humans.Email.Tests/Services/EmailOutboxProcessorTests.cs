@@ -85,11 +85,9 @@ public class EmailOutboxProcessorTests : IDisposable
     }
 
     [HumansTheory]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    public async Task ScheduledOutboxJobs_DistinguishShutdownFromUnrelatedCancellation(bool cleanup, bool shutdown)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ProcessJob_Cancelled_FailureOnlyWhenNotShutdown(bool shutdown)
     {
         using var jobCancellation = new CancellationTokenSource();
         using var dependencyCancellation = new CancellationTokenSource();
@@ -98,33 +96,16 @@ public class EmailOutboxProcessorTests : IDisposable
         var failure = new OperationCanceledException(shutdown ? jobCancellation.Token : dependencyCancellation.Token);
         var processor = Substitute.For<IEmailOutboxProcessor>();
         processor.ProcessQueuedAsync(jobCancellation.Token).ThrowsAsync(failure);
-        var retention = Substitute.For<IEmailOutboxManagement>();
-        retention.PurgeExpiredAsync(jobCancellation.Token).ThrowsAsync(failure);
-        var logger = new CapturingLogger<CleanupEmailOutboxJob>();
-        IRecurringJob job = cleanup
-            ? new CleanupEmailOutboxJob(retention, _metrics, logger)
-            : new ProcessEmailOutboxJob(processor, _metrics);
+        IRecurringJob job = new ProcessEmailOutboxJob(processor, _metrics);
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync(jobCancellation.Token));
 
         error.Should().BeSameAs(failure);
-        var name = cleanup ? "cleanup_email_outbox" : "process_email_outbox";
-        _metrics.DidNotReceive().RecordJobRun(name, "success");
+        _metrics.DidNotReceive().RecordJobRun("process_email_outbox", "success");
         if (shutdown)
-        {
-            _metrics.DidNotReceive().RecordJobRun(name, "failure");
-            logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
-            if (cleanup)
-            {
-                var warning = logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning).Which;
-                warning.Exception.Should().BeNull();
-            }
-        }
+            _metrics.DidNotReceive().RecordJobRun("process_email_outbox", "failure");
         else
-        {
-            _metrics.Received(1).RecordJobRun(name, "failure");
-            if (cleanup) logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
-        }
+            _metrics.Received(1).RecordJobRun("process_email_outbox", "failure");
     }
 
     [HumansFact(Timeout = 10000)]

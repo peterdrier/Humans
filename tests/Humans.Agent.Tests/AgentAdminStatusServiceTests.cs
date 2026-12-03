@@ -206,8 +206,7 @@ public class AgentAdminStatusServiceTests
         settings ??= MakeSettings();
         var repo = new AgentRepository(db, clock);
         var rate = new AgentRateLimitStore();
-        var retention = new AgentRetentionRunStore();
-        return new AgentAdminStatusService(repo, settings, rate, retention, Options.Create(new AnthropicOptions()), clock);
+        return new AgentAdminStatusService(repo, settings, rate, Options.Create(new AnthropicOptions()), clock);
     }
 
     private static IAgentSettingsService MakeSettings()

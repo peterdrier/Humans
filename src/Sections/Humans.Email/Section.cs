@@ -162,10 +162,12 @@ public sealed class Section :
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "email-outbox-process", typeof(ProcessEmailOutboxJob), "*/1 * * * *");
+            "email-outbox-process", typeof(ProcessEmailOutboxJob), "*/1 * * * *",
+            "Sends the emails waiting in the outbox.");
 
         yield return new RecurringJobDescriptor(
-            "email-outbox-cleanup", typeof(CleanupEmailOutboxJob), "0 3 * * 0");
+            "email-outbox-cleanup", typeof(CleanupEmailOutboxJob), "0 3 * * 0",
+            "Deletes stored copies of sent emails older than 120 days.");
     }
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>

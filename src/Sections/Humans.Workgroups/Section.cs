@@ -132,7 +132,8 @@ public sealed class Section :
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            WorkgroupRhythmJob.JobId, typeof(WorkgroupRhythmJob), "0 6 * * *");
+            WorkgroupRhythmJob.JobId, typeof(WorkgroupRhythmJob), "0 6 * * *",
+            "Nudges coordinators of workgroups quiet for 30 days, and tells the Board about applications waiting 14 days. Never changes a workgroup itself.");
     }
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>

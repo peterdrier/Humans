@@ -1,4 +1,5 @@
 using Humans.Audit.Contracts;
+using Humans.Base.Interfaces;
 using Humans.Cron.Data;
 using Humans.Cron.Domain;
 using Humans.Cron.Models;
@@ -7,7 +8,8 @@ using NodaTime;
 namespace Humans.Cron.Services;
 
 internal sealed class CronService(
-    ICronRepository repo, CronJobs jobs, CronRunner runner, IAuditLogService audit, IClock clock) : ICronService
+    ICronRepository repo, CronJobs jobs, CronRunner runner, IAuditLogService audit, IClock clock, IOrgTimeZone orgTimeZone)
+    : ICronService
 {
     /// <summary>Peter, 2026-12-02: enough to see a pattern, short enough that the table stays small.</summary>
     internal static readonly Duration KeepRunsFor = Duration.FromDays(90);
@@ -88,7 +90,9 @@ internal sealed class CronService(
         job.Id, job.Section, job.Cron, job.State, job.Problem,
         job.State == CronJobState.Scheduled && runner.SchedulerEnabled ? job.NextAfter(now) : null,
         runner.IsRunning(job.Id),
-        last is null ? null : ToRunRow(last));
+        last is null ? null : ToRunRow(last),
+        job.Description,
+        job.Timing(now, orgTimeZone.Zone));
 
     private static CronRunRow ToRunRow(CronRun run) => new(
         run.StartedAt, run.FinishedAt is { } end ? end - run.StartedAt : null, run.Trigger, run.Result, run.ErrorType);

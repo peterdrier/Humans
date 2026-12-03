@@ -84,6 +84,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "holded-sync", typeof(HoldedSyncJob), "0 3 * * *");
+            "holded-sync", typeof(HoldedSyncJob), "0 3 * * *",
+            "Pulls purchase documents and the last 45 days of the ledger from Holded into the local copy, then checks each account adds up.");
     }
 }

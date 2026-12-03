@@ -183,6 +183,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        yield return new RecurringJobDescriptor("backdoor-oauth-prune", typeof(BackdoorOAuthPruneJob), "40 3 * * *");
+        yield return new RecurringJobDescriptor("backdoor-oauth-prune", typeof(BackdoorOAuthPruneJob), "40 3 * * *",
+            "Deletes sign-in tokens for `/mcp` connections that have expired, been used up or been revoked, and connections that no longer work. Anything less than a day old is kept.");
     }
 }
