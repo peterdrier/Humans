@@ -83,10 +83,11 @@ public class CalendarLabelsViewTests
         sourceLabel.Should().NotBe("Workgroups");
         var start = Instant.FromUtc(2026, 7, 6, 10, 0);
         var single = new CalendarOccurrence(Guid.Empty, start, start + Duration.FromHours(1), false,
-            "Meeting", null, null, null, "", false, null, Source: "Workgroups");
+            "Meeting", null, null, null, "", false, null, Source: "Workgroups", Url: "/Workgroups");
         var banner = single with { Title = "Workshop", OccurrenceEndUtc = start + Duration.FromDays(2) };
         var unknown = single with { Title = "Other", Source = "New contributor" };
-        CalendarOccurrence[] items = [single, banner, unknown];
+        var owned = single with { EventId = Guid.NewGuid(), Title = "Own event", Source = "Calendar", OwningTeamName = "Owner team", Url = null };
+        CalendarOccurrence[] items = [single, banner, unknown, owned];
         var month = new CalendarMonthViewModel(new YearMonth(2026, 7), items, null, "Europe/Madrid");
 
         foreach (var page in new[] { "Index", "List", "Team", "Agenda" })
@@ -99,6 +100,13 @@ public class CalendarLabelsViewTests
             html.Should().Contain("New contributor", page);
             html.Should().NotContain("Calendar_Source_", page);
             html.Should().NotContain("— Workgroups", page);
+            html.Should().Contain("href=\"/Workgroups\" target=\"_blank\" rel=\"noopener\"", page);
+            if (!string.Equals(page, "Index", StringComparison.Ordinal))
+            {
+                html.Should().Contain("12:00", page);
+                html.Contains("— Owner team</small>", StringComparison.Ordinal).Should()
+                    .Be(!string.Equals(page, "Team", StringComparison.Ordinal), page);
+            }
         }
         single.Source.Should().Be("Workgroups");
     }

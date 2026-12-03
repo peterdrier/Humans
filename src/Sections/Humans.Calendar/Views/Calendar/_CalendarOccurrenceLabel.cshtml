@@ -1,0 +1,41 @@
+@model (CalendarOccurrence Occurrence, LocalDate Day, DateTimeZone Zone, bool ShowTeamName, string BadgeClass)
+@{
+    var o = Model.Occurrence;
+    var localStart = o.OccurrenceStartUtc?.InZone(Model.Zone).LocalDateTime;
+    var isCommunityItem = o.IsCommunityContribution();
+}
+
+<span class="@Model.BadgeClass">
+    @switch (o.TimeLabelFor(Model.Day, Model.Zone))
+    {
+        case OccurrenceTimeLabel.Continues:
+            @Localizer["Calendar_Continues"].Value
+            break;
+        case OccurrenceTimeLabel.AllDay:
+            @Localizer["Calendar_AllDay"].Value
+            break;
+        default:
+            @DateFormattingExtensions.TimeOfDayPattern.Format(localStart!.Value.TimeOfDay)
+            break;
+    }
+</span>
+@if (isCommunityItem)
+{
+    if (o.Url is { } occUrl)
+    {
+        <a href="@occUrl" target="_blank" rel="noopener">@o.Title</a>
+    }
+    else
+    {
+        @o.Title
+    }
+    <small class="text-muted">— @o.LocalizedSource(Localizer)</small>
+}
+else
+{
+    <a asp-action="Event" asp-route-id="@o.EventId">@o.Title</a>
+    @if (Model.ShowTeamName)
+    {
+        <small class="text-muted">— @o.OwningTeamName</small>
+    }
+}
