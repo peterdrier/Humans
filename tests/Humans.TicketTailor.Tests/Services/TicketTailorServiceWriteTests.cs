@@ -26,6 +26,21 @@ public class TicketTailorServiceWriteTests
         content.WasDisposed.Should().BeTrue();
     }
 
+    [HumansFact]
+    public async Task GenerateDiscountCodesAsync_Timeout_ThrowsHttpRequestException()
+    {
+        var handler = new RecordingHttpHandler();
+        handler.EnqueueThrow(new TaskCanceledException("timed out"));
+        var service = TicketTailorTestHost.CreateService(handler);
+
+        var generate = () => service.GenerateDiscountCodesAsync(
+            new DiscountCodeSpec(1, DiscountType.Percentage, 25m, null), TestContext.Current.CancellationToken);
+
+        (await generate.Should().ThrowExactlyAsync<HttpRequestException>())
+            .Which.InnerException.Should().BeOfType<TaskCanceledException>();
+        handler.RequestCount.Should().Be(1);
+    }
+
     [HumansTheory]
     [InlineData(DiscountType.Percentage, 25, "percentage", "price_percent", "25", false)]
     [InlineData(DiscountType.Percentage, 25, "percentage", "price_percent", "25", true)]

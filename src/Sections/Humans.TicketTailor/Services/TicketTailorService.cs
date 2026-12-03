@@ -36,7 +36,6 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
     {
         _logger = logger;
 
-        // A default header, not Authorize: the writes send through Http directly.
         var apiKey = settings.Value.ApiKey;
         if (!string.IsNullOrEmpty(apiKey))
         {
@@ -244,9 +243,11 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
             if (spec.ExpiresAt is { } expires)
                 fields["expires"] = expires.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
 
-            using var form = new FormUrlEncodedContent(fields);
-            using var response = await Http.PostAsync($"{BaseUrl}/discounts", form, ct);
-            response.EnsureSuccessStatusCode();
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/discounts")
+            {
+                Content = new FormUrlEncodedContent(fields),
+            };
+            using var response = await SendAsync(request, ct);
 
             TtDiscountCode? result;
             try
