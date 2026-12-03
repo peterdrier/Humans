@@ -6,6 +6,8 @@ using Humans.Calendar.Domain;
 using Humans.Calendar.Services;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
+using Humans.Gdpr.Contracts;
+using System.Text.Json;
 
 namespace Humans.Calendar.Tests.Services;
 
@@ -127,6 +129,60 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
 
         (await _sut.GetAsync(_user, Ct)).Should().BeNull();
         (await _sut.GetAsync(survivor, Ct)).Should().Be(survivorToken);
+    }
+
+    [HumansFact]
+    public async Task Export_IdentityChain_IncludesAuthoredRecords()
+    {
+        var merged = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var now = Instant.FromUtc(2026, 6, 1, 12, 0);
+        var ownEvent = new CalendarEvent
+        {
+            Id = Guid.NewGuid(), Title = "Planning", CreatedByUserId = _user, CreatedAt = now,
+        };
+        var deletedEvent = new CalendarEvent
+        {
+            Id = Guid.NewGuid(), Title = "Old planning", CreatedByUserId = merged,
+            CreatedAt = now, DeletedAt = now,
+        };
+        var otherEvent = new CalendarEvent
+        {
+            Id = Guid.NewGuid(), Title = "Other team", CreatedByUserId = other, CreatedAt = now,
+        };
+        var ownException = new CalendarEventException
+        {
+            Id = Guid.NewGuid(), EventId = otherEvent.Id, CreatedByUserId = _user, CreatedAt = now,
+            OriginalOccurrenceDate = new LocalDate(2026, 6, 2), IsCancelled = true,
+        };
+        var mergedException = new CalendarEventException
+        {
+            Id = Guid.NewGuid(), EventId = deletedEvent.Id, CreatedByUserId = merged, CreatedAt = now,
+            OriginalOccurrenceDate = new LocalDate(2026, 6, 3), IsCancelled = true,
+        };
+        var otherException = new CalendarEventException
+        {
+            Id = Guid.NewGuid(), EventId = ownEvent.Id, CreatedByUserId = other, CreatedAt = now,
+            OriginalOccurrenceDate = new LocalDate(2026, 6, 4), IsCancelled = true,
+        };
+        _db.CalendarEvents.AddRange(ownEvent, deletedEvent, otherEvent);
+        _db.CalendarEventExceptions.AddRange(ownException, mergedException, otherException);
+        await _db.SaveChangesAsync(Ct);
+
+        var slices = await ((IUserDataContributor)_sut).ContributeForIdentityChainAsync(_user, [_user, merged], Ct);
+
+        var events = JsonSerializer.SerializeToElement(slices.Single(s => string.Equals(s.SectionName, "CalendarCreatedEvents", StringComparison.Ordinal)).Data);
+        events.EnumerateArray().Select(e => e.GetProperty("Id").GetGuid())
+            .Should().BeEquivalentTo([ownEvent.Id, deletedEvent.Id]);
+        events.EnumerateArray().Single(e => e.GetProperty("Id").GetGuid() == deletedEvent.Id)
+            .GetProperty("CreatedByUserId").GetGuid().Should().Be(merged);
+        var exceptions = JsonSerializer.SerializeToElement(slices.Single(s => string.Equals(s.SectionName, "CalendarCreatedExceptions", StringComparison.Ordinal)).Data);
+        exceptions.EnumerateArray().Select(e => e.GetProperty("Id").GetGuid())
+            .Should().BeEquivalentTo([ownException.Id, mergedException.Id]);
+        var authored = exceptions.EnumerateArray().Single(e => e.GetProperty("Id").GetGuid() == ownException.Id);
+        authored.GetProperty("CreatedByUserId").GetGuid().Should().Be(_user);
+        authored.GetProperty("OriginalOccurrenceDate").GetString().Should().Be("2026-06-02");
+        authored.GetProperty("CreatedAt").GetString().Should().Be("2026-06-01T12:00:00Z");
     }
 
     [HumansFact]
