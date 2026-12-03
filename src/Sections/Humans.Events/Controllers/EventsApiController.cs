@@ -55,7 +55,7 @@ internal sealed class EventsApiController(
                 continue;
 
             var campName = ResolveCampNameById(e.CampId, campsById);
-            var submitterName = ResolveSubmitterName(e, submitterInfoById);
+            var submitterName = ResolveSubmitterName(e.CampId, e.SubmitterUserId, submitterInfoById);
 
             foreach (var occurrenceStart in e.GetOccurrenceInstants(gateOpeningDate, tz))
             {
@@ -221,7 +221,7 @@ internal sealed class EventsApiController(
         {
             var e = f.Event;
             var campName = ResolveCampNameById(e.CampId, campsById);
-            var submitterName = ResolveSubmitterName(e, submitterInfoById);
+            var submitterName = ResolveSubmitterName(e.CampId, e.SubmitterUserId, submitterInfoById);
 
             // One entry per favourited occurrence; a day-specific favourite expands to that one occurrence.
             IReadOnlyList<Instant> occurrences = e.GetOccurrenceInstants(gateOpeningDate, tz, f.DayOffset);
@@ -286,11 +286,8 @@ internal sealed class EventsApiController(
         => campId is null ? null : ResolveCampName(campsById.GetValueOrDefault(campId.Value));
 
     // Individual events only — the published-guide host falls back to the submitter's burner name.
-    private static string? ResolveSubmitterName(ApprovedEventView e, IReadOnlyDictionary<Guid, UserInfo> submitterInfoById)
-        => e.CampId == null ? submitterInfoById.GetValueOrDefault(e.SubmitterUserId)?.BurnerName : null;
-
-    private static string? ResolveSubmitterName(EventInfo e, IReadOnlyDictionary<Guid, UserInfo> submitterInfoById)
-        => e.CampId == null ? submitterInfoById.GetValueOrDefault(e.SubmitterUserId)?.BurnerName : null;
+    private static string? ResolveSubmitterName(Guid? campId, Guid submitterUserId, IReadOnlyDictionary<Guid, UserInfo> submitterInfoById)
+        => campId == null ? submitterInfoById.GetValueOrDefault(submitterUserId)?.BurnerName : null;
 
     private static GuideEventApiDto BuildEventDto(
         ApprovedEventView e, Instant startAt, int dayOffset, string? campName, string? submitterName)
