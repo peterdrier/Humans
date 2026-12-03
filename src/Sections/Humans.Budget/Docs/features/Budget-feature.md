@@ -262,6 +262,7 @@ Outbound invoices to members/barrios:
 - **UI changes:**
   - Ticketing group badge ("Ticketing") on year detail views
   - Projection parameters form (collapsible) with Save button
+  - Live ticket targets follow the saved projection's weekly schedule, rounding, launch burst and minimum. The target control estimates a daily rate after subtracting actual sales and the pending burst; weekly rounding can make the resulting count differ from the requested target.
   - "Sync Actuals" button for manual trigger
   - Auto-generated line items visually distinct: `table-light` row, "Auto" badge
   - Cashflow-only items show "Cashflow" badge
