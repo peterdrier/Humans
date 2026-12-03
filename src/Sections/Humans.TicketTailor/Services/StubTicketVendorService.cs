@@ -28,15 +28,11 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         "Sala", "Vidal", "Roig", "Pons", "Santos", "Prats", "Valle", "Luna", "Guasch", "Casals"
     ];
 
-    // A recognizable dev/preview user with attendee rows, for ticket-transfer testing.
+    // A recognizable dev/preview user with attendee rows.
     private const string TestUserEmail = "peter@nobodies.team";
     private const string TestUserName = "Peter Drier";
 
     private static readonly Lazy<SampleData> Sample = new(BuildSampleData);
-
-    // Per-instance copies: void/issue mutate _tickets, so nothing persists across requests.
-    private readonly List<VendorTicketDto> _tickets = [.. Sample.Value.Tickets];
-    private readonly List<VendorCheckInDto> _checkIns = [.. Sample.Value.CheckIns];
 
     public Task<IReadOnlyList<VendorOrderDto>> GetOrdersAsync(
         Instant? since, string eventId, CancellationToken ct = default)
@@ -54,7 +50,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         // Tickets have no timestamp of their own: all on the first sync, none on incremental.
         IReadOnlyList<VendorTicketDto> tickets = since.HasValue
             ? []
-            : _tickets.ToList();
+            : Sample.Value.Tickets;
 
         return Task.FromResult(tickets);
     }
@@ -65,7 +61,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         // As with tickets: all on the first full sync, none on incremental.
         IReadOnlyList<VendorCheckInDto> checkIns = since.HasValue
             ? []
-            : _checkIns.ToList();
+            : Sample.Value.CheckIns;
 
         return Task.FromResult(checkIns);
     }
@@ -74,7 +70,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         string eventId, CancellationToken ct = default)
     {
         // Check-in is a separate resource; checked-in tickets stay "valid".
-        var ticketsSold = _tickets.Count(t =>
+        var ticketsSold = Sample.Value.Tickets.Count(t =>
             string.Equals(t.Status, "valid", StringComparison.Ordinal));
 
         return Task.FromResult(new VendorEventSummaryDto(
@@ -92,38 +88,6 @@ internal sealed class StubTicketVendorService : ITicketVendorService
             .Select(i => string.Create(CultureInfo.InvariantCulture, $"DEMO-{prefix}-{i:0000}"))
             .ToList();
         return Task.FromResult(codes);
-    }
-
-    public Task<VoidIssuedTicketResult> VoidIssuedTicketAsync(
-        string vendorTicketId, bool voidToHold, CancellationToken ct = default)
-    {
-        var index = _tickets.FindIndex(t =>
-            string.Equals(t.VendorTicketId, vendorTicketId, StringComparison.Ordinal));
-
-        if (index < 0)
-            throw new TicketVendorWriteException(
-                $"Stub: ticket '{vendorTicketId}' not found.", TicketVendorFailureKind.NotFound);
-
-        _tickets[index] = _tickets[index] with { Status = "voided" };
-
-        var holdId = voidToHold ? $"hold_stub_{Guid.NewGuid().ToString("N")[..8]}" : null;
-        return Task.FromResult(new VoidIssuedTicketResult(vendorTicketId, holdId));
-    }
-
-    public Task<VendorTicketDto> IssueTicketAsync(
-        IssueTicketRequest request, CancellationToken ct = default)
-    {
-        var issued = new VendorTicketDto(
-            VendorTicketId: $"tt_stub_{Guid.NewGuid().ToString("N")[..8]}",
-            VendorOrderId: null,
-            AttendeeName: request.FullName,
-            AttendeeEmail: request.Email,
-            TicketTypeName: "Stub Reissued Ticket",
-            Price: 0m,
-            Status: "valid");
-
-        _tickets.Add(issued);
-        return Task.FromResult(issued);
     }
 
     private static SampleData BuildSampleData()
