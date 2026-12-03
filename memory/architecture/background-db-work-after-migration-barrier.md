@@ -9,7 +9,7 @@ Any background worker that touches the database (refresh timers, pollers, cache 
 
 **How to apply:**
 
-- Register the worker with `AddHostedService`. If it's also injected elsewhere as a singleton, point the hosted registration at the same instance: `services.AddHostedService(sp => (TImpl)sp.GetRequiredService<IFace>())` (see `HttpStatusTracker` and `HumansMetricsService` in `TelemetryInfrastructureExtensions`).
+- Register the worker with `AddHostedService`. If it's also injected elsewhere as a singleton, point the hosted registration at the same instance: `services.AddHostedService(sp => (TImpl)sp.GetRequiredService<IFace>())` (see `HttpStatusTracker` in `TelemetryInfrastructureExtensions`).
 - Arm timers in `StartAsync`; stop in `StopAsync` and dispose in `Dispose`. `dueTime: Zero` is fine *there* — the barrier has already passed.
 - Do **not** arm a DB-touching timer in a constructor.
 - Do **not** add an eager `GetRequiredService<T>()` before `app.Run()` to "start a background timer immediately."

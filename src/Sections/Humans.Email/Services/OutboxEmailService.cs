@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Text.Json;
 using System.Net;
 using Humans.Base.Interfaces;
@@ -14,11 +15,14 @@ internal sealed class OutboxEmailService(
     IEmailBodyComposer bodyComposer,
     IImmediateOutboxProcessor immediateProcessor,
     IEmailTransport transport,
-    IHumansMetrics metrics,
     IClock clock,
     ICommunicationPreferenceManagement commPrefService,
     ILogger<OutboxEmailService> logger) : IEmailService
 {
+    private static readonly Counter<long> EmailsQueued = new Meter("Humans.Metrics").CreateCounter<long>(
+        "humans.email_queued_total",
+        description: "Total emails queued for sending");
+
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
@@ -84,7 +88,7 @@ internal sealed class OutboxEmailService(
                 wrappedHtml, plainText, message.ReplyTo, headers, cancellationToken: cancellationToken,
                 redact: true, templateName: message.TemplateName);
 
-            metrics.RecordEmailQueued(message.TemplateName);
+            EmailsQueued.Add(1, new KeyValuePair<string, object?>("template", message.TemplateName));
             logger.LogInformation(
                 "Email sent without an outbox row: {TemplateName}", message.TemplateName);
             return;
@@ -110,7 +114,7 @@ internal sealed class OutboxEmailService(
         if (!await outboxRepo.AddAsync(entity, cancellationToken, idempotent: message.DeliveryId.HasValue))
             return;
 
-        metrics.RecordEmailQueued(message.TemplateName);
+        EmailsQueued.Add(1, new KeyValuePair<string, object?>("template", message.TemplateName));
         logger.LogInformation("Email queued: {TemplateName} to {Recipient}", message.TemplateName, message.RecipientEmail);
 
         if (message.Urgent)

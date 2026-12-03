@@ -5,7 +5,7 @@ description: UserService/ProfileService sit at the bottom of the stack — no ou
 
 Users (user and profile data) sits at the bottom of the service dependency hierarchy. Every other
 section may call into it. It never calls out to a higher-level section; the only outbound calls allowed
-are to Crosscuts (`IAuditLogService`, `IEmailService`, `INotificationService`, `IHumansMetrics`), and
+are to Crosscuts (`IAuditLogService`, `IEmailService`, `INotificationService`), and
 those sparingly.
 
 **Why:** outbound injections from the user and profile services into higher sections produced a family
