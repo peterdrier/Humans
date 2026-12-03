@@ -55,7 +55,9 @@ internal sealed class AnthropicClient : IAnthropicClient
                 {
                     Name = t.Name,
                     Description = t.Description,
-                    InputSchema = MapInputSchema(t.JsonSchema),
+                    InputSchema = InputSchema.FromRawUnchecked(
+                        JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(t.JsonSchema)
+                        ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal)),
                 })
                 .ToList(),
             ToolChoice = request.DisallowToolUse ? new ToolChoice(new ToolChoiceNone()) : null,
@@ -352,12 +354,5 @@ internal sealed class AnthropicClient : IAnthropicClient
             ResponseBlockKind.RedactedThinking => new AnthropicRedactedThinkingBlock(Content.ToString()),
             _ => new AnthropicToolUseBlock(ToolCall!),
         };
-    }
-
-    private static InputSchema MapInputSchema(string jsonSchema)
-    {
-        var rawData = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonSchema)
-                     ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        return InputSchema.FromRawUnchecked(rawData);
     }
 }

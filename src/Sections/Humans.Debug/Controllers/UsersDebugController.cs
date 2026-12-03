@@ -51,20 +51,17 @@ internal sealed class UsersDebugController(
         return View(new UsersDebugViewModel(paged, total, page, pageSize, sort, dir));
     }
 
-    // Null-first ascending semantics for tri-state booleans — null < false < true.
-    private static int NullableBoolRank(bool? b) => b is null ? 0 : b.Value ? 2 : 1;
-
     private static readonly IReadOnlyDictionary<string, Comparison<UserDebugRow>> SortComparisons =
         new Dictionary<string, Comparison<UserDebugRow>>(StringComparer.Ordinal)
         {
             ["userId"] = (a, b) => a.UserId.CompareTo(b.UserId),
             ["hasProfile"] = (a, b) => a.HasProfile.CompareTo(b.HasProfile),
             ["hasTicket"] = (a, b) => a.HasTicket.CompareTo(b.HasTicket),
-            ["marketing"] = (a, b) => NullableBoolRank(a.MarketingOptedOut).CompareTo(NullableBoolRank(b.MarketingOptedOut)),
+            ["marketing"] = (a, b) => Nullable.Compare(a.MarketingOptedOut, b.MarketingOptedOut),
             ["burnerName"] = (a, b) => string.Compare(a.BurnerName, b.BurnerName, StringComparison.OrdinalIgnoreCase),
             ["legalName"] = (a, b) => string.Compare(a.LegalName, b.LegalName, StringComparison.OrdinalIgnoreCase),
-            ["hasName"] = (a, b) => NullableBoolRank(a.HasName).CompareTo(NullableBoolRank(b.HasName)),
-            ["hasConsent"] = (a, b) => NullableBoolRank(a.HasConsent).CompareTo(NullableBoolRank(b.HasConsent)),
+            ["hasName"] = (a, b) => Nullable.Compare(a.HasName, b.HasName),
+            ["hasConsent"] = (a, b) => Nullable.Compare(a.HasConsent, b.HasConsent),
             ["createdAt"] = (a, b) => a.CreatedAt.CompareTo(b.CreatedAt),
             ["lastSignInAt"] = (a, b) => (a.LastSignInAt ?? Instant.MinValue).CompareTo(b.LastSignInAt ?? Instant.MinValue),
         };

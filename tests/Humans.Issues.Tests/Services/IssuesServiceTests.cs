@@ -198,42 +198,35 @@ public sealed class IssuesServiceTests
             if (kind == RetentionFailureKind.Shutdown) await shutdown.CancelAsync();
             throw failure;
         });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<CleanupIssuesJob>();
-        var job = new CleanupIssuesJob(retention, metrics, logger);
+        var job = new CleanupIssuesJob(retention, logger);
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeSameAs(failure);
         await retention.Received(1).PurgeExpiredAsync(shutdown.Token);
-        metrics.DidNotReceive().RecordJobRun("cleanup_issues", "success");
         if (kind == RetentionFailureKind.Shutdown)
         {
-            metrics.DidNotReceive().RecordJobRun("cleanup_issues", "failure");
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
             logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
         }
         else
         {
-            metrics.Received(1).RecordJobRun("cleanup_issues", "failure");
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
         }
     }
 
     [HumansFact]
-    public async Task RetentionJob_RecordsSuccessAfterThePurgeCompletes()
+    public async Task RetentionJob_PurgesWithoutError()
     {
         var retention = Substitute.For<IIssuesService>();
         retention.PurgeExpiredAsync().Returns(2);
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<CleanupIssuesJob>();
-        var job = new CleanupIssuesJob(retention, metrics, logger);
+        var job = new CleanupIssuesJob(retention, logger);
 
         await job.ExecuteAsync();
 
         await retention.Received(1).PurgeExpiredAsync();
-        metrics.Received(1).RecordJobRun("cleanup_issues", "success");
-        metrics.DidNotReceive().RecordJobRun("cleanup_issues", "failure");
         logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
     }
 

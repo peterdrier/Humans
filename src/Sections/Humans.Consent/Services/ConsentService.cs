@@ -25,7 +25,6 @@ internal sealed class ConsentService(
     ITeamService teamService,
     ISystemRoleService roleAssignments,
     IServiceProvider serviceProvider,
-    IHumansMetrics metrics,
     IClock clock,
     ILogger<ConsentService> logger) : IConsentManagement, IUserDataContributor
 {
@@ -90,7 +89,7 @@ internal sealed class ConsentService(
             foreach (var id in info.AllUserIds)
                 consentCache.Invalidate(id);
         }
-        metrics.RecordConsentGiven();
+        ConsentMetricsService.ConsentsGiven.Add(1);
 
         logger.LogInformation(
             "User {UserId} consented to document {DocumentName} version {Version}",

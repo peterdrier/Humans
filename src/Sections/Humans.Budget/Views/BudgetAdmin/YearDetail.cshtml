@@ -186,7 +186,6 @@
                     var projCollapseId = $"proj-{groupId}";
                     var actualTicketsSold = (int)(ViewBag.ActualTicketsSold ?? 0);
                     var hasDates = proj.StartDate.HasValue && proj.EventDate.HasValue;
-                    var remainingDays = (int)(ViewBag.RemainingDays ?? 0);
                     var projectedRemaining = (int)(ViewBag.ProjectedRemaining ?? 0);
                     var totalTickets = (int)(ViewBag.TotalTickets ?? 0);
                     <div class="p-3 bg-light border-bottom">
@@ -239,7 +238,7 @@
                                         <div class="small text-muted mt-1" id="proj-ticketBreakdown">
                                             @if (hasDates)
                                             {
-                                                <text>Sold so far: <strong>@actualTicketsSold</strong> &middot; Projected remaining: <strong>@projectedRemaining</strong> (at @proj.DailySalesRate/day &times; @remainingDays days)</text>
+                                                <text>Sold so far: <strong>@actualTicketsSold</strong> &middot; Projected remaining: <strong>@projectedRemaining</strong></text>
                                             }
                                             else
                                             {
@@ -290,67 +289,74 @@
                                 var eventDateInput = document.getElementById('proj-eventDate');
                                 var breakdownEl = document.getElementById('proj-ticketBreakdown');
 
-                                function getRemainingDays() {
-                                    var eventDate = eventDateInput.value;
-                                    if (!eventDate) return 0;
-                                    var today = new Date();
-                                    today.setUTCHours(0, 0, 0, 0);
-                                    var event_ = new Date(eventDate + 'T00:00:00Z');
-                                    var diff = Math.floor((event_ - today) / (1000 * 60 * 60 * 24));
-                                    return Math.max(0, diff);
-                                }
+                                var initialInput = dailyRateInput.form.elements.namedItem('initialSalesCount');
+                                var priceInput = dailyRateInput.form.elements.namedItem('averageTicketPrice');
 
                                 function hasDates() {
                                     return startDateInput.value && eventDateInput.value;
                                 }
 
-                                function updateBreakdown(dailyRate) {
+                                function project(rate) {
+                                    var result = { days: 0, tickets: 0, initial: 0 };
+                                    if (!hasDates()) return result;
+                                    var day = 24 * 60 * 60 * 1000;
+                                    var today = new Date();
+                                    today.setUTCHours(0, 0, 0, 0);
+                                    var start = Date.parse(startDateInput.value + 'T00:00:00Z');
+                                    var end = Date.parse(eventDateInput.value + 'T00:00:00Z');
+                                    if (start > end || today.getTime() > end) return result;
+                                    var currentMonday = today.getTime() - ((today.getUTCDay() + 6) % 7) * day;
+                                    var startMonday = start - ((new Date(start).getUTCDay() + 6) % 7) * day;
+                                    var week = Math.max(currentMonday, startMonday);
+                                    result.initial = start >= currentMonday ? parseInt(initialInput.value) || 0 : 0;
+                                    var initial = result.initial;
+                                    for (; week <= end; week += 7 * day) {
+                                        var days = (Math.min(week + 6 * day, end) - Math.max(week, start)) / day + 1;
+                                        result.days += days;
+                                        var sales = rate * days;
+                                        // Match decimal Math.Round's midpoint-to-even weekly ticket count.
+                                        var floor = Math.floor(sales);
+                                        var tickets = sales - floor === 0.5
+                                            ? floor + Math.abs(floor % 2) : Math.round(sales);
+                                        result.tickets += Math.max(1, tickets + initial);
+                                        initial = 0;
+                                    }
+                                    if (!(parseFloat(priceInput.value) || 0)) result.tickets = 0;
+                                    return result;
+                                }
+
+                                function updateBreakdown(rate, projection) {
                                     if (!hasDates()) {
                                         breakdownEl.innerHTML = 'Set Start Date and Event Date to enable projection';
                                         return;
                                     }
-                                    var days = getRemainingDays();
-                                    var projected = Math.round(dailyRate * days);
                                     breakdownEl.innerHTML = 'Sold so far: <strong>' + actualSold +
-                                        '</strong> &middot; Projected remaining: <strong>' + projected +
-                                        '</strong> (at ' + dailyRate.toFixed(1) + '/day &times; ' + days + ' days)';
+                                        '</strong> &middot; Projected remaining: <strong>' + projection.tickets +
+                                        '</strong> (at ' + rate.toFixed(1) + '/day over ' + projection.days + ' days)';
                                 }
 
-                                dailyRateInput.addEventListener('input', function() {
-                                    if (!hasDates()) return;
-                                    var rate = parseFloat(this.value) || 0;
-                                    var days = getRemainingDays();
-                                    var projected = Math.round(rate * days);
-                                    totalInput.value = actualSold + projected;
-                                    updateBreakdown(rate);
-                                });
+                                function updateTotal() {
+                                    var rate = parseFloat(dailyRateInput.value) || 0;
+                                    var projection = project(rate);
+                                    totalInput.value = actualSold + projection.tickets;
+                                    updateBreakdown(rate, projection);
+                                }
+
+                                dailyRateInput.addEventListener('input', updateTotal);
+                                initialInput.addEventListener('input', updateTotal);
+                                priceInput.addEventListener('input', updateTotal);
+                                startDateInput.addEventListener('change', updateTotal);
+                                eventDateInput.addEventListener('change', updateTotal);
 
                                 totalInput.addEventListener('input', function() {
-                                    if (!hasDates()) return;
                                     var target = parseInt(this.value) || 0;
-                                    var days = getRemainingDays();
-                                    if (days > 0) {
-                                        var newRate = Math.round(((target - actualSold) / days) * 10) / 10;
-                                        if (newRate < 0) newRate = 0;
+                                    var projection = project(0);
+                                    if (projection.days > 0) {
+                                        var newRate = Math.max(0, Math.round(
+                                            ((target - actualSold - projection.initial) / projection.days) * 10) / 10);
                                         dailyRateInput.value = newRate.toFixed(1);
-                                        updateBreakdown(newRate);
+                                        updateBreakdown(newRate, project(newRate));
                                     }
-                                });
-
-                                startDateInput.addEventListener('change', function() {
-                                    var rate = parseFloat(dailyRateInput.value) || 0;
-                                    var days = getRemainingDays();
-                                    var projected = Math.round(rate * days);
-                                    totalInput.value = actualSold + projected;
-                                    updateBreakdown(rate);
-                                });
-
-                                eventDateInput.addEventListener('change', function() {
-                                    var rate = parseFloat(dailyRateInput.value) || 0;
-                                    var days = getRemainingDays();
-                                    var projected = Math.round(rate * days);
-                                    totalInput.value = actualSold + projected;
-                                    updateBreakdown(rate);
                                 });
                             })();
                             </script>

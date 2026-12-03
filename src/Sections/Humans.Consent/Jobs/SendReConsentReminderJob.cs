@@ -23,7 +23,6 @@ internal sealed class SendReConsentReminderJob(
     IEmailService emailService,
     ConsentEmails emailMessages,
     IOptions<EmailSettings> emailSettings,
-    IHumansMetrics metrics,
     ILogger<SendReConsentReminderJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -120,7 +119,6 @@ internal sealed class SendReConsentReminderJob(
             if (failures.Count > 0)
                 throw new AggregateException("Failed to complete one or more re-consent reminders.", failures);
 
-            metrics.RecordJobRun("send_reconsent_reminder", "success");
             logger.LogInformation(
                 "Completed re-consent reminder job, sent {Count} reminders ({Skipped} skipped)",
                 sentCount, userIds.Count - sentCount);
@@ -132,7 +130,6 @@ internal sealed class SendReConsentReminderJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("send_reconsent_reminder", "failure");
             logger.LogError(ex, "Error sending re-consent reminders");
             throw;
         }

@@ -1,3 +1,5 @@
+using Humans.Audit.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using AwesomeAssertions;
 using Humans.Holded.Contracts;
 using Humans.Holded.Services;
@@ -20,9 +22,10 @@ public class HoldedNightlySyncTests
     private static HoldedNightlySync MakeSync(
         IHoldedService holded,
         string apiKey,
-        ILogger<HoldedNightlySync>? logger = null) =>
+        ILogger<HoldedNightlySync>? logger = null,
+        IAuditLogService? audit = null) =>
         new(holded, Options.Create(new HoldedClientOptions { ApiKey = apiKey }),
-            logger ?? NullLogger<HoldedNightlySync>.Instance);
+            logger ?? NullLogger<HoldedNightlySync>.Instance, audit ?? Substitute.For<IAuditLogService>());
 
     public enum Phase { Documents, Contacts, Ledger }
 
@@ -170,6 +173,37 @@ public class HoldedNightlySyncTests
     }
 
     [HumansFact]
+    public async Task RunAsync_SkippedPhases_RecordsAuditHistory()
+    {
+        var holded = Substitute.For<IHoldedService>();
+        holded.SyncPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(false);
+        holded.SyncContactsAsync(Arg.Any<CancellationToken>()).Returns(false);
+        holded.SyncLedgerAsync(false, Arg.Any<CancellationToken>()).Returns(false);
+        var audit = Substitute.For<IAuditLogService>();
+        using var services = new ServiceCollection()
+            .AddSingleton(holded)
+            .AddSingleton(audit)
+            .AddSingleton(Options.Create(new HoldedClientOptions { ApiKey = "k" }))
+            .AddSingleton<ILogger<HoldedNightlySync>>(NullLogger<HoldedNightlySync>.Instance)
+            .BuildServiceProvider();
+        var sync = ActivatorUtilities.CreateInstance<HoldedNightlySync>(services);
+
+        await sync.RunAsync(Xunit.TestContext.Current.CancellationToken);
+
+        var rows = audit.ReceivedCalls().Select(call => call.GetArguments()).ToList();
+        rows.Select(row => row[3]).Should().Equal(
+            "Nightly Holded purchase-document sync skipped because another sync was already running.",
+            "Nightly Holded contact sync skipped because another sync was already running.",
+            "Nightly Holded ledger sweep skipped because another sync was already running.");
+        rows.Should().AllSatisfy(row =>
+        {
+            ((AuditActionDefinition)row[0]!).Name.Should().Be("HoldedNightlySyncSkipped");
+            row[1].Should().Be("HoldedSync");
+            row[4].Should().Be("Holded nightly sync");
+        });
+    }
+
+    [HumansFact]
     public async Task RunAsync_WarnsWhenSweepSkipped()
     {
         var holded = Substitute.For<IHoldedService>();
@@ -193,10 +227,12 @@ public class HoldedNightlySyncTests
         holded.SyncContactsAsync(Arg.Any<CancellationToken>()).Returns(true);
         holded.SyncLedgerAsync(false, Arg.Any<CancellationToken>()).Returns(true);
         var logger = new CapturingLogger<HoldedNightlySync>();
-        var sync = MakeSync(holded, apiKey: "k", logger);
+        var audit = Substitute.For<IAuditLogService>();
+        var sync = MakeSync(holded, apiKey: "k", logger, audit);
 
         await sync.RunAsync();
 
         logger.Entries.Should().BeEmpty();
+        audit.ReceivedCalls().Should().BeEmpty();
     }
 }

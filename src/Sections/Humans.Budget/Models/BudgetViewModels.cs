@@ -56,7 +56,6 @@ internal sealed class CategoryDetailViewModel
 {
     public required BudgetCategorySnapshot Category { get; init; }
     public bool CanEdit { get; init; }
-    public bool IsFinanceAdmin { get; init; }
     public required IReadOnlyList<TeamInfo> Teams { get; init; }
 }
 

@@ -187,15 +187,6 @@ IBAN normalization removes Unicode whitespace and uppercases the identifier, inc
 
 Payment-detail reads, sets and clears resolve merged member IDs through `IUserService` before selecting the row. A write through an archived source ID updates the survivor's row rather than recreating source details. Sets and clears refuse missing or tombstoned accounts, so neither can recreate erased payment details. IBAN reveals audit that same resolved owner; the requested source ID never substitutes for the owner of the data revealed.
 
-### HoldedMatchStatus
-
-| Value | Description |
-|-------|-------------|
-| Matched | Attributed to a `BudgetCategoryId` |
-| Unmatched | No account or tag hit; sits in the unmatched bucket |
-
-Stored as string via `HasConversion<string>()`.
-
 ### HoldedMatchSource
 
 | Value | Description |

@@ -12,7 +12,6 @@ namespace Humans.Users.Jobs;
 [DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class SuspendNonCompliantMembersJob(
     INonCompliantMemberSuspension suspension,
-    IHumansMetrics metrics,
     ILogger<SuspendNonCompliantMembersJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -25,7 +24,6 @@ internal sealed class SuspendNonCompliantMembersJob(
         try
         {
             await suspension.SuspendNonCompliantAsync(cancellationToken);
-            metrics.RecordJobRun("suspend_noncompliant_members", "success");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -34,7 +32,6 @@ internal sealed class SuspendNonCompliantMembersJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("suspend_noncompliant_members", "failure");
             logger.LogError(ex, "Error checking non-compliant members");
             throw;
         }

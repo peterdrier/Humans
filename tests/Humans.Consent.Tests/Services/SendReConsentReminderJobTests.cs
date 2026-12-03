@@ -47,7 +47,7 @@ public sealed class SendReConsentReminderJobTests
         var email = Substitute.For<IEmailService>();
         var job = new SendReConsentReminderJob(consent, legal, users, new ConsentReminderService(repo, users), email,
             TestConsentEmails.Create(), Options.Create(new EmailSettings { ConsentReminderCooldownDays = 7 }),
-            Substitute.For<IHumansMetrics>(), NullLogger<SendReConsentReminderJob>.Instance, new FakeClock(now));
+            NullLogger<SendReConsentReminderJob>.Instance, new FakeClock(now));
 
         await job.ExecuteAsync();
 
@@ -105,31 +105,26 @@ public sealed class SendReConsentReminderJobTests
             if (boundary is ReminderBoundary.Stamp) await shutdown.CancelAsync();
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
         });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<SendReConsentReminderJob>();
         var job = new SendReConsentReminderJob(membership, legal, users, new ConsentReminderService(repo, users), email,
             TestConsentEmails.Create(), Options.Create(new EmailSettings { ConsentReminderCooldownDays = 7 }),
-            metrics, logger, new FakeClock(now));
+            logger, new FakeClock(now));
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
-        metrics.DidNotReceive().RecordJobRun("send_reconsent_reminder", "success");
         await email.DidNotReceive().SendAsync(Arg.Is<EmailMessage>(m => m.UserId == next.Id), Arg.Any<CancellationToken>());
         if (boundary is ReminderBoundary.UnitCancellation)
         {
             error.Should().BeSameAs(failure);
-            metrics.Received(1).RecordJobRun("send_reconsent_reminder", "failure");
             logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
         }
         else if (boundary is ReminderBoundary.PriorFailure)
         {
             error.Should().BeOfType<AggregateException>().Which.InnerExceptions.Should().ContainSingle().Which.Should().BeSameAs(failure);
-            metrics.Received(1).RecordJobRun("send_reconsent_reminder", "failure");
         }
         else
         {
             error.Should().BeAssignableTo<OperationCanceledException>();
-            metrics.DidNotReceive().RecordJobRun("send_reconsent_reminder", "failure");
             logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
             if (boundary is ReminderBoundary.Read) await email.DidNotReceiveWithAnyArgs().SendAsync(default!);
             else
@@ -180,7 +175,6 @@ public sealed class SendReConsentReminderJobTests
         if (string.Equals(outcome, "stamp", StringComparison.Ordinal))
             reminderRepo.UpsertAsync(first.Id, now, Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(failure));
-        var metrics = Substitute.For<IHumansMetrics>();
         var emailMessages = new ConsentEmails(
             Options.Create(new EmailSettings { BaseUrl = TestConsentEmails.BaseUrl }),
             new StringLocalizer<ConsentResource>(new ResourceManagerStringLocalizerFactory(
@@ -188,7 +182,7 @@ public sealed class SendReConsentReminderJobTests
             NullLogger<ConsentEmails>.Instance);
         var job = new SendReConsentReminderJob(membership, legal, users, new ConsentReminderService(reminderRepo, users), email,
             emailMessages, Options.Create(new EmailSettings { ConsentReminderCooldownDays = 7, ConsentReminderDaysBeforeSuspension = 3 }),
-            metrics, NullLogger<SendReConsentReminderJob>.Instance, new FakeClock(now));
+            NullLogger<SendReConsentReminderJob>.Instance, new FakeClock(now));
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync());
         var expectedCulture = System.Globalization.CultureInfo.GetCultureInfo(expectedLanguage);
@@ -208,14 +202,11 @@ public sealed class SendReConsentReminderJobTests
         if (string.Equals(outcome, "success", StringComparison.Ordinal))
         {
             error.Should().BeNull();
-            metrics.Received(1).RecordJobRun("send_reconsent_reminder", "success");
         }
         else
         {
             error.Should().BeOfType<AggregateException>().Subject.InnerExceptions
                 .Should().ContainSingle().Which.Should().BeSameAs(failure);
-            metrics.Received(1).RecordJobRun("send_reconsent_reminder", "failure");
-            metrics.DidNotReceive().RecordJobRun("send_reconsent_reminder", "success");
         }
         if (string.Equals(outcome, "send", StringComparison.Ordinal))
             await reminderRepo.DidNotReceive().UpsertAsync(first.Id, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
@@ -262,8 +253,8 @@ public sealed class SendReConsentReminderJobTests
             .Do(call => deliveries.Add(call.Arg<EmailMessage>()));
         var job = new SendReConsentReminderJob(membership, legal, users, new ConsentReminderService(repo, users), email,
             TestConsentEmails.Create(), Options.Create(new EmailSettings { ConsentReminderCooldownDays = 7 }),
-            Substitute.For<IHumansMetrics>(), NullLogger<SendReConsentReminderJob>.Instance, clock);
-        var action = () => job.ExecuteAsync();
+            NullLogger<SendReConsentReminderJob>.Instance, clock);
+        var action = () => job.ExecuteAsync(TestContext.Current.CancellationToken);
 
         await action.Should().ThrowAsync<AggregateException>();
         await action();
@@ -302,7 +293,7 @@ public sealed class SendReConsentReminderJobTests
             .Returns(Task.FromException(new OperationCanceledException()));
         var job = new SendReConsentReminderJob(membership, legal, users, new ConsentReminderService(reminderRepo, users), email,
             TestConsentEmails.Create(), Options.Create(new EmailSettings { ConsentReminderCooldownDays = 7 }),
-            Substitute.For<IHumansMetrics>(), NullLogger<SendReConsentReminderJob>.Instance, new FakeClock(now));
+            NullLogger<SendReConsentReminderJob>.Instance, new FakeClock(now));
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync());
 
