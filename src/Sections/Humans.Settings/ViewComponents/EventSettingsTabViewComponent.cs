@@ -31,6 +31,10 @@ internal sealed class EventSettingsTabViewComponent(
         }
 
         var events = (await settingsService.GetAllEventSettingsAsync(ct)).OrderBy(e => e.GateOpeningDate).ToList();
+        if (ViewData[nameof(EventSettingsViewModel)] is EventSettingsViewModel rejected)
+            return View(new EventSettingsTabViewModel(
+                rejected, CanEdit: true, events, await settingsService.GetTimeZoneIdAsync(ct)));
+
         var query = HttpContext.Request.Query["event"].ToString();
 
         EventSettingsInfo? settings = null;

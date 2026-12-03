@@ -23,21 +23,25 @@ internal sealed class SettingsAdminController(
     public async Task<IActionResult> Index(EventSettingsViewModel model, CancellationToken ct = default)
     {
         if (!ModelState.IsValid)
-        {
-            return BackToTab(model.Id, Describe(
-                ModelState.Values.SelectMany(state => state.Errors).Select(error => error.ErrorMessage)));
-        }
+            return ShowForm(model);
 
         var parsed = EventSettingsFormMapper.Parse(model);
         if (!parsed.Success)
-            return BackToTab(model.Id, Describe(parsed.Errors));
+        {
+            foreach (var error in parsed.Errors)
+                ModelState.AddModelError(error.FieldName, error.Message);
+            return ShowForm(model);
+        }
 
         var actor = await GetCurrentUserInfoAsync(ct);
         if (actor is null) return Challenge();
 
         var result = await settingsService.SaveEventSettingsAsync(parsed.Settings!, actor.Id, ct);
         if (!result.Succeeded)
-            return BackToTab(model.Id, result.ErrorMessage!);
+        {
+            ModelState.AddModelError(string.Empty, result.ErrorMessage!);
+            return ShowForm(model);
+        }
 
         SetSuccess("Event settings saved.");
         // By id, not bare: the /Settings#event tab defaults to the active row, so a
@@ -54,7 +58,7 @@ internal sealed class SettingsAdminController(
 
         var result = await settingsService.SaveTimeZoneAsync(timeZoneId ?? string.Empty, actor.Id, ct);
         if (!result.Succeeded)
-            return BackToTab(null, result.ErrorMessage!);
+            return BackToTab(result.ErrorMessage!);
 
         SetSuccess("Timezone saved.");
         return Redirect("/Settings#event");
@@ -84,22 +88,21 @@ internal sealed class SettingsAdminController(
 
         var result = await settingsService.ActivateEventSettingsAsync(id, actor.Id, ct);
         if (!result.Succeeded)
-            return BackToTab(null, result.ErrorMessage!);
+            return BackToTab(result.ErrorMessage!);
 
         SetSuccess("Event made active.");
         return Redirect($"/Settings?event={id}#event");
     }
 
-    /// <summary>There is no GET here to re-render, so the failing rule travels as a flash.</summary>
-    private IActionResult BackToTab(Guid? id, string message)
+    private IActionResult BackToTab(string message)
     {
         SetError(message);
-        return Redirect(id is { } eventId ? $"/Settings?event={eventId}#event" : "/Settings#event");
+        return Redirect("/Settings#event");
     }
 
-    private static string Describe(IEnumerable<string> messages)
+    private ViewResult ShowForm(EventSettingsViewModel model)
     {
-        var joined = string.Join(" ", messages.Where(message => !string.IsNullOrWhiteSpace(message)));
-        return joined.Length > 0 ? joined : "Invalid event settings.";
+        ViewData[nameof(EventSettingsViewModel)] = model;
+        return View("~/Views/Settings/Index.cshtml");
     }
 }
