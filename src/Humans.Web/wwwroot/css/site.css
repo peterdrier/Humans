@@ -822,7 +822,7 @@ body.page-wide .main-content {
 /* --- Badges ---
    Status badges (EnumBadgeMap/StatusBadgeExtensions, PageHeaderTagHelper) become tinted pills, matching
    the tables/alerts spec's status-pill principle. Plain (non-badge) .bg-* panel/utility uses below are
-   left as solid fills. Count badges (.rounded-pill, e.g. notification counts) keep their solid look. */
+   left as solid fills. Count badges (.rounded-pill, e.g. notification counts) keep their solid look unless a bg-opacity utility requests a tint. */
 .badge {
     font-family: var(--h-font-body);
     font-weight: 700;
@@ -834,94 +834,94 @@ body.page-wide .main-content {
 
 .badge.bg-primary,
 .badge.bg-info {
-    background-color: var(--h-alert-info-bg) !important;
+    background-color: color-mix(in srgb, var(--h-alert-info-bg) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: var(--h-alert-info-text) !important;
 }
 
 .badge.bg-success {
-    background-color: var(--h-alert-success-bg) !important;
-    color: var(--h-alert-success-text) !important;
+    background-color: color-mix(in srgb, var(--h-alert-success-bg) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
+    color: var(--h-alert-success-text);
 }
 
 .badge.bg-warning {
-    background-color: var(--h-alert-warning-bg) !important;
+    background-color: color-mix(in srgb, var(--h-alert-warning-bg) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: var(--h-alert-warning-text) !important;
 }
 
 .badge.bg-danger {
-    background-color: var(--h-alert-danger-bg) !important;
+    background-color: color-mix(in srgb, var(--h-alert-danger-bg) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: var(--h-alert-danger-text) !important;
 }
 
 .badge.bg-secondary {
-    background-color: var(--h-parchment-dark) !important;
+    background-color: color-mix(in srgb, var(--h-parchment-dark) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: var(--h-aged-ink-light) !important;
 }
 
 .badge.bg-dark {
-    background-color: var(--h-aged-ink) !important;
+    background-color: color-mix(in srgb, var(--h-aged-ink) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: var(--h-parchment) !important;
 }
 
 .badge.bg-light {
-    background-color: var(--h-vellum) !important;
+    background-color: color-mix(in srgb, var(--h-vellum) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: var(--h-umber) !important;
 }
 
 .badge.rounded-pill.bg-primary,
 .badge.rounded-pill.bg-info {
-    background-color: #4a6977 !important;
+    background-color: color-mix(in srgb, #4a6977 calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: #fff !important;
 }
 
 .badge.rounded-pill.bg-success {
-    background-color: var(--h-sage-dark) !important;
-    color: #fff !important;
+    background-color: color-mix(in srgb, var(--h-sage-dark) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
+    color: #fff;
 }
 
 .badge.rounded-pill.bg-warning {
-    background-color: var(--h-amber-light) !important;
+    background-color: color-mix(in srgb, var(--h-amber-light) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: var(--h-aged-ink) !important;
 }
 
 .badge.rounded-pill.bg-danger {
-    background-color: var(--h-rust) !important;
+    background-color: color-mix(in srgb, var(--h-rust) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: #fff !important;
 }
 
 .badge.rounded-pill.bg-secondary {
-    background-color: var(--h-umber) !important;
+    background-color: color-mix(in srgb, var(--h-umber) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: #fff !important;
 }
 
 .badge.rounded-pill.bg-dark {
-    background-color: var(--h-aged-ink) !important;
+    background-color: color-mix(in srgb, var(--h-aged-ink) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: var(--h-parchment) !important;
 }
 
 .bg-primary {
-    background-color: var(--h-blue-muted) !important;
+    background-color: color-mix(in srgb, var(--h-blue-muted) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
 }
 
 .bg-success {
-    background-color: var(--h-sage) !important;
+    background-color: color-mix(in srgb, var(--h-sage) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
 }
 
 .bg-warning {
-    background-color: var(--h-amber) !important;
+    background-color: color-mix(in srgb, var(--h-amber) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     color: var(--h-text-on-dark) !important;
 }
 
 .bg-secondary {
-    background-color: var(--h-sepia) !important;
+    background-color: color-mix(in srgb, var(--h-sepia) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
 }
 
 .bg-info {
-    background-color: var(--h-blue-muted) !important;
+    background-color: color-mix(in srgb, var(--h-blue-muted) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
 }
 
 .bg-danger {
-    background-color: var(--h-rust) !important;
+    background-color: color-mix(in srgb, var(--h-rust) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
 }
 
 /* --- Alerts --- */
@@ -1392,7 +1392,7 @@ footer {
 }
 
 .bg-secondary.rounded-circle {
-    background-color: var(--h-sepia) !important;
+    background-color: color-mix(in srgb, var(--h-sepia) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     border: 2px solid var(--h-parchment-dark);
 }
 

@@ -209,7 +209,9 @@ Admin pages live under `/Camps/Admin/*` — never `/Admin/Camps/*` (per `docs/ar
 
 ## Invariants
 
-- Camp management, event submission and coordinator-based compliance access resolve the cookie identity through `IUserService` before checking the surviving account's roles. Missing accounts and roles held only by a stale alias grant no membership-based access.
+- Roster shift-count badges distinguish two, three, four and five-or-more signups with 25%, 50%, 75% and solid green backgrounds; their explicit text-color utilities retain readable labels.
+
+- Camp management, event submission and coordinator-based compliance access resolve the cookie identity through `IUserService` before checking the surviving account's roles. Missing accounts and roles held only by a stale alias grant no membership-based access. Existing administrator and Board bypasses are unchanged.
 
 - Section-owned resource keys use `Camps_` in all supported cultures. Reflection-resolved enum keys retain their names; shared `Camp_Plural` stays in `SharedResource`.
 

@@ -32,7 +32,6 @@ public class ProcessAccountDeletionsJobTests : IDisposable
     private readonly IEmailService _emailService;
     private readonly UsersEmails _emailMessages = TestUsersEmails.Create();
     private readonly IAuditLogService _auditLogService;
-    private readonly HumansMetricsService _metrics;
     private readonly FakeClock _clock;
     private readonly ProcessAccountDeletionsJob _job;
     private readonly ILogger<ProcessAccountDeletionsJob> _logger = Substitute.For<ILogger<ProcessAccountDeletionsJob>>();
@@ -45,7 +44,6 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         _emailService = Substitute.For<IEmailService>();
         _auditLogService = Substitute.For<IAuditLogService>();
         _clock = new FakeClock(Now);
-        _metrics = TestMetrics.Create();
 
         _accountDeletionService = new AccountDeletionService(
             _userService, Substitute.For<IUserEmailService>(), Substitute.For<ITeamWrite>(),
@@ -54,12 +52,11 @@ public class ProcessAccountDeletionsJobTests : IDisposable
             _emailMessages, _clock, Substitute.For<IHostEnvironment>(), NullLogger<AccountDeletionService>.Instance);
 
         _job = new ProcessAccountDeletionsJob(
-            _userService, _accountDeletionService, _emailService, _emailMessages, _auditLogService, _metrics, _logger, _clock);
+            _userService, _accountDeletionService, _emailService, _emailMessages, _auditLogService, _logger, _clock);
     }
 
     public void Dispose()
     {
-        _metrics.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -76,16 +73,13 @@ public class ProcessAccountDeletionsJobTests : IDisposable
                 if (requested) await shutdown.CancelAsync();
                 throw failure;
             });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<ProcessAccountDeletionsJob>();
         var job = new ProcessAccountDeletionsJob(_userService, _accountDeletionService, _emailService,
-            _emailMessages, _auditLogService, metrics, logger, _clock);
+            _emailMessages, _auditLogService, logger, _clock);
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeSameAs(failure);
-        metrics.Received(requested ? 0 : 1).RecordJobRun("process_account_deletions", "failure");
-        metrics.DidNotReceive().RecordJobRun("process_account_deletions", "success");
         if (requested)
         {
             logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning && e.Exception == null);
@@ -106,15 +100,13 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         GivenUser(first);
         _gdprService.EraseForUserAsync(first, shutdown.Token)
             .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<ProcessAccountDeletionsJob>();
         var job = new ProcessAccountDeletionsJob(_userService, _accountDeletionService, _emailService,
-            _emailMessages, _auditLogService, metrics, logger, _clock);
+            _emailMessages, _auditLogService, logger, _clock);
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeOfType<AggregateException>().Which.InnerExceptions.Should().ContainSingle().Which.Should().BeSameAs(failure);
-        metrics.Received(1).RecordJobRun("process_account_deletions", "failure");
         await _userService.DidNotReceive().GetRawUserInfoAsync(next, Arg.Any<CancellationToken>());
         logger.Entries.Should().NotContain(e => e.Level == LogLevel.Warning);
     }
@@ -276,14 +268,11 @@ public class ProcessAccountDeletionsJobTests : IDisposable
             .Returns([userId]);
         GivenUser(userId, originalEmail, "Orphan User");
 
-        var metrics = Substitute.For<IHumansMetrics>();
         var job = new ProcessAccountDeletionsJob(
-            _userService, _accountDeletionService, _emailService, _emailMessages, _auditLogService, metrics, _logger, _clock);
+            _userService, _accountDeletionService, _emailService, _emailMessages, _auditLogService, _logger, _clock);
 
         await job.ExecuteAsync();
 
-        metrics.Received(1).RecordJobRun("process_account_deletions", "success");
-        metrics.DidNotReceive().RecordJobRun("process_account_deletions", "failure");
         await _gdprService.Received(1).EraseForUserAsync(userId, Arg.Any<CancellationToken>());
 
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
@@ -308,16 +297,13 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         GivenUser(user2, "u2@example.com", "User Two");
         _gdprService.EraseForUserAsync(user1, Arg.Any<CancellationToken>()).ThrowsAsync(failure);
 
-        var metrics = Substitute.For<IHumansMetrics>();
         var job = new ProcessAccountDeletionsJob(
-            _userService, _accountDeletionService, _emailService, _emailMessages, _auditLogService, metrics, _logger, _clock);
+            _userService, _accountDeletionService, _emailService, _emailMessages, _auditLogService, _logger, _clock);
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync());
 
         error.Should().BeOfType<AggregateException>().Subject.InnerExceptions
             .Should().ContainSingle().Which.Should().BeSameAs(failure);
-        metrics.Received(1).RecordJobRun("process_account_deletions", "failure");
-        metrics.DidNotReceive().RecordJobRun("process_account_deletions", "success");
 
         // User 2 still gets its email/audit despite user 1 failing.
         await _emailService.Received(1).SendAsync(

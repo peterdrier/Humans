@@ -60,9 +60,14 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
   member gets the active event read-only (name, gate date, build/event/strike
   windows) and no list. Member-facing strings live in `SettingsResource`; the admin
   list and form are admin-exempt (`memory/code/localization-admin-exempt.md`).
-- **`/Settings/Admin`** has no GET. Each POST is post-redirect-get on both outcomes:
-  a refusal flashes the failing rule and redirects back to the tab (by id when the
-  form carried one). `/Settings` is reached from the signed-in user menu
+- **`/Settings/Admin`** has no GET. Successful event-form saves redirect to the saved
+  event’s tab. Rejected saves render the existing Settings page with the submitted
+  model and ModelState: binding and parser errors stay attached to their fields,
+  and service refusals appear in the validation summary. The admin event tab prefers
+  this request-local model over stored values, including for a new event; read-only
+  viewers always receive the active stored event. No rejected form is persisted in
+  TempData or session. Other setting actions retain their flash-and-redirect behavior.
+  `/Settings` is reached from the signed-in user menu
   (`ISectionChrome` → `SettingsUserMenuViewComponent`) and the admin nav.
 
 ## Data Model

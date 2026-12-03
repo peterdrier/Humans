@@ -8,7 +8,7 @@ namespace Humans.Issues.Jobs;
 /// Hangfire rewrites the stored type string on every startup, so the job id, not the type, is the stable key.
 /// </summary>
 [DisableConcurrentExecution(timeoutInSeconds: 300)]
-internal sealed class CleanupIssuesJob(IIssuesService issues, IHumansMetrics metrics, ILogger<CleanupIssuesJob> logger)
+internal sealed class CleanupIssuesJob(IIssuesService issues, ILogger<CleanupIssuesJob> logger)
     : IRecurringJob
 {
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
@@ -20,8 +20,6 @@ internal sealed class CleanupIssuesJob(IIssuesService issues, IHumansMetrics met
             logger.LogInformation(
                 "CleanupIssuesJob: deleted {Count} expired issues",
                 deleted);
-
-            metrics.RecordJobRun("cleanup_issues", "success");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -30,7 +28,6 @@ internal sealed class CleanupIssuesJob(IIssuesService issues, IHumansMetrics met
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("cleanup_issues", "failure");
             logger.LogError(ex, "Error cleaning up expired issues");
             throw;
         }

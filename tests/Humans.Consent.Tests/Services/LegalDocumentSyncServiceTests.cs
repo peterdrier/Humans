@@ -314,8 +314,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         var email = Substitute.For<IEmailService>();
         var runner = new LegalDocumentSyncRunner(_service, email, Infrastructure.TestConsentEmails.Create(),
             _teamService, _userService, consents, _repository, NullLogger<LegalDocumentSyncRunner>.Instance);
-        var metrics = Substitute.For<IHumansMetrics>();
-        var job = new SyncLegalDocumentsJob(runner, metrics, NullLogger<SyncLegalDocumentsJob>.Instance, Clock);
+        var job = new SyncLegalDocumentsJob(runner, NullLogger<SyncLegalDocumentsJob>.Instance, Clock);
 
         var run = () => job.ExecuteAsync();
         var error = await run.Should().ThrowAsync<AggregateException>();
@@ -333,8 +332,6 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         (await _repository.GetByIdAsync(good.Id))!.Versions.Should().ContainSingle()
             .Which.PendingReConsentBatchId.Should().BeNull();
         (await _repository.GetByIdAsync(broken.Id))!.Versions.Should().BeEmpty();
-        metrics.Received(1).RecordJobRun("sync_legal_documents", "failure");
-        metrics.DidNotReceive().RecordJobRun("sync_legal_documents", "success");
     }
 
     [HumansFact]

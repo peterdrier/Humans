@@ -18,14 +18,12 @@ namespace Humans.Monitor.Tests;
 public class DriveActivityMonitorJobTests
 {
     private readonly IDriveActivityMonitorService _monitorService = Substitute.For<IDriveActivityMonitorService>();
-    private readonly IHumansMetrics _metrics = Substitute.For<IHumansMetrics>();
     private readonly DriveActivityMonitorJob _job;
 
     public DriveActivityMonitorJobTests()
     {
         _job = new DriveActivityMonitorJob(
             _monitorService,
-            _metrics,
             NullLogger<DriveActivityMonitorJob>.Instance,
             new FakeClock(Instant.FromUtc(2026, 4, 22, 10, 0)));
     }
@@ -43,39 +41,25 @@ public class DriveActivityMonitorJobTests
             throw failure;
         });
         var logger = new CapturingLogger<DriveActivityMonitorJob>();
-        var job = new DriveActivityMonitorJob(_monitorService, _metrics, logger,
+        var job = new DriveActivityMonitorJob(_monitorService, logger,
             new FakeClock(Instant.FromUtc(2026, 4, 22, 10, 0)));
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeSameAs(failure);
-        _metrics.DidNotReceive().RecordJobRun("drive_activity_monitor", "success");
         if (ownToken)
         {
-            _metrics.DidNotReceive().RecordJobRun("drive_activity_monitor", "failure");
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
             logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
         }
         else
         {
-            _metrics.Received(1).RecordJobRun("drive_activity_monitor", "failure");
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
         }
     }
 
     [HumansFact]
-    public async Task ExecuteAsync_RecordsSuccess_WhenTheScanCompletes()
-    {
-        _monitorService.CheckForAnomalousActivityAsync(Arg.Any<CancellationToken>()).Returns(3);
-
-        await _job.ExecuteAsync();
-
-        _metrics.Received(1).RecordJobRun("drive_activity_monitor", "success");
-        _metrics.DidNotReceive().RecordJobRun("drive_activity_monitor", "failure");
-    }
-
-    [HumansFact]
-    public async Task ExecuteAsync_ScanThrows_RecordsFailure()
+    public async Task ExecuteAsync_ScanThrows_Rethrows()
     {
         // The scan throws on a total connector outage. Swallowing it here would leave
         // Hangfire recording a successful run while nothing was actually checked.
@@ -86,7 +70,5 @@ public class DriveActivityMonitorJobTests
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("connector unavailable");
-        _metrics.Received(1).RecordJobRun("drive_activity_monitor", "failure");
-        _metrics.DidNotReceive().RecordJobRun("drive_activity_monitor", "success");
     }
 }

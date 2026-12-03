@@ -55,7 +55,7 @@ Three aggregates and one content proxy, each with a single writer:
   and the membership calculator, and writes through the section's own
   `IConsentWrite`. It owns no repository.
 - **Statutes proxy**: `LegalDocumentService`, GitHub to IMemoryCache, no DB.
-- Controllers translate only; jobs are schedule + metric + failure boundary over the sync runner
+- Controllers translate only; jobs are schedule + failure boundary over the sync runner
   and the reminder pass. Both jobs are internal: the section registers and schedules them itself.
 
 ## Invariants

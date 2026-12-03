@@ -19,7 +19,6 @@ internal sealed class BudgetAdminController(
     IBudgetManagement budgetService,
     ITeamService teamService,
     TicketingBudgetService ticketingBudgetService,
-    IClock clock,
     IUserService userService,
     IFinanceService finance,
     ILogger<BudgetAdminController> logger) : HumansControllerBase(userService)
@@ -655,14 +654,6 @@ internal sealed class BudgetAdminController(
             var projectedRemaining = await budgetService.GetProjectedRemainingTicketsAsync(ticketingGroup.Id);
             ViewBag.ProjectedRemaining = projectedRemaining;
             ViewBag.TotalTickets = actualSold + projectedRemaining;
-            if (ticketingGroup.TicketingProjection?.EventDate is not null)
-            {
-                var today = clock.GetCurrentInstant().InUtc().Date;
-                var proj = ticketingGroup.TicketingProjection!;
-                var daysToEvent = Period.Between(today, proj.EventDate!.Value, PeriodUnits.Days).Days;
-
-                ViewBag.RemainingDays = Math.Max(0, daysToEvent);
-            }
         }
 
         IReadOnlyDictionary<Guid, CategoryActualRow> holdedActuals = new Dictionary<Guid, CategoryActualRow>();

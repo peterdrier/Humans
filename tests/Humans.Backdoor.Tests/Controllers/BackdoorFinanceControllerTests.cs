@@ -289,6 +289,39 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
+    public async Task ExpenseReports_Draft_CarriesCreatedAt()
+    {
+        var userId = Guid.NewGuid();
+        SetPrincipal(userId);
+        SetFinanceAdmin(false);
+        var report = Report(submitterUserId: userId, status: ExpenseReportStatus.Draft) with { SubmittedAt = null };
+        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
+        SetReportViewer(userId, report);
+
+        var result = await _sut.ExpenseReports(null, null);
+
+        var json = Emitted(result);
+        json.Should().Contain(@"""createdAt"":""2026-04-30T09:00:00Z""");
+        json.Should().Contain(@"""submittedAt"":null");
+    }
+
+    [HumansFact]
+    public async Task ExpenseReport_Draft_CarriesCreatedAt()
+    {
+        var userId = Guid.NewGuid();
+        SetPrincipal(userId);
+        SetFinanceAdmin(false);
+        var report = Report(submitterUserId: userId, status: ExpenseReportStatus.Draft) with { SubmittedAt = null };
+        _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
+        SetReportViewer(userId, report);
+        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
+
+        var result = await _sut.ExpenseReport(report.Id);
+
+        Emitted(result).Should().Contain(@"""createdAt"":""2026-04-30T09:00:00Z""");
+    }
+
+    [HumansFact]
     public async Task ExpenseReports_FinanceAdmin_MasksIban()
     {
         var userId = Guid.NewGuid();

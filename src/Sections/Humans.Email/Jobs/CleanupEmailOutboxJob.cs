@@ -7,7 +7,6 @@ namespace Humans.Email.Jobs;
 [DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class CleanupEmailOutboxJob(
     IEmailOutboxManagement outbox,
-    IHumansMetrics metrics,
     ILogger<CleanupEmailOutboxJob> logger) : IRecurringJob
 {
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
@@ -18,8 +17,6 @@ internal sealed class CleanupEmailOutboxJob(
 
             logger.LogInformation(
                 "CleanupEmailOutboxJob deleted {Count} sent messages", deletedCount);
-
-            metrics.RecordJobRun("cleanup_email_outbox", "success");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -28,7 +25,6 @@ internal sealed class CleanupEmailOutboxJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("cleanup_email_outbox", "failure");
             logger.LogError(ex, "Error cleaning up email outbox");
             throw;
         }

@@ -1,3 +1,9 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Routing;
+using System.Text.RegularExpressions;
 using System.Security.Claims;
 using System.Globalization;
 using AwesomeAssertions;
@@ -20,11 +26,7 @@ using TestContext = Xunit.TestContext;
 
 namespace Humans.Settings.Tests;
 
-/// <summary>
-/// A blank id on save mints a brand-new cycle,
-/// and a save that deactivates a row leaves it reachable by id. There is no GET to
-/// re-render, so every failure branch is post-redirect-get with the rule in the flash.
-/// </summary>
+/// <summary>Rejected event saves preserve the submitted form and field errors.</summary>
 public sealed class SettingsAdminControllerTests
 {
     public enum SettingsMutation { SaveForm, SetTimeZone, Activate }
@@ -156,16 +158,18 @@ public sealed class SettingsAdminControllerTests
         var model = (EventSettingsViewModel)binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", model);
 
-        (await controller.Index(model)).Should().BeOfType<RedirectResult>();
+        var result = await controller.Index(model);
 
         if (omitted.Length > 0)
         {
             _settings.ReceivedCalls().Should().BeEmpty();
             controller.ModelState[omitted]!.Errors.Should().ContainSingle();
-            controller.TempData.Should().ContainKey(TempDataKeys.ErrorMessage);
+            result.Should().BeOfType<ViewResult>();
+            controller.TempData.Should().BeEmpty();
         }
         else
         {
+            result.Should().BeOfType<RedirectResult>();
             controller.ModelState.IsValid.Should().BeTrue();
             var saved = Xunit.Assert.IsType<EventSettingsInfo>(_settings.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[0]);
             saved.Id.Should().NotBe(Guid.Empty);
@@ -210,7 +214,7 @@ public sealed class SettingsAdminControllerTests
     }
 
     [HumansFact]
-    public async Task IndexPost_ActivationConflict_FlashesConflict()
+    public async Task IndexPost_ActivationConflict_RendersSubmission()
     {
         const string conflict =
             "Only one event settings row can be Active at a time — deactivate the current one first.";
@@ -221,8 +225,10 @@ public sealed class SettingsAdminControllerTests
 
         var result = await sut.Index(MakeForm(id, isActive: true));
 
-        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be($"/Settings?event={id}#event");
-        sut.TempData[TempDataKeys.ErrorMessage].Should().Be(conflict);
+        var view = result.Should().BeOfType<ViewResult>().Subject;
+        ((EventSettingsViewModel)view.ViewData[nameof(EventSettingsViewModel)]!).Id.Should().Be(id);
+        sut.ModelState[string.Empty]!.Errors.Single().ErrorMessage.Should().Be(conflict);
+        sut.TempData.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -240,17 +246,54 @@ public sealed class SettingsAdminControllerTests
     }
 
     [HumansFact]
-    public async Task IndexPost_InvalidModel_FlashesFailingRule()
+    public async Task IndexPost_InvalidModel_RendersSubmission()
     {
-        // The form is only ever rendered by the /Settings#event tab, so a validation
-        // failure has to name the broken rule in the flash or the operator sees nothing.
         var sut = BuildSut();
         sut.ModelState.AddModelError(nameof(EventSettingsViewModel.EventName), "Event name is required.");
 
-        var result = await sut.Index(MakeForm(id: null, isActive: false));
+        var model = MakeForm(Guid.NewGuid(), isActive: false);
+        model.EventName = string.Empty;
+        sut.ModelState.SetModelValue(nameof(model.BuildStartOffset), string.Empty, string.Empty);
+        sut.ModelState.AddModelError(nameof(model.BuildStartOffset), "Build start is required.");
 
-        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#event");
-        sut.TempData[TempDataKeys.ErrorMessage].Should().Be("Event name is required.");
+        var result = await sut.Index(model);
+
+        result.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("~/Views/Settings/Index.cshtml");
+        sut.ViewData[nameof(EventSettingsViewModel)].Should().BeSameAs(model);
+        var html = await RenderFormAsync(model, sut.ModelState);
+        Regex.Match(html, "<input[^>]*id=\"BuildStartOffset\"[^>]*>", RegexOptions.None, TimeSpan.FromSeconds(1)).Value.Should().Contain("value=\"\"");
+        html.Should().Contain("data-valmsg-for=\"BuildStartOffset\"").And.Contain("Build start is required.");
+        html.Should().Contain("data-valmsg-for=\"EventName\"").And.Contain("Event name is required.");
+        sut.ModelState[nameof(EventSettingsViewModel.EventName)]!.Errors.Single().ErrorMessage
+            .Should().Be("Event name is required.");
+        sut.TempData.Should().BeEmpty();
+        await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!, default);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task IndexPost_ParseErrors_RendersSubmission(bool existing)
+    {
+        var sut = BuildSut();
+        var model = MakeForm(existing ? Guid.NewGuid() : null, isActive: false);
+        model.EventName = "Edited event";
+        model.GateOpeningDate = "not a date";
+        model.BuildStartOffset = -40;
+        model.EarlyEntryCapacityJson = "{unfinished";
+        model.BarriosEarlyEntryAllocationJson = "{also unfinished";
+        model.EarlyEntryClose = "not an instant";
+
+        var result = await sut.Index(model);
+
+        var view = result.Should().BeOfType<ViewResult>().Subject;
+        view.ViewName.Should().Be("~/Views/Settings/Index.cshtml");
+        view.ViewData[nameof(EventSettingsViewModel)].Should().BeSameAs(model);
+        sut.ModelState.Keys.Should().BeEquivalentTo([
+            nameof(model.GateOpeningDate), nameof(model.EarlyEntryClose),
+            nameof(model.EarlyEntryCapacityJson), nameof(model.BarriosEarlyEntryAllocationJson)]);
+        sut.ModelState.Values.Should().AllSatisfy(state => state.Errors.Should().ContainSingle());
+        sut.TempData.Should().BeEmpty();
         await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!, default);
     }
 
@@ -324,4 +367,39 @@ public sealed class SettingsAdminControllerTests
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#event");
         sut.TempData[TempDataKeys.ErrorMessage].Should().Be("Invalid IANA timezone ID.");
     }
+    private static async Task<string> RenderFormAsync(EventSettingsViewModel model, ModelStateDictionary state)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ApplicationName = typeof(SettingsAdminControllerTests).Assembly.GetName().Name,
+            EnvironmentName = "Testing",
+        });
+        builder.Services.AddLocalization();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddControllersWithViews().AddApplicationPart(typeof(SettingsAdminController).Assembly);
+        var url = Substitute.For<IUrlHelper>();
+        url.Action(Arg.Any<UrlActionContext>()).Returns("/Settings/Admin");
+        var urls = Substitute.For<IUrlHelperFactory>();
+        urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
+        builder.Services.AddSingleton(urls);
+        await using var app = builder.Build();
+        using var scope = app.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var view = services.GetRequiredService<IRazorViewEngine>()
+            .GetView(null, "/Views/Shared/_EventSettingsForm.cshtml", isMainPage: false);
+        view.Success.Should().BeTrue();
+        var http = new DefaultHttpContext { RequestServices = services };
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext = http;
+        var route = new RouteData();
+        route.Values["controller"] = "SettingsAdmin";
+        route.Values["action"] = "Index";
+        var action = new ActionContext(http, route, new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
+        var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), state) { Model = model };
+        using var writer = new StringWriter();
+        var context = new ViewContext(action, view.View!, data,
+            new TempDataDictionary(http, Substitute.For<ITempDataProvider>()), writer, new HtmlHelperOptions());
+        await view.View!.RenderAsync(context);
+        return writer.ToString();
+    }
+
 }

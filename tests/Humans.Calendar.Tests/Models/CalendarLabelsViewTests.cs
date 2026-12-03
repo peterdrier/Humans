@@ -103,6 +103,27 @@ public class CalendarLabelsViewTests
         single.Source.Should().Be("Workgroups");
     }
 
+    [HumansFact]
+    public async Task OccurrenceLabel_TeamPage_OmitsOwnerSuffix()
+    {
+        using var culture = new CultureScope(CultureCatalog.CanonicalLegalCultureCode);
+        var start = Instant.FromUtc(2026, 7, 6, 10, 0);
+        var owned = new CalendarOccurrence(Guid.NewGuid(), start, start + Duration.FromHours(1), false,
+            "Own event", null, null, null, "Owner team", false, null);
+        CalendarOccurrence[] items = [owned];
+        var month = new CalendarMonthViewModel(new YearMonth(2026, 7), items, null, "Europe/Madrid");
+
+        foreach (var page in new[] { "List", "Team", "Agenda" })
+        {
+            object model = string.Equals(page, "Agenda", StringComparison.Ordinal)
+                ? new CalendarAgendaViewModel(start, start + Duration.FromDays(4), items, "Europe/Madrid")
+                : month;
+            var html = System.Net.WebUtility.HtmlDecode(await RenderAsync(page, model));
+            html.Contains("— Owner team</small>", StringComparison.Ordinal).Should()
+                .Be(!string.Equals(page, "Team", StringComparison.Ordinal), page);
+        }
+    }
+
     private static async Task<string> RenderAsync(string page, object model)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions

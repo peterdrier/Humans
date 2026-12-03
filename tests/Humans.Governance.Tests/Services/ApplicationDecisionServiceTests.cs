@@ -119,7 +119,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     private readonly GovernanceEmails _emailMessages = TestGovernanceEmails.Create();
     private readonly INotificationEmitter _notificationService = Substitute.For<INotificationEmitter>();
     private readonly IGoogleGroupSync _groupSync = Substitute.For<IGoogleGroupSync>();
-    private readonly IHumansMetrics _metrics = Substitute.For<IHumansMetrics>();
     private readonly ISystemRoleService _systemRoleService = Substitute.For<ISystemRoleService>();
     private readonly CachingGovernanceManagement _badgeCache = new(
         Substitute.For<IServiceScopeFactory>(), NullLogger<CachingGovernanceManagement>.Instance);
@@ -154,7 +153,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         _emailMessages,
         _notificationService,
         new GovernanceBodySync(new GovernanceBodyRepository(_governanceDbFactory), _groupSync, Substitute.For<IGoogleSyncWrite>()),
-        _metrics,
         _tierCache,
         _badgeCache,
         _clock,
@@ -459,7 +457,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         updated.Status.Should().Be(ApplicationStatus.Withdrawn);
         await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierApplicationWithdrawn,
             Arg.Any<string>(), app.Id, Arg.Any<string>(), userId);
-        _metrics.Received().RecordApplicationProcessed("withdrawn");
         VotingBadgeCached(boardMemberId).Should().BeFalse();
     }
 

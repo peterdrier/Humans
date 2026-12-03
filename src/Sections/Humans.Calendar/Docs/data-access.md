@@ -78,9 +78,11 @@ presence through this service and exposes only a bool to its view, never the tok
 |-------|-----|
 | CalendarFeedTokens | R/W |
 
-Also the section's `IUserDataContributor` (GDPR export slice
-`CalendarFeedToken` — feed existence only, never the secret — plus the erasure
-path) and its `IUserMerge` (deletes the eliminated account's row; the survivor
+Also the section's `IUserDataContributor` (GDPR export slices
+`CalendarFeedToken` — feed existence only, never the secret — and
+`CalendarEventsCreated` — entries and occurrence edits the person's identity
+chain created, soft-deleted included, read from `CalendarEvents` — plus the
+erasure path) and its `IUserMerge` (deletes the eliminated account's row; the survivor
 keeps their own token and the dead account's feed URL stops working).
 
 Current `ICalendarFeedContributor` implementations (registered by their owning

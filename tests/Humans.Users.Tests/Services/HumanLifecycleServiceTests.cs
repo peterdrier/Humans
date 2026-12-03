@@ -17,7 +17,6 @@ public class HumanLifecycleServiceTests
     private readonly INotificationEmitter _notificationService = Substitute.For<INotificationEmitter>();
     private readonly INotificationAutoResolve _notificationInboxService = Substitute.For<INotificationAutoResolve>();
     private readonly IAuditLogService _auditLogService = Substitute.For<IAuditLogService>();
-    private readonly IHumansMetrics _metrics = Substitute.For<IHumansMetrics>();
 
     private HumanLifecycleService BuildSut() =>
         new(
@@ -25,7 +24,6 @@ public class HumanLifecycleServiceTests
             _notificationService,
             _notificationInboxService,
             _auditLogService,
-            _metrics,
             NullLogger<HumanLifecycleService>.Instance);
 
     [HumansTheory]
@@ -101,7 +99,6 @@ public class HumanLifecycleServiceTests
         args[5].Should().Be(expectedBody);
         args[6].Should().Be("/Profile");
         args[7].Should().Be("Ver perfil");
-        _metrics.Received(1).RecordMemberSuspended("admin");
     }
 
     [HumansTheory]
@@ -163,7 +160,6 @@ public class HumanLifecycleServiceTests
             Arg.Any<string?>(),
             Arg.Any<string?>(),
             Arg.Any<CancellationToken>());
-        _metrics.Received(1).RecordMemberSuspended("admin");
     }
 
     [HumansFact]
@@ -212,7 +208,6 @@ public class HumanLifecycleServiceTests
             default!, default, default, null!, null!, cancellationToken: Arg.Any<CancellationToken>());
         await _auditLogService.DidNotReceiveWithAnyArgs().LogAsync(
             null!, null!, default, null!, Guid.Empty);
-        _metrics.DidNotReceive().RecordMemberSuspended(Arg.Any<string>());
     }
 
     [HumansFact]
@@ -288,7 +283,6 @@ public class HumanLifecycleServiceTests
         var result = await sut.SuspendAsync(userId, adminId, notes: null);
 
         result.Success.Should().BeTrue();
-        _metrics.Received(1).RecordMemberSuspended("admin");
     }
 
     [HumansFact]

@@ -10,7 +10,6 @@ namespace Humans.Backdoor.Jobs;
 internal sealed class BackdoorOAuthPruneJob(
     IOpenIddictTokenManager tokens,
     IOpenIddictAuthorizationManager connections,
-    IHumansMetrics metrics,
     ILogger<BackdoorOAuthPruneJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -25,7 +24,6 @@ internal sealed class BackdoorOAuthPruneJob(
             var tokenCount = await tokens.PruneAsync(threshold, cancellationToken);
             var connectionCount = await connections.PruneAsync(threshold, cancellationToken);
 
-            metrics.RecordJobRun("backdoor_oauth_prune", "success");
             logger.LogInformation(
                 "Sign-in prune finished; deleted {TokenCount} token(s) and {ConnectionCount} connection(s)",
                 tokenCount, connectionCount);
@@ -37,7 +35,6 @@ internal sealed class BackdoorOAuthPruneJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("backdoor_oauth_prune", "failure");
             logger.LogError(ex, "Error during sign-in prune");
             throw;
         }

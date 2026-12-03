@@ -10,6 +10,10 @@ internal sealed class GovernanceMetricsService : PolledGaugeService
 {
     private static readonly Meter HumansMeter = new("Humans.Metrics");
 
+    internal static readonly Counter<long> ApplicationsProcessed = HumansMeter.CreateCounter<long>(
+        "humans.applications_processed_total",
+        description: "Total asociado applications processed");
+
     private volatile GaugeSnapshot _snapshot = GaugeSnapshot.Empty;
 
     public GovernanceMetricsService(IServiceScopeFactory scopeFactory, ILogger<GovernanceMetricsService> logger)
