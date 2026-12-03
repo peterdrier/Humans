@@ -1,3 +1,4 @@
+using Humans.Camps.Mcp;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces.Caching;
@@ -59,6 +60,7 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddMcpServer().WithTools<CampsTool>();
         services.AddSingleton<IAuditActionContributor, CampsAuditActions>();
         services.AddSingleton<INotificationSourceContributor, CampsNotificationSources>();
         services.AddScoped<INotificationMeterContributor, CampsNotificationMeters>();

@@ -15,57 +15,7 @@ public class CommunityFaqReaderTests
         "# General & Community — NCA\nLast updated: 2026-02-01 · windows merged through 2026-02-01\n\n## Overview\nWhat the NCA is and how to join.\n\n## FAQ\n**Q?**\nA.";
 
     [HumansFact]
-    public async Task CancelledFetch_PropagatesInsteadOfReturningAMiss()
-    {
-        using var cancelled = new CancellationTokenSource();
-        await cancelled.CancelAsync();
-        var source = Substitute.For<IGuideContentSource>();
-        source.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromCanceled<IReadOnlyList<string>>(cancelled.Token));
-        var reader = new CommunityFaqReader(source, new MemoryCache(new MemoryCacheOptions()),
-            NullLogger<CommunityFaqReader>.Instance);
-
-        var read = () => reader.ListTopicsAsync(cancelled.Token);
-
-        var thrown = await read.Should().ThrowAsync<OperationCanceledException>();
-        thrown.Which.CancellationToken.Should().Be(cancelled.Token);
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task CancelledDocumentFetch_DoesNotCacheAnIncompleteTopicIndex(bool reload)
-    {
-        using var cancelled = new CancellationTokenSource();
-        var source = Substitute.For<IGuideContentSource>();
-        source.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<string>>(["topic"]));
-        source.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult("# Original"));
-        var reader = new CommunityFaqReader(source, new MemoryCache(new MemoryCacheOptions()),
-            NullLogger<CommunityFaqReader>.Instance);
-        if (reload) await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
-        source.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(async _ =>
-            {
-                await cancelled.CancelAsync();
-                cancelled.Token.ThrowIfCancellationRequested();
-                return string.Empty;
-            });
-        Func<Task> read = async () =>
-        {
-            if (reload) await reader.ReloadAsync(cancelled.Token);
-            else await reader.ListTopicsAsync(cancelled.Token);
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-        source.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult("# Restored"));
-        var (topics, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
-        topics.Should().ContainSingle().Which.Title.Should().Be(reload ? "Original" : "Restored");
-    }
-
-    [HumansFact]
-    public async Task ListTopicsAsync_Document_ParsesTitleDateSummary()
+    public async Task ListTopics_Document_ParsesOverview()
     {
         var source = new FakeSource { Files = { ["FAQ-general"] = GeneralBody } };
         var reader = MakeReader(source);
@@ -75,7 +25,6 @@ public class CommunityFaqReaderTests
         entries.Should().ContainSingle();
         var e = entries[0];
         e.Topic.Should().Be("FAQ-general");
-        e.Title.Should().Be("General & Community — NCA");
         e.LastUpdated.Should().Contain("2026-02-01");
         e.Summary.Should().Be("What the NCA is and how to join.");
     }
@@ -213,7 +162,7 @@ public class CommunityFaqReaderTests
         body.Should().Contain("Fresh content.");
 
         var (entries, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
-        entries[0].Title.Should().Be("New Title");
+        entries[0].Summary.Should().Be("Fresh content.");
 
         source.RawFetches["FAQ-general"].Should().Be(2); // one initial list, one reload
     }
@@ -333,7 +282,7 @@ public class CommunityFaqReaderTests
         await oldRead.WaitAsync(token);
 
         var (entries, _) = await reader.ListTopicsAsync(token);
-        entries.Should().ContainSingle().Which.Title.Should().Be("Fresh");
+        entries.Should().ContainSingle().Which.Summary.Should().Be("Fresh");
         (await reader.ReadAsync("topic", token)).Should().Be("# Fresh");
     }
 

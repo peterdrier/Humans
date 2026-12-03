@@ -99,38 +99,6 @@ namespace Humans.Governance.Data.Migrations
                     b.ToTable("governance_applications", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Governance.Domain.ApplicationStateHistory", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("ApplicationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Instant>("ChangedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("ChangedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ApplicationId");
-
-                    b.HasIndex("ChangedAt");
-
-                    b.ToTable("governance_application_state_history", (string)null);
-                });
-
             modelBuilder.Entity("Humans.Governance.Domain.AssemblyBallot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -326,6 +294,10 @@ namespace Humans.Governance.Data.Migrations
 
                     b.Property<int>("Order")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
@@ -575,17 +547,6 @@ namespace Humans.Governance.Data.Migrations
                     b.ToTable("governance_membership_tiers", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Governance.Domain.ApplicationStateHistory", b =>
-                {
-                    b.HasOne("Humans.Governance.Domain.Application", "Application")
-                        .WithMany("StateHistory")
-                        .HasForeignKey("ApplicationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Application");
-                });
-
             modelBuilder.Entity("Humans.Governance.Domain.AssemblyBallot", b =>
                 {
                     b.HasOne("Humans.Governance.Domain.AssemblyVoteRoster", "Roster")
@@ -680,8 +641,6 @@ namespace Humans.Governance.Data.Migrations
             modelBuilder.Entity("Humans.Governance.Domain.Application", b =>
                 {
                     b.Navigation("BoardVotes");
-
-                    b.Navigation("StateHistory");
                 });
 
             modelBuilder.Entity("Humans.Governance.Domain.AssemblyBallot", b =>

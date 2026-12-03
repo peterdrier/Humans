@@ -62,7 +62,12 @@ internal sealed class SurveyResultsService(
                     q.IsRequired,
                     q.RatingMin,
                     q.RatingMax,
-                    ToBranchCondition(q.ShowIf),
+                    q.ShowIf is { } condition
+                        ? new SurveyBranchCondition(
+                            condition.Combine.ToString(),
+                            [.. condition.Clauses.Select(c => new SurveyBranchClause(
+                                c.QuestionId, c.Operator.ToString(), c.OptionValues))])
+                        : null,
                     q.GridSelectionMode,
                     [.. (q.GridRows ?? [])
                         .Select(row => new SurveyExportGridRow(row.Value, row.Label.Resolve(culture, culture)))],
@@ -82,14 +87,6 @@ internal sealed class SurveyResultsService(
                          ? new SurveyDefinitionComment(comment.Prompt.Resolve(culture, culture), comment.OptionValues)
                          : null))]);
     }
-
-    private static SurveyBranchCondition? ToBranchCondition(BranchCondition? condition) =>
-        condition is null
-            ? null
-            : new SurveyBranchCondition(
-                condition.Combine.ToString(),
-                [.. condition.Clauses.Select(c => new SurveyBranchClause(
-                    c.QuestionId, c.Operator.ToString(), c.OptionValues))]);
 
     public async Task<SurveyResultsView?> GetResultsAsync(Guid surveyId, CancellationToken ct = default)
     {

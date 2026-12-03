@@ -49,8 +49,11 @@ internal sealed record AssemblyVoteDetail(
     AssemblyVoteParticipation Participation,
     Guid? GeneralAssemblyId = null);
 
-/// <summary>One authored option, resolved to the viewer's culture; <paramref name="UserId"/> is the linked member, if any.</summary>
-internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order, Guid? UserId = null);
+/// <summary>
+/// One authored option, resolved to the viewer's culture; <paramref name="UserId"/> is the linked
+/// member and <paramref name="Url"/> the candidate's own page, if any.
+/// </summary>
+internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order, Guid? UserId = null, string? Url = null);
 
 /// <summary>A member's own ballot, with the full revision history they are entitled to see.</summary>
 internal sealed record AssemblyBallotView(
@@ -117,12 +120,16 @@ internal sealed record AssemblyVoteDraft(
     int? AgendaOrder = null,
     int? Seats = null);
 
-/// <summary>One authored option on a draft; <paramref name="UserId"/> optionally links the member it is.</summary>
+/// <summary>
+/// One authored option on a draft; <paramref name="UserId"/> optionally links the member it is and
+/// <paramref name="Url"/> the candidate's own page.
+/// </summary>
 internal sealed record AssemblyVoteDraftOption(
     string Key,
     int Order,
     IReadOnlyDictionary<string, string> Label,
-    Guid? UserId = null);
+    Guid? UserId = null,
+    string? Url = null);
 
 /// <summary>
 /// Why a lifecycle action did or did not happen. The controller maps these to status codes;

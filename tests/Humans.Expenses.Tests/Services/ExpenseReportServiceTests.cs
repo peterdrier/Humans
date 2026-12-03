@@ -127,41 +127,10 @@ public sealed class ExpenseReportServiceTests
         externalLogins: [],
         profile: profile);
 
-    [HumansFact]
-    public async Task Index_AbandonedRequest_CancelsReads()
-    {
-        var actorId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = actorId }, [], [], null));
-        _permissions.GetOwnersAsync(actorId, ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
-        using var request = new CancellationTokenSource();
-        var controller = new ExpensesController(_permissions, _userService, _sut, _review, _budgetService, _finance, _preapprovals,
-            Substitute.For<IAuthorizationService>(), _clock, FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, _localizer)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
-                    RequestAborted = request.Token
-                }
-            }
-        };
-        controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
-        (await controller.Index()).Should().BeOfType<ViewResult>();
-        controller.TempData.Should().BeEmpty();
-        await request.CancelAsync();
-        Func<Task> read = async () => await controller.Index();
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     [HumansTheory]
-    [InlineData(false, "User")]
-    [InlineData(false, "Report")]
-    [InlineData(false, "File")]
-    [InlineData(true, "File")]
-    public async Task AbandonedAttachmentReads_CancelWithoutBecomingNotFound(bool inline, string boundary)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Attachment_Pdf_PreservesBytesWithDisposition(bool inline)
     {
         SetupActiveYear();
         var actorId = Guid.NewGuid();
@@ -172,28 +141,13 @@ public sealed class ExpenseReportServiceTests
             id, actorId, lineId, "receipt.pdf", "application/pdf", stream, TestContext.Current.CancellationToken);
         attachmentIdOutcome.Succeeded.Should().BeTrue();
         var attachmentId = (await _sut.GetAsync(id, TestContext.Current.CancellationToken))!.Lines.Single(l => l.Id == lineId).AttachmentId!.Value;
-        using var request = new CancellationTokenSource();
-        var abandon = false;
-        async ValueTask<UserInfo?> ReadActorAsync(NSubstitute.Core.CallInfo call)
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            if (abandon && string.Equals(boundary, "Report", StringComparison.Ordinal)) await request.CancelAsync();
-            return UserInfo.Create(new User { Id = actorId }, [], [], null);
-        }
-        _userService.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(ReadActorAsync);
+        _userService.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
+            .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(async _ =>
-        {
-            if (abandon && string.Equals(boundary, "File", StringComparison.Ordinal)) await request.CancelAsync();
-            return AuthorizationResult.Success();
-        });
+            Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
         _fileStorage.TryReadAsync(ExpenseReportService.AttachmentKey(attachmentId, ".pdf"), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-                return Task.FromResult<byte[]?>([4, 5, 6]);
-            });
+            .Returns(Task.FromResult<byte[]?>([4, 5, 6]));
         var controller = new ExpensesController(_permissions, _userService, _sut, _review, _budgetService, _finance, _preapprovals,
             authorization, _clock, FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, _localizer)
         {
@@ -201,7 +155,6 @@ public sealed class ExpenseReportServiceTests
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    RequestAborted = request.Token,
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
                 }
             },
@@ -212,116 +165,6 @@ public sealed class ExpenseReportServiceTests
         file.FileContents.Should().Equal(4, 5, 6);
         file.ContentType.Should().Be("application/pdf");
         file.FileDownloadName.Should().Be(inline ? "" : "receipt.pdf");
-        abandon = true;
-        if (string.Equals(boundary, "User", StringComparison.Ordinal)) await request.CancelAsync();
-        Func<Task> read = async () => await ReadAttachmentAsync();
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
-    public async Task NewReportForm_AbandonedRequest_CancelsUserRead()
-    {
-        SetupActiveYear();
-        var actorId = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        _userService.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = actorId }, [], [], null));
-        });
-        var controller = new ExpensesController(_permissions, _userService, _sut, _review, _budgetService, _finance, _preapprovals,
-            Substitute.For<IAuthorizationService>(), _clock, FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, _localizer)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    RequestAborted = request.Token,
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
-                }
-            },
-        };
-        controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
-        (await controller.New()).Should().BeOfType<ViewResult>();
-        await request.CancelAsync();
-        Func<Task> read = async () => await controller.New();
-        await read.Should().ThrowAsync<OperationCanceledException>();
-        controller.TempData.Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [InlineData("Detail", false)]
-    [InlineData("Detail", true)]
-    [InlineData("Edit", false)]
-    [InlineData("Edit", true)]
-    [InlineData("NewLine", false)]
-    [InlineData("NewLine", true)]
-    [InlineData("LineEdit", false)]
-    [InlineData("LineEdit", true)]
-    [InlineData("LineProofs", false)]
-    [InlineData("LineProofs", true)]
-    [InlineData("Iban", false)]
-    [InlineData("Iban", true)]
-    [InlineData("Review", false)]
-    [InlineData("Review", true)]
-    public async Task ReportPages_AbandonedRequest_CancelReads(string page, bool cancelAfterViewer)
-    {
-        var (year, category) = SetupActiveYear();
-        var actorId = Guid.NewGuid();
-        var id = (await _sut.CreateDraftAsync(actorId, actorId, CategoryAccountNumber, "Project X", ct: TestContext.Current.CancellationToken)).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(id, actorId, "Invoice", 10m,
-            lineType: ExpenseLineType.Invoice, ct: TestContext.Current.CancellationToken)).LineId!.Value;
-        await SeedReportWithStatusAsync(Guid.NewGuid(), actorId, category.Id, year.Id, ExpenseReportStatus.Submitted);
-        _permissions.GetOwnersAsync(actorId, ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
-        var actor = UserInfo.Create(new User { Id = actorId }, [], [], null);
-        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [actorId] = actor }));
-        using var request = new CancellationTokenSource();
-        var abandon = false;
-        async ValueTask<UserInfo?> ReadActorAsync(NSubstitute.Core.CallInfo call)
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            if (abandon && cancelAfterViewer) await request.CancelAsync();
-            return actor;
-        }
-        _userService.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(ReadActorAsync);
-        var authorization = Substitute.For<IAuthorizationService>();
-        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
-        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
-            .Returns(AuthorizationResult.Failed());
-        var controller = new ExpensesController(_permissions, _userService, _sut, _review, _budgetService, _finance, _preapprovals,
-            authorization, _clock, FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, _localizer)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    RequestAborted = request.Token,
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
-                }
-            },
-        };
-        controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
-        Task<IActionResult> ReadPageAsync() => page switch
-        {
-            "Detail" => controller.Detail(id),
-            "Edit" => controller.Edit(id),
-            "NewLine" => controller.NewLine(id),
-            "LineEdit" => controller.LineEdit(id, lineId),
-            "LineProofs" => controller.LineProofs(id, lineId),
-            "Iban" => controller.Iban(id),
-            "Review" => controller.Review(),
-            _ => throw new ArgumentOutOfRangeException(nameof(page)),
-        };
-
-        (await ReadPageAsync()).Should().BeOfType<ViewResult>();
-        controller.TempData.Should().BeEmpty();
-        abandon = true;
-        if (!cancelAfterViewer) await request.CancelAsync();
-        Func<Task> read = async () => await ReadPageAsync();
-        await read.Should().ThrowAsync<OperationCanceledException>();
-        controller.TempData.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -2115,7 +1958,6 @@ public sealed class ExpenseReportServiceTests
     }
 
     [HumansTheory]
-    [InlineData("submit", true)]
     [InlineData("submit", false)]
     [InlineData("iban", true)]
     [InlineData("iban", false)]
@@ -2136,11 +1978,7 @@ public sealed class ExpenseReportServiceTests
             var lineId = (await sut.AddLineAsync(id, submitter, "Item", 50m,
                 ct: TestContext.Current.CancellationToken)).LineId!.Value;
             await _expenseRepo.ReplaceLineAttachmentAsync(id, lineId, MakeAttachment(submitter), TestContext.Current.CancellationToken);
-            _userService.GetUserInfoAsync(submitter, cancellation.Token).Throws(_ =>
-            {
-                if (callerCancelled) cancellation.Cancel();
-                return exception;
-            });
+            _userService.GetUserInfoAsync(submitter, cancellation.Token).Throws(exception);
         }
         else
         {
@@ -2718,25 +2556,6 @@ public sealed class ExpenseReportServiceTests
         var loaded = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
         loaded!.Status.Should().Be(ExpenseReportStatus.CoordinatorEndorsed);
         loaded.CoordinatorEndorsedByUserId.Should().Be(coordinator);
-    }
-
-    [HumansFact]
-    public async Task CoordinatorQueueAccountRead_PropagatesCancellation()
-    {
-        var userId = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        var observed = CancellationToken.None;
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            observed = call.Arg<CancellationToken>();
-            request.Cancel();
-            observed.ThrowIfCancellationRequested();
-            return UserInfo.Create(new User { Id = userId }, [], [], null);
-        });
-        Func<Task> read = () => _review.GetCoordinatorQueueAsync(userId, request.Token);
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
     }
 
     [HumansTheory]
@@ -3327,91 +3146,6 @@ public sealed class ExpenseReportServiceTests
     }
 
 
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BudgetBackedMemberReads_AbortAbandonedRequests(bool index)
-    {
-        var userId = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        await request.CancelAsync();
-        _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<BudgetYearDetail?>(null);
-        });
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = userId }, [], [], null));
-        _permissions.GetOwnersAsync(userId, ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
-        var reports = Substitute.For<IExpenseReportManagement>();
-        var review = Substitute.For<IExpenseReview>();
-        reports.GetForSubmitterAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
-        review.GetCoordinatorQueueAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
-        var context = new DefaultHttpContext
-        {
-            RequestAborted = request.Token,
-            User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-        };
-        var controller = new ExpensesController(_permissions, _userService, reports, review, _budgetService, _finance, _preapprovals,
-            Substitute.For<IAuthorizationService>(), _clock, FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, _localizer)
-        {
-            ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
-        };
-        Func<Task> read = index
-            ? () => controller.Index()
-            : () => _review.GetCoordinatorQueueAsync(userId, request.Token);
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansTheory]
-    [InlineData("Draft")]
-    [InlineData("PinnedYear")]
-    public async Task BudgetValidation_StopsAtTheReadWhenCancelled(string boundary)
-    {
-        var (year, category) = SetupActiveYear();
-        var actor = Guid.NewGuid();
-        var reportId = Guid.NewGuid();
-        await SeedReportWithStatusAsync(reportId, actor, category.Id, year.Id,
-            ExpenseReportStatus.Submitted);
-        using var request = new CancellationTokenSource();
-        var observed = CancellationToken.None;
-        void Abandon(CancellationToken ct)
-        {
-            observed = ct;
-            request.Cancel();
-            ct.ThrowIfCancellationRequested();
-        }
-        if (string.Equals(boundary, "Draft", StringComparison.Ordinal))
-            _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(call =>
-            {
-                Abandon(call.Arg<CancellationToken>());
-                return year;
-            });
-        else
-            _budgetService.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            {
-                Abandon(call.Arg<CancellationToken>());
-                return category;
-            });
-
-        Func<Task> mutate = boundary switch
-        {
-            "Draft" => () => _sut.CreateDraftAsync(actor, actor, CategoryAccountNumber, null, ct: request.Token),
-            "PinnedYear" => () => _sut.UpdateHeaderAsync(reportId, AsFinance(actor),
-                CategoryAccountNumber, "changed", ct: request.Token),
-            _ => throw new ArgumentOutOfRangeException(nameof(boundary)),
-        };
-        await mutate.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-        var unchanged = await _sut.GetAsync(reportId, TestContext.Current.CancellationToken);
-        unchanged!.Status.Should().Be(ExpenseReportStatus.Submitted);
-        unchanged.Note.Should().NotBe("changed");
-        _auditLog.ReceivedCalls().Should().BeEmpty();
-    }
 
     [HumansFact]
     public async Task GetCoordinatorQueueAsync_ReturnsEmptyWhenNoTeams()

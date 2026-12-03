@@ -908,3 +908,13 @@ src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncCol
 src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=SyncSource,table=audit_log_entries)#1
 src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=UserEmail,table=audit_log_entries)#1
 src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropIndex(name=IX_audit_log_entries_ResourceId,table=audit_log_entries)#1
+
+# Governance: governance_application_state_history (Id, ApplicationId, Status, ChangedAt,
+# ChangedByUserId, Notes varchar 4000) — one row per tier-application state change. The history
+# line now renders from the application row itself (submitted, then resolved).
+# Evidence: pickaxe over full history (git log -S 'StateHistory.Add'): the only writer,
+# Application.cs's state-machine hook, was removed by peterdrier/Humans#2668 (2026-11-28). Since
+# then the GDPR export and erasure were its only readers; this PR deletes both. Old rows are lost.
+# Approval: Peter, 2026-12-02, catch-up project thread: "Yes, you can delete this alt table from
+# membership application history. And yes, we keep the deletes, get my approval verbally each time."
+src/Sections/Humans.Governance/Data/Migrations/20261202183658_DropApplicationStateHistory.cs:DropTable(name=governance_application_state_history)#1

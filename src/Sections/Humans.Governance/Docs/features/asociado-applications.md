@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Governance/Domain/Application.cs
-  src/Sections/Humans.Governance/Domain/ApplicationStateHistory.cs
   src/Sections/Humans.Governance/Services/ApplicationDecisionService.cs
   src/Sections/Humans.Governance/Services/TermExpiryCalculator.cs
   src/Sections/Humans.Governance/Data/ApplicationRepository.cs
@@ -127,21 +126,10 @@ Application
 ├── TermExpiresAt: LocalDate? [set on approval: Dec 31 of odd year]
 ├── BoardMeetingDate: LocalDate? [date Board finalized decision]
 ├── DecisionNote: string? (4000) [Board's collective decision note]
-├── Navigation: StateHistory, BoardVotes (transient) — no `User`/`ReviewedByUser` navs; resolve via `IUserService.GetUserInfosAsync` keyed on `UserId`/`ReviewedByUserId`
+├── Navigation: BoardVotes (transient) — no `User`/`ReviewedByUser` navs; resolve via `IUserService.GetUserInfosAsync` keyed on `UserId`/`ReviewedByUserId`
 ```
 
 The `Language` field records the applicant's UI language at the time of submission, displayed to reviewers as the native language name to help them understand context.
-
-### ApplicationStateHistory Entity (retired: no longer written)
-```
-ApplicationStateHistory
-├── Id: Guid
-├── ApplicationId: Guid (FK → Application)
-├── Status: ApplicationStatus
-├── ChangedAt: Instant
-├── ChangedByUserId: Guid [bare cross-section column — no FK constraint, no nav]
-└── Notes: string? (4000)
-```
 
 ### BoardVote Entity (Transient — Deleted on Finalization)
 ```

@@ -83,9 +83,9 @@ internal sealed class CachingEventService(
             .ToList();
     }
 
-    public async Task<IReadOnlyList<EventCategoryManageInfo>> GetAllCategoriesAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default)
     {
-        // The inner method includes .Events for management counts, which the cache doesn't carry.
+        // Management counts stay fresh rather than using the warmup snapshot.
         return await WithInnerAsync(inner => inner.GetAllCategoriesAsync(ct));
     }
 
@@ -149,7 +149,7 @@ internal sealed class CachingEventService(
             .ToList();
     }
 
-    public async Task<IReadOnlyList<EventVenueManageInfo>> GetAllVenuesAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<EventVenueView>> GetAllVenuesAsync(CancellationToken ct = default)
     {
         // The inner method includes .Events for management counts.
         return await WithInnerAsync(inner => inner.GetAllVenuesAsync(ct));
@@ -457,8 +457,8 @@ internal sealed class CachingEventService(
         var venues = await WithInnerAsync(inner => inner.GetAllVenuesAsync(ct));
         var approved = await WithInnerAsync(inner => inner.GetApprovedEventsAsync(null, null, null, null, [], ct));
 
-        _categories = categories.Select(ManageInfoToCategoryView).ToList();
-        _venues = venues.Select(ManageInfoToVenueView).ToList();
+        _categories = categories;
+        _venues = venues;
         await RefreshSettingsAsync(ct);
 
         _eventCache.Clear();
@@ -512,13 +512,13 @@ internal sealed class CachingEventService(
     private async Task RefreshCategoriesAsync(CancellationToken ct)
     {
         var categories = await WithInnerAsync(inner => inner.GetAllCategoriesAsync(ct));
-        _categories = categories.Select(ManageInfoToCategoryView).ToList();
+        _categories = categories;
     }
 
     private async Task RefreshVenuesAsync(CancellationToken ct)
     {
         var venues = await WithInnerAsync(inner => inner.GetAllVenuesAsync(ct));
-        _venues = venues.Select(ManageInfoToVenueView).ToList();
+        _venues = venues;
     }
 
     private async Task RefreshEventEntryAsync(Guid eventId, CancellationToken ct)
@@ -555,22 +555,6 @@ internal sealed class CachingEventService(
         foreach (var (id, view) in fresh)
             _eventCache.Set(id, view);
     }
-
-    private static EventCategoryView ManageInfoToCategoryView(EventCategoryManageInfo c) => new(
-        Id: c.Id,
-        Name: c.Name,
-        Slug: c.Slug,
-        IsSensitive: c.IsSensitive,
-        DisplayOrder: c.DisplayOrder,
-        IsActive: c.IsActive);
-
-    private static EventVenueView ManageInfoToVenueView(EventVenueManageInfo v) => new(
-        Id: v.Id,
-        Name: v.Name,
-        Description: v.Description,
-        LocationDescription: v.LocationDescription,
-        DisplayOrder: v.DisplayOrder,
-        IsActive: v.IsActive);
 
     // Include the write and its projection refresh in one failure boundary. Either can
     // fail after a commit; the next cached read must reload all four slices together.

@@ -289,9 +289,10 @@ internal sealed class AssemblyVoteService(
                 + "the ballot can no longer be attributed to the person.",
 
             [AssemblyVoteCandidacies] =
-                "Partially retained: the link from a candidate to the member's account is "
-                + "removed, but the candidate's label stays, because who stood in an election "
-                + "is part of the association's record of it (GDPR Art. 17(3)(b) and (e)).",
+                "Partially retained: the link from a candidate to the member's account and the "
+                + "candidate's own web link are removed, but the candidate's label stays, because "
+                + "who stood in an election is part of the association's record of it "
+                + "(GDPR Art. 17(3)(b) and (e)).",
 
             [AssemblyVoteActions] =
                 "Retained: who drafted, opened or closed a vote, and who looked at a live "
@@ -455,7 +456,7 @@ internal sealed class AssemblyVoteService(
             "auditing the extension", vote.Id,
             _ => audit.LogAsync(
                 GovernanceAuditActions.AssemblyVoteExtended, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-                $"Extended assembly vote {vote.Id} from {previous} to {newClosesAt}.",
+                string.Create(CultureInfo.InvariantCulture, $"Extended assembly vote {vote.Id} from {previous} to {newClosesAt}."),
                 adminUserId));
 
         // Re-arm the T-24h reminder: stamps up to now mean "told about the old deadline"; later
@@ -601,6 +602,7 @@ internal sealed class AssemblyVoteService(
                 {
                     Vote = v.Title.Resolve(v.OfficialCulture, v.OfficialCulture),
                     Label = o.Label.Resolve(v.OfficialCulture, v.OfficialCulture),
+                    Link = o.Url,
                     v.Status
                 }))
             .ToList();
@@ -644,7 +646,7 @@ internal sealed class AssemblyVoteService(
             vote.Options
                 .Select(o => new AssemblyVoteDraftOption(
                     o.Key, o.Order, o.Label.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase),
-                    o.UserId))
+                    o.UserId, o.Url))
                 .ToList(),
             vote.GeneralAssemblyId,
             vote.AgendaOrder,
@@ -654,7 +656,7 @@ internal sealed class AssemblyVoteService(
     public async Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default)
     {
-        var (assemblyFound, resolved) = await ResolveAssemblyAsync(draft, ct);
+        var (assemblyFound, resolved) = await ResolveAssemblyAsync(await CompleteCandidatesAsync(draft, ct), ct);
         if (!assemblyFound || !IsDraftValid(resolved)) return (null, AssemblyVoteActionResult.Invalid);
 
         var now = clock.GetCurrentInstant();
@@ -669,7 +671,7 @@ internal sealed class AssemblyVoteService(
         var (place, _) = ChainPlace(vote, await repository.GetAllAsync(ct), opening: false);
         if (place != AssemblyVoteActionResult.Ok) return (null, place);
 
-        foreach (var option in OptionsFor(vote.Id, draft))
+        foreach (var option in OptionsFor(vote.Id, resolved))
         {
             vote.Options.Add(option);
         }
@@ -691,7 +693,7 @@ internal sealed class AssemblyVoteService(
 
         // Content is immutable once the electorate has been told what it is voting on.
         if (vote.Status != AssemblyVoteStatus.Draft) return AssemblyVoteActionResult.WrongState;
-        var (assemblyFound, resolved) = await ResolveAssemblyAsync(draft, ct);
+        var (assemblyFound, resolved) = await ResolveAssemblyAsync(await CompleteCandidatesAsync(draft, ct), ct);
         if (!assemblyFound || !IsDraftValid(resolved)) return AssemblyVoteActionResult.Invalid;
 
         ApplyDraft(vote, resolved, clock.GetCurrentInstant());
@@ -700,7 +702,7 @@ internal sealed class AssemblyVoteService(
 
         // Refused means the vote opened between the read above and this write, and content is
         // immutable from that moment — the same answer the status check above would have given.
-        if (!await repository.ReplaceOptionsAsync(vote, OptionsFor(vote.Id, draft), ct))
+        if (!await repository.ReplaceOptionsAsync(vote, OptionsFor(vote.Id, resolved), ct))
             return AssemblyVoteActionResult.WrongState;
 
         await audit.LogAsync(
@@ -802,15 +804,15 @@ internal sealed class AssemblyVoteService(
     }
 
     /// <summary>
-    /// A draft is saveable when it has a title and binding text in its official culture,
-    /// a future closing time, and — for a ranked vote — either no options yet (an election whose
+    /// A draft is saveable when it has a title in its official culture, binding text there unless
+    /// it is ranked (an election's ballot is its candidates), a future closing time, and — for a ranked vote — either no options yet (an election whose
     /// candidates are announced later; Open refuses it) or at least two distinctly-keyed options,
     /// each labelled in the official culture. The label is what a voter reads on the ballot;
     /// a keyed-but-unlabelled option would open as a blank line on a binding vote.
     /// </summary>
     public async Task<string?> FindDraftProblemAsync(AssemblyVoteDraft draft, CancellationToken ct = default)
     {
-        var (assemblyFound, resolved) = await ResolveAssemblyAsync(draft, ct);
+        var (assemblyFound, resolved) = await ResolveAssemblyAsync(await CompleteCandidatesAsync(draft, ct), ct);
         return assemblyFound ? DraftProblem(resolved) : "That General Assembly no longer exists.";
     }
 
@@ -835,8 +837,10 @@ internal sealed class AssemblyVoteService(
             return $"The title is empty in the official language ({draft.OfficialCulture}).";
         if (draft.Title.Values.Any(t => !Fits(t, MaxTitleLength)))
             return $"A title is longer than {MaxTitleLength} characters.";
-        if (!draft.OfficialText.TryGetValue(draft.OfficialCulture, out var text)
-            || string.IsNullOrWhiteSpace(text))
+        // An election on an agenda is its role and its candidates; anything else states what is voted on.
+        var isElection = draft.Kind == AssemblyVoteKind.RankedChoice && draft.GeneralAssemblyId is not null;
+        if (!isElection
+            && (!draft.OfficialText.TryGetValue(draft.OfficialCulture, out var text) || string.IsNullOrWhiteSpace(text)))
             return $"The text is empty in the official language ({draft.OfficialCulture}).";
         if (draft.ClosesAt <= clock.GetCurrentInstant())
         {
@@ -855,15 +859,67 @@ internal sealed class AssemblyVoteService(
         if (draft.Options.Count == 0) return null;
 
         if (draft.Options.Count < 2) return "An election needs at least two candidates, or none yet.";
+        if (draft.Options.Any(o => !HasName(o, draft.OfficialCulture)))
+            return $"A candidate has no name in the official language ({draft.OfficialCulture}).";
         if (draft.Options.Any(o => string.IsNullOrWhiteSpace(o.Key))) return "A candidate has no key.";
         if (draft.Options.Any(o => !Fits(o.Key, MaxOptionKeyLength)))
             return $"A candidate key is longer than {MaxOptionKeyLength} characters.";
-        if (draft.Options.Any(o => !o.Label.TryGetValue(draft.OfficialCulture, out var label)
-                                   || string.IsNullOrWhiteSpace(label)))
-            return $"A candidate has no name in the official language ({draft.OfficialCulture}).";
+        if (draft.Options.Any(o => !Fits(o.Url, MaxInfoUrlLength)))
+            return $"A candidate link is longer than {MaxInfoUrlLength} characters.";
+        if (draft.Options.Any(o => !string.IsNullOrWhiteSpace(o.Url) && SafeInfoUrl(o.Url) is null))
+            return "A candidate link must be a full web address starting with http:// or https://.";
         return draft.Options.Select(o => o.Key).Distinct(StringComparer.Ordinal).Count() == draft.Options.Count
             ? null
             : "Two candidates have the same key.";
+    }
+
+    private static bool HasName(AssemblyVoteDraftOption option, string culture) =>
+        option.Label.TryGetValue(culture, out var label) && !string.IsNullOrWhiteSpace(label);
+
+    /// <summary>
+    /// Fills what the election form leaves blank: a linked member's name in the official culture,
+    /// and the key. The count reads "same key = same person" across an assembly's elections, so a
+    /// member's key is their id, the same in every election they stand in; an unlinked name's is a
+    /// slug of it. A key already given is kept.
+    /// </summary>
+    private async Task<AssemblyVoteDraft> CompleteCandidatesAsync(AssemblyVoteDraft draft, CancellationToken ct)
+    {
+        if (draft.Kind != AssemblyVoteKind.RankedChoice) return draft;
+
+        var unnamed = draft.Options
+            .Where(o => o.UserId is not null && !HasName(o, draft.OfficialCulture))
+            .Select(o => o.UserId!.Value)
+            .Distinct()
+            .ToList();
+        var infos = unnamed.Count == 0 ? null : await users.GetUserInfosAsync(unnamed, ct);
+
+        return draft with
+        {
+            Options = [.. draft.Options.Select(o =>
+            {
+                var label = o.UserId is { } id && infos is not null && infos.TryGetValue(id, out var info)
+                    ? new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase) { [draft.OfficialCulture] = info.BurnerName }
+                    : o.Label;
+                var key = !string.IsNullOrWhiteSpace(o.Key) ? o.Key
+                    : o.UserId is { } member ? member.ToString("N")
+                    : Slug(label.GetValueOrDefault(draft.OfficialCulture));
+                return o with { Key = key, Label = label };
+            })]
+        };
+    }
+
+    /// <summary>Lowercase letters and digits, any other run as one dash, cut to a key's length.</summary>
+    private static string Slug(string? name)
+    {
+        var slug = new StringBuilder();
+        foreach (var c in (name ?? string.Empty).ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(c)) slug.Append(c);
+            else if (slug.Length > 0 && slug[^1] != '-') slug.Append('-');
+        }
+
+        var text = slug.ToString();
+        return text[..Math.Min(text.Length, MaxOptionKeyLength)].Trim('-');
     }
 
     // Used on reads too: older rows may predate URL validation.
@@ -969,7 +1025,8 @@ internal sealed class AssemblyVoteService(
                     Order = o.Order,
                     Key = o.Key,
                     Label = new GovernanceLocalizedText(o.Label.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)),
-                    UserId = o.UserId
+                    UserId = o.UserId,
+                    Url = SafeInfoUrl(o.Url)
                 })
                 .ToList();
 
@@ -1473,7 +1530,7 @@ internal sealed class AssemblyVoteService(
             CanCastBallot: roster is not null && vote.AcceptsBallotsAt(now),
             vote.Options
                 .Select(o => new AssemblyVoteOptionView(
-                    o.Key, Resolve(o.Label, vote.OfficialCulture), o.Order, o.UserId))
+                    o.Key, Resolve(o.Label, vote.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))
                 .ToList(),
             ballot is null ? null : BallotView(ballot),
             await repository.GetParticipationAsync(vote.Id, ct),
@@ -2333,7 +2390,8 @@ internal sealed class AssemblyVoteService(
                 SafeInfoUrl(v.InfoUrl),
                 v.Status,
                 [.. v.Options.OrderBy(o => o.Order)
-                    .Select(o => new AssemblyVoteOptionView(o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId))]))
+                    .Select(o => new AssemblyVoteOptionView(
+                        o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))]))
             .ToList();
 
         return new GeneralAssemblyAgenda(

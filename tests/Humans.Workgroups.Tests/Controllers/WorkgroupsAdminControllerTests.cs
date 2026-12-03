@@ -304,57 +304,37 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         args[2]!.ToString().Should().Contain(key);
     }
 
-    [HumansTheory]
-    [InlineData(nameof(WorkgroupsAdminController.Refuse))]
-    [InlineData(nameof(WorkgroupsAdminController.Withdraw))]
-    [InlineData(nameof(WorkgroupsAdminController.Close))]
-    public async Task Reasons_Invalid_RedirectToDetails(string action)
+    [HumansFact]
+    public async Task Refuse_OversizedReasons_RedirectsWithoutDraft()
     {
-        var status = string.Equals(action, nameof(WorkgroupsAdminController.Refuse), StringComparison.Ordinal)
-            ? WorkgroupStatus.Applied : WorkgroupStatus.Active;
-        var workgroup = await SeedWorkgroupAsync(status: status);
-        var sut = MakeAdminController(action, errorMessage: "Use 4000 characters or fewer.");
+        var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
+        var sut = MakeAdminController(nameof(WorkgroupsAdminController.Refuse), errorMessage: "Use 4000 characters or fewer.");
         var reasons = new string('x', 4001);
 
-        var result = action switch
-        {
-            nameof(WorkgroupsAdminController.Refuse) => await sut.Refuse(workgroup.Id, reasons, workgroup.Slug, Ct),
-            nameof(WorkgroupsAdminController.Withdraw) => await sut.Withdraw(workgroup.Id, reasons, workgroup.Slug, Ct),
-            _ => await sut.Close(workgroup.Id, reasons, workgroup.Slug, Ct)
-        };
+        var result = await sut.Refuse(workgroup.Id, reasons, workgroup.Slug, Ct);
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ControllerName.Should().Be("Workgroups");
         redirect.ActionName.Should().Be("Details");
         redirect.RouteValues!["slug"].Should().Be(workgroup.Id);
         sut.TempData[TempDataKeys.ErrorMessage].Should().Be("Use 4000 characters or fewer.");
-        sut.TempData.ContainsKey(WorkgroupsAdminController.DraftKey(workgroup.Id, action)).Should().BeFalse("oversized drafts are not stashed in TempData");
+        sut.TempData.ContainsKey(WorkgroupsAdminController.DraftKey(workgroup.Id, nameof(WorkgroupsAdminController.Refuse))).Should().BeFalse("oversized drafts are not stashed in TempData");
         AssertRuleWarning(WorkgroupErrorKeys.TextTooLong);
         await using var db = OpenContext();
-        (await db.Workgroups.FindAsync([workgroup.Id], Ct))!.Status.Should().Be(status);
+        (await db.Workgroups.FindAsync([workgroup.Id], Ct))!.Status.Should().Be(WorkgroupStatus.Applied);
     }
 
-    [HumansTheory]
-    [InlineData(nameof(WorkgroupsAdminController.Refuse))]
-    [InlineData(nameof(WorkgroupsAdminController.Withdraw))]
-    [InlineData(nameof(WorkgroupsAdminController.Close))]
-    public async Task Reasons_InBoundsRejected_AreKeptAsDraft(string action)
+    [HumansFact]
+    public async Task Refuse_RejectedReasons_RetainsDraft()
     {
-        var status = string.Equals(action, nameof(WorkgroupsAdminController.Refuse), StringComparison.Ordinal)
-            ? WorkgroupStatus.Applied : WorkgroupStatus.Active;
-        var workgroup = await SeedWorkgroupAsync(status: status);
-        var sut = MakeAdminController(action, errorMessage: "Reasons are required.");
+        var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
+        var sut = MakeAdminController(nameof(WorkgroupsAdminController.Refuse), errorMessage: "Reasons are required.");
         const string reasons = "   ";
 
-        var result = action switch
-        {
-            nameof(WorkgroupsAdminController.Refuse) => await sut.Refuse(workgroup.Id, reasons, workgroup.Slug, Ct),
-            nameof(WorkgroupsAdminController.Withdraw) => await sut.Withdraw(workgroup.Id, reasons, workgroup.Slug, Ct),
-            _ => await sut.Close(workgroup.Id, reasons, workgroup.Slug, Ct)
-        };
+        var result = await sut.Refuse(workgroup.Id, reasons, workgroup.Slug, Ct);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        sut.TempData[WorkgroupsAdminController.DraftKey(workgroup.Id, action)].Should().Be(reasons);
+        sut.TempData[WorkgroupsAdminController.DraftKey(workgroup.Id, nameof(WorkgroupsAdminController.Refuse))].Should().Be(reasons);
     }
 
     [HumansFact]

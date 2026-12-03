@@ -26,29 +26,6 @@ internal sealed class CachingCalendarService(
         Guid? teamId = null, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.ComposeOccurrencesAsync(events, from, to, viewerZone, teamId, ct));
 
-    public async Task<CalendarEventDetail?> GetEventByIdAsync(Guid id, CancellationToken ct = default)
-    {
-        var info = await GetAsync(id, ct);
-        if (info is null) return null;
-
-        return new CalendarEventDetail(
-            info.Id,
-            info.Title,
-            info.Description,
-            info.Location,
-            info.LocationUrl,
-            info.OwningTeamId,
-            info.StartUtc,
-            info.EndUtc,
-            info.IsAllDay,
-            info.RecurrenceRule,
-            info.RecurrenceTimezone,
-            info.CreatedAt,
-            info.UpdatedAt,
-            info.StartDate,
-            info.EndDateExclusive);
-    }
-
     public async Task<IReadOnlyList<CalendarEventInfo>> GetAllEventInfosAsync(CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct);

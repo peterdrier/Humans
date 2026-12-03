@@ -1,4 +1,3 @@
-using Humans.Governance.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Base.Helpers;
 using Humans.Users.Contracts;
@@ -8,7 +7,6 @@ namespace Humans.Users.Services;
 // Detection only; AccountMergeService.MergeAsync resolves.
 internal sealed class DuplicateAccountService(
     IUserManagement userService,
-    IGovernanceService governanceService,
     IAuditLogService auditLogService,
     IAuditViewerService auditViewer) : IDuplicateAccountService
 {
@@ -76,8 +74,6 @@ internal sealed class DuplicateAccountService(
         var infoMap = users.Where(u => involvedUserSet.Contains(u.Id))
             .ToDictionary(u => u.Id);
 
-        var tiers = await governanceService.GetMembershipTiersAsync(ct);
-
         foreach (var (normalizedEmail, entries) in conflicts)
         {
             var distinctUserIds = entries.Select(x => x.UserId).Distinct().ToList();
@@ -107,8 +103,8 @@ internal sealed class DuplicateAccountService(
                         SharedEmail = rawEmail,
                         Accounts =
                         [
-                            BuildAccountInfo(id1, infoMap, tiers),
-                            BuildAccountInfo(id2, infoMap, tiers)
+                            BuildAccountInfo(id1, infoMap),
+                            BuildAccountInfo(id2, infoMap)
                         ]
                     };
                 }
@@ -145,19 +141,16 @@ internal sealed class DuplicateAccountService(
 
     private static DuplicateAccountInfo BuildAccountInfo(
         Guid userId,
-        Dictionary<Guid, UserInfo> infoMap,
-        IReadOnlyDictionary<Guid, MembershipTier> tiers)
+        Dictionary<Guid, UserInfo> infoMap)
     {
         infoMap.TryGetValue(userId, out var info);
         var profile = info?.Profile;
 
         string? membershipStatus = null;
-        string? membershipTier = null;
         var hasProfile = profile is not null;
 
         if (info is not null && profile is not null)
         {
-            membershipTier = tiers.GetValueOrDefault(userId, MembershipTier.Volunteer).ToString();
             membershipStatus = info.IsSuspended ? "Suspended"
                 : info.State == UserState.Active ? "Active" : "Pending";
         }
@@ -166,7 +159,6 @@ internal sealed class DuplicateAccountService(
         {
             UserId = userId,
             Email = info?.Email,
-            MembershipTier = membershipTier,
             MembershipStatus = membershipStatus,
             LastSignIn = info?.LastSignInAt?.ToDateTimeUtc(),
             CreatedAt = info?.CreatedAt.ToDateTimeUtc(),

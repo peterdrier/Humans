@@ -53,8 +53,8 @@ internal sealed class BackdoorAgentController(IAgentTranscriptRead agent, IUserS
             StartedAt = conv.StartedAt.ToDateTimeUtc(),
             LastMessageAt = conv.LastMessageAt.ToDateTimeUtc(),
             conv.MessageCount,
-            UnansweredCount = conv.Messages.Count(m => m.Outcome is not null),
-            HandoffCount = conv.Messages.Count(m => m.IsHandoff),
+            conv.UnansweredCount,
+            conv.HandoffCount,
             Messages = conv.Messages.OrderBy(m => m.CreatedAt).Select(ToMessageDto)
         });
     }
@@ -94,8 +94,8 @@ internal sealed class BackdoorAgentController(IAgentTranscriptRead agent, IUserS
             StartedAt = c.StartedAt.ToDateTimeUtc(),
             LastMessageAt = c.LastMessageAt.ToDateTimeUtc(),
             c.MessageCount,
-            UnansweredCount = c.Messages.Count(m => m.Outcome is not null),
-            HandoffCount = c.Messages.Count(m => m.IsHandoff),
+            c.UnansweredCount,
+            c.HandoffCount,
             LastUserMessagePreview = preview
         };
     }

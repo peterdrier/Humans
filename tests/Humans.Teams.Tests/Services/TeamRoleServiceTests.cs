@@ -66,7 +66,6 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             .With(_systemTeamSync)
             .With(_roleWrite)
             .With<IGoogleSyncOutboxService>(googleOutboxService)
-            .With<IGoogleService>()
             .With(teamResourceService)
             .With(userService)
             .With(userService)

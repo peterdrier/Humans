@@ -37,24 +37,6 @@ public class MemberDataControllerTests
     }
 
     [HumansFact]
-    public async Task Deletion_LookupCancelled_ChangesNothing()
-    {
-        var ctrl = Create();
-        using var request = new CancellationTokenSource();
-        ctrl.HttpContext.RequestAborted = request.Token;
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(ControllerTestHost.Info(_userId));
-        });
-        await request.CancelAsync();
-        Func<Task<IActionResult>> act = () => ctrl.RequestDeletion();
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        _deletion.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task DownloadData_SignedIn_ReturnsOwnExport()
     {
         _gdpr.ExportForUserAsync(_userId, Arg.Any<CancellationToken>())

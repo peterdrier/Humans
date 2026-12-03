@@ -43,7 +43,7 @@ Sources: Ley Orgánica 1/2002 reguladora del Derecho de Asociación; the associa
 
 **As a** Board member **I want to** draft a vote with its official text, options and closing time **so that** it is ready to open at the assembly.
 
-- Fields: title and official text per culture (Markdown, sanitized), a required `OfficialCulture` whose text is the binding one (others are labelled as translations), optional information link, `Kind` (YesNo or RankedChoice), options for RankedChoice (stable key + per-culture label, authored order) and `Seats` (how many it elects; blank means one), `RequiredMajority`, `IndicativeAudience` (None / Colaboradores / AllMembers), `BallotDisclosure`, `ClosesAt` (Instant, shown in the org time zone), optional `AssemblyDate` (LocalDate, for the acta), and optionally a General Assembly plus agenda position — then `AssemblyDate` follows the assembly's start in the org zone and `ClosesAt` becomes the start plus 7 days, a backstop never shown or mailed (see [`general-assembly.md`](general-assembly.md)). Added from an assembly, the form is reduced to an agenda item.
+- Fields: title and official text per culture (Markdown, sanitized; the text may be empty on an agenda election), a required `OfficialCulture` whose text is the binding one (others are labelled as translations), optional information link, `Kind` (YesNo or RankedChoice), options for RankedChoice (stable key + per-culture label, authored order, optional member and link) and `Seats` (how many it elects; blank means one), `RequiredMajority`, `IndicativeAudience` (None / Colaboradores / AllMembers), `BallotDisclosure`, `ClosesAt` (Instant, shown in the org time zone), optional `AssemblyDate` (LocalDate, for the acta), and optionally a General Assembly plus agenda position — then `AssemblyDate` follows the assembly's start in the org zone and `ClosesAt` becomes the start plus 7 days, a backstop never shown or mailed (see [`general-assembly.md`](general-assembly.md)). Added from an assembly, the form is reduced to an agenda item.
 - YesNo votes have fixed options Yes / No / Abstain. RankedChoice votes open with at least two authored options and an Abstain flag on the ballot; a ranked draft may be saved with none (an election before the candidates are known), and Open refuses it until it has two.
 - The Edit page of a ranked draft on an assembly lists "Also standing in <other ranked item> (earlier / later in the chain): names" for every option key it shares with another item, so a mistyped key (which would make the same person two people to the chain) shows before Open. A blank or shared agenda order reads "order unclear".
 - A ranked item on an assembly may not be created, edited or opened into a place before a ranked item of that assembly that is already Open or Closed: that item's result is published, and an earlier item would change who it elects. Open also refuses a ranked item whose agenda order is blank or shared with another ranked item of its assembly, so the chain never depends on creation time, and while an earlier ranked item of its assembly is still Draft (the message names it; a Cancelled one does not block), so no draft is stranded behind a later open item. Each refusal has its own message.
@@ -59,7 +59,7 @@ Sources: Ley Orgánica 1/2002 reguladora del Derecho de Asociación; the associa
 Admin-only for the first votes because they are live tests; once the process has run once or twice, opening moves to `BoardOrAdmin` (a policy constant change, no redesign).
 
 - Opening snapshots the **roster**: every current Asociado and every active Board role holder (official, one row per person, Board members are de facto Asociados whatever their recorded membership tier says) plus the indicative audience (Colaboradores and/or all active Volunteers) as of that instant. The roster is the legal record of who was entitled to vote and the denominator for turnout. It never changes afterwards; members approved, expired, suspended or erased during the vote keep or lose nothing on the roster, only their ability to log in.
-- Each roster member is emailed in their preferred language with the title, the closing time, whether their ballot is official or indicative, and a link to the ballot page. Category `System` (operational, never marketing).
+- Each roster member is emailed in their preferred language with the title, the closing time, whether their ballot is official or indicative, and a link to the ballot page. Category `System` (operational, never marketing). An agenda item sends no such email: its electorate gets one email per assembly from Open voting (see [`general-assembly.md`](general-assembly.md)).
 - Audit entry `AssemblyVoteOpened` with roster counts.
 
 ### US-V3: Member casts and changes a ballot
@@ -359,7 +359,7 @@ Board members are de facto Asociados: they are on the official roster whether or
 - **Users:** `IUserService` for names, preferred language, active state and the notification address.
 - **Auth:** `ISystemRoleService.GetActiveUserIdsInRoleAsync(RoleNames.Board)` for the Board members on the official roster (already a Governance dependency).
 - **Teams:** `ITeamService` for the Volunteers team membership (`AllMembers` indicative audience).
-- **Email:** `IEmailService.SendAsync` + `GovernanceEmails` messages (opened, reminder, cancelled).
+- **Email:** `IEmailService.SendAsync` + `GovernanceEmails` messages.
 - **Notifications:** `INotificationEmitter` + `INotificationAutoResolve`; new `GovernanceNotificationSources.AssemblyVoteOpened`.
 - **Audit:** `IAuditLogService.LogAsync` with the `GovernanceAuditActions` definitions listed above (entity-type strings pinned as literals in Governance's `GovernanceAuditSubjectTypes`).
 - **GDPR:** `IUserDataContributor`, `ErasureDeclaration`.
@@ -371,7 +371,7 @@ The ballot page is the one surface that must be excellent on a phone: single col
 
 ## Out of scope (v1)
 
-Proxy/delegated votes; quorum determination; secret ballots (use Surveys Asociado-vote mode); board elections (method set by the Reglamento de Régimen Interno, unknown); linking a vote to an Assembly entity; PDF minutes; recounts with options removed; Backdoor API reads.
+Proxy/delegated votes; quorum determination; secret ballots (use Surveys Asociado-vote mode); PDF minutes; recounts with options removed; Backdoor API reads.
 
 ## Decisions (Peter, 2026-09-10)
 

@@ -24,4 +24,5 @@ public sealed record RequiredConsentRow(Guid DocumentVersionId, string Title, bo
 public sealed record ConsentProgress(int RequiredCount, IReadOnlyList<Guid> MissingVersionIds)
 {
     public int PendingCount => MissingVersionIds.Count;
+    public int SignedCount => RequiredCount - PendingCount;
 }

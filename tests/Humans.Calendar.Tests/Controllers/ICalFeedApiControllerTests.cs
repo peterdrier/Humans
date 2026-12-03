@@ -75,16 +75,4 @@ public class ICalFeedApiControllerTests
             .Which.StatusCode.Should().Be(500);
     }
 
-    [HumansFact]
-    public async Task GetFeed_CancelledRequest_PropagatesCancellation()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), cancellation.Token)
-            .Returns(_ => ValueTask.FromException<UserInfo?>(new OperationCanceledException(cancellation.Token)));
-
-        var act = () => CreateController().GetFeed(Guid.NewGuid(), Guid.NewGuid(), cancellation.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
 }

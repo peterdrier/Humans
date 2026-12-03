@@ -10,7 +10,7 @@ live under `Services/Workspace/`. **DbContext:**
 `SyncSettingsRepository` and `WorkspaceIdentityRepository` all inject
 `IDbContextFactory<GoogleIntegrationDbContext>` directly. Owns
 `SyncServiceSettings`, `GoogleSyncOutboxEvents`, `GoogleSyncLog`,
-`GoogleResources` (via `TeamResourceService`) and `WorkspaceIdentities`
+`GoogleResources` (via `TeamResourceService`), `DriveSyncRejections` (through `GoogleResourceRepository`) and `WorkspaceIdentities`
 (`google_workspace_identities`, via `WorkspaceIdentityService`). Google sync
 verdicts are written to the member's workspace identity through
 `IWorkspaceIdentityManagement.SetStatusFromSyncAsync` with the attempted
@@ -69,6 +69,8 @@ Camps' `CampRoleService` and Workgroups' `WorkgroupGoogleGroupSource`). Cross-se
 `IGoogleGroupSyncScheduler`. No direct DB access, no cache.
 
 ### GoogleDriveAccessSyncService (Scoped)
+
+`IGoogleResourceRepository` owns rejection reads, upserts and clears in `google_drive_sync_rejections`. The key is the Google item ID, independent of linked team-resource rows, so a source-only claim can also be paused.
 
 Uses its own `IGoogleResourceRepository` to load linked Drive metadata and record errors/sync stamps. Reconciles `IGoogleDriveAccessSource` claims from Teams and Workgroups through `IGoogleDrivePermissionsClient`; the connector never derives team membership. Cross-section calls use `IUserService`, `IUserEmailService`, `ITeamService` (retirement status only); identity reads and verdicts via `IWorkspaceIdentityManagement`, `ISyncSettingsService`, `IGoogleSyncLogService`, and `IGoogleRemovalNotificationService`. Resource retirement goes through the existing `ITeamResourceManagement` audit path. No cache.
 

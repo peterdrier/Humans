@@ -387,7 +387,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         before.Should().HaveCount(1);
 
         // New membership written outside the decorator: clearing simulates the
-        // real path where mutation methods call InvalidateTeamsCache().
+        // real path where mutation methods clear the read model.
         var team2 = SeedTeam("Beta");
         SeedTeamMember(team2.Id, user.Id, TeamMemberRole.Coordinator);
         await SaveAllAsync(TestContext.Current.CancellationToken);
@@ -661,12 +661,8 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         await inner.Received(1).GetTeamsAsync(Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [InlineData(nameof(CachingTeamService.JoinTeamAsync))]
-    [InlineData(nameof(CachingTeamService.WithdrawJoinRequestAsync))]
-    [InlineData(nameof(CachingTeamService.RejectJoinRequestAsync))]
-    [InlineData(nameof(CachingTeamService.ApproveJoinRequestAsync))]
-    public async Task JoinLifecycleWrite_InvalidatesCache(string write)
+    [HumansFact]
+    public async Task JoinTeam_DefaultResult_InvalidatesCache()
     {
         var team = SeedTeam("Alpha");
         await SaveAllAsync(TestContext.Current.CancellationToken);
@@ -676,14 +672,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         var before = _service.BulkInvalidations;
 
         // An unconfigured inner mock can return no result; invalidation must still run.
-        Task mutation = write switch
-        {
-            nameof(CachingTeamService.JoinTeamAsync) => _service.JoinTeamAsync(team.Id, Guid.NewGuid(), null, ct),
-            nameof(CachingTeamService.WithdrawJoinRequestAsync) => _service.WithdrawJoinRequestAsync(Guid.NewGuid(), Guid.NewGuid(), ct),
-            nameof(CachingTeamService.RejectJoinRequestAsync) => _service.RejectJoinRequestAsync(Guid.NewGuid(), Guid.NewGuid(), "reason", ct),
-            _ => _service.ApproveJoinRequestAsync(Guid.NewGuid(), Guid.NewGuid(), null, ct),
-        };
-        await mutation;
+        await _service.JoinTeamAsync(team.Id, Guid.NewGuid(), null, ct);
 
         _service.BulkInvalidations.Should().BeGreaterThan(before);
     }

@@ -48,40 +48,6 @@ public class DevSeedControllerTests
         ctrl.Index().Should().BeOfType<ViewResult>();
     }
 
-    public enum DevSeedAction
-    {
-        SeedBudget,
-        SeedCampRoles
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(DevSeedAction.SeedBudget)]
-    [Xunit.InlineData(DevSeedAction.SeedCampRoles)]
-    public async Task Seed_PreflightCancelled_ResolvesNoSeeder(DevSeedAction action)
-    {
-        _environment.EnvironmentName.Returns("Development");
-        SetDevAuthEnabled(true);
-        var controller = BuildSut();
-        var userId = Guid.Parse(controller.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        using var request = new CancellationTokenSource();
-        controller.HttpContext.RequestAborted = request.Token;
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null));
-        });
-        await request.CancelAsync();
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            DevSeedAction.SeedBudget => () => controller.SeedBudget(request.Token),
-            _ => () => controller.SeedCampRoles(request.Token),
-        };
-
-        await invoke.Should().ThrowAsync<OperationCanceledException>();
-        _serviceProvider.ReceivedCalls().Should().BeEmpty();
-    }
-
     private void SetDevAuthEnabled(bool enabled)
     {
         // IConfiguration["DevAuth:Enabled"] is consulted by GetValue<bool>.

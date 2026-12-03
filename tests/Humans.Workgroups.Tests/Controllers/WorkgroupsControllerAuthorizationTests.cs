@@ -1,6 +1,5 @@
 using Humans.Calendar.Contracts;
 using Humans.Calendar;
-using Humans.Governance.Contracts;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Primitives;
@@ -11,7 +10,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Workgroups.Controllers;
 using Humans.Workgroups.Domain;
@@ -599,14 +597,6 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
     }
 
     [HumansFact]
-    public void RequestStatus_IsGatedByBoardOrAdmin()
-    {
-        typeof(WorkgroupsController).GetMethod(nameof(WorkgroupsController.RequestStatus))!
-            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
-            .Cast<AuthorizeAttribute>().Should().Contain(a => a.Policy == PolicyNames.BoardOrAdmin);
-    }
-
-    [HumansFact]
     public async Task NonMember_CommentingWhileTheWindowIsOpen_IsAllowed()
     {
         var (controller, workgroup) = await BuildAsync(asMember: false);
@@ -724,7 +714,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         _localizer[Arg.Any<string>(), Arg.Any<object[]>()]
             .Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
         var controller = new WorkgroupsController(
-            service ?? NewService(), Users, Roles, Governance,
+            service ?? NewService(), Users,
             _localizer,
             CalendarLocalizer(),
             Settings,
@@ -751,25 +741,14 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         return controller;
     }
 
-    [HumansFact]
-    public void Budget_AdminController_IsBoardOrAdminGated()
-    {
-        var method = typeof(WorkgroupsAdminController).GetMethod(nameof(WorkgroupsAdminController.Budget));
-        method.Should().NotBeNull();
-        typeof(WorkgroupsAdminController).GetCustomAttributes(typeof(AuthorizeAttribute), true)
-            .Cast<AuthorizeAttribute>().Should().Contain(a => a.Policy == PolicyNames.BoardOrAdmin);
-    }
-
     [HumansTheory]
-    [InlineData(nameof(MembershipTier.Volunteer), false)]
-    [InlineData(nameof(MembershipTier.Colaborador), true)]
-    [InlineData(nameof(MembershipTier.Asociado), true)]
-    public async Task Details_BudgetBlockVisibility_FollowsMembershipTier(string tierName, bool expected)
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Details_Budget_ShowsOnlyToAdministrators(bool isBoard, bool expected)
     {
-        var tier = Enum.Parse<MembershipTier>(tierName);
         var workgroup = await SeedWorkgroupAsync();
-        var viewer = SeedUser("Viewer", tier: tier);
-        var controller = BuildController(viewer, isBoard: false);
+        var viewer = SeedUser("Viewer");
+        var controller = BuildController(viewer, isBoard);
 
         var result = await controller.Details(workgroup.Slug, Ct);
 

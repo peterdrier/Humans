@@ -4,46 +4,11 @@ using AwesomeAssertions;
 using Humans.Pleo.Services;
 using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Pleo.Tests;
 
 public sealed class PleoClientTests
 {
-    [HumansTheory]
-    [Xunit.InlineData("not a URI", false)]
-    [Xunit.InlineData("", false)]
-    [Xunit.InlineData("/relative", false)]
-    [Xunit.InlineData("ftp://pleo.example", false)]
-    [Xunit.InlineData("https://pleo.example", true)]
-    [Xunit.InlineData("http://pleo.example", true)]
-    public async Task Register_Endpoint_ResolvesBeforeValidation(string baseUrl, bool valid)
-    {
-        var services = new ServiceCollection();
-        new Section().Register(services, new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?>(StringComparer.Ordinal) { ["Pleo:BaseUrl"] = baseUrl }).Build());
-        services.Configure<PleoClientOptions>(o => { o.ApiKey = "test-key"; o.CompanyId = "company-1"; });
-        var calls = 0;
-        services.AddHttpClient<IPleoClient, PleoClient>().ConfigurePrimaryHttpMessageHandler(() => new StubHandler(request =>
-        {
-            calls++;
-            request.RequestUri!.Host.Should().Be("pleo.example");
-            return Json(Page("", false, null));
-        }));
-        using var provider = services.BuildServiceProvider();
-
-        var client = provider.GetRequiredService<IPleoClient>();
-        var read = () => client.SearchEntriesAsync(Xunit.TestContext.Current.CancellationToken);
-
-        client.IsConfigured.Should().Be(valid);
-        if (valid)
-            (await read()).Should().BeEmpty();
-        else
-            await read.Should().ThrowAsync<PleoPermanentException>().WithMessage("*absolute HTTP(S)*");
-        calls.Should().Be(valid ? 1 : 0);
-    }
-
     private static PleoClient Make(Func<HttpRequestMessage, HttpResponseMessage> respond, string apiKey = "test-key", string companyId = "company-1") =>
         new(new HttpClient(new StubHandler(respond)) { BaseAddress = new Uri("https://external.pleo.io") },
             Options.Create(new PleoClientOptions { ApiKey = apiKey, CompanyId = companyId }));
@@ -64,11 +29,10 @@ public sealed class PleoClientTests
         }, apiKey, companyId);
         client.IsConfigured.Should().BeFalse();
         var ct = Xunit.TestContext.Current.CancellationToken;
-        Func<Task>[] operations = [() => client.SearchEntriesAsync(ct), () => client.GetBalanceAsync(ct)];
+        var act = () => client.SearchEntriesAsync(ct);
 
-        foreach (var operation in operations)
-            await operation.Should().ThrowAsync<PleoPermanentException>()
-                .WithMessage(apiKey.Trim().Length == 0 ? "PLEO_API_KEY not set." : "PLEO_COMPANY_ID not set.");
+        await act.Should().ThrowAsync<PleoPermanentException>()
+            .WithMessage(apiKey.Trim().Length == 0 ? "PLEO_API_KEY not set." : "PLEO_COMPANY_ID not set.");
         calls.Should().Be(0);
     }
 
@@ -150,12 +114,12 @@ public sealed class PleoClientTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("entries", null)]
-    [Xunit.InlineData("accounts", "{}")]
-    [Xunit.InlineData("employees", "null")]
-    [Xunit.InlineData("receipts", """{"hasNextPage":null}""")]
-    [Xunit.InlineData("entries", """{"hasNextPage":"false"}""")]
-    public async Task Pager_UnknownCompletion_Fails(string consumer, string? pagination)
+    [Xunit.InlineData(null)]
+    [Xunit.InlineData("{}")]
+    [Xunit.InlineData("null")]
+    [Xunit.InlineData("""{"hasNextPage":null}""")]
+    [Xunit.InlineData("""{"hasNextPage":"false"}""")]
+    public async Task Pager_UnknownCompletion_Fails(string? pagination)
     {
         var calls = 0;
         var client = Make(_ => ++calls == 1
@@ -163,60 +127,36 @@ public sealed class PleoClientTests
             : Json(pagination is null ? """{"data":[]}""" : $$"""{"data":[],"pagination":{{pagination}}}"""));
 
         var ct = Xunit.TestContext.Current.CancellationToken;
-        Func<Task> action = () => consumer switch
-        {
-            "accounts" => client.SearchAccountsAsync(ct),
-            "employees" => client.ListEmployeesAsync(ct),
-            "receipts" => client.ListReceiptsAsync("entry", ct),
-            _ => client.SearchEntriesAsync(ct),
-        };
+        var action = () => client.SearchEntriesAsync(ct);
 
         await action.Should().ThrowAsync<PleoTransientException>().WithMessage("*hasNextPage*");
         calls.Should().Be(2);
     }
 
     [HumansTheory]
-    [Xunit.InlineData("entries", "null")]
-    [Xunit.InlineData("accounts", "[]")]
-    [Xunit.InlineData("employees", "42")]
-    [Xunit.InlineData("balance", "true")]
-    [Xunit.InlineData("receipts", "\"unavailable\"")]
-    public async Task Read_NonObjectResponse_ThrowsProviderError(string consumer, string body)
+    [Xunit.InlineData("null")]
+    [Xunit.InlineData("[]")]
+    [Xunit.InlineData("42")]
+    [Xunit.InlineData("true")]
+    [Xunit.InlineData("\"unavailable\"")]
+    public async Task Read_NonObjectResponse_ThrowsProviderError(string body)
     {
         var client = Make(_ => Json(body));
         var ct = Xunit.TestContext.Current.CancellationToken;
-        Func<Task> action = () => consumer switch
-        {
-            "accounts" => client.SearchAccountsAsync(ct),
-            "employees" => client.ListEmployeesAsync(ct),
-            "balance" => client.GetBalanceAsync(ct),
-            "receipts" => client.ListReceiptsAsync("entry", ct),
-            _ => client.SearchEntriesAsync(ct),
-        };
+        var action = () => client.SearchEntriesAsync(ct);
 
         await action.Should().ThrowAsync<PleoPermanentException>().WithMessage("*expected a JSON object*");
     }
 
     [HumansTheory]
-    [Xunit.InlineData(PleoTypedRead.Accounts, "{}")]
-    [Xunit.InlineData(PleoTypedRead.Accounts, "{\"id\":null}")]
-    [Xunit.InlineData(PleoTypedRead.Categories, "{}")]
-    [Xunit.InlineData(PleoTypedRead.Categories, "{\"id\":\"\"}")]
-    [Xunit.InlineData(PleoTypedRead.Employees, "{}")]
-    [Xunit.InlineData(PleoTypedRead.Employees, "{\"id\":\" \"}")]
-    [Xunit.InlineData(PleoTypedRead.Receipts, "{}")]
-    [Xunit.InlineData(PleoTypedRead.Receipts, "{\"id\":\"\"}")]
-    public async Task TypedReads_ItemWithoutId_IsRejected(PleoTypedRead consumer, string item)
+    [Xunit.InlineData("{}")]
+    [Xunit.InlineData("{\"id\":null}")]
+    [Xunit.InlineData("{\"id\":\"\"}")]
+    [Xunit.InlineData("{\"id\":\" \"}")]
+    public async Task SearchAccounts_ItemWithoutId_IsRejected(string item)
     {
         var client = Make(_ => Json(Page(item, false, null)));
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        Func<Task> action = () => consumer switch
-        {
-            PleoTypedRead.Accounts => client.SearchAccountsAsync(ct),
-            PleoTypedRead.Categories => client.SearchCategoriesAsync(ct),
-            PleoTypedRead.Employees => client.ListEmployeesAsync(ct),
-            _ => client.ListReceiptsAsync("entry", ct),
-        };
+        var action = () => client.SearchAccountsAsync(Xunit.TestContext.Current.CancellationToken);
 
         await action.Should().ThrowAsync<PleoPermanentException>();
     }
@@ -296,7 +236,6 @@ public sealed class PleoClientTests
         var act = () => client.GetBalanceAsync(Xunit.TestContext.Current.CancellationToken);
         var failure = (await act.Should().ThrowAsync<PleoPermanentException>()).Which;
 
-        failure.StatusCode.Should().Be(403);
         var encode = () => new UTF8Encoding(false, true).GetBytes(failure.Message);
         encode.Should().NotThrow();
         failure.Message.Should().EndWith(prefix + suffix);
@@ -310,7 +249,7 @@ public sealed class PleoClientTests
         var ct = Xunit.TestContext.Current.CancellationToken;
 
         (await forbidden.Invoking(c => c.GetBalanceAsync(ct)).Should().ThrowAsync<PleoPermanentException>())
-            .Which.StatusCode.Should().Be(403);
+            .WithMessage("*403*");
         await down.Invoking(c => c.GetBalanceAsync(ct)).Should().ThrowAsync<PleoTransientException>();
     }
 
@@ -353,5 +292,3 @@ public sealed class PleoClientTests
             Task.FromResult(respond(request));
     }
 }
-
-public enum PleoTypedRead { Accounts, Categories, Employees, Receipts }

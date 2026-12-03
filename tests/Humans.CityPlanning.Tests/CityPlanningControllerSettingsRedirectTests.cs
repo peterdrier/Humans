@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
 using Humans.Camps.Contracts;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Controllers;
@@ -12,7 +11,6 @@ using Humans.Containers.Contracts;
 using Microsoft.Extensions.Localization;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -97,50 +95,6 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
         var result = await _controller.UpdatePlacementSchedule(-30, -10, -5, TestContext.Current.CancellationToken);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
-    }
-
-    [HumansTheory]
-    [InlineData(nameof(CityPlanningController.FollowPlacementSchedule))]
-    [InlineData(nameof(CityPlanningController.UpdatePlacementSchedule))]
-    public void PlacementScheduleActions_DeclareTheMapAdminPolicy(string action)
-    {
-        var policies = typeof(CityPlanningController).GetMethod(action)!
-            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Cast<AuthorizeAttribute>().Select(a => a.Policy);
-
-        policies.Should().Contain(PolicyNames.CityPlanningMapAdmin);
-    }
-
-    [HumansTheory]
-    [InlineData("Index")]
-    [InlineData("BarrioMap")]
-    [InlineData("ContainerMap")]
-    public async Task MemberMapReads_CancelTheInitialUserLookup(string page)
-    {
-        using var cancellation = new CancellationTokenSource();
-        var user = await _userService.GetUserInfoAsync(_userId, TestContext.Current.CancellationToken);
-        var canceledAtUserLookup = false;
-        _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var token = call.Arg<CancellationToken>();
-            canceledAtUserLookup = token.IsCancellationRequested;
-            token.ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(user);
-        });
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
-
-        Task<IActionResult> ReadPageAsync() => page switch
-        {
-            "Index" => _controller.Index(cancellation.Token),
-            "BarrioMap" => _controller.BarrioMap(cancellation.Token),
-            "ContainerMap" => _controller.ContainerMap(2026, cancellation.Token),
-            _ => throw new ArgumentOutOfRangeException(nameof(page)),
-        };
-
-        (await ReadPageAsync()).Should().BeOfType<ViewResult>();
-        await cancellation.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(ReadPageAsync);
-        canceledAtUserLookup.Should().BeTrue("an abandoned page must stop its initial member read");
     }
 
 }

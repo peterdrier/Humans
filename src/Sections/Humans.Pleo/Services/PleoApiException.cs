@@ -18,10 +18,7 @@ internal sealed class PleoTransientException : PleoApiException
 /// <summary>Invalid endpoint, 4xx or an unreadable body: never retry. A 403 is Pleo's limit on the key, not a config problem.</summary>
 internal sealed class PleoPermanentException : PleoApiException
 {
-    public int? StatusCode { get; }
-
     public PleoPermanentException() { }
     public PleoPermanentException(string message) : base(message) { }
     public PleoPermanentException(string message, Exception inner) : base(message, inner) { }
-    public PleoPermanentException(string message, int statusCode) : base(message) => StatusCode = statusCode;
 }

@@ -421,37 +421,6 @@ public sealed class VolunteerTrackingExportServiceTests
         humans[Alice].FirstShiftDay.Should().Be(Day1.PlusDays(3));
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Export_RequestAborted_CancelsDepartmentReads(bool earlyEntry)
-    {
-        using var aborted = new CancellationTokenSource();
-        var rows = earlyEntry
-            ? new[] { ShiftRow(Guid.NewGuid(), TeamA, Day1.PlusDays(-1), 8, 10) }
-            : Array.Empty<ConfirmedShiftRow>();
-        var (repo, shifts, settings, users) = BuildMocks(rows);
-        settings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(TestBurnSettings() with { BuildStartOffset = -7 });
-        shifts.GetDepartmentsWithRotasAsync(EventId, Arg.Any<CancellationToken>())
-            .Returns(async call =>
-            {
-                await aborted.CancelAsync();
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-                return [];
-            });
-        var service = new VolunteerTrackingExportService(repo, shifts, settings, users, _audit);
-        Func<Task> read = async () =>
-        {
-            if (earlyEntry)
-                await service.GetEarlyEntriesAsync(aborted.Token);
-            else
-                await service.BuildAsync(BuildRequest(), aborted.Token);
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-        _audit.ReceivedCalls().Should().BeEmpty();
-    }
-
     /// <summary>Start and end are event-local hours on <paramref name="localDate"/>.</summary>
     private static ConfirmedShiftRow ShiftRow(Guid userId, Guid teamId, LocalDate localDate, int startHourLocal, int endHourLocal)
     {

@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 13
-inbox:
-  - added: 2026-11-30
-    id: ISSUES-12
-    what: "Issue creation's rule that the reporter must be a known person lives in BackdoorIssuesController.Create (a 400 before the call); IssuesService.CreateIssueAsync accepts any reporter id. The rule belongs to Issues. Found by section-doctor (Backdoor) 2026-11-30."
-    review: light
+inbox: []

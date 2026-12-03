@@ -134,6 +134,25 @@ internal sealed class AssemblyVoteDraftFormViewModel
     /// <summary>RankedChoice only: how many people the vote elects; blank means one.</summary>
     public int? Seats { get; set; }
 
+    /// <summary>
+    /// The election form's role, one of <see cref="ElectionRoles"/>; never stored. Saving one sets the
+    /// title in every culture. Anything else, such as <see cref="KeepTitle"/>, keeps the posted title.
+    /// </summary>
+    public string? Role { get; set; }
+
+    /// <summary>The role choice that keeps an older election's free title.</summary>
+    public const string KeepTitle = "keep";
+
+    /// <summary>Each role's <c>Governance_Position_*</c> key suffix and its admin-form name.</summary>
+    public static readonly IReadOnlyList<(string Role, string Name)> ElectionRoles =
+    [
+        ("President", "President"),
+        ("VicePresident", "Vice-President"),
+        ("Treasurer", "Treasurer"),
+        ("Secretary", "Secretary"),
+        ("Vocal", "Vocal"),
+    ];
+
     /// <summary>The assembly select's options; filled by the controller, never posted.</summary>
     [BindNever]
     public IReadOnlyList<GeneralAssemblyListItem> Assemblies { get; set; } = [];
@@ -167,7 +186,8 @@ internal sealed class AssemblyVoteDraftFormViewModel
             AssemblyDate is { } assemblyDate ? LocalDate.FromDateTime(assemblyDate) : null,
             LocalDateTime.FromDateTime(ClosesAt).InZoneLeniently(orgZone).ToInstant(),
             Options
-                .Select((row, order) => new AssemblyVoteDraftOption(row.Key, order, row.Label, row.UserId))
+                .Select((row, order) => new AssemblyVoteDraftOption(
+                    row.Key ?? string.Empty, order, row.Label, row.UserId, string.IsNullOrWhiteSpace(row.Url) ? null : row.Url))
                 .ToList(),
             GeneralAssemblyId,
             AgendaOrder,
@@ -198,7 +218,8 @@ internal sealed class AssemblyVoteDraftFormViewModel
                 {
                     Key = o.Key,
                     Label = new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase),
-                    UserId = o.UserId
+                    UserId = o.UserId,
+                    Url = o.Url
                 })
                 .ToList(),
             GeneralAssemblyId = draft.GeneralAssemblyId,
@@ -227,13 +248,16 @@ internal enum AgendaItemType
 
 /// <summary>
 /// One repeatable RankedChoice option row on the draft form: a stable key, a per-culture label and,
-/// optionally, the member the candidate is.
+/// optionally, the member the candidate is and their own link. The election form leaves the key
+/// blank for the service to fill.
 /// </summary>
 internal sealed class AssemblyVoteDraftOptionFormRow
 {
-    public string Key { get; set; } = string.Empty;
+    /// <summary>Blank on a new election candidate; the service fills it.</summary>
+    public string? Key { get; set; }
     public Dictionary<string, string> Label { get; set; } = [];
     public Guid? UserId { get; set; }
+    public string? Url { get; set; }
 }
 
 /// <summary>Admin Peek: the live tally, rendered exactly as the results page would, before close.</summary>

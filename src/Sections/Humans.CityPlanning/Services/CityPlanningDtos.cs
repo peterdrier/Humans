@@ -55,7 +55,6 @@ internal sealed record SaveCampPolygonRequest(
 /// dates are null when the offset is unset or the row's year is not the active event's.
 /// </summary>
 internal sealed record CityPlanningSettingsDto(
-    Guid Id,
     int Year,
     BarrioPlacementState PlacementState,
     bool? PlacementOverride,
@@ -69,9 +68,7 @@ internal sealed record CityPlanningSettingsDto(
     LocalDate? PlacementChangeableUntilOn,
     string? LimitZoneGeoJson,
     string? OfficialZonesGeoJson,
-    bool IsContainerPlacementOpen,
-    Instant? ContainerPlacementOpenedAt,
-    Instant? ContainerPlacementClosedAt);
+    bool IsContainerPlacementOpen);
 
 /// <summary>
 /// Where the barrio placement window stands for a camp lead. City-planning team members and

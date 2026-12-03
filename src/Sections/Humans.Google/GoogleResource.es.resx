@@ -95,13 +95,13 @@
   <data name="Google_Notification_WorkspaceReadyWithoutCredentialsBody" xml:space="preserve"><value>Se ha creado tu correo de Workspace {0}. Contacta con un administrador para obtener las credenciales de acceso.</value></data>
   <data name="Google_NobodiesEmailBadge_HasAccount" xml:space="preserve"><value>Tiene una cuenta de correo @nobodies.team</value></data>
   <data name="Google_Identity_SyncRejectedTitle" xml:space="preserve">
-    <value>Sincronización de Google pausada para esta dirección.</value>
+    <value>Google Drive no puede compartir con esta dirección.</value>
   </data>
   <data name="Google_Identity_SyncRejectedBody" xml:space="preserve">
-    <value>Google rechazó el correo de Google seleccionado al intentar conceder acceso a Drive o añadirte a un grupo — normalmente porque la dirección no está vinculada a una cuenta de Google. Los nuevos intentos de sincronización se suprimen hasta que un administrador lo resuelva. Selecciona otro correo respaldado por Google y pide a un administrador que borre el estado rechazado.</value>
+    <value>Google Drive rechazó el correo de Google seleccionado, normalmente porque la dirección no tiene cuenta de Google. No se compartirán carpetas de Drive con ella hasta que selecciones una dirección que sí la tenga. Tus grupos de Google no se ven afectados.</value>
   </data>
   <data name="Google_Identity_Problem" xml:space="preserve">
-    <value>Problema de sincronización con Google</value>
+    <value>Problema con Google Drive</value>
   </data>
   <data name="Google_Identity_Ok" xml:space="preserve">
     <value>Google correcto</value>

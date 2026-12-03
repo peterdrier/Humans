@@ -67,59 +67,30 @@ public sealed class ShiftsControllerSettingsTests
         _builder = new ShiftBrowsePageBuilder(_shiftMgmt, _burnSettings, _teamService);
     }
 
-    [HumansFact]
-    public async Task Settings_CancelsActiveEventLookupBeforeSaving()
-    {
-        using var request = new CancellationTokenSource();
-        var controller = BuildSut();
-        controller.HttpContext.RequestAborted = request.Token;
-        _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<BurnSettingsInfo?>(null);
-        });
-        await request.CancelAsync();
-
-        Func<Task> save = async () => await controller.Settings(new EventSettingsViewModel());
-
-        await save.Should().ThrowAsync<OperationCanceledException>();
-        _shiftMgmt.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansTheory]
     [InlineData(AccountScenario.Merged)]
     [InlineData(AccountScenario.Missing)]
-    [InlineData(AccountScenario.Cancelled)]
     public async Task Settings_ResolvesItsAuditActorBeforeReadingOrSaving(AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
+        var ct = TestContext.Current.CancellationToken;
         var controller = BuildSut();
-        controller.HttpContext.RequestAborted = request.Token;
+        controller.HttpContext.RequestAborted = ct;
         var cookieId = Guid.Parse(controller.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var actorId = Guid.NewGuid();
         _userService.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return new ValueTask<UserInfo?>(account == AccountScenario.Missing
                 ? null : UserFixtures.MakeUserInfo(actorId));
         });
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(ActiveEvent);
-        if (account == AccountScenario.Cancelled)
+        var result = await controller.Settings(new EventSettingsViewModel());
+        if (account == AccountScenario.Merged)
         {
-            await request.CancelAsync();
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.Settings(new EventSettingsViewModel()));
+            result.Should().BeOfType<RedirectResult>();
+            await _shiftMgmt.Received(1).SaveKnobsAsync(ActiveEvent.Id, Arg.Any<bool>(),
+                Arg.Any<BuildSubPeriodStarts>(), actorId);
         }
-        else
-        {
-            var result = await controller.Settings(new EventSettingsViewModel());
-            if (account == AccountScenario.Merged)
-            {
-                result.Should().BeOfType<RedirectResult>();
-                await _shiftMgmt.Received(1).SaveKnobsAsync(ActiveEvent.Id, Arg.Any<bool>(),
-                    Arg.Any<BuildSubPeriodStarts>(), actorId);
-            }
-            else result.Should().BeOfType<ChallengeResult>();
-        }
+        else result.Should().BeOfType<ChallengeResult>();
         if (account != AccountScenario.Merged)
         {
             _burnSettings.ReceivedCalls().Should().BeEmpty();

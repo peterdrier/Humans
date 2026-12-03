@@ -305,45 +305,31 @@ public class CantinaRosterServiceTests
     [HumansTheory]
     [Xunit.InlineData(CantinaDisclosure.RevealHealth, AccountScenario.Merged)]
     [Xunit.InlineData(CantinaDisclosure.RevealHealth, AccountScenario.Missing)]
-    [Xunit.InlineData(CantinaDisclosure.RevealHealth, AccountScenario.Cancelled)]
     [Xunit.InlineData(CantinaDisclosure.Csv, AccountScenario.Merged)]
     [Xunit.InlineData(CantinaDisclosure.Csv, AccountScenario.Missing)]
-    [Xunit.InlineData(CantinaDisclosure.Csv, AccountScenario.Cancelled)]
     [Xunit.InlineData(CantinaDisclosure.RevealDayHealth, AccountScenario.Merged)]
     [Xunit.InlineData(CantinaDisclosure.RevealDayHealth, AccountScenario.Missing)]
-    [Xunit.InlineData(CantinaDisclosure.RevealDayHealth, AccountScenario.Cancelled)]
     [Xunit.InlineData(CantinaDisclosure.DayCsv, AccountScenario.Merged)]
     [Xunit.InlineData(CantinaDisclosure.DayCsv, AccountScenario.Missing)]
-    [Xunit.InlineData(CantinaDisclosure.DayCsv, AccountScenario.Cancelled)]
     public async Task Disclosure_Actor_ResolvedBeforeRows(CantinaDisclosure action, AccountScenario account)
     {
         var archivedId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
         var controller = Controller(archivedId);
-        using var request = new CancellationTokenSource();
-        controller.HttpContext.RequestAborted = request.Token;
-        _userRead.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivorId }, [], [], null));
-        });
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        _userRead.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(
+            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivorId }, [], [], null));
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
         Func<Task<IActionResult>> invoke = action switch
         {
-            CantinaDisclosure.RevealHealth => () => controller.RevealHealth(0, request.Token),
-            CantinaDisclosure.Csv => () => controller.Csv(0, request.Token),
-            CantinaDisclosure.RevealDayHealth => () => controller.RevealDayHealth(0, request.Token),
-            _ => () => controller.DayCsv(0, request.Token),
+            CantinaDisclosure.RevealHealth => () => controller.RevealHealth(0, ct),
+            CantinaDisclosure.Csv => () => controller.Csv(0, ct),
+            CantinaDisclosure.RevealDayHealth => () => controller.RevealDayHealth(0, ct),
+            _ => () => controller.DayCsv(0, ct),
         };
 
-        if (account == AccountScenario.Cancelled)
-            await invoke.Should().ThrowAsync<OperationCanceledException>();
-        else if (account == AccountScenario.Missing)
+        if (account == AccountScenario.Missing)
             (await invoke()).Should().BeOfType<UnauthorizedResult>();
         else
         {

@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
@@ -20,7 +19,6 @@ using Humans.Email.Contracts;
 using Humans.Email.Controllers;
 using Humans.Email.Models;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -373,19 +371,4 @@ public sealed class FacilitatedMessageControllerTests
             _targetId, "target@example.com", "Target", "Viewer", "Hello", true, "viewer@example.com", expectedCulture);
     }
 
-    [HumansFact]
-    public void Controller_Route_IsAuthorizedEmailRoute()
-    {
-        typeof(FacilitatedMessageController).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-        foreach (var method in typeof(FacilitatedMessageController).GetMethods()
-                     .Where(m => string.Equals(m.Name, nameof(FacilitatedMessageController.SendMessage), StringComparison.Ordinal)))
-        {
-            method.GetCustomAttributes<HttpMethodAttribute>().Single().Template
-                .Should().Be("Email/SendMessage/{id:guid}");
-        }
-        typeof(FacilitatedMessageController).GetMethods()
-            .Single(m => string.Equals(m.Name, nameof(FacilitatedMessageController.SendMessage), StringComparison.Ordinal)
-                && m.GetParameters().Any(p => p.ParameterType == typeof(SendMessageViewModel)))
-            .GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-    }
 }

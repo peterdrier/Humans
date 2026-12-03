@@ -14,13 +14,11 @@ internal sealed class AnthropicClientFake : IAnthropicClient
     /// <summary>Value returned by <see cref="CountTokensAsync"/>; set <see cref="CountTokensFailure"/> to simulate a failure.</summary>
     public int CountTokensResult { get; set; } = 1234;
     public Exception? CountTokensFailure { get; set; }
-    public Action<CancellationToken>? CountTokensStarted { get; set; }
 
     public void EnqueueTurn(params AgentTurnToken[] tokens) => _scripted.Enqueue(tokens);
 
     public Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default)
     {
-        CountTokensStarted?.Invoke(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return CountTokensFailure is { } failure
             ? throw failure

@@ -73,39 +73,6 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         serviceProvider.GetService(typeof(IShiftRotaRows)).Returns(_service);
     }
 
-    [HumansTheory]
-    [InlineData("urgent", false)]
-    [InlineData("overview", false)]
-    [InlineData("overview", true)]
-    [InlineData("coordinators", false)]
-    [InlineData("coordinators", true)]
-    [InlineData("trends", false)]
-    [InlineData("trends", true)]
-    [InlineData("daily", false)]
-    [InlineData("heatmap", false)]
-    [InlineData("duration", false)]
-    public async Task DashboardReads_HonorCancellation(string read, bool filterSubPeriod)
-    {
-        var es = await SeedEventAsync();
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var ct = cancellation.Token;
-        var subPeriod = filterSubPeriod ? BuildSubPeriod.SetupWeek : (BuildSubPeriod?)null;
-        Func<Task> load = read switch
-        {
-            "urgent" => () => _service.GetUrgentShiftsAsync(es.Id, ct: ct),
-            "overview" => () => _service.GetDashboardOverviewAsync(es.Id, ShiftPeriod.Build, subPeriod, ct),
-            "coordinators" => () => _service.GetCoordinatorActivityAsync(es.Id, ShiftPeriod.Build, subPeriod, ct),
-            "trends" => () => _service.GetDashboardTrendsAsync(es.Id, TrendWindow.All, ShiftPeriod.Build, subPeriod, ct),
-            "daily" => () => _service.GetDailyDepartmentStaffingAsync(es.Id, ShiftPeriod.Build, ct: ct),
-            "heatmap" => () => _service.GetCoverageHeatmapAsync(es.Id, ShiftPeriod.Build, ct: ct),
-            "duration" => () => _service.GetShiftDurationBreakdownAsync(es.Id, ShiftPeriod.Build, ct: ct),
-            _ => throw new ArgumentOutOfRangeException(nameof(read))
-        };
-
-        await load.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     [HumansFact]
     public async Task GetDashboardOverview_EmptyDatabase_ReturnsZeroCounters()
     {

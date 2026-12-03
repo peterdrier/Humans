@@ -38,7 +38,6 @@ internal sealed class GovernanceController(
 
         var viewModel = new GovernanceIndexViewModel
         {
-            UserId = user.Id,
             StatutesContent = data.StatutesContent,
             HasApplication = data.HasApplication,
             ApplicationStatus = data.ApplicationStatus,

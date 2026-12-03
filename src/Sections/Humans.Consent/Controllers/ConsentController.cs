@@ -162,7 +162,6 @@ internal sealed class ConsentController(
             DocumentName = detail.DocumentName,
             VersionNumber = detail.VersionNumber,
             Content = new Dictionary<string, string>(detail.Content, StringComparer.Ordinal),
-            EffectiveFrom = detail.EffectiveFrom.ToDateTimeUtc(),
             ChangesSummary = detail.ChangesSummary,
             HasAlreadyConsented = detail.HasAlreadyConsented,
             ConsentedByFullName = detail.UserFullName,

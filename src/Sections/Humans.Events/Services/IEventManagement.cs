@@ -23,7 +23,7 @@ internal interface IEventManagement : IEventService
         int maxPrintSlots, CancellationToken ct = default);
 
     Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default);
-    Task<IReadOnlyList<EventCategoryManageInfo>> GetAllCategoriesAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default);
     Task<EventCategoryView?> GetCategoryAsync(Guid id, CancellationToken ct = default);
     Task<bool> CategorySlugExistsAsync(string slug, Guid? excludeId = null, CancellationToken ct = default);
     Task<int> GetNextCategoryOrderAsync(CancellationToken ct = default);
@@ -34,7 +34,7 @@ internal interface IEventManagement : IEventService
     Task MoveCategoryAsync(Guid id, int direction, CancellationToken ct = default);
 
     Task<IReadOnlyList<EventVenueView>> GetActiveVenuesAsync(CancellationToken ct = default);
-    Task<IReadOnlyList<EventVenueManageInfo>> GetAllVenuesAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<EventVenueView>> GetAllVenuesAsync(CancellationToken ct = default);
     Task<EventVenueView?> GetVenueAsync(Guid id, CancellationToken ct = default);
     Task<int> GetNextVenueOrderAsync(CancellationToken ct = default);
     Task CreateVenueAsync(EventVenue venue, CancellationToken ct = default);

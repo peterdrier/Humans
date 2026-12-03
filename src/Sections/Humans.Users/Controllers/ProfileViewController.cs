@@ -10,7 +10,6 @@ using Humans.Users.Models;
 using Humans.Camps.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Users.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base;
@@ -26,8 +25,6 @@ internal sealed class ProfileViewController(
     IStringLocalizer<SharedResource> sharedLocalizer,
     ITeamService teamService,
     ICampService campService,
-    IGovernanceService governanceService,
-    ISystemRoleService roleAssignments,
     IAuthorizationService authorizationService,
     MedicalConditionsService medicalConditions) : HumansControllerBase(userService)
 {
@@ -125,9 +122,7 @@ internal sealed class ProfileViewController(
             .ToList();
         // Rendered admin-only in the view.
         var camp = await campService.GetCampUserInfoAsync(id, ct);
-        var tier = await governanceService.GetMembershipTierAsync(id, ct);
-        var isBoard = await roleAssignments.IsUserBoardMemberAsync(id, ct);
-        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships, tier, isBoard, camp);
+        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships, camp);
 
         return PartialView("_HumanPopover", vm);
     }

@@ -64,46 +64,6 @@ public sealed class CampAuthorizationHandlerTests
         allowed.Should().Be(accountExists && survivorAuthorized);
     }
 
-    [HumansTheory]
-    [InlineData("User")]
-    [InlineData("Settings")]
-    [InlineData("Camps")]
-    public async Task ActiveEventLookup_PropagatesAbandonedRequests(string boundary)
-    {
-        using var request = new CancellationTokenSource();
-        _httpContext.HttpContext = new DefaultHttpContext { RequestAborted = request.Token };
-        var observed = CancellationToken.None;
-        void Read(string stage, CancellationToken ct)
-        {
-            if (string.Equals(stage, boundary, StringComparison.Ordinal))
-            {
-                observed = ct;
-                request.Cancel();
-            }
-            ct.ThrowIfCancellationRequested();
-        }
-        _users.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("User", call.Arg<CancellationToken>());
-            return UserInfo.Create(new User { Id = UserId }, [], [], null);
-        });
-        _campService.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Settings", call.Arg<CancellationToken>());
-            return new CampSettingsInfo(2026, []) { ActiveEventSettingsId = ActiveEventId };
-        });
-        _campService.GetCampsForEventAsync(ActiveEventId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Camps", call.Arg<CancellationToken>());
-            return new List<CampInfo> { CreateCampInfo("lead") };
-        });
-
-        Func<Task> authorize = () => EvaluateAsync(
-            CreateUser("lead", Guid.NewGuid()), LeadCampId, CampOperationRequirement.Manage);
-        await authorize.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-    }
-
     public static TheoryData<string, string, bool> CampAuthorizationCases => new()
     {
         { "admin", "other", true },

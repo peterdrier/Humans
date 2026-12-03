@@ -24,9 +24,9 @@ public sealed class CachingEventServiceTests
     public CachingEventServiceTests()
     {
         _inner.GetAllCategoriesAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<EventCategoryManageInfo>>([]));
+            .Returns(Task.FromResult<IReadOnlyList<EventCategoryView>>([]));
         _inner.GetAllVenuesAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<EventVenueManageInfo>>([]));
+            .Returns(Task.FromResult<IReadOnlyList<EventVenueView>>([]));
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<EventGuideSettingsView?>(null));
 
@@ -97,7 +97,7 @@ public sealed class CachingEventServiceTests
     {
         var ct = TestContext.Current.CancellationToken;
         var failure = new IOException("Categories unavailable");
-        _inner.GetAllCategoriesAsync(ct).Returns(Task.FromException<IReadOnlyList<EventCategoryManageInfo>>(failure));
+        _inner.GetAllCategoriesAsync(ct).Returns(Task.FromException<IReadOnlyList<EventCategoryView>>(failure));
         var read = () => _service.GetActiveCategoriesAsync(ct);
         (await read.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
         _inner.GetAllCategoriesAsync(ct).Returns([]);
@@ -288,7 +288,7 @@ public sealed class CachingEventServiceTests
     {
         var ct = TestContext.Current.CancellationToken;
         var before = Approved("Sunset Yoga");
-        var category = new EventCategoryManageInfo(before.CategoryId, "Music", "music", false, 1, true, 1);
+        var category = new EventCategoryView(before.CategoryId, "Music", "music", false, 1, true, 1);
         _inner.GetAllCategoriesAsync(ct).Returns([category]);
         SeedApproved(before);
         (await _service.GetApprovedEventByIdAsync(before.Id, ct))!.CategoryIsSensitive.Should().BeFalse();
@@ -308,7 +308,7 @@ public sealed class CachingEventServiceTests
                 _inner.UpdateCategoryAsync(edit, ct).Returns(Task.FromException(failure));
                 break;
             case "category":
-                _inner.GetAllCategoriesAsync(ct).Returns(Task.FromException<IReadOnlyList<EventCategoryManageInfo>>(failure));
+                _inner.GetAllCategoriesAsync(ct).Returns(Task.FromException<IReadOnlyList<EventCategoryView>>(failure));
                 break;
             default:
                 _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), ct)
@@ -330,7 +330,7 @@ public sealed class CachingEventServiceTests
     public async Task FailedCategoryDelete_ReloadsTheRemovedLookup()
     {
         var ct = TestContext.Current.CancellationToken;
-        var category = new EventCategoryManageInfo(Guid.NewGuid(), "Music", "music", false, 1, true, 0);
+        var category = new EventCategoryView(Guid.NewGuid(), "Music", "music", false, 1, true, 0);
         _inner.GetAllCategoriesAsync(ct).Returns([category]);
         SeedApproved();
         (await _service.GetCategoryAsync(category.Id, ct)).Should().NotBeNull();

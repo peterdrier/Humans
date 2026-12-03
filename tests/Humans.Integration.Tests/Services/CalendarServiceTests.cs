@@ -45,7 +45,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
 
         created.Id.Should().NotBe(Guid.Empty);
 
-        var fetched = await read.GetEventByIdAsync(created.Id, TestContext.Current.CancellationToken);
+        var fetched = await read.GetEventInfoAsync(created.Id, TestContext.Current.CancellationToken);
         fetched.Should().NotBeNull();
         fetched.Title.Should().Be("Community call");
         fetched.OwningTeamId.Should().Be(team.Id);
@@ -312,7 +312,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             Instant.FromUtc(2026, 7, 2, 18, 0), false, null, null), uid, TestContext.Current.CancellationToken);
         updated.Succeeded.Should().BeTrue(updated.ErrorMessage);
 
-        var fetched = await read.GetEventByIdAsync(ev.Id, TestContext.Current.CancellationToken);
+        var fetched = await read.GetEventInfoAsync(ev.Id, TestContext.Current.CancellationToken);
         fetched.Should().NotBeNull();
         fetched.Title.Should().Be("Updated");
         fetched.Description.Should().Be("new desc");
@@ -386,7 +386,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
 
         await svc.DeleteEventAsync(ev.Id, uid, TestContext.Current.CancellationToken);
 
-        (await read.GetEventByIdAsync(ev.Id, TestContext.Current.CancellationToken)).Should().BeNull();
+        (await read.GetEventInfoAsync(ev.Id, TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     // Create is published only in its result-returning form; unwrap once here instead of at every seeding call.

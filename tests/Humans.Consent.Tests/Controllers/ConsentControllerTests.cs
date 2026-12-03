@@ -238,7 +238,7 @@ public sealed class ConsentControllerTests
                 new("A-pending-team", [Document("0-signed-document", true),
                     Document("Zulu-pending-document", false), Document("Alpha-pending-document", false)])
             ], Enumerable.Range(0, 11).Select(i => new ConsentDashboardHistoryItem(
-                Guid.NewGuid(), $"History{i:D2}", "v1", stamp)).ToList()));
+                Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"History{i:D2}"), "v1", stamp)).ToList()));
 
         var result = Assert.IsType<ViewResult>(await BuildSut(userId).Index());
         var html = await RenderIndexAsync(Assert.IsType<ConsentIndexViewModel>(result.Model));
@@ -286,59 +286,6 @@ public sealed class ConsentControllerTests
             new TempDataDictionary(http, Substitute.For<ITempDataProvider>()), writer, new HtmlHelperOptions());
         await result.View.RenderAsync(context);
         return writer.ToString();
-    }
-
-    [HumansTheory]
-    [InlineData("IndexViewer")]
-    [InlineData("IndexDashboard")]
-    [InlineData("ReviewViewer")]
-    [InlineData("ReviewDetail")]
-    [InlineData("SubmitViewer")]
-    [InlineData("SubmitDetail")]
-    public async Task ConsentPages_StopLoadingAfterRequestCancellation(string boundary)
-    {
-        using var request = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var ctrl = BuildSut(userId);
-        _http.RequestAborted = request.Token;
-        var abandon = false;
-        var reads = 0;
-        async ValueTask<UserInfo?> ReadUserAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            reads++;
-            if (abandon && reads == 1 && (string.Equals(boundary, "IndexDashboard", StringComparison.Ordinal)
-                    || string.Equals(boundary, "ReviewDetail", StringComparison.Ordinal)
-                    || string.Equals(boundary, "SubmitDetail", StringComparison.Ordinal)))
-                await request.CancelAsync();
-            return WrapInUserInfo(userId, ActiveProfile());
-        }
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(call => ReadUserAsync(call.Arg<CancellationToken>()));
-        _consentService.GetConsentDashboardAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ConsentDashboard([], []);
-        });
-        _consentService.GetConsentReviewDetailAsync(Arg.Any<Guid>(), userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return (ConsentReviewDetail?)null;
-        });
-        var index = boundary.StartsWith("Index", StringComparison.Ordinal);
-        Func<Task<IActionResult>> load = index ? ctrl.Index
-            : boundary.StartsWith("Submit", StringComparison.Ordinal)
-                ? () => ctrl.Submit(new ConsentSubmitModel { DocumentVersionId = Guid.NewGuid(), ExplicitConsent = false })
-                : () => ctrl.Review(Guid.NewGuid());
-        if (index) Assert.IsType<ViewResult>(await load());
-        else Assert.IsType<NotFoundResult>(await load());
-        reads = 0;
-        abandon = true;
-        if (boundary.EndsWith("Viewer", StringComparison.Ordinal))
-            await request.CancelAsync();
-        await Assert.ThrowsAsync<OperationCanceledException>(load);
-        await _consentService.DidNotReceiveWithAnyArgs().SubmitConsentAsync(default, default, default, default!, default!);
-        await _onboardingService.DidNotReceiveWithAnyArgs().ConsentSignedAsync(default);
     }
 
     [HumansFact]

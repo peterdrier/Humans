@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Audit.Contracts;
 using NodaTime;
 using Humans.Base.Extensions;
@@ -48,10 +49,8 @@ internal sealed class TicketQueryService(
         ToParticipationInfos(await participations.GetAllAsync(ct));
 
     private static List<EventParticipationInfo> ToParticipationInfos(IReadOnlyList<EventParticipation> rows) =>
-        [.. rows.Where(r => r.Status is not null).Select(ToParticipationInfo)];
-
-    private static EventParticipationInfo ToParticipationInfo(EventParticipation r) =>
-        new(r.UserId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt);
+        [.. rows.Where(r => r.Status is not null).Select(r =>
+            new EventParticipationInfo(r.UserId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default)
     {
@@ -178,7 +177,7 @@ internal sealed class TicketQueryService(
         await auditLog.LogAsync(
             TicketsAuditActions.TicketDonationsExported,
             "Tickets", Guid.Empty,
-            description: $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR",
+            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR"),
             actorUserId: actorUserId);
 
         return rows;
@@ -543,7 +542,7 @@ internal sealed class TicketQueryService(
         var target = breakEvenTarget > int.MaxValue ? int.MaxValue : (int)breakEvenTarget;
 
         var detail = canAccessFinance
-            ? $"{currency} {remainingExpenses:N2} remaining expenses / {currency} {grossAverageTicketPrice:N2} gross avg. per ticket = {remainingTicketsToSell:N0} tickets still to sell"
+            ? string.Create(CultureInfo.CurrentCulture, $"{currency} {remainingExpenses:N2} remaining expenses / {currency} {grossAverageTicketPrice:N2} gross avg. per ticket = {remainingTicketsToSell:N0} tickets still to sell")
             : null;
 
         return new BreakEvenResult { Target = target, Detail = detail };

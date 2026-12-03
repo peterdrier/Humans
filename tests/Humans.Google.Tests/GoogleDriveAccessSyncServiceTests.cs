@@ -28,12 +28,20 @@ public sealed class GoogleDriveAccessSyncServiceTests
     private readonly IGoogleRemovalNotificationService _removalNotifications = Substitute.For<IGoogleRemovalNotificationService>();
     private readonly IGoogleResourceRepository _resources = Substitute.For<IGoogleResourceRepository>();
     private readonly RecordingLogger<GoogleDriveAccessSyncService> _logger = new();
+    private readonly HashSet<string> _rejectedFolders = new(StringComparer.Ordinal);
     private readonly Instant _now = Instant.FromUtc(2026, 9, 10, 12, 0);
     private readonly FakeClock _clock;
 
     public GoogleDriveAccessSyncServiceTests()
     {
         _clock = new FakeClock(_now);
+        _resources.GetRejectedDriveIdsAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => _rejectedFolders.ToHashSet(StringComparer.Ordinal));
+        _resources.RejectDriveResourceAsync(Arg.Any<string>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
+            .Returns(call => { _rejectedFolders.Add(call.Arg<string>()); return Task.CompletedTask; });
+        _resources.ClearDriveRejectionAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(_rejectedFolders.Remove(call.Arg<string>())));
+
         _identities = WorkspaceIdentityFakes.ResolvingThrough(_userService, _identityRows);
         _googleSyncLogViewer.GetForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<GoogleSyncLogView>());
@@ -42,6 +50,98 @@ public sealed class GoogleDriveAccessSyncServiceTests
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>()));
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task ReconcileAll_MissingFolder_IsNotRetriedNightly(bool registered)
+    {
+        var resource = new TeamGoogleResource
+        {
+            Id = Guid.NewGuid(),
+            GoogleId = "missing",
+            ResourceType = GoogleResourceType.DriveFolder,
+        };
+        if (registered)
+            _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>())
+                .Returns([resource]);
+        _drivePermissions.ListPermissionsAsync("missing", Arg.Any<CancellationToken>())
+            .Returns(new DrivePermissionListResult(null, new GoogleClientError(404, "File not found")));
+        var service = CreateService(new StaticSource("missing"));
+
+        var first = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var second = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+
+        first.ErrorCount.Should().Be(1);
+        second.ErrorCount.Should().Be(0);
+        await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.ResourceRejected,
+            registered ? resource.Id : Guid.Empty, Arg.Is<string>(text => text.Contains("missing", StringComparison.Ordinal)),
+            nameof(GoogleDriveAccessSyncService), string.Empty, string.Empty, GoogleSyncSource.ScheduledSync,
+            false, Arg.Is<string?>(error => error != null && error.Contains("automatic sync paused", StringComparison.Ordinal)),
+            ct: CancellationToken.None);
+        await _drivePermissions.Received(1).ListPermissionsAsync("missing", Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task ReconcileOne_RepairedFolder_ResumesScheduledSync(bool syncEnabled)
+    {
+        _rejectedFolders.Add("folder-1");
+        var resource = new TeamGoogleResource
+        {
+            Id = Guid.NewGuid(),
+            GoogleId = "folder-1",
+            ResourceType = GoogleResourceType.DriveFolder,
+            ErrorMessage = "automatic sync paused",
+        };
+        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>())
+            .Returns([resource]);
+        _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>())
+            .Returns(syncEnabled ? SyncMode.AddAndRemove : SyncMode.None);
+        StubFolder("folder-1");
+        var service = CreateService(new StaticSource("folder-1"));
+
+        var retry = await service.ReconcileOneAsync("folder-1", SyncAction.Execute,
+            Xunit.TestContext.Current.CancellationToken, GoogleSyncSource.ManualSync);
+        var scheduled = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+
+        retry.ErrorMessage.Should().BeNull();
+        _rejectedFolders.Should().BeEmpty();
+        scheduled.Diffs.Should().ContainSingle();
+        await _resources.Received().MarkSyncedManyAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(resource.Id)), _now, CancellationToken.None);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(404, SyncAction.Preview)]
+    [Xunit.InlineData(403, SyncAction.Execute)]
+    [Xunit.InlineData(503, SyncAction.Execute)]
+    public async Task ReconcileAll_OtherFailures_RemainRetryable(int status, SyncAction action)
+    {
+        _drivePermissions.ListPermissionsAsync("folder-1", Arg.Any<CancellationToken>())
+            .Returns(new DrivePermissionListResult(null, new GoogleClientError(status, "Unavailable")));
+        var service = CreateService(new StaticSource("folder-1"));
+
+        var result = await service.ReconcileAllAsync(action, Xunit.TestContext.Current.CancellationToken);
+
+        result.ErrorCount.Should().Be(1);
+        _rejectedFolders.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ReconcileAll_ReplacementFolder_IsNotBlocked()
+    {
+        _rejectedFolders.Add("old-folder");
+        StubFolder("new-folder");
+        var service = CreateService(new StaticSource("new-folder"));
+
+        var result = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+
+        var diff = result.Diffs.Should().ContainSingle().Which;
+        diff.GoogleId.Should().Be("new-folder");
+        diff.ErrorMessage.Should().BeNull();
     }
 
     public enum DetachedMutation { Grant, ChangeRole, Remove }
@@ -360,6 +460,27 @@ public sealed class GoogleDriveAccessSyncServiceTests
             nameof(GoogleDriveAccessSyncService), "alice@example.org", "writer",
             GoogleSyncSource.ScheduledSync, success: false, errorMessage: Arg.Any<string?>(), userId: alice,
             ct: Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task ReconcileOneAsync_RejectedAddress_KeepsHeldAccess()
+    {
+        var alice = Guid.NewGuid();
+        var service = CreateService(new StaticSource("folder-1", (alice, DrivePermissionLevel.Contributor)));
+        StubUsers((alice, "Alice", "alice@example.org"));
+        _identityRows.Rows[alice] = new WorkspaceIdentityRecord
+        {
+            UserId = alice,
+            Email = "alice@example.org",
+            Status = GoogleEmailStatus.Rejected,
+        };
+        StubFolder("folder-1", new DrivePermission("perm-1", "user", "writer", "alice@example.org", false));
+
+        var diff = await service.ReconcileOneAsync("folder-1", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+
+        diff.Members.Should().ContainSingle().Which.State.Should().Be(MemberSyncState.Correct);
+        await _drivePermissions.DidNotReceiveWithAnyArgs()
+            .DeletePermissionAsync(null!, null!, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

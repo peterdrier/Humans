@@ -1,3 +1,4 @@
+using Humans.Notifications.Mcp;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Gdpr.Contracts;
@@ -19,6 +20,7 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddMcpServer().WithTools<NotificationsTool>();
         services.AddSectionDbContext<NotificationsDbContext>(sentinelTable: "notifications");
 
         services.AddSingleton<INotificationRepository, NotificationRepository>();

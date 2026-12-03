@@ -521,6 +521,17 @@ public sealed class GeneralAssemblyTests : IDisposable
         SentMessages().Should().BeEmpty();
     }
 
+    [HumansFact]
+    public async Task FindDraftProblemAsync_ElectionEmptyText_Accepts()
+    {
+        var draft = RankedDraft(await CreateAssemblyAsync(), 1) with
+        {
+            OfficialText = new Dictionary<string, string>(StringComparer.Ordinal)
+        };
+
+        (await _fx.Service.FindDraftProblemAsync(draft, Ct)).Should().BeNull();
+    }
+
     private async Task<AssemblyVoteStatus> StatusOfAsync(Guid voteId) =>
         (await _fx.Db.AssemblyVotes.AsNoTracking().SingleAsync(v => v.Id == voteId, Ct)).Status;
 

@@ -369,6 +369,8 @@
   <data name="Governance_Position_Secretary" xml:space="preserve"><value>Secretary</value></data>
   <data name="Governance_Position_Treasurer" xml:space="preserve"><value>Treasurer</value></data>
   <data name="Governance_Position_None" xml:space="preserve"><value>No office</value></data>
+  <data name="Governance_Position_Vocal" xml:space="preserve"><value>Vocal</value></data>
+  <data name="Governance_Votes_CandidateLink" xml:space="preserve"><value>About this candidate</value></data>
   <data name="Governance_Save" xml:space="preserve"><value>Save</value></data>
   <data name="Governance_BoardPositionSaved" xml:space="preserve"><value>Board office saved.</value></data>
   <data name="Governance_BoardPositionNotOnBoard" xml:space="preserve"><value>Only a current Board member can hold a Board office.</value></data>
@@ -460,4 +462,8 @@
 &lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} name, {1} open items list HTML, {2} assembly date and time, {3} indicative-ballot note HTML, empty when official, {4} agenda URL</comment></data>
   <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidates: {0}</value><comment>{0} = candidate names, comma-separated</comment></data>
   <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>Voting ends during the assembly</value><comment>Shown instead of a closing date for a vote on a General Assembly agenda</comment></data>
+  <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve"><value>Profile Summary</value></data>
+  <data name="Governance_BoardVoting_LegalName" xml:space="preserve"><value>Legal Name</value></data>
+  <data name="Governance_BoardVoting_Motivation" xml:space="preserve"><value>Application Motivation</value></data>
+  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve"><value>Optional notes...</value></data>
 </root>

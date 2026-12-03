@@ -65,8 +65,8 @@ public class CalendarLabelsViewTests
     {
         using var culture = new CultureScope("en");
         var now = Instant.FromUtc(2026, 7, 1, 0, 0);
-        var detail = new CalendarEventDetail(Guid.NewGuid(), "Fixture", null, null, null,
-            Guid.NewGuid(), now, now + Duration.FromHours(1), false, null, null, now, now);
+        var detail = new CalendarEventInfo(Guid.NewGuid(), "Fixture", null, null, null,
+            Guid.NewGuid(), now, now + Duration.FromHours(1), false, null, null, RecurrenceUntilUtc: null, now, now, Exceptions: []);
         var model = new CalendarEventViewModel(detail, "Team", [], "Europe/Madrid");
 
         var html = await RenderAsync("Event", model);

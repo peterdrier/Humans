@@ -205,7 +205,7 @@ internal sealed class TeamService(
                 TeamId = membership.TeamId,
                 UserId = userId,
                 OccurredAt = now,
-                DeduplicationKey = $"{membership.TeamMemberId}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{now}"
+                DeduplicationKey = string.Create(CultureInfo.InvariantCulture, $"{membership.TeamMemberId}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{now}")
             })
             .ToList();
 
@@ -488,7 +488,7 @@ internal sealed class TeamService(
         };
         await repo.AddEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), grant.Id,
-            $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})", actorUserId);
+            string.Create(CultureInfo.InvariantCulture, $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})"), actorUserId);
         return new();
     }
 
@@ -507,7 +507,7 @@ internal sealed class TeamService(
         grant.UpdatedAt = clock.GetCurrentInstant();
         await repo.UpdateEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}", actorUserId);
+            string.Create(CultureInfo.InvariantCulture, $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}"), actorUserId);
         return new();
     }
 
@@ -740,8 +740,8 @@ internal sealed class TeamService(
             JoinedAt = clock.GetCurrentInstant()
         };
 
-        var outboxEvent = await BuildOutboxEventAsync(
-            member.Id, teamId, userId, GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+        var outboxEvent = BuildOutboxEvent(
+            member.Id, teamId, userId, GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
         bool success;
         try
@@ -819,9 +819,9 @@ internal sealed class TeamService(
             JoinedAt = now
         };
 
-        var outboxEvent = await BuildOutboxEventAsync(
+        var outboxEvent = BuildOutboxEvent(
             member.Id, request.TeamId, request.UserId,
-            GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+            GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
         bool success;
         try
@@ -1174,32 +1174,6 @@ internal sealed class TeamService(
         return new();
     }
 
-    public async Task<int> RetireGovernanceBodyTeamsAsync(Guid actorUserId, CancellationToken cancellationToken = default)
-    {
-        var retired = 0;
-        foreach (var teamId in GovernanceBodyTeamIds)
-        {
-            if (await repo.GetByIdAsync(teamId, cancellationToken) is not { IsActive: true } team)
-                continue;
-
-            var closedUsers = await repo.DeactivateTeamAsync(teamId, clock.GetCurrentInstant(), cancellationToken);
-            foreach (var userId in closedUsers)
-            {
-                await auditLogService.LogAsync(
-                    TeamsAuditActions.TeamMemberRemoved, nameof(Team), teamId,
-                    $"Membership ended when {team.Name} was deactivated",
-                    actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
-            }
-
-            logger.LogInformation(
-                "Retired governance body team {TeamId} ({TeamName}); closed {MemberCount} memberships",
-                teamId, team.Name, closedUsers.Count);
-            retired++;
-        }
-
-        return retired;
-    }
-
     public async Task<int> RemoveGovernanceBodyRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var removed = 0;
@@ -1382,8 +1356,8 @@ internal sealed class TeamService(
             JoinedAt = clock.GetCurrentInstant()
         };
 
-        var outboxEvent = await BuildOutboxEventAsync(
-            member.Id, teamId, targetUserId, GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+        var outboxEvent = BuildOutboxEvent(
+            member.Id, teamId, targetUserId, GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
         bool success;
         try
@@ -1724,10 +1698,6 @@ internal sealed class TeamService(
         }
     }
 
-    // Lazy: Google's identity read resolves Users, which depends on Teams.
-    private IGoogleService GoogleIdentities
-        => serviceProvider.GetRequiredService<IGoogleService>();
-
     internal async Task<bool> TryAddMemberWithOutboxAsync(
         TeamMember member,
         GoogleSyncOutboxEvent? outboxEvent,
@@ -1770,11 +1740,9 @@ internal sealed class TeamService(
         Guid? mergeIntoMemberId,
         CancellationToken ct)
     {
-        var outboxEvent = await BuildOutboxEventAsync(
-            member.Id, member.TeamId, member.UserId, GoogleSyncOutboxEventTypes.RemoveUserFromTeamResources, ct);
+        var outboxEvent = BuildOutboxEvent(
+            member.Id, member.TeamId, member.UserId, GoogleSyncOutboxEventTypes.RemoveUserFromTeamResources);
         var leftAt = clock.GetCurrentInstant();
-        if (outboxEvent is null)
-            return await repo.MarkMemberLeftAsync(member.Id, leftAt, mergeIntoMemberId, ct);
 
         using var scope = CreateTransactionScope();
         var removedAssignments = await repo.MarkMemberLeftAsync(member.Id, leftAt, mergeIntoMemberId, ct);
@@ -1830,22 +1798,12 @@ internal sealed class TeamService(
             new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
             TransactionScopeAsyncFlowOption.Enabled);
 
-    internal async Task<GoogleSyncOutboxEvent?> BuildOutboxEventAsync(
+    internal GoogleSyncOutboxEvent BuildOutboxEvent(
         Guid teamMemberId,
         Guid teamId,
         Guid userId,
-        string eventType,
-        CancellationToken ct)
+        string eventType)
     {
-        var identity = await GoogleIdentities.GetWorkspaceIdentityAsync(userId, ct);
-        if (identity?.Status == GoogleEmailStatus.Rejected)
-        {
-            logger.LogDebug(
-                "Skipping Google sync outbox event {EventType} for user {UserId} — Google identity is Rejected",
-                eventType, userId);
-            return null;
-        }
-
         return new GoogleSyncOutboxEvent
         {
             Id = Guid.NewGuid(),
@@ -2207,9 +2165,9 @@ internal sealed class TeamService(
                 Role = TeamMemberRole.Member,
                 JoinedAt = now
             };
-            outboxEvent = await BuildOutboxEventAsync(
+            outboxEvent = BuildOutboxEvent(
                 autoAddMember.Id, definition.TeamId, targetUserId,
-                GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+                GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         }
 
         var result = await AssignToRoleWithOutboxAsync(

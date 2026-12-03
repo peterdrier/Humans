@@ -60,6 +60,7 @@ public class HumansWebApplicationFactory(string connectionString)
         // Real job storage in this host's own database, but no workers: a cron tick mid-test would mutate rows the
         // test asserts on. UseSetting, because Program reads it before the app configuration below is applied.
         builder.UseSetting("Hangfire:ServerEnabled", "false");
+        builder.UseSetting("Cron:SchedulerEnabled", "false");
 
         // WebApplicationBuilder composes static web assets only in Development; without this every /_content/<Rcl>/ URL
         // 404s here and asp-append-version silently drops the ?v= hash.

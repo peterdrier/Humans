@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using Humans.Tickets.Contracts;
 using NodaTime;
@@ -88,7 +89,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
     {
         var prefix = spec.DiscountType == DiscountType.Percentage ? "PCT" : "FIX";
         IReadOnlyList<string> codes = Enumerable.Range(1, spec.Count)
-            .Select(i => $"DEMO-{prefix}-{i:0000}")
+            .Select(i => string.Create(CultureInfo.InvariantCulture, $"DEMO-{prefix}-{i:0000}"))
             .ToList();
         return Task.FromResult(codes);
     }
@@ -161,7 +162,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
             var orderTickets = ticketPool.Skip(ticketCursor).Take(size).ToList();
             ticketCursor += size;
 
-            var vendorOrderId = $"stub-order-{orderIndex + 1:D4}";
+            var vendorOrderId = string.Create(CultureInfo.InvariantCulture, $"stub-order-{orderIndex + 1:D4}");
             var buyer = orderIndex == 0
                 ? (Name: TestUserName, Email: TestUserEmail)
                 : BuildPerson(orderIndex);
@@ -178,7 +179,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
             decimal? discountAmount = null;
             if (orderIndex % 11 == 0)
             {
-                discountCode = $"COMMUNITY-2026-{orderIndex + 1:D3}";
+                discountCode = string.Create(CultureInfo.InvariantCulture, $"COMMUNITY-2026-{orderIndex + 1:D3}");
                 discountAmount = 30m;
             }
 
@@ -191,7 +192,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
                 var attendee = orderIndex == 0
                     ? (Name: $"{TestUserName} (ticket {t + 1})", Email: TestUserEmail)
                     : BuildPerson(orderIndex * 10 + t + 500);
-                var vendorTicketId = $"stub-ticket-{orderIndex + 1:D4}-{t + 1:D2}";
+                var vendorTicketId = string.Create(CultureInfo.InvariantCulture, $"stub-ticket-{orderIndex + 1:D4}-{t + 1:D2}");
 
                 var ticketDto = new VendorTicketDto(
                     VendorTicketId: vendorTicketId,
@@ -240,10 +241,10 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         for (var i = 0; i < nonPaidStatuses.Length; i++)
         {
             var idx = orderSizes.Count + i + 1;
-            var vendorOrderId = $"stub-order-{idx:D4}";
+            var vendorOrderId = string.Create(CultureInfo.InvariantCulture, $"stub-order-{idx:D4}");
             var buyer = BuildPerson(700 + i);
             var ticket = TicketMix[i % TicketMix.Length];
-            var vendorTicketId = $"stub-ticket-{idx:D4}-01";
+            var vendorTicketId = string.Create(CultureInfo.InvariantCulture, $"stub-ticket-{idx:D4}-01");
 
             var ticketDto = new VendorTicketDto(
                 VendorTicketId: vendorTicketId,
@@ -292,7 +293,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         var last = LastNames[(seed * 11) % LastNames.Length];
         var name = $"{first} {last}";
         var slug = $"{first.ToLowerInvariant()}.{last.ToLowerInvariant()}";
-        var email = $"{slug}.{seed:D4}@ticketstub.local";
+        var email = string.Create(CultureInfo.InvariantCulture, $"{slug}.{seed:D4}@ticketstub.local");
         return (name, email);
     }
 

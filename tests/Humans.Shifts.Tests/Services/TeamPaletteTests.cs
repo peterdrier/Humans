@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Humans.Shifts.Services;
 
@@ -17,7 +18,7 @@ public sealed class TeamPaletteTests
     {
         // Across 20 different Guids, we expect at least 5 distinct colors out of 20 palette entries.
         var colors = Enumerable.Range(0, 20)
-            .Select(i => Guid.Parse($"{i:D8}-0000-0000-0000-000000000000"))
+            .Select(i => Guid.Parse(string.Create(CultureInfo.InvariantCulture, $"{i:D8}-0000-0000-0000-000000000000")))
             .Select(TeamPalette.ColorFor)
             .Distinct(StringComparer.Ordinal)
             .Count();

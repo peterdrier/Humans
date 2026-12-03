@@ -76,8 +76,8 @@ ViewComponents/, Views/    two profile cards and three admin pages
 - Manual revoke/resend services refuse a grant outside the supplied program before side effects;
   the controller maps that missing result to 404 (`GrantService.cs`, `GrantsAdminController.ManageAsync`).
 - Board never changes anything: `ProgramAuthorizationHandler` admits Board only for `View`
-  (`src/Sections/Humans.Grants/Authorization/ProgramOperationRequirement.cs:35`); pinned by
-  `GrantsAdminAuthorizationTests`.
+  (`src/Sections/Humans.Grants/Authorization/ProgramOperationRequirement.cs:35`); exercised by
+  `AuthorizationHandlerTests.Board_ViewsEveryProgram_ButNeitherManagesNorAdministers`.
 - After the save commits, audit and notices run with no cancellation:
   `src/Sections/Humans.Grants/Services/GrantService.cs:106`,
   `src/Sections/Humans.Grants/Services/GrantService.cs:143`.

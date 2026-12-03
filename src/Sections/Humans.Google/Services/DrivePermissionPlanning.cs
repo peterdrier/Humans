@@ -106,7 +106,8 @@ internal static class DrivePermissionPlanning
     }
 
     internal sealed record DriveExpectedMember(
-        Guid UserId, string Email, string DisplayName, string? ProfilePictureUrl, DrivePermissionLevel Level, string IdentityEmail);
+        Guid UserId, string Email, string DisplayName, string? ProfilePictureUrl, DrivePermissionLevel Level, string IdentityEmail,
+        bool Refused);
 
     internal sealed record DrivePlan(
         List<MemberSyncStatus> Members, Dictionary<string, string> PermissionIdByEmail,

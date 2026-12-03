@@ -77,6 +77,9 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
                     altText = image.AltText,
                 }),
                 options = q.Options.Select(o => new { value = o.Value, label = o.Label }),
+                rankedSettings = q.RankedSettings,
+                rankedUnavailableOptionValues = q.RankedUnavailableOptionValues,
+                comment = q.Comment,
             }),
         });
     }

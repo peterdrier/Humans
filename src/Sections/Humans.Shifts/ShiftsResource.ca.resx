@@ -1004,8 +1004,7 @@
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve">
-    <value>Data incorrecta</value>
-    <comment>TODO: translate</comment>
+    <value>No s'ha pogut llegir aquesta data. Fes servir any-mes-dia, per exemple 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
     <value>Error desconegut</value>

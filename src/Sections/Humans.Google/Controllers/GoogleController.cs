@@ -39,7 +39,8 @@ internal sealed class GoogleController(
             Url.Action(nameof(Sync)),
             "Back to Sync Status",
             ResourceId: id,
-            UserId: null));
+            UserId: null,
+            ResourceError: resource.ErrorMessage));
     }
 
     [HttpGet("Human/{id:guid}")]
@@ -143,12 +144,7 @@ internal sealed class GoogleController(
             var result = await googleSyncService.CheckGroupSettingsAsync(ct);
             TempData[TempDataKeys.GroupSettingsResult] = System.Text.Json.JsonSerializer.Serialize(result);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Group settings check cancelled by caller");
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to check Google Group settings");
             SetError($"Settings check failed: {ex.Message}");
@@ -253,12 +249,7 @@ internal sealed class GoogleController(
             ViewBag.Teams = teams;
             return View(result);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Domain group listing cancelled by caller");
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to load domain groups");
             SetError($"Failed to load domain groups: {ex.Message}");
@@ -705,12 +696,7 @@ internal sealed class GoogleController(
             var result = await googleAdminService.DetectEmailRenamesAsync(ct);
             TempData[TempDataKeys.EmailRenameResult] = System.Text.Json.JsonSerializer.Serialize(result);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Email rename check cancelled by caller");
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to check email renames");
             SetError($"Email rename check failed: {ex.Message}");

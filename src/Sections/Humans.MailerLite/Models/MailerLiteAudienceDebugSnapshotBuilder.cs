@@ -19,7 +19,6 @@ internal static class MailerLiteAudienceDebugSnapshotBuilder
         // Any failure surfaces as MlError and the page renders Humans-side data only.
         List<MailerLiteSubscriber>? subscribers;
         MailerLiteGroup? group = null;
-        bool groupExists = false;
         string? mlError = null;
 
         try
@@ -27,7 +26,6 @@ internal static class MailerLiteAudienceDebugSnapshotBuilder
             var groups = await ml.ListGroupsAsync(ct);
             group = groups.FirstOrDefault(g =>
                 string.Equals(g.Name, audience.MailerLiteGroupName, StringComparison.Ordinal));
-            groupExists = group is not null;
 
             var fetched = new List<MailerLiteSubscriber>();
             await foreach (var s in ml.ListSubscribersAsync(ct))
@@ -134,7 +132,7 @@ internal static class MailerLiteAudienceDebugSnapshotBuilder
             ToAdd: toAdd,
             ToRemove: toRemove,
             NonPrimary: nonPrimary,
-            GroupExists: groupExists,
+            GroupExists: group is not null,
             MlError: mlError);
     }
 

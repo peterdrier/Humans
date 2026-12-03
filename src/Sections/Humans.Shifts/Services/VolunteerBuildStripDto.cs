@@ -30,7 +30,6 @@ internal sealed record DayOffSummary(int DayOffset, string? Reason);
 
 internal sealed record VolunteerHeatmapRow(
     Guid UserId,
-    int FirstSignupDay,
     int LastEligibleSignupOffset,
     LocalDate? BarrioSetupStartDate,
     int GapCount,

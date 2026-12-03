@@ -7,6 +7,12 @@ namespace Humans.Google.Data;
 /// <summary>Reads are <c>AsNoTracking</c>; each mutation loads, changes and saves in its own context.</summary>
 internal interface IGoogleResourceRepository : IRepository
 {
+    Task<IReadOnlySet<string>> GetRejectedDriveIdsAsync(CancellationToken ct = default);
+
+    Task RejectDriveResourceAsync(string folderId, Instant rejectedAt, CancellationToken ct = default);
+
+    Task<bool> ClearDriveRejectionAsync(string folderId, CancellationToken ct = default);
+
     Task<TeamGoogleResource?> GetByIdAsync(Guid resourceId, CancellationToken ct = default);
 
     Task<IReadOnlyList<TeamGoogleResource>> GetActiveByTeamIdAsync(Guid teamId, CancellationToken ct = default);

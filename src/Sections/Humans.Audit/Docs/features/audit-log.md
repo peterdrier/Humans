@@ -36,7 +36,7 @@ Background jobs and admin actions make changes on members' behalf (team enrollme
 
 Table: `audit_log_entries`
 
-The columns `ResourceId`, `Success`, `ErrorMessage`, `Role`, `SyncSource` and `UserEmail` were the Google-sync wing. Google's own `google_sync_log_entries` replaced them in nobodies-collective/Humans#1083; nothing reads or writes them any more and the entity keeps them only so the historical rows stay readable until the data move retires them. The column drop is its own PR under `destructive-drops-need-approval`.
+The columns `ResourceId`, `Success`, `ErrorMessage`, `Role`, `SyncSource` and `UserEmail` were the Google-sync wing. Google's own `google_sync_log_entries` replaced them in nobodies-collective/Humans#1083. Google copied the old rows across, and the columns were then dropped.
 
 ### Immutability
 
@@ -59,7 +59,7 @@ The section splits into a write side and a read+render side:
 
 Each call is self-persisting via `IAuditLogRepository.AddAsync`, which opens a fresh `DbContext` via `IDbContextFactory<AuditLogDbContext>` and saves immediately (design-rules.md, *Decorators versus in-service crosscuts*). Callers do not need to flush audit, and audit does not roll back if a later business step fails.
 
-**`IAuditViewerService` (read+render)** owns the read path. It returns resolved `AuditEntry` records — actor/person/team display names are batch-resolved inside the section via `Humans.Base`'s `IEntityNameContributor` fan-out (no per-call-site `GetUserDisplayNamesAsync` / `GetTeamNamesAsync` dance, and neither method exists any more). Overloads cover the global `/Audit` page, per-entity history (Profile/Team/Calendar/etc.), per-user history (MemberDetail), and the agent's `get_audit_history` tool. Verbs and the description-tail flag live on each action's `AuditActionDefinition`, which backs both `AuditEntry.RenderPlainText` (agent tool output, with viewer-GUID → "You" substitution) and `RenderStructured` (the view-component HTML composition path).
+**`IAuditViewerService` (read+render)** owns the read path. It returns resolved `AuditEntry` records — actor/person/team display names are batch-resolved inside the section via `Humans.Base`'s `IEntityNameContributor` fan-out (no per-call-site `GetUserDisplayNamesAsync` / `GetTeamNamesAsync` dance, and neither method exists any more). Overloads cover the global `/Audit` page, per-entity history (Profile/Team/Calendar/etc.), per-user history (MemberDetail), and the agent's `get_audit_history` tool. Verbs and the description-tail flag live on each action's `AuditActionDefinition`, which backs both `AuditEntry.RenderPlainText` (agent tool output, with viewer-GUID → "You" substitution) and the shared `_Entry.cshtml` partial (the view-component HTML composition path).
 
 `IAuditLogService` exposes no display-name lookups to controllers — name resolution lives entirely behind `IAuditViewerService`.
 
@@ -140,7 +140,7 @@ Displays the 50 most recent audit entries affecting a user, queried by:
 - `SubjectType IN ('User', 'Profile', 'WorkspaceAccount') AND SubjectId = @userId` (direct entries, including consent reviews and linked Workspace account actions)
 - `TargetId = @userId` (target entries, e.g., team membership changes)
 
-Each entry renders structurally as: `[timestamp] — [actor] [verb] [person] in [team] — [description]`. The verb and self-verb come from the action's definition; the self-form is used when actor == subject to avoid dangling prepositions. `IAuditViewerService` resolves the page, batch-loading actor/person/team display names inside the section and returning `AuditEntry` records; the shared `AuditLogViewComponent` then composes HTML around `AuditEntry.RenderStructured`, which produces the field bundle (actor/subject as clickable `<human-link>` data, verb, description tail). Unmapped actions fall back to `[actor] · [ActionName] · [subject] — [description]` so attribution is never lost.
+Each entry renders structurally as: `[timestamp] — [actor] [verb] [person] in [team] — [description]`. The verb and self-verb come from the action's definition; the self-form is used when actor == subject to avoid dangling prepositions. `IAuditViewerService` resolves the page, batch-loading actor/person/team display names inside the section and returning `AuditEntry` records; the shared `AuditLogViewComponent` then composes HTML in the shared `_Entry.cshtml` partial using the entry and its action definition. Unmapped actions fall back to `[actor] · [ActionName] · [subject] — [description]` so attribution is never lost.
 
 ### Agent tool — `get_audit_history`
 
