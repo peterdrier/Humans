@@ -31,6 +31,27 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetUpcomingAgendasAsync_Member_ListsAnnouncedOnly()
+    {
+        await CreateAssemblyAsync();
+        var announced = await CreateAssemblyAsync();
+        await _fx.Service.AnnounceAsync(announced, IndicativeAudience.None, _actorId, Ct);
+
+        (await _fx.Service.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: false, Ct))
+            .Select(a => a.Id).Should().Equal(announced);
+    }
+
+    [HumansFact]
+    public async Task GetUpcomingAgendasAsync_Board_ListsAllSoonestFirst()
+    {
+        var later = await CreateAssemblyAsync(AssemblyStart + Duration.FromDays(3));
+        var sooner = await CreateAssemblyAsync();
+
+        (await _fx.Service.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: true, Ct))
+            .Select(a => a.Id).Should().Equal(sooner, later);
+    }
+
+    [HumansFact]
     public async Task GetAgendaAsync_Announced_ListsDraftsInAgendaOrder()
     {
         var assemblyId = await CreateAssemblyAsync();
@@ -591,10 +612,10 @@ public sealed class GeneralAssemblyTests : IDisposable
         _fx.Db.ChangeTracker.Clear();
     }
 
-    private async Task<Guid> CreateAssemblyAsync() =>
+    private async Task<Guid> CreateAssemblyAsync(Instant? startsAt = null) =>
         (await _fx.Service.CreateAssemblyAsync(
             new GeneralAssemblyDraft(
-                AssemblyStart,
+                startsAt ?? AssemblyStart,
                 "Online",
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Join at 18:00." }),
             _actorId, Ct))!.Value;
