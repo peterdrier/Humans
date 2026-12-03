@@ -304,53 +304,7 @@
     </div>
 </div>
 
-@if (vatProjections.Any())
-{
-    <div class="card mt-4">
-        <div class="card-header">
-            <i class="fa-solid fa-receipt me-1"></i>VAT Projections
-        </div>
-        <div class="table-responsive">
-            <table class="table table-sm mb-0">
-                <thead>
-                    <tr>
-                        <th>Source</th>
-                        <th class="text-end">VAT Amount</th>
-                        <th>Rate</th>
-                        <th>Direction</th>
-                        <th>Settlement Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var vat in vatProjections)
-                    {
-                        <tr class="fst-italic text-muted">
-                            <td>
-                                <i class="fa-solid fa-receipt me-1"></i>
-                                VAT on @vat.SourceDescription
-                            </td>
-                            <td class="text-end @(vat.IsExpense ? "text-danger" : "text-success")">
-                                @(vat.IsExpense ? "-" : "+")@vat.VatAmount.ToEuro()
-                            </td>
-                            <td><span class="badge bg-warning text-dark">@vat.VatRate%</span></td>
-                            <td>
-                                @if (vat.IsExpense)
-                                {
-                                    <span class="badge bg-danger">VAT Liability</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-success">VAT Credit</span>
-                                }
-                            </td>
-                            <td>@vat.SettlementDate.ToDate()</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-}
+@await Html.PartialAsync("_VatProjections", ((IReadOnlyList<VatProjection>)vatProjections, false))
 
 <div class="mt-3">
     @if (year is not null)

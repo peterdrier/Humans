@@ -35,35 +35,18 @@ public abstract class HumansCampControllerBase(
         return (camp.IsLead(user.Id), CampsRoles.IsCampsAdmin(User));
     }
 
-    protected async Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampManagementAsync(string slug)
-    {
-        var ct = HttpContext.RequestAborted;
-        var camp = await GetCampBySlugAsync(slug, ct);
-        if (camp is null)
-        {
-            return (NotFound(), null!, null!);
-        }
-
-        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync(ct);
-        if (currentUserError is not null)
-        {
-            return (currentUserError, null!, camp);
-        }
-
-        var result = await authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.Manage);
-        if (result.Succeeded)
-        {
-            return (null, user, camp);
-        }
-
-        return (Forbid(), user, camp);
-    }
+    protected Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampManagementAsync(string slug) =>
+        ResolveCampAccessAsync(slug, CampOperationRequirement.Manage);
 
     /// <summary>
     /// Authorizes via <see cref="CampOperationRequirement.SubmitEvent"/>, so Workshop Leads can submit camp events
     /// without inheriting the broader Camp Lead authority.
     /// </summary>
-    protected async Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampEventManagementAsync(string slug)
+    protected Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampEventManagementAsync(string slug) =>
+        ResolveCampAccessAsync(slug, CampOperationRequirement.SubmitEvent);
+
+    private async Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampAccessAsync(
+        string slug, CampOperationRequirement operation)
     {
         var ct = HttpContext.RequestAborted;
         var camp = await GetCampBySlugAsync(slug, ct);
@@ -78,7 +61,7 @@ public abstract class HumansCampControllerBase(
             return (currentUserError, null!, camp);
         }
 
-        var result = await authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.SubmitEvent);
+        var result = await authorizationService.AuthorizeAsync(User, camp, operation);
         if (result.Succeeded)
         {
             return (null, user, camp);

@@ -41,7 +41,7 @@ public class BudgetAdminControllerTests
         finance.GetActualsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
         var ticketing = new TicketingBudgetService(Substitute.For<ITicketService>(), budgets, clock,
             NullLogger<TicketingBudgetService>.Instance);
-        var controller = new BudgetAdminController(budgets, Substitute.For<ITeamService>(), ticketing, clock,
+        var controller = new BudgetAdminController(budgets, Substitute.For<ITeamService>(), ticketing,
             Substitute.For<IUserService>(), finance, NullLogger<BudgetAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },

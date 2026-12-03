@@ -1,0 +1,49 @@
+@model (IReadOnlyList<VatProjection> Projections, bool Localize)
+
+@if (Model.Projections.Any())
+{
+    <div class="card mt-4">
+        <div class="card-header">
+            <i class="fa-solid fa-receipt me-1"></i>@(Model.Localize ? Localizer["Budget_VatProjections"].Value : "VAT Projections")
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>@(Model.Localize ? Localizer["Budget_Source"].Value : "Source")</th>
+                        <th class="text-end">@(Model.Localize ? Localizer["Budget_VatAmount"].Value : "VAT Amount")</th>
+                        <th>@(Model.Localize ? Localizer["Budget_Rate"].Value : "Rate")</th>
+                        <th>@(Model.Localize ? Localizer["Budget_Direction"].Value : "Direction")</th>
+                        <th>@(Model.Localize ? Localizer["Budget_SettlementDate"].Value : "Settlement Date")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var vat in Model.Projections)
+                    {
+                        <tr class="fst-italic text-muted">
+                            <td>
+                                <i class="fa-solid fa-receipt me-1"></i>
+                                @(Model.Localize ? Localizer["Budget_VatOn", vat.SourceDescription].Value : $"VAT on {vat.SourceDescription}")
+                            </td>
+                            <td class="text-end @(vat.IsExpense ? "text-danger" : "text-success")">
+                                @(vat.IsExpense ? "-" : "+")@vat.VatAmount.ToEuro()
+                            </td>
+                            <td><span class="badge bg-warning text-dark">@vat.VatRate%</span></td>
+                            <td>
+                                @if (vat.IsExpense)
+                                {
+                                    <span class="badge bg-danger">@(Model.Localize ? Localizer["Budget_VatLiability"].Value : "VAT Liability")</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">@(Model.Localize ? Localizer["Budget_VatCredit"].Value : "VAT Credit")</span>
+                                }
+                            </td>
+                            <td>@vat.SettlementDate.ToDate()</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
