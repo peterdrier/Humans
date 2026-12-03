@@ -50,40 +50,8 @@
             <ul class="list-unstyled">
                 @foreach (var (day, o) in dayGroup.OrderBy(x => x.Occ.OccurrenceStartUtc))
                 {
-                    var localStart = o.OccurrenceStartUtc?.InZone(zone).LocalDateTime;
-                    var isCommunityItem = o.IsCommunityContribution();
                     <li class="mb-2">
-                        <span class="badge bg-light text-dark me-2">
-                            @switch (o.TimeLabelFor(day, zone))
-                            {
-                                case OccurrenceTimeLabel.Continues:
-                                    @Localizer["Calendar_Continues"].Value
-                                    break;
-                                case OccurrenceTimeLabel.AllDay:
-                                    @Localizer["Calendar_AllDay"].Value
-                                    break;
-                                default:
-                                    @DateFormattingExtensions.TimeOfDayPattern.Format(localStart!.Value.TimeOfDay)
-                                    break;
-                            }
-                        </span>
-                        @if (isCommunityItem)
-                        {
-                            if (o.Url is { } occUrl)
-                            {
-                                <a href="@occUrl" target="_blank" rel="noopener">@o.Title</a>
-                            }
-                            else
-                            {
-                                @o.Title
-                            }
-                            <small class="text-muted">— @o.LocalizedSource(Localizer)</small>
-                        }
-                        else
-                        {
-                            <a asp-action="Event" asp-route-id="@o.EventId">@o.Title</a>
-                            <small class="text-muted">— @o.OwningTeamName</small>
-                        }
+                        @await Html.PartialAsync("_CalendarOccurrenceLabel", (o, day, zone, true, "badge bg-light text-dark me-2"))
                         @if (!string.IsNullOrWhiteSpace(o.Location) || !string.IsNullOrWhiteSpace(o.LocationUrl))
                         {
                             <div class="small text-muted ms-5"><partial name="_CalendarLocation" model="(o.Location, o.LocationUrl)" /></div>

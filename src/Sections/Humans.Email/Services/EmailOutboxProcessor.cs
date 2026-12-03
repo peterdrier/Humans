@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Text.Json;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Metering;
@@ -14,12 +15,21 @@ internal sealed class EmailOutboxProcessor(
     IEmailOutboxRepository outboxRepo,
     IEmailOutboxManagement emailOutboxService,
     IEmailTransport transport,
-    IHumansMetrics metrics,
     IMeters meters,
     IClock clock,
     IOptions<EmailSettings> settings,
     ILogger<EmailOutboxProcessor> logger) : IEmailOutboxProcessor, IApplicationService
 {
+    private static readonly Meter HumansMeter = new("Humans.Metrics");
+
+    private static readonly Counter<long> EmailsSent = HumansMeter.CreateCounter<long>(
+        "humans.emails_sent_total",
+        description: "Total emails sent");
+
+    private static readonly Counter<long> EmailsFailed = HumansMeter.CreateCounter<long>(
+        "humans.email_failed_total",
+        description: "Total email send failures");
+
     private readonly IMeter _outboxPendingMeter = meters.Declare(
         "humans.email_outbox_pending",
         new MeterMetadata("Emails pending in the outbox queue", "{emails}"));
@@ -103,7 +113,7 @@ internal sealed class EmailOutboxProcessor(
                 {
                     throw new InvalidOperationException(outcomeFailure.Message, outcomeFailure);
                 }
-                metrics.RecordEmailFailed(message.TemplateName);
+                EmailsFailed.Add(1, new KeyValuePair<string, object?>("template", message.TemplateName));
                 await TryIncrementDailySendCountAsync(message, failedAt, succeeded: false, deliveryCt);
                 continue;
             }
@@ -112,7 +122,7 @@ internal sealed class EmailOutboxProcessor(
             // reclassify accepted mail as a failed delivery attempt.
             var sentAt = clock.GetCurrentInstant();
             await MarkSentAsync(message.Id, sentAt);
-            metrics.RecordEmailSent(message.TemplateName);
+            EmailsSent.Add(1, new KeyValuePair<string, object?>("template", message.TemplateName));
             await TryIncrementDailySendCountAsync(message, sentAt, succeeded: true, deliveryCt);
 
             // Stays under the SMTP relay's rate limit.

@@ -106,7 +106,7 @@ never because the fix looked hard:
 - **Truly needs Peter** → write it in D3 format, answerable cold (what the code does today,
   what would change, why it matters, a yes/no proposal with a concrete signature — never the
   row id alone); search for an existing issue first (cite it instead of filing),
-  file the rest, and delete each elevated row in the round-1 commit with the issue in the
+  file the rest with the `question` label (`memory/process/questions-for-peter.md`), and delete each elevated row in the round-1 commit with the issue in the
   commit message. **At most three new issues per review, follow-ups below included** —
 everything past the cap stays in the ledger for a later night. Never bulk-file.
 

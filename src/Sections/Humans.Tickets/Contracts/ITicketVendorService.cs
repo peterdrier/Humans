@@ -29,22 +29,4 @@ public interface ITicketVendorService : IApplicationService
     [ExternalWrite]
     Task<IReadOnlyList<string>> GenerateDiscountCodesAsync(
         DiscountCodeSpec spec, CancellationToken ct = default);
-
-    /// <summary>
-    /// With <paramref name="voidToHold"/> the seat is held off-sale, and the returned
-    /// <see cref="VoidIssuedTicketResult.HoldId"/> reissues the same ticket type without racing open inventory.
-    /// Never refunds or cancels the order. Throws <see cref="TicketVendorWriteException"/> on vendor failure.
-    /// </summary>
-    [ExternalWrite]
-    Task<VoidIssuedTicketResult> VoidIssuedTicketAsync(
-        string vendorTicketId, bool voidToHold, CancellationToken ct = default);
-
-    /// <summary>
-    /// The vendor links API-issued tickets to no order: pass the transfer request id as
-    /// <see cref="IssueTicketRequest.ExternalReference"/> so the next sync re-links the orphan. Throws
-    /// <see cref="TicketVendorWriteException"/> on vendor failure.
-    /// </summary>
-    [ExternalWrite]
-    Task<VendorTicketDto> IssueTicketAsync(
-        IssueTicketRequest request, CancellationToken ct = default);
 }

@@ -45,7 +45,7 @@ public sealed class ConsentComplianceTests
         _sut = new ConsentService(
             Substitute.For<IConsentRepository>(), cache, _legalDocuments, Substitute.For<IHumanLifecycleService>(),
             Substitute.For<IUserService>(), _teams, _roleAssignments, Substitute.For<IServiceProvider>(),
-            Substitute.For<IHumansMetrics>(), new FakeClock(Now), NullLogger<ConsentService>.Instance);
+            new FakeClock(Now), NullLogger<ConsentService>.Instance);
     }
 
     private IReadOnlySet<Guid> SignedBy(Guid userId) => _signed.GetValueOrDefault(userId) ?? new HashSet<Guid>();

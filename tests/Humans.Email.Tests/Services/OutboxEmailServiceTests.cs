@@ -43,7 +43,6 @@ public sealed class OutboxEmailServiceTests : IDisposable
     public void Dispose() => _emailDb.Dispose();
 
     private readonly OutboxEmailService _service;
-    private readonly IHumansMetrics _metrics = Substitute.For<IHumansMetrics>();
     private readonly IImmediateOutboxProcessor _immediate = Substitute.For<IImmediateOutboxProcessor>();
     private readonly ICommunicationPreferenceManagement _commPrefService = Substitute.For<ICommunicationPreferenceManagement>();
     private readonly IEmailBodyComposer _bodyComposer = Substitute.For<IEmailBodyComposer>();
@@ -66,7 +65,6 @@ public sealed class OutboxEmailServiceTests : IDisposable
             _bodyComposer,
             _immediate,
             _transport,
-            _metrics,
             _clock,
             _commPrefService,
             NullLogger<OutboxEmailService>.Instance);
@@ -147,7 +145,6 @@ public sealed class OutboxEmailServiceTests : IDisposable
             rows[0].Id.Should().Be(message.DeliveryId!.Value);
             rows[0].Subject.Should().Be(message.Subject);
         }
-        _metrics.Received(stable ? 1 : 2).RecordEmailQueued(message.TemplateName);
     }
 
     [HumansTheory]
@@ -335,7 +332,6 @@ public sealed class OutboxEmailServiceTests : IDisposable
             TestContext.Current.CancellationToken);
 
         _transport.ReceivedCalls().Should().BeEmpty();
-        _metrics.DidNotReceive().RecordEmailQueued(Arg.Any<string>());
         (await _emailDb.EmailOutboxMessages.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
@@ -348,13 +344,6 @@ public sealed class OutboxEmailServiceTests : IDisposable
             Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IDictionary<string, string>?>(),
             Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task SendAsync_RecordsEmailQueuedMetricKeyedOnTemplate()
-    {
-        await _service.SendAsync(Message(template: "access_suspended"), TestContext.Current.CancellationToken);
-        _metrics.Received(1).RecordEmailQueued("access_suspended");
     }
 
     [HumansFact]
@@ -379,7 +368,6 @@ public sealed class OutboxEmailServiceTests : IDisposable
         queued.Status.Should().Be(EmailOutboxStatus.Queued);
         queued.PickedUpAt.Should().BeNull();
         queued.RetryCount.Should().Be(0);
-        _metrics.Received(1).RecordEmailQueued("magic_link_login");
         _immediate.Received(1).TriggerImmediate();
     }
 

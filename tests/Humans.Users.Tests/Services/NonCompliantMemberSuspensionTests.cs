@@ -27,7 +27,6 @@ public class NonCompliantMemberSuspensionTests : IDisposable
     private readonly UsersEmails _emailMessages = TestUsersEmails.Create();
     private readonly INotificationEmitter _notificationService;
     private readonly IAuditLogService _auditLogService;
-    private readonly HumansMetricsService _metrics;
     private readonly FakeClock _clock;
     private readonly NonCompliantMemberSuspension _sut;
 
@@ -41,18 +40,16 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         _notificationService = Substitute.For<INotificationEmitter>();
         _auditLogService = Substitute.For<IAuditLogService>();
         _clock = new FakeClock(Now);
-        _metrics = TestMetrics.Create();
         var logger = Substitute.For<ILogger<NonCompliantMemberSuspension>>();
 
         _sut = new NonCompliantMemberSuspension(
             _userService, _consentService,
             _emailService, _emailMessages, _notificationService, _auditLogService,
-            _metrics, logger);
+            logger);
     }
 
     public void Dispose()
     {
-        _metrics.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -63,7 +60,6 @@ public class NonCompliantMemberSuspensionTests : IDisposable
     {
         using var shutdown = new CancellationTokenSource();
         var sweep = Substitute.For<INonCompliantMemberSuspension>();
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<SuspendNonCompliantMembersJob>();
         var failure = new OperationCanceledException(shutdown.Token);
         sweep.SuspendNonCompliantAsync(shutdown.Token).Returns(async _ =>
@@ -71,13 +67,11 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             if (requested) await shutdown.CancelAsync();
             throw failure;
         });
-        var job = new SuspendNonCompliantMembersJob(sweep, metrics, logger, _clock);
+        var job = new SuspendNonCompliantMembersJob(sweep, logger, _clock);
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         Assert.Same(failure, error);
-        metrics.Received(requested ? 0 : 1).RecordJobRun("suspend_noncompliant_members", "failure");
-        metrics.DidNotReceive().RecordJobRun("suspend_noncompliant_members", "success");
         if (requested)
         {
             Assert.Contains(logger.Entries, e => e.Level == LogLevel.Warning && e.Exception == null);
@@ -147,42 +141,16 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         var failure = new OperationCanceledException("Suspension save stopped");
         _userService.SuspendProfilesForMissingConsentAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(async Task<IReadOnlySet<Guid>> (_) => { await shutdown.CancelAsync(); throw failure; });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<SuspendNonCompliantMembersJob>();
-        var job = new SuspendNonCompliantMembersJob(_sut, metrics, logger, _clock);
+        var job = new SuspendNonCompliantMembersJob(_sut, logger, _clock);
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         var wrapped = Assert.IsType<InvalidOperationException>(error);
         Assert.Same(failure, wrapped.InnerException);
-        metrics.Received(1).RecordJobRun("suspend_noncompliant_members", "failure");
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Error && e.Exception == error);
         Assert.Empty(_emailService.ReceivedCalls());
         Assert.Empty(_notificationService.ReceivedCalls());
-    }
-
-    [HumansTheory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task Job_RecordsOneSuccessForEveryCompletedSweep(bool hasCandidates, bool changesUser)
-    {
-        var user = SetupUser();
-        _consentService.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), Arg.Any<CancellationToken>())
-            .Returns(hasCandidates ? new List<Guid> { user.Id } : []);
-        StubSuspendSucceeds(changesUser ? [user.Id] : []);
-        var metrics = Substitute.For<IHumansMetrics>();
-        var sweep = new NonCompliantMemberSuspension(
-            _userService, _consentService, _emailService, _emailMessages, _notificationService,
-            _auditLogService, metrics, Substitute.For<ILogger<NonCompliantMemberSuspension>>());
-        var job = new SuspendNonCompliantMembersJob(
-            sweep, metrics, Substitute.For<ILogger<SuspendNonCompliantMembersJob>>(), _clock);
-
-        await job.ExecuteAsync(TestContext.Current.CancellationToken);
-
-        metrics.Received(1).RecordJobRun("suspend_noncompliant_members", "success");
-        metrics.DidNotReceive().RecordJobRun("suspend_noncompliant_members", "failure");
-        metrics.Received(changesUser ? 1 : 0).RecordMemberSuspended("job");
     }
 
     [HumansFact]

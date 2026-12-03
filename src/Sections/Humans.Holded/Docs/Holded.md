@@ -200,6 +200,8 @@ it wrote.
 
 ## Invariants
 
+- A nightly purchase-document, contact or ledger phase skipped because another sync holds its gate appends `HoldedNightlySyncSkipped` to the retention-period audit log, attributed to the Holded nightly sync job. `/Holded` shows recent skips through the shared audit-log component, with phase and timestamp. The running sync retains ownership of its status row; manual requests retain their immediate toast feedback.
+
 - The Accounts controller orders PGC groups by leading digit and each group's accounts by number. Service grouping, filters and totals do not impose display order; summary counts are independent of row order.
 
 - The summary controller orders sync-state rows by kind using ordinal comparison, and the calls controller orders Madrid month buckets oldest first (the pivot's columns). Services supply the state and aggregated counts without display ordering.
@@ -267,7 +269,7 @@ it wrote.
 
 ## Cross-Section Dependencies
 
-- Outbound: Finance's `FinancePolicies` constants only (`Humans.Finance.Contracts`).
+- Outbound: Finance's `FinancePolicies` constants (`Humans.Finance.Contracts`); Audit's `IAuditLogService` for nightly skip entries and its shared audit-log component for `/Holded` history.
 - Inbound:
   - Finance: every mirror and its sync through `IHoldedService` (creditors, actuals, recon, SEPA,
     Pleo), and through `IHoldedWrite` creditor contacts, expense accounts, contact and duplicate

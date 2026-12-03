@@ -46,7 +46,9 @@ internal sealed class AgentPreloadAugmentor(
             .SelectMany(c => c.HelpEntries)
             .OrderBy(e => e.Order)
             .Where(e => e.Glossary is not null)
-            .Select(g => (Section: ResolveSectionKey(g.Key), Page: PageTitle(g.Glossary!, g.Key), Rows: TermRows(g.Glossary!)))
+            .Select(g => (Section: ResolveSectionKey(g.Key), Page: PageTitle(g.Glossary!, g.Key),
+                Rows: g.Glossary!.Split('\n').Select(l => l.TrimEnd())
+                    .Where(l => l.StartsWith("| **", StringComparison.Ordinal)).ToList()))
             .GroupBy(g => g.Section, StringComparer.Ordinal)
             .ToList();
 
@@ -120,17 +122,12 @@ internal sealed class AgentPreloadAugmentor(
         "Distilled from real user questions. Prefer these answers; they are verified against the live app." +
         Environment.NewLine + Environment.NewLine + SectionHelpContent.Faq;
 
-    private static bool IsTermRow(string line) => line.StartsWith("| **", StringComparison.Ordinal);
-
     /// <summary>
     /// Falls back to the glossary key when nothing resolves; <c>AgentPreloadAugmentorTests</c> fails the build then,
     /// rather than shipping an unfetchable heading.
     /// </summary>
     private static string ResolveSectionKey(string glossaryKey) =>
         AgentSectionKeys.TryResolve(glossaryKey, out var section) ? section : glossaryKey;
-
-    private static List<string> TermRows(string body) =>
-        body.Split('\n').Select(l => l.TrimEnd()).Where(IsTermRow).ToList();
 
     /// <summary>Read off the "## &lt;title&gt; Glossary" heading; falls back to the glossary key.</summary>
     private static string PageTitle(string body, string glossaryKey)

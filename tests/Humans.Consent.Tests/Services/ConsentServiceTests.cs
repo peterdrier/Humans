@@ -30,7 +30,6 @@ public sealed class ConsentServiceTests : ConsentTestHarness
     private readonly ILegalDocumentSyncManagement _legalDocumentSyncService = Substitute.For<ILegalDocumentSyncManagement>();
     private readonly IHumanLifecycleService _humanLifecycleService = Substitute.For<IHumanLifecycleService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
-    private readonly IHumansMetrics _metrics = Substitute.For<IHumansMetrics>();
 
     public ConsentServiceTests()
     {
@@ -117,7 +116,6 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             _teamService,
             _roleAssignments,
             serviceProvider,
-            _metrics,
             Clock,
             NullLogger<ConsentService>.Instance);
     }
@@ -268,7 +266,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var service = new ConsentService(repository, _cache, _legalDocumentSyncService,
             _humanLifecycleService, _userService, _teamService, _roleAssignments,
             new ServiceLocatorBuilder().Build(),
-            _metrics, Clock, NullLogger<ConsentService>.Instance);
+            Clock, NullLogger<ConsentService>.Instance);
 
         var submit = () => service.SubmitConsentAsync(sourceId, versionId, true, "127.0.0.1", "Agent", ct);
         (await submit.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -278,7 +276,6 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             (await _cache.GetConsentedVersionIdsAsync(id, ct)).Should().Contain(versionId);
         (await _cache.SubmitConsentAsync(sourceId, versionId, true, "127.0.0.1", "Agent", ct))
             .ErrorKey.Should().Be("AlreadyConsented");
-        _metrics.DidNotReceive().RecordConsentGiven();
         await _legalDocumentSyncService.DidNotReceive()
             .GetRequiredDocumentVersionsForTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -325,7 +322,6 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         refused.Success.Should().BeFalse();
         refused.ErrorKey.Should().Be("ExplicitConsentRequired");
         (await LegalDb.ConsentRecords.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
-        _metrics.DidNotReceive().RecordConsentGiven();
 
         var signed = await _service.SubmitConsentAsync(
             userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
@@ -358,7 +354,6 @@ public sealed class ConsentServiceTests : ConsentTestHarness
                 TestContext.Current.CancellationToken);
             result.Success.Should().BeFalse();
             result.ErrorKey.Should().Be("ContentUnavailable");
-            _metrics.DidNotReceive().RecordConsentGiven();
         }
         (await LegalDb.ConsentRecords.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
     }
@@ -462,18 +457,6 @@ public sealed class ConsentServiceTests : ConsentTestHarness
                 v.ChangesSummary)).ToList());
 
     [HumansFact]
-    public async Task SubmitConsentAsync_RecordsMetric()
-    {
-        var userId = Guid.NewGuid();
-        var versionId = Guid.NewGuid();
-        SeedDocumentVersion(versionId, "Test Doc", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
-
-        await _service.SubmitConsentAsync(userId, versionId, true, "127.0.0.1", "Agent", TestContext.Current.CancellationToken);
-
-        _metrics.Received().RecordConsentGiven();
-    }
-
-    [HumansFact]
     public async Task SubmitConsentAsync_ReturnsDocumentName()
     {
         var userId = Guid.NewGuid();
@@ -494,15 +477,12 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var userId = Guid.NewGuid();
         var versionId = Guid.NewGuid();
         SeedDocumentVersion(versionId, "Privacy Policy", new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" });
-        _metrics.When(metrics => metrics.RecordConsentGiven()).Do(_ =>
-        {
-            if (cancelAfterCommit)
-                cancellation.Cancel();
-        });
         _legalDocumentSyncService
             .GetRequiredDocumentVersionsForTeamAsync(SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns(call =>
             {
+                if (cancelAfterCommit)
+                    cancellation.Cancel();
                 call.ArgAt<CancellationToken>(1).ThrowIfCancellationRequested();
                 return [];
             });

@@ -19,7 +19,6 @@ internal sealed class TermRenewalReminderJob(
     IEmailService emailService,
     GovernanceEmails emailMessages,
     INotificationEmitter notificationService,
-    IHumansMetrics metrics,
     ILogger<TermRenewalReminderJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -144,7 +143,6 @@ internal sealed class TermRenewalReminderJob(
             if (failures.Count > 0)
                 throw new AggregateException("Failed to complete one or more term renewal reminders.", failures);
 
-            metrics.RecordJobRun("term_renewal_reminder", "success");
             logger.LogInformation(
                 "Completed term renewal reminder job, sent {Count} reminders",
                 sentCount);
@@ -156,7 +154,6 @@ internal sealed class TermRenewalReminderJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("term_renewal_reminder", "failure");
             logger.LogError(ex, "Error during term renewal reminder job");
             throw;
         }

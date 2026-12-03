@@ -42,7 +42,9 @@ internal static class GuideFiles
         "YourData"
     ];
 
-    private static readonly HashSet<string> AllStems = BuildAll();
+    private static readonly HashSet<string> AllStems = new(
+        [Readme, GettingStarted, Glossary, .. Sections, .. CommonQuestions],
+        StringComparer.OrdinalIgnoreCase);
 
     public static IReadOnlySet<string> All => AllStems;
 
@@ -58,22 +60,4 @@ internal static class GuideFiles
         return AllStems.TryGetValue(requested, out canonical);
     }
 
-    private static HashSet<string> BuildAll()
-    {
-        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            Readme,
-            GettingStarted,
-            Glossary
-        };
-        foreach (var section in Sections)
-        {
-            set.Add(section);
-        }
-        foreach (var faq in CommonQuestions)
-        {
-            set.Add(faq);
-        }
-        return set;
-    }
 }

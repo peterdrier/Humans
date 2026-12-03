@@ -19,6 +19,15 @@ internal sealed class CalendarRepository(IDbContextFactory<CalendarDbContext> fa
             .Include(e => e.Exceptions)
             .ToListAsync(ct), ct);
 
+    public async Task<IReadOnlyList<CalendarEvent>> GetCreatedByAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.CalendarEvents
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(e => e.Exceptions)
+            .Where(e => userIds.Contains(e.CreatedByUserId) || e.Exceptions.Any(x => userIds.Contains(x.CreatedByUserId)))
+            .ToListAsync(ct), ct);
+
     public async Task AddAsync(CalendarEvent ev, CancellationToken ct = default) =>
         await InsertAsync(ev, ct);
 

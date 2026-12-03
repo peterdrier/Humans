@@ -26,7 +26,7 @@ public class SectionHelpTests
         var entry = Entry("Shifts");
 
         entry.Guide.Should().StartWith("## How Shifts Work");
-        entry.Guide.Should().EndWith("- Reminder notifications are sent before your shift starts", "the file's trailing newline is framing, not content");
+        entry.Guide.Should().EndWith("- Confirmation emails are sent when your signup is approved", "the file's trailing newline is framing, not content");
         entry.Glossary.Should().StartWith("## Shifts Glossary");
         entry.Glossary.Should().Contain("| **Human** | A member of Nobodies Collective. We say \"humans\", not \"members\" or \"volunteers\". |");
     }

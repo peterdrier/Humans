@@ -42,7 +42,7 @@ approve, reject and merge, and evicts the voter's entry after a Board vote.
 
 Cross-section calls via `IUserService`,
 `ISystemRoleService`, `IEmailService`, `IUserEmailService`, `INotificationEmitter`,
-`IAuditLogService`, `IHumansMetrics`, the section's `GovernanceBodySync`,
+`IAuditLogService`, the section's `GovernanceBodySync`,
 and the section's own `GovernanceEmails` builder. Implements `IGovernanceManagement`, `IUserDataContributor`, `IUserMerge`.
 `EraseForUserAsync` calls `IApplicationRepository.ScrubFreeTextForUserAsync`,
 which clears the applicant's own free text (motivation, additional info,
@@ -188,8 +188,9 @@ output.
 No repository, no cache, not part of the `IApplicationService` inventory
 (a `System.Diagnostics.Metrics` gauge publisher, not a section service).
 Polls `IGovernanceManagement` and `IGovernanceService` on a timer to publish
-`humans.asociados` and `humans.applications_pending`. The consent gauges are
-Consent's (`ConsentMetricsService`).
+`humans.asociados` and `humans.applications_pending`, and owns the
+`humans.applications_processed_total` counter `ApplicationDecisionService`
+increments. The consent gauges are Consent's (`ConsentMetricsService`).
 
 ### GovernanceIndexService (Scoped)
 

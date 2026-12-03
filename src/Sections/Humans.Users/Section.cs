@@ -117,6 +117,9 @@ public sealed class Section :
 
         services.AddHostedService(sp => sp.GetRequiredService<CachingUserService>());
 
+        services.AddSingleton<UsersMetricsService>();
+        services.AddHostedService(sp => sp.GetRequiredService<UsersMetricsService>());
+
 
         services.AddScoped<ContactFieldService>();
         services.AddScoped<IContactFieldService>(sp => sp.GetRequiredService<ContactFieldService>());

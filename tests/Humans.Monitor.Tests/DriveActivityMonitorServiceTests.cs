@@ -89,15 +89,12 @@ public class DriveActivityMonitorServiceTests
         var failure = new OperationCanceledException("Checkpoint storage stopped");
         _settingsStore.SetValueAsync(SettingKeys.DriveActivityMonitorLastRunAt, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<DriveActivityMonitorJob>();
-        var job = new DriveActivityMonitorJob(_service, metrics, logger, _clock);
+        var job = new DriveActivityMonitorJob(_service, logger, _clock);
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeOfType<InvalidOperationException>().Which.InnerException.Should().BeSameAs(failure);
-        metrics.Received(1).RecordJobRun("drive_activity_monitor", "failure");
-        metrics.DidNotReceive().RecordJobRun("drive_activity_monitor", "success");
         logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == error);
         await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, null!, default, null!, default(string)!);
     }

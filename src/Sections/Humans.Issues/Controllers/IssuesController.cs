@@ -350,18 +350,7 @@ internal sealed class IssuesController(
         var viewer = triage.Viewer!;
 
         var result = await issues.UpdateStatusAsync(id, viewer, model.Status, viewer.UserId);
-        if (result.NotFound) return NotFound();
-
-        if (result.Succeeded)
-        {
-            SetSuccess(localizer["Issue_Status_Updated"].Value);
-        }
-        else
-        {
-            SetError(localizer["Issue_Error"].Value);
-        }
-
-        return RedirectToAction(nameof(Index), new { selected = id });
+        return MutationResult(id, result, "Issue_Status_Updated");
     }
 
     [HttpPost("{id}/Assignee")]
@@ -373,18 +362,7 @@ internal sealed class IssuesController(
         var viewer = triage.Viewer!;
 
         var result = await issues.UpdateAssigneeAsync(id, viewer, model.AssigneeUserId, viewer.UserId);
-        if (result.NotFound) return NotFound();
-
-        if (result.Succeeded)
-        {
-            SetSuccess(localizer["Issue_Assignee_Updated"].Value);
-        }
-        else
-        {
-            SetError(localizer["Issue_Error"].Value);
-        }
-
-        return RedirectToAction(nameof(Index), new { selected = id });
+        return MutationResult(id, result, "Issue_Assignee_Updated");
     }
 
     [HttpPost("{id}/Section")]
@@ -420,11 +398,16 @@ internal sealed class IssuesController(
         var viewer = triage.Viewer!;
 
         var result = await issues.SetGitHubIssueNumberAsync(id, viewer, model.GitHubIssueNumber, viewer.UserId);
+        return MutationResult(id, result, "Issue_GitHub_Linked");
+    }
+
+    private IActionResult MutationResult(Guid id, IssueMutationResult result, string successKey)
+    {
         if (result.NotFound) return NotFound();
 
         if (result.Succeeded)
         {
-            SetSuccess(localizer["Issue_GitHub_Linked"].Value);
+            SetSuccess(localizer[successKey].Value);
         }
         else
         {

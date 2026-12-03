@@ -2,7 +2,6 @@ namespace Humans.Camps.Models;
 
 internal sealed class CampRoleDrillDownViewModel
 {
-    public required string Slug { get; init; }
     /// <summary>The slug if non-empty, otherwise the definition id: the route accepts either.</summary>
     public required string RouteKey { get; init; }
     public required string RoleName { get; init; }

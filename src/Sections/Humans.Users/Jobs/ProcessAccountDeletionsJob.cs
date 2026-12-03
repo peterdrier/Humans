@@ -20,7 +20,6 @@ internal sealed class ProcessAccountDeletionsJob(
     IEmailService emailService,
     UsersEmails emailMessages,
     IAuditLogService auditLogService,
-    IHumansMetrics metrics,
     ILogger<ProcessAccountDeletionsJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -39,7 +38,6 @@ internal sealed class ProcessAccountDeletionsJob(
 
             if (dueUserIds.Count == 0)
             {
-                metrics.RecordJobRun("process_account_deletions", "success");
                 logger.LogInformation("No accounts scheduled for deletion");
                 return;
             }
@@ -131,7 +129,6 @@ internal sealed class ProcessAccountDeletionsJob(
             if (failures.Count > 0)
                 throw new AggregateException(FailureMessage, failures);
 
-            metrics.RecordJobRun("process_account_deletions", "success");
             logger.LogInformation(
                 "Completed account deletion processing, processed {Count} accounts",
                 processed);
@@ -143,7 +140,6 @@ internal sealed class ProcessAccountDeletionsJob(
         }
         catch (Exception ex)
         {
-            metrics.RecordJobRun("process_account_deletions", "failure");
             logger.LogError(ex, "Error processing account deletions");
             throw;
         }

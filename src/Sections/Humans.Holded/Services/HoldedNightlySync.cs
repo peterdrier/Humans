@@ -1,4 +1,5 @@
 using System.Runtime.ExceptionServices;
+using Humans.Audit.Contracts;
 using Humans.Holded.Contracts;
 using Microsoft.Extensions.Options;
 
@@ -7,7 +8,8 @@ namespace Humans.Holded.Services;
 internal sealed class HoldedNightlySync(
     IHoldedService holded,
     IOptions<HoldedClientOptions> holdedOptions,
-    ILogger<HoldedNightlySync> logger) : IHoldedNightlySync
+    ILogger<HoldedNightlySync> logger,
+    IAuditLogService audit) : IHoldedNightlySync
 {
     public async Task RunAsync(CancellationToken ct = default)
     {
@@ -26,7 +28,7 @@ internal sealed class HoldedNightlySync(
             try
             {
                 if (!await holded.SyncPurchaseDocumentsAsync(ct))
-                    logger.LogWarning("Nightly Holded purchase-document sync skipped — a sync was already running.");
+                    await RecordSkipAsync("purchase-document sync");
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -37,7 +39,7 @@ internal sealed class HoldedNightlySync(
             try
             {
                 if (!await holded.SyncContactsAsync(ct))
-                    logger.LogWarning("Nightly Holded contact sync skipped — a sync was already running.");
+                    await RecordSkipAsync("contact sync");
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -48,7 +50,7 @@ internal sealed class HoldedNightlySync(
             try
             {
                 if (!await holded.SyncLedgerAsync(full: false, ct))
-                    logger.LogWarning("Nightly Holded ledger sweep skipped — a sweep was already running.");
+                    await RecordSkipAsync("ledger sweep");
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -66,5 +68,13 @@ internal sealed class HoldedNightlySync(
         if (failures.Count == 1) ExceptionDispatchInfo.Capture(failures[0]).Throw();
         if (failures.Count > 1)
             throw new AggregateException("Nightly Holded sync failed in multiple phases.", failures);
+    }
+
+    private async Task RecordSkipAsync(string phase)
+    {
+        logger.LogWarning("Nightly Holded {Phase} skipped — a sync was already running.", phase);
+        await audit.LogAsync(HoldedAuditActions.HoldedNightlySyncSkipped,
+            HoldedAuditActions.SyncSubjectType, Guid.Empty,
+            $"Nightly Holded {phase} skipped because another sync was already running.", "Holded nightly sync");
     }
 }
