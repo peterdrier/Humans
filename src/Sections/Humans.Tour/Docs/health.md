@@ -5,7 +5,7 @@
 One public page that answers "what is Humans, and could it run my burn?" for someone who
 has never signed in — a Board member from another burn, a regional org still on
 spreadsheets, a curious volunteer handed the link. It reads like a promo site rather than a
-membership tool: a photo hero with a one-paragraph pitch and four headline numbers,
+membership tool: a photo hero with a one-paragraph pitch and its headline numbers,
 plain-language chapters (people, organize, camps and the site, money, govern, communicate,
 at the gate) each with a short feature list, full-bleed photo interludes, an honest
 paragraph about modularity and the per-burn roadmap, an engineering-credibility strip, and
@@ -88,7 +88,7 @@ seams, so no Shell view names Tour by string.
 - **`Views/_ViewImports.cshtml` is not inherited from Shell.** Both `@addTagHelper` lines
   are required; without `Humans.Base`'s, the layout's inline script loses the CSP nonce
   `NonceTagHelper` stamps on every `<script>`, the browser blocks it, and the page silently
-  stops animating while staying visible.
+  stops animating while staying visible. `TourPageRenderTests` pins the nonce.
 - **The section ships its own layout**, and `Views/Tour/_ViewStart.cshtml` names it. The
   page never resolves Shell's `_Layout`.
 - **Hardcoded English is a decision, not an omission.** The dashboard card that leads here
