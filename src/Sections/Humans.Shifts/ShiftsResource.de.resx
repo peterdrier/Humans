@@ -1217,6 +1217,11 @@
   <data name="Shifts_Signup_UnknownTeam" xml:space="preserve"><value>Unbekanntes Team</value></data>
   <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Du wurdest für {0} an Tag {1} eingeteilt</value></data>
   <data name="Shifts_Notification_AssignedRange" xml:space="preserve"><value>Du wurdest für {0} ({1} Schichten) eingeteilt</value></data>
+  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>Deine Anmeldung für {0} an Tag {1} wurde bestätigt</value></data>
+  <data name="Shifts_Notification_ApprovedRange" xml:space="preserve"><value>Deine Anmeldung für {0} ({1} Schichten) wurde bestätigt</value></data>
+  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>Deine Anmeldung für {0} an Tag {1} wurde nicht angenommen</value></data>
+  <data name="Shifts_Notification_RefusedRange" xml:space="preserve"><value>Deine Anmeldung für {0} ({1} Schichten) wurde nicht angenommen</value></data>
+  <data name="Shifts_Notification_RefusedFull" xml:space="preserve"><value>Die Schicht war voll, bevor deine Anfrage geprüft wurde.</value></data>
   <data name="Shifts_Notification_AssignedRangeSingular" xml:space="preserve"><value>Du wurdest für {0} (1 Schicht) eingeteilt</value></data>
   <data name="Shifts_ShiftInfo_Skill_Bartending" xml:space="preserve"><value>Bardienst</value></data>
   <data name="Shifts_ShiftInfo_Skill_FirstAid" xml:space="preserve"><value>Erste Hilfe</value></data>

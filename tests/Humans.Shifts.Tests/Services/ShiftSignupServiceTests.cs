@@ -2376,6 +2376,79 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
+    public async Task Approve_PendingSignup_NotifiesVolunteer()
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var userId = Guid.NewGuid();
+        var signup = SeedSignup(userId, shift.Id, SignupStatus.Pending);
+        await SaveAllAsync(TestContext.Current.CancellationToken);
+
+        await _service.ApproveAsync(signup.Id, Guid.NewGuid());
+
+        await AssertReviewNoticeSentAsync(userId, body: null);
+    }
+
+    [HumansFact]
+    public async Task Refuse_WithReason_NotifiesVolunteerWithReason()
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var userId = Guid.NewGuid();
+        var signup = SeedSignup(userId, shift.Id, SignupStatus.Pending);
+        await SaveAllAsync(TestContext.Current.CancellationToken);
+
+        await _service.RefuseAsync(signup.Id, Guid.NewGuid(), "not needed");
+
+        await AssertReviewNoticeSentAsync(userId, "not needed");
+    }
+
+    [HumansFact]
+    public async Task ApproveRange_AllAtCapacity_NotifiesVolunteerOfRefusal()
+    {
+        var (_, rota, _) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var shift = SeedAllDayShift(rota, 1);
+        for (var i = 0; i < shift.MaxVolunteers; i++)
+            SeedSignup(Guid.NewGuid(), shift.Id, SignupStatus.Confirmed);
+        var userId = Guid.NewGuid();
+        var blockId = Guid.NewGuid();
+        SeedSignup(userId, shift.Id, SignupStatus.Pending).SignupBlockId = blockId;
+        await SaveAllAsync(TestContext.Current.CancellationToken);
+
+        await _service.ApproveRangeAsync(blockId, Guid.NewGuid());
+
+        await AssertReviewNoticeSentAsync(userId,
+            new ResourceManager(typeof(ShiftsResource)).GetString("Shifts_Notification_RefusedFull", CultureInfo.GetCultureInfo("en")));
+    }
+
+    [HumansFact]
+    public async Task Approve_PastShift_SendsNoReviewNotice()
+    {
+        var (es, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        Calendars[es.Id].GateOpeningDate = new LocalDate(2026, 6, 14);
+        shift.DayOffset = 0;
+        shift.StartTime = new LocalTime(8, 0);
+        shift.Duration = Duration.FromHours(2);
+        var signup = SeedSignup(Guid.NewGuid(), shift.Id, SignupStatus.Pending);
+        await SaveAllAsync(TestContext.Current.CancellationToken);
+
+        await _service.ApproveAsync(signup.Id, Guid.NewGuid());
+
+        await AssertNoReviewNoticeSentAsync();
+    }
+
+    [HumansFact]
+    public async Task Approve_OwnSignup_SendsNoReviewNotice()
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var userId = Guid.NewGuid();
+        var signup = SeedSignup(userId, shift.Id, SignupStatus.Pending);
+        await SaveAllAsync(TestContext.Current.CancellationToken);
+
+        await _service.ApproveAsync(signup.Id, userId);
+
+        await AssertNoReviewNoticeSentAsync();
+    }
+
+    [HumansFact]
     public async Task Bail_DispatchesShiftSignupChangeNotification()
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
@@ -2407,6 +2480,22 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         result.Success.Should().BeTrue();
         await AssertShiftSignupChangeSentAsync(coordinatorId);
     }
+
+    private async Task AssertReviewNoticeSentAsync(Guid volunteerId, string? body) =>
+        await Notifier.Received(1).SendAsync(
+            ShiftsNotificationSources.ShiftSignupReviewed,
+            Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
+            Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.SequenceEqual(new[] { volunteerId })),
+            body, "/Shifts/Mine", Arg.Any<string?>(),
+            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+
+    private async Task AssertNoReviewNoticeSentAsync() =>
+        await Notifier.DidNotReceive().SendAsync(
+            ShiftsNotificationSources.ShiftSignupReviewed,
+            Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
+            Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
+            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
     private async Task AssertShiftSignupChangeSentAsync(Guid coordinatorId) =>
         await Notifier.Received(1).SendAsync(

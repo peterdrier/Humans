@@ -432,6 +432,11 @@
   <data name="Shifts_Signup_UnknownTeam" xml:space="preserve"><value>Unknown</value></data>
   <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>You were assigned to {0} on day {1}</value></data>
   <data name="Shifts_Notification_AssignedRange" xml:space="preserve"><value>You were assigned to {0} ({1} shifts)</value></data>
+  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>Your signup for {0} on day {1} was approved</value></data>
+  <data name="Shifts_Notification_ApprovedRange" xml:space="preserve"><value>Your signup for {0} ({1} shifts) was approved</value></data>
+  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>Your signup for {0} on day {1} was not accepted</value></data>
+  <data name="Shifts_Notification_RefusedRange" xml:space="preserve"><value>Your signup for {0} ({1} shifts) was not accepted</value></data>
+  <data name="Shifts_Notification_RefusedFull" xml:space="preserve"><value>The shift filled up before your request was reviewed.</value></data>
   <data name="Shifts_Notification_AssignedRangeSingular" xml:space="preserve"><value>You were assigned to {0} (1 shift)</value></data>
   <data name="Shifts_ShiftInfo_Skill_Bartending" xml:space="preserve"><value>Bartending</value></data>
   <data name="Shifts_ShiftInfo_Skill_FirstAid" xml:space="preserve"><value>First Aid</value></data>
