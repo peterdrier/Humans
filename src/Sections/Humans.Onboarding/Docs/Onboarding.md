@@ -92,6 +92,9 @@ Board voting is Governance's: `/Governance/BoardVoting`. Onboarding does not con
 
 - The dispatcher recognizes a returning member from any prior explicit consent signature, including a replaced document version and signatures on merged accounts. Missing current Volunteer consents send that member straight to Consents; names and current-consent completion are still checked first.
 - The widget saves names to the resolved account whose profile it preserves. Its dispatcher and Shifts page read that account’s commitments, so a merge alias cannot hide an existing signup or send name edits to an archived profile.
+
+- Name entry is prefilled only from the person's saved profile, never OAuth claims. A direct Names POST checks saved required names before any write: an already-named person returns to the dispatcher. The name-only save carries existing non-name profile fields forward, leaves the picture unchanged, and omits dietary fields and CV so Users preserves them. This guard uses saved names, not consent completion, including when no documents are required.
+
 - Consent-review eligibility checks and the Pending annotation write use the resolved survivor ID when called with a merged account ID; an archived profile is never annotated on the survivor’s behalf.
 
 - Consent's `ReviewTextTooLong` refusal for reasons over 4,000 Unicode characters stops signup rejection before the Users state write, audits, deprovisioning, email or notification. Existing `AlreadyRejected` recovery continues using the recorded reason.
