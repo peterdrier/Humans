@@ -20,6 +20,8 @@ admission record. Distinct from the read-only `Scanner` section, which must neve
 
 ## What the gate does
 
+The internal arrivals report omits the undisplayed undo-actor ID; the stored scan and audit entry retain that attribution.
+
 The gate has exactly these jobs. Anything not on this list does not belong in the section;
 a new job needs Peter's yes before it is added here or built.
 

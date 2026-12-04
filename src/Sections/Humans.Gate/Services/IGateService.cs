@@ -134,7 +134,6 @@ internal sealed record GateArrival(
     GateVerdict Verdict,
     Guid? GuestUserId,
     Instant? UndoneAt,
-    Guid? UndoneByUserId,
     string? UndoReason);
 
 /// <summary>

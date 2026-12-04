@@ -364,7 +364,7 @@ internal sealed class GateService(
             .Select(x => new GateArrival(
                 x.Scan.Id, x.Scan.OccurredAt, x.Scan.OccurredAt.InZone(zone).Date,
                 x.Ticket!.Value.Name, x.Ticket.Value.Label, x.Scan.Verdict, x.Scan.GuestUserId,
-                x.Scan.UndoneAt, x.Scan.UndoneByUserId, x.Scan.UndoReason))
+                x.Scan.UndoneAt, x.Scan.UndoReason))
             .ToList();
 
         var refusedByDay = scans
