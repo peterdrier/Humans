@@ -58,6 +58,7 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Debug.Controllers.DebugController"), "CacheStats", "BoardOrAdmin" },
         { typeof(UsersAdminController), "Audience", "AdminOnly" },
         { typeof(UsersAdminAccountMergesController), null, "AdminOnly" },
+        { typeof(UsersAdminErasedAddressesController), null, "AdminOnly" },
         { SectionType("Humans.Email.Controllers.EmailController"), null, "AdminOnly" },
         { typeof(AdminController), "Index", "AnyAdminRole" },
         { SectionType("Humans.Audit.Controllers.AuditController"), "Index", "BoardOrAdmin" },

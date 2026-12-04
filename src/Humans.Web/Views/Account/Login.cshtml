@@ -9,6 +9,7 @@
     var loginErrorMessage = loginError switch
     {
         "lockedout" => Localizer["Login_LockedOut"].Value,
+        "erased" => Localizer["Login_AddressErased"].Value,
         "cancelled" => Localizer["Login_Cancelled"].Value,
         "cookie-missing" => Localizer["Login_CookieMissing"].Value,
         _ => Localizer["Login_SignInFailed"].Value,

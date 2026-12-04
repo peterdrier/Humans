@@ -139,6 +139,7 @@ public sealed class Section :
             Retries = 1,
         }));
         services.AddScoped<IProfileEditorService, ProfileEditorService>();
+        services.AddScoped<ErasedAddressService>();
         services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
 
         services.AddSingleton<IAuthorizationHandler, UserEmailAuthorizationHandler>();
@@ -208,6 +209,7 @@ public sealed class Section :
             AdminLink<UsersAdminController>("Humans", nameof(UsersAdminController.AdminList), "fa-solid fa-users", UsersPolicies.Read, weight: 0),
             AdminLink<UsersAdminAccountMergesController>("Account merges", nameof(UsersAdminAccountMergesController.Index), "fa-solid fa-code-merge", PolicyNames.AdminOnly, weight: 30),
             AdminLink<ProfileAdminController>("Email problems", nameof(ProfileAdminController.EmailProblems), "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, weight: 40),
+            AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45),
             AdminLink<UsersAdminController>("Audience segmentation", nameof(UsersAdminController.Audience), "fa-solid fa-chart-pie", PolicyNames.AdminOnly, weight: 50)
         ])
     ];

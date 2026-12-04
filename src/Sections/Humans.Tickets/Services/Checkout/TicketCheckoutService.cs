@@ -1807,7 +1807,7 @@ internal sealed partial class TicketCheckoutService(
         var provisioned = rows.Count == 1
             ? await provisioning.ReplaceUnverifiedEmailAsync(rows[0].UserId, rows[0].Id, address, displayName: null, ContactSource.Manual, ct)
             : await provisioning.FindOrCreateUserByEmailAsync(address, displayName: null, ContactSource.Manual, ct);
-        return (provisioned.UserId, null);
+        return provisioned.UserId is null ? (null, "the address cannot take a ticket") : (provisioned.UserId, null);
     }
 
     /// <summary>On the order's timeline and in the audit log, where the ticketing team reviews what automation left them.</summary>

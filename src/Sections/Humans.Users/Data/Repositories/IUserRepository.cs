@@ -1,3 +1,4 @@
+using Humans.Users.Domain;
 using Humans.Users.Contracts;
 using NodaTime;
 using Humans.Base.Interfaces.Repositories;
@@ -198,7 +199,20 @@ internal interface IUserRepository : IRepository
     Task<IReadOnlyList<Guid>> GetUserIdsWithEmailsAsync(
         IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 
-    Task RemoveUserEmailsAsync(Guid userId, CancellationToken ct = default);
+    /// <summary>
+    /// Removes the account's address rows and records <paramref name="fingerprints"/> on the erased list in the same
+    /// save, so an erasure never leaves addresses gone but unrecorded. Fingerprints already listed keep their date.
+    /// </summary>
+    Task EraseUserEmailsAsync(
+        Guid userId, IReadOnlyCollection<byte[]> fingerprints, LocalDate erasedOn, CancellationToken ct = default);
+
+    Task<IReadOnlyList<ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default);
+
+    /// <summary>The day the fingerprint was listed, or null when it isn't.</summary>
+    Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default);
+
+    /// <summary>False when the fingerprint wasn't listed.</summary>
+    Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default);
 
     Task<bool> MarkUserEmailVerifiedAsync(
         Guid emailId, Instant now, CancellationToken ct = default);

@@ -67,6 +67,7 @@ public class AccountControllerOAuthReconcileTests
             _userManager,
             _userService,
             _userEmailService,
+            NoErasedAddresses(),
             _clock,
             NullLogger<ExternalLoginService>.Instance);
 
@@ -108,6 +109,9 @@ public class AccountControllerOAuthReconcileTests
                 ReconcileOutcome.NoChange, null, Guid.NewGuid(),
                 null, null, null));
     }
+
+    private static ErasedAddressService NoErasedAddresses() =>
+        new(Substitute.For<Humans.Users.Data.Repositories.IUserRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>());
 
     private static ExternalLoginInfo MakeInfo(string email, bool emailVerified, string name = "Test User")
     {
@@ -251,7 +255,7 @@ public class AccountControllerOAuthReconcileTests
                 cancelled.Cancel();
                 throw new OperationCanceledException(cancelled.Token);
             });
-        var service = new ExternalLoginService(_userManager, _userService, _userEmailService, _clock,
+        var service = new ExternalLoginService(_userManager, _userService, _userEmailService, NoErasedAddresses(), _clock,
             NullLogger<ExternalLoginService>.Instance);
 
         var act = () => service.CompleteExternalLoginAsync(
