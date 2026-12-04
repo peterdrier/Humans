@@ -56,7 +56,7 @@ seams, so no Shell view names Tour by string.
 - The page is static: the action takes no parameters, the controller injects nothing, and
   the view gets no model (`TourController.cs:11-13`). Every number in the copy is marketing
   text, not a query.
-- The top-nav link is offered only while signed out (`Section.cs:30`); a signed-in member
+- The top-nav link is offered only while signed out (`Section.cs:26`); a signed-in member
   reaches the page from the dashboard card, never from the nav.
 - Every Tour page carries the fixed header bar with a link back to `/`: every view under
   `Views/Tour/` takes `_TourLayout` (`_ViewStart.cshtml:2`), whose header links `/`
@@ -112,3 +112,4 @@ seams, so no Shell view names Tour by string.
 |---|---|---|---|
 | 1 | 2026-09-06 | First doctoring: CI-run tests for a section that had none; docs and comments cut to the current state | peterdrier/Humans#1611 |
 | 2 | 2026-11-08 | Invariants cite where they are enforced; a false localization claim corrected; the dashboard card's component pinned | peterdrier/Humans#2345 |
+| 3 | 2026-12-04 | The CSP nonce the page needs to animate is now pinned by a test; one rule per render test | pending |
