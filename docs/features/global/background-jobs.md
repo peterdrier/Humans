@@ -162,7 +162,7 @@ Day 30: Suspension (handled by SuspendJob)
 
 ### ProcessAccountDeletionsJob
 
-**Purpose**: Anonymize accounts where the 30-day GDPR deletion grace period has expired.
+**Purpose**: Anonymize accounts whose GDPR deletion grace period has expired.
 
 **Schedule**: Daily
 

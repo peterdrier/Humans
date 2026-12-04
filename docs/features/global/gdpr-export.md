@@ -301,7 +301,7 @@ category without accounting for its deletion:
 
 `IAccountDeletionService`
 (`src/Sections/Humans.Users/Services/AccountDeletionService.cs`) still owns the
-30-day grace period — on request it revokes team memberships and governance
+grace period — on request it revokes team memberships and governance
 roles immediately — but once the grace period expires the daily
 `ProcessAccountDeletionsJob` runs the fan-out rather than a hand-wired cascade.
 Contributors run sequentially — the same simplicity choice as the export, and

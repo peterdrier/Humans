@@ -232,6 +232,7 @@ public class ServiceIssueInvoiceTests
 
         savedOrder.Should().NotBeNull();
         savedOrder!.State.Should().Be(OrderState.InvoiceIssued);
+        savedOrder.StateName.Should().Be(OrderState.InvoiceIssued);
         savedOrder.IssuedInvoiceId.Should().Be(savedInvoice.Id);
         // Snapshots repriced to the live catalog before the freeze.
         savedOrder.Lines.Single().UnitPriceSnapshot.Should().Be(5m);

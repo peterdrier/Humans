@@ -65,7 +65,8 @@ A camp's order against a season.
 | TeamId | Guid? | FK only — no nav. Set for team orders; null for camp orders. |
 | Year | int | Event year the catalog draws from. Always set on write; resolved from `CampSeason.Year` for legacy camp rows. |
 | Label | string(100)? | Shadow column, no CLR property; nothing reads or writes it (nobodies-collective/Humans#816) |
-| State | OrderState (int) | Open or InvoiceIssued; team orders stay Open |
+| State | OrderState (int) | Open or InvoiceIssued; team orders stay Open. Being retired for `StateName`; still the column every reader uses. |
+| StateName | OrderState? (string(50)) | String-stored twin of `State`. Every state write sets both; rows whose state last changed before it stay null. |
 | CounterpartyName / CounterpartyVatId / CounterpartyAddress / CounterpartyCountryCode / CounterpartyEmail | string? | Editable by Camp Lead while Open; Store admins (StoreAdmin, FinanceAdmin, Admin) always. Never populated on team orders. |
 | IssuedInvoiceId | Guid? | Set when invoice is issued (camp orders only) |
 | CheckoutAttemptId / CheckoutSessionId / CheckoutAmountEur | Guid? / string(255)? / numeric(12,2)? | The order's one open Stripe checkout attempt: set together, cleared together when the session completes or expires (see Invariants). |
