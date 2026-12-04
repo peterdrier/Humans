@@ -18,8 +18,6 @@ internal static class SurveyJsonExportBuilder
 
     public static byte[] Build(SurveyResponseExport export)
     {
-        ArgumentNullException.ThrowIfNull(export);
-
         var compact = new
         {
             export.SurveyId,
