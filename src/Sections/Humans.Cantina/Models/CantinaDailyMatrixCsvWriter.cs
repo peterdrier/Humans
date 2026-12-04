@@ -11,8 +11,6 @@ internal static class CantinaDailyMatrixCsvWriter
 {
     public static byte[] Write(DailyMatrixDto dto)
     {
-        ArgumentNullException.ThrowIfNull(dto);
-
         return HumansCsv.WriteBytes(csv =>
         {
             csv.WriteRow(string.Format(CultureInfo.InvariantCulture, "Cantina — {0}", dto.CalendarDate.ToInvariantDate() ?? "(no active event)"));
