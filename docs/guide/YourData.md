@@ -12,7 +12,7 @@
   src/Sections/Humans.Email/Domain/CommunicationPreference.cs
 -->
 <!-- freshness:flag-on-change
-  Per-field visibility options, communication preference categories, data export contents, and the 21-day deletion/cancel window. Review when privacy views, GDPR export, or account deletion flows change.
+  Per-field visibility options, communication preference categories, data export contents, and the deletion/cancel window. Review when privacy views, GDPR export, or account deletion flows change.
 -->
 
 # Your data & privacy
@@ -68,7 +68,7 @@ delete:
 - **Straight away:** you're removed from your teams and any roles, and you start
   losing the access that came with them.
 - **Until the erase date:** you can still sign in, and you can **change your mind and
-  cancel** the deletion. The erase date is 21 days after you ask — or, if you hold a
+  cancel** the deletion. The erase date is shown when you ask (a few weeks later) — or, if you hold a
   ticket for an event that hasn't finished yet, its post-event hold date, whichever is
   later. A ticket you get after asking pushes the erase date out the same way.
 - **After the erase date:** your personal information is automatically erased
@@ -93,8 +93,8 @@ mind.
 | Who can see my phone number? | Only who you allow — set it per field on `/Profile/Me/Edit` |
 | Can I stop the marketing/update emails? | Yes — Profile → Communication preferences. A few essential ones stay on |
 | How do I get everything you have on me? | Profile → My Data → Download My Data |
-| Can I delete my account? | Yes — Profile → My Data. You get 21 days to cancel before anything is erased — longer if you hold a ticket for an event that hasn't finished yet (until its post-event hold date) |
-| I deleted by mistake | Sign in before the erase date (21 days, or the ticket hold date if later) and cancel the deletion. After that it's done |
+| Can I delete my account? | Yes — Profile → My Data. You can cancel during the [grace period](../../src/Sections/Humans.Gdpr/Docs/Gdpr.md#deletion-grace-period) before anything is erased — longer if you hold a ticket for an event that hasn't finished yet (until its post-event hold date) |
+| I deleted by mistake | Sign in before the erase date (shown on My Data; later if you hold a ticket) and cancel the deletion. After that it's done |
 | Someone's messaging me and I don't want it | Turn off Facilitated Messages in your communication preferences |
 
 ## Related

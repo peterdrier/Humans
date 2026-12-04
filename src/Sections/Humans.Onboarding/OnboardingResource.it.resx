@@ -126,7 +126,7 @@
     <value>I tuoi dati</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Richiedi la cancellazione dell'account — 21 giorni per cambiare idea</value>
+    <value>Richiedi la cancellazione dell'account — {0} giorni per cambiare idea</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Sparire</value>

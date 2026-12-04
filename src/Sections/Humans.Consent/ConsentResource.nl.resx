@@ -220,10 +220,10 @@
     <value>Je teamlidmaatschappen, roltoewijzingen en toegang tot gedeelde bronnen (Google Drive, Groups) worden onmiddellijk ingetrokken</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Je hebt een bedenktijd van 21 dagen om het verzoek te annuleren</value>
+    <value>Je hebt een bedenktijd van {0} dagen om het verzoek te annuleren</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Na 21 dagen worden je persoonsgegevens geanonimiseerd en wordt de toegang definitief geblokkeerd</value>
+    <value>Na {0} dagen worden je persoonsgegevens geanonimiseerd en wordt de toegang definitief geblokkeerd</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
     <value>Geanonimiseerde gegevens worden bewaard voor wettelijke verplichtingen en audits, maar kunnen niet aan je identiteit worden gekoppeld</value>

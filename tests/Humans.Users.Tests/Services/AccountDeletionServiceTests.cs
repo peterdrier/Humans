@@ -126,7 +126,7 @@ public class AccountDeletionServiceTests
 
         result.Success.Should().BeTrue();
 
-        var expectedScheduledFor = _clock.GetCurrentInstant().Plus(Duration.FromDays(21));
+        var expectedScheduledFor = _clock.GetCurrentInstant().Plus(Duration.FromDays(DeletionGracePeriod.Days));
         await _userService.Received(1).SetDeletionPendingAsync(
             userId, _clock.GetCurrentInstant(), expectedScheduledFor,
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
@@ -304,7 +304,7 @@ public class AccountDeletionServiceTests
         using (transaction)
         {
             result.Success.Should().BeTrue();
-            result.EffectiveDeletionDate.Should().Be(_clock.GetCurrentInstant().Plus(Duration.FromDays(21)));
+            result.EffectiveDeletionDate.Should().Be(_clock.GetCurrentInstant().Plus(Duration.FromDays(DeletionGracePeriod.Days)));
             transaction.Should().NotBeNull();
             transaction!.TransactionInformation.Status.Should().Be(TransactionStatus.Committed);
         }
@@ -347,7 +347,7 @@ public class AccountDeletionServiceTests
         var userId = Guid.NewGuid();
         var user = MakeUser(userId);
         var holdDate = _clock.GetCurrentInstant().Plus(Duration.FromDays(holdDays));
-        var effectiveDate = _clock.GetCurrentInstant().Plus(Duration.FromDays(Math.Max(21, holdDays)));
+        var effectiveDate = _clock.GetCurrentInstant().Plus(Duration.FromDays(Math.Max(DeletionGracePeriod.Days, holdDays)));
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(user);
         _ticketQueryService.GetUserTicketHoldingsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserTicketHoldings(
@@ -375,7 +375,7 @@ public class AccountDeletionServiceTests
         await _userService.Received(1).SetDeletionPendingAsync(
             userId,
             _clock.GetCurrentInstant(),
-            _clock.GetCurrentInstant().Plus(Duration.FromDays(21)),
+            _clock.GetCurrentInstant().Plus(Duration.FromDays(DeletionGracePeriod.Days)),
             holdDate,
             Arg.Any<CancellationToken>());
     }

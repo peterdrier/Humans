@@ -48,7 +48,7 @@ internal sealed class AccountDeletionService(
             return new DeletionRequestResult(false, "AlreadyPending");
 
         var now = clock.GetCurrentInstant();
-        var deletionDate = now.Plus(Duration.FromDays(21));
+        var deletionDate = now.Plus(Duration.FromDays(DeletionGracePeriod.Days));
 
         // Held until after the event so the ticket stays usable.
         var eligibleAfter = (await ticketQueryService.GetUserTicketHoldingsAsync(userId, ct)).PostEventHoldDate;

@@ -92,7 +92,7 @@ The shapes imply one register with one cache and one write funnel:
   implementer; no test pins it).
 - `CachingUserService` and `IUserInfoSliceRefresher` are the same singleton —
   `src/Sections/Humans.Users/Section.cs:112`.
-- Deletion is a 21-day grace period — `src/Sections/Humans.Users/Services/AccountDeletionService.cs:51`;
+- Deletion waits out the grace period (`DeletionGracePeriod`, Base `Gdpr/`) — `src/Sections/Humans.Users/Services/AccountDeletionService.cs:51`;
   purge never runs in Production and never on oneself —
   `src/Sections/Humans.Users/Services/AccountDeletionService.cs:157`,
   `src/Sections/Humans.Users/Services/AccountDeletionService.cs:166`.

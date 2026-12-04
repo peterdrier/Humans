@@ -64,8 +64,8 @@
                     <p>@Localizer["Consent_MyData_DeleteDescription"]</p>
                     <ul>
                         <li><strong>@Localizer["Consent_MyData_DeleteImmediateRevocation"]</strong></li>
-                        <li>@Localizer["Consent_MyData_DeleteGracePeriod"]</li>
-                        <li>@Localizer["Consent_MyData_DeleteAnonymized"]</li>
+                        <li>@Localizer["Consent_MyData_DeleteGracePeriod", Humans.Gdpr.Contracts.DeletionGracePeriod.Days]</li>
+                        <li>@Localizer["Consent_MyData_DeleteAnonymized", Humans.Gdpr.Contracts.DeletionGracePeriod.Days]</li>
                         <li>@Localizer["Consent_MyData_DeleteRetained"]</li>
                     </ul>
                     <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
@@ -130,8 +130,8 @@
                     <p>@Localizer["Consent_MyData_ConfirmDeletionQuestion"]</p>
                     <ul>
                         <li><strong>@Localizer["Consent_MyData_DeleteImmediateRevocation"]</strong></li>
-                        <li>@Localizer["Consent_MyData_DeleteGracePeriod"]</li>
-                        <li>@Localizer["Consent_MyData_DeleteAnonymized"]</li>
+                        <li>@Localizer["Consent_MyData_DeleteGracePeriod", Humans.Gdpr.Contracts.DeletionGracePeriod.Days]</li>
+                        <li>@Localizer["Consent_MyData_DeleteAnonymized", Humans.Gdpr.Contracts.DeletionGracePeriod.Days]</li>
                         <li>@Localizer["Consent_MyData_DeleteRetained"]</li>
                     </ul>
                 </div>

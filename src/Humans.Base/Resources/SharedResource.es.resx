@@ -1156,7 +1156,7 @@
     <value>Conservados indefinidamente según lo requiere el RGPD</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Anonimizados después de un periodo de gracia de 21 días</value>
+    <value>Anonimizados después de un periodo de gracia de {0} días</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Tus derechos</value>

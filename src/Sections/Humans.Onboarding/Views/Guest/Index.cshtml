@@ -115,7 +115,7 @@
                     Controller = "GuestData",
                     Action = "RequestDeletion",
                     Title = Localizer["Onboarding_GuestDeleteTitle"].Value,
-                    Description = Localizer["Onboarding_GuestDeleteDescription"].Value,
+                    Description = Localizer["Onboarding_GuestDeleteDescription", Humans.Gdpr.Contracts.DeletionGracePeriod.Days].Value,
                     IconCssClass = "fa-solid fa-trash-can",
                     IconVariant = "danger",
                     Compact = true,

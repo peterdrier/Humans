@@ -220,10 +220,10 @@
     <value>Vos appartenances aux équipes, attributions de rôles et accès aux ressources partagées (Google Drive, Groupes) seront révoqués immédiatement</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Un délai de grâce de 21 jours vous permet d'annuler la demande</value>
+    <value>Un délai de grâce de {0} jours vous permet d'annuler la demande</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Après 21 jours, vos informations personnelles seront anonymisées et l'accès définitivement bloqué</value>
+    <value>Après {0} jours, vos informations personnelles seront anonymisées et l'accès définitivement bloqué</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
     <value>Les enregistrements anonymisés sont conservés à des fins de conformité légale et d'audit, mais ne peuvent pas être associés à votre identité</value>
