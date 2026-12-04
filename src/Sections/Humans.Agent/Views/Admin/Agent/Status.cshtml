@@ -218,21 +218,3 @@
     </div>
 </div>
 
-<div class="card mb-3">
-    <div class="card-header">Retention job</div>
-    <div class="card-body">
-        @if (report.Retention.LastRunAt is null)
-        {
-            <p class="text-muted mb-0">Job has not run yet since process start.</p>
-        }
-        else
-        {
-            <dl class="row mb-0">
-                <dt class="col-sm-3">Last run</dt>
-                <dd class="col-sm-9">@report.Retention.LastRunAt.Value.ToInvariantTimestamp()</dd>
-                <dt class="col-sm-3">Last deleted count</dt>
-                <dd class="col-sm-9">@report.Retention.LastDeletedCount</dd>
-            </dl>
-        }
-    </div>
-</div>

@@ -209,19 +209,22 @@ public sealed class Section :
     {
         // 90-day horizon.
         yield return new RecurringJobDescriptor(
-            "governance-term-renewal-reminder", typeof(TermRenewalReminderJob), "0 5 * * 1");
+            "governance-term-renewal-reminder", typeof(TermRenewalReminderJob), "0 5 * * 1",
+            "Reminds Colaboradores and Asociados whose term ends within 90 days to apply for renewal.");
 
         // Tier term expiry. Five minutes after the hourly system-team sync's midnight run, which has
         // already dropped the lapsed members from their team; the sync reads the dated
         // approvals, so it never waits on this.
         yield return new RecurringJobDescriptor(
-            "governance-membership-tier-expiry", typeof(MembershipTierExpiryJob), "5 0 * * *");
+            "governance-membership-tier-expiry", typeof(MembershipTierExpiryJob), "5 0 * * *",
+            "Moves members whose Colaborador or Asociado term has ended down a tier, with an audit entry for each.");
 
         // Close lapsed assembly votes and send the T-24h ballot reminder. Hourly is enough:
         // the service closes a lapsed vote inline on any request that sees the deadline, so
         // this only has to catch votes nobody looked at.
         yield return new RecurringJobDescriptor(
-            "governance-assembly-vote-lapse", typeof(AssemblyVoteLapseJob), "0 * * * *");
+            "governance-assembly-vote-lapse", typeof(AssemblyVoteLapseJob), "0 * * * *",
+            "Closes assembly votes past their deadline, and sends the reminder 24 hours before the deadline to those who haven't voted.");
     }
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>

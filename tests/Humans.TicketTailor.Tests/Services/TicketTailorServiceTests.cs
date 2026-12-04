@@ -42,9 +42,8 @@ public class TicketTailorServiceTests
     [Xunit.InlineData("GetCheckInsAsync")]
     public async Task PaginatedRead_TimesEachPageSeparately_NotTheWholeLoop(string operation)
     {
-        // HttpClient.Timeout and the timing extension's Error
-        // threshold are both per request, so each page gets its own timing scope. Asserted via
-        // the shared registry; forcing the real 30s+ elapsed time isn't practical here.
+        // HttpClient.Timeout and the timing extension's Error threshold are both per request,
+        // so each page gets its own timing scope.
         var handler = new RecordingHttpHandler();
         handler.EnqueueResponse(HttpStatusCode.OK, new
         {
@@ -338,8 +337,7 @@ public class TicketTailorServiceTests
     public async Task GetIssuedTicketsAsync_RequiresExactEmailQuestionString()
     {
         // Match is case-sensitive and exact: "email" / "Email Address" / "Your Email"
-        // must not match, and unrelated questions are ignored. Only a question
-        // whose text is exactly "Email" qualifies.
+        // must not match, and unrelated questions are ignored.
         var handler = new RecordingHttpHandler();
         handler.EnqueueResponse(HttpStatusCode.OK, new
         {
@@ -465,9 +463,7 @@ public class TicketTailorServiceTests
     [HumansFact]
     public async Task GetCheckInsAsync_NetsQuantity_OmitsCheckedOutTickets()
     {
-        // TicketTailor /check_ins returns checkout/undo records (quantity = -1)
-        // alongside check-ins (quantity = +1). A ticket whose records net to zero
-        // (checked in then out), or a bare checkout, must not be reported onsite.
+        // A net-zero ticket or a bare checkout must not be reported onsite.
         var handler = new RecordingHttpHandler();
         handler.EnqueueResponse(HttpStatusCode.OK, new
         {

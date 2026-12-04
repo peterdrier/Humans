@@ -1,4 +1,3 @@
-using Hangfire;
 using Humans.Base.Interfaces;
 using NodaTime;
 using OpenIddict.Abstractions;
@@ -6,7 +5,6 @@ using OpenIddict.Abstractions;
 namespace Humans.Backdoor.Jobs;
 
 /// <summary>Deletes expired, spent and revoked sign-in tokens, and connections that no longer work.</summary>
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class BackdoorOAuthPruneJob(
     IOpenIddictTokenManager tokens,
     IOpenIddictAuthorizationManager connections,
@@ -18,25 +16,12 @@ internal sealed class BackdoorOAuthPruneJob(
 
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var threshold = (clock.GetCurrentInstant() - Grace).ToDateTimeOffset();
-            var tokenCount = await tokens.PruneAsync(threshold, cancellationToken);
-            var connectionCount = await connections.PruneAsync(threshold, cancellationToken);
+        var threshold = (clock.GetCurrentInstant() - Grace).ToDateTimeOffset();
+        var tokenCount = await tokens.PruneAsync(threshold, cancellationToken);
+        var connectionCount = await connections.PruneAsync(threshold, cancellationToken);
 
-            logger.LogInformation(
-                "Sign-in prune finished; deleted {TokenCount} token(s) and {ConnectionCount} connection(s)",
-                tokenCount, connectionCount);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            logger.LogWarning("Sign-in prune cancelled during shutdown");
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error during sign-in prune");
-            throw;
-        }
+        logger.LogInformation(
+            "Sign-in prune finished; deleted {TokenCount} token(s) and {ConnectionCount} connection(s)",
+            tokenCount, connectionCount);
     }
 }

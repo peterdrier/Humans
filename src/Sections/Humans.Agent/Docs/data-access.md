@@ -22,9 +22,9 @@ static-content formatting — its only injected dependencies are `IEnumerable<IS
 and `IEnumerable<ISectionHelp>`, no DB access, no cache.
 `AgentPreloadWarmupHostedService` and `AgentSettingsStoreWarmupHostedService`
 run startup warmup, no DB access — fan out over the readers /
-`IAgentSettingsService` via `IServiceScopeFactory`. `AgentRateLimitStore`,
-`AgentRetentionRunStore`, `AgentSettingsStore` are in-memory stores backing
-the rate-limit / retention / settings caches — no DB access of their own.
+`IAgentSettingsService` via `IServiceScopeFactory`. `AgentRateLimitStore` and
+`AgentSettingsStore` are in-memory stores backing
+the rate-limit / settings caches — no DB access of their own.
 
 The preload readers and the corpus builder cache their file-content reads in `IMemoryCache`
 (no DB, `HoldForever`; the admin reload clears only `CommunityFaqReader`
@@ -49,7 +49,7 @@ Repository: `IAgentRepository`.
 | AgentSettings | R (via `IAgentSettingsService`) |
 
 Section-internal collaborators: `IAgentSettingsService`, `IAgentRateLimitStore`,
-`IAgentDistressCheck`, `IAgentRetentionRunStore`, `IAgentUserContextProvider`,
+`IAgentDistressCheck`, `IAgentUserContextProvider`,
 `IAgentPreloadCorpusBuilder`, `IAgentPromptAssembler`, `IAgentToolDispatcher`,
 `IAnthropicClient`. Cross-section calls via `IUserService` (GDPR export display name).
 Implements internal `IAgentService` (including retention and `IUserDataContributor`) and public `IAgentTranscriptRead`
@@ -66,7 +66,7 @@ status report).
 | AgentConversations | R |
 | AgentMessages | R |
 
-Uses `IAgentSettingsService`, `IAgentRateLimitStore`, `IAgentRetentionRunStore`
+Uses `IAgentSettingsService`, `IAgentRateLimitStore`
 and the section's `AnthropicOptions`. Read-only
 assembler for `/Agent/Admin/Status` — one 30-day projection, all
 sub-windows computed in memory. No cache.

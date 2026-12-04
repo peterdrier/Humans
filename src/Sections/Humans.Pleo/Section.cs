@@ -65,6 +65,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        yield return new RecurringJobDescriptor("pleo-sync", typeof(PleoSyncJob), "15 3 * * *");
+        yield return new RecurringJobDescriptor("pleo-sync", typeof(PleoSyncJob), "15 3 * * *",
+            "Copies Pleo card spending, the chart of accounts, categories, cardholders and the wallet balance into the local copy.");
     }
 }

@@ -219,7 +219,7 @@ public class SectionSeamTests
     public void JobDescriptor_Malformed_FailsAtSchedule()
     {
         var listing = () => RecurringJobExtensions.ToScheduledJob(
-            new RecurringJobDescriptor("bad-job", typeof(NotAJob), "* * * * *"));
+            new RecurringJobDescriptor("bad-job", typeof(NotAJob), "* * * * *", ""));
 
         listing.Should().NotThrow();
         listing().Invoking(job => job.Schedule(Substitute.For<IRecurringJobManager>()))
