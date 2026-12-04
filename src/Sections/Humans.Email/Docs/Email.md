@@ -135,6 +135,8 @@ Stored as **string** (`HasConversion<string>()`, `HasMaxLength(20)`). The `Faile
 
 Per the Settings section's contract (`Settings.md`), each `settings_system_values` key is owned by its consuming section. Email owns this key (its semantics and the only reads/writes); persistence routes through `ISettingsService`. Do not touch this key from any other section.
 
+Outbox configuration lives under `Email`: `OutboxBatchSize` and `OutboxMaxRetries` default to 10, and `OutboxRetentionDays` defaults to 120. The processor updates the `humans.email_outbox_pending` meter from the pending count after each completed batch.
+
 ## Routing
 
 | Route | Auth | Controller action |
@@ -186,6 +188,9 @@ The communication-preference routes moved from Users in decomposition commit 14 
 - Preference labels and descriptions come from the localized Email resources; `ActiveCategories` is the UI roster. Retired enum names remain for stored preference and token compatibility, without separate unused display or deprecation helpers.
 
 - Guest and shared-panel preference rows use one section-internal projection for category defaults, channel values and editability. The panel adds update attribution; guest token highlighting and authorization remain controller-owned.
+- Member preference panels expose only the email toggle and preserve the stored inbox channel. Save requests reject redirects: an expired session restores the previous checkbox value and displays failure feedback.
+- Guest saves disable both editable channels in that row and its matching one-click unsubscribe button until completion; failures restore the edited value. Other rows remain independent.
+- Preference labels, descriptions, the clock-derived Ticketing year heading and lock note are localized on member and guest pages. Legacy Marketing pages and guest banners reuse translated category names; every checkbox, including locked/read-only ones, has an accessible channel-and-category name.
 - Guest preference toggles and the highlighted unsubscribe button share one request encoder and HTTP-status check. Both include antiforgery and, when present, the unsubscribe token; each retains its own success and failure feedback.
 - Preference reads and merges do not sort effective rows. The shared UI projection chooses active-category display order; the GDPR export projection retains ascending category order.
 
