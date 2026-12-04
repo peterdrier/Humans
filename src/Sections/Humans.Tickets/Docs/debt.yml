@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 31
-inbox:
-  - added: 2026-12-03
-    id: TICKETS-30
-    what: "TicketSyncService's catch for TaskCanceledException with an inner TimeoutException, and TicketVendorHealthCheck's timeout catch for OperationCanceledException, are unreachable from the vendor port: every TicketTailor request goes through ApiClientBase.SendRawAsync, which turns an HttpClient timeout into HttpRequestException without a status, already caught by the arm before it. Found by the TicketTailor section-doctor run."
-    review: light
+inbox: []
