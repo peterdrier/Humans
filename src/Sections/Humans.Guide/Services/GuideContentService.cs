@@ -25,9 +25,6 @@ internal sealed class GuideContentService(
         GuideRoleContext roleContext,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fileStem);
-        ArgumentNullException.ThrowIfNull(roleContext);
-
         if (!GuideFiles.TryCanonical(fileStem, out var canonical))
         {
             throw new FileNotFoundException($"Guide file '{fileStem}' is not in the known set.");
