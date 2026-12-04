@@ -126,7 +126,7 @@
     <value>Jouw gegevens</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Volledige accountverwijdering aanvragen — 30 dagen bedenktijd</value>
+    <value>Volledige accountverwijdering aanvragen — {0} dagen bedenktijd</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Verdwijnen</value>

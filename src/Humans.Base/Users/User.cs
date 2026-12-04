@@ -104,7 +104,7 @@ public class User : IdentityUser<Guid>
 
     public Instant? DeletionRequestedAt { get; set; }
 
-    /// <summary>DeletionRequestedAt + 30 days.</summary>
+    /// <summary>DeletionRequestedAt plus <see cref="Humans.Gdpr.Contracts.DeletionGracePeriod"/>.</summary>
     public Instant? DeletionScheduledFor { get; set; }
 
     /// <summary>Event hold for ticket holders: deletion waits past it too.</summary>

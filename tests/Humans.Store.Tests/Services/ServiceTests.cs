@@ -530,6 +530,7 @@ public class ServiceTests
         captured!.Id.Should().Be(orderId);
         captured.CampSeasonId.Should().Be(campSeasonId);
         captured.State.Should().Be(OrderState.Open);
+        captured.StateName.Should().Be(OrderState.Open);
         captured.CreatedAt.Should().Be(_clock.GetCurrentInstant());
         captured.UpdatedAt.Should().Be(_clock.GetCurrentInstant());
 
