@@ -1156,7 +1156,7 @@
     <value>Voor onbepaalde tijd bewaard zoals vereist voor naleving van de AVG</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Geanonimiseerd na een bedenktijd van 30 dagen</value>
+    <value>Geanonimiseerd na een bedenktijd van {0} dagen</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Je rechten</value>

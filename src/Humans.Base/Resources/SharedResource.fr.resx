@@ -1156,7 +1156,7 @@
     <value>Conservés indéfiniment conformément au RGPD</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Anonymisées après un délai de grâce de 30 jours</value>
+    <value>Anonymisées après un délai de grâce de {0} jours</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Vos droits</value>
