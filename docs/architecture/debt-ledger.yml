@@ -161,11 +161,6 @@ themes:
       memory/process/debt-ledger-additions.md. Count re-measured 2026-11-05
       across the central ledger plus every src/Sections/*/Docs/debt.yml.
 inbox:
-  - added: 2026-12-02
-    id: CENTRAL-121
-    what: "Feature specs in src/Sections/*/Docs/features (except Agent, Audit, Auth, Backdoor, Budget, Calendar, Campaigns, Camps, Cantina, CityPlanning, Consent, Debug, Email, Events, Finance, Google, Governance, Grants, Guide, Issues, MailerLite, Monitor, Notifications, Onboarding, Rideshare, Scanner, Shifts, Store, Stripe, Surveys, Tasks, Teams, Tickets and Users, audited 2026-12-04) and docs/features/global (except global-search, workgroup-budget, preapprovals, active-user-metrics, expires-on-deadline, section-activation, administration and background-jobs, audited 2026-12-04) still need checking against the code after the move; the in-app agent reads them. Review each remaining spec against the code: delete what is stale, and delete anything that restates the section's invariant doc or another spec. Peter 2026-12-02: one source of truth for documentation; different views (use cases here, functional docs there) are fine, the same thing copied in several places is not, and even two places is usually too many. Work a section at a time. From nobodies-collective/Humans#1048."
-    review: standard
-    status: partial
   - added: 2026-11-22
     id: CENTRAL-114
     what: "src/Sections/Humans.Tickets: the 2027 ticketing types keep the TicketCheckout prefix (TicketCheckoutOrder, TicketCheckoutTicket, TicketCheckoutRefund, TicketCheckoutOrderEvent, TicketCheckoutService, TicketCheckoutRepository, ITicketCheckoutService, ITicketCheckoutRepository, TicketCheckoutConfiguration and their siblings) because TicketTailor's TicketOrder holds the plain name; the glossary words are order, ticket, refund (CONTEXT.md, Ticketing). Peter chose (2026-11-22) to rename them when the TicketTailor code retires, about January 2027. Table names stay through EF mapping."
