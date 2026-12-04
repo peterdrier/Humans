@@ -17,7 +17,6 @@ internal sealed class WorkgroupsEmails(
 
     public EmailMessage WorkgroupNotice(WorkgroupNoticeRequest request)
     {
-        ArgumentNullException.ThrowIfNull(request);
 
         using (new CultureScope(request.Culture, logger))
         {
