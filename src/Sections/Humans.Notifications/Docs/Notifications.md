@@ -109,6 +109,8 @@ Inbox selection checkboxes have a localized accessible label in all supported cu
 - In-app notifications and email notifications are separate surfaces — emitting a notification does not automatically queue an email. Sections that need both send both.
 - Role-fanout `Actionable` notifications (`SendToRoleAsync(…, Actionable, …)`) must **not** duplicate a meter. If a role-gated meter already counts the same work (e.g. "Applications pending your vote" for Board, "Consent reviews pending" for Consent Admins), the meter is the surface and a stored per-event row would just be noise. Role-fanout `Actionable` is reserved for sources without a corresponding meter. Per-recipient `Actionable` (via `SendAsync(…, recipientUserIds)` to specific humans) is fine — it's not a fan-out.
 
+The bell has no badge for an empty unread inbox, a success dot for informational-only rows, and a danger count for actionable rows. Its popup groups actionable notices, live work-queue meters and recent informational notices. The full inbox supports search, source-group and read-state filters; both surfaces show body text and the role audience when present. Row titles use ClickThrough, which marks that recipient's item read.
+
 ## Negative Access Rules
 
 - Regular humans **cannot** read another user's inbox or see another user's unread count. All inbox/popup/action endpoints scope to the authenticated user's `userId`.
@@ -188,9 +190,12 @@ All POST routes are `[ValidateAntiForgeryToken]`. Authorization is "must be a re
 
 Resolve/dismiss share one actor-and-result path, and their bulk variants share one selection-validation path. All inbox mutation actions use the same success response: HTTP 200 for AJAX, otherwise a redirect to the inbox. Empty bulk selections still redirect without a write, including AJAX requests. Account resolution honours request cancellation; started mutations retain their detached token.
 
-The section has no key-authed route of its own. Its machine read surface is `INotificationInboxRead`
-(`Humans.Notifications.Contracts`), served by Backdoor at `GET /api/backdoor/notifications` for the key's owner; see
-[`features/notification-api.md`](features/notification-api.md). The MCP tool `notifications` (`Mcp/NotificationsTool.cs`, any signed-in member) reads the same snapshot for its caller only: a count per source, the newest items, the meters. It marks nothing read.
+### Machine inbox read
+
+The section has no key-authed route of its own. `INotificationInboxRead` (`Humans.Notifications.Contracts`) supplies Backdoor's `GET /api/backdoor/notifications`, scoped to its personal key owner and restricted by Backdoor's Admin-and-Board scope. Authentication and key lifecycle belong to [Backdoor](../../Humans.Backdoor/Docs/Backdoor.md). Polling never marks anything read, dismissed or resolved.
+
+The JSON response has `notifications` and `meters` arrays, empty as `[]`. Notifications are unread, unresolved rows ordered newest first, with fields `date`, `source`, `subject`, `link`, lowercase `priority`, lowercase `class`, and `unread`. Meters follow the owner's roles, highest priority first, with `label`, `count` and `link`. The [machine API use cases](features/notification-api.md) describe the integration journey.
+ The MCP tool `notifications` (`Mcp/NotificationsTool.cs`, any signed-in member) reads the same snapshot for its caller only: a count per source, the newest items, the meters. It marks nothing read.
 The read snapshot carries meter priority without sorting either collection. Backdoor owns newest-first row and highest-priority-first meter ordering in its JSON projection.
 
 ### Touch-and-clean guidance

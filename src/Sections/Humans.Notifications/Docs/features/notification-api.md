@@ -1,46 +1,17 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Notifications/**
+  src/Sections/Humans.Notifications.Contracts/**
+  src/Sections/Humans.Backdoor/Controllers/BackdoorNotificationsController.cs
+-->
+
 # Notifications machine API
 
-`GET /api/backdoor/notifications` returns the key owner's unread notification inbox and live
-meters to an agent polling on their behalf. It is read-only: polling never marks a row read,
-dismisses it, or resolves it.
+An external integration can check pending notices and live work queues for the person it represents. [Notifications.md](../Notifications.md#machine-inbox-read) owns the current read and response contract; [Backdoor.md](../../../Humans.Backdoor/Docs/Backdoor.md) owns key eligibility and authentication.
 
-The endpoint lives in Backdoor, like every key-authed API: a personal Backdoor key
-(`X-Api-Key`, issued at `/Backdoor` to an Admin or Board member) authenticates as its owner,
-and a missing, unknown or revoked key is a 401. Notifications contributes only the read
-surface, `INotificationInboxRead` (`Humans.Notifications.Contracts`). Key lifecycle and eligibility are
-documented in [Backdoor](../../../Humans.Backdoor/Docs/Backdoor.md).
+## Use Cases
 
-## Request
+- An Admin or Board member's authorized integration reads their unread, unresolved inbox and role-relevant meters without opening the app.
+- The integration follows an item's link to its owning workflow when a person needs to act. Polling alone leaves read and resolution state unchanged.
+- A signed-in person's assistant uses the read-only notifications MCP tool to inspect that caller's notices and meters, without selecting another person's inbox.
 
-```http
-GET /api/backdoor/notifications
-X-Api-Key: <personal key>
-```
-
-## Response
-
-```json
-{
-  "notifications": [
-    {
-      "date": "2026-04-10T09:00:00Z",
-      "source": "IssueAssigned",
-      "subject": "You were assigned an issue: Login page broken",
-      "link": "/Issues/3f2b6c1e-8d4a-4b7e-9c21-5a0e7d9f1b42",
-      "priority": "normal",
-      "class": "actionable",
-      "unread": true
-    }
-  ],
-  "meters": [
-    {
-      "label": "Applications pending your vote",
-      "count": 5,
-      "link": "/Governance/BoardVoting"
-    }
-  ]
-}
-```
-
-Notifications are the owner's unread, unresolved rows, newest first. Meters follow the
-owner's active roles and are ordered by priority. Empty collections are returned as `[]`.
+[Notification Inbox](notification-inbox.md) describes the browser journey. The [notification board](notification-board.md) remains a planned replacement.
