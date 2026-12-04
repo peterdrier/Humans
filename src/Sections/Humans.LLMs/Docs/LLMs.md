@@ -17,7 +17,8 @@ The language-model connector: the one Anthropic client every section calls throu
   OutOfCredit (Anthropic refused it for billing), Failed (any other provider or transport failure) or Interrupted (the
   caller stopped reading before the response ended).
 - **Out of credit**: Anthropic has no balance endpoint, even for admin keys, so the app knows only once a call is
-  refused with HTTP 402 / `billing_error`. It stays flagged until the next call succeeds.
+  refused with HTTP 402 / `billing_error`, or with HTTP 400 whose message says the credit balance is too low. It stays
+  flagged until the next call succeeds.
 
 ## Data Model (`LLMsDbContext`, history `__EFMigrationsHistory_LLMs`)
 

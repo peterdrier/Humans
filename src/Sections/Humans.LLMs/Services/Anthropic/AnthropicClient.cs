@@ -282,6 +282,10 @@ internal sealed class AnthropicClient : IAnthropicClient
     {
         if (ex is AnthropicApiException { StatusCode: HttpStatusCode.PaymentRequired })
             return new LLMFailure(OutOfCredit: true, BillingError);
+        // Anthropic also reports an empty balance as a 400 invalid_request_error; only its message tells them apart.
+        if (ex is AnthropicApiException { StatusCode: HttpStatusCode.BadRequest } bad
+            && bad.Message.Contains("credit balance is too low", StringComparison.OrdinalIgnoreCase))
+            return new LLMFailure(OutOfCredit: true, BillingError);
         if (ex is AnthropicServiceException { Type: { } type } && type.Raw() is { Length: > 0 } raw)
             return new LLMFailure(OutOfCredit: string.Equals(raw, BillingError, StringComparison.Ordinal), raw);
         return new LLMFailure(OutOfCredit: false, ex.GetType().Name);

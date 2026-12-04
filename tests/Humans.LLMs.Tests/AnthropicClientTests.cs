@@ -205,10 +205,12 @@ public sealed class AnthropicClientTests
         entry.Message.Should().Contain(failureKind is ProviderFailureKind.Unexpected ? "failed" : "Provider unavailable");
     }
 
-    [HumansFact]
-    public async Task StreamAsync_BillingError_ReportsOutOfCredit()
+    [HumansTheory]
+    [Xunit.InlineData(HttpStatusCode.PaymentRequired, "billing_error")]
+    [Xunit.InlineData(HttpStatusCode.BadRequest, "invalid_request_error")]
+    public async Task StreamAsync_BillingError_ReportsOutOfCredit(HttpStatusCode status, string type)
     {
-        using var http = new HttpClient(new BillingErrorHandler());
+        using var http = new HttpClient(new BillingErrorHandler(status, type));
         var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
         var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
         var events = new List<LLMStreamEvent>();
@@ -310,14 +312,14 @@ public sealed class AnthropicClientTests
         }
     }
 
-    private sealed class BillingErrorHandler : HttpMessageHandler
+    private sealed class BillingErrorHandler(HttpStatusCode status, string type) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.PaymentRequired)
+            Task.FromResult(new HttpResponseMessage(status)
             {
                 RequestMessage = request,
                 Content = new StringContent(
-                    "{\"type\":\"error\",\"error\":{\"type\":\"billing_error\",\"message\":\"Your credit balance is too low.\"}}",
+                    "{\"type\":\"error\",\"error\":{\"type\":\"" + type + "\",\"message\":\"Your credit balance is too low to access the Anthropic API.\"}}",
                     Encoding.UTF8, "application/json"),
             });
     }
