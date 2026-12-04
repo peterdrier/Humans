@@ -54,3 +54,11 @@
     }
     <partial name="_Table" model="runsTable" />
 </div>
+
+@if (!string.IsNullOrWhiteSpace(job.Description))
+{
+    <div class="card mt-4">
+        <div class="card-header"><i class="fa-solid fa-circle-info me-1"></i>What it does</div>
+        <div class="card-body">@Html.SanitizedMarkdown(job.Description)</div>
+    </div>
+}

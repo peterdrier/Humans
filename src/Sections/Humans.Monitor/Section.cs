@@ -18,6 +18,7 @@ public sealed class Section : SectionBase, ISectionJobs
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "monitor-drive-activity", typeof(DriveActivityMonitorJob), "0 * * * *");
+            "monitor-drive-activity", typeof(DriveActivityMonitorJob), "0 * * * *",
+            "Checks Google Drive's activity log for permission changes made outside Humans, and raises an alert for each.");
     }
 }

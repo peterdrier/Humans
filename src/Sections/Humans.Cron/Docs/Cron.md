@@ -14,11 +14,15 @@ runs for `/Cron`. It replaces Hangfire in stages (design: peterdrier/Humans#2807
 
 ## Concepts
 
-- **Job**: one `RecurringJobDescriptor(Id, JobType, Cron)` a section contributes. Cron reads the list once at start-up.
+- **Job**: one `RecurringJobDescriptor(Id, JobType, Cron, Description)` a section contributes. Cron reads the list once
+  at start-up. The description is a short Markdown explainer shown on `/Cron`.
 - **Schedule**: a five-field cron expression in UTC, parsed with Cronos. Empty means off: the job only runs by hand.
 - **Run**: one execution of a job, started by its schedule, by catch-up after downtime, or by Run now.
 - **Job state**: Scheduled, Off, Broken (Cron should run it but cannot: the type is not an `IRecurringJob` or the
   cron does not parse), or Hangfire (not moved yet).
+- **Cadence**: from a job's runs in the coming week, in org time: Often (more than 7 runs), Daily (one run every day)
+  or Weekly (some days). A job with no schedule, or one running less than weekly, has none and shows only under All
+  jobs.
 
 ## Data Model (`CronDbContext`, history `__EFMigrationsHistory_Cron`)
 
@@ -32,7 +36,9 @@ personal data, so no GDPR contributor. Sentinel table: `cron_runs`.
 ## Routing
 
 - `/Cron` — every contributed job: the ones Cron runs (status, schedule, next run, last run, Run now) and, folded
-  away, the ones still in Hangfire.
+  away, the ones still in Hangfire. Each job's description unfolds under its id.
+- `/Cron?tab=Daily|Weekly|Often` — agenda views of every scheduled job, Cron's and Hangfire's: daily jobs by time of
+  day, weekly jobs by day then time, often jobs with how often they run.
 - `/Cron/{id}` — one job and its last 100 runs.
 - `POST /Cron/{id}/RunNow` — starts the job now, unless it is already running.
 

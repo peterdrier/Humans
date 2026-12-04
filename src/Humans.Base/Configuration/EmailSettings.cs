@@ -36,5 +36,5 @@ public class EmailSettings
     public int OutboxMaxRetries { get; set; } = 10;
 
     /// <summary>Days to retain sent outbox messages before cleanup.</summary>
-    public int OutboxRetentionDays { get; set; } = 150;
+    public int OutboxRetentionDays { get; set; } = 120;
 }

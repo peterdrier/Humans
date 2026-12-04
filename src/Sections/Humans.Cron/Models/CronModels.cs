@@ -4,7 +4,19 @@ using NodaTime;
 
 namespace Humans.Cron.Models;
 
-internal sealed record CronOverview(IReadOnlyList<CronJobRow> Jobs, bool SchedulerEnabled);
+/// <summary>The tabs on <c>/Cron</c>: every job, or one agenda view.</summary>
+internal enum CronTab
+{
+    All,
+    Daily,
+    Weekly,
+    Often,
+}
+
+internal sealed record CronOverview(IReadOnlyList<CronJobRow> Jobs, bool SchedulerEnabled)
+{
+    public CronTab Tab { get; init; }
+}
 
 internal sealed record CronJobRuns(CronJobRow Job, IReadOnlyList<CronRunRow> Runs);
 
@@ -16,7 +28,12 @@ internal sealed record CronJobRow(
     string? Problem,
     Instant? NextRunAt,
     bool IsRunning,
-    CronRunRow? LastRun);
+    CronRunRow? LastRun,
+    string Description,
+    CronTiming Timing);
+
+/// <summary>One run in an agenda view: when it falls in org time, and the job.</summary>
+internal sealed record CronAgendaRow(LocalDateTime At, CronJobRow Job);
 
 internal sealed record CronRunRow(
     Instant StartedAt, Duration? Took, CronRunTrigger Trigger, CronRunResult Result, string? ErrorType);

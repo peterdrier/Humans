@@ -312,10 +312,12 @@ public sealed class Section :
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "users-account-deletions", typeof(ProcessAccountDeletionsJob), "0 0 * * *");
+            "users-account-deletions", typeof(ProcessAccountDeletionsJob), "0 0 * * *",
+            "Anonymizes accounts whose deletion grace period has ended, and emails each a confirmation.");
 
         yield return new RecurringJobDescriptor(
-            "users-suspend-non-compliant", typeof(SuspendNonCompliantMembersJob), "30 4 * * *");
+            "users-suspend-non-compliant", typeof(SuspendNonCompliantMembersJob), "30 4 * * *",
+            "Suspends members who still haven't signed a required document after the grace period.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

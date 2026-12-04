@@ -57,18 +57,4 @@ public class StubTicketVendorServiceTests
         (await stub.GetIssuedTicketsAsync(since, "stub-event")).Should().BeEmpty();
         (await stub.GetCheckInsAsync(since, "stub-event")).Should().BeEmpty();
     }
-
-    [HumansFact]
-    public async Task Void_MutatesOnlyThisInstance()
-    {
-        var first = new StubTicketVendorService();
-        var ticketId = (await first.GetIssuedTicketsAsync(null, "stub-event"))[0].VendorTicketId;
-
-        await first.VoidIssuedTicketAsync(ticketId, voidToHold: false);
-
-        (await first.GetIssuedTicketsAsync(null, "stub-event"))
-            .Single(t => string.Equals(t.VendorTicketId, ticketId, StringComparison.Ordinal)).Status.Should().Be("voided");
-        (await new StubTicketVendorService().GetIssuedTicketsAsync(null, "stub-event"))
-            .Single(t => string.Equals(t.VendorTicketId, ticketId, StringComparison.Ordinal)).Status.Should().Be("valid");
-    }
 }

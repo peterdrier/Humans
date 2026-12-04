@@ -58,14 +58,6 @@ internal sealed class CachingTicketVendorService : ITicketVendorService
         DiscountCodeSpec spec, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GenerateDiscountCodesAsync(spec, ct));
 
-    public Task<VoidIssuedTicketResult> VoidIssuedTicketAsync(
-        string vendorTicketId, bool voidToHold, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.VoidIssuedTicketAsync(vendorTicketId, voidToHold, ct));
-
-    public Task<VendorTicketDto> IssueTicketAsync(
-        IssueTicketRequest request, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.IssueTicketAsync(request, ct));
-
     private async Task<TResult> WithInnerAsync<TResult>(Func<ITicketVendorService, Task<TResult>> action)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();

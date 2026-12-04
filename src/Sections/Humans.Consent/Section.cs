@@ -207,10 +207,12 @@ public sealed class Section :
     {
         // Both at 04:00, 30 minutes before Users' SuspendNonCompliantMembersJob.
         yield return new RecurringJobDescriptor(
-            "consent-reconsent-reminders", typeof(SendReConsentReminderJob), "0 4 * * *");
+            "consent-reconsent-reminders", typeof(SendReConsentReminderJob), "0 4 * * *",
+            "Emails members who still have to sign a new version of a required document.");
 
         yield return new RecurringJobDescriptor(
-            "consent-legal-document-sync", typeof(SyncLegalDocumentsJob), "0 4 * * *");
+            "consent-legal-document-sync", typeof(SyncLegalDocumentsJob), "0 4 * * *",
+            "Pulls the legal documents from GitHub, so a new version shows up in Humans.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

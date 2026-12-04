@@ -12,7 +12,6 @@ internal sealed class AgentAdminStatusService(
     IAgentRepository repo,
     IAgentSettingsService settings,
     IAgentRateLimitStore rateLimit,
-    IAgentRetentionRunStore retention,
     IOptions<AnthropicOptions> anthropicOptions,
     IClock clock) : IAgentAdminStatusService
 {
@@ -84,7 +83,6 @@ internal sealed class AgentAdminStatusService(
             Outcomes7Days: outcomes7Days,
             TopDocs7Days: topDocs7Days,
             TopUsers7Days: topUsers7Days,
-            Retention: retention.Snapshot,
             BalanceUnavailableReason: balanceUnavailableReason,
             SettingsStoreWarm: settings1.UpdatedAt != Instant.MinValue);
     }

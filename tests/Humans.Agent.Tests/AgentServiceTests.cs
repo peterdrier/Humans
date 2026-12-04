@@ -1183,7 +1183,7 @@ public class AgentServiceTests
         var options = Options.Create(new AnthropicOptions());
         var resolvedLogger = logger ?? NullLogger<AgentService>.Instance;
 
-        var svc = new AgentService(settingsService, ratelimit, distressCheck, repo, new AgentRetentionRunStore(),
+        var svc = new AgentService(settingsService, ratelimit, distressCheck, repo,
             contexts, preload, assembler, tools, client, options, clock, resolvedLogger, users ?? Substitute.For<IUserService>());
         return (svc, client);
     }
