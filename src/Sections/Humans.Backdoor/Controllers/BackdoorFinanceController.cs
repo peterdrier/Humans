@@ -96,10 +96,7 @@ internal sealed class BackdoorFinanceController(
         var viewer = await FindUserInfoByIdAsync(userId, ct);
         var isSubmitter = viewer?.AllUserIds.Contains(report.SubmitterUserId) == true;
         var isFinanceAdmin = await IsFinanceAdminAsync();
-        // The submitter reads the payment half of the timeline; the finance admin reads the push
-        // half — same split as ExpensesController.Detail. A viewer who is neither (e.g. a category
-        // coordinator, whose View passes on a different ground) gets neither.
-        var timeline = isSubmitter || isFinanceAdmin ? await expenses.GetHoldedTimelineAsync(report, ct) : null;
+        var timeline = await expenses.GetHoldedTimelineAsync(report, ct);
 
         return Ok(ProjectReportDetail(report, yearDetail, submitter?.BurnerName, timeline, isSubmitter, isFinanceAdmin));
     }
@@ -508,15 +505,16 @@ internal sealed class BackdoorFinanceController(
     }
 
     /// <summary>Same submitter/finance-admin split as <see cref="ProjectReportSummary"/>, plus the
-    /// detail-only payment half — submitter-only, mirroring <c>ExpensesController.Detail</c>'s
-    /// "Payment status" card.</summary>
+    /// detail-only timeline as <c>Expenses/Detail</c> shows it: whether it reached Holded to every
+    /// viewer; payment state to whoever sees the payee; the amounts owed to the submitter only.</summary>
     private static object ProjectReportDetail(
         ExpenseReportDto r, BudgetYearDetail? year, string? submitterName, ExpenseHoldedTimeline? timeline,
         bool isSubmitter, bool isFinanceAdmin)
     {
         var showPayee = isSubmitter || isFinanceAdmin;
         var push = isFinanceAdmin ? timeline : null;
-        var payment = isSubmitter ? timeline : null;
+        var payment = showPayee ? timeline : null;
+        var owed = isSubmitter ? timeline : null;
         return new
         {
             id = r.Id,
@@ -552,9 +550,9 @@ internal sealed class BackdoorFinanceController(
             maxRetries = push?.MaxRetries,
             lastError = push?.LastError,
             nextRetryAt = push?.NextRetryAt?.ToIso8601(),
-            registeredInHolded = payment?.RegisteredInHolded,
-            owedToMember = payment?.OwedToMember,
-            memberRegisteredTotal = payment?.MemberRegisteredTotal,
+            registeredInHolded = timeline?.RegisteredInHolded,
+            owedToMember = owed?.OwedToMember,
+            memberRegisteredTotal = owed?.MemberRegisteredTotal,
             otherAmount = payment?.OtherAmount,
             paid = payment?.Paid,
             paidOn = payment?.PaidOn?.ToInvariantDate(),
