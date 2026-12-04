@@ -18,7 +18,7 @@ Bulk code-distribution campaigns: codes imported or generated, assigned to human
 - A **Campaign** is a bulk code distribution effort — discount codes are assigned to humans and delivered via email waves.
 - A **Campaign Code** is an individual code belonging to a campaign. Codes are imported in bulk (CSV) or generated via the ticket vendor.
 - A **Campaign Grant** records the assignment of a specific code to a specific human.
-- A **Wave** is a batch send to the members of one chosen team who hold no grant from this campaign yet: the wave grants each the next free code, queues the email, and sends the in-app notice.
+- A **Wave** is a batch send to the members of one chosen team who hold no grant from this campaign yet: the wave grants each the next free code, queues the email, and sends the in-app notice. Its internal result carries the refusal key and allocation/enqueue counts used for admin feedback, without a separate success flag.
 
 ## Data Model
 
