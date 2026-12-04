@@ -75,9 +75,11 @@ public sealed class LLMsServiceTests
     [HumansTheory]
     [Xunit.InlineData(nameof(LLMCallOutcome.OutOfCredit), true)]
     [Xunit.InlineData(nameof(LLMCallOutcome.Succeeded), false)]
-    public async Task IsOutOfCredit_FollowsLatestCall(string latest, bool expected)
+    public async Task IsOutOfCredit_FollowsLatestAnsweredCall(string latest, bool expected)
     {
-        _repo.GetLatestAsync(Arg.Any<CancellationToken>())
+        _repo.GetLatestAsync(
+                Arg.Is<IReadOnlyCollection<LLMCallOutcome>>(o => !o.Contains(LLMCallOutcome.Interrupted) && !o.Contains(LLMCallOutcome.Failed)),
+                Arg.Any<CancellationToken>())
             .Returns(new LLMCall { Outcome = Enum.Parse<LLMCallOutcome>(latest) });
 
         (await CreateService().IsOutOfCreditAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(expected);

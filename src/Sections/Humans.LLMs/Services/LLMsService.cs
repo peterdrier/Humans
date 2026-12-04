@@ -54,7 +54,7 @@ internal sealed class LLMsService(
     {
         var now = clock.GetCurrentInstant();
         var calls = await repo.GetSinceAsync(now - DashboardWindow, ct);
-        var latest = await repo.GetLatestAsync(ct);
+        var latest = await repo.GetLatestAsync(ct: ct);
 
         var callers = calls
             .GroupBy(c => (c.Caller, c.Model))
@@ -88,15 +88,19 @@ internal sealed class LLMsService(
 
         return new LLMsDashboard(
             KeyConfigured: !string.IsNullOrWhiteSpace(options.Value.ApiKey),
-            OutOfCredit: latest?.Outcome == LLMCallOutcome.OutOfCredit,
+            OutOfCredit: await IsOutOfCreditAsync(ct),
             LatestCall: latest is null ? null : ToRow(latest),
             Callers: callers,
             Days: days,
             Problems: problems);
     }
 
+    /// <summary>Only a call the model answered clears the flag: an interrupted or otherwise failed call says nothing about credit.</summary>
     public async Task<bool> IsOutOfCreditAsync(CancellationToken ct = default) =>
-        (await repo.GetLatestAsync(ct))?.Outcome == LLMCallOutcome.OutOfCredit;
+        (await repo.GetLatestAsync(CreditOutcomes, ct))?.Outcome == LLMCallOutcome.OutOfCredit;
+
+    private static readonly LLMCallOutcome[] CreditOutcomes =
+        [LLMCallOutcome.Succeeded, LLMCallOutcome.Refused, LLMCallOutcome.OutOfCredit];
 
     public Task<int> PruneAsync(CancellationToken ct = default) =>
         repo.DeleteStartedBeforeAsync(clock.GetCurrentInstant() - Retention, ct);

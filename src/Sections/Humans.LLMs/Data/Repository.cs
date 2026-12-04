@@ -13,8 +13,9 @@ internal sealed class Repository(IDbContextFactory<LLMsDbContext> factory)
     public async Task<IReadOnlyList<LLMCall>> GetSinceAsync(Instant since, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.LLMCalls.AsNoTracking().Where(c => c.StartedAt >= since).ToListAsync(ct), ct);
 
-    public Task<LLMCall?> GetLatestAsync(CancellationToken ct = default) =>
+    public Task<LLMCall?> GetLatestAsync(IReadOnlyCollection<LLMCallOutcome>? outcomes = null, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.LLMCalls.AsNoTracking()
+            .Where(c => outcomes == null || outcomes.Contains(c.Outcome))
             .OrderByDescending(c => c.StartedAt) // arch:db-sort-ok picks the newest call
             .FirstOrDefaultAsync(ct), ct);
 
