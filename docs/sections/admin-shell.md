@@ -6,6 +6,8 @@
   src/Humans.Base/ViewComponents/BreadcrumbViewComponent.cs
   src/Humans.Web/Views/Shared/_Layout.cshtml
   src/Humans.Web/ViewComponents/AdminSummaryViewComponent.cs
+  src/Humans.Web/Services/UserActivityTracker.cs
+  src/Humans.Web/Middleware/UserActivityTrackingMiddleware.cs
   src/Humans.Base/Interfaces/ISectionAdminNav.cs
   src/Sections/*/Section.cs
   src/Sections/*/Section.cs
@@ -107,3 +109,11 @@ Shell's own contribution is the presence tiles (Online now / Active 1h / Active 
 - **Decorator decision — no caching decorator.** Owns no data.
 - **Cross-domain navs:** N/A — owns no entities.
 - **Architecture test:** N/A — no service layer to pin. Sidebar authorization is covered by the integration tests for each section's admin pages.
+
+## Activity metrics
+
+- Shell's singleton UserActivityTracker keeps each authenticated user ID's last-seen instant in memory, using IClock. The middleware touches a nonempty GUID after authentication and before authorization, so authorization-denied traffic still counts. LastSignInAt is not used for this signal.
+- `/Admin` renders distinct-user counts for the trailing five minutes, one hour and 24 hours on page load, without polling. A last-seen instant must be strictly newer than the window's cutoff. `humans.active_users` on the existing Humans.Metrics meter exposes the same windows through labels `5m`, `1h` and `24h` for Prometheus scraping.
+- There is no activity table or persistence. Process restart clears the signal, so every window is limited by current uptime. Seven-day and 30-day windows are deliberately absent. Durable longer-term analytics would require a separately designed owner and persistence path, rather than a per-request write to User or its cached snapshot.
+
+See the [activity-metrics journeys](../features/global/active-user-metrics.md).
