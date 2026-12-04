@@ -5,7 +5,7 @@ using Humans.Agent.Services.Stores;
 using NodaTime;
 using NSubstitute;
 using Humans.Agent.Domain;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 using Microsoft.Extensions.Options;
 using Humans.Agent.Contracts;
 
@@ -156,17 +156,6 @@ public class AgentAdminStatusServiceTests
     }
 
     [HumansFact]
-    public async Task Balance_NoAdminKey_IsUnavailable()
-    {
-        await using var db = InMemoryDb();
-        var clock = new FakeClock(Instant.FromUtc(2026, 5, 17, 12, 0));
-
-        var report = await BuildService(db, clock).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
-
-        report.BalanceUnavailableReason.Should().Be("Admin API key not configured");
-    }
-
-    [HumansFact]
     public async Task SettingsStoreWarm_UpdatedAtMinValue_IsFalse()
     {
         await using var db = InMemoryDb();
@@ -206,7 +195,7 @@ public class AgentAdminStatusServiceTests
         settings ??= MakeSettings();
         var repo = new AgentRepository(db, clock);
         var rate = new AgentRateLimitStore();
-        return new AgentAdminStatusService(repo, settings, rate, Options.Create(new AnthropicOptions()), clock);
+        return new AgentAdminStatusService(repo, settings, rate, clock);
     }
 
     private static IAgentSettingsService MakeSettings()

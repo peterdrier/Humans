@@ -2,13 +2,12 @@ using System.Net;
 using System.Text;
 using AwesomeAssertions;
 using Anthropic.Core;
-using Humans.Agent.Models;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using ProviderClient = Anthropic.AnthropicClient;
-using ClientAdapter = Humans.Agent.Services.Anthropic.AnthropicClient;
+using ClientAdapter = Humans.LLMs.Services.Anthropic.AnthropicClient;
 
-namespace Humans.Agent.Tests;
+namespace Humans.LLMs.Tests;
 
 public sealed class AnthropicClientTests
 {
@@ -54,9 +53,9 @@ public sealed class AnthropicClientTests
             MaxRetries = 0,
         });
         var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
-        var request = new AnthropicRequest("test-model", "System prompt",
-            [new AnthropicMessage("user", "Question", null, null)], [], 100);
-        var tokens = new List<AgentTurnToken>();
+        var request = new LLMRequest("Test", "test-model", "System prompt",
+            [new LLMMessage("user", "Question", null, null)], [], 100);
+        var tokens = new List<LLMStreamEvent>();
 
         await foreach (var token in adapter.StreamAsync(request, Xunit.TestContext.Current.CancellationToken))
         {
@@ -66,7 +65,7 @@ public sealed class AnthropicClientTests
 
         if (abandon)
         {
-            tokens.Should().NotContain(t => t.Finalizer != null);
+            tokens.Should().NotContain(t => t.Final != null);
             var known = tokens.Where(t => t.Usage != null).Should().ContainSingle().Which.Usage!;
             known.InputTokens.Should().Be(100);
             known.OutputTokens.Should().Be(1);
@@ -76,7 +75,7 @@ public sealed class AnthropicClientTests
         }
 
         string.Concat(tokens.Select(token => token.TextDelta)).Should().Be("Partial answer.");
-        var finalizer = tokens.Where(token => token.Finalizer is not null).Should().ContainSingle().Which.Finalizer!;
+        var finalizer = tokens.Where(token => token.Final is not null).Should().ContainSingle().Which.Final!;
         finalizer.StopReason.Should().Be(hasMessageStop ? "end_turn" : "error");
         finalizer.InputTokens.Should().Be(updatesInputUsage ? 150 : 100);
         tokens.Last(token => token.Usage is not null).Usage!.InputTokens.Should().Be(finalizer.InputTokens);
@@ -142,21 +141,21 @@ public sealed class AnthropicClientTests
             new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 }),
             NullLogger<ClientAdapter>.Instance);
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var question = new AnthropicMessage("user", "Question", null, null);
+        var question = new LLMMessage("user", "Question", null, null);
 
-        var tokens = new List<AgentTurnToken>();
-        await foreach (var token in adapter.StreamAsync(new AnthropicRequest("claude-sonnet-5-5", "System", [question], [], 100), ct))
+        var tokens = new List<LLMStreamEvent>();
+        await foreach (var token in adapter.StreamAsync(new LLMRequest("Test", "claude-sonnet-5-5", "System", [question], [], 100), ct))
             tokens.Add(token);
 
-        var content = tokens.Single(t => t.Finalizer is not null).AssistantContent;
+        var content = tokens.Single(t => t.Final is not null).AssistantContent;
         content.Should().Equal(
-            new AnthropicThinkingBlock("Look it up.", "sig-1"),
-            new AnthropicTextBlock("Checking."),
-            new AnthropicRedactedThinkingBlock("opaque"),
-            new AnthropicToolUseBlock(new AnthropicToolCall("toolu_1", "fetch_section_doc", "{\"section\":\"Teams\"}")));
+            new LLMThinkingBlock("Look it up.", "sig-1"),
+            new LLMTextBlock("Checking."),
+            new LLMRedactedThinkingBlock("opaque"),
+            new LLMToolUseBlock(new LLMToolCall("toolu_1", "fetch_section_doc", "{\"section\":\"Teams\"}")));
 
-        var replay = new AnthropicMessage("assistant", "ignored", null, null, AssistantContent: content);
-        await foreach (var _ in adapter.StreamAsync(new AnthropicRequest("claude-sonnet-5-5", "System", [question, replay], [], 100), ct))
+        var replay = new LLMMessage("assistant", "ignored", null, null, AssistantContent: content);
+        await foreach (var _ in adapter.StreamAsync(new LLMRequest("Test", "claude-sonnet-5-5", "System", [question, replay], [], 100), ct))
         {
         }
 
@@ -186,15 +185,17 @@ public sealed class AnthropicClientTests
         var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
         var logger = new CapturingLogger<ClientAdapter>();
         var adapter = new ClientAdapter(provider, logger);
-        var tokens = new List<AgentTurnToken>();
+        var tokens = new List<LLMStreamEvent>();
 
         await foreach (var token in adapter.StreamAsync(
-            new AnthropicRequest("test-model", "System", [new AnthropicMessage("user", "Question", null, null)], [], 100),
+            new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
             Xunit.TestContext.Current.CancellationToken))
             tokens.Add(token);
 
-        tokens.Should().ContainSingle(token => token.Finalizer != null);
-        tokens.Single(token => token.Finalizer != null).Finalizer!.StopReason.Should().Be("error");
+        tokens.Should().ContainSingle(token => token.Final != null);
+        var final = tokens.Single(token => token.Final != null);
+        final.Final!.StopReason.Should().Be("error");
+        final.Failure!.OutOfCredit.Should().BeFalse();
         var entry = logger.Entries.Where(entry => entry.Level >= Microsoft.Extensions.Logging.LogLevel.Warning)
             .Should().ContainSingle().Subject;
         entry.Level.Should().Be(failureKind is ProviderFailureKind.Unexpected
@@ -202,6 +203,22 @@ public sealed class AnthropicClientTests
         if (failureKind is ProviderFailureKind.Unexpected) entry.Exception.Should().BeSameAs(failure);
         else entry.Exception.Should().BeNull();
         entry.Message.Should().Contain(failureKind is ProviderFailureKind.Unexpected ? "failed" : "Provider unavailable");
+    }
+
+    [HumansFact]
+    public async Task StreamAsync_BillingError_ReportsOutOfCredit()
+    {
+        using var http = new HttpClient(new BillingErrorHandler());
+        var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
+        var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
+        var events = new List<LLMStreamEvent>();
+
+        await foreach (var evt in adapter.StreamAsync(
+            new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
+            Xunit.TestContext.Current.CancellationToken))
+            events.Add(evt);
+
+        events.Single(e => e.Final != null).Failure.Should().Be(new LLMFailure(OutOfCredit: true, "billing_error"));
     }
 
     [HumansTheory]
@@ -291,6 +308,18 @@ public sealed class AnthropicClientTests
                     Encoding.UTF8, kind is ProviderFailureKind.Api ? "application/json" : "text/event-stream"),
             });
         }
+    }
+
+    private sealed class BillingErrorHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.PaymentRequired)
+            {
+                RequestMessage = request,
+                Content = new StringContent(
+                    "{\"type\":\"error\",\"error\":{\"type\":\"billing_error\",\"message\":\"Your credit balance is too low.\"}}",
+                    Encoding.UTF8, "application/json"),
+            });
     }
 
     private sealed class StreamResponseHandler(string body) : HttpMessageHandler
