@@ -94,6 +94,22 @@ public sealed class RepositoryTests
     }
 
     [HumansFact]
+    public async Task SaveIssuedInvoiceAsync_LegacyOrder_WritesStateName()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var orderId = Guid.NewGuid();
+        await _repo.AddOrderAsync(new Order { Id = orderId, CampSeasonId = Guid.NewGuid(), Year = 2026 }, ct);
+        var order = await _repo.GetOrderWithLinesAsync(orderId, ct);
+        order!.State = OrderState.InvoiceIssued;
+        order.StateName = OrderState.InvoiceIssued;
+
+        await _repo.SaveIssuedInvoiceAsync(new Invoice { Id = Guid.NewGuid(), OrderId = orderId }, order, ct);
+
+        var saved = await _repo.GetOrderByIdAsync(orderId, ct);
+        saved!.StateName.Should().Be(OrderState.InvoiceIssued);
+    }
+
+    [HumansFact]
     public async Task GetOrdersWithMissingYearAsync_Orders_OnlyYearZero()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
