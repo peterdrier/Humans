@@ -5,11 +5,11 @@
 One public page that answers "what is Humans, and could it run my burn?" for someone who
 has never signed in — a Board member from another burn, a regional org still on
 spreadsheets, a curious volunteer handed the link. It reads like a promo site rather than a
-membership tool: a photo hero with a one-paragraph pitch, plain-language chapters
-(people, organize, money, govern, communicate, at the gate) each with a short feature list,
-full-bleed photo interludes, an honest paragraph about modularity and the per-burn
-roadmap, an engineering-credibility strip, and a closing invitation to write to the team or
-read the source.
+membership tool: a photo hero with a one-paragraph pitch and four headline numbers,
+plain-language chapters (people, organize, camps and the site, money, govern, communicate,
+at the gate) each with a short feature list, full-bleed photo interludes, an honest
+paragraph about modularity and the per-burn roadmap, an engineering-credibility strip, and
+a closing invitation to write to the team or read the source.
 
 Every visitor sees the same page. It shows no member data, asks nothing, stores nothing,
 and calls nothing. The header bar is the way back into Humans; the pitch links onward to
@@ -47,8 +47,7 @@ assembly a section for discovery. No service, no view model, no repository, no r
 no contracts leaf.
 
 That is what is built. Both entry points the section owns are contributed through their
-seams, so no Shell view names Tour by string and the section-activation scan sees every
-reference it has.
+seams, so no Shell view names Tour by string.
 
 ## 4. Invariants
 
@@ -64,7 +63,7 @@ reference it has.
   (`_TourLayout.cshtml:25-33`).
 - The page degrades to fully visible content when JavaScript is off or blocked: the
   hidden state for scroll animations applies only under the `tour-js` class
-  (`tour.css:467-468`) that the layout's inline script sets (`_TourLayout.cshtml:22`).
+  (`tour.css:465-466`) that the layout's inline script sets (`_TourLayout.cshtml:22`).
 
 ## 5. Seams
 
@@ -100,7 +99,8 @@ reference it has.
 - **`TourController` is `internal sealed`** and still routes: the section's `ISection`
   entry point is what makes the assembly a section, and section controllers are discovered
   as internals.
-- **The nav item's weight of 1000** sorts it last among contributed links, beside Legal.
+- **The nav item's weight of 1000** sorts it last among contributed links, just before the
+  Shell's own Legal link.
 - **Google Fonts are loaded from the CDN**, as the Shell, Admin and Gate layouts do; the
   Shell's Content-Security-Policy allows the Google Fonts hosts.
 - **Hero slides two and three lazy-load** via `data-bg`; only the first carries an inline
