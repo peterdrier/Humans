@@ -1156,7 +1156,7 @@
     <value>Unbegrenzt gespeichert gemäß DSGVO-Anforderungen</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Nach 30-tägiger Frist anonymisiert</value>
+    <value>Nach 21-tägiger Frist anonymisiert</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Deine Rechte</value>

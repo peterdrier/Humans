@@ -680,7 +680,7 @@
   <data name="Privacy_Retention_Active" xml:space="preserve"><value>Data retained while your account is active</value></data>
   <data name="Privacy_Retention_Inactive" xml:space="preserve"><value>Data retained for up to 7 years for legal compliance</value></data>
   <data name="Privacy_Retention_Consent" xml:space="preserve"><value>Retained indefinitely as required for GDPR compliance</value></data>
-  <data name="Privacy_Retention_Deleted" xml:space="preserve"><value>Anonymized after 30-day grace period</value></data>
+  <data name="Privacy_Retention_Deleted" xml:space="preserve"><value>Anonymized after 21-day grace period</value></data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve"><value>Your Rights</value></data>
   <data name="Privacy_YourRightsIntro" xml:space="preserve"><value>Under GDPR, you have the following rights:</value></data>
   <data name="Privacy_Rights_Access" xml:space="preserve"><value>Request a copy of your personal data</value></data>
