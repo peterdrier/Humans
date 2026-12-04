@@ -45,7 +45,6 @@ internal sealed record TeamRosterSlotSummary(
     bool IsPublic);
 
 internal sealed record MyTeamMembershipSummary(
-    Guid TeamId,
     string TeamName,
     string TeamSlug,
     bool IsSystemTeam,
@@ -78,7 +77,6 @@ internal sealed record TeamPageChildTeamMemberSummary(
 
 internal sealed record TeamPageTeamSummary(
     Guid Id,
-    string Name,
     string DisplayName,
     string? Description,
     string Slug,

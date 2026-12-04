@@ -13,6 +13,8 @@ Departments and sub-teams, their members, join requests, named role slots, team 
 
 Team create/edit form redisplays use request cancellation for parent-team picker reads, including write refusals, creation failures and group-reactivation confirmation. Creation redisplay reads run outside the write-error handler so abandoned reads do not produce a creation-error message. Team mutations and post-write diagnostic reads retain their independent cancellation boundaries.
 
+Internal membership results report success or a refusal key; join requests and memberships remain repository-owned. Page summaries carry the display name and slug consumed by their controllers.
+
 ## Concepts
 
 - A **Department** is a team with no parent. A **Sub-Team** sits under exactly one department; only one level of nesting is allowed.

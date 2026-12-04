@@ -1371,7 +1371,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             NullLogger<TeamService>.Instance);
         var userId = Guid.NewGuid();
         var first = NewService().JoinTeamAsync(team.Id, userId, "Pick me", ct);
-        Task<TeamJoinRequestResult> second;
+        Task<TeamMembershipMutationResult> second;
         try
         {
             await Task.WhenAny(first, pause.Entered.Task).WaitAsync(TimeSpan.FromSeconds(10), ct);
@@ -1464,7 +1464,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _service.RequestToJoinTeamAsync(Guid.NewGuid(), user.Id, null, TestContext.Current.CancellationToken);
 
         result.ErrorKey.Should().Be("Teams_NotFound");
-        result.Request.Should().BeNull();
+        result.Succeeded.Should().BeFalse();
         await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
     }
 
@@ -1478,7 +1478,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _service.RequestToJoinTeamAsync(team.Id, user.Id, null, TestContext.Current.CancellationToken);
 
         result.ErrorKey.Should().Be("Teams_Team_CannotJoinSystem");
-        result.Request.Should().BeNull();
+        result.Succeeded.Should().BeFalse();
         await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
     }
 
@@ -1493,7 +1493,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _service.RequestToJoinTeamAsync(team.Id, user.Id, null, TestContext.Current.CancellationToken);
 
         result.ErrorKey.Should().Be("Teams_CannotJoinHidden");
-        result.Request.Should().BeNull();
+        result.Succeeded.Should().BeFalse();
         await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
     }
 
@@ -1507,7 +1507,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _service.RequestToJoinTeamAsync(team.Id, user.Id, null, TestContext.Current.CancellationToken);
 
         result.ErrorKey.Should().Be("Teams_JoinPolicyChanged");
-        result.Request.Should().BeNull();
+        result.Succeeded.Should().BeFalse();
         await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
     }
 
@@ -1522,7 +1522,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _service.RequestToJoinTeamAsync(team.Id, user.Id, null, TestContext.Current.CancellationToken);
 
         result.ErrorKey.Should().Be("Teams_Team_AlreadyPendingRequest");
-        result.Request.Should().BeNull();
+        result.Succeeded.Should().BeFalse();
         await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
     }
 
@@ -1537,7 +1537,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _service.RequestToJoinTeamAsync(team.Id, user.Id, null, TestContext.Current.CancellationToken);
 
         result.ErrorKey.Should().Be("Teams_Team_AlreadyMember");
-        result.Request.Should().BeNull();
+        result.Succeeded.Should().BeFalse();
         await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
     }
 
@@ -1551,19 +1551,15 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var response = await _service.RequestToJoinTeamAsync(team.Id, user.Id, "Pick me", TestContext.Current.CancellationToken);
 
         response.ErrorKey.Should().BeNull();
-        response.Request.Should().NotBeNull();
-        var result = response.Request!;
-
-        result.TeamId.Should().Be(team.Id);
-        result.UserId.Should().Be(user.Id);
-        result.Message.Should().Be("Pick me");
-        result.Status.Should().Be(TeamJoinRequestStatus.Pending);
-        result.RequestedAt.Should().Be(Clock.GetCurrentInstant());
+        response.Succeeded.Should().BeTrue();
 
         ClearAllTrackers();
         var stored = await TeamsDb.TeamJoinRequests.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
-        stored.Id.Should().Be(result.Id);
+        stored.TeamId.Should().Be(team.Id);
+        stored.UserId.Should().Be(user.Id);
         stored.Message.Should().Be("Pick me");
+        stored.Status.Should().Be(TeamJoinRequestStatus.Pending);
+        stored.RequestedAt.Should().Be(Clock.GetCurrentInstant());
     }
 
     [HumansTheory]
@@ -1589,25 +1585,23 @@ public sealed class TeamServiceTests : TeamsTestHarness
             var response = await _service.RequestToJoinTeamAsync(
                 team.Id, user.Id, "Pick me", TestContext.Current.CancellationToken);
             response.ErrorKey.Should().BeNull();
-            response.Request.Should().NotBeNull();
-            var result = response.Request!;
-            result.Status.Should().Be(TeamJoinRequestStatus.Pending);
+            response.Succeeded.Should().BeTrue();
             ClearAllTrackers();
-            (await TeamsDb.TeamJoinRequests.AsNoTracking().SingleAsync(
-                TestContext.Current.CancellationToken)).Id.Should().Be(result.Id);
+            var request = await TeamsDb.TeamJoinRequests.AsNoTracking().SingleAsync(
+                TestContext.Current.CancellationToken);
+            request.Status.Should().Be(TeamJoinRequestStatus.Pending);
+            request.UserId.Should().Be(user.Id);
         }
         else
         {
             var response = await _service.JoinTeamDirectlyAsync(
                 team.Id, user.Id, TestContext.Current.CancellationToken);
             response.ErrorKey.Should().BeNull();
-            response.Member.Should().NotBeNull();
-            var result = response.Member!;
-            result.UserId.Should().Be(user.Id);
+            response.Succeeded.Should().BeTrue();
             ClearAllTrackers();
-            (await TeamsDb.TeamMembers.AsNoTracking().SingleAsync(
-                m => m.UserId == user.Id, TestContext.Current.CancellationToken))
-                .Id.Should().Be(result.Id);
+            var member = await TeamsDb.TeamMembers.AsNoTracking().SingleAsync(
+                m => m.UserId == user.Id, TestContext.Current.CancellationToken);
+            member.TeamId.Should().Be(team.Id);
             await AuditLog.Received(1).LogAsync(
                 TeamsAuditActions.TeamJoinedDirectly, nameof(Team), team.Id,
                 $"Joined {team.Name} directly", user.Id,
@@ -2678,10 +2672,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _pages.GetMyTeamMembershipsAsync(user.Id, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
-        result.Single(m => m.TeamId == managedTeam.Id).PendingRequestCount.Should().Be(1);
-        result.Single(m => m.TeamId == managedTeam.Id).CanLeave.Should().BeTrue();
-        result.Single(m => m.TeamId == systemTeam.Id).PendingRequestCount.Should().Be(0);
-        result.Single(m => m.TeamId == systemTeam.Id).CanLeave.Should().BeFalse();
+        result.Single(m => string.Equals(m.TeamSlug, managedTeam.Slug, StringComparison.Ordinal)).PendingRequestCount.Should().Be(1);
+        result.Single(m => string.Equals(m.TeamSlug, managedTeam.Slug, StringComparison.Ordinal)).CanLeave.Should().BeTrue();
+        result.Single(m => string.Equals(m.TeamSlug, systemTeam.Slug, StringComparison.Ordinal)).PendingRequestCount.Should().Be(0);
+        result.Single(m => string.Equals(m.TeamSlug, systemTeam.Slug, StringComparison.Ordinal)).CanLeave.Should().BeFalse();
     }
 
     [HumansFact]
@@ -3366,7 +3360,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _service.LeaveTeamAsync(team.Id, user.Id, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeTrue();
-        result.WasCoordinator.Should().BeTrue();
         (await _service.GetUserCoordinatedTeamIdsAsync(user.Id, TestContext.Current.CancellationToken))
             .Should().NotContain(team.Id);
     }
