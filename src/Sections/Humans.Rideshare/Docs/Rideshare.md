@@ -23,6 +23,8 @@
 Members organizing rides to and from the burn: drivers post offers, riders post requests, and
 a map board lets people spot each other by eye. No booking, no payment, no automated matching.
 
+Mutation results carry access failures or untranslated refusals. Controllers return members to Mine after successful saves; created rows are read through the snapshot.
+
 ## Concepts
 
 - A **Ride offer** (`RideshareTrip`) is one driver's leg — a route between their city and the

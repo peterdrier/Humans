@@ -69,7 +69,6 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         });
 
         result.AccessFailure.Should().Be(RideshareAccessFailure.NotFound);
-        result.Id.Should().BeNull();
         result.Refusal.Should().BeNull();
         await using var ctx = OpenContext();
         (await ctx.Interests.CountAsync(Ct)).Should().Be(0);
@@ -139,14 +138,14 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         RouteProvider.GeocodeAsync("Bordeaux", Arg.Any<CancellationToken>()).Returns(Bordeaux);
         var departure = new LocalDate(Year, 7, 3);
 
-        var id = (await NewService().CreateOfferAsync(
-            driver, EventId, NewTripSave(direction, waypoints: ["Lyon", "Bordeaux"], departure: departure, seats: 2), Ct)).Id!.Value;
+        await NewService().CreateOfferAsync(
+            driver, EventId, NewTripSave(direction, waypoints: ["Lyon", "Bordeaux"], departure: departure, seats: 2), Ct);
 
         await using var ctx = OpenContext();
         var trips = await ctx.Trips.ToListAsync(Ct);
         trips.Should().HaveCount(2);
-        var original = trips.Single(t => t.Id == id);
-        var inverse = trips.Single(t => t.Id != id);
+        var original = trips.Single(t => t.Direction == direction);
+        var inverse = trips.Single(t => t.Direction != direction);
 
         var flipped = direction == RideshareDirection.Inbound ? RideshareDirection.Outbound : RideshareDirection.Inbound;
         original.Direction.Should().Be(direction);
@@ -197,11 +196,11 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         RouteProvider.GeocodeAsync("Berlin", Arg.Any<CancellationToken>())
             .Returns(new GeoPoint(52.52, 13.405));
 
-        var id = (await NewService().CreateOfferAsync(
-            SeedUser(), EventId, NewTripSave(place: "Berlin", latitude: null, longitude: null), Ct)).Id!.Value;
+        await NewService().CreateOfferAsync(
+            SeedUser(), EventId, NewTripSave(place: "Berlin", latitude: null, longitude: null), Ct);
 
         await using var ctx = OpenContext();
-        var trip = await ctx.Trips.SingleAsync(t => t.Id == id, Ct);
+        var trip = await ctx.Trips.SingleAsync(t => t.Direction == RideshareDirection.Inbound, Ct);
         trip.MemberLatitude.Should().Be(52.52);
         trip.MemberLongitude.Should().Be(13.405);
     }
@@ -250,13 +249,12 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         RouteProvider.GetRouteGeoJsonAsync(Arg.Any<IReadOnlyList<GeoPoint>>(), Arg.Any<CancellationToken>())
             .Returns((string?)null);
 
-        var id = (await NewService().CreateOfferAsync(SeedUser(), EventId, NewTripSave(), Ct)).Id!.Value;
+        await NewService().CreateOfferAsync(SeedUser(), EventId, NewTripSave(), Ct);
 
         await using var ctx = OpenContext();
         var trips = await ctx.Trips.ToListAsync(Ct);
         trips.Should().HaveCount(2);
         trips.Should().OnlyContain(t => t.RouteGeoJson == null);
-        trips.Should().Contain(t => t.Id == id);
         Logger.Entries.Should().Contain(e => e.Level == LogLevel.Warning);
     }
 
@@ -827,9 +825,9 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var wrongWay = () => service.ExpressInterestAsync(driver, otherWay.Id, request.Id, 0, null, Ct);
         (await wrongWay()).Refusal!.Key.Should().Be("Rideshare_Error_RideNotOnRequestDate");
 
-        var id = (await service.ExpressInterestAsync(driver, covering.Id, request.Id, 0, null, Ct)).Id!.Value;
+        await service.ExpressInterestAsync(driver, covering.Id, request.Id, 0, null, Ct);
         await using var ctx = OpenContext();
-        (await ctx.Interests.SingleAsync(i => i.Id == id, Ct)).TripId.Should().Be(covering.Id);
+        (await ctx.Interests.SingleAsync(Ct)).TripId.Should().Be(covering.Id);
     }
 
     [HumansTheory]
@@ -924,10 +922,10 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(driver, seatsOffered: 3);
         var request = await SeedRequestAsync(rider, partySize: 2);
 
-        var id = (await NewService().ExpressInterestAsync(driver, trip.Id, request.Id, 0, null, Ct)).Id!.Value;
+        await NewService().ExpressInterestAsync(driver, trip.Id, request.Id, 0, null, Ct);
 
         await using var ctx = OpenContext();
-        var interest = await ctx.Interests.SingleAsync(i => i.Id == id, Ct);
+        var interest = await ctx.Interests.SingleAsync(Ct);
         interest.Seats.Should().Be(2);
         interest.RequestId.Should().Be(request.Id);
         interest.FromUserId.Should().Be(driver);
@@ -1187,15 +1185,14 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var failure = new IOException("name lookup failed");
         Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(ValueTask.FromException<Humans.Users.Contracts.UserInfo?>(failure));
-        Guid interestId;
         var expectedStatus = InterestStatus.Pending;
         if (string.Equals(action, "express", StringComparison.Ordinal))
         {
-            interestId = (await NewService().ExpressInterestAsync(rider, trip.Id, null, 1, null, Ct)).Id!.Value;
+            await NewService().ExpressInterestAsync(rider, trip.Id, null, 1, null, Ct);
         }
         else
         {
-            interestId = (await SeedInterestAsync(rider, trip.Id)).Id;
+            var interestId = (await SeedInterestAsync(rider, trip.Id)).Id;
             if (string.Equals(action, "accept", StringComparison.Ordinal))
             {
                 await NewService().AcceptInterestAsync(interestId, driver, Ct);
@@ -1209,7 +1206,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         }
 
         await using var ctx = OpenContext();
-        var stored = await ctx.Interests.SingleAsync(i => i.Id == interestId, Ct);
+        var stored = await ctx.Interests.SingleAsync(Ct);
         stored.Status.Should().Be(expectedStatus);
         if (!string.Equals(action, "express", StringComparison.Ordinal))
             stored.RespondedAt.Should().Be(Clock.GetCurrentInstant());
@@ -1227,10 +1224,10 @@ public sealed class RideshareServiceTests : RideshareTestHarness
                 Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("mail is down"));
 
-        var id = (await NewService().ExpressInterestAsync(SeedUser("Bo"), trip.Id, null, 1, null, Ct)).Id!.Value;
+        await NewService().ExpressInterestAsync(SeedUser("Bo"), trip.Id, null, 1, null, Ct);
 
         await using var ctx = OpenContext();
-        (await ctx.Interests.AnyAsync(i => i.Id == id, Ct)).Should().BeTrue();
+        (await ctx.Interests.SingleAsync(Ct)).TripId.Should().Be(trip.Id);
         Logger.Entries.Should().Contain(e => e.Level == LogLevel.Error && e.Exception != null);
     }
 
@@ -1360,8 +1357,8 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             new LocalDate(Year, 10, 1), new LocalDate(Year, 10, 3),
             new LocalDate(Year, 10, 5), new LocalDate(Year, 10, 7)), SeedUser(), Ct);
 
-        var autumnTripId = (await service.CreateOfferAsync(
-            SeedUser("Bo"), autumn.Id, NewTripSave(departure: new LocalDate(Year, 10, 2)), Ct)).Id!.Value;
+        await service.CreateOfferAsync(
+            SeedUser("Bo"), autumn.Id, NewTripSave(departure: new LocalDate(Year, 10, 2)), Ct);
 
         var summer = await service.GetSnapshotAsync(EventId, Ct);
         summer.Settings!.DestinationLabel.Should().Be("Elsewhere");
@@ -1370,7 +1367,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var autumnSnapshot = await service.GetSnapshotAsync(autumn.Id, Ct);
         autumnSnapshot.EventName.Should().Be("Autumn Burn");
         autumnSnapshot.Settings!.DestinationLabel.Should().Be("Autumn site");
-        autumnSnapshot.Trips.Should().HaveCount(2).And.OnlyContain(t => t.Id == autumnTripId || t.LinkedTripId == autumnTripId);
+        autumnSnapshot.Trips.Should().HaveCount(2).And.NotContain(t => t.Id == summerTrip.Id);
     }
 
     [HumansFact]
