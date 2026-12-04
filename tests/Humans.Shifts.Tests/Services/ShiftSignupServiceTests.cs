@@ -1280,7 +1280,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             {
                 args[3].Should().Be(rangeCount switch
                 {
-                    0 => $"You were assigned to {rota.Name} on day {shift.DayOffset}",
+                    0 => $"You were assigned to {rota.Name} on {Calendars[rota.EventSettingsId].GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth()}",
                     1 => $"You were assigned to {rota.Name} (1 shift)",
                     _ => $"You were assigned to {rota.Name} ({rangeCount} shifts)"
                 });
@@ -1302,7 +1302,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     public async Task VoluntellNotices_UseVolunteerLanguageWithLookupFailureFallback(int rangeCount, bool lookupFailure)
     {
         var range = rangeCount > 0;
-        var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var (es, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         if (range)
         {
             rota.Period = RotaPeriod.Build;
@@ -1330,10 +1330,13 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         ((IReadOnlyList<Guid>)args[4]!).Should().ContainSingle().Which.Should().Be(volunteerId);
         var culture = CultureInfo.GetCultureInfo(lookupFailure ? "en" : "es");
         var resources = new ResourceManager(typeof(ShiftsResource));
+        string shiftDate;
+        using (new CultureScope(culture.Name))
+            shiftDate = Calendars[es.Id].GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth();
         args[3].Should().Be(string.Format(culture,
             resources.GetString(range ? rangeCount == 1 ? "Shifts_Notification_AssignedRangeSingular" : "Shifts_Notification_AssignedRange"
                 : "Shifts_Notification_AssignedDay", culture)!,
-            rota.Name, range ? rangeCount : shift.DayOffset));
+            rota.Name, range ? rangeCount : shiftDate));
         args[7].Should().Be(resources.GetString("Shifts_BrowseAvailable", culture));
     }
 
@@ -2386,6 +2389,10 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await _service.ApproveAsync(signup.Id, Guid.NewGuid());
 
         await AssertReviewNoticeSentAsync(userId, body: null);
+        var title = (string)Notifier.ReceivedCalls()
+            .Single(call => call.GetArguments()[0] is NotificationSourceDefinition source && source == ShiftsNotificationSources.ShiftSignupReviewed)
+            .GetArguments()[3]!;
+        title.Should().Be($"Your signup for {shift.Rota.Name} on {Calendars[shift.Rota.EventSettingsId].GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth()} was approved");
     }
 
     [HumansFact]

@@ -136,7 +136,7 @@ internal sealed class ShiftSignupService(
             await DispatchSignupChangeNotificationAsync(signup, shift,
                 "Shifts_Notification_ChangeAssigned", shift.Rota.Name, shift.DayOffset);
             if (shift.GetAbsoluteEnd(calendar) > now)
-                await SendAssignmentNoticeAsync(userId, signup.Id, "Shifts_Notification_AssignedDay", shift.Rota.Name, shift.DayOffset);
+                await SendAssignmentNoticeAsync(userId, signup.Id, "Shifts_Notification_AssignedDay", shift.Rota.Name, calendar.GateOpeningDate.PlusDays(shift.DayOffset));
         }
         else if (autoConfirm)
         {
@@ -741,7 +741,7 @@ internal sealed class ShiftSignupService(
         if (calendar is null || group.All(s => s.Shift.GetAbsoluteEnd(calendar) <= now)) return;
 
         var notice = group.Count == 1
-            ? new VolunteerNotice(keyPrefix + "Day", [first.Shift.Rota.Name, first.Shift.DayOffset], body, "/Shifts/Mine", "Shifts_ViewAllMyShifts")
+            ? new VolunteerNotice(keyPrefix + "Day", [first.Shift.Rota.Name, calendar.GateOpeningDate.PlusDays(first.Shift.DayOffset)], body, "/Shifts/Mine", "Shifts_ViewAllMyShifts")
             : new VolunteerNotice(keyPrefix + "Range", [first.Shift.Rota.Name, group.Count], body, "/Shifts/Mine", "Shifts_ViewAllMyShifts");
         await SendVolunteerNoticeAsync(ShiftsNotificationSources.ShiftSignupReviewed, first.UserId, first.Id, notice);
     }
@@ -755,7 +755,9 @@ internal sealed class ShiftSignupService(
         try
         {
             var (recipientId, culture) = await ResolveRecipientAsync(userId);
-            var title = string.Format(culture, NoticeResources.GetString(notice.TitleKey, culture)!, notice.Args);
+            using var recipientCulture = new CultureScope(culture.Name);
+            var args = notice.Args.Select(a => a is LocalDate date ? date.ToWeekdayDayMonth() : a).ToArray();
+            var title = string.Format(culture, NoticeResources.GetString(notice.TitleKey, culture)!, args);
             await notificationService.SendAsync(
                 source,
                 NotificationClass.Informational,

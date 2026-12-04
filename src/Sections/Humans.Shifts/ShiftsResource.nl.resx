@@ -1216,11 +1216,11 @@
   <data name="Shifts_Signup_RangeNothingToAdd" xml:space="preserve"><value>Niets toe te voegen.</value></data>
   <data name="Shifts_Signup_TimeConflict" xml:space="preserve"><value>Tijdconflict met '{0}' ({1}, {2}).</value></data>
   <data name="Shifts_Signup_UnknownTeam" xml:space="preserve"><value>Onbekend</value></data>
-  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Je bent ingedeeld bij {0} op dag {1}</value></data>
+  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Je bent ingedeeld bij {0} op {1}</value></data>
   <data name="Shifts_Notification_AssignedRange" xml:space="preserve"><value>Je bent ingedeeld bij {0} ({1} diensten)</value></data>
-  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>Je aanmelding voor {0} op dag {1} is goedgekeurd</value></data>
+  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>Je aanmelding voor {0} op {1} is goedgekeurd</value></data>
   <data name="Shifts_Notification_ApprovedRange" xml:space="preserve"><value>Je aanmelding voor {0} ({1} diensten) is goedgekeurd</value></data>
-  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>Je aanmelding voor {0} op dag {1} is niet geaccepteerd</value></data>
+  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>Je aanmelding voor {0} op {1} is niet geaccepteerd</value></data>
   <data name="Shifts_Notification_RefusedRange" xml:space="preserve"><value>Je aanmelding voor {0} ({1} diensten) is niet geaccepteerd</value></data>
   <data name="Shifts_Notification_RefusedFull" xml:space="preserve"><value>De dienst was vol voordat je aanvraag werd bekeken.</value></data>
   <data name="Shifts_Notification_AssignedRangeSingular" xml:space="preserve"><value>Je bent ingedeeld bij {0} (1 dienst)</value></data>

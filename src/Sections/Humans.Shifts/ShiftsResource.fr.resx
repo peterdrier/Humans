@@ -1215,11 +1215,11 @@
   <data name="Shifts_Signup_RangeNothingToAdd" xml:space="preserve"><value>Rien à ajouter.</value></data>
   <data name="Shifts_Signup_TimeConflict" xml:space="preserve"><value>Conflit horaire avec « {0} » ({1}, {2}).</value></data>
   <data name="Shifts_Signup_UnknownTeam" xml:space="preserve"><value>Équipe inconnue</value></data>
-  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Un créneau de {0} vous a été attribué pour le jour {1}</value></data>
+  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Un créneau de {0} vous a été attribué le {1}</value></data>
   <data name="Shifts_Notification_AssignedRange" xml:space="preserve"><value>Des créneaux de {0} vous ont été attribués ({1} au total)</value></data>
-  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>Votre inscription à {0} pour le jour {1} a été approuvée</value></data>
+  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>Votre inscription à {0} le {1} a été approuvée</value></data>
   <data name="Shifts_Notification_ApprovedRange" xml:space="preserve"><value>Votre inscription à {0} ({1} créneaux) a été approuvée</value></data>
-  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>Votre inscription à {0} pour le jour {1} n’a pas été acceptée</value></data>
+  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>Votre inscription à {0} le {1} n’a pas été acceptée</value></data>
   <data name="Shifts_Notification_RefusedRange" xml:space="preserve"><value>Votre inscription à {0} ({1} créneaux) n’a pas été acceptée</value></data>
   <data name="Shifts_Notification_RefusedFull" xml:space="preserve"><value>Le créneau était complet avant l’examen de votre demande.</value></data>
   <data name="Shifts_Notification_AssignedRangeSingular" xml:space="preserve"><value>Un créneau de {0} vous a été attribué</value></data>
