@@ -341,6 +341,7 @@ internal sealed class InvoiceService(
         };
 
         order.State = OrderState.InvoiceIssued;
+        order.StateName = OrderState.InvoiceIssued;
         order.IssuedInvoiceId = invoice.Id;
         order.UpdatedAt = clock.GetCurrentInstant();
         await repo.SaveIssuedInvoiceAsync(invoice, order, ct);
