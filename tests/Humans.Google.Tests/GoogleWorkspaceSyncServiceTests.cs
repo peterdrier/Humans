@@ -24,8 +24,8 @@ public sealed class GoogleWorkspaceSyncServiceTests
     private readonly IGoogleGroupProvisioningClient _groupProvisioning =
         Substitute.For<IGoogleGroupProvisioningClient>();
 
-    private readonly IGoogleGroupSync _googleGroupSync =
-        Substitute.For<IGoogleGroupSync>();
+    private readonly IGoogleGroupSyncManagement _googleGroupSync =
+        Substitute.For<IGoogleGroupSyncManagement>();
 
     private readonly IGoogleDrivePermissionsClient _drivePermissions =
         Substitute.For<IGoogleDrivePermissionsClient>();
@@ -1359,7 +1359,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         await _syncService.SyncSingleResourceAsync(resource.Id, SyncAction.Execute, ct);
 
         var dispatch = _googleGroupSync.ReceivedCalls().Single(call =>
-            string.Equals(call.GetMethodInfo().Name, nameof(IGoogleGroupSync.ReconcileOneAsync), StringComparison.Ordinal));
+            string.Equals(call.GetMethodInfo().Name, nameof(IGoogleGroupSyncManagement.ReconcileOneAsync), StringComparison.Ordinal));
         dispatch.GetArguments().OfType<GoogleSyncSource>().Should().ContainSingle()
             .Which.Should().Be(GoogleSyncSource.ManualSync);
     }

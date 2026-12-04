@@ -181,7 +181,8 @@ public sealed class Section :
 
         services.AddScoped<IGoogleSyncOutboxProcessor, GoogleSyncOutboxProcessor>();
         services.AddScoped<IGoogleGroupSyncScheduler, HangfireGoogleGroupSyncScheduler>();
-        services.AddScoped<IGoogleGroupSync, GoogleGroupSyncService>();
+        services.AddScoped<IGoogleGroupSyncManagement, GoogleGroupSyncService>();
+        services.AddScoped<IGoogleGroupSync>(sp => sp.GetRequiredService<IGoogleGroupSyncManagement>());
         services.AddScoped<IGoogleDriveAccessSyncScheduler, HangfireGoogleDriveAccessSyncScheduler>();
 
         services.AddScoped<GoogleResourceReconciliationJob>();
