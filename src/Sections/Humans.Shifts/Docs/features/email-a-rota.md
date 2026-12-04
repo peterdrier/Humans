@@ -2,7 +2,7 @@
   src/Sections/Humans.Shifts/Services/IRotaCoordinatorMessageService.cs
   src/Sections/Humans.Shifts/Services/RotaCoordinatorMessageService.cs
   src/Sections/Humans.Email/**
-  src/Sections/Humans.Email.Contracts/**
+  src/Sections/Humans.Email/Contracts/**
   src/Sections/Humans.Shifts/Controllers/ShiftAdminController.cs
   src/Sections/Humans.Shifts/Models/EmailRotaViewModel.cs
   src/Sections/Humans.Shifts/Models/EmailTeamRotasViewModel.cs

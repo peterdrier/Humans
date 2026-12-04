@@ -132,7 +132,7 @@ Inbox selection checkboxes have a localized accessible label in all supported cu
 - **Auth:** `ISystemRoleService.GetActiveUserIdsInRoleAsync` — role-scoped fan-out, injected by `NotificationService`.
 - **Users:** `IUserService.GetUserInfosAsync` resolves live recipients for dispatch. Resolver rendering uses the shared Human component from its stored user id; inbox reads load no user display data.
 - **Meters:** none read. Consent, Governance, Users, Google, Teams, Tickets and Camps push their meters through `INotificationMeterContributor`.
-- **Email (communication preferences, since Users decomposition commit 14):** `ICommunicationPreferenceService.GetUsersWithInboxDisabledAsync` (`Humans.Email.Contracts`, a Base-only leaf — no cycle) — filters out informational notifications for users who suppressed the source's `MessageCategory`.
+- **Email (communication preferences, since Users decomposition commit 14):** `ICommunicationPreferenceService.GetUsersWithInboxDisabledAsync` (`Humans.Email.Contracts`, in the Email section’s `Contracts/` folder) — filters out informational notifications for users who suppressed the source's `MessageCategory`.
 - **GDPR:** `NotificationInboxService` implements `IUserDataContributor` (via `INotificationRepository.GetAllForUserContributorAsync`) for the GDPR export.
 
 This section is **fan-in**: almost every other section calls in, but this section only reads back a small, narrow slice of count + recipient methods from each. It does not aggregate-join.

@@ -28,7 +28,7 @@
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
     <!-- Permissions: declares Expenses.Endorse, and checks it on teams. -->
     <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
-    <ProjectReference Include="..\Humans.Email.Contracts\Humans.Email.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
     <!--
       The report grid's category column renders Budget's own Budget_ColCategory key
       (IStringLocalizer<BudgetResource>). Acyclic: nothing on Humans.Budget's graph names

@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Governance/**
-  src/Sections/Humans.Governance.Contracts/**
 -->
 <!-- freshness:flag-on-change
   Application state machine, Board voting flow, term-expiry calculation, BoardVote deletion-on-finalize, and the assembly-vote lifecycle (roster snapshot at open, embargo + audited peek, recorded-ballot history, ranked-pairs counting chained along the agenda) — review when Governance service/entities/controllers change.
@@ -486,7 +485,7 @@ The Board-voting dashboard controller orders member columns by display name with
 
 **Owning services:** `ApplicationDecisionService`, `MembershipTierService`, `AssemblyVoteService`, `GovernanceBodyLinksService`, `GovernanceBoardSeats`, `GovernanceBodySync`, `GovernanceBodyGoogleSource`
 **Owned tables:** `governance_applications`, `governance_board_votes`, `governance_assembly_votes`, `governance_assembly_vote_options`, `governance_assembly_vote_roster_entries`, `governance_assembly_ballots`, `governance_assembly_ballot_history`, `governance_assembly_vote_peeks`, `governance_membership_tiers`, `governance_body_links`, `governance_body_files`, `governance_board_positions`
-**Public surface:** the cross-section surface — `IGovernanceService` and `MembershipTier` — sits on the `Humans.Governance.Contracts` leaf. `ApplicationStatus` is internal to Governance’s domain; its persisted member names and numeric values stay fixed. Everything else is `internal`.
+**Public surface:** the cross-section surface — `IGovernanceService` and `MembershipTier` — lives in `Contracts/` within `Humans.Governance` (namespace `Humans.Governance.Contracts`). `ApplicationStatus` is internal to Governance’s domain; its persisted member names and numeric values stay fixed. Everything else is `internal`.
 
 ### Public contract
 

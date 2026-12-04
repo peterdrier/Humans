@@ -6,7 +6,7 @@
   src/Sections/Humans.Google/Services/GoogleDriveAccessSyncService.cs
   src/Sections/Humans.Google/Services/GoogleEmails.cs
   src/Sections/Humans.Google/GoogleResource*.resx
-  src/Sections/Humans.Email.Contracts/**
+  src/Sections/Humans.Email/Contracts/**
 -->
 <!-- freshness:flag-on-change
   Variant selection logic, suppression cases, MessageCategory routing, and resource-name fallback — review when sync removal pathways or email-template wiring changes.

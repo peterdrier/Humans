@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Governance/**
-  src/Sections/Humans.Governance.Contracts/**
 -->
 <!-- freshness:flag-on-change
   Vote lifecycle (Draft → Open → Closed/Cancelled), roster snapshot at open, embargo + audited peek, recorded-ballot model with append-only history, ranked-pairs counting and the agenda chain — review when the AssemblyVote entities, services, or controllers change.

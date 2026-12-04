@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Email/**
-  src/Sections/Humans.Email.Contracts/**
 -->
 <!-- freshness:flag-on-change
   Outbox queue/retry semantics, pause flag ownership, SDK-free composer/processor split, communication-preference rules (cleared rows, merge fold) and unsubscribe token rules — review when Email service/repository/entity change.
@@ -259,7 +258,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 
 ## Cross-Section Dependencies
 
-- **Audit actions:** declared on `EmailAuditActions` (`src/Sections/Humans.Email.Contracts/EmailAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `FacilitatedMessageSent`, `CommunicationPreferenceChanged`, `EmailDailySendCountsBackfilled`, `EmailComposerSelfTestSent`, `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused`, `EmailSendingResumed`. The class is public in `Humans.Email.Contracts` because Camps and Teams audit the facilitated messages they send with `FacilitatedMessageSent`.
+- **Audit actions:** declared on `EmailAuditActions` (`src/Sections/Humans.Email/Contracts/EmailAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `FacilitatedMessageSent`, `CommunicationPreferenceChanged`, `EmailDailySendCountsBackfilled`, `EmailComposerSelfTestSent`, `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused`, `EmailSendingResumed`. The class is public in `Humans.Email.Contracts` because Camps and Teams audit the facilitated messages they send with `FacilitatedMessageSent`.
 - **Users:** no address lookup — every sender names the recipient's `UserId` on `EmailMessage` (nobodies-collective/Humans#1245). `IUserService.GetUserInfoAsync` resolves a merged-away preference read to its survivor. Users' merge orchestrator fans out to Email's two `IUserMerge` implementations; Email only mutates its own rows.
 - **Tickets:** implements `ICommunicationPreferenceLock` (`TicketingPreferenceLock`), locking Ticketing for a matched ticket holder; the preference pages and `CommunicationPreferenceService`'s toggle write read every registered lock. Email names no Tickets type.
 - **Consumers of `ICommunicationPreferenceService`:** Notifications (inbox switch), MailerLite (audience opt-outs and the import's `ICommunicationPreferenceWrite`), Debug (marketing set), Users (profile card's facilitated-message button), Teams (send as team: its profile buttons and composer refuse an opted-out recipient), and the views that name `MessageCategory`.
@@ -276,7 +275,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 **Owned SystemSetting keys:** `IsEmailSendingPaused`
 **Status:** (A) Migrated.
 
-- The section lives at `src/Sections/Humans.Email` with its cross-section surface on the `Humans.Email.Contracts` leaf project (nobodies-collective/Humans#866, G5). Everything else — the entity, the repository, the body composer, the SMTP transport, the outbox admin surface — is `internal`.
+- The section lives at `src/Sections/Humans.Email` with its cross-section surface in `Contracts/` (namespace `Humans.Email.Contracts`). Everything else — the entity, the repository, the body composer, the SMTP transport, the outbox admin surface — is `internal`.
 - `IEmailOutboxRepository` (impl `src/Sections/Humans.Email/Data/EmailOutboxRepository.cs`) is the only file that touches `DbContext.EmailOutboxMessages`. The repository orders its batch off the row's `Urgent` column, and `OutboxEmailService` keys its immediate drain off the same message flag. The `IsEmailSendingPaused` row in `settings_system_values` is no longer read or written here — `EmailOutboxService` reaches it through `ISettingsService` (Settings section owns the table). Registered Singleton via `IDbContextFactory<EmailDbContext>` so it can be injected into services and the recurring job alike.
 - **Decorator decision — no caching decorator.** Outbox is a sequential queue drain, not a hot-path read shape.
 - **Cross-domain navs stripped:** `EmailOutboxMessage` carries no navigation properties at all — `UserId` and the retained shadow property `CampaignGrantId` are bare Guid columns in `EmailOutboxMessageConfiguration` with no FK constraint and no nav. A stale id is an accepted orphan on this append-only send log, pruned on age by `DeleteSentOlderThanAsync`. User display data resolves via `IUserService`.

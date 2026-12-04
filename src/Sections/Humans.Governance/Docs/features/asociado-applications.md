@@ -5,7 +5,7 @@
   src/Sections/Humans.Governance/Data/ApplicationRepository.cs
   src/Sections/Humans.Governance/Controllers/GovernanceApplicationsController.cs
   src/Sections/Humans.Governance/Jobs/TermRenewalReminderJob.cs
-  src/Sections/Humans.Governance.Contracts/**
+  src/Sections/Humans.Governance/Contracts/**
 -->
 <!-- freshness:flag-on-change
   Tier application state machine, approval effects, and renewal flow — review when Application entity or governance/application controllers change.

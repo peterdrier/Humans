@@ -4,7 +4,7 @@
   src/Sections/Humans.Governance/Services/ApplicationDecisionService.cs
   src/Sections/Humans.Governance/Data/ApplicationRepository.cs
   src/Sections/Humans.Governance/Controllers/GovernanceBoardVotingController.cs
-  src/Sections/Humans.Governance.Contracts/**
+  src/Sections/Humans.Governance/Contracts/**
 -->
 <!-- freshness:flag-on-change
   Board voting workflow, finalize/approve/reject effects, BoardVote deletion-on-finalization rule, and voting routes — review when ApplicationDecisionService, BoardVote entity, or GovernanceBoardVotingController actions change.

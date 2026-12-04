@@ -122,7 +122,7 @@ Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at th
 
 ## Cross-Section Dependencies
 
-The section references the contracts leaves `Humans.Users.Contracts`, `Humans.Email.Contracts`,
+The section references `Humans.Email` and the contracts leaves `Humans.Users.Contracts`,
 `Humans.Tickets.Contracts` and the `Humans.Shifts` section (its public `Contracts/` types), plus `Humans.Base` (which carries the
 audit append path and the GDPR contributor seam). The
 communication-preference interfaces live in `Humans.Email.Contracts` (Users decomposition commit 14).
