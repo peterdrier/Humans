@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Humans.Finance.Services;
-using Humans.Finance.Domain;
 using Xunit;
 
 namespace Humans.Finance.Tests;
@@ -29,7 +28,6 @@ public class HoldedMatcherTests
         };
         var r = HoldedMatcher.Match("acc-1", new[] { "staff" }, map, new HashSet<string>(StringComparer.Ordinal));
         r.CategoryId.Should().Be(CatA);
-        r.Source.Should().Be(HoldedMatchSource.Account);
     }
 
     [HumansFact]
@@ -38,16 +36,15 @@ public class HoldedMatcherTests
         var map = new[] { new HoldedMatchEntry(CatB, "acc-2", "staff") };
         var r = HoldedMatcher.Match("acc-generic", new[] { "Staff" }, map, new HashSet<string>(StringComparer.Ordinal));
         r.CategoryId.Should().Be(CatB);
-        r.Source.Should().Be(HoldedMatchSource.Tag);
     }
 
     [HumansFact]
-    public void Match_NothingResolves_ReturnsNone()
+    public void Match_NothingResolves_LeavesUnmatched()
     {
         var map = new[] { new HoldedMatchEntry(CatB, "acc-2", "staff") };
         var r = HoldedMatcher.Match("acc-generic", new[] { "unknown" }, map, new HashSet<string>(StringComparer.Ordinal));
         r.CategoryId.Should().BeNull();
-        r.Source.Should().Be(HoldedMatchSource.None);
+        r.IsManaged.Should().BeFalse();
     }
 
     [HumansTheory]
@@ -69,7 +66,6 @@ public class HoldedMatcherTests
         var result = HoldedMatcher.Match("m-1", ["geeks"], map, managed);
 
         result.CategoryId.Should().BeNull();
-        result.Source.Should().Be(HoldedMatchSource.Account);
         result.IsManaged.Should().BeTrue();
     }
 

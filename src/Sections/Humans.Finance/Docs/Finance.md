@@ -456,7 +456,7 @@ The internal SEPA file projection owns header lifecycle facts: withdrawn and unb
 The overview and cash-flow view models supply their page totals: in-progress SEPA sums only the already-selected unbooked/unwithdrawn transfers, while scheduled cash-flow income, expenses and net sum the dated periods and exclude the separate unscheduled bucket. Views format those totals.
 
 **Cash flow:** `CashFlowService` (internal, scoped, no repository) owns bucketing, running net and runway; reads Budget and Tickets contracts. The view orders scheduled and unscheduled category rows by group then category name with ordinal case-insensitive comparison. Chronological period ordering stays in the service because running balances depend on it. `VatCalculation` in Finance.Contracts owns VAT-inclusive portion and quarterly settlement-date math, shared with Budget summaries and category projections.
-**Pure matcher:** `HoldedMatcher` (static, no dependencies)
+**Pure matcher:** `HoldedMatcher` (static, no dependencies) returns the category id and managed-account flag used by actuals and the unmatched queue. Cash-flow rows carry their display label and start date.
 **Pure file builder:** `SepaPaymentFileBuilder` with `SepaSchema` and `SepaText` (no IO, no clock, no configuration)
 **Owned repository:** `IFinanceRepository` / `Repository` (`Humans.Finance.Data`) — tables under [Owned repository](#owned-repository)
 
