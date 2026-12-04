@@ -1,32 +1,20 @@
-# Backdoor finance read API
+<!-- freshness:triggers
+  src/Sections/Humans.Backdoor/Controllers/BackdoorFinanceController.cs
+-->
+<!-- freshness:flag-on-change
+  Finance API use cases: reconcile Humans with Holded and review authorized expense reports. Functional rules live in Backdoor.md and Expenses.md.
+-->
 
-## Business Context
+# Backdoor finance read use cases
 
-Holded bookkeeping cleanup keeps turning up breaks that start in Humans: an expense doc posted to the wrong creditor account, a contact PUT that minted a new `400000xx`, a double-counted payable, SEPA transfers generated but never booked. The agent doing the books reads Holded directly but could not see Humans' side (which reports were pushed where, who is bound to which account, which transfers are booked) without screenshots of `/Finance/*`. `/api/backdoor/finance` exposes that side, read-only, to an API key. peterdrier/Humans#1838.
+Bookkeeping investigations need both Holded's records and Humans' view of expense reports, creditor bindings, transfers and sync state. The API makes Humans' side available to authorized tooling without requiring screenshots of finance pages.
 
-## User Stories
+[Backdoor.md](../Backdoor.md) owns the routes, key eligibility, response fields and authorization. [Expenses.md](../../../Humans.Expenses/Docs/Expenses.md) owns report access and financial-field visibility; [Finance.md](../../../Humans.Finance/Docs/Finance.md) owns creditor and reconciliation behavior.
 
-**As the owner of a Backdoor key with FinanceAdmin or Admin,** I can read expense reports with their Holded push state, creditor accounts with all their bindings, a creditor's ledger, the category map, SEPA transfers, the expense reconciliation and the purchase-doc sync state, so I can reconcile Holded against Humans.
+## Reconcile Humans with Holded
 
-- Every route is `GET` and returns JSON; nothing writes to the DB or Holded.
-- No or unknown `X-Api-Key` → 401 on every route.
-- An account with two bindings lists both; bindings without a `400000xx` appear in `unresolved`. Nothing picks a winner.
-- Every expense report, in the list and the detail, carries `createdAt`, so a draft (no `submittedAt`) still has a date.
-- The attachment route returns the stored bytes with their content type and file name.
-- No response contains an unmasked IBAN — not in any JSON string, not in an attachment's download filename. The attachment bytes themselves pass through untouched.
+As an authorized key owner with finance access, I want to read reports, creditor bindings and ledgers, category mappings, SEPA booking state and reconciliation results so I can identify differences between Humans and the accounting records.
 
-**As a key owner without FinanceAdmin/Admin,** I see exactly what my `/Expenses` review queue would show me, and no more.
+## Review an expense report
 
-- 403 on the finance-wide routes (creditor accounts, ledger, category map, SEPA transfers, expense reconciliation, Holded sync).
-- `expense-reports` lists only my review queue; detail and attachment of any other report → 403.
-- On a report I may view, payee name, masked IBAN and Holded timeline are shown only if I am its submitter (payment half) or a finance admin (push half). Holded contact, supplier-account and doc ids — report-level and per-line — are finance-admin only, the same split `/Expenses` shows in the browser.
-
-## Data Model
-
-No new tables. Backdoor reads Expenses through `IExpenseReportService` and Finance through `IFinanceService`; the category-map row and `SepaPayoutTransferRow` became public DTOs in `Humans.Finance.Contracts` for this.
-
-## Related
-
-- Routes and gating: [`Backdoor.md`](../Backdoor.md), [`authorization.md`](../authorization.md).
-- Finance contract methods: [`Finance.md`](../../../Humans.Finance/Docs/Finance.md).
-- Out of scope: writes (rebind, re-queue, book stay in `/Finance`), Pleo.
+As a key owner who may review an expense report, I want tooling to show the same report information and attachments I may see in the browser so I can investigate it without gaining broader access.
