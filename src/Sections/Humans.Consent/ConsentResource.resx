@@ -106,8 +106,8 @@
   <data name="Consent_MyData_DeleteTitle" xml:space="preserve"><value>Delete Your Account</value></data>
   <data name="Consent_MyData_DeleteDescription" xml:space="preserve"><value>Request deletion of your account and personal data.</value></data>
   <data name="Consent_MyData_DeleteImmediateRevocation" xml:space="preserve"><value>Your team memberships, role assignments, and access to shared resources (Google Drive, Groups) will be revoked immediately</value></data>
-  <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve"><value>A 30-day grace period allows you to cancel the request</value></data>
-  <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve"><value>After 30 days, your personal information will be anonymized and access permanently blocked</value></data>
+  <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve"><value>A {0}-day grace period allows you to cancel the request</value></data>
+  <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve"><value>After {0} days, your personal information will be anonymized and access permanently blocked</value></data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve"><value>Anonymized records are retained for legal compliance and audit purposes but cannot be linked to your identity</value></data>
   <data name="Consent_MyData_RequestDeletion" xml:space="preserve"><value>Request Account Deletion</value></data>
   <data name="Consent_MyData_DeletionPending" xml:space="preserve"><value>Deletion Pending</value></data>

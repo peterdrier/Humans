@@ -1156,7 +1156,7 @@
     <value>Conservats indefinidament segons el RGPD</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Anonimitzats després d'un període de gràcia de 30 dies</value>
+    <value>Anonimitzats després d'un període de gràcia de {0} dies</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Els teus drets</value>

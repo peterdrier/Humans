@@ -20,6 +20,9 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Property(x => x.CheckoutSessionId).HasMaxLength(255);
         b.Property(x => x.CheckoutAmountEur).HasColumnType("numeric(12,2)");
         b.Property(x => x.State).HasConversion<int>();
+        b.Property(x => x.StateName)
+            .HasConversion<string>()
+            .HasMaxLength(50);
         b.Property(x => x.Year).IsRequired();
         b.HasIndex(x => x.State);
         b.HasIndex(x => x.CampSeasonId);

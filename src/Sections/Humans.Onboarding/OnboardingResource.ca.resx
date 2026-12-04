@@ -126,7 +126,7 @@
     <value>Les teves dades</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Sol·licita l'eliminació del teu compte — 30 dies per canviar d'opinió</value>
+    <value>Sol·licita l'eliminació del teu compte — {0} dies per canviar d'opinió</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Desaparèixer</value>

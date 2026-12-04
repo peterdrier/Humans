@@ -105,6 +105,7 @@ internal sealed class Service(
         var now = clock.GetCurrentInstant();
         order.Id = Guid.NewGuid();
         order.State = OrderState.Open;
+        order.StateName = OrderState.Open;
         order.CreatedAt = now;
         order.UpdatedAt = now;
         await repo.AddOrderAsync(order, ct);
