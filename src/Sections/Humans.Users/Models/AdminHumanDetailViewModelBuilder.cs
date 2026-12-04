@@ -10,9 +10,6 @@ internal static class AdminHumanDetailViewModelBuilder
         IReadOnlyList<UserEmailRowSnapshot> userEmails,
         int consentCount)
     {
-        ArgumentNullException.ThrowIfNull(info);
-        ArgumentNullException.ThrowIfNull(userEmails);
-
         var profile = info.Profile;
 
         return new AdminHumanDetailViewModel

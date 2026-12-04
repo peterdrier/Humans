@@ -12,8 +12,6 @@ internal static class AdminHumanListViewModelBuilder
         string? direction,
         int page)
     {
-        ArgumentNullException.ThrowIfNull(rows);
-
         var normalizedSort = sort?.ToLowerInvariant() ?? "name";
         var ascending = !string.Equals(direction, "desc", StringComparison.OrdinalIgnoreCase);
         var pageNumber = Math.Max(page, 1);
