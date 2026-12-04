@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Users.Models;
 using Microsoft.AspNetCore.Hosting;
 // @e2e: board.spec.ts
@@ -203,6 +204,30 @@ internal sealed class UsersAdminController(
             SetError("Failed to load audience segmentation data.");
             return RedirectToAction("Index", "Admin");
         }
+    }
+
+    // For a person who asked by email; it starts their own request, with the same grace period and cancel.
+    [HttpPost("{id:guid}/RequestDeletion")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RequestDeletionOnBehalf(Guid id)
+    {
+        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        if (currentUser is null)
+            return Unauthorized();
+
+        var result = await accountDeletionService.RequestDeletionAsync(id, currentUser.Id);
+        if (string.Equals(result.ErrorKey, "AlreadyPending", StringComparison.Ordinal))
+        {
+            SetError("A deletion is already pending for this human.");
+            return RedirectToAction(nameof(AdminDetail), new { id });
+        }
+
+        if (!result.Success)
+            return NotFound();
+
+        SetSuccess($"Deletion requested. It runs on {result.EffectiveDeletionDate?.ToDateTimeUtc().ToDate()} unless they cancel.");
+        return RedirectToAction(nameof(AdminDetail), new { id });
     }
 
     // Dev/QA only.

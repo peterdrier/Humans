@@ -213,4 +213,18 @@ public class UsersAdminControllerPurgeTests
         model.AvailableYears.Should().Equal(2026, 2025);
         model.SelectedYear.Should().Be(2026);
     }
+
+    [HumansFact]
+    public async Task RequestDeletionOnBehalf_PassesAdminAsActor()
+    {
+        var target = Guid.NewGuid();
+        _deletion.RequestDeletionAsync(target, _adminUserId, Arg.Any<CancellationToken>())
+            .Returns(new DeletionRequestResult(true, EffectiveDeletionDate: Instant.FromUtc(2026, 12, 25, 0, 0)));
+
+        var result = await BuildController().RequestDeletionOnBehalf(target);
+
+        result.Should().BeOfType<RedirectToActionResult>()
+            .Which.ActionName.Should().Be(nameof(UsersAdminController.AdminDetail));
+        await _deletion.Received(1).RequestDeletionAsync(target, _adminUserId, Arg.Any<CancellationToken>());
+    }
 }

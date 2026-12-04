@@ -23,6 +23,7 @@ internal static class AdminHumanDetailViewModelBuilder
             CreatedAt = info.CreatedAt.ToDateTimeUtc(),
             LastSignInAt = info.LastSignInAt?.ToDateTimeUtc(),
             State = info.State,
+            DeletionDate = info.IsDeletionPending ? info.EffectiveDeletionDate?.ToDateTimeUtc() : null,
             AdminNotes = profile?.AdminNotes,
             PreferredLanguage = info.PreferredLanguage,
             ConsentCount = consentCount,
