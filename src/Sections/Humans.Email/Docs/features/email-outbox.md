@@ -23,7 +23,7 @@ Transactional emails (onboarding, campaign codes, notifications) must be deliver
 3. `ProcessEmailOutboxJob` (Hangfire, runs every minute) picks up batches of queued messages and delivers them via `IEmailTransport`.
 4. On success: `Status = Sent`, `SentAt` stamped.
 5. On failure: `RetryCount++`, `LastError` set, `NextRetryAt` computed with exponential backoff. After `OutboxMaxRetries` attempts, message stays `Failed` and is not retried.
-6. `CleanupEmailOutboxJob` (Hangfire, weekly — Sunday 03:00 UTC) deletes **sent** messages older than `OutboxRetentionDays`. `Failed` messages are retained (`DeleteSentOlderThanAsync` filters on `Status == Sent`).
+6. `CleanupEmailOutboxJob` (Cron, weekly — Sunday 03:00 UTC) deletes **sent** messages older than `OutboxRetentionDays`. `Failed` messages are retained (`DeleteSentOlderThanAsync` filters on `Status == Sent`).
 
 Job cancellation is checked before starting each message. A started SMTP attempt completes its delivery-state and daily-count writes independently of cancellation; shutdown may interrupt the throttle or stop the next message. Messages picked up but not attempted retain the existing stale-pickup recovery path. A cancellation exception from a detached delivery-state save is a job failure, including for skipped test addresses; throttle and read cancellation remain normal shutdown. Transport errors are logged before saving Failed state.
 
@@ -35,7 +35,7 @@ All settings live under the `Email` section in `appsettings.json`:
 |---------|---------|---------|
 | `OutboxBatchSize` | 10 | Max messages processed per job run |
 | `OutboxMaxRetries` | 10 | Max delivery attempts before marking Failed |
-| `OutboxRetentionDays` | 150 | Days to keep sent messages before cleanup (failed messages are retained) |
+| `OutboxRetentionDays` | 120 | Days to keep sent messages before cleanup (failed messages are retained) |
 
 ## Admin Dashboard
 

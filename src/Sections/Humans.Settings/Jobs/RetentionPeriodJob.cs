@@ -47,7 +47,7 @@ internal sealed class RetentionPeriodJob(
                 $"Deleted {deleted} {contributor.Label} older than {days} days.", JobName);
         }
 
-        // Rethrown after the loop so Hangfire shows the run as failed without skipping the other contributors.
+        // Rethrown after the loop so Cron shows the run as failed without skipping the other contributors.
         if (failed)
             throw new InvalidOperationException("At least one retention period deletion failed; see the log.");
     }

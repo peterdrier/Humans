@@ -355,6 +355,6 @@ public class ExpenseReconTests
     {
         ((ISectionJobs)new Section()).Jobs(Substitute.For<IServiceProvider>())
             .Should().ContainSingle(j => j.JobType == typeof(ExpenseReconJob))
-            .Which.Should().Be(new RecurringJobDescriptor("expense-recon", typeof(ExpenseReconJob), "30 3 * * *"));
+            .Which.Should().Match<RecurringJobDescriptor>(j => j.Id == "expense-recon" && j.Cron == "30 3 * * *");
     }
 }

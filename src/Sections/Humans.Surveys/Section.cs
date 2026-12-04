@@ -97,7 +97,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "surveys-reminder", typeof(SendSurveyReminderJob), "0 9 * * *");
+            "surveys-reminder", typeof(SendSurveyReminderJob), "0 9 * * *",
+            "Sends the one 7-day reminder to survey invitees who haven't finished.");
     }
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
