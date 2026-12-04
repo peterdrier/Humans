@@ -775,8 +775,8 @@ internal sealed class ShiftManagementService(
                 }
             }
 
-            staffingData.Add(new DailyStaffingData(dayOffset, dateLabel, confirmedCount, totalSlots, minSlots, periodLabel));
-            staffingHours.Add(new DailyStaffingHours(dayOffset, dateLabel, essentialHours, importantHours, normalHours));
+            staffingData.Add(new DailyStaffingData(dateLabel, confirmedCount, totalSlots, minSlots, periodLabel));
+            staffingHours.Add(new DailyStaffingHours(dateLabel, essentialHours, importantHours, normalHours));
         }
 
         return new ShiftStaffingSnapshot(staffingData, staffingHours);
@@ -865,7 +865,6 @@ internal sealed class ShiftManagementService(
                 TeamId: t.Id,
                 TeamName: t.Name,
                 IsSubTeam: t.ParentTeamId is not null,
-                ParentTeamId: t.ParentTeamId,
                 ParentTeamName: t.ParentTeamId is { } pid && teamLookup.TryGetValue(pid, out var parent)
                     ? parent.Name
                     : null,
@@ -897,7 +896,7 @@ internal sealed class ShiftManagementService(
     {
         var es = await calendarResolver.GetAsync(eventSettingsId, ct);
         if (es is null)
-            return new DashboardOverview(0, 0, 0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0, []);
+            return new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0, []);
 
         var allShifts = await RotaRows.GetEventShiftsAsync(new ShiftEventQuery(
             eventSettingsId,
@@ -947,7 +946,7 @@ internal sealed class ShiftManagementService(
         var departments = ShiftStaffingAggregation.BuildDepartmentRows(shifts, es, teamLookup);
 
         return new DashboardOverview(
-            aggregate.Total, aggregate.Filled, aggregate.TotalSlots, aggregate.FilledSlots, periodFillRates,
+            aggregate.TotalSlots, aggregate.FilledSlots, periodFillRates,
             ticketHolders.Count, ticketHoldersEngaged, nonTicketSignups, stalePendingCount,
             departments);
 
@@ -1168,7 +1167,7 @@ internal sealed class ShiftManagementService(
                 .Select(v => new DepartmentDayCount(v.Name, v.Count))
                 .ToList();
 
-            results.Add(new DailyDepartmentStaffing(dayDate, dateLabel, depts));
+            results.Add(new DailyDepartmentStaffing(dateLabel, depts));
         }
 
         return results;
@@ -1203,7 +1202,7 @@ internal sealed class ShiftManagementService(
                 var date = es.GateOpeningDate.PlusDays(off);
                 var label = date.ToWeekdayDayMonth();
                 var dayPeriod = off < 0 ? ShiftPeriod.Build : off <= es.EventEndOffset ? ShiftPeriod.Event : ShiftPeriod.Strike;
-                return new CoverageHeatmapDay(off, date, label, dayPeriod);
+                return new CoverageHeatmapDay(date, label, dayPeriod);
             })
             .ToList();
 
@@ -1244,7 +1243,7 @@ internal sealed class ShiftManagementService(
                 var filledSlots = overlapping.Sum(s => Math.Min(s.ConfirmedCount, s.Shift.MaxVolunteers));
 
                 if (totalSlots > 0) teamHasAnyShift = true;
-                cells.Add(new CoverageHeatmapCell(day.DayOffset, totalSlots, filledSlots));
+                cells.Add(new CoverageHeatmapCell(totalSlots, filledSlots));
             }
 
             if (!teamHasAnyShift) continue;

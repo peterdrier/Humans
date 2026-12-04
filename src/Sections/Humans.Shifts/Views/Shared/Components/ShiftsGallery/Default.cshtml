@@ -199,9 +199,9 @@
     <div class="wg-card-example">
         @await Html.PartialAsync("_StaffingChart", (Data: new List<DailyStaffingData>
         {
-            new(-1, "Day -1", ConfirmedCount: 8, TotalSlots: 12, MinSlots: 6, Period: "Set-up"),
-            new(0, "Day 0", ConfirmedCount: 15, TotalSlots: 20, MinSlots: 10, Period: "Event"),
-            new(1, "Day 1", ConfirmedCount: 5, TotalSlots: 10, MinSlots: 4, Period: "Strike"),
+            new("Day -1", ConfirmedCount: 8, TotalSlots: 12, MinSlots: 6, Period: "Set-up"),
+            new("Day 0", ConfirmedCount: 15, TotalSlots: 20, MinSlots: 10, Period: "Event"),
+            new("Day 1", ConfirmedCount: 5, TotalSlots: 10, MinSlots: 4, Period: "Strike"),
         }, ChartId: "wg-staffing-chart"))
     </div>
 </div>
@@ -221,9 +221,9 @@
     <div class="wg-card-example">
         @await Html.PartialAsync("_StaffingHoursChart", (Data: new List<DailyStaffingHours>
         {
-            new(-1, "Day -1", EssentialHours: 12.5, ImportantHours: 8.0, NormalHours: 4.0),
-            new(0, "Day 0", EssentialHours: 20.0, ImportantHours: 15.0, NormalHours: 10.0),
-            new(1, "Day 1", EssentialHours: 6.0, ImportantHours: 5.0, NormalHours: 2.0),
+            new("Day -1", EssentialHours: 12.5, ImportantHours: 8.0, NormalHours: 4.0),
+            new("Day 0", EssentialHours: 20.0, ImportantHours: 15.0, NormalHours: 10.0),
+            new("Day 1", EssentialHours: 6.0, ImportantHours: 5.0, NormalHours: 2.0),
         }, ChartId: "wg-staffing-hours-chart"))
     </div>
 </div>

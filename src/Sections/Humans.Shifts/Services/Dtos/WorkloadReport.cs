@@ -5,7 +5,6 @@ namespace Humans.Shifts.Services.Dtos;
 /// slice stays shift-only: roles are team-scoped, not rota-scoped.
 /// </summary>
 internal sealed record WorkloadReport(
-    Guid EventSettingsId,
     int EventYear,
     IReadOnlyList<WorkloadByPersonRow> ByPerson,
     IReadOnlyList<WorkloadByRotaRow> ByRota,
@@ -29,7 +28,6 @@ internal sealed record WorkloadByPersonRow(
 }
 
 internal sealed record WorkloadByRotaRow(
-    Guid RotaId,
     string RotaName,
     string TeamName,
     int ShiftCount,
@@ -44,7 +42,6 @@ internal sealed record WorkloadByRotaRow(
 /// counts and coverage stay shift-only. A department with roles but no rotas still gets a row.
 /// </summary>
 internal sealed record WorkloadByDepartmentRow(
-    Guid TeamId,
     string TeamName,
     string TeamSlug,
     int RotaCount,
