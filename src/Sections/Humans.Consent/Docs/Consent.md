@@ -22,7 +22,7 @@ Bulk cache warmups publish through the shared mutation guard. A refresh, deletio
 
 ## Concepts
 
-The review queue and review detail derive signed and pending counts from `ConsentProgress`; the queue reuses that snapshot without a second progress record. The internal legal-document list omits the GitHub folder path; document editing and sync retain it.
+The review queue and review detail derive signed and pending counts from `ConsentProgress`; the queue reuses that snapshot without a second progress record.
 
 - A **Legal Document** is a named, team-scoped document (e.g., "Privacy Policy", "Volunteer Agreement"). Documents on the Volunteers system team apply to every active human. Each document points at a folder in the configured GitHub repository and is synced from there by `LegalDocumentSyncService` / `SyncLegalDocumentsJob`.
 - A **Document Version** is a specific revision of a legal document with an `EffectiveFrom` instant and a multi-language `Content` dictionary keyed by language code (Spanish `"es"` is canonical/legally binding). When the GitHub commit SHA for the canonical file changes, the sync produces a new version; if `RequiresReConsent` is true, affected users are re-notified.

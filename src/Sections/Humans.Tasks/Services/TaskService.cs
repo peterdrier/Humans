@@ -193,12 +193,11 @@ internal sealed class TaskService(
         if (!snapshot.Tasks.TryGetValue(taskId, out var task))
             return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
 
-        var teamName = snapshot.Teams.GetValueOrDefault(task.OwnerId)?.Name ?? string.Empty;
         if (!await repository.DeleteAsync(taskId, ct))
             return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
 
         await audit.LogAsync(TasksAuditActions.TaskDeleted, AuditSubjectType, task.Id,
-            $"Task '{task.Title}' on {teamName} deleted with {task.Assignments.Count} person(s) and {task.Dependencies.Count} link(s)",
+            $"Task '{task.Title}' on {TeamName(task, snapshot)} deleted with {task.Assignments.Count} person(s) and {task.Dependencies.Count} link(s)",
             actorUserId, targetId: task.OwnerId, targetType: task.OwnerKind);
 
         return new();

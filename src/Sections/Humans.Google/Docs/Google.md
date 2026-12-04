@@ -14,8 +14,6 @@
 
 Shared-Drive-only Google resource sync: Drive folders, Groups, Workspace accounts, reconciliation, Drive-activity monitoring.
 
-Internal group-link feedback carries the operator messages the controller displays. Drive metadata readers use the requested file identity and carry names, parents, drive identity and inherited-access state.
-
 ## Concepts
 
 - Resource administration audits persisted Drive/group links and reactivations, active unlinks, permission-level saves and inherited-access preferences, with the acting manager and owning team. Refused or missing-resource paths do not write entries; the committed inherited-access preference is audited even when subsequent Drive enforcement fails.

@@ -17,7 +17,6 @@ internal sealed class WorkgroupsEmails(
 
     public EmailMessage WorkgroupNotice(WorkgroupNoticeRequest request)
     {
-
         using (new CultureScope(request.Culture, logger))
         {
             var greeting = string.IsNullOrEmpty(request.RecipientName)

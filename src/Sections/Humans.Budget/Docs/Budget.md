@@ -197,6 +197,8 @@ Stored as string via `HasConversion<string>()`.
 
 ## Invariants
 
+- Coordinator line-item create, update and delete failures return to the category with a localized generic error. Exception messages are logged, never inserted into the banner.
+
 - Decimal number inputs render dot-decimal values and carry MVC invariant-field metadata in every supported culture: member/admin line amounts, category allocations, and ticketing projection rates, prices and fees. Display amounts remain localized; signed amounts, service precision/range checks and permission gates are unchanged.
 
 - Category authorization resolves the cookie identity through `IUserService` and checks `Budget.Edit` for the surviving account. Missing accounts and holdings only on a stale alias grant no Edit budget access. Both reads retain request cancellation; FinanceAdmin/Admin bypasses and deleted-year, restricted-group and ticketing-group exclusions are unchanged.

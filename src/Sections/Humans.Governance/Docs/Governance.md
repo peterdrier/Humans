@@ -21,8 +21,6 @@ Governance is where the association decides things about itself on the record: w
 
 ## Overview
 
-The internal member-application list omits the user ID already supplied to its scoped read; stored application ownership and detail authorization remain unchanged.
-
 The `humans.asociados` gauge counts distinct humans with active approved Asociado terms on the current UTC date, including terms expiring today. Colaborador approvals, expired terms, and duplicate renewals do not inflate it.
 
 The Governance page’s tier totals and Colaborador prompts use active approved terms, not cached profile tiers or historical approvals. A human with both commitments counts in each tier. The application-history page uses the same active-term rule for its Colaborador prompt.

@@ -16,8 +16,6 @@ Event shifts, rotas, signups, range blocks, event settings, general availability
 The admin dashboard's staffing card shows overall coverage totals and a placeholder linking to Shifts;
 it does not calculate or render a department breakdown.
 
-Internal report projections carry the fields their Razor, chart and XLSX consumers use. Dashboard coverage is slot-based; grouping identities stay in the source lookups rather than unused copies in output rows.
-
 ## Concepts
 
 - A **Rota** is a named container for shifts, belonging to a department or sub-team and an event. Each rota has a period (Build, Event, Strike, or All) that determines whether its shifts are all-day or time-slotted and the allowed day-offset range for new shifts.

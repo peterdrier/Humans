@@ -186,7 +186,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 | `TasksSystemRoles`, `TasksPermissions` | — | The `TasksAdmin` role and the `Tasks.Manage` key |
 | `ITaskWrite` | 1 | `BulkLoadAsync`, with `BulkLoadRequest`, `BulkLoadTask`, `BulkLoadDate`, `BulkLoadResult`, `BulkLoadProblem`, `BulkLoadedTask`. Consumed by Backdoor only |
 
-Nothing else is public: `ITaskService` (including claim, release, withdraw, approve and decline), `TasksEmails`, its DTOs and the entities are internal. Claiming adds no public surface; the team-page card is Tasks implementing Teams' `ITeamTasksPart`, which adds none here. Internal date projections carry the resolved date and any relative-day offset; fixed dates remain on the entity. Delete results carry no removed-task snapshot.
+Nothing else is public: `ITaskService` (including claim, release, withdraw, approve and decline), `TasksEmails`, its DTOs and the entities are internal. Claiming adds no public surface; the team-page card is Tasks implementing Teams' `ITeamTasksPart`, which adds none here.
 
 - No caching decorator: low traffic; the dataset loads whole per request.
 - `TaskService` is the only repository caller (`ITaskRepository`, `Data/`) and never imports `Microsoft.EntityFrameworkCore`.

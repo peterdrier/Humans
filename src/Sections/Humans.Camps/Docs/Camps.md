@@ -14,8 +14,6 @@ Themed community camps (Barrios) with per-year season registrations, leads, imag
 
 Bulk cache warmups publish through the shared mutation guard. A refresh, deletion, eviction or clear overlapping the load discards the partial attempt and reloads the full snapshot and derived indexes before a read can treat the cache as warmed.
 
-Internal mutation feedback carries the notice key and level or contact rate-limit flag that controllers consume. Role-panel slots carry assignment and user identities; membership identities remain in the owned rows.
-
 ## Concepts
 
 - A **Camp** (also called "Barrio") is a themed community camp. Each camp has a unique URL slug, one or more leads, and optional images.

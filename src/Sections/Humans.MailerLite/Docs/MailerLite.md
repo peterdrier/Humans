@@ -9,7 +9,7 @@
 
 # MailerLite — Section Invariants
 
-Orchestrates Humans ↔ MailerLite synchronisation. Inbound import + outbound audience management. Audience stats carry the displayed last-sync timestamp, without copying the stored prose summary.
+Orchestrates Humans ↔ MailerLite synchronisation. Inbound import + outbound audience management.
 
 ## Concepts
 
