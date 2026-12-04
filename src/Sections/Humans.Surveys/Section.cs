@@ -17,6 +17,7 @@ using Humans.Surveys.Contracts;
 using Humans.Surveys.Data;
 using Humans.Surveys.Jobs;
 using Humans.Surveys.Services;
+using Humans.Surveys.Services.WordingCheck;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -56,6 +57,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddScoped<SurveyService>();
         services.AddScoped<ISurveyService>(sp => sp.GetRequiredService<SurveyService>());
         services.AddScoped<SurveyAudience>();
+        services.AddScoped<ISurveyWordingCheck, SurveyWordingCheck>();
         services.AddScoped<SurveyInvitationDelivery>();
         services.AddScoped<ISurveyInvitations>(sp => sp.GetRequiredService<SurveyInvitationDelivery>());
         services.AddScoped<ISurveyResponses, SurveyResponseService>();

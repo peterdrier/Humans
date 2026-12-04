@@ -431,4 +431,42 @@
   <data name="Surveys_Todo_Title" xml:space="preserve"><value>Umfrage beantworten</value></data>
   <data name="Surveys_Todo_Pending" xml:space="preserve"><value>„{0}“ wartet auf deine Antworten.</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Antworten</value></data>
+  <data name="Surveys_Check_Title" xml:space="preserve"><value>Formulierungsprüfung</value></data>
+  <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Umfrage ohne Titel</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Diese Prüfung nutzt ein KI-Modell (Anthropic), um Verzerrungen und Formulierungen zu finden, die Menschen unterschiedlich verstehen können. Sie ist nur ein Rat. Fragen sollten keine personenbezogenen Daten erfragen.</value></data>
+  <data name="Surveys_Check_Loading" xml:space="preserve"><value>Formulierung wird geprüft…</value></data>
+  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>Die Formulierungsprüfung konnte nicht geladen werden. Du kannst trotzdem fortfahren.</value></data>
+  <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Zurück zum Bearbeiten</value></data>
+  <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>Keine Probleme in der Formulierung gefunden.</value></data>
+  <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>Die Prüfung hat zu dieser Frage nichts gesagt.</value></data>
+  <data name="Surveys_Check_Hears" xml:space="preserve"><value>Was Antwortende verstehen werden</value></data>
+  <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Außerhalb des Umfragezwecks</value></data>
+  <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Vorgeschlagene Umformulierung</value></data>
+  <data name="Surveys_Check_Accept" xml:space="preserve"><value>Diese Umformulierung übernehmen</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Umformulierung gespeichert. Ihre anderen Sprachen wurden entfernt, übersetze die Umfrage also erneut.</value></data>
+  <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>Die Umformulierung passt nicht mehr zu dieser Umfrage.</value></data>
+  <data name="Surveys_Check_Question" xml:space="preserve"><value>Frage {0}</value></data>
+  <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Titel der Umfrage</value></data>
+  <data name="Surveys_Check_SurveyIntro" xml:space="preserve"><value>Einleitung</value></data>
+  <data name="Surveys_Check_Required" xml:space="preserve"><value>Pflichtfrage</value></data>
+  <data name="Surveys_Check_Optional" xml:space="preserve"><value>Optional</value></data>
+  <data name="Surveys_Check_Scale" xml:space="preserve"><value>Skala {0} bis {1}</value></data>
+  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>Die Prüfung konnte nicht laufen: Das KI-Konto hat kein Guthaben. Du kannst trotzdem fortfahren.</value></data>
+  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>Die Prüfung konnte nicht laufen ({0}). Du kannst trotzdem fortfahren.</value></data>
+  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>Das KI-Modell hat die Prüfung dieser Umfrage abgelehnt. Du kannst trotzdem fortfahren.</value></data>
+  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>Die Prüfung wurde vor dem Ende abgebrochen. Du kannst trotzdem fortfahren.</value></data>
+  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>Die Prüfung lieferte eine unlesbare Antwort. Du kannst trotzdem fortfahren.</value></data>
+  <data name="Surveys_Check_Finding_Leading" xml:space="preserve"><value>Suggestive Formulierung</value></data>
+  <data name="Surveys_Check_Finding_Assumption" xml:space="preserve"><value>Eingebaute Annahme</value></data>
+  <data name="Surveys_Check_Finding_TwoInOne" xml:space="preserve"><value>Zwei Fragen in einer</value></data>
+  <data name="Surveys_Check_Finding_VagueTerms" xml:space="preserve"><value>Vage oder interne Begriffe</value></data>
+  <data name="Surveys_Check_Finding_AgreeDisagree" xml:space="preserve"><value>Zustimmungsaussage</value></data>
+  <data name="Surveys_Check_Finding_Negatives" xml:space="preserve"><value>Verneinungen</value></data>
+  <data name="Surveys_Check_Finding_AnswersDoNotFit" xml:space="preserve"><value>Frage und Antworten passen nicht</value></data>
+  <data name="Surveys_Check_Finding_ChoiceGaps" xml:space="preserve"><value>Lücken oder Überschneidungen in der Auswahl</value></data>
+  <data name="Surveys_Check_Finding_ForcedAnswer" xml:space="preserve"><value>Erzwungene Antwort</value></data>
+  <data name="Surveys_Check_Finding_LookingGood" xml:space="preserve"><value>Gut dastehen wollen</value></data>
+  <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Rahmung</value></data>
+  <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Schwer zu erinnern</value></data>
+  <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Eine Verzweigungsbedingung nennt eine Option, die ihre Frage nicht mehr hat. Betroffene Fragen-IDs: {0}.</value></data>
 </root>

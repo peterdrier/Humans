@@ -18,6 +18,25 @@ internal sealed class SurveyAdminIndexViewModel
     public bool ManagesEverySurvey { get; init; }
 }
 
+/// <summary>The wording check page: which moves out of Draft or the queue the viewer may make from it.</summary>
+internal sealed class SurveyWordingCheckViewModel
+{
+    public Guid Id { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public bool IsAsociadoVote { get; init; }
+    public bool CanSubmit { get; init; }
+    public bool CanOpen { get; init; }
+    public bool CanApprove { get; init; }
+}
+
+/// <summary>The wording check's answer, loaded into the check page after it renders.</summary>
+internal sealed class SurveyWordingCheckResultViewModel
+{
+    public Guid Id { get; init; }
+    public required Humans.Surveys.Services.WordingCheck.WordingCheckResult Result { get; init; }
+    public bool CanAccept { get; init; }
+}
+
 /// <summary>Side-effect-free.</summary>
 internal sealed class SurveyEmailPreviewViewModel
 {

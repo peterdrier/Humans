@@ -80,6 +80,11 @@
             {
                 <p class="text-muted mb-0">A closed Asociado vote cannot be reopened.</p>
             }
+            else if (Model.CanManage && Model.AudienceType is not null && Model.NewRecipientCount > 0
+                     && Model.Status == SurveyStatus.Draft)
+            {
+                <a asp-controller="SurveyAdmin" asp-action="Check" asp-route-id="@Model.Id" class="btn btn-success">Open survey</a>
+            }
             else if (Model.CanManage && Model.AudienceType is not null && Model.NewRecipientCount > 0)
             {
                 <form asp-controller="SurveyAdmin" asp-action="Open" asp-route-id="@Model.Id" method="post" class="d-inline">
