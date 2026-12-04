@@ -216,7 +216,7 @@ Members can download all their personal data as JSON from `/Gdpr/DownloadData`. 
 
 ### Account Deletion (Right to Erasure)
 
-Members can request account deletion from the Privacy page (`/Consent/MyData`). The process uses a 30-day grace period with anonymization rather than hard delete (per decision R-02).
+Members can request account deletion from the Privacy page (`/Consent/MyData`). The process uses a 21-day grace period with anonymization rather than hard delete (per decision R-02).
 
 #### Deletion Workflow
 
@@ -224,7 +224,7 @@ Members can request account deletion from the Privacy page (`/Consent/MyData`). 
 User requests deletion (/Gdpr/RequestDeletion)
     │
     ├── DeletionRequestedAt = now
-    ├── DeletionScheduledFor = now + 30 days
+    ├── DeletionScheduledFor = now + 21 days
     ├── End memberships (immediate)
     │   • TeamMemberships: LeftAt = now
     │   • RoleAssignments: ValidTo = now
@@ -232,7 +232,7 @@ User requests deletion (/Gdpr/RequestDeletion)
     ├── Confirmation email sent
     │
     │   ┌─────────────────────────────────────┐
-    │   │  30-day grace period                │
+    │   │  21-day grace period                │
     │   │  • User can still log in            │
     │   │  • User can cancel at any time      │
     │   │    via /Gdpr/Deletion/Cancel        │
@@ -283,7 +283,7 @@ This two-step approach ensures Google deprovisioning uses the same tested code p
 | Route | Method | Purpose |
 |-------|--------|---------|
 | `/Consent/MyData` | GET | View deletion status, data export link (Consent's `MyDataController`) |
-| `/Gdpr/RequestDeletion` | POST | Start 30-day deletion countdown (Gdpr's `MemberDataController`) |
+| `/Gdpr/RequestDeletion` | POST | Start 21-day deletion countdown (Gdpr's `MemberDataController`) |
 | `/Gdpr/Deletion/Cancel` | POST | Cancel pending deletion (Gdpr's `UserController`) |
 | `/Gdpr/DownloadData` | GET | Download personal data as JSON (Gdpr's `MemberDataController`) |
 

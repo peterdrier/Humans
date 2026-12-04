@@ -220,10 +220,10 @@
     <value>Les teves pertinences a equips, assignacions de rols i accés a recursos compartits (Google Drive, Groups) seran revocats immediatament</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Un període de gràcia de 30 dies et permet cancel·lar la sol·licitud</value>
+    <value>Un període de gràcia de 21 dies et permet cancel·lar la sol·licitud</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Després de 30 dies, la teva informació personal serà anonimitzada i l'accés bloquejat permanentment</value>
+    <value>Després de 21 dies, la teva informació personal serà anonimitzada i l'accés bloquejat permanentment</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
     <value>Els registres anonimitzats es conserven per compliment legal i auditoria, però no poden vincular-se a la teva identitat</value>

@@ -220,10 +220,10 @@
     <value>Le Sue appartenenze ai team, le assegnazioni di ruolo e l'accesso alle risorse condivise (Google Drive, Gruppi) verranno revocati immediatamente</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Un periodo di grazia di 30 giorni Le consente di annullare la richiesta</value>
+    <value>Un periodo di grazia di 21 giorni Le consente di annullare la richiesta</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Dopo 30 giorni, le Sue informazioni personali verranno anonimizzate e l'accesso bloccato permanentemente</value>
+    <value>Dopo 21 giorni, le Sue informazioni personali verranno anonimizzate e l'accesso bloccato permanentemente</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
     <value>I dati anonimizzati vengono conservati per conformità legale e scopi di audit, ma non possono essere ricondotti alla Sua identità</value>

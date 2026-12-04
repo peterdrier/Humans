@@ -82,7 +82,7 @@
   <data name="Onboarding_GuestCreateProfile" xml:space="preserve"><value>Create my profile</value></data>
   <data name="Onboarding_GuestDataDescription" xml:space="preserve"><value>Download everything we have on you — it's yours</value></data>
   <data name="Onboarding_GuestDataTitle" xml:space="preserve"><value>Your data</value></data>
-  <data name="Onboarding_GuestDeleteDescription" xml:space="preserve"><value>Request full account deletion — 30 days to change your mind</value></data>
+  <data name="Onboarding_GuestDeleteDescription" xml:space="preserve"><value>Request full account deletion — 21 days to change your mind</value></data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve"><value>Disappear</value></data>
   <data name="Onboarding_GuestDeletionCancelButton" xml:space="preserve"><value>Changed my mind</value></data>
   <data name="Onboarding_GuestDeletionHeldUntil" xml:space="preserve"><value>We'll delete everything after {0} — waiting until after the event.</value></data>

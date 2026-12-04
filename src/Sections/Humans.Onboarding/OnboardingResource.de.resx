@@ -126,7 +126,7 @@
     <value>Deine Daten</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Kontolöschung beantragen — 30 Tage, um es dir anders zu überlegen</value>
+    <value>Kontolöschung beantragen — 21 Tage, um es dir anders zu überlegen</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Verschwinden</value>

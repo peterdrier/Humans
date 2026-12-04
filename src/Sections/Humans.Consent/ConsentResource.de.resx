@@ -220,10 +220,10 @@
     <value>Ihre Teammitgliedschaften, Rollenzuweisungen und der Zugang zu gemeinsamen Ressourcen (Google Drive, Gruppen) werden sofort widerrufen</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Eine 30-tägige Frist ermöglicht es Ihnen, den Antrag zurückzuziehen</value>
+    <value>Eine 21-tägige Frist ermöglicht es Ihnen, den Antrag zurückzuziehen</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Nach 30 Tagen werden Ihre persönlichen Daten anonymisiert und der Zugang dauerhaft gesperrt</value>
+    <value>Nach 21 Tagen werden Ihre persönlichen Daten anonymisiert und der Zugang dauerhaft gesperrt</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
     <value>Anonymisierte Datensätze werden aus gesetzlichen und Prüfungsgründen aufbewahrt, können aber nicht mehr Ihrer Identität zugeordnet werden</value>
