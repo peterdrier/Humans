@@ -23,7 +23,7 @@ properly, the workaround has nothing to do. The rule is "none should exist", not
 - **Don't invent the universal rule to justify a consolidation.** If the hard rules, `design-rules.md`,
   an atom, an existing `Rules/*.cs` or a `HUM####` analyzer doesn't state it, it is a proposal that
   needs a decision before any enforcer or deletion.
-- Severity: ship `Error` plus `[Grandfathered("HUM####", …)]` on the finite existing violators. No
+- Severity: ship `Error` and fix existing violations before shipping. No
   baselines, blanket downgrades, `Info` or `NoWarn` for live architecture debt —
   [`no-analyzer-suppressions`](../process/no-analyzer-suppressions.md).
 - "This symbol must exist" wiring checks and DI-singleton checks can't be analyzers; consolidate them

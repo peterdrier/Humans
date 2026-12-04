@@ -7,8 +7,7 @@ namespace Humans.Analyzers.Tests;
 public class RequestScopedCancellationOnExternalWriteAnalyzerTests
 {
     // Stubs mirror the production shapes the analyzer matches by name:
-    // the MVC verb attributes, HttpContext.RequestAborted, and the two
-    // Humans.Base.Attributes markers.
+    // the MVC verb attributes, HttpContext.RequestAborted, and ExternalWriteAttribute.
     private const string Stubs = """
         namespace Microsoft.AspNetCore.Http
         {
@@ -36,11 +35,6 @@ public class RequestScopedCancellationOnExternalWriteAnalyzerTests
         {
             [System.AttributeUsage(System.AttributeTargets.Method)]
             public sealed class ExternalWriteAttribute : System.Attribute { }
-
-            public sealed class GrandfatheredAttribute : System.Attribute
-            {
-                public GrandfatheredAttribute(string ruleId, string justification, string since, string issueRef) { }
-            }
         }
 
         namespace Humans.Base.Interfaces
@@ -194,20 +188,6 @@ public class RequestScopedCancellationOnExternalWriteAnalyzerTests
             """);
 
         diagnostics.Should().ContainSingle(d => IsHum0033(d));
-    }
-
-    [HumansFact]
-    public async Task Analyze_GrandfatheredAction_Warns()
-    {
-        var diagnostics = await RunAsync(Controller("""
-                    [Microsoft.AspNetCore.Mvc.HttpPost]
-                    [Humans.Base.Attributes.Grandfathered("HUM0033", "legacy", "2026-08-05", "nobodies-collective/Humans#950")]
-                    public System.Threading.Tasks.Task Execute() =>
-                        _sync.SyncAsync(HttpContext.RequestAborted);
-            """));
-
-        diagnostics.Should().ContainSingle(d => IsHum0033(d))
-            .Which.Severity.Should().Be(DiagnosticSeverity.Warning);
     }
 
     [HumansFact]

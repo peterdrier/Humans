@@ -52,8 +52,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Humans.Base\Attributes\GrandfatheredAttribute.cs"
-             Link="Attributes\GrandfatheredAttribute.cs" />
     <Compile Include="..\Humans.Base\Attributes\SurfaceBudgetAttribute.cs"
              Link="Attributes\SurfaceBudgetAttribute.cs" />
     <Compile Include="..\Humans.Base\Attributes\ExternalWriteAttribute.cs"
