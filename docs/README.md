@@ -13,7 +13,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Google Group Membership Sync](../src/Sections/Humans.Google/Docs/features/43-google-group-membership-sync.md) | Expected-state reconciliation of Google Group memberships from `IGoogleGroupMembershipSource` plugins, with daily and scoped retry passes |
 | [Volunteer Tracking](../src/Sections/Humans.Shifts/Docs/features/47-volunteer-tracking.md) | `/Shifts/Dashboard/VolunteerTracking` heatmap surfacing build-period gaps and declared-but-unbooked volunteers for the VC |
 | [Active User Metrics](features/global/active-user-metrics.md) | Distinct authenticated users tracked by trailing window (5m / 1h / 24h), surfaced as Prometheus gauges plus three tiles on `/Admin` |
-| [Agent Section](../src/Sections/Humans.Agent/Docs/features/Agent-feature.md) | Conversational helper grounded on docs and user state, with `route_to_issue` handoff and admin spot-check view |
+| [Agent Section](../src/Sections/Humans.Agent/Docs/features/Agent-feature.md) | Conversational helper grounded on docs and user state, with issue-draft handoff and Board/Admin quality review |
 | [F-12: Audit Log](../src/Sections/Humans.Audit/Docs/features/audit-log.md) | Structured, queryable audit trail for background job and admin actions beyond Serilog text logs |
 | [User Authentication & Accounts](../src/Sections/Humans.Auth/Docs/features/authentication.md) | Secure, streamlined authentication integrated with Google Workspace and temporal role tracking for governance compliance |
 | [Feature 30: Sign-in Link Authentication](../src/Sections/Humans.Auth/Docs/features/sign-in-link-auth.md) | Email-based passwordless login and signup as the foundation for non-Google auth methods |
