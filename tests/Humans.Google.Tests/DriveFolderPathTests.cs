@@ -92,7 +92,7 @@ public sealed class DriveFolderPathTests
 
     private void StubFile(string id, string name, string[]? parents, string? driveId) =>
         _drive.GetFileAsync(id, Arg.Any<CancellationToken>())
-            .Returns(new DriveFileMetadataResult(new DriveFileMetadata(id, name, parents, driveId, null), null));
+            .Returns(new DriveFileMetadataResult(new DriveFileMetadata(name, parents, driveId, null), null));
 
     private void StubDriveName(string name) =>
         _drive.GetSharedDriveAsync(DriveId, Arg.Any<CancellationToken>())

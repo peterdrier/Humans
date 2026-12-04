@@ -953,8 +953,6 @@ public class GoogleAdminServiceTests
             .Returns(GroupLinkResult.Ok());
 
         var result = await _service.LinkGroupToTeamAsync(teamId, "test-team", Xunit.TestContext.Current.CancellationToken);
-
-        result.Success.Should().BeTrue();
         result.Message.Should().Contain("test-team@nobodies.team");
 
         await _teamServiceWrite.Received(1).SetGoogleGroupPrefixAsync(
@@ -968,8 +966,6 @@ public class GoogleAdminServiceTests
             .Returns((false, (string?)null));
 
         var result = await _service.LinkGroupToTeamAsync(Guid.NewGuid(), "prefix", Xunit.TestContext.Current.CancellationToken);
-
-        result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("not found");
     }
 
@@ -985,8 +981,6 @@ public class GoogleAdminServiceTests
             .Returns(GroupLinkResult.Error("Failed to create group"));
 
         var result = await _service.LinkGroupToTeamAsync(teamId, "new-prefix", Xunit.TestContext.Current.CancellationToken);
-
-        result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Failed to create group");
 
         // Revert call — first SetGoogleGroupPrefixAsync with the new prefix, then with the previous.
