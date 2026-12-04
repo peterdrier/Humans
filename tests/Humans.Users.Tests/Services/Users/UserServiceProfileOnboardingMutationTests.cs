@@ -400,7 +400,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var result = await _service.ApplyExpiredDeletionAnonymizationAsync(
             user.Id, TestContext.Current.CancellationToken);
 
-        result!.OriginalBurnerName.Should().Be("Purge Me");
+        result.Should().BeTrue();
         var remaining = await Db.UserEmails.AsNoTracking()
             .Where(e => e.UserId == user.Id)
             .ToListAsync(TestContext.Current.CancellationToken);

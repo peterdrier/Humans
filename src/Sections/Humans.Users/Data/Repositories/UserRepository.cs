@@ -310,16 +310,14 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             .Select(u => u.Id)
             .ToListAsync(ct), ct);
 
-    public async Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
+    public async Task<bool> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var user = await ctx.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
 
         if (user is null)
-            return null;
-
-        var originalBurnerName = user.BurnerName ?? string.Empty;
+            return false;
 
         user.DisplayName = UserInfo.GdprAnonymizedBurnerName;
 
@@ -358,8 +356,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
 
         await ResyncStateInContextAsync(ctx, user, ct);
         await ctx.SaveChangesAsync(ct);
-        return new ExpiredDeletionAnonymizationResult(
-            originalBurnerName);
+        return true;
     }
 
     public async Task<Profile?> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>

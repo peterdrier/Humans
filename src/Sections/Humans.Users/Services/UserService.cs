@@ -40,12 +40,12 @@ internal sealed class UserService(
             "it indicates a DI registration mistake — IUserManagement should resolve " +
             "to CachingUserService.");
 
-    public async Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
+    public async Task<bool> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default)
     {
         // Own data only; the cross-section cascade is IAccountDeletionService's.
         if (await repo.GetByIdAsync(userId, ct) is null)
-            return null;
+            return false;
 
         await repo.RemoveUserEmailsAsync(userId, ct);
         return await repo.ApplyExpiredDeletionAnonymizationAsync(userId, ct);

@@ -118,7 +118,7 @@ public sealed class UserRepositoryTests : IDisposable
 
         var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id, TestContext.Current.CancellationToken);
 
-        result.Should().NotBeNull();
+        result.Should().BeTrue();
         var remaining = await _dbContext.Set<IdentityUserLogin<Guid>>().ToListAsync(TestContext.Current.CancellationToken);
         remaining.Should().ContainSingle()
             .Which.UserId.Should().Be(other.Id);
@@ -131,8 +131,9 @@ public sealed class UserRepositoryTests : IDisposable
 
         var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id, TestContext.Current.CancellationToken);
 
-        result.Should().NotBeNull();
-        result.OriginalBurnerName.Should().Be("Seeded User");
+        result.Should().BeTrue();
+        var stored = await _dbContext.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
+        stored.BurnerName.Should().Be(UserInfo.GdprAnonymizedBurnerName);
     }
 
     [HumansFact]
@@ -144,7 +145,7 @@ public sealed class UserRepositoryTests : IDisposable
 
         var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id, TestContext.Current.CancellationToken);
 
-        result.Should().NotBeNull();
+        result.Should().BeTrue();
         var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
         reloaded.IdentityEmailColumn.Should().Be($"deleted-{user.Id:N}@deleted.local",
             "the legacy Identity email column is scrubbed to a no-PII sentinel on deletion");
