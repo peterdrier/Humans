@@ -15,8 +15,8 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Active User Metrics](features/global/active-user-metrics.md) | Distinct authenticated users tracked by trailing window (5m / 1h / 24h), surfaced as Prometheus gauges plus three tiles on `/Admin` |
 | [Agent Section](../src/Sections/Humans.Agent/Docs/features/Agent-feature.md) | Conversational helper grounded on docs and user state, with issue-draft handoff and Board/Admin quality review |
 | [F-12: Audit Log](../src/Sections/Humans.Audit/Docs/features/audit-log.md) | Structured, queryable audit trail for background job and admin actions beyond Serilog text logs |
-| [User Authentication & Accounts](../src/Sections/Humans.Auth/Docs/features/authentication.md) | Secure, streamlined authentication integrated with Google Workspace and temporal role tracking for governance compliance |
-| [Feature 30: Sign-in Link Authentication](../src/Sections/Humans.Auth/Docs/features/sign-in-link-auth.md) | Email-based passwordless login and signup as the foundation for non-Google auth methods |
+| [User Authentication & Accounts](../src/Sections/Humans.Auth/Docs/features/authentication.md) | Google sign-in, emailed sign-in links and temporal system-role assignments |
+| [Feature 30: Sign-in Link Authentication](../src/Sections/Humans.Auth/Docs/features/sign-in-link-auth.md) | Email-based login, signup and imported-account claim |
 | [Backdoor Finance Read API](../src/Sections/Humans.Backdoor/Docs/features/finance-read-api.md) | Read-only, key-authed `GET` routes over expense reports, creditor accounts and ledgers, the category map, SEPA transfers and purchase-doc sync state, for reconciling Holded against Humans |
 | [Backdoor MCP Server](../src/Sections/Humans.Backdoor/Docs/features/mcp.md) | MCP endpoint at `/mcp` letting agents connect by API key or "Sign in with Humans" and call named tools, never with more than the person has in the app |
 | [Budget](../src/Sections/Humans.Budget/Docs/features/Budget-feature.md) | Seasonal budget planning, tracking, and transparency replacing the spreadsheet as the financial source of truth |
