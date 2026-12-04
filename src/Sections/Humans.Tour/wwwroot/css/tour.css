@@ -133,7 +133,6 @@ body.tour-body {
         rgba(44, 36, 24, 0.72) 100%);
 }
 
-/* Warm vignette — heat burn at the edges */
 .tour-hero-vignette {
     position: absolute;
     inset: 0;
@@ -330,7 +329,6 @@ body.tour-body {
     margin-bottom: 2.5rem;
 }
 
-/* Two-column capability block: copy left, feature list right (alternates) */
 .tour-cap {
     display: grid;
     grid-template-columns: 5fr 6fr;
