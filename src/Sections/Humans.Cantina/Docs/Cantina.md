@@ -59,6 +59,12 @@ All six roster, reveal and CSV actions reject malformed offset binding with HTTP
 
 Numeric offsets must also fit the requested day or full seven-day window within the supported ISO calendar, and leave room for integer navigation and arrival arithmetic even without an active event. The roster service returns no roster for an invalid window before cohort or dietary reads and before disclosure audit; all six actions map that refusal to HTTP 400. Valid empty windows, negative build offsets and current-period defaults retain their existing behavior.
 
+### CSV layout
+
+The weekly CSV starts with a week/date summary, followed by a blank separator and one row per human under `Name,ArrivesOn,NoShift,Dietary,Allergies,AllergyOther,Intolerances,IntoleranceOther`. Arrival and no-shift dates use invariant ISO dates; list values are joined within one CSV cell. `CantinaRosterCsvWriter` owns the serialization.
+
+Weekly files are named `cantina-roster-week-of-<date>.csv`; daily matrices use `cantina-day-<date>-matrix.csv`. The date is the week's Monday or the selected day, with `unknown` when there is no active event. The daily matrix's columns and totals use the same projection as its HTML view.
+
 ## Actors & Roles
 
 | Actor | Capabilities |
