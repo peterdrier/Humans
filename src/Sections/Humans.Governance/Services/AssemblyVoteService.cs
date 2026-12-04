@@ -716,8 +716,6 @@ internal sealed class AssemblyVoteService(
         Guid voteId, IReadOnlyList<string> targetCultures, Guid actorUserId,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(targetCultures);
-
         var vote = await repository.GetByIdAsync(voteId, ct);
         if (vote is null) return 0;
         // Draft-only, same reason content is: translating a motion the electorate is already
@@ -2157,8 +2155,6 @@ internal sealed class AssemblyVoteService(
     public async Task<int> PreFillAssemblyTranslationsAsync(
         Guid assemblyId, IReadOnlyList<string> targetCultures, Guid actorUserId, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(targetCultures);
-
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         if (assembly is null) return 0;
 
