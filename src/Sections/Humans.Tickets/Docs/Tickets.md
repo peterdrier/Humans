@@ -240,7 +240,7 @@ Lifecycle: `Attended` is permanent (only a missing `CheckedInAt` may be filled);
 - A non-admin viewer of someone else's profile **cannot** see the onsite chip (only Self or `TicketsPolicies.Read`).
 - Board **cannot** trigger attendee contact import — same `TicketsPolicies.Manage` gate as the sync.
 - Board **cannot** set or rotate the gate-terminal password (`SetPassword` is `TicketsPolicies.Manage`); it reads the credential status and the contacts preview (`TicketsPolicies.Read`).
-- The gate-terminal account **cannot** reach any `/Tickets/*` page except the `ScannerAccess`-gated `/Tickets/Admin/Onsite` roster — it holds no roles, and no Tickets policy admits it.
+- The gate-terminal account **cannot** reach any `/Tickets/*` page: the kiosk restriction redirects it to `/Gate`, including the onsite roster that its underlying `ScannerAccess` policy would otherwise admit.
 - TicketsAdmin **cannot** trigger a Full Re-sync or open the participation backfill page (both `AdminOnly`).
 - Nobody can edit ticket configuration (vendor `EventId`, API key, sync interval) from inside the app — those values come from `appsettings`'s `TicketVendor` section and the `TICKET_VENDOR_API_KEY` environment variable, set at deploy time.
 - Regular humans have no access to `/Tickets/*` (dashboard, orders, attendees, codes, gate list, who-hasn't-bought, sales aggregates) — the controller-wide policy is `TicketsPolicies.Read`.
@@ -455,6 +455,16 @@ Vendor event summaries require a readable response with a nonblank name and an e
 - `tests/Humans.Web.Tests/Architecture/TicketVendorPortArchitectureTests.cs` — **the one that matters for the vendor swap**: only `Humans.Tickets` injects `ITicketVendorService`, its own `TicketVendorHealthCheck` included, and the port's implementations are the adapter's live/stub pair (`Humans.TicketTailor`) plus Tickets' own `CachingTicketVendorService` — the Tickets leaf still names none of the port's vocabulary.
 - `tests/Humans.TicketTailor.Tests/Architecture/TicketVendorArchitectureTests.cs` — pins the port in `Humans.Tickets.Contracts` (the `Humans.Tickets` assembly, not the leaf), no HTTP/vendor-SDK type in its signatures.
 - `tests/Humans.Integration.Tests/Controllers/TicketsPageRenderTests.cs` — render check: every admin page, the member's `/Tickets/Buy/Mine` copy in English and Spanish, the Shell access-matrix widget invoked by name, and the volunteer's `302 → /Account/AccessDenied`.
+
+### Gate terminal credentials
+
+`GateTerminalAccountSeeder` creates the shared `SystemUserIds.GateTerminal` account lazily on the first password set. Its minimal Gate/Terminal profile is saved through Users' canonical profile path so the stored account is Active. Each password set marks it fake in Users to exclude it from the consent-review queue. Incomplete initial setup resumes on the same row; creation and profile save must succeed before the first password is written. Credential writes reload the account in a fresh Identity scope, preserving the saved profile and state. Rotation of an established account does not repeat provisioning.
+
+The credential is the existing Identity password hash. Reset-token replacement preserves the previous password if the new one fails policy; a successful reset updates the security stamp, ending existing sessions at the next security-stamp validation. Account lockout is disabled after each successful set. Every successful password set audits `TicketsAuditActions.GateTerminalPasswordSet` with the acting admin.
+
+Shell's `/Account/GateSignIn` accepts the fixed username `gate`, checks the password without per-account lockout, records `LastSignInAt`, creates a persistent session and redirects to `/Gate`. `GateSignInThrottle` allows ten failed attempts per source IP in a one-minute window; a successful sign-in clears that source's failures. The shared-account username must not let an attacker lock out every gate device. Devices sharing a public IP share the throttle window; feedback explains the wait and directs staff to the ticket team. Deployment's forwarded headers supply the client IP.
+
+The account has no admin roles. `ScannerAccess` admits its stable ID as well as TicketsAdmin/Board/Admin, while `GateAdmit` excludes Board from admissions writes. Shell's kiosk restriction allows only `/Gate/*`, gate sign-in, logout and access-denied paths; all other navigation returns to `/Gate`. This blocks Scanner and the onsite roster despite their read policy. The [operator journeys](../../Humans.Scanner/Docs/features/gate-terminal-login.md) describe use of the shared credential.
 
 ### Repositories
 
