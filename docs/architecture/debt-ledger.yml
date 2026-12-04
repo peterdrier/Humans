@@ -163,7 +163,7 @@ themes:
 inbox:
   - added: 2026-12-02
     id: CENTRAL-121
-    what: "Feature specs in src/Sections/*/Docs/features (except Agent, Audit, Auth, Backdoor, Budget, Calendar, Campaigns, Camps, Cantina, CityPlanning, Consent, Debug, Email, Events, Finance, Google, Governance, Grants, Guide and Issues, audited 2026-12-04) and docs/features/global still need checking against the code after the move; the in-app agent reads them. Review each remaining spec against the code: delete what is stale, and delete anything that restates the section's invariant doc or another spec. Peter 2026-12-02: one source of truth for documentation; different views (use cases here, functional docs there) are fine, the same thing copied in several places is not, and even two places is usually too many. Work a section at a time. From nobodies-collective/Humans#1048."
+    what: "Feature specs in src/Sections/*/Docs/features (except Agent, Audit, Auth, Backdoor, Budget, Calendar, Campaigns, Camps, Cantina, CityPlanning, Consent, Debug, Email, Events, Finance, Google, Governance, Grants, Guide, Issues, MailerLite and Monitor, audited 2026-12-04) and docs/features/global still need checking against the code after the move; the in-app agent reads them. Review each remaining spec against the code: delete what is stale, and delete anything that restates the section's invariant doc or another spec. Peter 2026-12-02: one source of truth for documentation; different views (use cases here, functional docs there) are fine, the same thing copied in several places is not, and even two places is usually too many. Work a section at a time. From nobodies-collective/Humans#1048."
     review: standard
     status: partial
   - added: 2026-11-22

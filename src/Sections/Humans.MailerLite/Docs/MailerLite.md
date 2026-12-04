@@ -73,6 +73,10 @@ Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at th
 
 - Audience debug tables normalize the requested page and allowed page size once before slicing. Rows and pager state use the same available page, including the last page for oversized requests and page one for empty tables.
 
+- Audience debug shows expected members, current group members, proposed additions, proposed removals and a non-primary-address diagnostic. Current members include suppressed subscribers; additions exclude suppressed addresses, while removals include suppressed members even when expected, matching Apply. The diagnostic matches verified Users addresses and compares the subscribed address with `UserInfo.PrimaryEmail`; it is separate from the canonical `UserInfo.Email` used for expected membership and has no independent apply path.
+- Debug tables have independent page, size, sort and direction state. Allowed sizes are 20/50/100/200, default 20; name is the default sort, email is available everywhere, and subscription time only for the current-member list. Apply confirms add/remove counts and posts to the existing audience Sync action; dashboard Refresh updates the remote snapshot.
+
+
 - `IMailerLiteService` exposes reads + narrow outbound writes: `CreateGroupAsync`, `AssignSubscriberToGroupAsync`, `UnassignSubscriberFromGroupAsync`, `BulkImportSubscribersToGroupAsync`, and `DeleteSubscriberAsync` (GDPR Article 17 erasure, nobodies-collective/Humans#853).
 - Audience-management writes target an ML group whose `Name` starts with `"Humans - "`; `MailerLiteClient` runtime-rejects those against non-`"Humans - "` groups with `InvalidOperationException` (pinned by `MailerLiteClientWriteGuardTests`). `DeleteSubscriberAsync` takes no group — erasure targets a subscriber, not a group, so the group guard does not apply.
 - All `IMailerLiteAudience` implementations target group names starting with `"Humans - "`. Pinned by `MailerLiteArchitectureTests.AllAudiences_UseHumansPrefix`. Audience keys and group names are unique across registrations (pinned by `Audiences_GroupNames_AreUnique`).
