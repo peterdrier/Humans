@@ -1,49 +1,28 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Stripe/Services/StripeMirrorService.cs
+  src/Sections/Humans.Stripe/Services/StripeMirrorClient.cs
+  src/Sections/Humans.Stripe/Controllers/StripeController.cs
+  src/Sections/Humans.Stripe/Views/Stripe/**
+  src/Sections/Humans.Stripe/Jobs/StripeMirrorSyncJob.cs
+-->
+<!-- freshness:flag-on-change
+  Mirror coverage, operator reporting journeys, search or read/sync authorization changed.
+-->
+
 # Stripe mirror
 
-Step one of getting Stripe into Humans' finance work: a read-only copy of every Stripe account's money data, and
-admin pages over it. Peter reviews the mirror before anything is booked into Holded (step two).
+Finance operators and the Board inspect a read-only mirror of Stripe accounts before deciding what to book into Holded. It supports finding a buyer's payment, matching payouts to the bank and understanding funds held back as reserves.
 
-## Why
+## Operator Journeys
 
-Recon ran off the Stripe Dashboard, one account at a time: finding a buyer's order, matching payouts to the bank,
-and spotting money Stripe held back. The 2026 Tickets risk reserve was invisible in the last cycle because the
-Dashboard balance hides it.
+- Compare each configured account's Stripe balance with the mirrored ledger, and inspect its sync status, charges, fees, refunds, payouts and retained funds.
+- Search transactions by buyer, order reference or Stripe identifier; filter by account, type or payout and open a transaction's full detail.
+- Inspect automatic-payout contents and discrepancies, while recognizing that manual payouts have no linked transaction list.
+- Review risk-reserve history separately from the minimum balance held around a payout.
+- A Finance administrator refreshes the mirror with Sync now; Board members can read the screens without triggering a sweep.
 
-## Accounts and keys
+## Functional Contract
 
-| Account | Id | Key |
-|---|---|---|
-| Tickets | `acct_1SzeqEGhYASbLXO0` | `STRIPE_ORG_READ_KEY` + `Stripe-Context` |
-| Buses | `acct_1TP76LGSRy8X4KQM` | `STRIPE_ORG_READ_KEY` + `Stripe-Context` |
-| Store | `acct_1TSyTLGhmt4dtIKF` | `STRIPE_ORG_READ_KEY` + `Stripe-Context` |
-| ICE | `acct_1TpBPCR5uZvBb98F` | `STRIPE_ICE_READ_KEY` (its outside platform refuses the org key) |
+[Stripe's mirror invariants](../Stripe.md#invariants) own account replacement, failure handling, financial-field validation, attribution, currency treatment and screen behavior. [Configuration](../Stripe.md#configuration) owns the account list and keys; account IDs are not duplicated here. [Actors and roles](../Stripe.md#actors--roles) and [negative access rules](../Stripe.md#negative-access-rules) own read/sync permissions and the absence of an operator bulk export.
 
-The list is `Stripe:MirrorAccounts` in appsettings: the org key cannot list the organization's accounts. An account
-whose key is unset is shown as not configured and never swept. The existing `STRIPE_TICKETS_KEY` and
-`STRIPE_STORE_KEY` are untouched.
-
-## What is mirrored
-
-- **Balance transactions** (the ledger): type, reporting category, amount, fee, net, created, available_on,
-  description, source id, and — from the expanded source charge — PaymentIntent id, buyer name and email, and the
-  charge's metadata (Ticket Tailor and Store order ids). Card and address details are not kept.
-- **Payouts**, and for each automatic payout the transactions it paid out. Stripe links none to a manual payout.
-- **Balance** per currency: available and pending.
-
-Full transaction and payout reads require their core IDs, amounts, currency, classification, timestamps and flags explicitly in the response. Incomplete records fail before account replacement and retain the last good mirror; SDK defaults cannot manufacture financial facts. Payout-breakdown reads consume and validate IDs only. Explicit zero and signed amounts remain valid.
-
-## Pages (`/Stripe`, `FinancePolicies.Read`; Sync now needs `FinancePolicies.Manage`)
-
-- **Accounts**: per account, Stripe's balance beside the sum of every mirrored net (red when they differ), gross
-  charges, fees, refunds, paid out, risk reserve held today with its peak, and the payout minimum kept back at the last payout.
-- **Transactions**: search by name, email, order id, description or any Stripe id; filter by account, type, payout.
-  Newest 1,000 shown; the count says when more matched.
-- **Transaction**: every field, the charge metadata and the raw transaction.
-- **Payouts**: every payout, its linked row count and net (red when a paid automatic payout's rows do not net to it).
-- **Reserves**: risk reserve held per day, for every account that had one.
-
-No bulk export: rows with names and emails are shown on screen only.
-
-## Not in this step
-
-Holded booking, any Stripe write, binding buyers to members.
+The mirror performs reads only: it neither books into Holded nor binds buyers to Humans members. Other Stripe connector operations, such as Store checkout creation, are outside this mirror feature. [GDPR](../Stripe.md#gdpr) defines the financial-record export and retention behavior.
