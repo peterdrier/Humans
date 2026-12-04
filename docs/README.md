@@ -78,7 +78,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Post-Event Stats Dashboard](../src/Sections/Humans.Shifts/Docs/features/post-event-stats.md) | Post-event no-show and completion-rate breakdown by department and period for coordinators and admins |
 | [Shift Management](../src/Sections/Humans.Shifts/Docs/features/shift-management.md) | Multi-day event shift configuration, signup workflows, urgency scoring, and coordinator tooling |
 | [Shift Preference Wizard](../src/Sections/Humans.Shifts/Docs/features/shift-preference-wizard.md) | Guided 3-step mobile-friendly wizard collecting skills, work style, and languages for shift matching |
-| [Shift Signup Visibility](../src/Sections/Humans.Shifts/Docs/features/shift-signup-visibility.md) | Visibility rules letting coordinators and admins see who has signed up for upcoming shifts |
+| [Shift Signup Visibility](../src/Sections/Humans.Shifts/Docs/features/shift-signup-visibility.md) | Participants visible to signed-in shift browsers and authorized team coordinators |
 | [Workload Dashboard](../src/Sections/Humans.Shifts/Docs/features/workload-dashboard.md) | Cross-event "who is doing how much" view sliced three ways to spot burnout candidates, idle volunteers, and under-staffed departments |
 | [Store](../src/Sections/Humans.Store/Docs/features/Store-feature.md) | Per-camp catalog ordering, multi-method payments, and consolidated Holded factura issuance for Camp Lead purchases |
 | [Stripe Mirror](../src/Sections/Humans.Stripe/Docs/features/stripe-mirror.md) | Read-only copy of every Stripe account's money data with admin pages over it, for finding orders, matching payouts, and seeing reserve holds |
