@@ -48,6 +48,14 @@
   (`AccountDeletionService`, driven by `ProcessAccountDeletionsJob`); its own
   doc owns the detail.
 
+## Deletion grace period
+
+A requested account deletion waits **21 days** before the erasure runs, so the member can cancel. The number lives in
+one place, `DeletionGracePeriod.Days` (`src/Humans.Base/Gdpr/DeletionGracePeriod.cs`); code, translated copy and docs
+refer to it and never repeat it. 21 days plus the daily job keeps the erasure inside GDPR's one-month limit for acting
+on a request (Article 12(3)). A ticket for an event that hasn't finished can push the date later, to its post-event
+hold date; the Users deletion lifecycle owns that rule.
+
 ## Routing
 
 Controllers and views (`Views/User/Status`, `Views/User/Deletion`), so the project is
