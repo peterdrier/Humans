@@ -19,7 +19,6 @@ internal sealed class WorkgroupsEmailPreviews(WorkgroupsEmails emails) : IEmailP
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-        ArgumentNullException.ThrowIfNull(persona);
 
         return
         [

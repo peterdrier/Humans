@@ -11,7 +11,6 @@ internal sealed class CampaignsEmailPreviews(CampaignsEmails emails) : IEmailPre
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-        ArgumentNullException.ThrowIfNull(persona);
 
         return
         [
