@@ -112,4 +112,4 @@ seams, so no Shell view names Tour by string.
 |---|---|---|---|
 | 1 | 2026-09-06 | First doctoring: CI-run tests for a section that had none; docs and comments cut to the current state | peterdrier/Humans#1611 |
 | 2 | 2026-11-08 | Invariants cite where they are enforced; a false localization claim corrected; the dashboard card's component pinned | peterdrier/Humans#2345 |
-| 3 | 2026-12-04 | The CSP nonce the page needs to animate is now pinned by a test; one rule per render test | pending |
+| 3 | 2026-12-04 | The CSP nonce the page needs to animate is now pinned by a test; one rule per render test | peterdrier/Humans#2895 |
