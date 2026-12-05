@@ -40,8 +40,15 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     public PlacementScheduleTests()
         : base(Instant.FromUtc(2026, 6, 10, 10, 0))
     {
-        _settingsService.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid", gateOpeningDate: new LocalDate(2026, 7, 1)));
+        EventSettingsInfo[] events =
+        [
+            BurnFixtures.Burn(id: EventIdOf(2026), year: 2026, timeZoneId: "Europe/Madrid", gateOpeningDate: new LocalDate(2026, 7, 1)),
+            BurnFixtures.Burn(id: EventIdOf(2025), year: 2025, timeZoneId: "Europe/Madrid", gateOpeningDate: new LocalDate(2025, 7, 1)),
+        ];
+        _settingsService.GetActiveEventSettings().Returns(events[0]);
+        _settingsService.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns(events);
+        _settingsService.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => events.FirstOrDefault(e => e.Id == call.Arg<Guid>()));
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new CampSettingsInfo(2026, []));
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
@@ -130,14 +137,14 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task GetSettingsAsync_NotActiveEventYear_HasNoScheduleAnchor()
+    public async Task GetSettingsAsync_PastEvent_AnchorsOnItsOwnGateOpening()
     {
         await SeedScheduleAsync(year: 2025);
 
-        var settings = (await _sut.GetSettingsAsync(year: 2025))!;
+        var settings = (await _sut.GetSettingsAsync(EventIdOf(2025)))!;
 
         settings.PlacementState.Should().Be(BarrioPlacementState.Closed);
-        settings.PlacementOpensOn.Should().BeNull();
+        settings.PlacementOpensOn.Should().Be(new LocalDate(2025, 6, 1));
     }
 
     [HumansFact]
@@ -319,7 +326,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         var season = MakeCampSeasonInfo(seasonId, campId, 2026) with { LeadUserIds = [leadId] };
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>()).Returns(season);
         _camps.Add(new CampInfo(campId, $"camp-{campId:N}", string.Empty, string.Empty, false, 0, [season]));
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(_camps.ToList());
+        _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>()).Returns(_camps.ToList());
         return (leadId, seasonId);
     }
 
@@ -328,5 +335,6 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     private static CampSeasonInfo MakeCampSeasonInfo(Guid id, Guid campId, int year) =>
         new(id, campId, year, null, "Camp", string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-            0, null, null, null, 0, null, null);
+            0, null, null, null, 0, null, null)
+        { EventSettingsId = EventIdOf(year) };
 }

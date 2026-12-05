@@ -6,6 +6,7 @@ using Humans.Camps.Contracts;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Controllers;
 using Humans.CityPlanning.Data;
+using Humans.CityPlanning.Models;
 using Humans.CityPlanning.Services;
 using Humans.Containers;
 using Humans.Containers.Contracts;
@@ -24,13 +25,13 @@ using Xunit;
 namespace Humans.CityPlanning.Tests;
 
 /// <summary>
-/// Container admin follows the route year, not the public year (CITY-1, CITY-6): the public year
-/// is 2026 throughout, so any answer that mirrors 2026 instead of the route's 2025 is the bug.
+/// Container admin follows the route event, not the active event (CITY-1, CITY-6): the active event
+/// is 2026's throughout, so any answer that mirrors it instead of the route's 2025 event is the bug.
 /// </summary>
-public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
+public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
 {
     private const int PublicYear = 2026;
-    private const int RouteYear = 2025;
+    private static readonly Guid RouteEvent = EventIdOf(2025);
 
     private readonly ICampService _campService = Substitute.For<ICampService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
@@ -38,7 +39,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
     private readonly CityPlanningService _service;
     private readonly Guid _userId = Guid.NewGuid();
 
-    public CityPlanningContainerAdminYearTests()
+    public CityPlanningContainerAdminEventTests()
     {
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new CampSettingsInfo(PublicYear, []));
@@ -54,32 +55,32 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task CreateBarrioContainer_RedirectsToTheRouteYear()
+    public async Task CreateBarrioContainer_RedirectsToTheRouteEvent()
     {
         _containerService.CreateAsync(Arg.Any<ContainerData>(), _userId, Arg.Any<CancellationToken>())
             .Returns(new ContainerMutationResult<ContainerDto>(ContainerDtoFor(Guid.NewGuid())));
         var controller = CreateController(CampsRoles.CampsAdmin);
 
         var result = await controller.CreateBarrioContainer(
-            RouteYear, Guid.NewGuid(), new ContainerFormModel { Name = "Box" });
+            RouteEvent, Guid.NewGuid(), new ContainerFormModel { Name = "Box" });
 
-        AssertRedirectsToContainers(result, RouteYear);
+        AssertRedirectsToContainers(result, RouteEvent);
     }
 
     [HumansFact]
-    public async Task CreateBarrioContainer_InvalidModel_RedirectsToTheRouteYear()
+    public async Task CreateBarrioContainer_InvalidModel_RedirectsToTheRouteEvent()
     {
         var controller = CreateController(CampsRoles.CampsAdmin);
         controller.ModelState.AddModelError("Name", "Required");
 
         var result = await controller.CreateBarrioContainer(
-            RouteYear, Guid.NewGuid(), new ContainerFormModel());
+            RouteEvent, Guid.NewGuid(), new ContainerFormModel());
 
-        AssertRedirectsToContainers(result, RouteYear);
+        AssertRedirectsToContainers(result, RouteEvent);
     }
 
     [HumansFact]
-    public async Task EditContainer_RedirectsToTheRouteYear()
+    public async Task EditContainer_RedirectsToTheRouteEvent()
     {
         var id = Guid.NewGuid();
         _containerService.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(ContainerDtoFor(id));
@@ -88,13 +89,13 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
         var controller = CreateController(CampsRoles.CampsAdmin);
 
         var result = await controller.EditContainer(
-            RouteYear, id, new ContainerFormModel { Name = "Box" });
+            RouteEvent, id, new ContainerFormModel { Name = "Box" });
 
-        AssertRedirectsToContainers(result, RouteYear);
+        AssertRedirectsToContainers(result, RouteEvent);
     }
 
     [HumansFact]
-    public async Task EditContainer_InvalidModel_RedirectsToTheRouteYear()
+    public async Task EditContainer_InvalidModel_RedirectsToTheRouteEvent()
     {
         var id = Guid.NewGuid();
         _containerService.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(ContainerDtoFor(id));
@@ -102,21 +103,35 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
         controller.ModelState.AddModelError("Name", "Required");
 
         var result = await controller.EditContainer(
-            RouteYear, id, new ContainerFormModel());
+            RouteEvent, id, new ContainerFormModel());
 
-        AssertRedirectsToContainers(result, RouteYear);
+        AssertRedirectsToContainers(result, RouteEvent);
     }
 
     [HumansFact]
-    public async Task DeleteContainer_RedirectsToTheRouteYear()
+    public async Task DeleteContainer_RedirectsToTheRouteEvent()
     {
         var id = Guid.NewGuid();
         _containerService.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(ContainerDtoFor(id));
         var controller = CreateController(CampsRoles.CampsAdmin);
 
-        var result = await controller.DeleteContainer(RouteYear, id);
+        var result = await controller.DeleteContainer(RouteEvent, id);
 
-        AssertRedirectsToContainers(result, RouteYear);
+        AssertRedirectsToContainers(result, RouteEvent);
+    }
+
+    [HumansTheory]
+    [InlineData(2026, true)]
+    [InlineData(2025, false)]
+    public async Task Containers_PhaseToggle_OnlyForActiveEvent(int year, bool toggle)
+    {
+        _containerService.GetAdminOverviewAsync(EventIdOf(year), Arg.Any<CancellationToken>()).Returns([]);
+        var controller = CreateController(CampsRoles.CampsAdmin);
+
+        var result = await controller.Containers(EventIdOf(year));
+
+        result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OrgContainerIndexViewModel>()
+            .Which.IsActiveEvent.Should().Be(toggle);
     }
 
     [HumansTheory]
@@ -138,20 +153,20 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
             });
         var controller = CreateController(authorization);
 
-        var result = await controller.ContainerMap(RouteYear);
+        var result = await controller.ContainerMap(RouteEvent);
 
         if (placeAllowed) result.Should().BeOfType<ViewResult>();
         else result.Should().BeOfType<ForbidResult>();
-        target.Should().Be(new ContainerAuthorizationTarget(campId) { Year = RouteYear });
+        target.Should().Be(new ContainerAuthorizationTarget(campId) { EventSettingsId = RouteEvent });
     }
 
     [HumansFact]
     public async Task ContainerMap_NonLead_IsRefused()
     {
-        _campService.GetCampsForYearAsync(RouteYear, Arg.Any<CancellationToken>()).Returns([]);
+        _campService.GetCampsForEventAsync(RouteEvent, Arg.Any<CancellationToken>()).Returns([]);
         var controller = CreateController();
 
-        var result = await controller.ContainerMap(RouteYear);
+        var result = await controller.ContainerMap(RouteEvent);
 
         result.Should().BeOfType<ForbidResult>();
         CityPlanningDb.CityPlanningSettings.Should().BeEmpty();
@@ -170,17 +185,17 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
             _campService, Substitute.For<ITeamService>(), _userService, Substitute.For<IAuditLogService>(), ActiveEvent(null), Substitute.For<IContainerService>());
         var controller = CreateController(service, MapAdminAuthorization(service), CampsRoles.CampsAdmin);
 
-        var result = await controller.ContainerMap(RouteYear);
+        var result = await controller.ContainerMap(RouteEvent);
 
         result.Should().BeOfType<NotFoundResult>();
     }
 
-    private static void AssertRedirectsToContainers(IActionResult result, int year)
+    private static void AssertRedirectsToContainers(IActionResult result, Guid eventId)
     {
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be(nameof(CityPlanningController.Containers));
         redirect.RouteValues.Should().NotBeNull();
-        redirect.RouteValues!["year"].Should().Be(year);
+        redirect.RouteValues!["eventId"].Should().Be(eventId);
     }
 
     private static ContainerDto ContainerDtoFor(Guid id) =>
@@ -190,13 +205,14 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
     {
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, RouteYear, null, "Lead Camp", string.Empty, string.Empty,
+            Guid.NewGuid(), campId, 2025, null, "Lead Camp", string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
         {
             LeadUserIds = [_userId],
+            EventSettingsId = RouteEvent,
         };
-        _campService.GetCampsForYearAsync(RouteYear, Arg.Any<CancellationToken>())
+        _campService.GetCampsForEventAsync(RouteEvent, Arg.Any<CancellationToken>())
             .Returns([new CampInfo(campId, "lead-camp", string.Empty, string.Empty, false, 0, [season])]);
         return campId;
     }

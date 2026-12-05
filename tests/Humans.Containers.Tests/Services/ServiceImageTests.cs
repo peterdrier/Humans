@@ -45,6 +45,7 @@ public sealed class ServiceImageTests
             repo,
             _fileStorage,
             _camps,
+            TestEvents.Settings(),
             _auditLog,
             new FakeClock(StartTime), _logger);
     }
@@ -333,7 +334,7 @@ public sealed class ServiceImageTests
         var options = new DbContextOptionsBuilder<ContainersDbContext>(_containersOptions)
             .AddInterceptors(new FailImageMetadataSave(afterCommit, failure)).Options;
         var service = new Service(new Repository(new TestDbContextFactory<ContainersDbContext>(options)),
-            _fileStorage, _camps, _auditLog, new FakeClock(StartTime), _logger);
+            _fileStorage, _camps, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), _logger);
         var data = new ContainerData(CampId, "Changed", "New description", NewImages: FakeImages(2),
             RemoveImageIds: before?.Images.Select(image => image.Id).ToList());
 
@@ -376,14 +377,14 @@ public sealed class ServiceImageTests
             .ThrowsAsync(failure);
         repo.GetImagesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("Verification unavailable"));
-        repo.GetPlacementAsync(id, 2026, Arg.Any<CancellationToken>()).Returns(
+        repo.GetPlacementAsync(id, TestEvents.Key, Arg.Any<CancellationToken>()).Returns(
             _ => Task.FromResult<ContainerPlacement?>(new ContainerPlacement { ContainerId = id, Year = 2026 }),
             _ => Task.FromException<ContainerPlacement?>(new IOException("Verification unavailable")));
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
-        var service = new Service(repo, _fileStorage, _camps, _auditLog, new FakeClock(StartTime), _logger);
+        var service = new Service(repo, _fileStorage, _camps, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), _logger);
 
         Func<Task> save = placement
-            ? () => service.UpdatePlacementNotesAsync(id, 2026, null, FakeImage(), false, Guid.NewGuid())
+            ? () => service.UpdatePlacementNotesAsync(id, TestEvents.Event.Id, null, FakeImage(), false, Guid.NewGuid())
             : () => service.CreateAsync(new ContainerData(CampId, "New", null, NewImages: FakeImages(2)),
                 Guid.NewGuid());
 
@@ -547,12 +548,12 @@ public sealed class ServiceImageTests
             ++galleryReads > 1 && string.Equals(failureStage, "verification", StringComparison.Ordinal)
                 ? Task.FromException<IReadOnlyList<ContainerImage>>(new IOException("Verification unavailable"))
                 : inner.GetImagesAsync(call.Arg<IReadOnlyCollection<Guid>>(), call.Arg<CancellationToken>()));
-        repo.GetPlacementAsync(container.Id, 2026, Arg.Any<CancellationToken>()).Returns(call =>
+        repo.GetPlacementAsync(container.Id, TestEvents.Key, Arg.Any<CancellationToken>()).Returns(call =>
             ++placementReads > 1 && string.Equals(failureStage, "verification", StringComparison.Ordinal)
                 ? Task.FromException<ContainerPlacement?>(new IOException("Verification unavailable"))
-                : inner.GetPlacementAsync(container.Id, 2026, call.Arg<CancellationToken>()));
-        repo.GetPlacementsAsync(Arg.Any<int?>(), Arg.Any<CancellationToken>()).Returns(call =>
-            inner.GetPlacementsAsync(call.Arg<int?>(), call.Arg<CancellationToken>()));
+                : inner.GetPlacementAsync(container.Id, TestEvents.Key, call.Arg<CancellationToken>()));
+        repo.GetPlacementsAsync(Arg.Any<PlacementEventKey?>(), Arg.Any<CancellationToken>()).Returns(call =>
+            inner.GetPlacementsAsync(call.Arg<PlacementEventKey?>(), call.Arg<CancellationToken>()));
         repo.UpdateAsync(Arg.Any<Container>(), Arg.Any<IReadOnlyCollection<ContainerImage>>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => inner.UpdateAsync(call.Arg<Container>(), call.Arg<IReadOnlyCollection<ContainerImage>>(), call.Arg<IReadOnlyCollection<Guid>>(), call.Arg<CancellationToken>()));
         repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(call => inner.DeleteAsync(container.Id, call.Arg<CancellationToken>()));
@@ -560,7 +561,7 @@ public sealed class ServiceImageTests
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
             _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
-        var service = new Service(repo, _fileStorage, _camps, _auditLog, new FakeClock(StartTime), _logger);
+        var service = new Service(repo, _fileStorage, _camps, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), _logger);
 
         Func<Task> action = async () =>
         {
@@ -569,7 +570,7 @@ public sealed class ServiceImageTests
             else if (string.Equals(operation, "update", StringComparison.Ordinal))
                 await service.UpdateAsync(container.Id, new ContainerData(CampId, "Updated", null, FakeImages(1), [Guid.Empty, images[0].Id]), Guid.NewGuid());
             else
-                await service.UpdatePlacementNotesAsync(container.Id, 2026, "Updated",
+                await service.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "Updated",
                     string.Equals(operation, "replace-placement", StringComparison.Ordinal) ? FakeImages(1)[0] : null,
                     string.Equals(operation, "remove-placement", StringComparison.Ordinal), Guid.NewGuid());
         };
@@ -597,7 +598,7 @@ public sealed class ServiceImageTests
         repo.GetPlacementsAsync(null, Arg.Any<CancellationToken>()).Returns([]);
         var original = new IOException("Database delete failed");
         repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<string>>(original));
-        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), _auditLog, new FakeClock(StartTime), _logger);
+        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), TestEvents.Settings(), _auditLog, new FakeClock(StartTime), _logger);
 
         var act = () => service.DeleteAsync(container.Id, Guid.NewGuid());
 

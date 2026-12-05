@@ -1,6 +1,6 @@
 @model OrgContainerIndexViewModel
 @{
-    ViewData["Title"] = $"{ContainersLocalizer["Containers_Breadcrumb"]} {Model.Year}";
+    ViewData["Title"] = $"{ContainersLocalizer["Containers_Breadcrumb"]} {Model.EventName}";
 
     ContainerCardModel CardFor(ContainerWithPlacement c) => new()
     {
@@ -11,22 +11,22 @@
         DeleteAction = "DeleteContainer",
         ExtraRouteValues = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["year"] = Model.Year.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["eventId"] = Model.EventId.ToString(),
         },
     };
 }
 
 @section Crumbs {
     <a asp-action="Admin">City Planning Admin</a>
-    <span>@ContainersLocalizer["Containers_Breadcrumb"] @Model.Year</span>
+    <span>@ContainersLocalizer["Containers_Breadcrumb"] @Model.EventName</span>
 }
 
 <page-header>
-    <page-header-title>@ContainersLocalizer["Containers_Breadcrumb"] <small class="text-muted">@Model.Year</small></page-header-title>
-    <a href="/api/city-planning/containers/@Model.Year/export.geojson" class="btn btn-outline-secondary btn-sm">
+    <page-header-title>@ContainersLocalizer["Containers_Breadcrumb"] <small class="text-muted">@Model.EventName</small></page-header-title>
+    <a href="/api/city-planning/containers/@Model.EventId/export.geojson" class="btn btn-outline-secondary btn-sm">
         <i class="fa-solid fa-download me-1"></i> @SharedLocalizer["Common_ExportGeoJson"]
     </a>
-    <a asp-action="ContainerMap" asp-route-year="@Model.Year" class="btn btn-outline-primary btn-sm">
+    <a asp-action="ContainerMap" asp-route-eventId="@Model.EventId" class="btn btn-outline-primary btn-sm">
         <i class="fa-solid fa-map-location-dot me-1"></i> @ContainersLocalizer["Containers_MapPlaceOnMap"]
     </a>
 </page-header>
@@ -44,7 +44,8 @@
             <span class="badge bg-secondary">@Localizer["CityPlanning_StatusClosed"]</span>
         }
     </div>
-    @if (Model.IsContainerPlacementOpen)
+    @* The toggle writes the active event's settings, so other events show the state only. *@
+    @if (Model.IsActiveEvent && Model.IsContainerPlacementOpen)
     {
         <form method="post" asp-action="CloseContainerPlacement">
             @Html.AntiForgeryToken()
@@ -53,7 +54,7 @@
             </button>
         </form>
     }
-    else
+    else if (Model.IsActiveEvent)
     {
         <form method="post" asp-action="OpenContainerPlacement">
             @Html.AntiForgeryToken()
@@ -97,7 +98,7 @@
                     <h5 class="modal-title">@Localizer["CityPlanning_Admin_AddBarrioContainer", group.CampName]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form asp-action="CreateBarrioContainer" asp-route-year="@Model.Year" asp-route-campId="@group.CampId"
+                <form asp-action="CreateBarrioContainer" asp-route-eventId="@Model.EventId" asp-route-campId="@group.CampId"
                       method="post" enctype="multipart/form-data">
                     @Html.AntiForgeryToken()
                     <div class="modal-body">

@@ -40,11 +40,11 @@ internal sealed class CityPlanningController(
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
         var isMapAdmin = await IsMapAdminAsync();
-        var leadCamps = await cityPlanningService.GetLeadCampsAsync(userId, settings.Year);
+        var leadCamps = await cityPlanningService.GetLeadCampsAsync(userId, settings.EventSettingsId);
 
         return View(new CityPlanningIndexViewModel
         {
-            Year = settings.Year,
+            EventId = settings.EventSettingsId,
             IsMapAdmin = isMapAdmin,
             IsBarrioLead = leadCamps.Count > 0,
             PlacementState = settings.PlacementState,
@@ -60,9 +60,11 @@ internal sealed class CityPlanningController(
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
         var isMapAdmin = await IsMapAdminAsync();
-        var leadCamps = await cityPlanningService.GetLeadCampsAsync(userId, settings.Year);
-        var userSeasonId = leadCamps.FirstOrDefault()?.GetLeadSeasonIdForYear(userId, settings.Year);
-        var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.Year);
+        var leadCamps = await cityPlanningService.GetLeadCampsAsync(userId, settings.EventSettingsId);
+        var userSeasonId = leadCamps.Count > 0
+            ? CityPlanningService.LeadSeasonOf(leadCamps[0], userId, settings.EventSettingsId)?.Id
+            : null;
+        var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.EventSettingsId);
 
         return View(new CityPlanningBarrioMapViewModel
         {
@@ -134,7 +136,7 @@ internal sealed class CityPlanningController(
         if (settings is null) return NotFound(); // no active event
         await cityPlanningService.OpenContainerPlacementAsync(userId);
         SetSuccess("Container placement phase opened.");
-        return RedirectToAction(nameof(Containers), new { year = settings.Year });
+        return RedirectToAction(nameof(Containers), new { eventId = settings.EventSettingsId });
     }
 
     [HttpPost("BarrioMap/Admin/CloseContainerPlacement")]
@@ -148,7 +150,7 @@ internal sealed class CityPlanningController(
         if (settings is null) return NotFound(); // no active event
         await cityPlanningService.CloseContainerPlacementAsync(userId);
         SetSuccess("Container placement phase closed.");
-        return RedirectToAction(nameof(Containers), new { year = settings.Year });
+        return RedirectToAction(nameof(Containers), new { eventId = settings.EventSettingsId });
     }
 
     [HttpPost("BarrioMap/Admin/UploadLimitZone")]
@@ -258,7 +260,7 @@ internal sealed class CityPlanningController(
         if (content is null) return NotFound();
 
         var bytes = System.Text.Encoding.UTF8.GetBytes(content);
-        return File(bytes, "application/geo+json", $"{filenamePrefix}-{settings.Year}.geojson");
+        return File(bytes, "application/geo+json", $"{filenamePrefix}-{settings.EventName}.geojson");
     }
 
     private async Task<IActionResult> DeleteAdminResourceAsync(
@@ -273,30 +275,32 @@ internal sealed class CityPlanningController(
         return RedirectToAction(nameof(Admin));
     }
 
-    [HttpGet("ContainerMap/{year:int}")]
-    public async Task<IActionResult> ContainerMap(int year)
+    [HttpGet("ContainerMap/{eventId:guid}")]
+    public async Task<IActionResult> ContainerMap(Guid eventId)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
         // The map's base layers come from the state API, which is keyed to the active event.
         if (await cityPlanningService.GetSettingsAsync() is null) return NotFound(); // no active event
+        if (await cityPlanningService.GetSettingsAsync(eventId) is not { } settings) return NotFound();
 
         var isMapAdmin = await IsMapAdminAsync();
-        var userCamp = (await cityPlanningService.GetLeadCampsAsync(userId, year)).FirstOrDefault();
+        var userCamp = (await cityPlanningService.GetLeadCampsAsync(userId, eventId)).FirstOrDefault();
 
         // A lead may open the map for their camp under the same Place rule the placement writes enforce.
         if (!isMapAdmin &&
             (userCamp is null || !(await authorizationService.AuthorizeAsync(
-                User, new ContainerAuthorizationTarget(userCamp.Id) { Year = year }, ContainerOperationRequirement.Place)).Succeeded))
+                User, new ContainerAuthorizationTarget(userCamp.Id) { EventSettingsId = eventId }, ContainerOperationRequirement.Place)).Succeeded))
         {
             return Forbid();
         }
 
-        var (campSlug, campName) = LeadCampDisplay(isMapAdmin, userCamp, year);
+        var (campSlug, campName) = LeadCampDisplay(isMapAdmin, userCamp, eventId);
 
         return View(new ContainerMapViewModel
         {
-            Year = year,
+            EventId = eventId,
+            EventName = settings.EventName,
             IsMapAdmin = isMapAdmin,
             UserCampId = userCamp?.Id.ToString() ?? string.Empty,
             CampSlug = campSlug,
@@ -304,26 +308,28 @@ internal sealed class CityPlanningController(
         });
     }
 
-    private static (string Slug, string Name) LeadCampDisplay(bool isMapAdmin, CampInfo? userCamp, int year)
+    private static (string Slug, string Name) LeadCampDisplay(bool isMapAdmin, CampInfo? userCamp, Guid eventId)
     {
         if (isMapAdmin || userCamp is null) return (string.Empty, string.Empty);
-        var season = userCamp.Seasons.First(s => s.Year == year);
+        var season = userCamp.Seasons.First(s => s.EventSettingsId == eventId);
         return (userCamp.Slug, season.Name);
     }
 
-    [HttpGet("BarrioMap/Admin/Containers/{year:int}")]
-    public async Task<IActionResult> Containers(int year)
+    [HttpGet("BarrioMap/Admin/Containers/{eventId:guid}")]
+    public async Task<IActionResult> Containers(Guid eventId)
     {
         var (error, _) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
-        var settings = await cityPlanningService.GetSettingsAsync();
-        var overview = await containerService.GetAdminOverviewAsync(year);
+        if (await cityPlanningService.GetSettingsAsync(eventId) is not { } settings) return NotFound();
+        var overview = await containerService.GetAdminOverviewAsync(eventId);
 
         var vm = new OrgContainerIndexViewModel
         {
-            Year = year,
-            IsContainerPlacementOpen = settings?.IsContainerPlacementOpen ?? false,
+            EventId = eventId,
+            EventName = settings.EventName,
+            IsContainerPlacementOpen = settings.IsContainerPlacementOpen,
+            IsActiveEvent = (await cityPlanningService.GetSettingsAsync())?.EventSettingsId == eventId,
             BarrioGroups = overview
                 .OrderBy(g => g.CampName, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g with
@@ -338,10 +344,10 @@ internal sealed class CityPlanningController(
         return View(vm);
     }
 
-    [HttpPost("BarrioMap/Admin/Containers/{year:int}/Barrios/{campId}/Create")]
+    [HttpPost("BarrioMap/Admin/Containers/{eventId:guid}/Barrios/{campId}/Create")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
-    public async Task<IActionResult> CreateBarrioContainer(int year, Guid campId, ContainerFormModel model)
+    public async Task<IActionResult> CreateBarrioContainer(Guid eventId, Guid campId, ContainerFormModel model)
     {
         var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
@@ -349,25 +355,25 @@ internal sealed class CityPlanningController(
         if (!ModelState.IsValid)
         {
             SetError("Please correct the validation errors.");
-            return RedirectToAction(nameof(Containers), new { year });
+            return RedirectToAction(nameof(Containers), new { eventId });
         }
 
         var result = await containerService.CreateAsync(model.ToContainerData(campId), userId);
         if (result.ErrorKey is { } key)
         {
-            logger.LogWarning("Container create refused for camp {CampId}, year {Year}: {ErrorKey}", campId, year, key);
+            logger.LogWarning("Container create refused for camp {CampId}, event {EventId}: {ErrorKey}", campId, eventId, key);
             SetError(containersLocalizer[key, result.ErrorArgs ?? []].Value);
-            return RedirectToAction(nameof(Containers), new { year });
+            return RedirectToAction(nameof(Containers), new { eventId });
         }
 
         SetSuccess("Container added.");
-        return RedirectToAction(nameof(Containers), new { year });
+        return RedirectToAction(nameof(Containers), new { eventId });
     }
 
-    [HttpPost("BarrioMap/Admin/Containers/{year:int}/{id}/Edit")]
+    [HttpPost("BarrioMap/Admin/Containers/{eventId:guid}/{id}/Edit")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
-    public async Task<IActionResult> EditContainer(int year, Guid id, ContainerFormModel model)
+    public async Task<IActionResult> EditContainer(Guid eventId, Guid id, ContainerFormModel model)
     {
         var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
@@ -378,24 +384,24 @@ internal sealed class CityPlanningController(
         if (!ModelState.IsValid)
         {
             SetError("Please correct the validation errors.");
-            return RedirectToAction(nameof(Containers), new { year });
+            return RedirectToAction(nameof(Containers), new { eventId });
         }
 
         var result = await containerService.UpdateAsync(id, model.ToContainerData(container.CampId), userId);
         if (result.ErrorKey is { } key)
         {
-            logger.LogWarning("Container update refused for camp {CampId}, year {Year}: {ErrorKey}", container.CampId, year, key);
+            logger.LogWarning("Container update refused for camp {CampId}, event {EventId}: {ErrorKey}", container.CampId, eventId, key);
             SetError(containersLocalizer[key, result.ErrorArgs ?? []].Value);
-            return RedirectToAction(nameof(Containers), new { year });
+            return RedirectToAction(nameof(Containers), new { eventId });
         }
 
         SetSuccess("Container updated.");
-        return RedirectToAction(nameof(Containers), new { year });
+        return RedirectToAction(nameof(Containers), new { eventId });
     }
 
-    [HttpPost("BarrioMap/Admin/Containers/{year:int}/{id}/Delete")]
+    [HttpPost("BarrioMap/Admin/Containers/{eventId:guid}/{id}/Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteContainer(int year, Guid id)
+    public async Task<IActionResult> DeleteContainer(Guid eventId, Guid id)
     {
         var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
@@ -405,6 +411,6 @@ internal sealed class CityPlanningController(
 
         await containerService.DeleteAsync(id, userId);
         SetSuccess("Container deleted.");
-        return RedirectToAction(nameof(Containers), new { year });
+        return RedirectToAction(nameof(Containers), new { eventId });
     }
 }

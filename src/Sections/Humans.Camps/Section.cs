@@ -172,7 +172,7 @@ public sealed class Section :
         foreach (var ev in await sp.GetRequiredService<ICampManagement>().GetRegistrationByEventAsync(ct))
         {
             if (ev.RegistrationInfo is not null) continue;
-            if (await cityPlanning.GetLegacyRegistrationInfoAsync(ev.Year, ct) is { } info
+            if (await cityPlanning.GetLegacyRegistrationInfoAsync(ev.EventSettingsId, ct) is { } info
                 && !string.IsNullOrWhiteSpace(info))
                 pending.Add((ev, info));
         }

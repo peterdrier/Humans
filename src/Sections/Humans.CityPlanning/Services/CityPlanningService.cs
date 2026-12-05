@@ -36,13 +36,13 @@ internal sealed class CityPlanningService(
         repo.DeleteHistoryBeforeAsync(cutoff, ct);
 
     /// <summary>
-    /// The actor exists nowhere but the audit log, so every settings change records it here.
+    /// The actor exists nowhere but the audit log, so every settings change records it here. Writes go to the active
+    /// event's row.
     /// </summary>
     /// <remarks>
     /// <c>LogAsync</c> takes no cancellation token, so nothing cancellable may sit between the commit and the audit
-    /// call: the row id is resolved before the write, and the write runs on <see cref="CancellationToken.None"/>. A
-    /// request aborted mid-<c>SaveChangesAsync</c> can commit the row while the await reports cancellation, landing the
-    /// change without its actor. Rows are created on demand and never deleted, so the id read here is the one written.
+    /// call: the write runs on <see cref="CancellationToken.None"/>. A request aborted mid-<c>SaveChangesAsync</c>
+    /// could otherwise commit the row while the await reports cancellation, landing the change without its actor.
     /// </remarks>
     private async Task ChangeSettingsAsync(
         Action<CityPlanningSettings, Instant> mutate,
@@ -51,18 +51,15 @@ internal sealed class CityPlanningService(
         Guid userId,
         CancellationToken cancellationToken)
     {
-        var year = settingsService.GetActiveEventSettings() is { Year: > 0 } activeEvent
-            ? activeEvent.Year
-            : throw new InvalidOperationException("No active event: city planning has no current year to write to.");
+        var scope = await ResolveEventAsync(null, cancellationToken)
+            ?? throw new InvalidOperationException("No active event: city planning has no event to write to.");
         var now = clock.GetCurrentInstant();
 
-        var settings = await repo.GetOrCreateSettingsAsync(year, now, cancellationToken);
-
-        await repo.MutateSettingsAsync(
-            year, s => mutate(s, now), now, CancellationToken.None);
+        var settingsId = await repo.MutateSettingsAsync(
+            scope.Key, s => mutate(s, now), now, CancellationToken.None);
 
         await auditLog.LogAsync(
-            action, nameof(CityPlanningSettings), settings.Id, description, userId);
+            action, nameof(CityPlanningSettings), settingsId, $"{scope.Event.EventName}: {description}", userId);
     }
 
 
@@ -271,9 +268,9 @@ internal sealed class CityPlanningService(
 
 
     public async Task<List<CampPolygonDto>> GetCampPolygonsAsync(
-        int year, CancellationToken cancellationToken = default)
+        Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
-        var displayData = await BuildSeasonDisplayDataAsync(year, cancellationToken);
+        var displayData = await BuildSeasonDisplayDataAsync(eventSettingsId, cancellationToken);
         var seasonIds = displayData.Keys.ToList();
 
         var polygons = await repo.GetPolygonsByCampSeasonIdsAsync(seasonIds, cancellationToken);
@@ -296,9 +293,9 @@ internal sealed class CityPlanningService(
     }
 
     public async Task<List<CampSeasonSummaryDto>> GetCampSeasonsWithoutCampPolygonAsync(
-        int year, CancellationToken cancellationToken = default)
+        Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
-        var displayData = await BuildSeasonDisplayDataAsync(year, cancellationToken);
+        var displayData = await BuildSeasonDisplayDataAsync(eventSettingsId, cancellationToken);
         var seasonIds = displayData.Keys.ToList();
 
         var polygonSeasonIds = await repo.GetCampSeasonIdsWithPolygonAsync(seasonIds, cancellationToken);
@@ -313,11 +310,11 @@ internal sealed class CityPlanningService(
     }
 
     private async Task<Dictionary<Guid, (string Name, string CampSlug, SoundZone? SoundZone, SpaceSize? SpaceRequirement, Guid CampId)>> BuildSeasonDisplayDataAsync(
-        int year, CancellationToken cancellationToken)
+        Guid eventSettingsId, CancellationToken cancellationToken)
     {
-        var camps = await campService.GetCampsForYearAsync(year, cancellationToken);
+        var camps = await campService.GetCampsForEventAsync(eventSettingsId, cancellationToken);
         return camps
-            .SelectMany(c => c.Seasons.Where(s => s.Year == year), (c, s) =>
+            .SelectMany(c => c.Seasons.Where(s => s.EventSettingsId == eventSettingsId), (c, s) =>
                 (SeasonId: s.Id, Data: (s.Name, c.Slug, s.SoundZone, s.SpaceRequirement, c.Id)))
             .ToDictionary(x => x.SeasonId, x => x.Data);
     }
@@ -339,20 +336,18 @@ internal sealed class CityPlanningService(
         _ => null
     };
 
-    /// <summary>
-    /// <paramref name="scheduleAnchor"/> is the active event when the row is that event's year. Any other year has no
-    /// gate opening to count from, so only its override decides.
-    /// </summary>
-    private CityPlanningSettingsDto ToDto(CityPlanningSettings settings, EventSettingsInfo? scheduleAnchor)
+    /// <summary>The schedule counts from <paramref name="evt"/>'s gate opening.</summary>
+    private CityPlanningSettingsDto ToDto(CityPlanningSettings settings, EventSettingsInfo evt)
     {
-        var gateOpening = scheduleAnchor?.GateOpeningDate;
+        var gateOpening = evt.GateOpeningDate;
         var opensOn = DayFromGate(gateOpening, settings.PlacementOpensOffset);
         var closesOn = DayFromGate(gateOpening, settings.PlacementClosesOffset);
         var changeableUntilOn = DayFromGate(gateOpening, settings.PlacementChangeableUntilOffset);
 
         return new CityPlanningSettingsDto(
-            settings.Year,
-            GetPlacementState(settings.PlacementOverride, opensOn, closesOn, changeableUntilOn, scheduleAnchor),
+            evt.Id,
+            evt.EventName,
+            GetPlacementState(settings.PlacementOverride, opensOn, closesOn, changeableUntilOn, evt),
             settings.PlacementOverride,
             settings.OpenedAt,
             settings.ClosedAt,
@@ -367,28 +362,28 @@ internal sealed class CityPlanningService(
             settings.IsContainerPlacementOpen);
     }
 
-    private static LocalDate? DayFromGate(LocalDate? gateOpening, int? offset) =>
-        gateOpening is { } gate && offset is { } days ? gate.PlusDays(days) : null;
+    private static LocalDate? DayFromGate(LocalDate gateOpening, int? offset) =>
+        offset is { } days ? gateOpening.PlusDays(days) : null;
 
     /// <summary>
     /// A manual override wins. Otherwise, by today's date in the event's time zone: open from the opening day through
-    /// the closing day (inclusive), then adjust-only through the changeable-until day, then closed. No opening day, or
-    /// no event to count from, means closed.
+    /// the closing day (inclusive), then adjust-only through the changeable-until day, then closed. No opening day
+    /// means closed.
     /// </summary>
     private BarrioPlacementState GetPlacementState(
         bool? placementOverride,
         LocalDate? opensOn,
         LocalDate? closesOn,
         LocalDate? changeableUntilOn,
-        EventSettingsInfo? scheduleAnchor)
+        EventSettingsInfo evt)
     {
         if (placementOverride is { } forced)
             return forced ? BarrioPlacementState.Open : BarrioPlacementState.Closed;
 
-        if (scheduleAnchor is null || opensOn is not { } opens)
+        if (opensOn is not { } opens)
             return BarrioPlacementState.Closed;
 
-        var today = clock.TodayIn(scheduleAnchor.TimeZone);
+        var today = clock.TodayIn(evt.TimeZone);
 
         if (today < opens)
             return BarrioPlacementState.Closed;
@@ -442,12 +437,16 @@ internal sealed class CityPlanningService(
         return team is { IsActive: true } && team.Members.Any(m => m.UserId == userId);
     }
 
+    /// <summary>The camps whose season for the event <paramref name="userId"/> leads.</summary>
     public async Task<IReadOnlyList<CampInfo>> GetLeadCampsAsync(
-        Guid userId, int year, CancellationToken cancellationToken = default)
+        Guid userId, Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
-        var camps = await campService.GetCampsForYearAsync(year, cancellationToken);
-        return camps.Where(camp => camp.GetLeadSeasonIdForYear(userId, year).HasValue).ToList();
+        var camps = await campService.GetCampsForEventAsync(eventSettingsId, cancellationToken);
+        return camps.Where(camp => LeadSeasonOf(camp, userId, eventSettingsId) is not null).ToList();
     }
+
+    internal static CampSeasonInfo? LeadSeasonOf(CampInfo camp, Guid userId, Guid eventSettingsId) =>
+        camp.Seasons.FirstOrDefault(s => s.EventSettingsId == eventSettingsId && s.IsLead(userId));
 
     public async Task<bool> CanUserEditAsync(
         Guid userId, Guid campSeasonId, CancellationToken cancellationToken = default)
@@ -455,12 +454,12 @@ internal sealed class CityPlanningService(
         // Team-specific access only; Admin and CampsAdmin pass at the controller through the map-admin policy.
         if (await IsCityPlanningTeamMemberAsync(userId, cancellationToken)) return true;
 
-        var settings = await GetSettingsAsync(cancellationToken);
+        var settings = await GetSettingsAsync(cancellationToken: cancellationToken);
         if (settings is null || settings.PlacementState == BarrioPlacementState.Closed) return false;
 
         var season = await campService.GetCampSeasonByIdAsync(campSeasonId, cancellationToken);
         if (season is null) return false;
-        if (season.Year != settings.Year) return false;
+        if (season.EventSettingsId != settings.EventSettingsId) return false;
 
         if (!season.IsLead(userId)) return false;
 
@@ -469,32 +468,84 @@ internal sealed class CityPlanningService(
             || (await repo.GetCampSeasonIdsWithPolygonAsync([campSeasonId], cancellationToken)).Count > 0;
     }
 
+    /// <summary>
+    /// The settings of <paramref name="eventSettingsId"/>, or of the active event when null. Null when that event
+    /// does not exist. Never writes: an unconfigured event reads as unpersisted defaults.
+    /// </summary>
     public async Task<CityPlanningSettingsDto?> GetSettingsAsync(
-        CancellationToken cancellationToken = default, int? year = null)
+        Guid? eventSettingsId = null, CancellationToken cancellationToken = default)
     {
-        var activeEvent = settingsService.GetActiveEventSettings() is { Year: > 0 } active
-            ? active
-            : null;
-        if ((year ?? activeEvent?.Year) is not { } settingsYear)
+        if (await ResolveEventAsync(eventSettingsId, cancellationToken) is not { } scope)
             return null;
 
-        // Never writes: an unconfigured year reads as unpersisted defaults (Id = Guid.Empty).
-        var settings = await repo.GetSettingsAsync(settingsYear, cancellationToken)
-            ?? new CityPlanningSettings { Id = Guid.Empty, Year = settingsYear };
-        return ToDto(settings, activeEvent?.Year == settingsYear ? activeEvent : null);
+        var settings = await repo.GetSettingsAsync(scope.Key, cancellationToken)
+            ?? new CityPlanningSettings { Id = Guid.Empty, Year = scope.Event.Year };
+        return ToDto(settings, scope.Event);
     }
 
-    public async Task<bool> IsContainerPlacementOpenAsync(int year, CancellationToken cancellationToken = default) =>
-        (await repo.GetSettingsAsync(year, cancellationToken))?.IsContainerPlacementOpen == true;
+    public async Task<bool> IsContainerPlacementOpenAsync(
+        Guid eventSettingsId, CancellationToken cancellationToken = default) =>
+        await ResolveEventAsync(eventSettingsId, cancellationToken) is { } scope
+        && (await repo.GetSettingsAsync(scope.Key, cancellationToken))?.IsContainerPlacementOpen == true;
 
-    public async Task<string?> GetLegacyRegistrationInfoAsync(int year, CancellationToken cancellationToken = default) =>
-        (await repo.GetSettingsAsync(year, cancellationToken))?.RegistrationInfo;
+    public async Task<string?> GetLegacyRegistrationInfoAsync(
+        Guid eventSettingsId, CancellationToken cancellationToken = default) =>
+        await ResolveEventAsync(eventSettingsId, cancellationToken) is { } scope
+            ? (await repo.GetSettingsAsync(scope.Key, cancellationToken))?.RegistrationInfo
+            : null;
 
-    /// <summary>Null when a non-admin viewer leads no camp in the requested year. Exports are never phase-gated.</summary>
-    public async Task<string?> ExportContainersAsGeoJsonAsync(
-        int year, Guid userId, bool isMapAdmin, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// <paramref name="eventSettingsId"/>, or the active event when null, with the key to its settings row. Null when
+    /// there is no such event.
+    /// </summary>
+    private async Task<EventScope?> ResolveEventAsync(Guid? eventSettingsId, CancellationToken ct)
     {
-        var userCampIds = (await GetLeadCampsAsync(userId, year, cancellationToken))
+        var evt = eventSettingsId is { } id
+            ? await settingsService.GetEventSettingsByIdAsync(id, ct)
+            : settingsService.GetActiveEventSettings();
+        if (evt is null) return null;
+
+        var owner = PickEventForYear(await settingsService.GetAllEventSettingsAsync(ct), evt.Year);
+        return new EventScope(evt, new CityPlanningEventKey(evt.Id, evt.Year, owner?.Id == evt.Id));
+    }
+
+    /// <summary>
+    /// The event an unstamped row of <paramref name="year"/> belongs to: the earliest of that year by gate opening,
+    /// deleted ones aside. Null when the year has no event; such rows stay unstamped.
+    /// </summary>
+    internal static EventSettingsInfo? PickEventForYear(IReadOnlyList<EventSettingsInfo> events, int year) =>
+        events
+            .Where(e => e.Year == year && e.Status != EventSettingsStatus.Deleted)
+            .OrderBy(e => e.GateOpeningDate)
+            .FirstOrDefault();
+
+    /// <summary>Unstamped settings rows and the event each will get; rows of a year with no event are left out.</summary>
+    public async Task<IReadOnlyList<(Guid Id, int Year, EventSettingsInfo Event)>> GetEventIdPlanAsync(
+        CancellationToken ct = default)
+    {
+        var events = await settingsService.GetAllEventSettingsAsync(ct);
+        return [.. (await repo.GetUnstampedSettingsAsync(ct))
+            .Select(r => (r.Id, r.Year, Event: PickEventForYear(events, r.Year)))
+            .Where(r => r.Event is not null)
+            .Select(r => (r.Id, r.Year, r.Event!))];
+    }
+
+    public async Task<int> StampEventIdsAsync(CancellationToken ct = default)
+    {
+        var eventByYear = (await GetEventIdPlanAsync(ct))
+            .Select(p => (p.Year, p.Event.Id))
+            .Distinct()
+            .ToDictionary(p => p.Year, p => p.Id);
+        return await repo.StampEventIdsAsync(eventByYear, ct);
+    }
+
+    private sealed record EventScope(EventSettingsInfo Event, CityPlanningEventKey Key);
+
+    /// <summary>Null when a non-admin viewer leads no camp in the event. Exports are never phase-gated.</summary>
+    public async Task<string?> ExportContainersAsGeoJsonAsync(
+        Guid eventSettingsId, Guid userId, bool isMapAdmin, CancellationToken cancellationToken = default)
+    {
+        var userCampIds = (await GetLeadCampsAsync(userId, eventSettingsId, cancellationToken))
             .Select(camp => camp.Id).ToHashSet();
 
         if (!isMapAdmin && userCampIds.Count == 0)
@@ -503,7 +554,7 @@ internal sealed class CityPlanningService(
         }
 
         var allContainers = await containerService.GetAllAsync(cancellationToken);
-        var placements = await containerService.GetPlacementsByYearAsync(year, cancellationToken);
+        var placements = await containerService.GetPlacementsForEventAsync(eventSettingsId, cancellationToken);
         var containersById = allContainers.ToDictionary(c => c.Id, c => c);
 
         var placed = placements
@@ -535,9 +586,12 @@ internal sealed class CityPlanningService(
         return collection.ToJsonString();
     }
 
-    public async Task<string> ExportAsGeoJsonAsync(int year, CancellationToken cancellationToken = default)
+    /// <summary>Of <paramref name="eventSettingsId"/>, or the active event when null; null when there is no such event.</summary>
+    public async Task<string?> ExportAsGeoJsonAsync(Guid? eventSettingsId, CancellationToken cancellationToken = default)
     {
-        var displayData = await BuildSeasonDisplayDataAsync(year, cancellationToken);
+        if (await ResolveEventAsync(eventSettingsId, cancellationToken) is not { Event: var evt })
+            return null;
+        var displayData = await BuildSeasonDisplayDataAsync(evt.Id, cancellationToken);
         var seasonIds = displayData.Keys.ToList();
 
         var polygons = await repo.GetPolygonsByCampSeasonIdsAsync(seasonIds, cancellationToken);
@@ -555,7 +609,8 @@ internal sealed class CityPlanningService(
                 {
                     campName = data.Name,
                     campSlug = data.CampSlug,
-                    year,
+                    year = evt.Year,
+                    eventName = evt.EventName,
                     areaSqm = p.AreaSqm
                 }
             };
