@@ -124,6 +124,7 @@ internal sealed class AttendeeContactImportService(
             UnverifiedRowsDeletedAndUserCreated: importState.Replaced,
             AmbiguousSkipped: importState.Ambiguous,
             NoEmailSkipped: importState.NoEmail,
+            ErasedSkipped: importState.Erased,
             VanishedBetweenPlanAndApply: importState.Vanished,
             Errors: importState.Errors,
             Elapsed: clock.GetCurrentInstant() - start);
@@ -225,7 +226,13 @@ internal sealed class AttendeeContactImportService(
                         decision.Email!, decision.AttendeeName, ContactSource.TicketTailor, ct)
                     : await provisioning.FindOrCreateUserByEmailAsync(
                         decision.Email!, decision.AttendeeName, ContactSource.TicketTailor, ct);
-                AttachResolvedAttendees(resolved, provisioned.UserId, state);
+                if (provisioned.UserId is not { } userId)
+                {
+                    state.Erased++;
+                    return;
+                }
+
+                AttachResolvedAttendees(resolved, userId, state);
                 if (provisioned.Created) state.Created++;
                 if (replacing) state.Replaced++;
                 return;
@@ -350,6 +357,7 @@ internal sealed class AttendeeContactImportService(
         public int Replaced { get; set; }
         public int Ambiguous { get; set; }
         public int NoEmail { get; set; }
+        public int Erased { get; set; }
         public int Vanished { get; set; }
         public int Errors { get; set; }
     }

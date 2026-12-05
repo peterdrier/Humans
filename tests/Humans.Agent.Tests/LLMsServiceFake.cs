@@ -1,21 +1,20 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using Humans.Agent.Models;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 
 namespace Humans.Agent.Tests;
 
-internal sealed class AnthropicClientFake : IAnthropicClient
+internal sealed class LLMsServiceFake : ILLMsService
 {
-    private readonly Queue<IReadOnlyList<AgentTurnToken>> _scripted = new();
+    private readonly Queue<IReadOnlyList<LLMStreamEvent>> _scripted = new();
 
-    public AnthropicRequest? LastRequest { get; private set; }
+    public LLMRequest? LastRequest { get; private set; }
 
     /// <summary>Value returned by <see cref="CountTokensAsync"/>; set <see cref="CountTokensFailure"/> to simulate a failure.</summary>
     public int CountTokensResult { get; set; } = 1234;
     public Exception? CountTokensFailure { get; set; }
 
-    public void EnqueueTurn(params AgentTurnToken[] tokens) => _scripted.Enqueue(tokens);
+    public void EnqueueTurn(params LLMStreamEvent[] tokens) => _scripted.Enqueue(tokens);
 
     public Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default)
     {
@@ -25,17 +24,17 @@ internal sealed class AnthropicClientFake : IAnthropicClient
             : Task.FromResult(CountTokensResult);
     }
 
-    public Task<IReadOnlyList<AnthropicModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<AnthropicModelInfo>>([]);
+    public Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<LLMModelInfo>>([]);
 
-    public async IAsyncEnumerable<AgentTurnToken> StreamAsync(
-        AnthropicRequest request,
+    public async IAsyncEnumerable<LLMStreamEvent> StreamAsync(
+        LLMRequest request,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         LastRequest = request;
         RejectUnmappableToolCalls(request);
         if (_scripted.Count == 0)
-            throw new InvalidOperationException("AnthropicClientFake has no scripted turn left.");
+            throw new InvalidOperationException("LLMsServiceFake has no scripted turn left.");
         foreach (var token in _scripted.Dequeue())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -46,7 +45,7 @@ internal sealed class AnthropicClientFake : IAnthropicClient
 
     /// <summary>
     /// Mirrors the one way the real client can reject a request the fake would
-    /// otherwise wave through: <c>AnthropicClient.MapMessages</c> deserializes every
+    /// otherwise wave through: the LLMs section's Anthropic client deserializes every
     /// replayed <c>tool_use</c> block's arguments into
     /// <c>Dictionary&lt;string, JsonElement&gt;</c>, so a malformed or non-object
     /// payload throws while the request is being built.
@@ -56,10 +55,10 @@ internal sealed class AnthropicClientFake : IAnthropicClient
     /// produces) and pass green while the same path
     /// would throw in production. Keep the fake's contract as strict as the client's.
     /// </remarks>
-    private static void RejectUnmappableToolCalls(AnthropicRequest request)
+    private static void RejectUnmappableToolCalls(LLMRequest request)
     {
         var replayed = request.Messages.SelectMany(m => m.AssistantContent is { } content
-            ? content.OfType<AnthropicToolUseBlock>().Select(b => b.Call)
+            ? content.OfType<LLMToolUseBlock>().Select(b => b.Call)
             : m.ToolCalls ?? []);
         foreach (var call in replayed)
         {

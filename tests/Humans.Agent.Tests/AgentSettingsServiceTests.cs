@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 using NSubstitute;
 using Humans.Agent.Data;
 using Humans.Agent.Services;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Stores;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +34,7 @@ public class AgentSettingsServiceTests
         repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<AgentSettings?>(failure));
         var store = new AgentSettingsStore();
         var service = new AgentSettingsService(repo, store, new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0)),
-            Substitute.For<IAuditLogService>(), Substitute.For<IAnthropicClient>(), NullLogger<AgentSettingsService>.Instance);
+            Substitute.For<IAuditLogService>(), Substitute.For<ILLMsService>(), NullLogger<AgentSettingsService>.Instance);
         var logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<AgentSettingsStoreWarmupHostedService>>();
         using var services = new ServiceCollection().AddSingleton<IAgentSettingsService>(service)
             .AddSingleton(logger).AddHostedService<AgentSettingsStoreWarmupHostedService>().BuildServiceProvider();
@@ -75,7 +75,7 @@ public class AgentSettingsServiceTests
         var clock = new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0));
         var repo = new AgentRepository(db, clock);
         var audit = Substitute.For<IAuditLogService>();
-        var service = new AgentSettingsService(repo, store, clock, audit, Substitute.For<IAnthropicClient>(),
+        var service = new AgentSettingsService(repo, store, clock, audit, Substitute.For<ILLMsService>(),
             NullLogger<AgentSettingsService>.Instance);
         await service.LoadAsync(Xunit.TestContext.Current.CancellationToken);
 
@@ -116,8 +116,8 @@ public class AgentSettingsServiceTests
     [HumansFact]
     public async Task ModelOptions_LiveModels_KeepSavedOne()
     {
-        var anthropic = Substitute.For<IAnthropicClient>();
-        anthropic.ListModelsAsync(Arg.Any<CancellationToken>()).Returns(new List<AnthropicModelInfo>
+        var anthropic = Substitute.For<ILLMsService>();
+        anthropic.ListModelsAsync(Arg.Any<CancellationToken>()).Returns(new List<LLMModelInfo>
         {
             new("claude-sonnet-5-5", "Claude Sonnet 5.5"),
             new("claude-brand-new", "Claude Brand New"),
@@ -139,9 +139,9 @@ public class AgentSettingsServiceTests
     public async Task ModelOptions_ListFails_FallBackToSavedModel(bool unexpected)
     {
         Exception failure = unexpected ? new InvalidOperationException("Model lookup failed") : new HttpRequestException("Model lookup failed");
-        var anthropic = Substitute.For<IAnthropicClient>();
+        var anthropic = Substitute.For<ILLMsService>();
         anthropic.ListModelsAsync(Arg.Any<CancellationToken>())
-            .Returns<IReadOnlyList<AnthropicModelInfo>>(_ => throw failure);
+            .Returns<IReadOnlyList<LLMModelInfo>>(_ => throw failure);
         var logger = new CapturingLogger<AgentSettingsService>();
         var service = CreateModelOptionsService(anthropic, savedModel: "claude-sonnet-4-6", logger);
 
@@ -155,7 +155,7 @@ public class AgentSettingsServiceTests
         entry.Message.Should().Contain(failure.Message);
     }
 
-    private static AgentSettingsService CreateModelOptionsService(IAnthropicClient anthropic, string savedModel, Microsoft.Extensions.Logging.ILogger<AgentSettingsService>? logger = null)
+    private static AgentSettingsService CreateModelOptionsService(ILLMsService anthropic, string savedModel, Microsoft.Extensions.Logging.ILogger<AgentSettingsService>? logger = null)
     {
         var store = new AgentSettingsStore();
         store.Set(new AgentSettings { Model = savedModel });

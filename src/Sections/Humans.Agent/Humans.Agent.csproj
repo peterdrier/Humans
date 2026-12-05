@@ -36,6 +36,8 @@
          Issues' own IssueCategory. That enum sits in Issues' Contracts/ folder precisely
          because another section names it. -->
     <ProjectReference Include="..\Humans.Issues\Humans.Issues.csproj" />
+    <!-- The model calls go through ILLMsService. -->
+    <ProjectReference Include="..\Humans.LLMs\Humans.LLMs.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -43,11 +45,8 @@
       No AspNetCore package here: those ship with no PackageVersion on purpose and would fail
       the build with NU1010 under Central Package Management. They arrive through the framework
       reference Sdk.Razor already adds.
-      Octokit is here for NotFoundException, which the docs readers branch on; Anthropic is
-      the LLM connector, which moved in with the section because IAnthropicClient streams the
-      section's own AgentTurnToken and could not stay in Base without dragging that type down.
+      Octokit is here for NotFoundException, which the docs readers branch on.
     -->
-    <PackageReference Include="Anthropic" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="NodaTime.Serialization.SystemTextJson" />

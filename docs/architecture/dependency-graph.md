@@ -46,6 +46,7 @@ graph LR
     HiEvents
     Holded
     Issues
+    LLMs
     LowIncome
     MailerLite
     Monitor
@@ -76,6 +77,7 @@ graph LR
     Agent --> Consent
     Agent --> Governance
     Agent --> Issues
+    Agent --> LLMs
     Agent --> Settings
     Agent --> Shifts
     Agent -.-> Teams

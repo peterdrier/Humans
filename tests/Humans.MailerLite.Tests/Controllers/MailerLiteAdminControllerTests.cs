@@ -73,7 +73,7 @@ public class MailerLiteAdminControllerTests
             PrefsFlippedToOptIn: 2, PrefsFlippedToOptOut: 1,
             PrefsKeptByConflict: 0, MarketingFlagsReset: 0,
             UnverifiedEmailsReplaced: 0,
-            AmbiguousSkipped: 0, UnconfirmedSkipped: 0,
+            AmbiguousSkipped: 0, UnconfirmedSkipped: 0, ErasedSkipped: 0,
             VanishedBetweenPlanAndApply: 0, DecisionsThrottled: 0,
             Errors: 0, Elapsed: Duration.Zero);
 

@@ -32,8 +32,8 @@ The layout those shapes imply — and the section already has, near enough:
 - One controller per audience (member, admin), one machine contract consumed elsewhere; the
   settings form is a view component contributed to the Settings section's tab strip, posting
   back to the admin controller.
-- `AgentService` as the single orchestrator of the turn loop; provider access behind
-  `IAnthropicClient`; doc access behind the cached readers; live-state access behind
+- `AgentService` as the single orchestrator of the turn loop; provider access through the
+  LLMs section's `ILLMsService`; doc access behind the cached readers; live-state access behind
   `IAgentUserContextProvider` and the tool dispatcher; prompt text in one assembler.
 - Singleton in-memory stores (settings mirror, rate-limit counters, retention last-run)
   with warmup hosted services; one repository over the section's own tables.
@@ -81,7 +81,7 @@ that enforces each:
 
 ## Deliberately not done
 
-- No multi-provider fallback; one `AnthropicClient`, one configured model.
+- No multi-provider fallback; one model client (LLMs section), one configured model.
 - No consent gate on use — terms link, not gate; the team-required-doc consent flow is
   intentionally not used.
 - No named authorization policy for rate limiting — the requirement is instantiated at its one
@@ -124,9 +124,8 @@ that enforces each:
 - **Retention job logs at Warning** on deletion so the entry shows in the prod log viewer
   (Warning+ only).
 - **`ISectionAnnotations` publishes canonical keys only** — aliases are spellings, not sections.
-- **`AgentService.RunTurnAsync` and `AnthropicClient.StreamAsync` are big by design** — the
-  load-bearing streaming loops (manual enumerator for error-path billing; SSE block
-  assembly). Their reforge complexity scores are examined and accepted; don't refactor them
+- **`AgentService.RunTurnAsync` is big by design** — the load-bearing streaming loop (manual
+  enumerator for error-path billing). The SSE block assembly moved to the LLMs section. Their reforge complexity scores are examined and accepted; don't refactor them
   for score.
 
 ## History

@@ -200,6 +200,25 @@
                         </button>
                     </form>
                 }
+                @if (Model.DeletionDate is { } deletionDate)
+                {
+                    <hr />
+                    <p class="mb-0 text-danger">Deletion pending, runs on @deletionDate.ToDate(). Only the person can cancel it, from My Data.</p>
+                }
+                else if (Model.State is not UserState.Deleted and not UserState.Merged)
+                {
+                    <div authorize-policy="@PolicyNames.AdminOnly">
+                        <hr />
+                        <form asp-action="RequestDeletionOnBehalf" asp-route-id="@Model.UserId" method="post"
+                              data-confirm="Delete @Model.DisplayName's account on their behalf? Use this only when they asked for it. Team access ends now; the data is erased after the grace period unless they cancel.">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-danger w-100">
+                                <i class="fa-solid fa-user-xmark me-1"></i> Delete on their behalf
+                            </button>
+                            <small class="form-text text-muted">For a person who asked by email. Same as their own Delete my account.</small>
+                        </form>
+                    </div>
+                }
                 <environment exclude="Production">
                     <hr />
                     <form asp-action="PurgeHuman" asp-route-id="@Model.UserId" method="post"
