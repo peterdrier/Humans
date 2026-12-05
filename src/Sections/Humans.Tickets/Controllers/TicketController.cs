@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using System.ComponentModel.DataAnnotations;
 using Humans.Tickets.Contracts;
 using Humans.Finance.Contracts;
@@ -224,11 +225,14 @@ internal sealed class TicketController(
 
     [HttpGet("Participation/Backfill")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
-    public IActionResult ParticipationBackfill()
+    public async Task<IActionResult> ParticipationBackfill()
     {
+        var events = await participationBackfillService.GetEventsAsync();
         var model = new ParticipationBackfillViewModel
         {
-            Year = participationBackfillService.GetDefaultYear(),
+            EventSettingsId = (events.FirstOrDefault(e => e.Status == EventSettingsStatus.Active) ?? events.FirstOrDefault())?.Id
+                ?? Guid.Empty,
+            Events = events,
         };
         return View(model);
     }
@@ -240,6 +244,7 @@ internal sealed class TicketController(
     {
         if (GetCurrentUserId() is not { } actorId) return Forbid();
 
+        model.Events = await participationBackfillService.GetEventsAsync();
         if (!ModelState.IsValid)
         {
             SetError("Please provide CSV data with UserId and Status columns.");
@@ -248,7 +253,7 @@ internal sealed class TicketController(
 
         try
         {
-            var result = await participationBackfillService.BackfillFromCsvAsync(model.Year, model.CsvData, actorId,
+            var result = await participationBackfillService.BackfillFromCsvAsync(model.EventSettingsId, model.CsvData, actorId,
                 apply: model.Confirmed);
             if (!result.Succeeded)
             {
@@ -269,7 +274,7 @@ internal sealed class TicketController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to backfill participation data for year {Year}", model.Year);
+            logger.LogError(ex, "Failed to backfill participation data for event {EventSettingsId}", model.EventSettingsId);
             SetError("Failed to process backfill data. Check the format and try again.");
             return View(model);
         }

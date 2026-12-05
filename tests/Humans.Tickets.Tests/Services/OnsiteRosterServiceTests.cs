@@ -20,16 +20,20 @@ public class OnsiteRosterServiceTests
     private OnsiteRosterService NewService() =>
         new(_users, _camps, _teams, _roles);
 
-    private static EventParticipationInfo Onsite(Guid userId, Instant? checkedInAt) =>
-        new(userId, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync, null, checkedInAt);
+    private static readonly Guid EventId = Guid.NewGuid();
+
+    private static EventParticipationInfo Onsite(Guid userId, Instant? checkedInAt, Guid? eventId = null) =>
+        new(userId, eventId ?? EventId, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync, null, checkedInAt);
 
     [HumansFact]
-    public async Task GetRosterAsync_YearZero_ReturnsEmpty()
+    public async Task GetRosterAsync_OtherEventsArrivals_AreLeftOut()
     {
-        var service = NewService();
-        var result = await service.GetRosterAsync(0, null, null, null);
+        _users.GetAllParticipationsAsync(Arg.Any<CancellationToken>())
+            .Returns([Onsite(Guid.NewGuid(), Instant.FromUtc(2026, 7, 8, 12, 0), eventId: Guid.NewGuid())]);
+
+        var result = await NewService().GetRosterAsync(EventId, null, null, null);
+
         result.Rows.Should().BeEmpty();
-        await _users.DidNotReceive().GetAllParticipationsAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -39,10 +43,10 @@ public class OnsiteRosterServiceTests
             .Returns(new List<EventParticipationInfo>());
 
         var service = NewService();
-        var result = await service.GetRosterAsync(2026, null, null, null);
+        var result = await service.GetRosterAsync(EventId, null, null, null);
 
         result.Rows.Should().BeEmpty();
-        await _camps.DidNotReceive().GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await _camps.DidNotReceive().GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -59,7 +63,7 @@ public class OnsiteRosterServiceTests
                 Onsite(bobId, ts),
             });
 
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(EventId, Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
@@ -69,7 +73,7 @@ public class OnsiteRosterServiceTests
             .Returns(new List<SystemRoleSnapshot>());
 
         var service = NewService();
-        var result = await service.GetRosterAsync(2026, null, null, null);
+        var result = await service.GetRosterAsync(EventId, null, null, null);
 
         result.Rows.Should().HaveCount(2);
         result.Rows.Single(r => r.UserId == aliceId).RoleNames.Should().Contain("Board");
@@ -90,7 +94,7 @@ public class OnsiteRosterServiceTests
                 Onsite(bobId, ts),
             });
 
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(EventId, Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
@@ -100,7 +104,7 @@ public class OnsiteRosterServiceTests
             .Returns(new List<SystemRoleSnapshot>());
 
         var service = NewService();
-        var result = await service.GetRosterAsync(2026, null, null, "Board");
+        var result = await service.GetRosterAsync(EventId, null, null, "Board");
 
         result.Rows.Should().ContainSingle();
         result.Rows[0].UserId.Should().Be(aliceId);
@@ -121,7 +125,7 @@ public class OnsiteRosterServiceTests
                 Onsite(nullId, null),
                 Onsite(liveId, ts),
             });
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(EventId, Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
@@ -129,7 +133,7 @@ public class OnsiteRosterServiceTests
             .Returns(new List<SystemRoleSnapshot>());
 
         var service = NewService();
-        var result = await service.GetRosterAsync(2026, null, null, null);
+        var result = await service.GetRosterAsync(EventId, null, null, null);
 
         result.Rows.Should().ContainSingle();
         result.Rows[0].UserId.Should().Be(liveId);
@@ -146,7 +150,7 @@ public class OnsiteRosterServiceTests
         _users.GetAllParticipationsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<EventParticipationInfo> { Onsite(aliceId, ts) });
 
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(EventId, Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
                 new(campId, "thunderdome", "x@y", "p", false, 0,
@@ -173,7 +177,7 @@ public class OnsiteRosterServiceTests
             .Returns(new List<SystemRoleSnapshot>());
 
         var service = NewService();
-        var result = await service.GetRosterAsync(2026, null, null, null);
+        var result = await service.GetRosterAsync(EventId, null, null, null);
 
         result.Rows.Should().ContainSingle();
         result.Rows[0].CampNames.Should().Equal("Thunderdome 2026");

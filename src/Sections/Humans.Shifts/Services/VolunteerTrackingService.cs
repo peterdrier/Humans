@@ -239,7 +239,7 @@ internal sealed class VolunteerTrackingService(
         var signups = await shiftManagement.GetEligibleBuildSignupsAsync(es.Id, es.BuildStartOffset, ct).ConfigureAwait(false);
         var living = (await userService.GetAllUserInfosAsync(ct).ConfigureAwait(false)).Select(u => u.Id).ToHashSet();
         var participations = await tickets.GetAllParticipationsAsync(ct).ConfigureAwait(false);
-        var statusMap = BuildParticipationStatusMap(participations.Where(p => living.Contains(p.UserId)), es.Year);
+        var statusMap = BuildParticipationStatusMap(participations.Where(p => living.Contains(p.UserId)), es.Id);
         var perUserSignups = BuildPerUserSignupMap(signups);
 
         var bsRows = await trackingRepo.GetBuildStatusesForEventAsync(es.Id, ct: ct).ConfigureAwait(false);
@@ -268,9 +268,9 @@ internal sealed class VolunteerTrackingService(
 
     private static Dictionary<Guid, ParticipationStatus> BuildParticipationStatusMap(
         IEnumerable<EventParticipationInfo> participations,
-        int eventYear)
+        Guid eventSettingsId)
         => participations
-            .Where(p => p.Year == eventYear)
+            .Where(p => p.EventSettingsId == eventSettingsId)
             .Where(p => p.Status == ParticipationStatus.NotAttending
                      || p.Status == ParticipationStatus.Ticketed
                      || p.Status == ParticipationStatus.Attended)

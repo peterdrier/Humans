@@ -49,14 +49,14 @@ public sealed class MemberTicketStatusViewComponent(
                 HumansTicketCount = humansTickets,
             });
         }
-        var eventYear = activeEvent is not null && activeEvent.Year > 0 ? activeEvent.Year : (int?)null;
+        var eventSettingsId = activeEvent?.Id;
 
         return View(new MemberTicketStatusViewModel(
             userId,
             configured,
             ticketCount.Value,
-            eventYear,
-            eventYear is null ? null : await ParticipationStatusAsync(userId, eventYear.Value))
+            eventSettingsId,
+            eventSettingsId is null ? null : await ParticipationStatusAsync(userId, eventSettingsId.Value))
         {
             SellsInHumans = sellsInHumans,
             HumansTicketCount = humansTickets,
@@ -77,12 +77,12 @@ public sealed class MemberTicketStatusViewComponent(
         }
     }
 
-    private async Task<ParticipationStatus?> ParticipationStatusAsync(Guid userId, int year)
+    private async Task<ParticipationStatus?> ParticipationStatusAsync(Guid userId, Guid eventSettingsId)
     {
         try
         {
             return (await ticketService.GetParticipationsAsync(userId))
-                .FirstOrDefault(p => p.Year == year)?.Status;
+                .FirstOrDefault(p => p.EventSettingsId == eventSettingsId)?.Status;
         }
         catch (Exception ex)
         {
@@ -96,7 +96,7 @@ internal sealed record MemberTicketStatusViewModel(
     Guid UserId,
     bool TicketsConfigured,
     int UserTicketCount,
-    int? EventYear,
+    Guid? EventSettingsId,
     ParticipationStatus? ParticipationStatus,
     bool HoldingsUnavailable = false,
     bool SellsInHumans = false)

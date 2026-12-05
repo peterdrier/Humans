@@ -111,7 +111,7 @@ internal sealed class AttendeeContactImportService(
             {
                 var earliestScan = group.Min(a => a.CheckedInAt);
                 await participations.RecordParticipationAsync(
-                    group.Key, active.Year,
+                    group.Key, active.Id,
                     earliestScan is not null ? ParticipationStatus.Attended : ParticipationStatus.Ticketed,
                     earliestScan, ct);
             }

@@ -918,3 +918,18 @@ src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncCol
 # Approval: Peter, 2026-12-02, catch-up project thread: "Yes, you can delete this alt table from
 # membership application history. And yes, we keep the deletes, get my approval verbally each time."
 src/Sections/Humans.Governance/Data/Migrations/20261202183658_DropApplicationStateHistory.cs:DropTable(name=governance_application_state_history)#1
+
+# Tickets: the unique index IX_ticket_event_participations_UserId_Year on ticket_event_participations
+# (UserId, Year), which enforced one participation record per member per year. Participation is now
+# keyed by event, so a year can hold several events, each with its own record; the unique key moves
+# to IX_ticket_event_participations_UserId_EventSettingsId.
+# Evidence: an index holds no data of its own, and nothing is lost. The same migration recreates
+# IX_ticket_event_participations_UserId_Year on the same columns as a plain (non-unique) index, so
+# the legacy year fallback keeps it; only the uniqueness moves to EventSettingsId. The repository
+# finds and creates records by event id. Down() drops the new index and recreates the old one as
+# unique, so the rollback runs while no member has two records in one year.
+# Approval: Peter, 2026-10-31 00:18Z, decision card in the event-settings project thread: swap
+# one-per-year uniqueness to one-per-event for CityPlanning settings, Tickets participation and
+# Containers. Re-confirm on the PR before merge (every migration needs his OK).
+# Step 4 deviation: ships with the event-id change that needs it, as the Camps swap did.
+src/Sections/Humans.Tickets/Data/Migrations/20261205212818_TicketParticipationEventId.cs:DropIndex(name=IX_ticket_event_participations_UserId_Year,table=ticket_event_participations)#1

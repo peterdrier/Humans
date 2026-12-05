@@ -2,8 +2,6 @@ using AwesomeAssertions;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Services;
-using NodaTime;
-using NodaTime.Testing;
 using NSubstitute;
 
 namespace Humans.Tickets.Tests.Services;
@@ -11,37 +9,38 @@ namespace Humans.Tickets.Tests.Services;
 public sealed class UserParticipationBackfillServiceTests
 {
     private readonly IEventParticipationManagement _users = Substitute.For<IEventParticipationManagement>();
-    private readonly ISettingsService _shifts = Substitute.For<ISettingsService>();
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly Guid _actorId = Guid.NewGuid();
+    private static readonly EventSettingsInfo Event = BurnFixtures.Burn(id: Guid.NewGuid(), eventName: "Burn 2026");
     private IReadOnlyList<(Guid UserId, ParticipationStatus Status)>? _captured;
 
     private UserParticipationBackfillService CreateService()
     {
         _users.BackfillParticipationsAsync(
-                Arg.Any<int>(),
+                Event.Id,
                 Arg.Do<IReadOnlyList<(Guid UserId, ParticipationStatus Status)>>(e => _captured = e),
                 _actorId,
                 Arg.Any<CancellationToken>())
             .Returns(ci => ((IReadOnlyList<(Guid UserId, ParticipationStatus Status)>)ci[1]).Count);
 
-        return new UserParticipationBackfillService(
-            _users, _shifts, new FakeClock(Instant.FromUtc(2026, 6, 11, 0, 0)));
+        _settings.GetEventSettingsByIdAsync(Event.Id, Arg.Any<CancellationToken>()).Returns(Event);
+        return new UserParticipationBackfillService(_users, _settings);
     }
 
     [HumansFact]
     public async Task Preview_ParsedRows_WritesNothing()
     {
         var userId = Guid.NewGuid();
-        var result = await CreateService().BackfillFromCsvAsync(2026,
+        var result = await CreateService().BackfillFromCsvAsync(Event.Id,
             $"UserId,Status\n{userId},Ticketed\ninvalid,Attended\n{userId},99\n",
             _actorId);
 
         result.Succeeded.Should().BeTrue();
         result.Count.Should().Be(1);
         result.PreviewCsv.Should().Be($"UserId,Status\r\n{userId},Ticketed\r\n");
-        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(0, null!, default, Arg.Any<CancellationToken>());
+        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, default, Arg.Any<CancellationToken>());
 
-        var confirmed = await CreateService().BackfillFromCsvAsync(2026, result.PreviewCsv,
+        var confirmed = await CreateService().BackfillFromCsvAsync(Event.Id, result.PreviewCsv,
             _actorId, apply: true);
 
         confirmed.Succeeded.Should().BeTrue();
@@ -56,7 +55,7 @@ public sealed class UserParticipationBackfillServiceTests
         var b = Guid.NewGuid();
         var csv = $"UserId,Status\n{a},Ticketed\nnot-a-guid,Ticketed\n{b},notastatus\n{a},99\n{b},-1\n{b},NotAttending\n";
 
-        var result = await CreateService().BackfillFromCsvAsync(2026, csv, _actorId, apply: true);
+        var result = await CreateService().BackfillFromCsvAsync(Event.Id, csv, _actorId, apply: true);
 
         result.Succeeded.Should().BeTrue();
         _captured.Should().Equal((a, ParticipationStatus.Ticketed), (b, ParticipationStatus.NotAttending));
@@ -68,7 +67,7 @@ public sealed class UserParticipationBackfillServiceTests
         var a = Guid.NewGuid();
         var csv = $"\"{a}\";\"Ticketed\"\n";
 
-        var result = await CreateService().BackfillFromCsvAsync(2026, csv, _actorId, apply: true);
+        var result = await CreateService().BackfillFromCsvAsync(Event.Id, csv, _actorId, apply: true);
 
         result.Succeeded.Should().BeTrue();
         _captured.Should().Equal((a, ParticipationStatus.Ticketed));
@@ -80,18 +79,28 @@ public sealed class UserParticipationBackfillServiceTests
     public async Task UndefinedNumericStatus_FailsWithoutCallingUserService(int status)
     {
         var result = await CreateService().BackfillFromCsvAsync(
-            2026, $"{Guid.NewGuid()},{status}\n", _actorId, apply: true);
+            Event.Id, $"{Guid.NewGuid()},{status}\n", _actorId, apply: true);
 
         result.Succeeded.Should().BeFalse();
-        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(0, null!, default, Arg.Any<CancellationToken>());
+        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, default, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task NoValidEntries_FailsWithoutCallingUserService()
     {
-        var result = await CreateService().BackfillFromCsvAsync(2026, "garbage\nmore,garbage\n", _actorId, apply: true);
+        var result = await CreateService().BackfillFromCsvAsync(Event.Id, "garbage\nmore,garbage\n", _actorId, apply: true);
 
         result.Succeeded.Should().BeFalse();
-        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(0, null!, default, Arg.Any<CancellationToken>());
+        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, default, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task UnknownEvent_FailsWithoutCallingUserService()
+    {
+        var result = await CreateService().BackfillFromCsvAsync(
+            Guid.NewGuid(), $"{Guid.NewGuid()},Ticketed\n", _actorId, apply: true);
+
+        result.Succeeded.Should().BeFalse();
+        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, default, Arg.Any<CancellationToken>());
     }
 }

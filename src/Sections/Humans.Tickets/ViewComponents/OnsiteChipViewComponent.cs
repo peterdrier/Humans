@@ -25,11 +25,11 @@ public sealed class OnsiteChipViewComponent(
             return Content(string.Empty);
 
         var active = settingsService.GetActiveEventSettings();
-        if (active is null || active.Year == 0)
+        if (active is null)
             return Content(string.Empty);
 
         var onsiteSince = (await tickets.GetParticipationsAsync(userId))
-            .FirstOrDefault(p => p.Year == active.Year)?.OnsiteSince;
+            .FirstOrDefault(p => p.EventSettingsId == active.Id)?.OnsiteSince;
         return onsiteSince is { } since ? View(since) : Content(string.Empty);
     }
 }

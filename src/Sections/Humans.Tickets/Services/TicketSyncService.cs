@@ -442,10 +442,10 @@ internal sealed class TicketSyncService(
     private async Task SyncEventParticipationsAsync(CancellationToken ct)
     {
         var activeEvent = settingsService.GetActiveEventSettings();
-        if (activeEvent is null || activeEvent.Year == 0)
+        if (activeEvent is null)
             return;
 
-        var year = activeEvent.Year;
+        var eventSettingsId = activeEvent.Id;
 
         var matchedAttendees = await ticketRepository
             .GetMatchedAttendeesForEventAsync(_settings.EventId, ct);
@@ -468,7 +468,7 @@ internal sealed class TicketSyncService(
 
         // Read once and diffed, to skip the upsert for the many holders whose status hasn't changed.
         var current = (await participationReads.GetAllParticipationsAsync(ct))
-            .Where(ep => ep.Year == year)
+            .Where(ep => ep.EventSettingsId == eventSettingsId)
             .ToDictionary(ep => ep.UserId);
 
         foreach (var (userId, info) in userTickets)
@@ -487,7 +487,7 @@ internal sealed class TicketSyncService(
                     continue;
 
                 await participations.RecordParticipationAsync(
-                    userId, year, ParticipationStatus.Attended, info.CheckedInAt, ct);
+                    userId, eventSettingsId, ParticipationStatus.Attended, info.CheckedInAt, ct);
             }
             else if (hasValidTicket)
             {
@@ -497,7 +497,7 @@ internal sealed class TicketSyncService(
                     continue;
 
                 await participations.RecordParticipationAsync(
-                    userId, year, ParticipationStatus.Ticketed, checkedInAt: null, ct);
+                    userId, eventSettingsId, ParticipationStatus.Ticketed, checkedInAt: null, ct);
             }
         }
 
@@ -512,7 +512,7 @@ internal sealed class TicketSyncService(
                 !info.Statuses.Any(s =>
                     s == TicketAttendeeStatus.Valid || s == TicketAttendeeStatus.CheckedIn))
             {
-                await participations.RemoveTicketSyncParticipationAsync(ep.UserId, year, ct);
+                await participations.RemoveTicketSyncParticipationAsync(ep.UserId, eventSettingsId, ct);
             }
         }
     }

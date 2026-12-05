@@ -251,14 +251,15 @@ public class ScannerControllerTests
             .Returns(new[] { "Privacy Policy", "Liability Waiver" });
 
         var burnSettings = Substitute.For<ISettingsService>();
-        burnSettings.GetActiveEventSettings().Returns(ActiveBurn());
+        var burn = ActiveBurn();
+        burnSettings.GetActiveEventSettings().Returns(burn);
 
         tickets.GetParticipationsAsync(userId, Arg.Any<CancellationToken>()).Returns(
         [
-            // Prior year's check-in must not leak into the current card.
-            new EventParticipationInfo(userId, 2025, ParticipationStatus.Attended, ParticipationSource.TicketSync,
+            // A prior event's check-in must not leak into the current card.
+            new EventParticipationInfo(userId, Guid.NewGuid(), 2025, ParticipationStatus.Attended, ParticipationSource.TicketSync,
                 null, Instant.FromUtc(2025, 6, 18, 9, 0)),
-            new EventParticipationInfo(userId, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync,
+            new EventParticipationInfo(userId, burn.Id, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync,
                 null, checkedInAt),
         ]);
 
