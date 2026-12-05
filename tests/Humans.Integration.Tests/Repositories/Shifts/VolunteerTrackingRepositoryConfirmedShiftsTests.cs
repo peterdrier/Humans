@@ -32,7 +32,7 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
         var start = new LocalDate(2026, 7, 7);
         var end = new LocalDate(2026, 7, 12);
 
-        var rows = await repo.GetConfirmedShiftsInRangeAsync(eventId, calendar, start, end, departmentId: null, ct: TestContext.Current.CancellationToken);
+        var rows = await repo.GetConfirmedShiftsInRangeAsync(eventId, calendar, start, end, departmentId: null, CancellationToken.None);
 
         rows.Should().OnlyContain(r => r.UserId != Guid.Empty);
         // The seed has two Confirmed signups plus a Pending and a Cancelled; only the Confirmed appear.
@@ -55,8 +55,7 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
             calendar,
             new LocalDate(2026, 1, 1),
             new LocalDate(2026, 1, 2),
-            departmentId: null,
-            ct: TestContext.Current.CancellationToken);
+            departmentId: null, CancellationToken.None);
 
         rows.Should().BeEmpty();
     }
@@ -75,8 +74,8 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
         var start = new LocalDate(2026, 7, 7);
         var end = new LocalDate(2026, 7, 12);
 
-        var teamARows = await repo.GetConfirmedShiftsInRangeAsync(eventId, calendar, start, end, departmentId: teamAId, ct: TestContext.Current.CancellationToken);
-        var teamBRows = await repo.GetConfirmedShiftsInRangeAsync(eventId, calendar, start, end, departmentId: teamBId, ct: TestContext.Current.CancellationToken);
+        var teamARows = await repo.GetConfirmedShiftsInRangeAsync(eventId, calendar, start, end, departmentId: teamAId, CancellationToken.None);
+        var teamBRows = await repo.GetConfirmedShiftsInRangeAsync(eventId, calendar, start, end, departmentId: teamBId, CancellationToken.None);
 
         teamARows.Should().OnlyContain(r => r.TeamId == teamAId);
         teamBRows.Should().OnlyContain(r => r.TeamId == teamBId);
@@ -99,8 +98,7 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
             calendar,
             new LocalDate(2026, 7, 7),
             new LocalDate(2026, 7, 7),
-            departmentId: null,
-            ct: TestContext.Current.CancellationToken);
+            departmentId: null, CancellationToken.None);
 
         rows.Should().NotBeEmpty();
     }
@@ -165,9 +163,9 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
         shiftsDb.ShiftSignups.Add(NewSignup(user1.Id, shiftA79.Id, SignupStatus.Cancelled, now));
         shiftsDb.ShiftSignups.Add(NewSignup(user1.Id, shiftB78.Id, SignupStatus.Confirmed, now));
 
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        await teamsDb.SaveChangesAsync(TestContext.Current.CancellationToken);
-        await shiftsDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
+        await teamsDb.SaveChangesAsync();
+        await shiftsDb.SaveChangesAsync();
         var calendar = BurnFixtures.Burn(id: es.Id, eventName: $"Elsewhere-{suffix}", gateOpeningDate: new LocalDate(2026, 7, 1),
             buildStartOffset: -10, eventEndOffset: 6, strikeEndOffset: 8);
         return (es.Id, calendar, teamA.Id, teamB.Id, user1.Id);

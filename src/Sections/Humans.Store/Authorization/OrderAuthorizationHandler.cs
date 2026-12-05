@@ -24,8 +24,7 @@ internal sealed class OrderAuthorizationHandler(
     IPermissionService permissions,
     IUserService users,
     ISettingsService settingsService,
-    IClock clock,
-    IHttpContextAccessor httpContextAccessor) : IAuthorizationHandler
+    IClock clock) : IAuthorizationHandler
 {
     public async Task HandleAsync(AuthorizationHandlerContext context)
     {
@@ -53,7 +52,6 @@ internal sealed class OrderAuthorizationHandler(
             return;
         }
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
         var pastDeadline = resource.ProductOrderableUntil is { } until
             && pending.Any(IsLineEdit)
             && clock.TodayIn(settingsService.GetActiveEventSettings()?.TimeZone) > until;
@@ -78,19 +76,19 @@ internal sealed class OrderAuthorizationHandler(
         var userIdClaim = context.User.FindFirst(ClaimTypes.NameIdentifier);
         if (userIdClaim is null || !Guid.TryParse(userIdClaim.Value, out var claimUserId))
             return;
-        var viewer = await users.GetUserInfoAsync(claimUserId, ct);
+        var viewer = await users.GetUserInfoAsync(claimUserId);
         if (viewer is null) return;
         var userId = viewer.Id;
 
         bool authorized = false;
         if (resource.CampSeasonId is { } sid)
         {
-            var season = await campService.GetCampSeasonByIdAsync(sid, ct);
+            var season = await campService.GetCampSeasonByIdAsync(sid);
             authorized = season?.IsLead(userId) == true;
         }
         else if (resource.TeamId is { } tid)
         {
-            authorized = await permissions.HasAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, tid), ct);
+            authorized = await permissions.HasAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, tid));
         }
         if (!authorized) return;
 

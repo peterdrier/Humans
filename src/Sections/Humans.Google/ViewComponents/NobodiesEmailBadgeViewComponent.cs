@@ -11,7 +11,7 @@ public sealed class NobodiesEmailBadgeViewComponent(IUserService userService) : 
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId, string mode = "badge")
     {
-        var info = await userService.GetUserInfoAsync(userId, HttpContext.RequestAborted);
+        var info = await userService.GetUserInfoAsync(userId);
         var nobodies = info?.UserEmails.FirstOrDefault(e => e.IsVerified
             && e.Email.EndsWith("@nobodies.team", StringComparison.OrdinalIgnoreCase));
 

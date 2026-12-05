@@ -31,13 +31,12 @@ internal sealed class GuestAccountController(
     {
         try
         {
-            var (userId, tokenCategory, _) = await ResolveUserIdOrTokenAsync(utoken, HttpContext.RequestAborted);
+            var (userId, tokenCategory, _) = await ResolveUserIdOrTokenAsync(utoken);
             if (userId is null)
                 return Challenge();
 
-            var ct = HttpContext.RequestAborted;
-            var prefs = await commPrefService.GetPreferencesReadOnlyAsync(userId.Value, ct);
-            var locked = await CommunicationPreferenceService.GetLockedCategoriesAsync(locks, userId.Value, ct);
+            var prefs = await commPrefService.GetPreferencesReadOnlyAsync(userId.Value);
+            var locked = await CommunicationPreferenceService.GetLockedCategoriesAsync(locks, userId.Value);
             var model = new CommunicationPreferencesViewModel
             {
                 Categories = CategoryPreferenceItem.ForActiveCategories(prefs, locked),
@@ -47,7 +46,7 @@ internal sealed class GuestAccountController(
             model.HighlightCategory = tokenCategory;
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load communication preferences");
             SetError(localizer["Email_CommPrefs_LoadFailed"].Value);
@@ -64,7 +63,7 @@ internal sealed class GuestAccountController(
     {
         try
         {
-            var (userId, _, fromToken) = await ResolveUserIdOrTokenAsync(utoken, HttpContext.RequestAborted);
+            var (userId, _, fromToken) = await ResolveUserIdOrTokenAsync(utoken);
             if (userId is null)
                 return Unauthorized();
             if (!ModelState.IsValid)
@@ -85,7 +84,7 @@ internal sealed class GuestAccountController(
 
             return Ok();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to save communication preference for {Category}", category);
             return StatusCode(500);
@@ -93,16 +92,16 @@ internal sealed class GuestAccountController(
     }
 
     /// <summary>Resolves user from session, else unsubscribe token. FromToken=true → MagicLink source.</summary>
-    private async Task<(Guid? UserId, MessageCategory? TokenCategory, bool FromToken)> ResolveUserIdOrTokenAsync(string? utoken, CancellationToken ct = default)
+    private async Task<(Guid? UserId, MessageCategory? TokenCategory, bool FromToken)> ResolveUserIdOrTokenAsync(string? utoken)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is not null)
             return user.IsTombstone ? (null, null, false) : (user.Id, null, false);
 
         if (string.IsNullOrEmpty(utoken))
             return (null, null, false);
 
-        var result = await unsubscribeService.ValidateTokenAsync(utoken, ct);
+        var result = await unsubscribeService.ValidateTokenAsync(utoken);
         return result.IsValid && !result.IsLegacy
             ? (result.UserId, result.Category, true)
             : (null, null, false);

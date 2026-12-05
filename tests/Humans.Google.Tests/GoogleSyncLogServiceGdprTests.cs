@@ -51,7 +51,7 @@ public sealed class GoogleSyncLogServiceGdprTests
 
         await _service.LogAsync(GoogleSyncLogAction.AccessRevoked, Guid.NewGuid(), error, "Sync",
             "member@example.com", "reader", GoogleSyncSource.ScheduledSync, success: false,
-            errorMessage: error, ct: TestContext.Current.CancellationToken);
+            errorMessage: error);
 
         saved.Should().NotBeNull();
         saved!.Description.Should().Be(longError ? "Sync: " + new string('e', 3994) : "Sync: " + error);
@@ -83,7 +83,7 @@ public sealed class GoogleSyncLogServiceGdprTests
         var survivor = Guid.NewGuid();
         StubResolvesTo(archived, survivor, archived, sibling);
 
-        await _service.EraseForUserAsync(archived, TestContext.Current.CancellationToken);
+        await _service.EraseForUserAsync(archived, CancellationToken.None);
 
         await _repo.Received(1).DeleteByUserIdsAsync(
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(archived)),
@@ -99,7 +99,7 @@ public sealed class GoogleSyncLogServiceGdprTests
         var survivor = Guid.NewGuid();
         StubResolvesTo(archived, survivor, archived);
 
-        await _service.EraseForUserAsync(archived, TestContext.Current.CancellationToken);
+        await _service.EraseForUserAsync(archived, CancellationToken.None);
 
         await _userService.Received(1).GetRawUserInfoAsync(archived, Arg.Any<CancellationToken>());
         _serviceProvider.DidNotReceive().GetService(typeof(IGoogleAdminService));
@@ -138,7 +138,7 @@ public sealed class GoogleSyncLogServiceGdprTests
                 return Task.FromResult(1);
             });
 
-        var error = await Record.ExceptionAsync(() => _service.EraseForUserAsync(userId, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(() => _service.EraseForUserAsync(userId, CancellationToken.None));
 
         suspended.Should().BeEquivalentTo(["first@nobodies.team", "second@nobodies.team"]);
         if (secondFails)
@@ -178,7 +178,7 @@ public sealed class GoogleSyncLogServiceGdprTests
         _teamResources.GetResourceNamesByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [resourceId] = "Shared folder" });
 
-        var slices = await _service.ContributeForUserAsync(survivor, TestContext.Current.CancellationToken);
+        var slices = await _service.ContributeForUserAsync(survivor, CancellationToken.None);
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(slices.Single().Data,
             new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } }));
         json.RootElement.GetArrayLength().Should().Be(1);

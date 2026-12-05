@@ -29,12 +29,12 @@ internal sealed class UsersAdminAccountMergesController(
 
     /// <summary><paramref name="a"/> and <paramref name="b"/> put a pair picked by hand at the top.</summary>
     [HttpGet("")]
-    public async Task<IActionResult> Index(Guid? a, Guid? b, CancellationToken ct)
+    public async Task<IActionResult> Index(Guid? a, Guid? b)
     {
-        var groups = await duplicateService.DetectDuplicatesAsync(ct);
+        var groups = await duplicateService.DetectDuplicatesAsync();
 
         // Raw: the already-merged test reads a tombstone's own MergedToUserId, which the resolving read hides.
-        var infos = (await _userService.GetAllRawUserInfosAsync(ct)).ToDictionary(u => u.Id);
+        var infos = (await _userService.GetAllRawUserInfosAsync()).ToDictionary(u => u.Id);
 
         // Only when this pair merged into each other, not into an unrelated account.
         bool MergedIntoEachOther(Guid x, Guid y) =>
@@ -72,7 +72,7 @@ internal sealed class UsersAdminAccountMergesController(
         var merges = await auditViewer.GetFilteredAsync(
             AuditSubjectTypes.User, subjectId: null, userId: null,
             actions: [UsersAuditActions.AccountMergeAccepted.Name, UsersAuditActions.AccountMergeFailed.Name],
-            limit: RecentMergeCount, ct: ct);
+            limit: RecentMergeCount);
 
         return View(new AccountMergeQueueViewModel
         {
@@ -94,12 +94,12 @@ internal sealed class UsersAdminAccountMergesController(
 
     [HttpPost("Merge")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Merge(Guid survivorUserId, Guid archivedUserId, string? notes, CancellationToken ct)
+    public async Task<IActionResult> Merge(Guid survivorUserId, Guid archivedUserId, string? notes)
     {
-        var (error, admin) = await RequireCurrentUserAsync(ct);
+        var (error, admin) = await RequireCurrentUserAsync();
         if (error is not null) return error;
 
-        var result = await mergeService.MergeAsync(survivorUserId, archivedUserId, admin.Id, notes, null, ct);
+        var result = await mergeService.MergeAsync(survivorUserId, archivedUserId, admin.Id, notes, null);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Merge refused for {Survivor} <- {Archived} by {AdminId}: {Reason}", survivorUserId, archivedUserId, admin.Id, refusal);

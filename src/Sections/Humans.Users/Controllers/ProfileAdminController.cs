@@ -17,17 +17,17 @@ internal sealed class ProfileAdminController(
     IUserManagement users) : HumansControllerBase(userService)
 {
     [HttpGet("EmailProblems")]
-    public async Task<IActionResult> EmailProblems(CancellationToken ct)
+    public async Task<IActionResult> EmailProblems()
     {
-        var scan = await emailProblems.ScanAsync(ct);
-        var report = scan with { Problems = [.. scan.Problems, .. await emailProblems.CheckMailDomainsAsync(ct)] };
+        var scan = await emailProblems.ScanAsync();
+        var report = scan with { Problems = [.. scan.Problems, .. await emailProblems.CheckMailDomainsAsync()] };
 
         // Raw: the report names the exact rows holding each address, tombstones included, and the page deletes by them.
         var allInvolvedUserIds = report.Problems
             .SelectMany(p => new[] { p.UserId, p.OtherUserId })
             .OfType<Guid>()
             .ToHashSet();
-        var users1 = (await users.GetAllRawUserInfosAsync(ct))
+        var users1 = (await users.GetAllRawUserInfosAsync())
             .Where(u => allInvolvedUserIds.Contains(u.Id))
             .ToDictionary(u => u.Id);
 
@@ -36,12 +36,12 @@ internal sealed class ProfileAdminController(
 
     [HttpPost("EmailProblems/DeleteOrphanEmail")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteOrphanEmail(Guid emailId, CancellationToken ct)
+    public async Task<IActionResult> DeleteOrphanEmail(Guid emailId)
     {
-        var (error, currentUser) = await RequireCurrentUserAsync(ct);
+        var (error, currentUser) = await RequireCurrentUserAsync();
         if (error is not null) return error;
 
-        var deleted = await userEmails.DeleteByIdAsync(emailId, ct, currentUser.Id);
+        var deleted = await userEmails.DeleteByIdAsync(emailId, actorUserId: currentUser.Id);
         if (deleted)
         {
             SetSuccess("Orphan email row deleted.");

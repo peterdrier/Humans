@@ -19,16 +19,15 @@ internal sealed class SearchController(
     [HttpGet("")]
     public async Task<IActionResult> Index(
         string? q,
-        string? filter,
-        CancellationToken ct)
+        string? filter)
     {
         var trimmed = (q ?? string.Empty).Trim();
         try
         {
-            var results = await searchService.SearchAsync(trimmed, filter, ct);
+            var results = await searchService.SearchAsync(trimmed, filter);
             return View(BuildViewModel(trimmed.Length < SearchService.MinQueryLength ? q : results.Query, results));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Global search failed for query {Query}", trimmed);
             // Keep the form usable, but do not report an incomplete search as no matches.

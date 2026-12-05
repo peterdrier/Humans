@@ -91,14 +91,13 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     [HumansFact]
     public async Task Dashboard_VendorTimeout_ShowsZeroCapacity()
     {
-        var ct = TestContext.Current.CancellationToken;
         var repository = Substitute.For<ITicketRepository>();
-        repository.GetDashboardTotalsAsync(ct).Returns(new TicketDashboardTotals { TicketsSold = 1, GrossRevenue = 10m });
-        repository.GetPaidOrderPaymentMethodsAsync(ct).Returns(Array.Empty<PaidOrderPaymentMethodRow>());
-        repository.GetOrderDateAttendeeCountsAsync(ct).Returns(Array.Empty<OrderDateAndCount>());
-        repository.GetRecentOrdersAsync(10, ct).Returns(Array.Empty<RecentOrder>());
+        repository.GetDashboardTotalsAsync().Returns(new TicketDashboardTotals { TicketsSold = 1, GrossRevenue = 10m });
+        repository.GetPaidOrderPaymentMethodsAsync().Returns(Array.Empty<PaidOrderPaymentMethodRow>());
+        repository.GetOrderDateAttendeeCountsAsync().Returns(Array.Empty<OrderDateAndCount>());
+        repository.GetRecentOrdersAsync(10).Returns(Array.Empty<RecentOrder>());
         var vendor = Substitute.For<ITicketVendorService>();
-        vendor.GetEventSummaryAsync("event", ct)
+        vendor.GetEventSummaryAsync("event")
             .Returns(Task.FromException<VendorEventSummaryDto>(new TaskCanceledException("Vendor timeout")));
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(),
@@ -114,7 +113,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var controller = new TicketController(decorator, Substitute.For<ITicketSyncService>(),
             Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, NullLogger<TicketController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestAborted = ct } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
         var load = () => controller.Index();
 
@@ -130,7 +129,6 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     public async Task Holdings_Sources_PreserveResults(string boundary)
     {
         var userId = Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
         var repository = Substitute.For<ITicketRepository>();
         repository.GetOrdersMatchedToUserAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
         repository.GetAttendeesVisibleToUserAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
@@ -147,7 +145,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService, _auditLog, Clock, _participations, _checkout);
 
-        var result = await service.GetUserTicketHoldingsAsync(userId, ct);
+        var result = await service.GetUserTicketHoldingsAsync(userId);
 
         result.TicketCount.Should().Be(boundary is "matched" or "hold" ? 1 : 0);
         result.HasCurrentEventTicket.Should().Be(string.Equals(boundary, "hold", StringComparison.Ordinal));
@@ -174,7 +172,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService,
             _auditLog, Clock, _participations, _checkout);
 
-        var holdings = await service.GetUserTicketHoldingsAsync(userId, TestContext.Current.CancellationToken);
+        var holdings = await service.GetUserTicketHoldingsAsync(userId);
 
         // Strike's last day is 10 July; the hold runs to the start of 10 August, Madrid time.
         holdings.PostEventHoldDate.Should().Be(held
@@ -194,7 +192,6 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var actor = Guid.NewGuid();
         _userService.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
-        var ct = TestContext.Current.CancellationToken;
         var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
             Options.Create(new TicketVendorSettings()), _service, NullLogger<TicketDashboardPageBuilder>.Instance);
         var controller = new TicketController(_service, Substitute.For<ITicketSyncService>(),
@@ -204,7 +201,6 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    RequestAborted = ct,
                     User = new ClaimsPrincipal(new ClaimsIdentity(hasActor
                         ? [new Claim(ClaimTypes.NameIdentifier, actor.ToString())] : [], "Test"))
                 }
@@ -248,9 +244,9 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     {
         var userId = Guid.NewGuid();
 
-        await _service.EraseForUserAsync(userId, TestContext.Current.CancellationToken);
+        await _service.EraseForUserAsync(userId, CancellationToken.None);
 
-        await _transferRepo.Received(1).ErasePiiForUserAsync(userId, TestContext.Current.CancellationToken);
+        await _transferRepo.Received(1).ErasePiiForUserAsync(userId);
     }
 
     [HumansFact]
@@ -272,7 +268,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             PurchasedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
             SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
             MatchedUserId = userId
-        }, TestContext.Current.CancellationToken);
+        });
         await TicketsDb.TicketAttendees.AddRangeAsync(
             [
                 new TicketAttendee
@@ -289,10 +285,10 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     Price = 100m, Status = TicketAttendeeStatus.Valid, VendorEventId = "event",
                     SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0), MatchedUserId = Guid.NewGuid()
                 }
-            ], TestContext.Current.CancellationToken);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+            ]);
+        await SaveAllAsync();
 
-        var slices = await _service.ContributeForUserAsync(userId, TestContext.Current.CancellationToken);
+        var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
 
         slices.Select(slice => slice.SectionName).Should().BeEquivalentTo(
             TicketQueryService.TicketOrders, TicketQueryService.TicketAttendeeMatches);
@@ -350,7 +346,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         };
 
         TicketsDb.TicketOrders.Add(order);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetSalesAggregatesAsync();
 
@@ -376,7 +372,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             MakeOrder("ord_paid", TicketPaymentStatus.Paid, Instant.FromUtc(2026, 3, 2, 10, 0), 100m, 0m, 9.09m, 1, 0m),
             MakeOrder("ord_refunded", TicketPaymentStatus.Refunded, Instant.FromUtc(2026, 3, 2, 12, 0), 999m, 50m, 90m, 1, 200m),
             MakeOrder("ord_cancelled", TicketPaymentStatus.Cancelled, Instant.FromUtc(2026, 3, 3, 12, 0), 888m, 25m, 80m, 1, 100m));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetSalesAggregatesAsync();
 
@@ -417,7 +413,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             marchRefund,
             mayRefund,
             MakeOrder("ord_cancelled", TicketPaymentStatus.Cancelled, Instant.FromUtc(2026, 3, 3, 12, 0), 888m, 0m, 0m, 1, 0m));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetSalesAggregatesAsync();
 
@@ -478,8 +474,8 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         order.ApplicationFee = 2m;
         order.FeeTax = 1.05m;
         order.WithheldTax = 0.50m;
-        await TicketsDb.TicketOrders.AddAsync(order, TestContext.Current.CancellationToken);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await TicketsDb.TicketOrders.AddAsync(order);
+        await SaveAllAsync();
 
         var stats = await _service.GetDashboardStatsAsync();
 
@@ -494,7 +490,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         // 23:30 UTC on 31 Dec is 00:30 on 1 Jan in Europe/Madrid (UTC+1) — January's books.
         TicketsDb.TicketOrders.Add(
             MakeOrder("ord_ny", TicketPaymentStatus.Paid, Instant.FromUtc(2025, 12, 31, 23, 30), 315m, 0m, 28.64m, 1, 0m));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetSalesAggregatesAsync();
 
@@ -525,7 +521,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 MakePricedAttendee(orderId, "tkt_void", "Full Week", 100m, TicketAttendeeStatus.Void)
             ]
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var month = (await _service.GetSalesAggregatesAsync()).MonthlySales.Single();
 
@@ -562,7 +558,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 MakePricedAttendee(orderId, "tkt_reissued", "Full Week", 315m, TicketAttendeeStatus.Valid)
             ]
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var month = (await _service.GetSalesAggregatesAsync()).MonthlySales.Single();
 
@@ -596,7 +592,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 MakePricedAttendee(orderId, "tkt_vip", "VIP", 420m, TicketAttendeeStatus.Valid)
             ]
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetSalesAggregatesAsync();
 
@@ -663,7 +659,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             ]
         });
 
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetSalesAggregatesAsync();
 
@@ -716,7 +712,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             MakeDiscountOrder("ord_vol2", TicketPaymentStatus.Paid, "VOL2", 30m),
             MakeDiscountOrder("ord_promo", TicketPaymentStatus.Paid, "PROMO10", 10m),
             MakeDiscountOrder("ord_refunded", TicketPaymentStatus.Refunded, "VOL3", 999m));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetSalesAggregatesAsync();
 
@@ -748,7 +744,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         await TicketsDb.TicketOrders.AddAsync(
             MakeDiscountOrder("ord_unpaid", TicketPaymentStatus.Refunded, "UNUSED1", 25m));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetSalesAggregatesAsync();
 
@@ -819,7 +815,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 MakeAttendee(orderId, "tkt_weekend_duplicate", "Weekend")
             ]
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var types = await _service.GetAvailableTicketTypesAsync();
 
@@ -842,10 +838,10 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             TicketsDb.TicketOrders.Add(order);
         }
 
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetOrdersPageAsync(
-            null, "date", true, 1, 2, null, null, null, TestContext.Current.CancellationToken);
+            null, "date", true, 1, 2, null, null, null);
 
         result.TotalCount.Should().Be(5);
         result.Rows.Should().HaveCount(2);
@@ -865,7 +861,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Instant.FromUtc(2026, 3, 1, 10, 0), 100m, 0m, 9.09m, 1, 0m));
         TicketsDb.TicketOrders.Add(MakeOrder("ord_refund", TicketPaymentStatus.Refunded,
             Instant.FromUtc(2026, 3, 2, 10, 0), 200m, 0m, 0m, 1, 0m));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetOrdersPageAsync(
             null, "date", true, 1, 25, "Paid", null, null);
@@ -881,7 +877,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Instant.FromUtc(2026, 3, 1, 10, 0), 50m, 0m, 0m, 1, 0m));
         TicketsDb.TicketOrders.Add(MakeOrder("ord_expensive", TicketPaymentStatus.Paid,
             Instant.FromUtc(2026, 3, 2, 10, 0), 500m, 0m, 0m, 1, 0m));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetOrdersPageAsync(
             null, "amount", false, 1, 25, null, null, null);
@@ -902,13 +898,13 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 Instant.FromUtc(2026, 3, 1, 10, 0), 100m, 0m, 0m, 1, 0m, id);
             TicketsDb.TicketOrders.Add(order);
         }
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var paged = new List<Guid>();
         for (var page = 1; page <= ids.Length; page++)
         {
             var result = await _service.GetOrdersPageAsync(
-                null, "amount", false, page, 1, null, null, null, TestContext.Current.CancellationToken);
+                null, "amount", false, page, 1, null, null, null);
             paged.Add(result.Rows.Single().Id);
         }
 
@@ -923,13 +919,13 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Instant.FromUtc(2026, 3, 1, 10, 0), 300m, 0m, 0m, 3, 0m,
             attendeeId: i => new Guid($"00000000-0000-0000-0000-00000000000{4 - i}"));
         TicketsDb.TicketOrders.Add(order);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var paged = new List<Guid>();
         for (var page = 1; page <= 3; page++)
         {
             var result = await _service.GetAttendeesPageAsync(
-                null, "price", false, page, 1, null, null, null, null, ct: TestContext.Current.CancellationToken);
+                null, "price", false, page, 1, null, null, null, null);
             paged.Add(result.Rows.Single().Id);
         }
 
@@ -946,7 +942,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Instant.FromUtc(2026, 3, 1, 10, 0), 300m, 0m, 0m, 3, 0m);
         foreach (var attendee in order.Attendees) attendee.MatchedUserId = human.Id;
         TicketsDb.TicketOrders.Add(order);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetAttendeesPageAsync(
             null, "name", false, 1, 2, null, null, null, null);
@@ -998,7 +994,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             ]
         };
         TicketsDb.TicketOrders.Add(order);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetAttendeesPageAsync(
             null, "name", false, 1, 25, "VIP", null, null, null);
@@ -1014,7 +1010,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Instant.FromUtc(2026, 3, 1, 10, 0), 100m, 0m, 0m, 1, 0m));
         TicketsDb.TicketOrders.Add(MakeOrder("ord_B", TicketPaymentStatus.Paid,
             Instant.FromUtc(2026, 3, 2, 10, 0), 200m, 0m, 0m, 2, 0m));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetAttendeesPageAsync(
             null, "name", false, 1, 25, null, null, null, "ord_A");
@@ -1030,7 +1026,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         SetCurrentEvent("ev_test");
         SeedOrder("ord_1", "ev_test", buyerId: userWithTicket.Id, (userWithTicket.Id, TicketAttendeeStatus.Valid));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         // Wire service dependencies — both users are Volunteers members with Profiles.
         WireWhoHasntBoughtDependencies(userWithTicket, userWithout);
@@ -1050,7 +1046,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         SetCurrentEvent("ev_test");
         SeedOrder("ord_1", "ev_test", buyerId: userWithTicket.Id, (userWithTicket.Id, TicketAttendeeStatus.CheckedIn));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         WireWhoHasntBoughtDependencies(userWithTicket, userWithout);
 
@@ -1074,7 +1070,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         SeedOrder("ord_buyer", "ev_test", buyerId: buyerOnly.Id, (null, TicketAttendeeStatus.Valid));
         SeedOrder("ord_void", "ev_test", buyerId: null, (voided.Id, TicketAttendeeStatus.Void));
         SeedOrder("ord_old", "ev_old", buyerId: null, (lastYear.Id, TicketAttendeeStatus.Valid));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         WireWhoHasntBoughtDependencies(buyerOnly, voided, lastYear);
 
@@ -1167,7 +1163,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         };
 
         TicketsDb.TicketOrders.Add(order);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var rows = await _service.GetAttendeeExportDataAsync(actor);
 
@@ -1185,7 +1181,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Instant.FromUtc(2026, 1, 1, 10, 0), 100m, 5m, 9.09m, 1, 0m));
         TicketsDb.TicketOrders.Add(MakeOrder("ord_new", TicketPaymentStatus.Paid,
             Instant.FromUtc(2026, 3, 1, 10, 0), 200m, 10m, 18.18m, 2, 0m));
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var rows = await _service.GetOrderExportDataAsync(actor);
 
@@ -1216,7 +1212,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             SyncedAt = order.PurchasedAt,
         });
         TicketsDb.TicketOrders.Add(order);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var row = (await _service.GetOrderExportDataAsync(Guid.NewGuid())).Single();
 
@@ -1228,7 +1224,6 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     [HumansFact]
     public async Task GetDonationExportDataAsync_PaidDonors_CarryPurchaseInstants()
     {
-        var ct = TestContext.Current.CancellationToken;
         TicketsDb.TicketOrders.Add(MakeOrder("ord_plain", TicketPaymentStatus.Paid,
             Instant.FromUtc(2026, 3, 1, 10, 0), 315m, 0m, 28.64m, 1, 0m));
         TicketsDb.TicketOrders.Add(MakeOrder("ord_vip", TicketPaymentStatus.Paid,
@@ -1240,7 +1235,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         // Both kinds on one order; bought 23:30 UTC on 31 Mar = 01:30 on 1 Apr in Europe/Madrid.
         TicketsDb.TicketOrders.Add(MakeOrder("ord_both", TicketPaymentStatus.Paid,
             Instant.FromUtc(2026, 3, 31, 23, 30), 450m, 50m, 28.64m, 1, 85m));
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
         var actor = Guid.NewGuid();
 
         var rows = await _service.GetDonationExportDataAsync(actor);
@@ -1307,11 +1302,11 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         past.Attendees.Single().VendorEventId = "ev_past";
         current.Attendees.Single().Barcode = "same-code";
         past.Attendees.Single().Barcode = "same-code";
-        await TicketsDb.TicketOrders.AddRangeAsync([past, current], TestContext.Current.CancellationToken);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await TicketsDb.TicketOrders.AddRangeAsync([past, current]);
+        await SaveAllAsync();
 
         var hit = await _service.FindCurrentEventAttendeeByBarcodeAsync(
-            " same-code ", TestContext.Current.CancellationToken);
+            " same-code ");
 
         hit!.Id.Should().Be(current.Attendees.Single().Id);
     }
@@ -1355,7 +1350,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         };
 
         TicketsDb.TicketOrders.Add(order);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var transfer = new TicketTransferRequest
         {
@@ -1374,7 +1369,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         _transferRepo.GetApprovedAsync(Arg.Any<CancellationToken>())
             .Returns([transfer]);
 
-        var result = await _service.GetTicketOrdersAsync(TestContext.Current.CancellationToken);
+        var result = await _service.GetTicketOrdersAsync();
 
         var attendeeInfo = result.Should().ContainSingle().Which
             .Attendees.Should().ContainSingle().Subject;

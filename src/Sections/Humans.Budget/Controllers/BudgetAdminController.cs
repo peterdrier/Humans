@@ -26,21 +26,20 @@ internal sealed class BudgetAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var activeYear = await budgetService.GetActiveYearAsync(ct);
+            var activeYear = await budgetService.GetActiveYearAsync();
             if (activeYear is null)
             {
-                ViewBag.Years = await budgetService.GetAllYearsAsync(ct: ct);
+                ViewBag.Years = await budgetService.GetAllYearsAsync();
                 return View("NoActiveYear");
             }
 
-            var allYears = await budgetService.GetAllYearsAsync(ct: ct);
-            var model = await BuildFinanceOverviewAsync(activeYear, allYears, ct);
+            var allYears = await budgetService.GetAllYearsAsync();
+            var model = await BuildFinanceOverviewAsync(activeYear, allYears);
             return View("YearDetail", model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading finance index");
             SetError("Failed to load budget data.");
@@ -51,17 +50,16 @@ internal sealed class BudgetAdminController(
     [HttpGet("Years/{id:guid}")]
     public async Task<IActionResult> YearDetail(Guid id)
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var year = await budgetService.GetYearByIdAsync(id, ct);
+            var year = await budgetService.GetYearByIdAsync(id);
             if (year is null) return NotFound();
 
-            var allYears = await budgetService.GetAllYearsAsync(ct: ct);
-            var model = await BuildFinanceOverviewAsync(year, allYears, ct);
+            var allYears = await budgetService.GetAllYearsAsync();
+            var model = await BuildFinanceOverviewAsync(year, allYears);
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading budget year {YearId}", id);
             SetError("Failed to load budget year.");
@@ -72,20 +70,19 @@ internal sealed class BudgetAdminController(
     [HttpGet("Categories/{id:guid}")]
     public async Task<IActionResult> CategoryDetail(Guid id)
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var category = await budgetService.GetCategoryByIdAsync(id, ct);
+            var category = await budgetService.GetCategoryByIdAsync(id);
             if (category is null) return NotFound();
 
-            ViewBag.Teams = (await teamService.GetTeamsAsync(ct)).Values
+            ViewBag.Teams = (await teamService.GetTeamsAsync()).Values
                 .Where(t => t.IsActive)
                 .OrderBy(t => t.Name, StringComparer.Ordinal)
                 .ToList();
 
             return View(category);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading budget category {CategoryId}", id);
             SetError("Failed to load category.");
@@ -96,16 +93,15 @@ internal sealed class BudgetAdminController(
     [HttpGet("Changes/{yearId:guid?}")]
     public async Task<IActionResult> Changes(Guid? yearId)
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
             if (!yearId.HasValue)
             {
-                var active = await budgetService.GetActiveYearAsync(ct);
+                var active = await budgetService.GetActiveYearAsync();
                 yearId = active?.Id;
             }
 
-            var years = await budgetService.GetAllYearsAsync(includeArchived: true, ct);
+            var years = await budgetService.GetAllYearsAsync(includeArchived: true);
             if (yearId is { } id && years.All(y => y.Id != id))
                 return NotFound();
 
@@ -113,7 +109,7 @@ internal sealed class BudgetAdminController(
             ViewBag.Years = years;
             return View();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading budget audit log");
             SetError("Failed to load audit log.");
@@ -124,13 +120,12 @@ internal sealed class BudgetAdminController(
     [HttpGet("Years")]
     public async Task<IActionResult> Admin()
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var years = await budgetService.GetAllYearsAsync(includeArchived: true, ct);
+            var years = await budgetService.GetAllYearsAsync(includeArchived: true);
             return View(years);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading finance admin");
             SetError("Failed to load finance admin.");
@@ -143,7 +138,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncDepartments(Guid id)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         try
@@ -168,7 +163,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateYear(string year, string name)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         try
@@ -196,7 +191,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateYearStatus(Guid id, [BindRequired] BudgetYearStatus status)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -221,7 +216,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateYear(Guid id, string year, string name, string? platformEventId)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         var result = await budgetService.UpdateYearAsync(id, year, name, platformEventId, user.Id);
@@ -240,7 +235,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ArchiveYear(Guid id)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         var result = await budgetService.ArchiveYearAsync(id, user.Id);
@@ -259,7 +254,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateGroup(Guid budgetYearId, string name, [BindRequired] bool isRestricted)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -293,7 +288,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateGroup(Guid id, string name, int sortOrder, [BindRequired] bool isRestricted)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -327,7 +322,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteGroup(Guid id)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         try
@@ -356,7 +351,7 @@ internal sealed class BudgetAdminController(
     public async Task<IActionResult> CreateCategory(Guid budgetGroupId, string name, [BindRequired] decimal allocatedAmount,
         [BindRequired] ExpenditureType expenditureType, Guid? teamId, Guid budgetYearId)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -391,7 +386,7 @@ internal sealed class BudgetAdminController(
     public async Task<IActionResult> UpdateCategory(Guid id, string name, [BindRequired] decimal allocatedAmount,
         [BindRequired] ExpenditureType expenditureType)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -425,7 +420,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteCategory(Guid id, Guid budgetYearId)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         try
@@ -454,7 +449,7 @@ internal sealed class BudgetAdminController(
     public async Task<IActionResult> CreateLineItem(Guid budgetCategoryId, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -491,7 +486,7 @@ internal sealed class BudgetAdminController(
     public async Task<IActionResult> UpdateLineItem(Guid id, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate, Guid budgetCategoryId)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -527,7 +522,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteLineItem(Guid id, Guid budgetCategoryId)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         try
@@ -555,7 +550,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EnsureTicketingGroup(Guid id)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         try
@@ -580,7 +575,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateTicketingProjection(Guid groupId, TicketingProjectionUpdateForm form)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
         if (!ModelState.IsValid)
         {
@@ -626,7 +621,7 @@ internal sealed class BudgetAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncTicketingBudget(Guid yearId)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         try
@@ -646,7 +641,7 @@ internal sealed class BudgetAdminController(
         return RedirectToAction(nameof(YearDetail), new { id = yearId });
     }
 
-    private async Task<FinanceOverviewViewModel> BuildFinanceOverviewAsync(BudgetYearDetail year, IReadOnlyList<BudgetYearSummarySnapshot> allYears, CancellationToken ct)
+    private async Task<FinanceOverviewViewModel> BuildFinanceOverviewAsync(BudgetYearDetail year, IReadOnlyList<BudgetYearSummarySnapshot> allYears)
     {
         var summary = budgetService.ComputeBudgetSummaryWithAvailable(year.Groups.OrderBy(group => group.SortOrder).ToList());
 
@@ -656,7 +651,7 @@ internal sealed class BudgetAdminController(
             var actualSold = budgetService.GetActualTicketsSold(ticketingGroup);
             ViewBag.ActualTicketsSold = actualSold;
 
-            var projectedRemaining = await budgetService.GetProjectedRemainingTicketsAsync(ticketingGroup.Id, ct);
+            var projectedRemaining = await budgetService.GetProjectedRemainingTicketsAsync(ticketingGroup.Id);
             ViewBag.ProjectedRemaining = projectedRemaining;
             ViewBag.TotalTickets = actualSold + projectedRemaining;
         }
@@ -665,7 +660,7 @@ internal sealed class BudgetAdminController(
         if (int.TryParse(year.Year, System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out var calendarYear))
         {
-            var actuals = await finance.GetActualsForYearAsync(calendarYear, ct);
+            var actuals = await finance.GetActualsForYearAsync(calendarYear);
             holdedActuals = actuals.ToDictionary(r => r.BudgetCategoryId);
         }
 

@@ -43,8 +43,6 @@ public sealed class ConsentReviewServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
     private UserInfo SeedUser(
         ProfileInfo? profile = null, UserState state = UserState.Active, Guid? id = null, Instant? mergedAt = null,
         string burnerName = "Ana", string firstName = "Ana", string lastName = "García")
@@ -62,12 +60,12 @@ public sealed class ConsentReviewServiceTests : IDisposable
     private async Task SeedRowAsync(ConsentReview row)
     {
         _db.ConsentReviews.Add(row);
-        await _db.SaveChangesAsync(Ct);
+        await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
     }
 
     private Task<ConsentReview?> RowAsync(Guid userId) =>
-        _db.ConsentReviews.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId, Ct);
+        _db.ConsentReviews.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId);
 
     [HumansFact]
     public async Task Read_UsesTheStoredReview()
@@ -82,18 +80,18 @@ public sealed class ConsentReviewServiceTests : IDisposable
             UpdatedAt = Now,
         });
 
-        var review = await _sut.GetReviewAsync(user.Id, Ct);
+        var review = await _sut.GetReviewAsync(user.Id);
         review.Status.Should().Be(ConsentCheckStatus.Cleared);
         review.IsApproved.Should().BeTrue();
         review.Notes.Should().Be("ok");
-        (await _sut.GetReviewsAsync(Ct))[user.Id].Should().Be(review);
+        (await _sut.GetReviewsAsync())[user.Id].Should().Be(review);
 
-        await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, Guid.NewGuid(), null, Ct);
+        await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, Guid.NewGuid(), null);
 
-        var row = await _sut.GetReviewAsync(user.Id, Ct);
+        var row = await _sut.GetReviewAsync(user.Id);
         row.Status.Should().Be(ConsentCheckStatus.Flagged);
         row.IsApproved.Should().BeFalse();
-        (await _sut.GetReviewsAsync(Ct))[user.Id].Should().Be(row);
+        (await _sut.GetReviewsAsync())[user.Id].Should().Be(row);
     }
 
     [HumansFact]
@@ -101,8 +99,8 @@ public sealed class ConsentReviewServiceTests : IDisposable
     {
         var user = SeedUser();
 
-        (await _sut.GetReviewAsync(user.Id, Ct)).Should().Be(ConsentReviewInfo.None());
-        (await _sut.GetReviewsAsync(Ct)).Should().NotContainKey(user.Id);
+        (await _sut.GetReviewAsync(user.Id)).Should().Be(ConsentReviewInfo.None());
+        (await _sut.GetReviewsAsync()).Should().NotContainKey(user.Id);
     }
 
     [HumansFact]
@@ -113,7 +111,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         _users.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(survivor);
         await SeedRowAsync(new ConsentReview { UserId = survivor.Id, IsApproved = true, UpdatedAt = Now });
 
-        (await _sut.GetReviewAsync(archivedId, Ct)).IsApproved.Should().BeTrue();
+        (await _sut.GetReviewAsync(archivedId)).IsApproved.Should().BeTrue();
     }
 
     [HumansFact]
@@ -130,14 +128,14 @@ public sealed class ConsentReviewServiceTests : IDisposable
         });
 
         user.IsRejected.Should().BeTrue();
-        var review = await _sut.GetReviewAsync(user.Id, Ct);
+        var review = await _sut.GetReviewAsync(user.Id);
         review.IsRejected.Should().BeTrue();
         review.RejectionReason.Should().Be("dup");
-        (await _sut.GetReviewsAsync(Ct))[user.Id].IsRejected.Should().BeTrue();
+        (await _sut.GetReviewsAsync())[user.Id].IsRejected.Should().BeTrue();
         review.IsConsentCheckFlagged(user).Should().BeFalse();
-        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, Guid.NewGuid(), null, Ct))
+        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, Guid.NewGuid(), null))
             .ErrorKey.Should().Be("AlreadyRejected");
-        (await _sut.RecordRejectionAsync(user.Id, Guid.NewGuid(), "again", Ct))
+        (await _sut.RecordRejectionAsync(user.Id, Guid.NewGuid(), "again"))
             .ErrorKey.Should().Be("AlreadyRejected");
     }
 
@@ -147,7 +145,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         var user = SeedUser();
         var reviewer = Guid.NewGuid();
 
-        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, reviewer, "Looks good", Ct))
+        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, reviewer, "Looks good"))
             .Success.Should().BeTrue();
 
         (await RowAsync(user.Id)).Should().BeEquivalentTo(new
@@ -177,9 +175,9 @@ public sealed class ConsentReviewServiceTests : IDisposable
 
         var result = action switch
         {
-            "clear" => await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, reviewer, text, Ct),
-            "flag" => await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, reviewer, text, Ct),
-            "reject" => await _sut.RecordRejectionAsync(user.Id, reviewer, text, Ct),
+            "clear" => await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, reviewer, text),
+            "flag" => await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, reviewer, text),
+            "reject" => await _sut.RecordRejectionAsync(user.Id, reviewer, text),
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
 
@@ -187,7 +185,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         if (characters > 4000)
         {
             result.ErrorKey.Should().Be("ReviewTextTooLong");
-            (await _db.ConsentReviews.AnyAsync(r => r.UserId == user.Id, Ct)).Should().BeFalse();
+            (await _db.ConsentReviews.AnyAsync(r => r.UserId == user.Id)).Should().BeFalse();
             _audit.ReceivedCalls().Should().BeEmpty();
             return;
         }
@@ -205,12 +203,12 @@ public sealed class ConsentReviewServiceTests : IDisposable
     {
         var user = SeedUser();
         var reviewer = Guid.NewGuid();
-        await _sut.RecordRejectionAsync(user.Id, reviewer, "Original reason", Ct);
+        await _sut.RecordRejectionAsync(user.Id, reviewer, "Original reason");
         var text = new string('a', 4001);
 
         var result = clear
-            ? await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, reviewer, text, Ct)
-            : await _sut.RecordRejectionAsync(user.Id, reviewer, text, Ct);
+            ? await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, reviewer, text)
+            : await _sut.RecordRejectionAsync(user.Id, reviewer, text);
 
         result.ErrorKey.Should().Be("AlreadyRejected");
         (await RowAsync(user.Id))!.RejectionReason.Should().Be("Original reason");
@@ -230,7 +228,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         });
 
         var reviewer = Guid.NewGuid();
-        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, reviewer, "Concern", Ct))
+        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, reviewer, "Concern"))
             .Success.Should().BeTrue();
 
         var row = await RowAsync(user.Id);
@@ -244,13 +242,13 @@ public sealed class ConsentReviewServiceTests : IDisposable
     public async Task RecordConsentCheck_RefusedWrite_AuditsNothing()
     {
         var user = SeedUser();
-        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, Guid.NewGuid(), null, Ct)).Success.Should().BeTrue();
+        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, Guid.NewGuid(), null)).Success.Should().BeTrue();
         _audit.ClearReceivedCalls();
 
         // A flagged-then-rejected member cannot be cleared; the refusal leaves no audit row.
-        (await _sut.RecordRejectionAsync(user.Id, Guid.NewGuid(), "dup", Ct)).Success.Should().BeTrue();
+        (await _sut.RecordRejectionAsync(user.Id, Guid.NewGuid(), "dup")).Success.Should().BeTrue();
         _audit.ClearReceivedCalls();
-        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, Guid.NewGuid(), null, Ct))
+        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, Guid.NewGuid(), null))
             .Success.Should().BeFalse();
 
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
@@ -262,7 +260,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         var user = SeedUser();
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Pending, Guid.NewGuid(), null, Ct));
+            _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Pending, Guid.NewGuid(), null));
     }
 
     [HumansFact]
@@ -278,7 +276,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         });
         var reviewer = Guid.NewGuid();
 
-        (await _sut.RecordRejectionAsync(user.Id, reviewer, "Spam account", Ct)).Success.Should().BeTrue();
+        (await _sut.RecordRejectionAsync(user.Id, reviewer, "Spam account")).Success.Should().BeTrue();
 
         (await RowAsync(user.Id)).Should().BeEquivalentTo(new
         {
@@ -288,8 +286,8 @@ public sealed class ConsentReviewServiceTests : IDisposable
             RejectedAt = Now,
             RejectedByUserId = reviewer,
         }, o => o.ExcludingMissingMembers());
-        (await _sut.RecordRejectionAsync(user.Id, reviewer, null, Ct)).ErrorKey.Should().Be("AlreadyRejected");
-        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, reviewer, null, Ct))
+        (await _sut.RecordRejectionAsync(user.Id, reviewer, null)).ErrorKey.Should().Be("AlreadyRejected");
+        (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, reviewer, null))
             .ErrorKey.Should().Be("AlreadyRejected");
     }
 
@@ -298,7 +296,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
     {
         var user = SeedUser();
 
-        (await _sut.SetConsentCheckPendingAsync(user.Id, Ct)).Success.Should().BeTrue();
+        (await _sut.SetConsentCheckPendingAsync(user.Id)).Success.Should().BeTrue();
 
         (await RowAsync(user.Id))!.Status.Should().Be(ConsentCheckStatus.Pending);
     }
@@ -308,8 +306,8 @@ public sealed class ConsentReviewServiceTests : IDisposable
     {
         var id = Guid.NewGuid();
 
-        (await _sut.SetConsentCheckPendingAsync(id, Ct)).ErrorKey.Should().Be("NotFound");
-        (await _sut.RecordRejectionAsync(id, Guid.NewGuid(), null, Ct)).ErrorKey.Should().Be("NotFound");
+        (await _sut.SetConsentCheckPendingAsync(id)).ErrorKey.Should().Be("NotFound");
+        (await _sut.RecordRejectionAsync(id, Guid.NewGuid(), null)).ErrorKey.Should().Be("NotFound");
         (await RowAsync(id)).Should().BeNull();
     }
 
@@ -318,23 +316,23 @@ public sealed class ConsentReviewServiceTests : IDisposable
     {
         var user = SeedUser();
         var none = SeedUser();
-        await _sut.RecordRejectionAsync(user.Id, Guid.NewGuid(), "dup", Ct);
+        await _sut.RecordRejectionAsync(user.Id, Guid.NewGuid(), "dup");
 
-        var slice = (await _sut.ContributeForUserAsync(user.Id, Ct)).Should().ContainSingle().Subject;
+        var slice = (await _sut.ContributeForUserAsync(user.Id, CancellationToken.None)).Should().ContainSingle().Subject;
         slice.SectionName.Should().Be(ConsentReviewService.ConsentReviewSlice);
         slice.Data.Should().BeEquivalentTo(new[] { new { UserId = user.Id, RejectionReason = "dup" } },
             o => o.ExcludingMissingMembers());
-        (await _sut.ContributeForUserAsync(none.Id, Ct)).Single().Data.Should().BeNull();
+        (await _sut.ContributeForUserAsync(none.Id, CancellationToken.None)).Single().Data.Should().BeNull();
     }
 
     [HumansFact]
     public async Task Erase_DropsTheFreeText_KeepsTheRecord()
     {
         var user = SeedUser();
-        await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, Guid.NewGuid(), "note", Ct);
-        await _sut.RecordRejectionAsync(user.Id, Guid.NewGuid(), "reason", Ct);
+        await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, Guid.NewGuid(), "note");
+        await _sut.RecordRejectionAsync(user.Id, Guid.NewGuid(), "reason");
 
-        await _sut.EraseForUserAsync(user.Id, Ct);
+        await _sut.EraseForUserAsync(user.Id, CancellationToken.None);
 
         _sut.ErasureDeclaration[ConsentReviewService.ConsentReviewSlice].Should().StartWith("Retained");
         (await RowAsync(user.Id)).Should().BeEquivalentTo(new

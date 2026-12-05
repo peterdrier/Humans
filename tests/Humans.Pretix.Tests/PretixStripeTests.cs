@@ -12,7 +12,6 @@ namespace Humans.Pretix.Tests;
 /// <summary>The Stripe account pretix charges into, read through the Stripe section: fees and payouts for reconciliation.</summary>
 public sealed class PretixStripeTests
 {
-    private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
     private static readonly Instant Now = Instant.FromUtc(2027, 1, 2, 10, 0);
     private const string Code = "ABCDEFGHJKLMNPQR";
 
@@ -43,7 +42,7 @@ public sealed class PretixStripeTests
             .On("GET", $"{Api}orders/{Code}/", HttpStatusCode.OK, Order(Code, status: "p", apiMeta: new { humans_order_id = paid.ToString("D") }))
             .On("GET", $"{Api}orders/OLDCODE/", HttpStatusCode.OK, Order("OLDCODE", status: "p", apiMeta: new { humans_order_id = refunded.ToString("D") }));
 
-        var ledger = await Create(pretix, stripe: _stripe).GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now, Ct);
+        var ledger = await Create(pretix, stripe: _stripe).GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now);
 
         ledger!.Entries.Select(e => (e.Id, e.Kind, e.AmountMinor, e.FeeMinor, e.HumansOrderId)).Should().Equal(
             ("txn_c", PaymentLedgerEntryKind.Charge, 100000L, 1440L, paid),
@@ -63,8 +62,8 @@ public sealed class PretixStripeTests
             .On("GET", "/api/v1/organizers/nobodies/events/", HttpStatusCode.OK, new { results = Array.Empty<object>() });
         var platform = Create(pretix, stripe: _stripe);
 
-        (await platform.GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now, Ct)).Should().BeNull();
-        (await platform.CheckAsync(null, Ct)).Should().Contain(new PlatformFinding(false, "Stripe:MirrorAccounts has no Tickets entry"));
+        (await platform.GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now)).Should().BeNull();
+        (await platform.CheckAsync(null)).Should().Contain(new PlatformFinding(false, "Stripe:MirrorAccounts has no Tickets entry"));
     }
 
     [HumansFact]
@@ -73,7 +72,7 @@ public sealed class PretixStripeTests
         var pretix = new FakePretix().On("GET", $"{Api}orders/{Code}/", HttpStatusCode.OK, PaidWithStripe(new { id = "pi_1", payment_method = "pm_1" }));
         _stripe.GetAccountPaymentFeeAsync("Tickets", "pi_1", Arg.Any<CancellationToken>()).Returns(1440L);
 
-        var status = await Create(pretix, stripe: _stripe).GetStatusAsync($"nowhere2027/{Code}", Ct);
+        var status = await Create(pretix, stripe: _stripe).GetStatusAsync($"nowhere2027/{Code}");
 
         status.State.Should().Be(PlatformOrderState.Paid);
         status.FeeMinor.Should().Be(1440);
@@ -84,7 +83,7 @@ public sealed class PretixStripeTests
     {
         var pretix = new FakePretix().On("GET", $"{Api}orders/{Code}/", HttpStatusCode.OK, PaidWithStripe(new { }));
 
-        (await Create(pretix, stripe: _stripe).GetStatusAsync($"nowhere2027/{Code}", Ct)).FeeMinor.Should().BeNull();
+        (await Create(pretix, stripe: _stripe).GetStatusAsync($"nowhere2027/{Code}")).FeeMinor.Should().BeNull();
 
         await _stripe.DidNotReceiveWithAnyArgs().GetAccountPaymentFeeAsync(default!, default!);
     }

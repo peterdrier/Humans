@@ -257,7 +257,7 @@ public class ShiftsControllerToggleDayTests
         StubToggleOutcome(new ToggleDaySignupOutcome(SignupResult.Ok(created.Id), true, false, [created]));
         StubBrowseRow(shiftId, userId, SignupStatus.Confirmed);
 
-        var result = await ctrl.ToggleDay(shiftId, Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.ToggleDay(shiftId);
 
         result.Should().BeOfType<PartialViewResult>();
         ctrl.Response.Headers["X-Signed-Up"].ToString().Should().Be("true");
@@ -277,7 +277,7 @@ public class ShiftsControllerToggleDayTests
         StubToggleOutcome(new ToggleDaySignupOutcome(SignupResult.Ok(existing.Id), false, false, []));
         StubBrowseRow(shiftId, userId, rowStatus: null);
 
-        var result = await ctrl.ToggleDay(shiftId, Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.ToggleDay(shiftId);
 
         result.Should().BeOfType<PartialViewResult>();
         ctrl.Response.Headers["X-Signed-Up"].ToString().Should().Be("false");
@@ -294,7 +294,7 @@ public class ShiftsControllerToggleDayTests
             SignupResult.Fail("Time conflict on day(s): Mon"), false, false, []));
         StubBrowseRow(shiftId, userId, rowStatus: null);
 
-        var result = await ctrl.ToggleDay(shiftId, Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.ToggleDay(shiftId);
 
         result.Should().BeOfType<PartialViewResult>();
         ctrl.Response.Headers["X-Toast-Type"].ToString().Should().Be("warning");
@@ -313,7 +313,7 @@ public class ShiftsControllerToggleDayTests
         StubToggleOutcome(new ToggleDaySignupOutcome(SignupResult.Ok(pending.Id), true, false, [pending]));
         StubBrowseRow(shiftId, userId, SignupStatus.Pending);
 
-        var result = await ctrl.ToggleDay(shiftId, Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.ToggleDay(shiftId);
 
         result.Should().BeOfType<PartialViewResult>();
         ctrl.Response.Headers["X-Signed-Up"].ToString().Should().Be("true");
@@ -336,7 +336,7 @@ public class ShiftsControllerToggleDayTests
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(Event);
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>()).Returns(new List<UrgentShiftInfo>());
 
-        var result = await ctrl.ToggleDay(shiftId, Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.ToggleDay(shiftId);
 
         result.Should().BeAssignableTo<IStatusCodeActionResult>()
             .Which.StatusCode.Should().Be(204);
@@ -350,7 +350,7 @@ public class ShiftsControllerToggleDayTests
         ctrl.Url.Action(Arg.Is<Microsoft.AspNetCore.Mvc.Routing.UrlActionContext>(context =>
             context.Action == nameof(ShiftsController.Index))).Returns("/Shifts");
 
-        var result = await ctrl.ToggleDay(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.ToggleDay(Guid.NewGuid());
 
         result.Should().BeAssignableTo<IStatusCodeActionResult>().Which.StatusCode.Should().Be(204);
         ctrl.Response.Headers["X-Redirect"].ToString().Should().Be("/Shifts");
@@ -369,7 +369,7 @@ public class ShiftsControllerToggleDayTests
         StubToggleOutcome(new ToggleDaySignupOutcome(SignupResult.Ok(created.Id), true, false, [created]));
         StubBrowseRow(shiftId, userId, SignupStatus.Confirmed);
 
-        var result = await ctrl.ToggleDay(shiftId, Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.ToggleDay(shiftId);
 
         result.Should().BeOfType<PartialViewResult>();
         ctrl.Response.Headers["X-Signed-Up"].ToString().Should().Be("true");
@@ -383,7 +383,7 @@ public class ShiftsControllerToggleDayTests
         var shiftId = Guid.NewGuid();
         var ctrl = BuildSut(userId, MakeUserInfo(userId, burner: "", first: "", last: ""));
 
-        var result = await ctrl.ToggleDay(shiftId, Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.ToggleDay(shiftId);
 
         var status = result.Should().BeAssignableTo<IStatusCodeActionResult>().Subject;
         status.StatusCode.Should().Be(204);

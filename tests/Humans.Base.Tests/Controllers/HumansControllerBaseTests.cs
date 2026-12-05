@@ -67,11 +67,10 @@ public sealed class HumansControllerBaseTests
                 User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, requestedId.ToString())], "Test"))
             }
         };
-        using var request = CancellationTokenSource.CreateLinkedTokenSource(Xunit.TestContext.Current.CancellationToken);
 
         var (error, resolved) = controller is TestController mvc
-            ? await mvc.ResolveAsync(guard, request.Token)
-            : await ((ApiTestController)controller).ResolveAsync(request.Token);
+            ? await mvc.ResolveAsync(guard)
+            : await ((ApiTestController)controller).ResolveAsync();
 
         if (account == CurrentAccount.LiveAlias)
         {
@@ -89,24 +88,24 @@ public sealed class HumansControllerBaseTests
             }
             resolved.Should().BeNull();
         }
-        await users.Received(1).GetUserInfoAsync(requestedId, request.Token);
+        await users.Received(1).GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>());
     }
 
     private sealed class ApiTestController(IUserService users) : ApiControllerBase(users)
     {
-        public Task<(IActionResult? ErrorResult, UserInfo User)> ResolveAsync(CancellationToken ct) =>
-            ResolveCurrentUserOrUnauthorizedAsync(ct);
+        public Task<(IActionResult? ErrorResult, UserInfo User)> ResolveAsync() =>
+            ResolveCurrentUserOrUnauthorizedAsync();
     }
 
     private sealed class TestController(IUserService users) : HumansControllerBase(users)
     {
         public void Error(string message) => SetError(message);
 
-        public Task<(IActionResult? ErrorResult, UserInfo User)> ResolveAsync(CurrentUserGuard guard, CancellationToken ct) => guard switch
+        public Task<(IActionResult? ErrorResult, UserInfo User)> ResolveAsync(CurrentUserGuard guard) => guard switch
         {
-            CurrentUserGuard.MvcNotFound => RequireCurrentUserAsync(ct),
-            CurrentUserGuard.MvcChallenge => ResolveCurrentUserOrChallengeAsync(ct),
-            _ => ResolveCurrentUserOrUnauthorizedAsync(ct)
+            CurrentUserGuard.MvcNotFound => RequireCurrentUserAsync(),
+            CurrentUserGuard.MvcChallenge => ResolveCurrentUserOrChallengeAsync(),
+            _ => ResolveCurrentUserOrUnauthorizedAsync()
         };
     }
 }

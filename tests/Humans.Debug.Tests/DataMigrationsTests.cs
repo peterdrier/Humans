@@ -43,14 +43,12 @@ public class DataMigrationsTests
         _services = services.BuildServiceProvider().CreateScope().ServiceProvider;
     }
 
-    private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
-
     private DataMigrationService Service => _services.GetRequiredService<DataMigrationService>();
 
     [HumansFact]
     public async Task Reports_CarryEveryPendingRow()
     {
-        var report = (await Service.GetReportsAsync(Ct)).Should().ContainSingle().Subject;
+        var report = (await Service.GetReportsAsync()).Should().ContainSingle().Subject;
 
         report.Migration.Key.Should().Be(Key);
         report.Status.Pending.Should().Be(2);
@@ -61,7 +59,7 @@ public class DataMigrationsTests
     [HumansFact]
     public async Task Apply_KnownKey_RunsWithAudit()
     {
-        var rows = await Service.ApplyAsync(Key, _actorId, Ct);
+        var rows = await Service.ApplyAsync(Key, _actorId);
 
         rows.Should().Be(2);
         _migrations.LastActor.Should().Be(_actorId);
@@ -74,16 +72,16 @@ public class DataMigrationsTests
     [HumansFact]
     public async Task Apply_SecondTime_FindsNothingPending()
     {
-        await Service.ApplyAsync(Key, _actorId, Ct);
+        await Service.ApplyAsync(Key, _actorId);
 
-        (await Service.ApplyAsync(Key, _actorId, Ct)).Should().Be(0);
-        (await Service.GetReportsAsync(Ct)).Single().Status.Done.Should().BeTrue();
+        (await Service.ApplyAsync(Key, _actorId)).Should().Be(0);
+        (await Service.GetReportsAsync()).Single().Status.Done.Should().BeTrue();
     }
 
     [HumansFact]
     public async Task Apply_UnknownKey_RunsNothing()
     {
-        (await Service.ApplyAsync("nope.missing", _actorId, Ct)).Should().BeNull();
+        (await Service.ApplyAsync("nope.missing", _actorId)).Should().BeNull();
 
         _migrations.ApplyCalls.Should().Be(0);
         _audit.ReceivedCalls().Should().BeEmpty();
@@ -94,7 +92,7 @@ public class DataMigrationsTests
     {
         var original = _migrations.Migrations().Single();
         _migrations.Additional = [original with { Key = "zz.alpha", Section = "Alpha" }, original with { Key = "aa.fake" }];
-        var result = await Controller(_actorId).Index(Ct);
+        var result = await Controller(_actorId).Index();
 
         var reports = result.Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeAssignableTo<IReadOnlyList<DataMigrationReport>>().Which;
@@ -105,7 +103,7 @@ public class DataMigrationsTests
     [HumansFact]
     public async Task Apply_NoActor_IsRefused()
     {
-        (await Controller(actorId: null).Apply(Key, Ct)).Should().BeOfType<UnauthorizedResult>();
+        (await Controller(actorId: null).Apply(Key)).Should().BeOfType<UnauthorizedResult>();
 
         _migrations.ApplyCalls.Should().Be(0);
         _audit.ReceivedCalls().Should().BeEmpty();
@@ -114,13 +112,13 @@ public class DataMigrationsTests
     [HumansFact]
     public async Task Apply_UnknownKey_IsNotFound()
     {
-        (await Controller(_actorId).Apply("nope.missing", Ct)).Should().BeOfType<NotFoundResult>();
+        (await Controller(_actorId).Apply("nope.missing")).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
     public async Task Apply_Success_RedirectsToMigrationsTab()
     {
-        var result = await Controller(_actorId).Apply(Key, Ct);
+        var result = await Controller(_actorId).Apply(Key);
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be(nameof(DataMigrationsController.Index));
@@ -139,7 +137,7 @@ public class DataMigrationsTests
         await MapStatusEndpoint().RequestDelegate!(http);
 
         http.Response.Body.Position = 0;
-        var body = await new StreamReader(http.Response.Body).ReadToEndAsync(Ct);
+        var body = await new StreamReader(http.Response.Body).ReadToEndAsync();
         body.Should().NotContain(PendingEmail);
 
         using var json = JsonDocument.Parse(body);
@@ -175,7 +173,7 @@ public class DataMigrationsTests
         users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(
             account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivor }, [], [], null));
         var controller = Controller(_actorId, users);
-        var apply = () => controller.Apply(Key, Ct);
+        var apply = () => controller.Apply(Key);
 
         if (account == AccountScenario.Missing)
             (await apply()).Should().BeOfType<UnauthorizedResult>();

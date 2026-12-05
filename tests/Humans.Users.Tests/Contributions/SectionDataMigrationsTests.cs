@@ -27,8 +27,6 @@ public class SectionDataMigrationsTests
         _services = services.BuildServiceProvider();
     }
 
-    private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
-
     private static DataMigration Migration(string key) =>
         ((ISectionDataMigrations)new Section()).Migrations().Single(m => string.Equals(m.Key, key, StringComparison.Ordinal));
 
@@ -60,11 +58,11 @@ public class SectionDataMigrationsTests
             .Returns([(legacyUser, "old@x.com")]);
         var migration = Migration(Section.LegacyIdentityEmailsKey);
 
-        var status = await migration.Status(_services, Ct);
+        var status = await migration.Status(_services, CancellationToken.None);
         status.PendingRows.Should().ContainSingle()
             .Which.Should().Equal(legacyUser.ToString(), "old@x.com");
 
-        (await migration.Apply(_services, _actorId, Ct)).Should().Be(1);
+        (await migration.Apply(_services, _actorId, CancellationToken.None)).Should().Be(1);
         await _emailProblems.Received(1).BackfillLegacyIdentityEmailsAsync(_actorId, Arg.Any<CancellationToken>());
     }
 
@@ -80,11 +78,11 @@ public class SectionDataMigrationsTests
             .Returns(new AccountMergeResult());
         var migration = Migration(Section.LeftoverMergeRequestsKey);
 
-        var status = await migration.Status(_services, Ct);
+        var status = await migration.Status(_services, CancellationToken.None);
         status.PendingRows.Should().ContainSingle()
             .Which.Take(3).Should().Equal("shared@x.com", asked.Id.ToString(), holder.Id.ToString());
 
-        (await migration.Apply(_services, _actorId, Ct)).Should().Be(1);
+        (await migration.Apply(_services, _actorId, CancellationToken.None)).Should().Be(1);
         await _merges.Received(1).RejectAsync(request.Id, _actorId, Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 }

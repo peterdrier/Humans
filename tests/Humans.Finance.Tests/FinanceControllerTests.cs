@@ -160,9 +160,7 @@ public class FinanceControllerTests
     [InlineData(FinanceOperation.RevealIban, AccountScenario.Missing)]
     public async Task AdminActions_ResolveTheActorBeforeCallingTheService(FinanceOperation operation, AccountScenario account)
     {
-        var ct = TestContext.Current.CancellationToken;
         var controller = MakeControllerWithHttpContext(Ana);
-        controller.HttpContext.RequestAborted = ct;
         var survivorId = Guid.NewGuid();
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>()).Returns(
             account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivorId }, [], [], profile: null));
@@ -192,7 +190,7 @@ public class FinanceControllerTests
         Task<IActionResult> InvokeAsync() => operation switch
         {
             FinanceOperation.ProvisionHoldedAccounts => controller.ProvisionHoldedAccounts(62900100, false),
-            FinanceOperation.GenerateSepa => controller.GenerateSepa([], new Dictionary<int, string>(), "100", ct),
+            FinanceOperation.GenerateSepa => controller.GenerateSepa([], new Dictionary<int, string>(), "100"),
             FinanceOperation.BookSepaTransfer => controller.BookSepaTransfer(id, "bank"),
             FinanceOperation.WithdrawSepaTransfer => controller.WithdrawSepaTransfer(id),
             FinanceOperation.CancelSepaFile => controller.CancelSepaFile(id),
@@ -201,7 +199,7 @@ public class FinanceControllerTests
             FinanceOperation.BookSepaFileMatches => controller.BookSepaFileMatches(id),
             FinanceOperation.BindCreditor => controller.BindCreditor(id, 40000001, null),
             FinanceOperation.UnbindCreditor => controller.UnbindCreditor(id, null),
-            _ => reveal.RevealIban(id, ct),
+            _ => reveal.RevealIban(id),
         };
         var result = await InvokeAsync();
         if (account == AccountScenario.Missing)
@@ -221,14 +219,14 @@ public class FinanceControllerTests
             };
             Assert.Equal(survivorId, call.GetArguments()[actorPosition]);
             foreach (var token in call.GetArguments().OfType<CancellationToken>())
-                Assert.Equal(operation is FinanceOperation.GenerateSepa or FinanceOperation.WithdrawSepaTransfer or FinanceOperation.CancelSepaFile or FinanceOperation.RevealIban ? ct : CancellationToken.None, token);
+                Assert.Equal(CancellationToken.None, token);
         }
         if (account != AccountScenario.Merged)
         {
             Assert.Empty(_connector.ReceivedCalls());
             Assert.Empty(payments.ReceivedCalls());
         }
-        await _users.Received(1).GetUserInfoAsync(Ana, ct);
+        await _users.Received(1).GetUserInfoAsync(Ana);
     }
 
     [HumansFact]
@@ -592,7 +590,7 @@ public class FinanceControllerTests
         var report = ExpenseRecon.Unavailable(2025, "never synced");
         _finance.GetExpenseReconAsync(2025, Arg.Any<CancellationToken>()).Returns(report);
 
-        var result = await MakeController().ExpenseRecon(2025, TestContext.Current.CancellationToken);
+        var result = await MakeController().ExpenseRecon(2025);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(report);
     }
@@ -652,8 +650,7 @@ public class FinanceControllerTests
             Arg.Any<CancellationToken>()).Returns(new SepaPayoutResult(null, null, "Refused"));
 
         var result = await controller.GenerateSepa(
-            [40000004], new Dictionary<int, string> { [40000004] = "10.00" }, cap,
-            TestContext.Current.CancellationToken);
+            [40000004], new Dictionary<int, string> { [40000004] = "10.00" }, cap);
 
         result.Should().BeOfType<RedirectToActionResult>().Subject.ActionName
             .Should().Be(nameof(FinanceController.Creditors));
@@ -693,8 +690,7 @@ public class FinanceControllerTests
             .Returns(new SepaPayoutResult("f.xml", "<xml/>", null));
 
         var result = await controller.GenerateSepa(selected,
-            new Dictionary<int, string> { [40000004] = "10.00" }, "100.00",
-            TestContext.Current.CancellationToken);
+            new Dictionary<int, string> { [40000004] = "10.00" }, "100.00");
 
         if (hasActor) result.Should().BeOfType<BadRequestObjectResult>();
         else result.Should().BeOfType<ChallengeResult>();
@@ -713,7 +709,7 @@ public class FinanceControllerTests
 
         await controller.GenerateSepa(
             [40000004, 40000005], new Dictionary<int, string> { [40000004] = amount, [40000005] = "10.00" },
-            "10000.00", TestContext.Current.CancellationToken);
+            "10000.00");
 
         await _connector.Received(1).GenerateSepaPayoutAsync(
             Arg.Is<IReadOnlyList<SepaPayoutSelection>>(selections => selections.Count == 2
@@ -731,8 +727,7 @@ public class FinanceControllerTests
             Arg.Any<CancellationToken>()).Returns(new SepaPayoutResult("f.xml", "<xml/>", null));
 
         await controller.GenerateSepa(
-            [40000004], new Dictionary<int, string> { [40000004] = "10.00" }, "75.00",
-            TestContext.Current.CancellationToken);
+            [40000004], new Dictionary<int, string> { [40000004] = "10.00" }, "75.00");
 
         await _connector.Received(1).GenerateSepaPayoutAsync(
             Arg.Any<IReadOnlyList<SepaPayoutSelection>>(), 75.00m, Ana, Arg.Any<CancellationToken>());
@@ -750,8 +745,7 @@ public class FinanceControllerTests
             Arg.Any<CancellationToken>()).Returns(new SepaPayoutResult("f.xml", "<xml/>", null));
 
         await controller.GenerateSepa(
-            [40000004], new Dictionary<int, string> { [40000004] = amount }, cap,
-            TestContext.Current.CancellationToken);
+            [40000004], new Dictionary<int, string> { [40000004] = amount }, cap);
 
         await _connector.Received(1).GenerateSepaPayoutAsync(
             Arg.Is<IReadOnlyList<SepaPayoutSelection>>(selections => selections.Count == 1
@@ -978,7 +972,7 @@ public class FinanceControllerTests
             null, [], null, null));
         NameThem((Ana, "Ada"), (Bo, "Zoe"), (admin, "Treasurer"));
 
-        var page = SepaPageOf(await MakeController().Sepa(TestContext.Current.CancellationToken));
+        var page = SepaPageOf(await MakeController().Sepa());
 
         page.Files.Select(f => f.FileName).Should().Equal("new.xml", "old.xml");
         page.Files[0].GeneratedByUserId.Should().Be(admin);
@@ -993,7 +987,7 @@ public class FinanceControllerTests
             .Returns((new List<SepaPayoutTransferRow>(), "Sepa:TreasuryAccountId is not configured.",
                 [], null, null));
 
-        var page = SepaPageOf(await MakeController().Sepa(TestContext.Current.CancellationToken));
+        var page = SepaPageOf(await MakeController().Sepa());
 
         page.UnavailableReason.Should().Be("Sepa:TreasuryAccountId is not configured.");
         page.Files.Should().BeEmpty();
@@ -1010,7 +1004,7 @@ public class FinanceControllerTests
             .Returns((new List<SepaPayoutTransferRow>(), null,
                 unmatched, null, null));
 
-        var page = SepaPageOf(await MakeController().Sepa(TestContext.Current.CancellationToken));
+        var page = SepaPageOf(await MakeController().Sepa());
 
         page.UnmatchedMovements.Should().BeSameAs(unmatched);
     }
@@ -1023,7 +1017,7 @@ public class FinanceControllerTests
             null, [], "Holded's bank feed did not answer.", null));
         NameThem((Ana, "Ada"));
 
-        var page = SepaPageOf(await MakeController().Sepa(TestContext.Current.CancellationToken));
+        var page = SepaPageOf(await MakeController().Sepa());
 
         page.BankFeedError.Should().Be("Holded's bank feed did not answer.");
         page.Files.Should().ContainSingle();
@@ -1102,7 +1096,7 @@ public class FinanceControllerTests
             .Returns((new List<SepaPayoutTransferRow> { row }, null, [], null, null));
         NameThem((Ana, "Ada"), (Bo, "Zoe"), (admin, "Treasurer"));
 
-        var page = SepaPageOf(await MakeController().Sepa(TestContext.Current.CancellationToken));
+        var page = SepaPageOf(await MakeController().Sepa());
 
         var transfer = page.Files.Single().Transfers.Single();
         transfer.Row.IsWithdrawn.Should().BeTrue();
@@ -1118,7 +1112,7 @@ public class FinanceControllerTests
         NameThem((Ana, "Ada"));
         var controller = MakeController();
 
-        var result = await controller.HoldedDuplicates(TestContext.Current.CancellationToken);
+        var result = await controller.HoldedDuplicates();
 
         result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeSameAs(vm);
         await _users.DidNotReceiveWithAnyArgs().GetUserInfosAsync(default!);
@@ -1182,7 +1176,7 @@ public class FinanceControllerTests
         _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns((new List<SepaPayoutTransferRow>(), null, new List<SepaBankMovementVm>(), null, null));
 
-        var page = SepaPageOf(await MakeController().Sepa(TestContext.Current.CancellationToken, days: 7));
+        var page = SepaPageOf(await MakeController().Sepa(days: 7));
 
         page.ToleranceDays.Should().Be(7);
         await _connector.Received(1).GetSepaPayoutsAsync(7, Arg.Any<CancellationToken>());

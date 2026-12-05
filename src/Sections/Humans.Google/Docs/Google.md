@@ -99,7 +99,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 | `/Google/LinkGroupToTeam` | POST | Admin | Link an unlinked domain group to a team |
 | `/Google/CheckEmailRenames` | POST | Admin | Detect OAuth email renames |
 | `/Google/EmailRenames` | GET | Admin | PRG landing for email rename results |
-| `/Google/EmailFlagViolations` | GET | Admin | List users with `IsPrimary` flag violations; the controller orders by burner name with ordinal comparison ignoring case, retaining request cancellation through the Users diagnostic and bulk name read |
+| `/Google/EmailFlagViolations` | GET | Admin | List users with `IsPrimary` flag violations; the controller orders by burner name with ordinal comparison ignoring case |
 | `/Google/Accounts` | GET | Admin | @nobodies.team Workspace account list (2FA, recovery email) |
 | `/Google/Accounts/Provision` | POST | Admin | Provision standalone @nobodies.team account |
 | `/Google/Accounts/Suspend` | POST | Admin | Suspend a Workspace account |
@@ -133,15 +133,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 
 - Workspace identity's final fallback directly selects the minimum verified address using ordinal comparison ignoring case; designated, domain and primary-address preferences still precede it.
 
-- Team-resource authorization resolves non-privileged viewers before checking their
-  department's resource-management permission. Merged cookies use the surviving
-  account; missing accounts are denied and request cancellation propagates. The
-  TeamsAdmin/Admin bypass and department-only scope remain unchanged; Board is not
-  in the bypass (it reads the page through `TeamsPolicies.Read`).
-
-- Administrative account preflight honours browser cancellation before sync-setting,
-  provisioning, account-management, recovery-credential and sync-queue operations.
-  Once started, those operations retain their independent tokens.
+- Team-resource authorization resolves non-privileged viewers before checking their department's resource-management permission. Merged cookies use the surviving account; missing accounts are denied. The TeamsAdmin/Admin bypass and department-only scope remain unchanged; Board is not in the bypass (it reads the page through `TeamsPolicies.Read`).
 
 - Cloud Translation returns exactly one non-null translated text per input, in input order. Missing data, missing/null segments or missing/null `translatedText` fail the complete translation call before callers can store incomplete text. Explicit empty strings remain valid.
 
@@ -151,7 +143,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 
 - Workspace account list and single-account reads reject null items and missing or blank primary email addresses. A malformed item fails the read instead of becoming an anonymous account or an account-not-found result; valid empty lists still mean no accounts.
 - Workspace account provisioning returns completion through its internal client/service interfaces. The unused creation-response DTO is not mapped after the vendor write, so unreadable response timestamps cannot discard the already-issued temporary password. Creation arguments, audit and password delivery retain their existing behavior.
-- `GoogleAdminService` owns account-list enrichment and email-rename diagnostics. Its account-list result derives totals from the enriched rows, including linked-but-not-primary accounts and active accounts missing 2FA. The controller sorts that same result for the view. Canonical email matching, per-account failure isolation, request cancellation and log category stay unchanged. The vendor proxy remains focused on Workspace calls, and no contract or DI registration changes.
+- `GoogleAdminService` owns account-list enrichment and email-rename diagnostics. Its account-list result derives totals from the enriched rows, including linked-but-not-primary accounts and active accounts missing 2FA. The controller sorts that same result for the view. Canonical email matching, per-account failure isolation and log category stay unchanged. The vendor proxy remains focused on Workspace calls, and no contract or DI registration changes.
 
 - Password-reset and backup-code audits resolve the linked member through the same `UserEmailMatchOwner.ByEmail` picker as account listings and syncs, including Gmail-alias identity and verified/newest/stable-id precedence. Unlinked addresses retain an empty audit entity id.
 
@@ -167,15 +159,10 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 
 - Outbox error previews preserve whole UTF-16 surrogate pairs within their existing 120-unit limit; tooltips retain the complete stored error, and retry behavior is unchanged.
 
-- Domain-group listing and its team picker use browser cancellation. Aborted per-group settings fetches propagate through the listing instead of becoming group errors; caller cancellation logs warnings without exception stacks. Dependency failures retain their existing error feedback.
-
-- Workspace accounts, per-resource/per-human audit frames and Sync Outbox reads pass the browser abort token to every data lookup. Account-list caller cancellation logs a warning without an exception stack and propagates; dependency cancellation remains an error with generic feedback.
-
 - The Workspace accounts controller orders existing `WorkspaceAccountInfo` rows by primary email with ordinal comparison ignoring case. The service supplies account facts and counts without display ordering; status, member-link, 2FA and recovery fields are preserved.
 
 - Sync-dashboard preview loads apply only the latest response or failure for each resource tab. Drive and group previews load independently; sync POSTs keep their existing execution boundaries.
 - Sync preview local-user rows and email-rename diagnostics render identity through `Human`; a blank copied name cannot hide a known user. External sync rows retain supplied names. Rename-table client sorting follows the rendered name.
-- Group-settings checks and email-rename detection forward browser cancellation through their read-only lookups and propagate caller cancellation without publishing partial diagnostic results. Independent dependency failures retain per-account recovery or the existing load error.
 - Preview requests reject redirects and display the load failure; login or access-denied pages cannot become sync previews.
 
 - A permission-list 404 on an Execute pass pauses that Google item in `google_drive_sync_rejections`, keyed by its case-sensitive Google ID, including source-only Workgroup folders. The first failure still counts as a phase error; later scheduled passes skip it without another phase failure. The linked resources retain the error and a `ResourceRejected` sync-audit entry; `/Google/Resource/{id}` displays the current error above its history. Manual scoped or bulk execution retries the item, clears its rejection after a successful permission read, and clears the displayed failure on successful reconciliation, even with sync mode None. A replacement Google ID starts unblocked. Preview never changes rejection state; non-404 failures retain normal retry behavior.
@@ -186,7 +173,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 - Drive plus-address fallback (peterdrier/Humans#2037): when Drive refuses a non-Gmail `local+tag@domain` identity (Gmail ones are canonicalized first) with a target rejection or its 400 internal error (never on an outage, rate limit or caller-permission failure), reconciliation and outbox grants retry the base `local@domain`. If Drive accepts it, the base address is recorded as `google_workspace_identities.DriveEmail` and later Drive passes match and grant it directly; the sync log names both addresses, even when the base already had access. If the base also fails, the original failure (and any rejection verdict) stands. `DriveEmail` is Drive-only, since Google treats plus addresses differently across services, so Groups keep using `Email`. A changed `Email` clears it. It rides the identity's GDPR slice and erasure. Follow-up: show it on the member's email addresses panel.
 - Drive role changes use Google's permission update operation rather than delete/recreate. `AddOnly` may elevate access but cannot downgrade it, including the mixed writer-to-inherited-reader transition; `None` and `Preview` never mutate.
 - Drive folders with `RestrictInheritedAccess = true` have `inheritedPermissionsDisabled` enforced by the reconciliation job. Drift (manual re-enablement of inheritance) is detected and corrected automatically, with an audit trail entry.
-- Sync settings are per-service (Google Drive, Google Groups, Discord). Setting a service to None disables sync without redeploying. The admin settings tab propagates the browser abort token through its settings read.
+- Sync settings are per-service (Google Drive, Google Groups, Discord). Setting a service to None disables sync without redeploying.
 - **Sync-mode changes are auditable.** Successful admin saves record `SyncModeChanged` against the saved settings row, with service, selected mode and authenticated actor. Missing settings rows do not audit; malformed posted fields return HTTP 400 before writing.
 - **Sync mode gates every Execute — scheduled and manual alike.** `SyncAction` only distinguishes `Preview` (diff only) from `Execute` (apply); on `Execute`, the per-service `SyncMode` still decides whether adds/removes actually apply (`None` → no writes, `AddOnly` → adds only, `AddAndRemove` → adds + removes). Admin UI "Sync Now" / "Sync All" pass `SyncAction.Execute` the same as the scheduled jobs — there is no operator bypass of a `None` or `AddOnly` mode.
 - **Owning sections supply expected access.** Reconciliation uses their eligible source claims, including team, camp-role and workgroup rosters. Unclaimed Google access is extra, subject to the direct/inherited permission rules and the configured sync mode.
@@ -205,9 +192,9 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 - Group linking uses the live Cloud Identity response’s `groupKey.id` as its resolved email, including when lookup used an alias. Display links use that email’s domain and local part, not the configured provisioning domain; the stub follows the supplied domain. A response without a usable email is refused before linking or auditing, rather than substituting the submitted alias. Numeric group IDs still drive identity deduplication and reactivation.
 - Group settings drift checks use the same group-email resolver as membership sync: team email first, then the URL domain (configured-domain fallback for domainless URLs), then an email-valued legacy Google id. Trailing URL slashes do not become part of the group email.
 - Single-resource Drive reconciliation unions every active team link for the same Google id and resource type, including individual files, so one team’s manual sync cannot revoke another linked team’s access.
-- Bulk Drive preview and execution call `IGoogleDriveSync.ReconcileAllAsync` directly; the Workspace facade has no bulk forwarding operation. The controller retains the selected resource type, manual sync source and detached completion token. Without credentials, `IGoogleDriveSync` resolves to the existing scoped `StubGoogleSyncService`, preserving no-op reconciliation without repository, scheduler or audit writes. Configured runs retain `GoogleDriveAccessSyncService`.
+- Bulk Drive preview and execution call `IGoogleDriveSync.ReconcileAllAsync` directly; the Workspace facade has no bulk forwarding operation. The controller passes the selected resource type and manual sync source. Without credentials, `IGoogleDriveSync` resolves to the existing scoped `StubGoogleSyncService`, preserving no-op reconciliation without repository, scheduler or audit writes. Configured runs retain `GoogleDriveAccessSyncService`.
 - **One sync code path for preview / scheduled / manual.** Diff computation is shared; the `SyncAction` parameter (`Preview` / `Execute`) selects diff-only vs. apply, and the stored `SyncMode` determines which mutations execute. The initiating `GoogleSyncSource` is threaded through the Drive gateways so scheduled reconciliation and outbox dispatch leave truthful sync-log rows; `admin-resync:` outbox keys (per-human rerun) and `:resync:` keys (account link) identify manual reruns while ordinary add events record `TeamMemberJoined`.
-- **Manual Execute runs to completion regardless of the admin's browser.** `GoogleController.SyncExecute` / `SyncExecuteAll` pass `CancellationToken.None` to the sync call, not the request's `HttpContext.RequestAborted` — an admin closing the tab mid-reconcile must not abort partway through applying group memberships and Drive permissions, which would leave Workspace half-synced with no record of where it stopped (nobodies-collective/Humans#950).
+- **Manual Execute runs to completion regardless of the admin's browser.** Web requests carry no cancel signal, so an admin closing the tab mid-reconcile cannot abort partway through applying group memberships and Drive permissions, which would leave Workspace half-synced with no record of where it stopped (nobodies-collective/Humans#950).
 - **Reconciliation finishes started mutations before observing shutdown.** Group provisioning (creation, settings, audit, follow-up lookup and failed-attempt tracking) and each Group/Drive membership or permission mutation use a detached token through their required logs, rejection status, retries/fallbacks and successful-removal notification. Preflight reads and previews retain the caller token; cancellation is checked before each next resource/member/permission. A fully reconciled resource finishes its status write independently of cancellation. Membership selection, role rules, sync modes and retry limits are unchanged.
 - **Nightly reconciliation reports recorded outcomes through shutdown.** It checks cancellation
   before each next phase and group-settings repair. Requested shutdown warns without an

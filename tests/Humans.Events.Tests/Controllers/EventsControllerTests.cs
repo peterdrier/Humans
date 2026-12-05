@@ -738,7 +738,6 @@ public class EventsControllerTests
     [Xunit.InlineData(false, true)]
     public async Task MySubmissions_UsesOnlyTheGuidesEventForCampManagement(bool workshopLead, bool missingGuide)
     {
-        using var request = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         StubEditableGuideSettings();
         var settings = (await _guide.GetGuideSettingsAsync())! with
@@ -771,7 +770,6 @@ public class EventsControllerTests
         _guide.GetCampSubmissionsSummaryAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new EventSubmissionsSummary(0, 0, 0, []));
         var controller = BuildController(userId);
-        controller.HttpContext.RequestAborted = request.Token;
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
 
         var result = await controller.MySubmissions();
@@ -786,7 +784,7 @@ public class EventsControllerTests
         {
             model.Barrios.Should().ContainSingle().Which.CampSlug.Should().Be(selectedCamp.Slug);
             model.Barrios[0].CampName.Should().Be("Selected camp");
-            await _camps.Received(1).GetCampsForEventAsync(settings.EventSettingsId, request.Token);
+            await _camps.Received(1).GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>());
             await _guide.DidNotReceive().GetCampSubmissionsSummaryAsync(otherCampId, Arg.Any<CancellationToken>());
         }
     }

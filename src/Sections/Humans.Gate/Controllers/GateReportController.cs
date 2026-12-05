@@ -21,9 +21,9 @@ internal sealed class GateReportController(
     IAuthorizationService authorization) : HumansControllerBase(users)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? day, CancellationToken ct)
+    public async Task<IActionResult> Index(string? day)
     {
-        var report = await gate.GetArrivalsReportAsync(ct);
+        var report = await gate.GetArrivalsReportAsync();
         if (report is null)
             return View(model: null);
 
@@ -45,13 +45,13 @@ internal sealed class GateReportController(
     [HttpPost("Undo")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Undo(Guid scanId, string? reason, string? day, CancellationToken ct)
+    public async Task<IActionResult> Undo(Guid scanId, string? reason, string? day)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null)
             return Unauthorized();
 
-        var result = await gate.UndoAdmitAsync(scanId, reason, actor.Id, ct);
+        var result = await gate.UndoAdmitAsync(scanId, reason, actor.Id);
         switch (result.Outcome)
         {
             case GateUndoOutcome.Undone:

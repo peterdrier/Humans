@@ -22,17 +22,16 @@ internal sealed class ProgramOperationRequirement : IAuthorizationRequirement
 }
 
 /// <summary>Matches manager rows against every id the viewer has held, as <see cref="GrantsPolicyHandler"/> does.</summary>
-internal sealed class ProgramAuthorizationHandler(IUserService users, IHttpContextAccessor httpContextAccessor)
+internal sealed class ProgramAuthorizationHandler(IUserService users)
     : AuthorizationHandler<ProgramOperationRequirement, ProgramInfo>
 {
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context, ProgramOperationRequirement requirement, ProgramInfo resource)
     {
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
         if (GrantsRoles.AdministersGrants(context.User)
             || (requirement == ProgramOperationRequirement.View && GrantsRoles.ReadsGrants(context.User))
             || (requirement != ProgramOperationRequirement.Administer
-                && await GrantsPolicyHandler.ViewerAsync(users, context.User, ct) is { } viewer
+                && await GrantsPolicyHandler.ViewerAsync(users, context.User) is { } viewer
                 && viewer.AllUserIds.Any(resource.IsManager)))
         {
             context.Succeed(requirement);

@@ -71,7 +71,7 @@ public class ICalFeedServiceTests
             new FakeContributor(MakeItem("b@x", "Shifts", late)),
             new FakeContributor(MakeItem("a@x", "Events", early)));
 
-        var items = await service.GetFeedItemsAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var items = await service.GetFeedItemsAsync(Guid.NewGuid());
 
         items.Should().HaveCount(2);
         items.Select(i => i.Uid).Should().BeEquivalentTo(["a@x", "b@x"]);
@@ -82,12 +82,11 @@ public class ICalFeedServiceTests
     [InlineData(true)]
     public async Task GetFeedItemsAsync_ContributorFails_LogsThenPropagates(bool dependencyCancelled)
     {
-        var ct = TestContext.Current.CancellationToken;
         Exception exception = dependencyCancelled
-            ? new OperationCanceledException(ct)
+            ? new OperationCanceledException()
             : new InvalidOperationException("boom");
         var service = CreateService(new FakeContributor(exception));
-        var act = () => service.GetFeedItemsAsync(Guid.NewGuid(), ct);
+        var act = () => service.GetFeedItemsAsync(Guid.NewGuid());
 
         if (dependencyCancelled)
             (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(exception);
@@ -105,7 +104,7 @@ public class ICalFeedServiceTests
             .Returns(new ValueTask<UserInfo?>((UserInfo?)null));
         var service = CreateService();
 
-        var ics = await service.GetFeedIcsAsync(Guid.NewGuid(), Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var ics = await service.GetFeedIcsAsync(Guid.NewGuid(), Guid.NewGuid());
 
         ics.Should().BeNull();
     }
@@ -117,7 +116,7 @@ public class ICalFeedServiceTests
         StubUser(userId, icalToken: null);
         var service = CreateService();
 
-        var ics = await service.GetFeedIcsAsync(userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var ics = await service.GetFeedIcsAsync(userId, Guid.NewGuid());
 
         ics.Should().BeNull();
     }
@@ -129,7 +128,7 @@ public class ICalFeedServiceTests
         StubUser(userId, icalToken: Guid.NewGuid());
         var service = CreateService();
 
-        var ics = await service.GetFeedIcsAsync(userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var ics = await service.GetFeedIcsAsync(userId, Guid.NewGuid());
 
         ics.Should().BeNull();
     }
@@ -145,7 +144,7 @@ public class ICalFeedServiceTests
         StubUser(tombstoneId, icalToken: Guid.NewGuid(), resolvedId: survivorId);
         var service = CreateService();
 
-        var ics = await service.GetFeedIcsAsync(tombstoneId, tombstoneToken, TestContext.Current.CancellationToken);
+        var ics = await service.GetFeedIcsAsync(tombstoneId, tombstoneToken);
 
         ics.Should().BeNull();
     }
@@ -163,7 +162,7 @@ public class ICalFeedServiceTests
         StubUser(tombstoneId, icalToken: survivorToken, resolvedId: survivorId);
         var service = CreateService();
 
-        var ics = await service.GetFeedIcsAsync(tombstoneId, survivorToken, TestContext.Current.CancellationToken);
+        var ics = await service.GetFeedIcsAsync(tombstoneId, survivorToken);
 
         ics.Should().BeNull();
     }
@@ -188,7 +187,7 @@ public class ICalFeedServiceTests
         });
         var service = CreateService(contributor);
 
-        var ics = await service.GetFeedIcsAsync(userId, token, TestContext.Current.CancellationToken);
+        var ics = await service.GetFeedIcsAsync(userId, token);
 
         ics.Should().NotBeNull();
         ics.Should().Contain("BEGIN:VCALENDAR");
@@ -217,7 +216,7 @@ public class ICalFeedServiceTests
         var item = MakeItem("wg@humans.nobodies.team", "Workgroups", start) with { RecurrenceRule = "FREQ=WEEKLY;COUNT=3", RecurrenceTimezone = "Europe/Madrid" };
         var service = CreateService(new FakeContributor(item));
 
-        var ics = await service.GetFeedIcsAsync(userId, token, TestContext.Current.CancellationToken);
+        var ics = await service.GetFeedIcsAsync(userId, token);
 
         ics.Should().Contain("DTSTART;TZID=Europe/Madrid:20260602T190000");
         ics.Should().Contain("RRULE:FREQ=WEEKLY;COUNT=3");
@@ -243,7 +242,7 @@ public class ICalFeedServiceTests
             with
         { RecurrenceRule = rule, RecurrenceTimezone = "Europe/Madrid" };
 
-        var ics = await CreateService(new FakeContributor(item)).GetFeedIcsAsync(userId, token, TestContext.Current.CancellationToken);
+        var ics = await CreateService(new FakeContributor(item)).GetFeedIcsAsync(userId, token);
 
         ics.Should().Contain($"RRULE:FREQ=DAILY;UNTIL={expected}");
         ics.Should().Contain("DTSTART;TZID=Europe/Madrid:20260301T180000");
@@ -278,7 +277,7 @@ public class ICalFeedServiceTests
             MakeItem("a@x", "Workgroups", start) with { Description = "Agenda", Location = "Room 1", LocationUrl = url },
             MakeItem("b@x", "Workgroups", start.Plus(Duration.FromHours(2))) with { Description = null, Location = null, LocationUrl = url }));
 
-        var ics = await service.GetFeedIcsAsync(userId, token, TestContext.Current.CancellationToken);
+        var ics = await service.GetFeedIcsAsync(userId, token);
 
         ics.Should().Contain($"X-GOOGLE-CONFERENCE:{url}");
         var events = Ical.Net.Calendar.Load(ics)!.Events;
@@ -296,7 +295,7 @@ public class ICalFeedServiceTests
         StubUser(userId, icalToken: token);
         var service = CreateService(new FakeContributor());
 
-        var ics = await service.GetFeedIcsAsync(userId, token, TestContext.Current.CancellationToken);
+        var ics = await service.GetFeedIcsAsync(userId, token);
 
         ics.Should().NotBeNull();
         var parsed = Ical.Net.Calendar.Load(ics);

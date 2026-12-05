@@ -17,10 +17,10 @@ internal sealed class MyWorkgroupsViewComponent(IWorkgroupService workgroups, IC
         if (UserClaimsPrincipal.GetUserId() is not { } userId)
             return Content(string.Empty);
 
-        var user = await users.GetUserInfoAsync(userId, HttpContext.RequestAborted);
+        var user = await users.GetUserInfoAsync(userId);
         if (user is null) return Content(string.Empty);
 
-        var mine = await workgroups.GetForMemberAsync(user.Id, HttpContext.RequestAborted);
+        var mine = await workgroups.GetForMemberAsync(user.Id);
         return View(new MyWorkgroupsViewModel(mine, clock.GetCurrentInstant()));
     }
 }

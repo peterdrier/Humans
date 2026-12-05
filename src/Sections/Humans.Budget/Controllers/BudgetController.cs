@@ -27,19 +27,18 @@ internal sealed class BudgetController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync(ct);
+            var (errorResult, user) = await RequireCurrentUserAsync();
             if (errorResult is not null) return errorResult;
 
             var isFinanceAdmin = (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
-            var editableTeamIds = (await permissions.GetOwnersAsync(user.Id, BudgetPermissions.Edit, ct))
+            var editableTeamIds = (await permissions.GetOwnersAsync(user.Id, BudgetPermissions.Edit))
                 .Select(o => o.Id).ToHashSet();
             if (!isFinanceAdmin && editableTeamIds.Count == 0)
                 return RedirectToAction(nameof(Summary));
 
-            var activeYear = await budgetService.GetActiveYearAsync(ct);
+            var activeYear = await budgetService.GetActiveYearAsync();
             if (activeYear is null)
             {
                 SetInfo(localizer["Budget_Flash_NoActiveYear"].Value);
@@ -54,7 +53,7 @@ internal sealed class BudgetController(
             };
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading department budget view");
             SetError(localizer["Budget_Flash_LoadFailed"].Value);
@@ -65,13 +64,12 @@ internal sealed class BudgetController(
     [HttpGet("Summary")]
     public async Task<IActionResult> Summary()
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync(ct);
+            var (errorResult, user) = await RequireCurrentUserAsync();
             if (errorResult is not null) return errorResult;
 
-            var activeYear = await budgetService.GetActiveYearAsync(ct);
+            var activeYear = await budgetService.GetActiveYearAsync();
             if (activeYear is null)
             {
                 SetInfo(localizer["Budget_Flash_NoActiveYear"].Value);
@@ -81,7 +79,7 @@ internal sealed class BudgetController(
             var visibleGroups = activeYear.Groups.OrderBy(group => group.SortOrder).ToList();
             var summary = budgetService.ComputeBudgetSummaryWithAvailable(visibleGroups);
 
-            var canEditSomewhere = (await permissions.GetOwnersAsync(user.Id, BudgetPermissions.Edit, ct)).Count > 0;
+            var canEditSomewhere = (await permissions.GetOwnersAsync(user.Id, BudgetPermissions.Edit)).Count > 0;
 
             var model = new BudgetSummaryViewModel
             {
@@ -97,7 +95,7 @@ internal sealed class BudgetController(
             };
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading budget summary");
             SetError(localizer["Budget_Flash_SummaryLoadFailed"].Value);
@@ -108,13 +106,12 @@ internal sealed class BudgetController(
     [HttpGet("Category/{id:guid}")]
     public async Task<IActionResult> CategoryDetail(Guid id)
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var (errorResult, _) = await RequireCurrentUserAsync(ct);
+            var (errorResult, _) = await RequireCurrentUserAsync();
             if (errorResult is not null) return errorResult;
 
-            var category = await budgetService.GetCategoryByIdAsync(id, ct);
+            var category = await budgetService.GetCategoryByIdAsync(id);
             if (category is null) return NotFound();
             if (!(await authService.AuthorizeAsync(User, category, BudgetOperationRequirement.View)).Succeeded)
                 return Forbid();
@@ -125,13 +122,13 @@ internal sealed class BudgetController(
             {
                 Category = category,
                 CanEdit = canEdit,
-                Teams = (await budgetService.GetActiveTeamsAsync(ct))
+                Teams = (await budgetService.GetActiveTeamsAsync())
                     .OrderBy(t => t.Name, StringComparer.Ordinal)
                     .ToList()
             };
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading budget category {CategoryId}", id);
             SetError(localizer["Budget_Flash_CategoryLoadFailed"].Value);
@@ -144,7 +141,7 @@ internal sealed class BudgetController(
     public async Task<IActionResult> CreateLineItem(Guid budgetCategoryId, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         var authResult = await AuthorizeCategoryEditAsync(budgetCategoryId);
@@ -184,10 +181,10 @@ internal sealed class BudgetController(
     public async Task<IActionResult> UpdateLineItem(Guid id, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
-        var categoryId = await budgetService.GetLineItemCategoryIdAsync(id, HttpContext.RequestAborted);
+        var categoryId = await budgetService.GetLineItemCategoryIdAsync(id);
         if (categoryId is null) return NotFound();
 
         var authResult = await AuthorizeCategoryEditAsync(categoryId.Value);
@@ -226,10 +223,10 @@ internal sealed class BudgetController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteLineItem(Guid id)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
-        var categoryId = await budgetService.GetLineItemCategoryIdAsync(id, HttpContext.RequestAborted);
+        var categoryId = await budgetService.GetLineItemCategoryIdAsync(id);
         if (categoryId is null) return NotFound();
 
         var authResult = await AuthorizeCategoryEditAsync(categoryId.Value);
@@ -256,7 +253,7 @@ internal sealed class BudgetController(
 
     private async Task<IActionResult?> AuthorizeCategoryEditAsync(Guid categoryId)
     {
-        var category = await budgetService.GetCategoryByIdAsync(categoryId, HttpContext.RequestAborted);
+        var category = await budgetService.GetCategoryByIdAsync(categoryId);
         if (category is null) return NotFound();
 
         var result = await authService.AuthorizeAsync(User, category, BudgetOperationRequirement.Edit);

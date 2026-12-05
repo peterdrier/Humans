@@ -138,7 +138,7 @@ public class ProfileApiControllerTests
         // (401) instead of returning rows with empty details.
         var sut = BuildSut(currentUser: null);
 
-        var result = await sut.Search(q: "David", ct: TestContext.Current.CancellationToken);
+        var result = await sut.Search(q: "David");
 
         result.Should().BeOfType<UnauthorizedResult>();
 
@@ -173,7 +173,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.Search(q: "David", ct: TestContext.Current.CancellationToken);
+        var result = await sut.Search(q: "David");
 
         var row = result.Should().BeOfType<OkObjectResult>().Subject.Value
             .Should().BeAssignableTo<IEnumerable<HumanLookupSearchResult>>().Subject.Single();
@@ -207,7 +207,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.Search(q: "David", ct: TestContext.Current.CancellationToken);
+        var result = await sut.Search(q: "David");
 
         var row = result.Should().BeOfType<OkObjectResult>().Subject.Value
             .Should().BeAssignableTo<IEnumerable<HumanLookupSearchResult>>().Subject.Single();
@@ -233,7 +233,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.Search(q: "David", ct: TestContext.Current.CancellationToken);
+        var result = await sut.Search(q: "David");
 
         result.Should().BeOfType<OkObjectResult>().Subject.Value
             .Should().BeAssignableTo<IEnumerable<HumanLookupSearchResult>>().Subject
@@ -267,7 +267,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.Search(q: "David", ct: TestContext.Current.CancellationToken);
+        var result = await sut.Search(q: "David");
 
         var row = result.Should().BeOfType<OkObjectResult>().Subject.Value
             .Should().BeAssignableTo<IEnumerable<HumanLookupSearchResult>>().Subject.Single();
@@ -302,7 +302,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.Search(q: "Ian", ct: TestContext.Current.CancellationToken);
+        var result = await sut.Search(q: "Ian");
 
         var rows = result.Should().BeOfType<OkObjectResult>().Subject.Value
             .Should().BeAssignableTo<IEnumerable<HumanLookupSearchResult>>().Subject.ToList();
@@ -334,14 +334,14 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.Search(q: "Friend@Example.com", scope: null, allowEmail: true, ct: TestContext.Current.CancellationToken);
+        var result = await sut.Search(q: "Friend@Example.com", scope: null, allowEmail: true);
 
         var row = result.Should().BeOfType<OkObjectResult>().Subject.Value
             .Should().BeAssignableTo<IEnumerable<HumanLookupSearchResult>>().Subject.Single();
         row.UserId.Should().Be(resolvedUserId);
         row.Detail.Should().Be("Signal @friend");
         await _contactFieldService.Received(1).GetViewerAccessLevelAsync(
-            resolvedUserId, viewer.Id, TestContext.Current.CancellationToken);
+            resolvedUserId, viewer.Id);
         // Exact-email path must NOT fan out to the name search.
         await _userService.DidNotReceive().SearchUsersAsync(
             Arg.Any<string>(), Arg.Any<PersonSearchFields>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
@@ -356,7 +356,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.Search(q: "nobody@example.com", scope: null, allowEmail: true, ct: TestContext.Current.CancellationToken);
+        var result = await sut.Search(q: "nobody@example.com", scope: null, allowEmail: true);
 
         result.Should().BeOfType<OkObjectResult>().Subject.Value
             .Should().BeAssignableTo<IEnumerable<HumanLookupSearchResult>>().Subject.Should().BeEmpty();
@@ -372,7 +372,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        await sut.Search(q: "friend@example.com", scope: null, allowEmail: false, ct: TestContext.Current.CancellationToken);
+        await sut.Search(q: "friend@example.com", scope: null, allowEmail: false);
 
         await _userEmailService.DidNotReceive().FindByAddressAsync(
             Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
@@ -387,7 +387,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.GetByUserId(Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await sut.GetByUserId(Guid.NewGuid());
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -404,7 +404,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.GetByUserId(targetUserId, TestContext.Current.CancellationToken);
+        var result = await sut.GetByUserId(targetUserId);
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -428,7 +428,7 @@ public class ProfileApiControllerTests
 
         var sut = BuildSut(viewer);
 
-        var result = await sut.GetByUserId(targetUserId, TestContext.Current.CancellationToken);
+        var result = await sut.GetByUserId(targetUserId);
 
         var row = result.Should().BeOfType<OkObjectResult>().Subject.Value
             .Should().BeOfType<HumanLookupSearchResult>().Subject;

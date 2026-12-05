@@ -94,7 +94,6 @@ public sealed class TeamResourceAuthorizationHandlerTests
     [InlineData(AccountScenario.Missing)]
     public async Task CoordinatorCheck_MergedAccount_ResolvesSurvivor(AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
         var survivor = Guid.NewGuid();
         var team = Team(Guid.NewGuid(), null);
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
@@ -102,18 +101,18 @@ public sealed class TeamResourceAuthorizationHandlerTests
             return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
                 UserInfo.Create(new User { Id = survivor }, [], [], null));
         });
-        _resources.CanManageTeamResourcesAsync(team.Id, survivor, request.Token).Returns(true);
+        _resources.CanManageTeamResourcesAsync(team.Id, survivor, Arg.Any<CancellationToken>()).Returns(true);
         _resources.CanManageTeamResourcesAsync(team.Id, _userId, Arg.Any<CancellationToken>()).Returns(account == AccountScenario.Missing);
-        var check = () => EvaluateAsync(Principal(_userId), team, request.Token);
+        var check = () => EvaluateAsync(Principal(_userId), team);
 
         (await check()).Should().Be(account == AccountScenario.Merged);
         if (account != AccountScenario.Merged)
             _resources.ReceivedCalls().Should().BeEmpty();
     }
 
-    private async Task<bool> EvaluateAsync(ClaimsPrincipal user, TeamInfo team, CancellationToken ct = default)
+    private async Task<bool> EvaluateAsync(ClaimsPrincipal user, TeamInfo team)
     {
-        var handler = new TeamResourceAuthorizationHandler(_resources, _users, new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestAborted = ct } });
+        var handler = new TeamResourceAuthorizationHandler(_resources, _users);
         var context = new AuthorizationHandlerContext([TeamResourceManageRequirement.Instance], user, team);
         await handler.HandleAsync(context);
         return context.HasSucceeded;

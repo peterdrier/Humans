@@ -85,8 +85,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             _ => "held@example.com"
         };
         var result = await service.AddUserEmailAsync(userId,
-            new UserEmailAddCommand(email, IsVerified: true),
-            TestContext.Current.CancellationToken);
+            new UserEmailAddCommand(email, IsVerified: true));
 
         result.ErrorKey.Should().Be(errorKey);
         result.Added.Should().BeFalse();
@@ -108,8 +107,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var service = new UserService(repository, _fileStorage, Clock, NullLogger<UserService>.Instance, AuditLog);
 
         var result = await service.AddUserEmailAsync(userId,
-            new UserEmailAddCommand("held@example.com", IsVerified: verified),
-            TestContext.Current.CancellationToken);
+            new UserEmailAddCommand("held@example.com", IsVerified: verified));
 
         if (verified)
         {
@@ -134,17 +132,15 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     {
         var userId = Guid.NewGuid();
         SeedUser(userId);
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
         var email = new string('a', 244) + "@example.com";
 
         var result = await _service.AddUserEmailAsync(userId,
-            new UserEmailAddCommand(padded ? $"  {email}  " : email, IsVerified: true),
-            TestContext.Current.CancellationToken);
+            new UserEmailAddCommand(padded ? $"  {email}  " : email, IsVerified: true));
 
         result.Added.Should().BeTrue();
         result.ErrorKey.Should().BeNull();
-        var row = await Db.UserEmails.AsNoTracking().SingleAsync(e => e.Id == result.EmailId,
-            TestContext.Current.CancellationToken);
+        var row = await Db.UserEmails.AsNoTracking().SingleAsync(e => e.Id == result.EmailId);
         row.Email.Should().Be(email).And.HaveLength(256);
     }
 
@@ -154,7 +150,6 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     [InlineData("missing-visibility")]
     public async Task UpdateUserEmailAsync_ExpectedRefusal_PreservesEmailFlags(string refusal)
     {
-        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
         SeedUser(userId);
@@ -166,18 +161,18 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             IsVerified = false,
             IsPrimary = false
         });
-        await Db.SaveChangesAsync(ct);
+        await Db.SaveChangesAsync();
         var targetId = string.Equals(refusal, "unverified-primary", StringComparison.Ordinal) ? rowId : Guid.NewGuid();
         var command = string.Equals(refusal, "missing-visibility", StringComparison.Ordinal)
             ? new UserEmailUpdateCommand(ChangeVisibility: true, Visibility: ContactFieldVisibility.AllActiveProfiles)
             : new UserEmailUpdateCommand(Primary: UserEmailPrimaryChange.MakePrimary);
-        var update = () => _service.UpdateUserEmailAsync(userId, targetId, command, ct);
+        var update = () => _service.UpdateUserEmailAsync(userId, targetId, command);
 
         var result = await update();
         var expectedKey = string.Equals(refusal, "unverified-primary", StringComparison.Ordinal)
             ? "Users_EmailUpdate_UnverifiedTarget" : "Users_EmailUpdate_NotFound";
         result.Should().Be(new UpdateEmailResult(false, expectedKey));
-        var row = await Db.UserEmails.AsNoTracking().SingleAsync(e => e.Id == rowId, ct);
+        var row = await Db.UserEmails.AsNoTracking().SingleAsync(e => e.Id == rowId);
         row.IsPrimary.Should().BeFalse();
         row.Visibility.Should().BeNull();
     }
@@ -208,9 +203,9 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         accountUser.DeletionRequestedAt = hasDeletionHold ? arrival : null;
         accountUser.DeletionScheduledFor = hasDeletionHold ? arrival + Duration.FromDays(30) : null;
         accountUser.DeletionEligibleAfter = hasDeletionHold ? arrival + Duration.FromDays(60) : null;
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
-        var slices = await _service.ContributeForUserAsync(userId, TestContext.Current.CancellationToken);
+        var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
 
         slices.Select(s => s.SectionName).Should().Contain([
             UserService.Account,
@@ -256,20 +251,17 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         foreach (var id in new[] { oldestId, archivedId, survivorId, unrelatedId })
         {
             await SeedUserWithProfileAsync(id);
-            var profile = await Db.Profiles.SingleAsync(p => p.UserId == id, TestContext.Current.CancellationToken);
+            var profile = await Db.Profiles.SingleAsync(p => p.UserId == id);
             profile.MedicalConditions = $"Health {id}";
         }
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
         foreach (var (source, target) in new[] { (oldestId, archivedId), (archivedId, survivorId) })
         {
-            await _service.ReassignAsync(source, target, Guid.NewGuid(), Clock.GetCurrentInstant(),
-                TestContext.Current.CancellationToken);
-            await _service.AnonymizeForMergeAsync(source, target, Clock.GetCurrentInstant(),
-                TestContext.Current.CancellationToken);
+            await _service.ReassignAsync(source, target, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
+            await _service.AnonymizeForMergeAsync(source, target, Clock.GetCurrentInstant());
         }
 
-        var slices = await _service.ContributeForUserAsync(requestArchivedId ? oldestId : survivorId,
-            TestContext.Current.CancellationToken);
+        var slices = await _service.ContributeForUserAsync(requestArchivedId ? oldestId : survivorId, CancellationToken.None);
 
         var mergedSlice = slices.Single(s => string.Equals(s.SectionName, UserService.MergedProfiles, StringComparison.Ordinal));
         using var mergedJson = System.Text.Json.JsonDocument.Parse(
@@ -311,10 +303,10 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             {
                 Id = Guid.NewGuid(), UserId = otherUserId, Email = "other@example.com",
                 CreatedAt = createdAt, UpdatedAt = createdAt,
-            }], TestContext.Current.CancellationToken);
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }]);
+        await Db.SaveChangesAsync();
 
-        var slices = await _service.ContributeForUserAsync(userId, TestContext.Current.CancellationToken);
+        var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
         var slice = slices.Single(s => string.Equals(s.SectionName, UserService.UserEmails, StringComparison.Ordinal));
         using var json = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(slice.Data));
         var emails = json.RootElement.EnumerateArray().ToList();
@@ -357,9 +349,9 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             IsVerified = true,
             IsPrimary = true,
         });
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
-        var result = await _service.GetLoginUsersWithoutEmailsAsync(TestContext.Current.CancellationToken);
+        var result = await _service.GetLoginUsersWithoutEmailsAsync();
 
         result.Should().Equal([userWithoutEmail.Id]);
     }
@@ -377,9 +369,9 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             CreatedAt = Clock.GetCurrentInstant(),
             UpdatedAt = Clock.GetCurrentInstant(),
         });
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
-        var infos = await _service.GetAllUserInfosAsync(TestContext.Current.CancellationToken);
+        var infos = await _service.GetAllUserInfosAsync();
 
         infos.Single(u => u.Id == userId).State.Should().Be(UserState.Active);
     }
@@ -397,15 +389,15 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             IsVerified = true,
             IsPrimary = true,
         });
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
         var result = await _service.ApplyExpiredDeletionAnonymizationAsync(
-            user.Id, TestContext.Current.CancellationToken);
+            user.Id);
 
         result.Should().BeTrue();
         var remaining = await Db.UserEmails.AsNoTracking()
             .Where(e => e.UserId == user.Id)
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
         remaining.Should().BeEmpty();
     }
 
@@ -450,10 +442,10 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId);
 
-        var result = await _service.SetRejectedAsync(userId, TestContext.Current.CancellationToken);
+        var result = await _service.SetRejectedAsync(userId);
 
         result.Success.Should().BeTrue();
-        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         user.State.Should().Be(UserState.Rejected);
     }
 
@@ -464,11 +456,11 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         // from users.State on every later transition.
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId);
-        await _service.SetRejectedAsync(userId, TestContext.Current.CancellationToken);
+        await _service.SetRejectedAsync(userId);
 
-        await _service.SetSuspensionAsync(userId, suspended: false, ct: TestContext.Current.CancellationToken);
+        await _service.SetSuspensionAsync(userId, suspended: false);
 
-        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         user.State.Should().Be(UserState.Rejected);
     }
 
@@ -477,16 +469,16 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     {
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId);
-        var seeded = await Db.Profiles.FirstAsync(p => p.UserId == userId, TestContext.Current.CancellationToken);
+        var seeded = await Db.Profiles.FirstAsync(p => p.UserId == userId);
         seeded.AdminNotes = "Prefers email contact";
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
 
-        var result = await _service.SetSuspensionAsync(userId, suspended: true, ct: TestContext.Current.CancellationToken);
+        var result = await _service.SetSuspensionAsync(userId, suspended: true);
 
         result.Success.Should().BeTrue();
-        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == userId, TestContext.Current.CancellationToken);
-        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == userId);
+        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         user.State.Should().Be(UserState.Suspended);
         // The reason goes to the audit log and the notification, never onto the profile row.
         profile.AdminNotes.Should().Be("Prefers email contact");
@@ -499,10 +491,10 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         await SeedUserWithProfileAsync(userId);
 
         var result = await _service.SetSuspensionAsync(
-            userId, suspended: true, adminSuspension: true, TestContext.Current.CancellationToken);
+            userId, suspended: true, adminSuspension: true);
 
         result.Success.Should().BeTrue();
-        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         user.State.Should().Be(UserState.AdminSuspended);
     }
 
@@ -511,15 +503,15 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     {
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId);
-        var suspended = await Db.Users.FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var suspended = await Db.Users.FirstAsync(u => u.Id == userId);
         suspended.State = UserState.Suspended;
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
 
-        var result = await _service.SetSuspensionAsync(userId, suspended: false, ct: TestContext.Current.CancellationToken);
+        var result = await _service.SetSuspensionAsync(userId, suspended: false);
 
         result.Success.Should().BeTrue();
-        var fresh = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var fresh = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         fresh.State.Should().Be(UserState.Active);
     }
     [HumansFact]
@@ -533,10 +525,10 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             userId,
             now,
             now.Plus(Duration.FromDays(30)),
-            eligibleAfter: null, ct: TestContext.Current.CancellationToken);
+            eligibleAfter: null);
 
         result.Should().BeTrue();
-        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         user.State.Should().Be(UserState.DeletePending);
     }
 
@@ -545,26 +537,25 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     {
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId);
-        var user = await Db.Users.FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var user = await Db.Users.FirstAsync(u => u.Id == userId);
         var now = Clock.GetCurrentInstant();
         user.DeletionRequestedAt = now;
         user.DeletionScheduledFor = now.Plus(Duration.FromDays(30));
         user.State = UserState.DeletePending;
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
-        var result = await _service.ClearDeletionAsync(userId, TestContext.Current.CancellationToken);
+        var result = await _service.ClearDeletionAsync(userId);
 
         result.Should().BeTrue();
-        var fresh = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var fresh = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         fresh.State.Should().Be(UserState.Active);
     }
 
     [HumansFact]
     public async Task StateTransitions_NoProfile_ReturnNotFound()
     {
-        var ct = TestContext.Current.CancellationToken;
-        (await _service.SetRejectedAsync(Guid.NewGuid(), ct)).ErrorKey.Should().Be("NotFound");
-        (await _service.SetSuspensionAsync(Guid.NewGuid(), suspended: true, ct: ct)).ErrorKey.Should().Be("NotFound");
+        (await _service.SetRejectedAsync(Guid.NewGuid())).ErrorKey.Should().Be("NotFound");
+        (await _service.SetSuspensionAsync(Guid.NewGuid(), suspended: true)).ErrorKey.Should().Be("NotFound");
     }
 
     [HumansFact(Timeout = 5000)]
@@ -572,7 +563,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     {
         var userId = Guid.NewGuid();
         SeedUser(userId);
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
         var fakeRepo = Substitute.For<IUserRepository>();
         Profile? stored = null;
@@ -592,8 +583,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
 
 #pragma warning disable VSTHRD003
         await Task.WhenAll(
-            Task.Run(() => service.EnsureStubProfileAsync(userId, ct: TestContext.Current.CancellationToken)),
-            Task.Run(() => service.EnsureStubProfileAsync(userId, ct: TestContext.Current.CancellationToken)));
+            Task.Run(() => service.EnsureStubProfileAsync(userId)),
+            Task.Run(() => service.EnsureStubProfileAsync(userId)));
 #pragma warning restore VSTHRD003
 
         await fakeRepo.Received(1).AddAsync(Arg.Any<Profile>(), Arg.Any<CancellationToken>(), Arg.Any<UserNames?>());
@@ -604,12 +595,12 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     {
         var userId = Guid.NewGuid();
         SeedUser(userId);
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
-        await _service.EnsureStubProfileAsync(userId, " Sparkle ", " Ada ", " Lovelace ", TestContext.Current.CancellationToken);
+        await _service.EnsureStubProfileAsync(userId, " Sparkle ", " Ada ", " Lovelace ");
 
-        (await Db.Profiles.AnyAsync(p => p.UserId == userId, TestContext.Current.CancellationToken)).Should().BeTrue();
-        var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        (await Db.Profiles.AnyAsync(p => p.UserId == userId)).Should().BeTrue();
+        var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId);
         (user.BurnerName, user.FirstName, user.LastName).Should().Be(("Sparkle", "Ada", "Lovelace"));
         user.State.Should().Be(UserState.Active);
         AuditLog.ReceivedCalls().Should().BeEmpty();
@@ -620,13 +611,13 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     {
         var userId = Guid.NewGuid();
         SeedUser(userId);
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
         var actorId = Guid.NewGuid();
 
-        await _service.MarkFakeAsync(userId, actorId, "gate", TestContext.Current.CancellationToken);
-        await _service.MarkFakeAsync(userId, actorId, "gate", TestContext.Current.CancellationToken);
+        await _service.MarkFakeAsync(userId, actorId, "gate");
+        await _service.MarkFakeAsync(userId, actorId, "gate");
 
-        var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId);
         user.MarkedFakeAt.Should().Be(Clock.GetCurrentInstant());
         UserInfo.Create(user, [], [], profile: null).IsFake.Should().BeTrue();
         await AuditLog.Received(1).LogAsync(UsersAuditActions.AccountMarkedFake, nameof(User), userId, "gate", actorId);
@@ -638,23 +629,22 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     {
         var userId = Guid.NewGuid();
         SeedUser(userId);
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
         var actorId = Guid.NewGuid();
         AuditLog.LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), userId,
             Arg.Any<string>(), actorId).Returns(async _ =>
             {
-                (await Db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId,
-                    TestContext.Current.CancellationToken)).Should().BeTrue();
+                (await Db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId)).Should().BeTrue();
             });
-        await _service.EnsureStubProfileAsync(userId, ct: TestContext.Current.CancellationToken, actorUserId: actorId);
+        await _service.EnsureStubProfileAsync(userId, actorUserId: actorId);
 
-        (await Db.Profiles.AnyAsync(p => p.UserId == userId, TestContext.Current.CancellationToken)).Should().BeTrue();
-        var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        (await Db.Profiles.AnyAsync(p => p.UserId == userId)).Should().BeTrue();
+        var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId);
         user.State.Should().Be(UserState.Bare);
         await AuditLog.Received(1).LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), userId,
             Arg.Any<string>(), actorId);
-        (await _service.EnsureStubProfileAsync(userId, ct: TestContext.Current.CancellationToken, actorUserId: actorId))
+        (await _service.EnsureStubProfileAsync(userId, actorUserId: actorId))
             .Should().BeFalse();
         AuditLog.ReceivedCalls().Should().HaveCount(1);
     }
@@ -667,11 +657,11 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var userId = Guid.NewGuid();
         var user = SeedUser(userId);
         user.BurnerName = "Seeded Burner";
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
-        await _service.EnsureStubProfileAsync(userId, ct: TestContext.Current.CancellationToken);
+        await _service.EnsureStubProfileAsync(userId);
 
-        var fresh = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var fresh = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId);
         fresh.BurnerName.Should().Be("Seeded Burner");
         // FirstName/LastName are still blank, so the user stays Bare, not Active.
         fresh.State.Should().Be(UserState.Bare);
@@ -683,11 +673,11 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var userId = Guid.NewGuid();
         var user = SeedUser(userId);
         user.MergedAt = Clock.GetCurrentInstant();
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
-        await _service.EnsureStubProfileAsync(userId, ct: TestContext.Current.CancellationToken, actorUserId: Guid.NewGuid());
+        await _service.EnsureStubProfileAsync(userId, actorUserId: Guid.NewGuid());
 
-        (await Db.Profiles.AnyAsync(p => p.UserId == userId, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await Db.Profiles.AnyAsync(p => p.UserId == userId)).Should().BeFalse();
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -700,11 +690,11 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         // The minted tombstone email ApplyExpiredDeletionAnonymizationAsync writes — the
         // real post-erasure shape, not the user-editable DisplayName sentinel alone.
         user.Email = $"deleted-{userId:N}@deleted.local";
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
-        await _service.EnsureStubProfileAsync(userId, ct: TestContext.Current.CancellationToken, actorUserId: Guid.NewGuid());
+        await _service.EnsureStubProfileAsync(userId, actorUserId: Guid.NewGuid());
 
-        (await Db.Profiles.AnyAsync(p => p.UserId == userId, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await Db.Profiles.AnyAsync(p => p.UserId == userId)).Should().BeFalse();
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -715,15 +705,14 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var user = SeedUser(userId);
         user.Email = "legacy@example.com";
         user.UserName = "legacy@example.com";
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
         var result = await _service.AddUserEmailAsync(
             userId,
-            new UserEmailAddCommand("legacy@example.com", IsVerified: true),
-            TestContext.Current.CancellationToken);
+            new UserEmailAddCommand("legacy@example.com", IsVerified: true));
 
         result.Added.Should().BeTrue();
-        var row = await Db.UserEmails.AsNoTracking().SingleAsync(e => e.Id == result.EmailId, TestContext.Current.CancellationToken);
+        var row = await Db.UserEmails.AsNoTracking().SingleAsync(e => e.Id == result.EmailId);
         row.UserId.Should().Be(userId);
         row.Email.Should().Be("legacy@example.com");
         row.IsVerified.Should().BeTrue();
@@ -748,36 +737,33 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             user.MergedAt = Clock.GetCurrentInstant();
             user.MergedToUserId = Guid.NewGuid();
         }
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
         if (reconcile)
         {
             Func<Task> act = () => _service.ApplyUserEmailReconcilePlanAsync(userId,
                 new UserEmailReconcilePlanCommand(null, null,
-                    new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "recreated@example.com", IsVerified = verified }),
-                TestContext.Current.CancellationToken);
+                    new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "recreated@example.com", IsVerified = verified }));
             await act.Should().ThrowAsync<InvalidOperationException>();
         }
         else
         {
             var result = await _service.AddUserEmailAsync(userId,
-                new UserEmailAddCommand("recreated@example.com", IsVerified: verified),
-                TestContext.Current.CancellationToken);
+                new UserEmailAddCommand("recreated@example.com", IsVerified: verified));
             result.ErrorKey.Should().Be("Users_EmailUpdate_AccountUnavailable");
             result.Added.Should().BeFalse();
         }
 
-        (await Db.UserEmails.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await Db.UserEmails.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task AddEmailAsync_OverlappingRequests_CreateOneRow()
     {
-        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         SeedUser(userId);
-        await Db.SaveChangesAsync(ct);
+        await Db.SaveChangesAsync();
         var realRepository = new UserRepository(DbFactory, Clock);
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdAsync(userId, Arg.Any<CancellationToken>())
@@ -801,7 +787,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             if (Interlocked.Increment(ref inserts) == 1)
             {
                 firstInsertReached.TrySetResult();
-                await resumeFirstInsert.Task.WaitAsync(ct);
+                await resumeFirstInsert.Task.WaitAsync(TestContext.Current.CancellationToken);
             }
             await realRepository.AddUserEmailAsync(call.Arg<UserEmail>(), call.Arg<CancellationToken>());
         });
@@ -815,12 +801,12 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }), emailService,
             NullLogger<UserEmailService>.Instance);
 
-        var first = BuildEmailService().AddEmailAsync(userId, "same@example.com", ct);
-        await firstInsertReached.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        var first = BuildEmailService().AddEmailAsync(userId, "same@example.com");
+        await firstInsertReached.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Task<AddEmailResult> second;
         try
         {
-            second = BuildEmailService().AddEmailAsync(userId, "same@example.com", ct);
+            second = BuildEmailService().AddEmailAsync(userId, "same@example.com");
         }
         finally
         {
@@ -828,7 +814,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         }
         var results = await Task.WhenAll(first, second);
 
-        (await Db.UserEmails.AsNoTracking().Where(email => email.UserId == userId).ToListAsync(ct))
+        (await Db.UserEmails.AsNoTracking().Where(email => email.UserId == userId).ToListAsync())
             .Should().ContainSingle();
         results.Should().ContainSingle(result => result.ErrorKey == null && result.Token != string.Empty);
         results.Should().ContainSingle(result => result.ErrorKey == "Users_Profile_EmailAlreadyAdded"
@@ -917,7 +903,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         Guid? targetProfileId = targetHasProfile ? await SeedUserWithProfileAsync(targetUserId) : null;
         if (!targetHasProfile)
             SeedUser(targetUserId);
-        var source = await Db.Profiles.SingleAsync(p => p.Id == sourceProfileId, TestContext.Current.CancellationToken);
+        var source = await Db.Profiles.SingleAsync(p => p.Id == sourceProfileId);
         source.ProfilePictureContentType = "image/png";
         source.ProfilePictureStorageKey = versioned ? $"uploads/profile-pictures/{sourceProfileId}-old.png" : null;
         var previousKey = source.ProfilePictureStorageKey
@@ -925,27 +911,26 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         const string survivorKey = "uploads/profile-pictures/survivor.png";
         if (targetHasProfile)
         {
-            var target = await Db.Profiles.SingleAsync(p => p.Id == targetProfileId, TestContext.Current.CancellationToken);
+            var target = await Db.Profiles.SingleAsync(p => p.Id == targetProfileId);
             target.ProfilePictureContentType = "image/png";
             target.ProfilePictureStorageKey = survivorKey;
         }
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
         if (cleanupFails)
             _fileStorage.DeleteAsync(previousKey, CancellationToken.None)
                 .Returns(Task.FromException(new IOException("Storage unavailable")));
 
-        await _service.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), Clock.GetCurrentInstant(),
-            TestContext.Current.CancellationToken);
+        await _service.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
 
         var freshSource = await Db.Profiles.AsNoTracking().SingleAsync(
-            p => p.Id == sourceProfileId, TestContext.Current.CancellationToken);
+            p => p.Id == sourceProfileId);
         if (targetHasProfile)
         {
             freshSource.ProfilePictureContentType.Should().BeNull();
             freshSource.ProfilePictureStorageKey.Should().BeNull();
             await _fileStorage.Received(1).DeleteAsync(previousKey, CancellationToken.None);
             var target = await Db.Profiles.AsNoTracking().SingleAsync(
-                p => p.Id == targetProfileId, TestContext.Current.CancellationToken);
+                p => p.Id == targetProfileId);
             target.ProfilePictureStorageKey.Should().Be(survivorKey);
         }
         else
@@ -959,24 +944,23 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     [HumansFact]
     public async Task ReassignAsync_KeptProfile_TakesMissingFields()
     {
-        var ct = TestContext.Current.CancellationToken;
         var sourceUserId = Guid.NewGuid();
         var targetUserId = Guid.NewGuid();
         var sourceProfileId = await SeedUserWithProfileAsync(sourceUserId);
         var targetProfileId = await SeedUserWithProfileAsync(targetUserId);
-        var source = await Db.Profiles.SingleAsync(p => p.Id == sourceProfileId, ct);
+        var source = await Db.Profiles.SingleAsync(p => p.Id == sourceProfileId);
         (source.Bio, source.Pronouns, source.MedicalConditions) = ("Archived bio", "they", "Archived medical");
         (source.City, source.CountryCode) = ("Madrid", "ES");
         (source.AdminNotes, source.BoardNotes) = ("Archived admin note", "Archived board note");
         source.ProfilePictureContentType = "image/png";
         var pictureKey = ProfilePictureStorageKeys.ProfilePictureKey(sourceProfileId, "image/png");
-        var target = await Db.Profiles.SingleAsync(p => p.Id == targetProfileId, ct);
+        var target = await Db.Profiles.SingleAsync(p => p.Id == targetProfileId);
         (target.Bio, target.City, target.CountryCode, target.AdminNotes) = ("Kept bio", "Berlin", "DE", "Kept admin note");
-        await Db.SaveChangesAsync(ct);
+        await Db.SaveChangesAsync();
 
-        await _service.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), Clock.GetCurrentInstant(), ct);
+        await _service.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
 
-        var kept = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == targetProfileId, ct);
+        var kept = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == targetProfileId);
         // What the kept profile has wins; a place is never mixed from both.
         (kept.Bio, kept.City, kept.CountryCode).Should().Be(("Kept bio", "Berlin", "DE"));
         (kept.Pronouns, kept.MedicalConditions).Should().Be(("they", "Archived medical"));
@@ -993,19 +977,18 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     [InlineData("verification")]
     public async Task ReassignAsync_UncertainProfileFold_CleansOnlyAnUnreferencedSourcePicture(string failureStage)
     {
-        var ct = TestContext.Current.CancellationToken;
         var sourceUserId = Guid.NewGuid();
         var targetUserId = Guid.NewGuid();
         var sourceId = await SeedUserWithProfileAsync(sourceUserId);
         var targetId = await SeedUserWithProfileAsync(targetUserId);
-        var source = await Db.Profiles.SingleAsync(p => p.Id == sourceId, ct);
-        var target = await Db.Profiles.SingleAsync(p => p.Id == targetId, ct);
+        var source = await Db.Profiles.SingleAsync(p => p.Id == sourceId);
+        var target = await Db.Profiles.SingleAsync(p => p.Id == targetId);
         var sourceKey = $"uploads/profile-pictures/{sourceId}-old.png";
         const string targetKey = "uploads/profile-pictures/survivor.png";
         source.ProfilePictureContentType = target.ProfilePictureContentType = "image/png";
         source.ProfilePictureStorageKey = sourceKey;
         target.ProfilePictureStorageKey = targetKey;
-        await Db.SaveChangesAsync(ct);
+        await Db.SaveChangesAsync();
         var failure = new IOException("Profile fold save failed");
         var options = new DbContextOptionsBuilder<UsersDbContext>(DbOptions)
             .AddInterceptors(new FailProfileFoldSave(failure, string.Equals(failureStage, "before", StringComparison.Ordinal))).Options;
@@ -1028,10 +1011,10 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         });
         var service = new UserService(repo, _fileStorage, Clock, NullLogger<UserService>.Instance, AuditLog);
 
-        var merge = () => service.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), Clock.GetCurrentInstant(), ct);
+        var merge = () => service.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
         (await merge.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
-        var stored = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == sourceId, ct);
+        var stored = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == sourceId);
         stored.ProfilePictureStorageKey.Should().Be(string.Equals(failureStage, "before", StringComparison.Ordinal) ? sourceKey : null);
         await _fileStorage.Received(string.Equals(failureStage, "after", StringComparison.Ordinal) ? 1 : 0).DeleteAsync(sourceKey, CancellationToken.None);
         await _fileStorage.DidNotReceive().DeleteAsync(targetKey, Arg.Any<CancellationToken>());
@@ -1060,19 +1043,19 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     {
         var userId = Guid.NewGuid();
         var profileId = await SeedUserWithProfileAsync(userId);
-        var profile = await Db.Profiles.FirstAsync(p => p.Id == profileId, TestContext.Current.CancellationToken);
+        var profile = await Db.Profiles.FirstAsync(p => p.Id == profileId);
         profile.ProfilePictureContentType = "image/png";
         profile.ProfilePictureStorageKey = "uploads/profile-pictures/versioned.png";
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
 
-        var result = await _service.AnonymizeProfileForDeletionAsync(userId, TestContext.Current.CancellationToken);
+        var result = await _service.AnonymizeProfileForDeletionAsync(userId);
 
         result.Anonymized.Should().BeTrue();
 
-        var fresh = await Db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == userId, TestContext.Current.CancellationToken);
+        var fresh = await Db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == userId);
         fresh.ProfilePictureContentType.Should().BeNull();
         fresh.ProfilePictureStorageKey.Should().BeNull();
-        var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId, TestContext.Current.CancellationToken);
+        var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId);
         (user.FirstName, user.LastName).Should().Be(("Deleted", "User"));
     }
 
@@ -1088,7 +1071,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.Profiles.Add(profile);
-        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Db.SaveChangesAsync();
         return profile.Id;
     }
 

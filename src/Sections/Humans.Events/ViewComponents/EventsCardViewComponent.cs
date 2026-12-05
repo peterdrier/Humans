@@ -22,7 +22,6 @@ internal sealed class EventsCardViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid? campId = null, Guid? userId = null)
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
             // The Events routes 404 when the guide is off, so the card and its favourite API target must vanish too.
@@ -38,22 +37,22 @@ internal sealed class EventsCardViewComponent(
             if (UserClaimsPrincipal.GetUserId() is not { } viewerId)
                 return Content(string.Empty);
 
-            var viewer = await users.GetUserInfoAsync(viewerId, ct);
+            var viewer = await users.GetUserInfoAsync(viewerId);
             if (viewer is null)
                 return Content(string.Empty);
 
-            var approved = await events.GetApprovedEventsAsync(campId, null, null, null, [], ct);
+            var approved = await events.GetApprovedEventsAsync(campId, null, null, null, []);
             if (userId is not null)
                 approved = approved.Where(e => e.SubmitterUserId == userId && e.CampId is null).ToList();
             if (approved.Count == 0)
                 return Content(string.Empty);
 
-            var settings = await events.GetGuideSettingsAsync(ct);
+            var settings = await events.GetGuideSettingsAsync();
             var tz = settings?.TimeZoneId != null
                 ? DateTimeZoneProviders.Tzdb.GetZoneOrNull(settings.TimeZoneId)
                 : null;
 
-            var favouriteIds = await events.GetFavouriteEventIdsAsync(viewer.Id, ct);
+            var favouriteIds = await events.GetFavouriteEventIdsAsync(viewer.Id);
 
             var rows = approved
                 .OrderBy(e => e.StartAt)
@@ -75,7 +74,7 @@ internal sealed class EventsCardViewComponent(
 
             return View(rows);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load events card (campId={CampId}, userId={UserId})", campId, userId);
             return Content(string.Empty);

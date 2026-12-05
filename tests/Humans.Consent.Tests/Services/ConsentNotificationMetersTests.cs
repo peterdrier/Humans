@@ -41,7 +41,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
             [approved] = ConsentReviewInfo.None() with { Status = ConsentCheckStatus.Cleared, IsApproved = true },
         });
 
-        var meters = await _sut.GetMetersAsync(Viewer(role), Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var meters = await _sut.GetMetersAsync(Viewer(role), Guid.NewGuid());
 
         var meter = meters.Should().ContainSingle().Subject;
         meter.Title.Should().Be("Consent reviews pending");
@@ -56,7 +56,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     {
         _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(NeedsConsentReview(1));
 
-        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board), Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board), Guid.NewGuid());
 
         var meter = meters.Should().ContainSingle().Subject;
         meter.Title.Should().Be("Onboarding profiles pending");
@@ -71,7 +71,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     [InlineData("ShiftsAdmin")]
     public async Task Meters_OtherViewers_GetNone(params string[] roles)
     {
-        var meters = await _sut.GetMetersAsync(Viewer(roles), Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var meters = await _sut.GetMetersAsync(Viewer(roles), Guid.NewGuid());
 
         meters.Should().BeEmpty();
         await _users.DidNotReceiveWithAnyArgs().GetAllUserInfosAsync();
@@ -83,7 +83,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
         _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<UserInfo>());
 
         var meters = await _sut.GetMetersAsync(
-            Viewer(RoleNames.Admin, RoleNames.Board), Guid.NewGuid(), TestContext.Current.CancellationToken);
+            Viewer(RoleNames.Admin, RoleNames.Board), Guid.NewGuid());
 
         meters.Should().BeEmpty();
     }

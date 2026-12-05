@@ -27,7 +27,7 @@ public sealed class TicketsNotificationMetersTests : IDisposable
     {
         _sync.IsInErrorStateAsync(Arg.Any<CancellationToken>()).Returns(inError);
 
-        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Admin), Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Admin), Guid.NewGuid());
 
         meters.Should().HaveCount(expectedMeters);
         if (expectedMeters == 1)
@@ -43,7 +43,7 @@ public sealed class TicketsNotificationMetersTests : IDisposable
     [HumansFact]
     public async Task Meters_NonAdmin_GetsNoMeter()
     {
-        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board), Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board), Guid.NewGuid());
 
         meters.Should().BeEmpty();
         await _sync.DidNotReceiveWithAnyArgs().IsInErrorStateAsync();

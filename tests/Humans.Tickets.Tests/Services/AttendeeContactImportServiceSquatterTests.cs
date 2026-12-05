@@ -38,10 +38,9 @@ public class AttendeeContactImportServiceSquatterTests
                 ? new AccountProvisioningResult(newUserId, Created: true)
                 : throw new InvalidOperationException("The unverified replacement plan is stale."));
         var service = harness.Service;
-        var plan = await service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await service.BuildPlanAsync();
 
-        var result = await service.ApplyAsync(plan, attendees.Select(a => a.Id).ToHashSet(), Guid.NewGuid(),
-            Xunit.TestContext.Current.CancellationToken);
+        var result = await service.ApplyAsync(plan, attendees.Select(a => a.Id).ToHashSet(), Guid.NewGuid());
 
         result.Errors.Should().Be(0);
         result.TotalAttempted.Should().Be(1);
@@ -85,7 +84,7 @@ public class AttendeeContactImportServiceSquatterTests
                     null, squatterRowId, squatterUserId, null)
         ], 1);
 
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { attendeeId }, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { attendeeId }, Guid.NewGuid());
 
         attendee.MatchedUserId.Should().Be(fails ? null : newVictimUserId);
         result.Errors.Should().Be(fails ? 1 : 0);

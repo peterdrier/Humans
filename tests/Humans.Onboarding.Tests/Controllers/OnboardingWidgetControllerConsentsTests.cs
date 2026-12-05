@@ -92,7 +92,7 @@ public class OnboardingWidgetControllerConsentsTests
         var userId = Guid.NewGuid();
         var ctrl = BuildSut(userId, isStub: true);
 
-        var result = await ctrl.Consents(TestContext.Current.CancellationToken);
+        var result = await ctrl.Consents();
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(OnboardingWidgetController.Names), redirect.ActionName);
@@ -126,7 +126,7 @@ public class OnboardingWidgetControllerConsentsTests
                 TotalRequired: 2));
         var ctrl = BuildSut(userId);
 
-        var result = await ctrl.Consents(TestContext.Current.CancellationToken);
+        var result = await ctrl.Consents();
 
         var view = Assert.IsType<ViewResult>(result);
         var vm = Assert.IsType<ConsentsStepViewModel>(view.Model);
@@ -147,7 +147,7 @@ public class OnboardingWidgetControllerConsentsTests
             .Returns(new NextConsentStepData(NextConsentStepOutcome.NothingLeftToSign, null, 0, 1));
         var ctrl = BuildSut(userId);
 
-        var result = await ctrl.Consents(TestContext.Current.CancellationToken);
+        var result = await ctrl.Consents();
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(OnboardingWidgetController.Index), redirect.ActionName);
@@ -162,7 +162,7 @@ public class OnboardingWidgetControllerConsentsTests
             .Returns(new NextConsentStepData(NextConsentStepOutcome.DocumentUnavailable, null, 0, 1));
         var ctrl = BuildSut(userId);
 
-        var result = await ctrl.Consents(TestContext.Current.CancellationToken);
+        var result = await ctrl.Consents();
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal("Home", redirect.ControllerName);

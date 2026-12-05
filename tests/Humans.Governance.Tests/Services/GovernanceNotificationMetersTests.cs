@@ -31,7 +31,7 @@ public sealed class GovernanceNotificationMetersTests : IDisposable
         _applications.GetUnvotedApplicationCountAsync(userId, Arg.Any<CancellationToken>()).Returns(unvoted);
         var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
 
-        var meters = await _sut.GetMetersAsync(viewer, userId, TestContext.Current.CancellationToken);
+        var meters = await _sut.GetMetersAsync(viewer, userId);
 
         meters.Should().HaveCount(expectedMeters);
         if (expectedMeters == 1)

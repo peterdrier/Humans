@@ -68,7 +68,7 @@ public class GuestControllerTests
         var user = new User { Id = Guid.NewGuid(), BurnerName = "Original name" };
         _widgetState.GetCurrentStepAsync(user.Id, Arg.Any<CancellationToken>()).Returns(OnboardingWidgetStep.Complete);
         var controller = BuildSut(user);
-        var result = Assert.IsType<ViewResult>(await controller.Index(TestContext.Current.CancellationToken));
+        var result = Assert.IsType<ViewResult>(await controller.Index());
         const string currentName = "Renamed <script>alert(1)</script> &";
         _userService.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = user.Id, BurnerName = currentName }, [], [], profile: null));
@@ -131,7 +131,7 @@ public class GuestControllerTests
             .Returns(OnboardingWidgetStep.Names);
         var ctrl = BuildSut(user);
 
-        var result = await ctrl.Index(TestContext.Current.CancellationToken);
+        var result = await ctrl.Index();
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal("Index", redirect.ActionName);
@@ -146,7 +146,7 @@ public class GuestControllerTests
             .Returns(OnboardingWidgetStep.Complete);
         var ctrl = BuildSut(user);
 
-        var result = await ctrl.Index(TestContext.Current.CancellationToken);
+        var result = await ctrl.Index();
 
         Assert.IsType<ViewResult>(result);
     }

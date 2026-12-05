@@ -18,22 +18,22 @@ internal sealed class GuideController(
 {
     [HttpGet("")]
     [AllowAnonymous]
-    public Task<IActionResult> Index(CancellationToken cancellationToken) =>
-        RenderAsync(GuideFiles.Readme, cancellationToken);
+    public Task<IActionResult> Index() =>
+        RenderAsync(GuideFiles.Readme);
 
     [HttpGet("{name}")]
     [AllowAnonymous]
-    public Task<IActionResult> Document(string name, CancellationToken cancellationToken) =>
-        RenderAsync(name, cancellationToken);
+    public Task<IActionResult> Document(string name) =>
+        RenderAsync(name);
 
     [HttpPost("Refresh")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
+    public async Task<IActionResult> Refresh()
     {
         try
         {
-            var failed = await content.RefreshAllAsync(cancellationToken);
+            var failed = await content.RefreshAllAsync();
             TempData["GuideRefreshStatus"] = failed.Count == 0
                 ? "Guide refreshed from GitHub."
                 : $"Refresh incomplete; could not fetch: {string.Join(", ", failed)}.";
@@ -45,7 +45,7 @@ internal sealed class GuideController(
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<IActionResult> RenderAsync(string requestedStem, CancellationToken cancellationToken)
+    private async Task<IActionResult> RenderAsync(string requestedStem)
     {
         if (!GuideFiles.TryCanonical(requestedStem, out var canonical))
         {
@@ -53,12 +53,12 @@ internal sealed class GuideController(
             return View("NotFound");
         }
 
-        var roleContext = await roles.ResolveAsync(User, cancellationToken);
+        var roleContext = await roles.ResolveAsync(User);
 
         string html;
         try
         {
-            html = await content.GetPageAsync(canonical, roleContext, cancellationToken);
+            html = await content.GetPageAsync(canonical, roleContext);
         }
         catch (GuideContentUnavailableException)
         {

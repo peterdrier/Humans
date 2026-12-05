@@ -7,7 +7,7 @@ internal sealed class TierApplicationsCardViewComponent(IGovernanceManagement ap
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var stats = await applicationService.GetAdminStatsAsync(HttpContext.RequestAborted);
+        var stats = await applicationService.GetAdminStatsAsync();
         return stats.Total == 0 ? Content(string.Empty) : View(stats);
     }
 }

@@ -53,7 +53,6 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
     [InlineData(AccountScenario.Missing)]
     public async Task PasswordController_ResolvesItsActorBeforeTouchingCredentials(AccountScenario account)
     {
-        var ct = TestContext.Current.CancellationToken;
         SeedAccount(password: "existing");
         var cookieId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
@@ -65,7 +64,6 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
         });
         var http = new DefaultHttpContext
         {
-            RequestAborted = ct,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
         };
         var controller = new TicketsGateAdminController(users, NewService())

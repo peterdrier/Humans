@@ -46,7 +46,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     [HumansFact]
     public async Task GetForActiveEvent_NoActiveEvent_ReturnsNull()
     {
-        var result = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetForActiveEventAsync();
         result.Should().BeNull();
     }
 
@@ -55,7 +55,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     {
         await SeedEventAsync();
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
 
         report.Should().NotBeNull();
         report.EventYear.Should().Be(2026);
@@ -79,7 +79,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         await SeedSignupAsync(s2, alice.Id, SignupStatus.Confirmed);
         await SeedSignupAsync(s1, bob.Id, SignupStatus.Pending);
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
 
         var aliceRow = report.ByPerson.Single(p => p.UserId == alice.Id);
@@ -114,7 +114,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         await SeedSignupAsync(eventShift, alice.Id, SignupStatus.Confirmed);
         await SeedSignupAsync(strikeShift, alice.Id, SignupStatus.Confirmed);
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         var row = report.ByPerson.Single(p => p.UserId == alice.Id);
         row.BuildHours.Should().Be(4m);
@@ -138,7 +138,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             await SeedSignupAsync(shift, u.Id, SignupStatus.Confirmed);
         }
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         var dept = report.ByDepartment.Single();
         dept.PlannedSlots.Should().Be(3);
@@ -171,7 +171,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             Role(team.Id, "Gate", "gate", RolePeriod.YearRound, estimatedHours: 10, slotCount: 1, alice.Id),
             Role(team.Id, "Gate", "gate", RolePeriod.Build, estimatedHours: 4, slotCount: 1, alice.Id)));
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         var row = report.ByPerson.Single(p => p.UserId == alice.Id);
         row.YearRoundHours.Should().Be(10m);
@@ -198,7 +198,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         StubTeams(TeamWithRoles(team.Id, "Board", "board",
             Role(team.Id, "Board", "board", RolePeriod.YearRound, estimatedHours: 12, slotCount: 1, bob.Id)));
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         var row = report.ByPerson.Single(p => p.UserId == bob.Id);
         row.YearRoundHours.Should().Be(12m);
@@ -220,7 +220,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         StubTeams(TeamWithRoles(team.Id, "Gate", "gate",
             Role(team.Id, "Gate", "gate", RolePeriod.YearRound, estimatedHours: null, slotCount: 1, alice.Id)));
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         var row = report.ByPerson.Single(p => p.UserId == alice.Id);
         row.YearRoundHours.Should().Be(0m);
@@ -241,7 +241,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         StubTeams(TeamWithRoles(team.Id, "Gate", "gate",
             Role(team.Id, "Gate", "gate", RolePeriod.Event, estimatedHours: 10, slotCount: 2, alice.Id)));
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         var dept = report.ByDepartment.Single(d => string.Equals(d.TeamName, team.Name, StringComparison.Ordinal));
         dept.PlannedHours.Should().Be(32m); // 12 shift + 20 role
@@ -269,7 +269,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             TeamWithRoles(board.Id, "Board", "board",
                 Role(board.Id, "Board", "board", RolePeriod.YearRound, estimatedHours: 8, slotCount: 1, bob.Id)));
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         var dept = report.ByDepartment.Single(d => string.Equals(d.TeamName, board.Name, StringComparison.Ordinal));
         dept.TeamName.Should().Be("Board");
@@ -292,7 +292,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             Role(team.Id, "Board", "board", RolePeriod.YearRound,
                 estimatedHours: int.MaxValue, slotCount: 2, alice.Id, bob.Id)));
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
 
         report.Should().NotBeNull();
         var department = report.ByDepartment.Should().ContainSingle().Which;
@@ -322,7 +322,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             with
             { IsActive = false });
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         report.ByPerson.Should().NotContain(p => p.UserId == alice.Id);
         report.ByDepartment.Should().NotContain(d => string.Equals(d.TeamName, oldTeam.Name, StringComparison.Ordinal));
@@ -342,7 +342,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         await SeedShiftAsync(visibleRota, dayOffset: 1, hours: 4, adminOnly: true);
         await SeedShiftAsync(hiddenRota, dayOffset: 2, hours: 4);
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         report.ByRota.Should().HaveCount(2);
         report.ByRota.Select(r => r.RotaName).Should().BeEquivalentTo([visibleRota.Name, hiddenRota.Name]);
@@ -357,7 +357,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         await SeedShiftAsync(rota, dayOffset: 1, hours: 4, max: 2);
         await SeedShiftAsync(rota, dayOffset: 2, hours: 6, max: 3);
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         var row = report.ByRota.Single(r => string.Equals(r.RotaName, rota.Name, StringComparison.Ordinal));
         row.ShiftCount.Should().Be(2);
@@ -381,7 +381,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var alice = await SeedUserWithProfileAsync("Alice");
         await SeedSignupAsync(allDay, alice.Id, SignupStatus.Confirmed);
 
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         report.ByPerson.Single(p => p.UserId == alice.Id).BuildHours.Should().Be(10m); // 18:00 - 08:00
         report.ByRota.Single().FilledHours.Should().Be(10m);
@@ -434,7 +434,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             IsActive = true,
         };
         ShiftsDb.EventSettings.Add(es);
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         return es;
     }
 
@@ -443,7 +443,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     private async Task<Team> SeedWorkloadTeamAsync(string name)
     {
         var team = SeedTeam(name);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return team;
     }
 
@@ -464,7 +464,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             UpdatedAt = now,
         };
         ShiftsDb.Rotas.Add(rota);
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         return rota;
     }
 
@@ -486,7 +486,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             UpdatedAt = now,
         };
         ShiftsDb.Shifts.Add(shift);
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         return shift;
     }
 
@@ -507,7 +507,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             UpdatedAt = now,
         };
         ShiftsDb.Shifts.Add(shift);
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         return shift;
     }
 
@@ -523,7 +523,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             CreatedAt = now,
             UpdatedAt = now,
         });
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return user;
     }
 
@@ -539,6 +539,6 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             CreatedAt = now.Minus(Duration.FromHours(1)),
             UpdatedAt = now,
         });
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
     }
 }

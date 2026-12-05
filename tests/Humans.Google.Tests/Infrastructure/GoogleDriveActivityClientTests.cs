@@ -62,7 +62,6 @@ public sealed class GoogleDriveActivityClientTests
     [Xunit.InlineData(DirectoryPersonFailure.Unexpected)]
     public async Task PersonResolution_DependencyFails_ReportsDiagnostics(DirectoryPersonFailure failureKind)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         Exception failure = failureKind switch
         {
             DirectoryPersonFailure.Forbidden or DirectoryPersonFailure.NotFound or DirectoryPersonFailure.ServiceUnavailable => new global::Google.GoogleApiException("directory", "Directory refused")
@@ -86,7 +85,7 @@ public sealed class GoogleDriveActivityClientTests
         var client = new GoogleDriveActivityClient(Options.Create(new GoogleWorkspaceSettings()), logger);
         typeof(GoogleDriveActivityClient).GetField("_directoryService", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(client, directory);
-        var resolve = () => client.TryResolvePersonEmailAsync("people/123", ct);
+        var resolve = () => client.TryResolvePersonEmailAsync("people/123");
 
         (await resolve()).Should().BeNull();
         var entry = logger.Entries.Should().ContainSingle(entry =>
@@ -124,7 +123,7 @@ public sealed class GoogleDriveActivityClientTests
         typeof(GoogleDriveActivityClient).GetField("_directoryService", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(client, directory);
 
-        var result = await client.TryResolvePersonEmailAsync("people/123", Xunit.TestContext.Current.CancellationToken);
+        var result = await client.TryResolvePersonEmailAsync("people/123");
 
         if (string.IsNullOrWhiteSpace(email))
         {
@@ -145,8 +144,7 @@ public sealed class GoogleDriveActivityClientTests
     private static async Task<List<DriveActivityEvent>> QueryAllAsync(GoogleDriveActivityClient client)
     {
         var events = new List<DriveActivityEvent>();
-        await foreach (var activity in client.QueryActivityAsync("item-1", "2026-11-12T00:00:00Z",
-                           Xunit.TestContext.Current.CancellationToken))
+        await foreach (var activity in client.QueryActivityAsync("item-1", "2026-11-12T00:00:00Z"))
             events.Add(activity);
         return events;
     }

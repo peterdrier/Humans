@@ -74,7 +74,6 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
     [InlineData(true, true)]
     public async Task Erasure_PartialProfileCommit_RefreshesTheFailedAccount(bool expiry, bool archived)
     {
-        var ct = TestContext.Current.CancellationToken;
         var survivor = SeedUser(Guid.NewGuid(), "Survivor");
         var source = SeedUser(Guid.NewGuid(), "Archived");
         source.MergedToUserId = survivor.Id;
@@ -90,13 +89,13 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
             UpdatedAt = Clock.GetCurrentInstant()
         };
         Db.Profiles.Add(profile);
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
         var services = new ServiceCollection();
         services.AddKeyedScoped<IUserManagement>(CachingUserService.InnerServiceKey, (_, _) => _userService);
         var cache = new CachingUserService(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             NullLogger<CachingUserService>.Instance);
-        (await cache.GetRawUserInfoAsync(failedId, ct))!.Profile!.EmergencyContactPhone
+        (await cache.GetRawUserInfoAsync(failedId))!.Profile!.EmergencyContactPhone
             .Should().Be("Private emergency contact");
         var failure = new IOException("Later erasure step failed");
         using var cancellation = new CancellationTokenSource();
@@ -125,9 +124,9 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
 
         (await erase.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
-        (await Db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == failedId, ct))
+        (await Db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == failedId))
             .EmergencyContactPhone.Should().BeNull();
-        (await cache.GetRawUserInfoAsync(failedId, ct))!.Profile!.EmergencyContactPhone.Should().BeNull();
+        (await cache.GetRawUserInfoAsync(failedId))!.Profile!.EmergencyContactPhone.Should().BeNull();
         if (archived)
             await gdpr.DidNotReceive().EraseForUserAsync(survivor.Id, Arg.Any<CancellationToken>());
         audit.ReceivedCalls().Should().BeEmpty();
@@ -145,15 +144,15 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
             IsVerified = true,
             IsPrimary = true,
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.PurgeAsync(user.Id, ct: TestContext.Current.CancellationToken);
+        var result = await _service.PurgeAsync(user.Id);
 
         result.Success.Should().BeTrue();
 
         ClearAllTrackers();
         var purged = await Db.Users.AsNoTracking()
-            .FirstAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
+            .FirstAsync(u => u.Id == user.Id);
 
         // The GDPR sentinel exactly — a second collapse would have captured this
         // tombstone as "Purged (Deleted User)" and broken IsGdprAnonymized.
@@ -163,7 +162,7 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
 
         var remainingEmails = await Db.UserEmails.AsNoTracking()
             .Where(e => e.UserId == user.Id)
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
         remainingEmails.Should().BeEmpty();
     }
 
@@ -172,17 +171,17 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
     {
         var user = SeedUser(Guid.NewGuid(), "Expired Human");
         user.BurnerName = "Expired Human";
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var summary = await _service.AnonymizeExpiredAccountAsync(
-            user.Id, TestContext.Current.CancellationToken);
+            user.Id);
 
         summary.Should().NotBeNull();
         summary.OriginalBurnerName.Should().Be("Expired Human");
 
         ClearAllTrackers();
         var anonymized = await Db.Users.AsNoTracking()
-            .FirstAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
+            .FirstAsync(u => u.Id == user.Id);
         anonymized.DisplayName.Should().Be(UserInfo.GdprAnonymizedBurnerName);
     }
 }

@@ -44,7 +44,7 @@ client-supplied id
 
 **Acceptance Criteria:**
 - `GET /api/profiles/burner-name-count` takes only `name`; the user to exclude is
-  resolved server-side via `ResolveCurrentUserOrUnauthorizedAsync(ct)`, honoring request cancellation.
+  resolved server-side via `ResolveCurrentUserOrUnauthorizedAsync()`.
 - The endpoint is `[Authorize]`; an unresolvable session fails closed.
 
 ## Functional contract

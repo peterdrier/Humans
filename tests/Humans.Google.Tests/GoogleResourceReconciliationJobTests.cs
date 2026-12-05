@@ -59,7 +59,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
         _googleSyncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new GroupSettingsDriftResult());
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         _googleSyncService.ReceivedCalls().Should().NotContain(call =>
             call.GetMethodInfo().ReturnType == typeof(Task<SyncPreviewResult>));
@@ -74,7 +74,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     {
         _googleClient.IsConfigured.Returns(false);
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         _googleSyncService.ReceivedCalls().Should().BeEmpty();
         await _googleGroupSync.DidNotReceiveWithAnyArgs()
@@ -93,7 +93,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
         _googleSyncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new GroupSettingsDriftResult());
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         await _notifications.Received(1).SendToRoleAsync(
             GoogleNotificationSources.GoogleDriftDetected,
@@ -118,7 +118,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
                 Diffs = [new ResourceSyncDiff { ErrorMessage = "Drive API failed" }]
             });
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         await _notifications.Received(1).SendToRoleAsync(
             GoogleNotificationSources.SyncError,
@@ -223,7 +223,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
             .Returns(new SyncPreviewResult { Diffs = [new ResourceSyncDiff { ErrorMessage = "Group refused" }] });
         _googleSyncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GroupSettingsDriftResult());
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         _notifications.ReceivedCalls().Should().ContainSingle(call =>
             Equals(call.GetArguments()[0], GoogleNotificationSources.SyncError)
@@ -238,7 +238,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
             Reports = [new() { ErrorMessage = "Check failed" }]
         });
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         _notifications.ReceivedCalls().Should().ContainSingle(call =>
             Equals(call.GetArguments()[0], GoogleNotificationSources.SyncError)
@@ -257,7 +257,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
         _googleSyncService.RemediateGroupSettingsAsync("failed@example.org", Arg.Any<CancellationToken>())
             .Returns(GroupSettingsRemediationResult.Failure("Repair refused"));
 
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         var drift = _notifications.ReceivedCalls().Single(call => Equals(call.GetArguments()[0], GoogleNotificationSources.GoogleDriftDetected));
         ((string)drift.GetArguments()[3]!).Should().Be("Google reconciliation fixed 1 drift issue(s)");

@@ -33,7 +33,7 @@ internal sealed class PrivateUploadMiddleware(RequestDelegate next)
                 {
                     var viewer = new IssueViewer(userId, principal.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList());
                     var detail = await context.RequestServices.GetRequiredService<IIssueTriage>()
-                        .GetIssueByIdAsync(issueId, viewer, context.RequestAborted);
+                        .GetIssueByIdAsync(issueId, viewer);
                     allowed = detail is not null && string.Equals(detail.ScreenshotStoragePath, path.Value![1..], StringComparison.Ordinal);
                 }
             }

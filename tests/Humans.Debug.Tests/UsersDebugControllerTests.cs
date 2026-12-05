@@ -74,7 +74,7 @@ public class UsersDebugControllerTests
 
         var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
 
-        var result = await controller.Index(page: 1, pageSize: 50, sort: "displayName", dir: "asc", ct: Xunit.TestContext.Current.CancellationToken) as ViewResult;
+        var result = await controller.Index(page: 1, pageSize: 50, sort: "displayName", dir: "asc") as ViewResult;
 
         result.Should().NotBeNull();
         var vm = result.Model.Should().BeOfType<UsersDebugViewModel>().Subject;
@@ -99,7 +99,7 @@ public class UsersDebugControllerTests
 
         var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
 
-        var result = await controller.Index(page: 1, pageSize: 50, sort: "displayName", dir: "desc", ct: Xunit.TestContext.Current.CancellationToken) as ViewResult;
+        var result = await controller.Index(page: 1, pageSize: 50, sort: "displayName", dir: "desc") as ViewResult;
 
         var vm = (UsersDebugViewModel)result!.Model!;
         vm.Rows.Select(r => r.BurnerName).Should().Equal("Carol", "Bob", "Alice");
@@ -115,7 +115,7 @@ public class UsersDebugControllerTests
             .Returns(Task.FromResult<IReadOnlyCollection<UserInfo>>([holder, other]));
 
         var result = await new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>())
-            .Index(ct: Xunit.TestContext.Current.CancellationToken) as ViewResult;
+            .Index() as ViewResult;
 
         var rows = ((UsersDebugViewModel)result!.Model!).Rows;
         rows.Single(r => r.UserId == holder.Id).HasTicket.Should().BeTrue();
@@ -134,10 +134,10 @@ public class UsersDebugControllerTests
 
         var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
 
-        var tooSmall = (UsersDebugViewModel)((ViewResult)await controller.Index(1, 1, ct: Xunit.TestContext.Current.CancellationToken)).Model!;
+        var tooSmall = (UsersDebugViewModel)((ViewResult)await controller.Index(1, 1)).Model!;
         tooSmall.PageSize.Should().Be(10);
 
-        var tooBig = (UsersDebugViewModel)((ViewResult)await controller.Index(1, 9999, ct: Xunit.TestContext.Current.CancellationToken)).Model!;
+        var tooBig = (UsersDebugViewModel)((ViewResult)await controller.Index(1, 9999)).Model!;
         tooBig.PageSize.Should().Be(200);
     }
 }

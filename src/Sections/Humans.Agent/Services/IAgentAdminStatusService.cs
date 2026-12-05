@@ -5,7 +5,7 @@ namespace Humans.Agent.Services;
 
 internal interface IAgentAdminStatusService : IApplicationService
 {
-    Task<AgentAdminStatusReport> GetStatusAsync(CancellationToken cancellationToken);
+    Task<AgentAdminStatusReport> GetStatusAsync(CancellationToken cancellationToken = default);
 }
 
 internal sealed record AgentAdminStatusReport(

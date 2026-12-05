@@ -29,7 +29,7 @@ public sealed class GoogleGroupClientTransportErrorTests
             Options.Create(new GoogleWorkspaceSettings()), logger);
         Inject(client, "_cloudIdentityService", cloudIdentity);
 
-        var result = await client.LookupGroupIdAsync("team@nobodies.team", Xunit.TestContext.Current.CancellationToken);
+        var result = await client.LookupGroupIdAsync("team@nobodies.team");
 
         result.GroupNumericId.Should().BeNull();
         result.Error!.StatusCode.Should().Be(0);
@@ -48,7 +48,7 @@ public sealed class GoogleGroupClientTransportErrorTests
             Options.Create(new GoogleWorkspaceSettings()), logger);
         Inject(client, "_directoryService", directory);
 
-        var result = await client.ListMembershipsAsync("group-1", Xunit.TestContext.Current.CancellationToken);
+        var result = await client.ListMembershipsAsync("group-1");
 
         result.Memberships.Should().BeNull();
         result.Error!.StatusCode.Should().Be(0);
@@ -103,25 +103,25 @@ public sealed class GoogleGroupClientTransportErrorTests
                 case GooglePagedRead.Accounts:
                     var accounts = new WorkspaceUserDirectoryClient(settings, NullLogger<WorkspaceUserDirectoryClient>.Instance);
                     Inject(accounts, "_directoryService", sdk);
-                    return (await accounts.ListAccountsAsync(Xunit.TestContext.Current.CancellationToken)).Count;
+                    return (await accounts.ListAccountsAsync()).Count;
                 case GooglePagedRead.Groups:
                     var groups = new GoogleDirectoryClient(settings, NullLogger<GoogleDirectoryClient>.Instance);
                     Inject(groups, "_directoryService", sdk);
-                    var groupResult = await groups.ListDomainGroupsAsync(Xunit.TestContext.Current.CancellationToken);
+                    var groupResult = await groups.ListDomainGroupsAsync();
                     error = groupResult.Error;
                     if (error is not null) groupResult.Groups.Should().BeNull();
                     return groupResult.Groups?.Count ?? 0;
                 case GooglePagedRead.Members:
                     var members = new GoogleGroupMembershipClient(settings, NullLogger<GoogleGroupMembershipClient>.Instance);
                     Inject(members, "_directoryService", sdk);
-                    var memberResult = await members.ListMembershipsAsync("group", Xunit.TestContext.Current.CancellationToken);
+                    var memberResult = await members.ListMembershipsAsync("group");
                     error = memberResult.Error;
                     if (error is not null) memberResult.Memberships.Should().BeNull();
                     return memberResult.Memberships?.Count ?? 0;
                 case GooglePagedRead.Permissions:
                     var permissions = new GoogleDrivePermissionsClient(settings, NullLogger<GoogleDrivePermissionsClient>.Instance);
                     Inject(permissions, "_driveService", sdk);
-                    var permissionResult = await permissions.ListPermissionsAsync("file", Xunit.TestContext.Current.CancellationToken);
+                    var permissionResult = await permissions.ListPermissionsAsync("file");
                     error = permissionResult.Error;
                     if (error is not null) permissionResult.Permissions.Should().BeNull();
                     return permissionResult.Permissions?.Count ?? 0;
@@ -129,8 +129,7 @@ public sealed class GoogleGroupClientTransportErrorTests
                     var activity = new GoogleDriveActivityClient(settings, NullLogger<GoogleDriveActivityClient>.Instance);
                     Inject(activity, "_activityService", sdk);
                     var count = 0;
-                    await foreach (var _ in activity.QueryActivityAsync("file", "2026-11-20T00:00:00Z",
-                                       Xunit.TestContext.Current.CancellationToken))
+                    await foreach (var _ in activity.QueryActivityAsync("file", "2026-11-20T00:00:00Z"))
                         count++;
                     return count;
             }
@@ -188,7 +187,7 @@ public sealed class GoogleGroupClientTransportErrorTests
     [Xunit.InlineData(GoogleStructuredCall.Folder, GoogleCallFailure.Cancel)]
     public async Task StructuredCalls_TransportFailure_StaysSeparate(GoogleStructuredCall kind, GoogleCallFailure failure)
     {
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Xunit.TestContext.Current.CancellationToken);
+        using var cancellation = new CancellationTokenSource();
         if (failure is GoogleCallFailure.Cancel) await cancellation.CancelAsync();
         using var handler = new ResettingHandler(failure is GoogleCallFailure.Io);
         var initializer = CreateInitializer(handler);
@@ -274,7 +273,7 @@ public sealed class GoogleGroupClientTransportErrorTests
     public async Task CreateGroup_CredentialFileFails_Propagates()
     {
         var client = new GoogleGroupProvisioningClient(MissingCredentialSettings(), NullLogger<GoogleGroupProvisioningClient>.Instance);
-        var fetch = () => client.CreateGroupAsync("team@example.org", "Team", "Description", Xunit.TestContext.Current.CancellationToken);
+        var fetch = () => client.CreateGroupAsync("team@example.org", "Team", "Description");
         await fetch.Should().ThrowAsync<IOException>();
     }
 
@@ -282,7 +281,7 @@ public sealed class GoogleGroupClientTransportErrorTests
     public async Task GetGroupSettings_CredentialFileFails_Propagates()
     {
         var client = new GoogleGroupProvisioningClient(MissingCredentialSettings(), NullLogger<GoogleGroupProvisioningClient>.Instance);
-        var fetch = () => client.GetGroupSettingsAsync("team@example.org", Xunit.TestContext.Current.CancellationToken);
+        var fetch = () => client.GetGroupSettingsAsync("team@example.org");
         await fetch.Should().ThrowAsync<IOException>();
     }
 
@@ -290,7 +289,7 @@ public sealed class GoogleGroupClientTransportErrorTests
     public async Task ListMemberships_CredentialFileFails_Propagates()
     {
         var client = new GoogleGroupMembershipClient(MissingCredentialSettings(), NullLogger<GoogleGroupMembershipClient>.Instance);
-        var fetch = () => client.ListMembershipsAsync("group", Xunit.TestContext.Current.CancellationToken);
+        var fetch = () => client.ListMembershipsAsync("group");
         await fetch.Should().ThrowAsync<IOException>();
     }
 
@@ -305,7 +304,7 @@ public sealed class GoogleGroupClientTransportErrorTests
         var client = new GoogleGroupMembershipClient(Options.Create(new GoogleWorkspaceSettings()),
             NullLogger<GoogleGroupMembershipClient>.Instance);
 
-        var error = await client.DeleteMembershipAsync("malformed", Xunit.TestContext.Current.CancellationToken);
+        var error = await client.DeleteMembershipAsync("malformed");
 
         error.Should().NotBeNull();
         error.RawMessage.Should().Contain("Malformed membership resource name");

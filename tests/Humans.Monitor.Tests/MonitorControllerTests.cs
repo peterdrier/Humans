@@ -32,32 +32,6 @@ public sealed class MonitorControllerTests
             .Should().Be("Drive activity check failed. Check logs for details.");
     }
 
-    [HumansFact]
-    public async Task CheckDriveActivity_RequestAbandoned_FinishesScan()
-    {
-        var userId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        var monitor = Substitute.For<IDriveActivityMonitorService>();
-        using var request = new CancellationTokenSource();
-        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null)));
-        monitor.CheckForAnomalousActivityAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
-            await request.CancelAsync();
-            return 0;
-        });
-        var controller = BuildSut(users);
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
-        controller.HttpContext.RequestAborted = request.Token;
-        var scan = () => controller.CheckDriveActivity(monitor);
-
-        (await scan()).Should().BeOfType<RedirectToActionResult>();
-        controller.TempData[TempDataKeys.SuccessMessage]
-            .Should().Be("Drive activity check completed: no anomalies detected.");
-    }
-
     private static MonitorController BuildSut(IUserService? users = null)
     {
         var controller = new MonitorController(

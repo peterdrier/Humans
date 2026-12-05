@@ -22,7 +22,7 @@ public sealed class IssuesToolTests
             [new Claim(ClaimTypes.NameIdentifier, _userId.ToString()), new Claim(ClaimTypes.Role, "CampsAdmin")], "test"));
 
         var result = await new IssuesTool(_issues, Substitute.For<IUserService>())
-            .GetAsync(Context(user), id, Xunit.TestContext.Current.CancellationToken);
+            .GetAsync(Context(user), id);
 
         result.Should().BeNull();
         await _issues.Received(1).GetIssueByIdAsync(

@@ -30,14 +30,14 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
-        var applications = await applicationDecisionService.GetUserApplicationsAsync(user.Id, HttpContext.RequestAborted);
+        var applications = await applicationDecisionService.GetUserApplicationsAsync(user.Id);
 
         var isApprovedColaborador = await membershipTiers.HasActiveApprovedTierAsync(
-            user.Id, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date, HttpContext.RequestAborted);
+            user.Id, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date);
 
         var viewModel = new ApplicationIndexViewModel
         {
@@ -54,11 +54,11 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("Create")]
     public async Task<IActionResult> Create()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
-        var applications = await applicationDecisionService.GetUserApplicationsAsync(user.Id, HttpContext.RequestAborted);
+        var applications = await applicationDecisionService.GetUserApplicationsAsync(user.Id);
         var hasPending = applications.Any(a => a.Status == ApplicationStatus.Submitted);
 
         if (hasPending)
@@ -69,7 +69,7 @@ internal sealed class GovernanceApplicationsController(
 
         // Radio default only: Submit accepts either tier.
         var isApprovedColaborador = await membershipTiers.HasActiveApprovedTierAsync(
-            user.Id, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date, HttpContext.RequestAborted);
+            user.Id, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date);
 
         return View("~/Views/Governance/Applications/Create.cshtml", new ApplicationCreateViewModel
         {
@@ -91,7 +91,7 @@ internal sealed class GovernanceApplicationsController(
             return View("~/Views/Governance/Applications/Create.cshtml", model);
         }
 
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
@@ -150,11 +150,11 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("Details/{id:guid}")]
     public async Task<IActionResult> Details(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
-        var application = await applicationDecisionService.GetUserApplicationDetailAsync(id, user.Id, HttpContext.RequestAborted);
+        var application = await applicationDecisionService.GetUserApplicationDetailAsync(id, user.Id);
         if (application is null)
             return NotFound();
 
@@ -184,7 +184,7 @@ internal sealed class GovernanceApplicationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
@@ -216,7 +216,7 @@ internal sealed class GovernanceApplicationsController(
     {
         var pageSize = 20;
         var (items, totalCount) = await applicationDecisionService.GetFilteredApplicationsAsync(
-            status, tier, userId, page, pageSize, HttpContext.RequestAborted);
+            status, tier, userId, page, pageSize);
 
         var applications = items.Select(a => new AdminApplicationViewModel
         {
@@ -249,7 +249,7 @@ internal sealed class GovernanceApplicationsController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> AdminTermExpiry()
     {
-        var rows = await applicationDecisionService.GetTermExpiryDriftAsync(HttpContext.RequestAborted);
+        var rows = await applicationDecisionService.GetTermExpiryDriftAsync();
         return View("~/Views/Governance/Applications/AdminTermExpiry.cshtml", rows);
     }
 
@@ -258,7 +258,7 @@ internal sealed class GovernanceApplicationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AdminTermExpiryFix()
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null)
             return Unauthorized();
 
@@ -271,7 +271,7 @@ internal sealed class GovernanceApplicationsController(
     [Authorize(Policy = PolicyNames.BoardOrAdmin)]
     public async Task<IActionResult> AdminDetail(Guid id)
     {
-        var application = await applicationDecisionService.GetApplicationDetailAsync(id, HttpContext.RequestAborted);
+        var application = await applicationDecisionService.GetApplicationDetailAsync(id);
 
         if (application is null)
         {

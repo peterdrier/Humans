@@ -19,7 +19,7 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var resp = await Client.GetAsync("/Store/Admin/Catalog", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Store/Admin/Catalog");
 
         ((int)resp.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Forbidden,
@@ -33,9 +33,9 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
         await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("store-admin"));
         var year = await GetActiveYearAsync();
 
-        var editResp = await Client.GetAsync("/Store/Admin/Catalog/Edit", Xunit.TestContext.Current.CancellationToken);
+        var editResp = await Client.GetAsync("/Store/Admin/Catalog/Edit");
         editResp.StatusCode.Should().Be(HttpStatusCode.OK);
-        var editBody = await editResp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var editBody = await editResp.Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(editBody);
         token.Should().NotBeNullOrEmpty();
 
@@ -49,20 +49,20 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
             ("VatRatePercent", "21"),
             ("DepositAmountEur", ""),
             ("OrderableUntil", $"{year}-12-31"),
-            ("IsActive", "true")), Xunit.TestContext.Current.CancellationToken);
+            ("IsActive", "true")));
         ((int)createResp.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect);
 
         var createdId = await GetProductIdByNameAsync(uniqueName);
         createdId.Should().NotBe(Guid.Empty);
 
-        var catalogResp = await Client.GetAsync("/Store/Admin/Catalog", Xunit.TestContext.Current.CancellationToken);
+        var catalogResp = await Client.GetAsync("/Store/Admin/Catalog");
         catalogResp.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await catalogResp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken)).Should().Contain(uniqueName);
+        (await catalogResp.Content.ReadAsStringAsync()).Should().Contain(uniqueName);
 
-        var editIdResp = await Client.GetAsync($"/Store/Admin/Catalog/Edit/{createdId}", Xunit.TestContext.Current.CancellationToken);
+        var editIdResp = await Client.GetAsync($"/Store/Admin/Catalog/Edit/{createdId}");
         editIdResp.StatusCode.Should().Be(HttpStatusCode.OK);
-        var editIdBody = await editIdResp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var editIdBody = await editIdResp.Content.ReadAsStringAsync();
         var editToken = ExtractAntiForgeryToken(editIdBody);
 
         var renamed = $"{uniqueName} (renamed)";
@@ -76,28 +76,28 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
             ("VatRatePercent", "10"),
             ("DepositAmountEur", "20.00"),
             ("OrderableUntil", $"{year}-11-30"),
-            ("IsActive", "true")), Xunit.TestContext.Current.CancellationToken);
+            ("IsActive", "true")));
         ((int)updateResp.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect);
 
-        var catalogAfterEdit = await Client.GetAsync("/Store/Admin/Catalog", Xunit.TestContext.Current.CancellationToken);
-        (await catalogAfterEdit.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken)).Should().Contain(renamed);
+        var catalogAfterEdit = await Client.GetAsync("/Store/Admin/Catalog");
+        (await catalogAfterEdit.Content.ReadAsStringAsync()).Should().Contain(renamed);
 
         var deactivateResp = await Client.PostAsync(
             $"/Store/Admin/Catalog/Deactivate/{createdId}",
-            BuildForm(("__RequestVerificationToken", editToken!)), Xunit.TestContext.Current.CancellationToken);
+            BuildForm(("__RequestVerificationToken", editToken!)));
         ((int)deactivateResp.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect);
 
         // Admin Catalog still shows it (with Inactive badge), camp-lead /Store does not.
-        var adminCatalogAfter = await Client.GetAsync("/Store/Admin/Catalog", Xunit.TestContext.Current.CancellationToken);
-        var adminBody = await adminCatalogAfter.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var adminCatalogAfter = await Client.GetAsync("/Store/Admin/Catalog");
+        var adminBody = await adminCatalogAfter.Content.ReadAsStringAsync();
         adminBody.Should().Contain(renamed);
         adminBody.Should().Contain("Inactive");
 
-        var storeIndex = await Client.GetAsync("/Store", Xunit.TestContext.Current.CancellationToken);
+        var storeIndex = await Client.GetAsync("/Store");
         storeIndex.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await storeIndex.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken)).Should().NotContain(renamed);
+        (await storeIndex.Content.ReadAsStringAsync()).Should().NotContain(renamed);
     }
 
     /// <summary>
@@ -107,33 +107,32 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
     [HumansFact(Timeout = 60000)]
     public async Task CatalogSave_SpanishAdmin_StaysDotDecimal()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("store-admin"));
         using (var setup = Factory.Services.CreateScope())
-            await setup.ServiceProvider.GetRequiredService<IUserWrite>().SetPreferredLanguageAsync(adminId, "es", ct);
+            await setup.ServiceProvider.GetRequiredService<IUserWrite>().SetPreferredLanguageAsync(adminId, "es");
         var year = (await GetActiveYearAsync()).ToString(System.Globalization.CultureInfo.InvariantCulture);
         var name = $"Culture test product {Guid.NewGuid():N}";
         var newToken = ExtractAntiForgeryToken(
-            await Client.GetStringAsync("/Store/Admin/Catalog/Edit", ct));
+            await Client.GetStringAsync("/Store/Admin/Catalog/Edit"));
         await Client.PostAsync("/Store/Admin/Catalog/Save", BuildForm(
             ("__RequestVerificationToken", newToken!), ("Year", year), ("Name", name), ("UnitPriceEur", "42.50"),
-            ("VatRatePercent", "21"), ("OrderableUntil", $"{year}-12-31"), ("IsActive", "true")), ct);
+            ("VatRatePercent", "21"), ("OrderableUntil", $"{year}-12-31"), ("IsActive", "true")));
         var id = await GetProductIdByNameAsync(name);
 
-        var editBody = await Client.GetStringAsync($"/Store/Admin/Catalog/Edit/{id}", ct);
+        var editBody = await Client.GetStringAsync($"/Store/Admin/Catalog/Edit/{id}");
         await Client.PostAsync("/Store/Admin/Catalog/Save", BuildForm(
             ("__RequestVerificationToken", ExtractAntiForgeryToken(editBody)!), ("Id", id.ToString()), ("Year", year),
             ("Name", name), ("UnitPriceEur", "55.25"), ("VatRatePercent", "21"), ("OrderableUntil", $"{year}-12-31"),
-            ("IsActive", "true")), ct);
+            ("IsActive", "true")));
 
         editBody.Should().Contain("<html lang=\"es\"");
         editBody.Should().MatchRegex("id=\"priceExVat\"[^>]*value=\"42\\.50\"|value=\"42\\.50\"[^>]*id=\"priceExVat\"");
         using var scope = Factory.Services.CreateScope();
         var product = await scope.ServiceProvider.GetRequiredService<StoreDbContext>().Products.AsNoTracking()
-            .SingleAsync(p => p.Id == id, ct);
+            .SingleAsync(p => p.Id == id);
         product.UnitPriceEur.Should().Be(55.25m);
         var audit = await scope.ServiceProvider.GetRequiredService<AuditLogDbContext>().AuditLogEntries.AsNoTracking()
-            .SingleAsync(a => a.SubjectId == id && a.Action == "StoreProductPriceChanged", ct);
+            .SingleAsync(a => a.SubjectId == id && a.Action == "StoreProductPriceChanged");
         audit.Description.Should().EndWith("changed from 42.50 to 55.25");
     }
 
@@ -141,14 +140,14 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
-        return (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
+        return (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync()).PublicYear;
     }
 
     private async Task<Guid> GetProductIdByNameAsync(string name)
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
-        var p = await db.Products.AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, Xunit.TestContext.Current.CancellationToken);
+        var p = await db.Products.AsNoTracking().FirstOrDefaultAsync(x => x.Name == name);
         return p?.Id ?? Guid.Empty;
     }
 

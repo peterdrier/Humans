@@ -24,7 +24,6 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IPreapprovalService _preapprovals = Substitute.For<IPreapprovalService>();
     private readonly ExpenseReportAuthorizationHandler _handler;
-    private readonly HttpContextAccessor _httpContext = new();
 
     private static readonly Guid SubmitterId = Guid.NewGuid();
     private static readonly Guid CoordinatorId = Guid.NewGuid();
@@ -38,7 +37,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     {
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new ExpenseReportAuthorizationHandler(_budgetService, _permissions, _users, _preapprovals, _httpContext);
+        _handler = new ExpenseReportAuthorizationHandler(_budgetService, _permissions, _users, _preapprovals);
 
         // Category is linked to TeamId
         _budgetService.GetCategoryByIdAsync(CategoryId, Arg.Any<CancellationToken>())

@@ -41,7 +41,7 @@ public sealed class CachingTicketVendorServiceTests
         var summary = MakeSummary("ev_test");
         _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>()).Returns(Task.FromResult(summary));
 
-        var result = await _decorator.GetEventSummaryAsync("ev_test", Xunit.TestContext.Current.CancellationToken);
+        var result = await _decorator.GetEventSummaryAsync("ev_test");
 
         result.Should().Be(summary);
         await _inner.Received(1).GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>());
@@ -53,8 +53,8 @@ public sealed class CachingTicketVendorServiceTests
         _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(MakeSummary("ev_test")));
 
-        var first = await _decorator.GetEventSummaryAsync("ev_test", Xunit.TestContext.Current.CancellationToken);
-        var second = await _decorator.GetEventSummaryAsync("ev_test", Xunit.TestContext.Current.CancellationToken);
+        var first = await _decorator.GetEventSummaryAsync("ev_test");
+        var second = await _decorator.GetEventSummaryAsync("ev_test");
 
         second.Should().Be(first);
         await _inner.Received(1).GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>());
@@ -63,7 +63,6 @@ public sealed class CachingTicketVendorServiceTests
     [HumansFact]
     public async Task GetOrdersAsync_EvictsThatEventsSummaryOnly()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(MakeSummary("ev_test", sold: 1)), Task.FromResult(MakeSummary("ev_test", sold: 2)));
         _inner.GetEventSummaryAsync("ev_other", Arg.Any<CancellationToken>())
@@ -71,11 +70,11 @@ public sealed class CachingTicketVendorServiceTests
         _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<VendorOrderDto>>([]));
 
-        var first = await _decorator.GetEventSummaryAsync("ev_test", ct);
-        await _decorator.GetEventSummaryAsync("ev_other", ct);
-        await _decorator.GetOrdersAsync(null, "ev_test", ct);
-        var second = await _decorator.GetEventSummaryAsync("ev_test", ct);
-        await _decorator.GetEventSummaryAsync("ev_other", ct);
+        var first = await _decorator.GetEventSummaryAsync("ev_test");
+        await _decorator.GetEventSummaryAsync("ev_other");
+        await _decorator.GetOrdersAsync(null, "ev_test");
+        var second = await _decorator.GetEventSummaryAsync("ev_test");
+        await _decorator.GetEventSummaryAsync("ev_other");
 
         first.TicketsSold.Should().Be(1);
         second.TicketsSold.Should().Be(2);
@@ -86,16 +85,15 @@ public sealed class CachingTicketVendorServiceTests
     [HumansFact]
     public async Task GetOrdersAsync_FailedPull_KeepsCachedSummary()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(MakeSummary("ev_test")));
         _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromException<IReadOnlyList<VendorOrderDto>>(new HttpRequestException("vendor down")));
 
-        await _decorator.GetEventSummaryAsync("ev_test", ct);
-        var pull = () => _decorator.GetOrdersAsync(null, "ev_test", ct);
+        await _decorator.GetEventSummaryAsync("ev_test");
+        var pull = () => _decorator.GetOrdersAsync(null, "ev_test");
         await pull.Should().ThrowAsync<HttpRequestException>();
-        await _decorator.GetEventSummaryAsync("ev_test", ct);
+        await _decorator.GetEventSummaryAsync("ev_test");
 
         await _inner.Received(1).GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>());
     }
@@ -105,26 +103,25 @@ public sealed class CachingTicketVendorServiceTests
     [Xunit.InlineData(true)]
     public async Task GetEventSummaryAsync_LoadBeforeInvalidation_SkipsCache(bool expired)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var old = MakeSummary("ev_test", sold: 1);
         var current = MakeSummary("ev_test", sold: 2);
         var pending = new TaskCompletionSource<VendorEventSummaryDto>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (expired)
         {
-            _inner.GetEventSummaryAsync("ev_test", ct).Returns(Task.FromResult(old));
-            await _decorator.GetEventSummaryAsync("ev_test", ct);
+            _inner.GetEventSummaryAsync("ev_test").Returns(Task.FromResult(old));
+            await _decorator.GetEventSummaryAsync("ev_test");
             _clock.Advance(Duration.FromMinutes(16));
         }
-        _inner.GetEventSummaryAsync("ev_test", ct).Returns(pending.Task, Task.FromResult(current));
+        _inner.GetEventSummaryAsync("ev_test").Returns(pending.Task, Task.FromResult(current));
         _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<VendorOrderDto>>([]));
-        var read = _decorator.GetEventSummaryAsync("ev_test", ct);
+        var read = _decorator.GetEventSummaryAsync("ev_test");
 
-        await _decorator.GetOrdersAsync(null, "ev_test", ct);
+        await _decorator.GetOrdersAsync(null, "ev_test");
         pending.SetResult(old);
         (await read).Should().BeSameAs(old);
 
-        (await _decorator.GetEventSummaryAsync("ev_test", ct)).Should().BeSameAs(current);
+        (await _decorator.GetEventSummaryAsync("ev_test")).Should().BeSameAs(current);
     }
 
     // Every other member forwards straight through, uncached. One test per member catches a
@@ -137,7 +134,7 @@ public sealed class CachingTicketVendorServiceTests
         _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(orders));
 
-        var result = await _decorator.GetOrdersAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var result = await _decorator.GetOrdersAsync(null, "ev_test");
 
         result.Should().BeSameAs(orders);
         await _inner.Received(1).GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>());
@@ -150,7 +147,7 @@ public sealed class CachingTicketVendorServiceTests
         _inner.GetIssuedTicketsAsync(null, "ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(tickets));
 
-        var result = await _decorator.GetIssuedTicketsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var result = await _decorator.GetIssuedTicketsAsync(null, "ev_test");
 
         result.Should().BeSameAs(tickets);
         await _inner.Received(1).GetIssuedTicketsAsync(null, "ev_test", Arg.Any<CancellationToken>());
@@ -163,7 +160,7 @@ public sealed class CachingTicketVendorServiceTests
         _inner.GetCheckInsAsync(null, "ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(checkIns));
 
-        var result = await _decorator.GetCheckInsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var result = await _decorator.GetCheckInsAsync(null, "ev_test");
 
         result.Should().BeSameAs(checkIns);
         await _inner.Received(1).GetCheckInsAsync(null, "ev_test", Arg.Any<CancellationToken>());
@@ -177,7 +174,7 @@ public sealed class CachingTicketVendorServiceTests
         _inner.GenerateDiscountCodesAsync(spec, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<string>>(codes));
 
-        var result = await _decorator.GenerateDiscountCodesAsync(spec, Xunit.TestContext.Current.CancellationToken);
+        var result = await _decorator.GenerateDiscountCodesAsync(spec);
 
         result.Should().BeSameAs(codes);
         await _inner.Received(1).GenerateDiscountCodesAsync(spec, Arg.Any<CancellationToken>());

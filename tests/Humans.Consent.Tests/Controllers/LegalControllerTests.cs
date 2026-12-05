@@ -21,12 +21,11 @@ public sealed class LegalControllerTests
         var localizer = Substitute.For<IStringLocalizer<ConsentResource>>().AddFormatting();
         localizer["Consent_Review_ContentNotAvailable"].Returns(
             new LocalizedString("Consent_Review_ContentNotAvailable", "Contenido no disponible."));
-        using var cancellation = new CancellationTokenSource();
         var controller = new LegalController(documents, localizer)
         {
             ControllerContext = new ControllerContext
             {
-                HttpContext = new DefaultHttpContext { RequestAborted = cancellation.Token },
+                HttpContext = new DefaultHttpContext(),
             },
         };
 
@@ -34,6 +33,6 @@ public sealed class LegalControllerTests
         var model = Assert.IsType<LegalPageViewModel>(result.Model);
 
         Assert.Equal("Contenido no disponible.", model.DocumentContent.EmptyMessage);
-        await documents.Received(1).GetDocumentContentAsync("statutes", cancellation.Token);
+        await documents.Received(1).GetDocumentContentAsync("statutes", Arg.Any<CancellationToken>());
     }
 }

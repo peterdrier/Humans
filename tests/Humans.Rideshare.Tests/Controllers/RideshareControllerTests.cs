@@ -30,7 +30,6 @@ namespace Humans.Rideshare.Tests.Controllers;
 public sealed class RideshareControllerTests
 {
     private static readonly Instant Now = Instant.FromUtc(2026, 3, 1, 12, 0);
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private readonly IRideshareService _rideshare = Substitute.For<IRideshareService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
@@ -50,7 +49,7 @@ public sealed class RideshareControllerTests
     [HumansFact]
     public async Task Anonymous_IsChallenged()
     {
-        var result = await BuildController(signedIn: false).Accept(Guid.NewGuid(), Ct);
+        var result = await BuildController(signedIn: false).Accept(Guid.NewGuid());
 
         result.Should().BeOfType<ChallengeResult>();
         await _rideshare.DidNotReceiveWithAnyArgs().AcceptInterestAsync(default, default);
@@ -63,7 +62,7 @@ public sealed class RideshareControllerTests
             .Returns(new RideshareMutationResult());
         var controller = BuildController();
 
-        var result = await controller.Accept(Guid.NewGuid(), Ct);
+        var result = await controller.Accept(Guid.NewGuid());
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("Mine");
         controller.TempData[TempDataKeys.SuccessMessage].Should().Be("L:Rideshare_InterestAccepted");
@@ -79,8 +78,8 @@ public sealed class RideshareControllerTests
         _rideshare.AcceptInterestAsync(notMine, _me, Arg.Any<CancellationToken>()).Returns(new RideshareMutationResult(AccessFailure: RideshareAccessFailure.Forbidden));
         var controller = BuildController();
 
-        (await controller.Accept(missing, Ct)).Should().BeOfType<NotFoundResult>();
-        (await controller.Accept(notMine, Ct)).Should().BeOfType<ForbidResult>();
+        (await controller.Accept(missing)).Should().BeOfType<NotFoundResult>();
+        (await controller.Accept(notMine)).Should().BeOfType<ForbidResult>();
         controller.TempData.Should().BeEmpty();
         AssertExpectedWarnings(2);
     }
@@ -92,7 +91,7 @@ public sealed class RideshareControllerTests
             .Returns(new RideshareMutationResult(Refusal: new("Rideshare_Error_NotEnoughSeats")));
         var controller = BuildController();
 
-        var result = await controller.Accept(Guid.NewGuid(), Ct);
+        var result = await controller.Accept(Guid.NewGuid());
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("Mine");
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be("L:Rideshare_Error_NotEnoughSeats");
@@ -145,10 +144,10 @@ public sealed class RideshareControllerTests
         await binder.BindModelAsync(context);
         var model = (RideshareSettingsViewModel)context.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
-        _rideshare.GetSnapshotAsync(EventId, Ct).Returns(new RideshareSnapshot(EventId, "Test Burn", null, [], [], []));
-        _rideshare.SaveSettingsAsync(EventId, Arg.Any<SettingsSave>(), _me, Ct).Returns(new RideshareMutationResult());
+        _rideshare.GetSnapshotAsync(EventId).Returns(new RideshareSnapshot(EventId, "Test Burn", null, [], [], []));
+        _rideshare.SaveSettingsAsync(EventId, Arg.Any<SettingsSave>(), _me).Returns(new RideshareMutationResult());
 
-        var result = await controller.Index(model, Ct);
+        var result = await controller.Index(model);
 
         if (omitted is not null)
         {
@@ -162,7 +161,7 @@ public sealed class RideshareControllerTests
         {
             result.Should().BeOfType<RedirectToActionResult>();
             await _rideshare.Received(1).SaveSettingsAsync(EventId, Arg.Is<SettingsSave>(
-                save => save.DestinationLatitude == 0 && save.DestinationLongitude == 0), _me, Ct);
+                save => save.DestinationLatitude == 0 && save.DestinationLongitude == 0), _me);
         }
     }
 
@@ -229,8 +228,8 @@ public sealed class RideshareControllerTests
             .Returns(new RideshareMutationResult());
 
         var result = offer
-            ? await controller.Offer((OfferFormViewModel)model, Ct)
-            : await controller.RideRequest((RequestFormViewModel)model, Ct);
+            ? await controller.Offer((OfferFormViewModel)model)
+            : await controller.RideRequest((RequestFormViewModel)model);
 
         if (!signedIn)
         {
@@ -252,10 +251,10 @@ public sealed class RideshareControllerTests
                 await _rideshare.Received(1).UpdateOfferAsync(Arg.Any<Guid>(), _me,
                     Arg.Is<TripSave>(save => (int)save.Direction == 0 && (int)save.VehicleType == 0
                         && (int)save.LuggageCapacity == 0 && (int)save.CostSharing == 0
-                        && save.ExpectedDurationDays == 1 && save.SeatsOffered == 1 && save.WillingToDetour == choice), Ct);
+                        && save.ExpectedDurationDays == 1 && save.SeatsOffered == 1 && save.WillingToDetour == choice));
             else
                 await _rideshare.Received(1).UpdateRequestAsync(Arg.Any<Guid>(), _me,
-                    Arg.Is<RequestSave>(save => (int)save.Direction == 0 && (int)save.LuggageLoad == 0 && save.PartySize == 1 && save.CanContributeToFuel == choice), Ct);
+                    Arg.Is<RequestSave>(save => (int)save.Direction == 0 && (int)save.LuggageLoad == 0 && save.PartySize == 1 && save.CanContributeToFuel == choice));
         }
     }
 
@@ -264,7 +263,7 @@ public sealed class RideshareControllerTests
     {
         var controller = BuildController();
 
-        var result = await controller.Interest(Guid.Empty, null, 1, null, Ct);
+        var result = await controller.Interest(Guid.Empty, null, 1, null);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("Index");
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be("L:Rideshare_PickAnOffer");
@@ -292,7 +291,7 @@ public sealed class RideshareControllerTests
         });
         var method = typeof(RideshareController).GetMethod(nameof(RideshareController.Interest))!;
         var arguments = new Dictionary<string, object?>(StringComparer.Ordinal);
-        foreach (var parameter in method.GetParameters().Where(p => p.ParameterType != typeof(CancellationToken)))
+        foreach (var parameter in method.GetParameters())
         {
             var metadata = ((ModelMetadataProvider)services.GetRequiredService<IModelMetadataProvider>()).GetMetadataForParameter(parameter);
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
@@ -308,13 +307,13 @@ public sealed class RideshareControllerTests
         }
 
         var result = await controller.Interest((Guid)arguments["tripId"]!, (Guid?)arguments["requestId"],
-            (int?)arguments["seats"], (string?)arguments["message"], Ct);
+            (int?)arguments["seats"], (string?)arguments["message"]);
 
         if (accepted)
         {
             result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("Mine");
             await _rideshare.Received(1).ExpressInterestAsync(_me, tripId, null,
-                seats.Length == 0 ? 0 : int.Parse(seats, CultureInfo.InvariantCulture), null, Ct);
+                seats.Length == 0 ? 0 : int.Parse(seats, CultureInfo.InvariantCulture), null);
         }
         else
         {
@@ -329,7 +328,7 @@ public sealed class RideshareControllerTests
         var model = new OfferFormViewModel { MemberPlaceLabel = "Paris", DepartureDate = "3 July" };
         var controller = BuildController();
 
-        var result = await controller.Offer(model, Ct);
+        var result = await controller.Offer(model);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
         controller.ModelState[nameof(model.DepartureDate)]!.Errors.Should().ContainSingle()
@@ -353,7 +352,7 @@ public sealed class RideshareControllerTests
         var model = new OfferFormViewModel { MemberPlaceLabel = "Atlantis", DepartureDate = "2026-07-03" };
         var controller = BuildController();
 
-        var result = await controller.Offer(model, Ct);
+        var result = await controller.Offer(model);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
         controller.ModelState[string.Empty]!.Errors.Should().ContainSingle()
@@ -375,7 +374,7 @@ public sealed class RideshareControllerTests
         var model = new OfferFormViewModel { Id = id, MemberPlaceLabel = "Paris", DepartureDate = "2026-07-03" };
         var controller = BuildController();
 
-        var result = await controller.Offer(model, Ct);
+        var result = await controller.Offer(model);
 
         if (forbidden) result.Should().BeOfType<ForbidResult>();
         else result.Should().BeOfType<NotFoundResult>();
@@ -409,7 +408,7 @@ public sealed class RideshareControllerTests
             OutboundWindowEnd = "2026-07-11"
         };
 
-        (await controller.Index(model, Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
+        (await controller.Index(model)).Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
         controller.ModelState[string.Empty]!.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be("L:" + key);
         var args = logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         args[0].Should().Be(LogLevel.Warning);
@@ -440,7 +439,7 @@ public sealed class RideshareControllerTests
         var model = new OfferFormViewModel { Id = id, MemberPlaceLabel = "Paris", DepartureDate = "2026-07-03" };
         var controller = BuildController();
 
-        var result = await controller.Offer(model, Ct);
+        var result = await controller.Offer(model);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("Mine");
         await _rideshare.Received(1).UpdateOfferAsync(id, _me, Arg.Is<TripSave>(s => s.MemberPlaceLabel == "Paris"), Arg.Any<CancellationToken>());
@@ -479,9 +478,9 @@ public sealed class RideshareControllerTests
         };
         Func<Task<IActionResult>> action = path switch
         {
-            MutationPath.Toast => () => member.Accept(Guid.NewGuid(), Ct),
+            MutationPath.Toast => () => member.Accept(Guid.NewGuid()),
             MutationPath.Form => () => member.Offer(new OfferFormViewModel
-            { MemberPlaceLabel = "Paris", DepartureDate = "2026-07-03" }, Ct),
+            { MemberPlaceLabel = "Paris", DepartureDate = "2026-07-03" }),
             MutationPath.Admin => () => admin.Index(new RideshareSettingsViewModel
             {
                 EventSettingsId = EventId,
@@ -490,7 +489,7 @@ public sealed class RideshareControllerTests
                 InboundWindowEnd = "2026-07-03",
                 OutboundWindowStart = "2026-07-10",
                 OutboundWindowEnd = "2026-07-12"
-            }, Ct),
+            }),
             _ => throw new ArgumentOutOfRangeException(nameof(path))
         };
 

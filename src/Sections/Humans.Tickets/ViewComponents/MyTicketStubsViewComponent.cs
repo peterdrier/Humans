@@ -11,10 +11,10 @@ public sealed class MyTicketStubsViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId)
     {
-        var holdings = await ticketService.GetUserTicketHoldingsAsync(userId, HttpContext.RequestAborted);
+        var holdings = await ticketService.GetUserTicketHoldingsAsync(userId);
         if (holdings.Tickets.Count == 0) return Content(string.Empty);
 
-        var earlyEntry = await earlyEntryService.GetForUserAsync(userId, HttpContext.RequestAborted);
+        var earlyEntry = await earlyEntryService.GetForUserAsync(userId);
         var stubs = holdings.Tickets
             .Select(t => TicketStubInfo.From(t, earlyEntry?.EarliestEntryDate))
             .ToList();

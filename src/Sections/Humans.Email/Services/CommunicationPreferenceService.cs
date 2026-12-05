@@ -93,7 +93,7 @@ internal sealed class CommunicationPreferenceService(
 
     /// <summary>Shared with the preference pages, which render a locked row read-only.</summary>
     internal static async Task<IReadOnlySet<MessageCategory>> GetLockedCategoriesAsync(
-        IEnumerable<ICommunicationPreferenceLock> locks, Guid userId, CancellationToken ct)
+        IEnumerable<ICommunicationPreferenceLock> locks, Guid userId, CancellationToken ct = default)
     {
         var locked = new HashSet<MessageCategory>();
         foreach (var source in locks)

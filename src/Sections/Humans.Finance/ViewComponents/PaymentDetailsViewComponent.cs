@@ -23,7 +23,7 @@ public sealed class PaymentDetailsViewComponent(
             || !(await authorization.AuthorizeAsync(UserClaimsPrincipal, PolicyNames.AdminOnly)).Succeeded)
             return Content(string.Empty);
 
-        var iban = await finance.GetIbanAsync(userId, HttpContext.RequestAborted);
+        var iban = await finance.GetIbanAsync(userId);
         var revealed = TempData.TryGetValue(RevealedIbanKey, out var value) ? value as string : null;
         return View(new PaymentDetailsViewModel(
             userId,

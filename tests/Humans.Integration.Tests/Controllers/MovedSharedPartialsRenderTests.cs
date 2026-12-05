@@ -60,12 +60,11 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 120000)]
     public async Task WidgetGallery_RealData_RendersFour()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Debug/WidgetGallery", ct);
+        var response = await Client.GetAsync("/Debug/WidgetGallery");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         // Content only each partial's markup produces from the sample data, so an empty-state page can't pass.
         html.Should().Contain("Welding",
@@ -106,12 +105,11 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 120000)]
     public async Task BaseTagHelpers_Gallery_Render()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Debug/WidgetGallery", ct);
+        var response = await Client.GetAsync("/Debug/WidgetGallery");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain($"data-human-popover=\"true\" data-user-id=\"{userId}\"",
             because: "<vc:human> resolved the signed-in human and its Default.cshtml wrote the "

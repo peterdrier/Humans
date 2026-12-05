@@ -17,7 +17,6 @@ namespace Humans.HiEvents.Tests;
 /// <summary>The Stripe account Hi.Events charges into, read through the Stripe section: fees and payouts for reconciliation.</summary>
 public sealed class HiEventsStripeTests
 {
-    private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
     private static readonly Instant Now = Instant.FromUtc(2027, 1, 2, 10, 0);
     private static readonly Guid HumansOrder = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
@@ -69,7 +68,7 @@ public sealed class HiEventsStripeTests
         _hiEvents.On("/api/events/7/orders/41", HttpStatusCode.OK, PaidOrder(41, refundedOrder.ToString("N")));
         _hiEvents.On("/api/events/9/orders/5", HttpStatusCode.Forbidden, new { message = "no" });
 
-        var ledger = await Platform().GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now, Ct);
+        var ledger = await Platform().GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now);
 
         ledger!.Entries.Select(e => (e.Id, e.Kind, e.AmountMinor, e.FeeMinor, e.HumansOrderId)).Should().Equal(
             ("txn_c", PaymentLedgerEntryKind.Charge, 22500L, 340L, HumansOrder),
@@ -84,11 +83,11 @@ public sealed class HiEventsStripeTests
     [HumansFact]
     public async Task Ledger_NoStripeAccount_IsEmpty()
     {
-        (await Platform().GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now, Ct)).Should().BeNull();
+        (await Platform().GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now)).Should().BeNull();
 
         _stripe.GetAccountLedgerAsync("Tickets", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns<StripeAccountLedger?>(_ => throw new InvalidOperationException("Stripe refused reading the HiEvents account"));
-        var read = () => Platform().GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now, Ct);
+        var read = () => Platform().GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now);
         await read.Should().ThrowAsync<TicketingPlatformException>().WithMessage("*refused*");
     }
 
@@ -101,7 +100,7 @@ public sealed class HiEventsStripeTests
                 Instant.FromUtc(2027, 1, 2, 9, 58), Arg.Any<CancellationToken>())
             .Returns(340L);
 
-        var status = await Platform().GetStatusAsync("7:42", Ct);
+        var status = await Platform().GetStatusAsync("7:42");
 
         status.State.Should().Be(PlatformOrderState.Paid);
         status.FeeMinor.Should().Be(340);
@@ -114,7 +113,7 @@ public sealed class HiEventsStripeTests
         _stripe.CheckAccountAsync("Tickets", Arg.Any<CancellationToken>())
             .Returns([new StripeAccountCheck(false, "STRIPE_HIEVENTS_KEY is unset")]);
 
-        (await Platform().CheckAsync(null, Ct)).Should().Contain(new PlatformFinding(false, "STRIPE_HIEVENTS_KEY is unset"));
+        (await Platform().CheckAsync(null)).Should().Contain(new PlatformFinding(false, "STRIPE_HIEVENTS_KEY is unset"));
     }
 
     private sealed class FakeHiEvents : HttpMessageHandler

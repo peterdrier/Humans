@@ -51,7 +51,7 @@ public sealed class PhysicalDefaultParityTests(HumansTestDatabase database)
                 .Order(StringComparer.Ordinal)
                 .First();
             await SectionMigrationRunner.MigrateAsync(
-                db, sentinel, NullLogger.Instance, NoSnapshot, TestContext.Current.CancellationToken);
+                db, sentinel, NullLogger.Instance, NoSnapshot, CancellationToken.None);
 
             foreach (var entity in db.Model.GetEntityTypes())
             {
@@ -78,7 +78,7 @@ public sealed class PhysicalDefaultParityTests(HumansTestDatabase database)
         var mismatches = new List<string>();
         await using (var connection = new NpgsqlConnection(connectionString))
         {
-            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            await connection.OpenAsync();
             await using var command = connection.CreateCommand();
             command.CommandText =
                 """
@@ -87,8 +87,8 @@ public sealed class PhysicalDefaultParityTests(HumansTestDatabase database)
                 FROM information_schema.columns
                 WHERE table_schema = 'public'
                 """;
-            await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            await using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
             {
                 var key = (reader.GetString(0), reader.GetString(1));
                 if (!modelColumns.TryGetValue(key, out var modelDeclares))
@@ -141,5 +141,5 @@ public sealed class PhysicalDefaultParityTests(HumansTestDatabase database)
     }
 
     private Task<string> CreateDatabaseAsync(string name) =>
-        database.CreateEmptyDatabaseAsync(name, TestContext.Current.CancellationToken);
+        database.CreateEmptyDatabaseAsync(name, CancellationToken.None);
 }

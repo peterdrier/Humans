@@ -25,7 +25,7 @@ internal sealed class WidgetGalleryController(IUserService userService) : Humans
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var (error, currentUser) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
+        var (error, currentUser) = await RequireCurrentUserAsync();
         if (error is not null)
             return error;
 

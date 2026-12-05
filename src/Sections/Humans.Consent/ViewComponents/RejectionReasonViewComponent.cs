@@ -12,7 +12,7 @@ public sealed class RejectionReasonViewComponent(IConsentService consent) : View
         if (viewMode != ProfileCardViewMode.Self)
             return Content(string.Empty);
 
-        var review = await consent.GetConsentReviewAsync(userId, HttpContext.RequestAborted);
+        var review = await consent.GetConsentReviewAsync(userId);
         return string.IsNullOrWhiteSpace(review.RejectionReason)
             ? Content(string.Empty)
             : View(model: review.RejectionReason);

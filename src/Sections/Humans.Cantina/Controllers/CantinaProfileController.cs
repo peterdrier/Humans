@@ -25,18 +25,17 @@ internal sealed class CantinaProfileController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Dietary(string? returnAction = null)
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var user = await GetCurrentUserInfoAsync(ct);
+            var user = await GetCurrentUserInfoAsync();
             if (user is null)
                 return NotFound();
 
-            var vm = DietaryViewModel.FromProfile(await dietary.GetDietaryProfileAsync(user.Id, ct));
+            var vm = DietaryViewModel.FromProfile(await dietary.GetDietaryProfileAsync(user.Id));
             vm.ReturnAction = returnAction;
             return View(vm);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load dietary info for user");
             SetError(localizer["Cantina_Dietary_LoadFailed"].Value);
@@ -67,7 +66,7 @@ internal sealed class CantinaProfileController(
             return View(model);
         }
 
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
@@ -94,7 +93,7 @@ internal sealed class CantinaProfileController(
     // Skips answer validation: nothing posted besides the choice is kept.
     private async Task<IActionResult> DeclineAsync(string? returnAction)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 

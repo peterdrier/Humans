@@ -13,11 +13,11 @@ public sealed class CampsSearchResultViewComponent(ICampService camps) : ViewCom
     public async Task<IViewComponentResult> InvokeAsync(Guid key)
     {
         // Both reads are served from the cached CampInfo snapshot — one row costs no query.
-        var camp = await camps.GetCampByIdAsync(key, HttpContext.RequestAborted);
+        var camp = await camps.GetCampByIdAsync(key);
         if (camp is null)
             return Content(string.Empty);
 
-        var activeEventId = (await camps.GetSettingsAsync(HttpContext.RequestAborted)).ActiveEventSettingsId;
+        var activeEventId = (await camps.GetSettingsAsync()).ActiveEventSettingsId;
         var season = activeEventId is { } eventId ? camp.GetSeasonForEvent(eventId) : null;
         return View(new CampsSearchResultViewModel(season?.Name ?? camp.Slug, camp.Slug));
     }

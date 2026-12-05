@@ -61,7 +61,7 @@ public class UnsubscribeFlowTests(HumansTestDatabase database) : IntegrationTest
         var db = assertScope.ServiceProvider.GetRequiredService<Email.Data.EmailDbContext>();
         var pref = await db.CommunicationPreferences
             .AsNoTracking()
-            .SingleAsync(p => p.UserId == userId && p.Category == MessageCategory.VolunteerUpdates, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(p => p.UserId == userId && p.Category == MessageCategory.VolunteerUpdates);
         pref.OptedOut.Should().BeTrue("emailEnabled=false maps to OptedOut=true.");
         pref.UpdateSource.Should().Be("MagicLink",
             "anonymous token-driven updates must be attributed to MagicLink, " +
@@ -93,7 +93,7 @@ public class UnsubscribeFlowTests(HumansTestDatabase database) : IntegrationTest
         var db = assertScope.ServiceProvider.GetRequiredService<Email.Data.EmailDbContext>();
         var pref = await db.CommunicationPreferences
             .AsNoTracking()
-            .SingleAsync(p => p.UserId == userId && p.Category == MessageCategory.VolunteerUpdates, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(p => p.UserId == userId && p.Category == MessageCategory.VolunteerUpdates);
         pref.OptedOut.Should().BeTrue("emailEnabled=false maps to OptedOut=true.");
         pref.UpdateSource.Should().Be("Guest",
             "session-driven updates must be attributed to Guest, distinct from MagicLink.");
@@ -119,11 +119,11 @@ public class UnsubscribeFlowTests(HumansTestDatabase database) : IntegrationTest
 
     private async Task<(string FormToken, string Cookie)> GetAntiforgeryAsync(string url)
     {
-        var resp = await Client.GetAsync(url, Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync(url);
         resp.StatusCode.Should().Be(HttpStatusCode.OK,
             $"GET {url} must render so we can harvest its antiforgery token (got {(int)resp.StatusCode}).");
 
-        var html = await resp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var html = await resp.Content.ReadAsStringAsync();
         var match = Regex.Match(
             html,
             @"name=""__RequestVerificationToken""[^>]*value=""(?<v>[^""]+)""",
@@ -161,6 +161,6 @@ public class UnsubscribeFlowTests(HumansTestDatabase database) : IntegrationTest
         using var req = new HttpRequestMessage(HttpMethod.Post, url);
         req.Content = content;
         req.Headers.TryAddWithoutValidation("Cookie", antiforgeryCookie);
-        return await Client.SendAsync(req, Xunit.TestContext.Current.CancellationToken);
+        return await Client.SendAsync(req);
     }
 }

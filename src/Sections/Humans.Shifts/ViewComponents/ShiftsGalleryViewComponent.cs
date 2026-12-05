@@ -23,17 +23,17 @@ internal sealed class ShiftsGalleryViewComponent(
 
         try
         {
-            var es = await burnSettings.GetActiveAsync(HttpContext.RequestAborted);
+            var es = await burnSettings.GetActiveAsync();
             if (es is null)
                 return View(ShiftsGalleryViewModel.Empty with { CurrentUserId = currentUserId });
 
             RotaInfo? rota = null;
             Guid? sampleDeptId = null;
-            var depts = await shiftMgmt.GetDepartmentsWithRotasAsync(es.Id, HttpContext.RequestAborted);
+            var depts = await shiftMgmt.GetDepartmentsWithRotasAsync(es.Id);
             if (depts.Count > 0)
             {
                 sampleDeptId = depts.MinBy(d => d.TeamName, StringComparer.Ordinal).TeamId;
-                var rotas = await shiftMgmt.GetRotasByDepartmentAsync(sampleDeptId.Value, es.Id, HttpContext.RequestAborted);
+                var rotas = await shiftMgmt.GetRotasByDepartmentAsync(sampleDeptId.Value, es.Id);
                 rota = rotas.Select(r => r.Rota).MinBy(r => r.Name, StringComparer.Ordinal);
             }
 
@@ -43,7 +43,7 @@ internal sealed class ShiftsGalleryViewComponent(
                 var browse = await shiftMgmt.GetBrowseShiftsAsync(new ShiftBrowseQuery(
                     es.Id,
                     sampleDeptId.Value,
-                    Flags: ShiftBrowseQueryFlags.IncludeSignups), HttpContext.RequestAborted);
+                    Flags: ShiftBrowseQueryFlags.IncludeSignups));
                 sampleRotaShifts = browse
                     .Where(u => u.Shift.RotaId == rota.Id)
                     .OrderBy(u => u.Shift.DayOffset)
@@ -68,7 +68,7 @@ internal sealed class ShiftsGalleryViewComponent(
                 UserSignupShiftIds = userSignupShiftIds,
             });
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogWarning("Failed to resolve shifts samples for widget gallery: {Reason}", ex.Message);
             return View(ShiftsGalleryViewModel.Empty with { CurrentUserId = currentUserId });

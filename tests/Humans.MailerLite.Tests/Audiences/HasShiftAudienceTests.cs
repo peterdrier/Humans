@@ -25,7 +25,7 @@ public class HasShiftAudienceTests
             [userD] = ShiftUserSummary.Empty(userD),
         });
 
-        var members = await audience.ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([userA, userB]);
     }
@@ -35,7 +35,7 @@ public class HasShiftAudienceTests
     {
         var audience = NewAudience(new Dictionary<Guid, ShiftUserSummary>());
 
-        var members = await audience.ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEmpty();
     }

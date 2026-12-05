@@ -17,10 +17,9 @@ public sealed class StubWorkspaceUserDirectoryClientTests
             new FakeClock(now));
 
         await sut.ProvisionAccountAsync(
-            "new@nobodies.team", "New", "Person", "unused", null,
-            Xunit.TestContext.Current.CancellationToken);
+            "new@nobodies.team", "New", "Person", "unused", null);
 
-        var account = await sut.GetAccountAsync("new@nobodies.team", Xunit.TestContext.Current.CancellationToken);
+        var account = await sut.GetAccountAsync("new@nobodies.team");
         account.Should().NotBeNull();
         account.CreationTime.Should().Be(now.ToDateTimeUtc());
     }

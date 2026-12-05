@@ -14,5 +14,5 @@ internal sealed class LLMsController(
     ILLMsCallLogService log) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct) => View(await log.GetDashboardAsync(ct));
+    public async Task<IActionResult> Index() => View(await log.GetDashboardAsync());
 }

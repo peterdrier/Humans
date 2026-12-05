@@ -41,11 +41,11 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     {
         var userId = Guid.NewGuid();
 
-        await _sut.OpenContainerPlacementAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _sut.OpenContainerPlacementAsync(userId);
 
-        var settings = (await _sut.GetSettingsAsync(Xunit.TestContext.Current.CancellationToken))!;
+        var settings = (await _sut.GetSettingsAsync())!;
         settings.IsContainerPlacementOpen.Should().BeTrue();
-        var stored = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var stored = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         stored.ContainerPlacementOpenedAt.Should().Be(Clock.GetCurrentInstant());
         stored.ContainerPlacementClosedAt.Should().BeNull();
     }
@@ -54,13 +54,13 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     public async Task ContainerPlacement_Close_SetsClosedTimestamp()
     {
         var userId = Guid.NewGuid();
-        await _sut.OpenContainerPlacementAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _sut.OpenContainerPlacementAsync(userId);
 
-        await _sut.CloseContainerPlacementAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _sut.CloseContainerPlacementAsync(userId);
 
-        var settings = (await _sut.GetSettingsAsync(Xunit.TestContext.Current.CancellationToken))!;
+        var settings = (await _sut.GetSettingsAsync())!;
         settings.IsContainerPlacementOpen.Should().BeFalse();
-        var stored = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var stored = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         stored.ContainerPlacementClosedAt.Should().Be(Clock.GetCurrentInstant());
     }
 }

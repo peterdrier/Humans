@@ -13,9 +13,9 @@ internal sealed class ShiftWorkloadAdminController(IUserService userService, IWo
     : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var report = await workloadService.GetForActiveEventAsync(ct);
+        var report = await workloadService.GetForActiveEventAsync();
         if (report is null)
             return View(report);
 

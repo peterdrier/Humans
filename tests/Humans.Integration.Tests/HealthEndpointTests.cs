@@ -9,7 +9,7 @@ public class HealthEndpointTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact(Timeout = 30000)]
     public async Task LivenessEndpoint_ReturnsOk()
     {
-        var response = await Client.GetAsync("/health/live", Xunit.TestContext.Current.CancellationToken);
+        var response = await Client.GetAsync("/health/live");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -17,7 +17,7 @@ public class HealthEndpointTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact(Timeout = 30000)]
     public async Task ReadinessEndpoint_ReturnsResponse()
     {
-        var response = await Client.GetAsync("/health/ready", Xunit.TestContext.Current.CancellationToken);
+        var response = await Client.GetAsync("/health/ready");
 
         // Readiness checks SMTP, GitHub and Google Workspace, which tests can't reach, so 503 is fine; the endpoint
         // existing and responding is the point.
@@ -27,12 +27,12 @@ public class HealthEndpointTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact(Timeout = 30000)]
     public async Task DetailedHealthEndpoint_ReturnsJsonWithStatus()
     {
-        var response = await Client.GetAsync("/health", Xunit.TestContext.Current.CancellationToken);
+        var response = await Client.GetAsync("/health");
 
         // The detailed endpoint may return 503 when external health checks fail,
         // but it should always return JSON with status information.
         response.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable);
-        var content = await response.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var content = await response.Content.ReadAsStringAsync();
         content.Should().Contain("\"status\"");
         content.Should().Contain("\"results\"");
     }

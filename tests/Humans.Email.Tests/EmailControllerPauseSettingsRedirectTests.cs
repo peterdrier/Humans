@@ -65,7 +65,6 @@ public sealed class EmailControllerPauseSettingsRedirectTests
     [Xunit.InlineData(EmailOperation.DiscardOutboxMessage, AccountScenario.Missing)]
     public async Task AdminMutations_ResolveTheActorBeforeWriting(EmailOperation operation, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
         var survivorId = Guid.NewGuid();
         ValueTask<UserInfo?> ReadAccountAsync(CancellationToken ct)
         {
@@ -78,7 +77,6 @@ public sealed class EmailControllerPauseSettingsRedirectTests
         _outbox.RetryMessageAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns("member@example.com");
         _outbox.DiscardMessageAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns("member@example.com");
         var controller = BuildSut();
-        controller.HttpContext.RequestAborted = request.Token;
         Task<IActionResult> MutateAsync() => operation switch
         {
             EmailOperation.BackfillDailyCounts => controller.BackfillDailyCounts(),
@@ -117,7 +115,7 @@ public sealed class EmailControllerPauseSettingsRedirectTests
                     break;
             }
         }
-        await _users.Received(1).GetUserInfoAsync(_actorId, request.Token);
+        await _users.Received(1).GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

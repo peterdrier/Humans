@@ -36,13 +36,12 @@ public class HoldedClientTransportTests
             calls++;
             return Respond(HttpStatusCode.OK, request.Method == HttpMethod.Get ? """{"items":[]}""" : """{"id":"account-1"}""");
         }), log: log, apiKey: apiKey);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         client.IsConfigured.Should().BeFalse();
         Func<Task>[] operations =
         [
-            () => client.ListExpenseAccountsAsync(ct),
-            () => client.CreateExpenseAccountAsync(60000000, "Test account", ct),
-            () => client.ApproveSalesDocumentAsync(HoldedSalesDocumentKind.Invoice, "document", ct),
+            () => client.ListExpenseAccountsAsync(),
+            () => client.CreateExpenseAccountAsync(60000000, "Test account"),
+            () => client.ApproveSalesDocumentAsync(HoldedSalesDocumentKind.Invoice, "document"),
         ];
         foreach (var operation in operations)
             await operation.Should().ThrowAsync<HoldedPermanentException>()
@@ -62,7 +61,7 @@ public class HoldedClientTransportTests
         });
 
         var client = Make(handler);
-        await client.ListExpenseAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+        await client.ListExpenseAccountsAsync();
 
         captured!.Headers.Authorization.Should().NotBeNull();
         captured.Headers.Authorization!.Scheme.Should().Be("Bearer");
@@ -76,7 +75,7 @@ public class HoldedClientTransportTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.Forbidden,
             """{"error":"Insufficient permissions: accounting:payments.write required"}""")));
 
-        var act = () => client.ListExpenseAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => client.ListExpenseAccountsAsync();
 
         (await act.Should().ThrowAsync<HoldedPermanentException>()).Which.Message
             .Should().Be("Humans' Holded key lacks accounting:payments.write; add it in Holded > Settings > API");
@@ -99,7 +98,7 @@ public class HoldedClientTransportTests
         });
 
         var client = Make(handler);
-        await client.ListExpenseAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+        await client.ListExpenseAccountsAsync();
 
         requestCount.Should().Be(2);
     }
@@ -151,7 +150,7 @@ public class HoldedClientTransportTests
         });
         var client = Make(handler);
 
-        var act = () => client.ApproveSalesDocumentAsync(kind, "document", Xunit.TestContext.Current.CancellationToken);
+        var act = () => client.ApproveSalesDocumentAsync(kind, "document");
 
         await act.Should().ThrowAsync<HoldedTransientException>();
         requestCount.Should().Be(1, "an empty request body does not make a remote write safe to retry");
@@ -168,7 +167,7 @@ public class HoldedClientTransportTests
         });
 
         var client = Make(handler);
-        var act = async () => await client.ListExpenseAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.ListExpenseAccountsAsync();
 
         await act.Should().ThrowAsync<HoldedTransientException>();
     }
@@ -186,7 +185,7 @@ public class HoldedClientTransportTests
         var log = new HoldedCallLog();
         var client = Make(handler, log);
 
-        await client.ListExpenseAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+        await client.ListExpenseAccountsAsync();
 
         var records = log.DrainAll();
         records.Should().ContainSingle();

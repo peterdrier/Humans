@@ -107,7 +107,7 @@ public class ExpenseReportServiceGdprTests
         _userService.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(UserId, UserFixtures.Profile()));
 
-        var slices = await _sut.ContributeForUserAsync(UserId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(UserId, CancellationToken.None);
 
         slices.Should().HaveCount(2);
 
@@ -132,7 +132,7 @@ public class ExpenseReportServiceGdprTests
         _userService.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>())
             .Returns((UserInfo?)null);
 
-        var slices = await _sut.ContributeForUserAsync(UserId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(UserId, CancellationToken.None);
 
         // PayeeIban in the report should be masked
         var reportsSlice = slices.Single(s => string.Equals(s.SectionName, "ExpenseReports", StringComparison.Ordinal));
@@ -149,7 +149,7 @@ public class ExpenseReportServiceGdprTests
         _userService.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>())
             .Returns((UserInfo?)null);
 
-        var slices = await _sut.ContributeForUserAsync(UserId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(UserId, CancellationToken.None);
 
         var reportsSlice = slices.Single(s => string.Equals(s.SectionName, "ExpenseReports", StringComparison.Ordinal));
         reportsSlice.Data.Should().BeNull("null data is dropped by the GDPR orchestrator");
@@ -180,7 +180,7 @@ public class ExpenseReportServiceGdprTests
                 ct: Arg.Any<CancellationToken>())
             .Returns([entry]);
 
-        var slices = await _sut.ContributeForUserAsync(UserId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(UserId, CancellationToken.None);
 
         var auditSlice = slices.Single(s => string.Equals(s.SectionName, "ExpenseAuditLog", StringComparison.Ordinal));
         auditSlice.Data.Should().NotBeNull();
@@ -201,7 +201,7 @@ public class ExpenseReportServiceGdprTests
         _repo.GetForSubmitterAsync(UserId, Arg.Any<CancellationToken>())
             .Returns([ownReport]);
 
-        var slices = await _sut.ContributeForUserAsync(UserId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(UserId, CancellationToken.None);
 
         var reportsSlice = slices.Single(s => string.Equals(s.SectionName, "ExpenseReports", StringComparison.Ordinal));
         var json = JsonSerializer.Serialize(reportsSlice.Data);
@@ -232,7 +232,7 @@ public class ExpenseReportServiceGdprTests
                 ct: Arg.Any<CancellationToken>())
             .Returns([approval]);
 
-        var slices = await _sut.ContributeForUserAsync(UserId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(UserId, CancellationToken.None);
 
         var reportsJson = JsonSerializer.Serialize(slices.Single(s => string.Equals(s.SectionName, "ExpenseReports", StringComparison.Ordinal)).Data);
         reportsJson.Should().Contain("Receipt unreadable").And.Contain("\"MaxAmount\":80");
@@ -337,7 +337,7 @@ public class ExpenseReportServiceGdprTests
                 ct: Arg.Any<CancellationToken>())
             .Returns([ownSubmit]);
 
-        var slices = await _sut.ContributeForUserAsync(adminId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(adminId, CancellationToken.None);
 
         var auditSlice = slices.Single(s => string.Equals(s.SectionName, "ExpenseAuditLog", StringComparison.Ordinal));
         auditSlice.Data.Should().NotBeNull();
@@ -386,7 +386,7 @@ public class ExpenseReportServiceGdprTests
                     actorUserId: adminId),
             ]);
 
-        var slices = await _sut.ContributeForUserAsync(adminId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(adminId, CancellationToken.None);
 
         var auditSlice = slices.Single(s => string.Equals(s.SectionName, "ExpenseAuditLog", StringComparison.Ordinal));
         auditSlice.Data.Should().BeNull();
@@ -471,7 +471,7 @@ public class ExpenseReportServiceGdprTests
                 ct: Arg.Any<CancellationToken>())
             .Returns([subjectPayeeIbanUpdated, reportApproved]);
 
-        var slices = await _sut.ContributeForUserAsync(survivorId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _sut.ContributeForUserAsync(survivorId, CancellationToken.None);
 
         var auditSlice = slices.Single(s => string.Equals(s.SectionName, "ExpenseAuditLog", StringComparison.Ordinal));
         auditSlice.Data.Should().NotBeNull();

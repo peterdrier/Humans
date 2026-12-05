@@ -75,17 +75,16 @@ public class CantinaRosterServiceTests
     [Xunit.InlineData(true, true)]
     public async Task CsvDownloads_Actor_IsAudited(bool daily, bool populated)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var personId = Guid.NewGuid();
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
-        _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>(), ct)
+        _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>())
             .Returns(populated ? new[] { personId } : Array.Empty<Guid>());
         SetupHumans(Human(personId, "Chef", dietary: "Vegan", allergies: ["Other"], allergyOther: "Peanuts"));
         var controller = Controller(actorId);
 
-        var result = daily ? await controller.DayCsv(0, ct) : await controller.Csv(0, ct);
+        var result = daily ? await controller.DayCsv(0) : await controller.Csv(0);
 
         var file = result.Should().BeOfType<FileContentResult>().Which;
         if (populated)
@@ -93,7 +92,7 @@ public class CantinaRosterServiceTests
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaRosterExported, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.StartsWith(daily ? "Daily" : "Weekly", StringComparison.Ordinal)
                 && text.Contains($"{(populated ? 1 : 0)} people rows", StringComparison.Ordinal)), actorId);
-        var page = daily ? await controller.Day(0, ct) : await controller.Roster(0, ct);
+        var page = daily ? await controller.Day(0) : await controller.Roster(0);
         page.Should().BeOfType<ViewResult>();
         _audit.ReceivedCalls().Should().ContainSingle("page reads do not disclose a file");
     }
@@ -103,20 +102,19 @@ public class CantinaRosterServiceTests
     [Xunit.InlineData(true)]
     public async Task HealthReveal_Posted_UnlocksOnlyThatPage(bool daily)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var personId = Guid.NewGuid();
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
-        _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>(), ct).Returns(new[] { personId });
+        _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>()).Returns(new[] { personId });
         SetupHumans(Human(personId, "Chef", allergies: ["Other"], allergyOther: "Peanuts"));
         var controller = Controller(actorId);
 
-        var locked = daily ? await controller.Day(0, ct) : await controller.Roster(0, ct);
+        var locked = daily ? await controller.Day(0) : await controller.Roster(0);
         locked.Should().BeOfType<ViewResult>().Which.ViewData[CantinaController.HealthRevealedKey].Should().Be(false);
         _audit.ReceivedCalls().Should().BeEmpty("the locked page discloses no health data");
 
-        var reveal = daily ? await controller.RevealDayHealth(0, ct) : await controller.RevealHealth(0, ct);
+        var reveal = daily ? await controller.RevealDayHealth(0) : await controller.RevealHealth(0);
         reveal.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(daily ? nameof(CantinaController.Day) : nameof(CantinaController.Roster));
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaHealthDetailsRevealed, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.Contains("allergy and intolerance details revealed", StringComparison.Ordinal)
@@ -124,10 +122,10 @@ public class CantinaRosterServiceTests
         _audit.ReceivedCalls().Should().ContainSingle("a reveal is one row for the page, not one per member it shows");
         _audit.ClearReceivedCalls();
 
-        var other = daily ? await controller.Day(1, ct) : await controller.Roster(1, ct);
+        var other = daily ? await controller.Day(1) : await controller.Roster(1);
         other.Should().BeOfType<ViewResult>().Which.ViewData[CantinaController.HealthRevealedKey].Should().Be(false, "a reveal is for one page only");
 
-        var revealed = daily ? await controller.Day(0, ct) : await controller.Roster(0, ct);
+        var revealed = daily ? await controller.Day(0) : await controller.Roster(0);
         revealed.Should().BeOfType<ViewResult>().Which.ViewData[CantinaController.HealthRevealedKey].Should().Be(true);
         _audit.ReceivedCalls().Should().BeEmpty("the render after the reveal is covered by the reveal's own entries");
     }
@@ -135,26 +133,25 @@ public class CantinaRosterServiceTests
     [HumansFact]
     public async Task HealthReveal_WritesOneRow_HoweverManyMembersItShows()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var people = Enumerable.Range(0, 200).Select(_ => Guid.NewGuid()).ToArray();
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
-        _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>(), ct).Returns(people);
+        _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>()).Returns(people);
         SetupHumans(people.Select((id, i) => Human(id, $"Cook {i}", allergies: ["Other"], allergyOther: "Peanuts")).ToArray());
 
-        await _service.GetWeeklyRosterAsync(0, RosterDisclosure.HealthReveal(actorId), ct);
+        await _service.GetWeeklyRosterAsync(0, RosterDisclosure.HealthReveal(actorId));
         _audit.ReceivedCalls().Should().ContainSingle();
         _audit.ClearReceivedCalls();
 
-        await _service.GetDailyRosterAsync(0, RosterDisclosure.HealthReveal(actorId), ct);
+        await _service.GetDailyRosterAsync(0, RosterDisclosure.HealthReveal(actorId));
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaHealthDetailsRevealed, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.Contains("200 people rows", StringComparison.Ordinal)
                 && !text.Contains("Peanuts", StringComparison.Ordinal)), actorId);
         _audit.ReceivedCalls().Should().ContainSingle();
         _audit.ClearReceivedCalls();
 
-        await _service.GetDailyRosterAsync(0, RosterDisclosure.Export(actorId), ct);
+        await _service.GetDailyRosterAsync(0, RosterDisclosure.Export(actorId));
         _audit.ReceivedCalls().Should().ContainSingle("exports keep their one scope row");
     }
 
@@ -180,11 +177,10 @@ public class CantinaRosterServiceTests
         _burnSettings.GetActiveEventSettings()
             .Returns(activeEvent ? ActiveEvent() : null);
         var disclosure = RosterDisclosure.HealthReveal(Guid.NewGuid());
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         object? result = weekly
-            ? await _service.GetWeeklyRosterAsync(offset, disclosure, ct)
-            : await _service.GetDailyRosterAsync(offset, disclosure, ct);
+            ? await _service.GetWeeklyRosterAsync(offset, disclosure)
+            : await _service.GetDailyRosterAsync(offset, disclosure);
 
         result.Should().BeNull();
         _shiftMgmt.ReceivedCalls().Should().BeEmpty();
@@ -202,17 +198,16 @@ public class CantinaRosterServiceTests
         _burnSettings.GetActiveEventSettings().Returns(ActiveEvent());
         var start = lowerEdge ? LocalDate.MinIsoValue : LocalDate.MaxIsoValue.PlusDays(weekly ? -6 : 0);
         var offset = Period.Between(GateOpening, start, PeriodUnits.Days).Days;
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         if (weekly)
         {
-            var roster = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(offset, ct: ct));
+            var roster = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(offset));
             roster.WeekStartDate.Should().Be(start);
             roster.WeekEndDate.Should().Be(start.PlusDays(6));
         }
         else
         {
-            var roster = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(offset, ct: ct));
+            var roster = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(offset));
             roster.CalendarDate.Should().Be(start);
         }
     }
@@ -223,7 +218,7 @@ public class CantinaRosterServiceTests
         _burnSettings.GetActiveEventSettings().Returns(ActiveEvent());
         var offset = Period.Between(GateOpening, LocalDate.MaxIsoValue.PlusDays(-5), PeriodUnits.Days).Days;
 
-        var roster = await _service.GetWeeklyRosterAsync(offset, ct: Xunit.TestContext.Current.CancellationToken);
+        var roster = await _service.GetWeeklyRosterAsync(offset);
 
         roster.Should().BeNull();
         _shiftMgmt.ReceivedCalls().Should().BeEmpty();
@@ -234,10 +229,9 @@ public class CantinaRosterServiceTests
     [Xunit.InlineData(int.MaxValue - 7)]
     public async Task NoActiveEvent_StillAcceptsOffsetsWithRepresentableNavigation(int offset)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var week = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(offset, ct: ct));
-        var day = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(offset, ct: ct));
+        var week = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(offset));
+        var day = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(offset));
 
         week.WeekStartOffset.Should().Be(offset);
         week.WeekStartDate.Should().BeNull();
@@ -261,7 +255,6 @@ public class CantinaRosterServiceTests
     public async Task RosterActions_InvalidOffset_IsRejected(string action, bool numeric)
     {
         var controller = Controller(Guid.NewGuid());
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var daily = action is nameof(CantinaController.Day) or nameof(CantinaController.RevealDayHealth)
             or nameof(CantinaController.DayCsv);
         var field = daily ? "dayOffset" : "weekStartOffset";
@@ -285,12 +278,12 @@ public class CantinaRosterServiceTests
 
         var result = action switch
         {
-            nameof(CantinaController.Roster) => await controller.Roster(offset, ct),
-            nameof(CantinaController.Day) => await controller.Day(offset, ct),
-            nameof(CantinaController.RevealHealth) => await controller.RevealHealth(offset, ct),
-            nameof(CantinaController.RevealDayHealth) => await controller.RevealDayHealth(offset, ct),
-            nameof(CantinaController.Csv) => await controller.Csv(offset, ct),
-            nameof(CantinaController.DayCsv) => await controller.DayCsv(offset, ct),
+            nameof(CantinaController.Roster) => await controller.Roster(offset),
+            nameof(CantinaController.Day) => await controller.Day(offset),
+            nameof(CantinaController.RevealHealth) => await controller.RevealHealth(offset),
+            nameof(CantinaController.RevealDayHealth) => await controller.RevealDayHealth(offset),
+            nameof(CantinaController.Csv) => await controller.Csv(offset),
+            nameof(CantinaController.DayCsv) => await controller.DayCsv(offset),
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null)
         };
 
@@ -316,17 +309,16 @@ public class CantinaRosterServiceTests
         var archivedId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
         var controller = Controller(archivedId);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _userRead.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(
             account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivorId }, [], [], null));
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
         Func<Task<IActionResult>> invoke = action switch
         {
-            CantinaDisclosure.RevealHealth => () => controller.RevealHealth(0, ct),
-            CantinaDisclosure.Csv => () => controller.Csv(0, ct),
-            CantinaDisclosure.RevealDayHealth => () => controller.RevealDayHealth(0, ct),
-            _ => () => controller.DayCsv(0, ct),
+            CantinaDisclosure.RevealHealth => () => controller.RevealHealth(0),
+            CantinaDisclosure.Csv => () => controller.Csv(0),
+            CantinaDisclosure.RevealDayHealth => () => controller.RevealDayHealth(0),
+            _ => () => controller.DayCsv(0),
         };
 
         if (account == AccountScenario.Missing)
@@ -406,7 +398,7 @@ public class CantinaRosterServiceTests
         // 6 Jul: offset -1.
         _burnSettings.GetActiveEventSettings().Returns(ActiveEvent());
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync());
 
         result.WeekStartOffset.Should().Be(-1);
     }
@@ -416,7 +408,7 @@ public class CantinaRosterServiceTests
     {
         _burnSettings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync());
 
         result.WeekStartOffset.Should().Be(0);
     }
@@ -426,7 +418,7 @@ public class CantinaRosterServiceTests
     {
         _burnSettings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.WeekStartOffset.Should().Be(WeekStartOffset);
         result.WeekStartDate.Should().BeNull();
@@ -461,7 +453,7 @@ public class CantinaRosterServiceTests
         var es = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(es);
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.WeekStartDate.Should().Be(GateOpening);
         result.WeekEndDate.Should().Be(GateOpening.PlusDays(6));
@@ -489,7 +481,7 @@ public class CantinaRosterServiceTests
         SetupDay(WeekStartOffset + 0, userId);
         SetupHumans(Human(userId, "AlicePrime", "Omnivore"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.TotalUniqueOnSite.Should().Be(1);
         result.UnansweredCount.Should().Be(0);
@@ -530,7 +522,7 @@ public class CantinaRosterServiceTests
         SetupDay(WeekStartOffset + 4, userId);
         SetupHumans(Human(userId, "Alice", "Vegan"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.TotalUniqueOnSite.Should().Be(1);
         result.DietaryBreakdown["Vegan"].Should().Be(1);
@@ -569,7 +561,7 @@ public class CantinaRosterServiceTests
         SetupDay(WeekStartOffset + 2, userId);
         SetupHumans(Human(userId, "BobBurner"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.TotalUniqueOnSite.Should().Be(1);
         result.UnansweredCount.Should().Be(1);
@@ -615,7 +607,7 @@ public class CantinaRosterServiceTests
             Human(c, "Cleo", "Omnivore", allergies: ["Other"], allergyOther: "MSG"),
             Human(d, "Dee"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.TotalUniqueOnSite.Should().Be(4);
         result.UnansweredCount.Should().Be(1);
@@ -670,7 +662,7 @@ public class CantinaRosterServiceTests
             // identical free-text — must dedup
             Human(b, "Beth", "Omnivore", allergies: ["Other"], allergyOther: "MSG"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.TotalUniqueOnSite.Should().Be(2);
         result.AllergyOtherEntries.Should().BeEquivalentTo(new[] { "MSG" });
@@ -695,7 +687,7 @@ public class CantinaRosterServiceTests
         SetupHumans((userId, UserFixtures.Profile(), "Sensitive",
             new DietaryProfileInfo(userId, "Omnivore", [], null, [], null)));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         var json = JsonSerializer.Serialize(result);
         json.Should().NotContain("MedicalConditions");
@@ -718,7 +710,7 @@ public class CantinaRosterServiceTests
         SetupDay(WeekStartOffset + 5, onSiteUserId);
         SetupHumans(Human(onSiteUserId, "OnSite", "Omnivore"), Human(excludedUserId, "Excluded"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.People.Should().HaveCount(1);
         result.People.Should().NotContain(p => string.Equals(p.BurnerName, "Excluded", StringComparison.Ordinal));
@@ -750,7 +742,7 @@ public class CantinaRosterServiceTests
             .Returns(Task.FromResult<IReadOnlyList<Guid>>(new[] { id }));
         SetupHumans(Human(id, "Ash"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(0, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(0));
 
         var person = result.People.Single(p => string.Equals(p.BurnerName, "Ash", StringComparison.Ordinal));
         // Arrival = day before the first confirmed shift (offset 2 → offset 1).
@@ -778,7 +770,7 @@ public class CantinaRosterServiceTests
             .Returns(Task.FromResult<IReadOnlyList<Guid>>(new[] { id }));
         SetupHumans(Human(id, "Bo"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(0, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(0));
 
         result.People.Should().ContainSingle(p => string.Equals(p.BurnerName, "Bo", StringComparison.Ordinal));
         var person = result.People.Single(p => string.Equals(p.BurnerName, "Bo", StringComparison.Ordinal));
@@ -802,7 +794,7 @@ public class CantinaRosterServiceTests
             .Returns(Task.FromResult<IReadOnlyList<Guid>>(new[] { id }));
         SetupHumans(Human(id, "Cy"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(-7, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(-7));
 
         var person = result.People.Single(p => string.Equals(p.BurnerName, "Cy", StringComparison.Ordinal));
         person.ArrivesOn.Should().Be(GateOpening.PlusDays(-1));
@@ -824,7 +816,7 @@ public class CantinaRosterServiceTests
             .Returns(Task.FromResult<IReadOnlyList<Guid>>(new[] { id }));
         SetupHumans(Human(id, "Di"));
 
-        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(7, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(7));
 
         var person = result.People.Single(p => string.Equals(p.BurnerName, "Di", StringComparison.Ordinal));
         person.ArrivesOn.Should().Be(GateOpening.PlusDays(1));

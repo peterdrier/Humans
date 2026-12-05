@@ -20,35 +20,35 @@ public abstract class HumansControllerBase(IUserService userService) : Controlle
         return User.Identity?.IsAuthenticated == true;
     }
 
-    protected async ValueTask<UserInfo?> GetCurrentUserInfoAsync(CancellationToken ct = default)
+    protected async ValueTask<UserInfo?> GetCurrentUserInfoAsync()
     {
         var id = GetCurrentUserId();
-        return id is null ? null : await userService.GetUserInfoAsync(id.Value, ct);
+        return id is null ? null : await userService.GetUserInfoAsync(id.Value);
     }
 
-    protected async ValueTask<UserInfo?> FindUserInfoByIdAsync(Guid userId, CancellationToken ct = default)
+    protected async ValueTask<UserInfo?> FindUserInfoByIdAsync(Guid userId)
     {
-        return await userService.GetUserInfoAsync(userId, ct);
+        return await userService.GetUserInfoAsync(userId);
     }
 
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> RequireCurrentUserAsync(CancellationToken ct = default)
+    protected async Task<(IActionResult? ErrorResult, UserInfo User)> RequireCurrentUserAsync()
     {
-        return await ResolveCurrentUserAsync(NotFound, ct);
+        return await ResolveCurrentUserAsync(NotFound);
     }
 
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrChallengeAsync(CancellationToken ct = default)
+    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrChallengeAsync()
     {
-        return await ResolveCurrentUserAsync(Challenge, ct);
+        return await ResolveCurrentUserAsync(Challenge);
     }
 
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrUnauthorizedAsync(CancellationToken ct = default)
+    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrUnauthorizedAsync()
     {
-        return await ResolveCurrentUserAsync(Unauthorized, ct);
+        return await ResolveCurrentUserAsync(Unauthorized);
     }
 
-    private async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserAsync(Func<IActionResult> onMissing, CancellationToken ct)
+    private async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserAsync(Func<IActionResult> onMissing)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is not null && user.IsTombstone)
         {
             HttpContext.RequestServices?.GetService<ILogger<HumansControllerBase>>()?

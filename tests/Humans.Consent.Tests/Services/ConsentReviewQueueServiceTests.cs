@@ -56,13 +56,12 @@ public sealed class ConsentReviewQueueServiceTests
         var reviewerId = Guid.NewGuid();
         const string notes = "looks good";
 
-        var result = await BuildSut().ClearAsync(userId, reviewerId, notes, TestContext.Current.CancellationToken);
+        var result = await BuildSut().ClearAsync(userId, reviewerId, notes);
 
         result.Success.Should().BeTrue();
         await _reviewRepository.Received(1).UpsertAsync(
             Arg.Is<ConsentReview>(row => row.UserId == userId && row.Status == ConsentCheckStatus.Cleared
-                && row.CheckedByUserId == reviewerId && string.Equals(row.Notes, notes, StringComparison.Ordinal) && row.IsApproved),
-            TestContext.Current.CancellationToken);
+                && row.CheckedByUserId == reviewerId && string.Equals(row.Notes, notes, StringComparison.Ordinal) && row.IsApproved));
     }
 
     [HumansFact]
@@ -79,7 +78,7 @@ public sealed class ConsentReviewQueueServiceTests
         StubReviewQueueDependencies(
             [MakeUserInfo(approvedFlaggedId, approvedFlaggedProfile, burnerName: "Burner", firstName: "Flagged", lastName: "Approved")]);
 
-        var data = await BuildSut().GetReviewQueueAsync(TestContext.Current.CancellationToken);
+        var data = await BuildSut().GetReviewQueueAsync();
 
         data.Flagged.Should().ContainSingle(u => u.Id == approvedFlaggedId);
         data.Pending.Should().NotContain(u => u.Id == approvedFlaggedId);
@@ -99,7 +98,7 @@ public sealed class ConsentReviewQueueServiceTests
         StubReviewQueueDependencies(
             [MakeUserInfo(rejectedFlaggedId, rejectedFlaggedProfile, burnerName: "Burner", firstName: "Flagged", lastName: "Rejected") with { State = UserState.Rejected }]);
 
-        var data = await BuildSut().GetReviewQueueAsync(TestContext.Current.CancellationToken);
+        var data = await BuildSut().GetReviewQueueAsync();
 
         data.Flagged.Should().NotContain(u => u.Id == rejectedFlaggedId);
         data.Pending.Should().NotContain(u => u.Id == rejectedFlaggedId);
@@ -118,7 +117,7 @@ public sealed class ConsentReviewQueueServiceTests
 
         StubReviewQueueDependencies([MakeUserInfo(fakeId, profile, burnerName: "Gate Terminal", firstName: "Gate", lastName: "Terminal") with { IsFake = true }]);
 
-        var data = await BuildSut().GetReviewQueueAsync(TestContext.Current.CancellationToken);
+        var data = await BuildSut().GetReviewQueueAsync();
 
         data.Pending.Should().BeEmpty();
         data.Flagged.Should().BeEmpty();
@@ -144,7 +143,7 @@ public sealed class ConsentReviewQueueServiceTests
 
         StubReviewQueueDependencies([ToUserInfo(mergedUser, profile, burnerName: "Burner", firstName: "Merged", lastName: "Away")]);
 
-        var data = await BuildSut().GetReviewQueueAsync(TestContext.Current.CancellationToken);
+        var data = await BuildSut().GetReviewQueueAsync();
 
         data.Pending.Should().NotContain(u => u.Id == mergedId);
         data.Flagged.Should().NotContain(u => u.Id == mergedId);
@@ -170,7 +169,7 @@ public sealed class ConsentReviewQueueServiceTests
 
         StubReviewQueueDependencies([ToUserInfo(mergedUser, profile, burnerName: "Burner", firstName: "Flagged", lastName: "Merged")]);
 
-        var data = await BuildSut().GetReviewQueueAsync(TestContext.Current.CancellationToken);
+        var data = await BuildSut().GetReviewQueueAsync();
 
         data.Flagged.Should().NotContain(u => u.Id == mergedId);
         data.Pending.Should().NotContain(u => u.Id == mergedId);
@@ -217,8 +216,7 @@ public sealed class ConsentReviewQueueServiceTests
         var reviewerId = Guid.NewGuid();
         var result = await BuildSut().BulkClearAsync(
             [flaggedId, pendingId, rejectedId, mergedId],
-            reviewerId,
-            TestContext.Current.CancellationToken);
+            reviewerId);
 
         result.Should().Be(2);
 
@@ -226,7 +224,7 @@ public sealed class ConsentReviewQueueServiceTests
         {
             await _reviewRepository.Received(1).UpsertAsync(
                 Arg.Is<ConsentReview>(row => row.UserId == cleared && row.Status == ConsentCheckStatus.Cleared
-                    && row.CheckedByUserId == reviewerId && row.IsApproved), TestContext.Current.CancellationToken);
+                    && row.CheckedByUserId == reviewerId && row.IsApproved));
         }
 
         foreach (var untouched in new[] { rejectedId, unselectedId, mergedId })

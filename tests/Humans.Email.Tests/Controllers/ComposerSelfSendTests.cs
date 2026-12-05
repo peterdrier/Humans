@@ -61,7 +61,7 @@ public sealed class ComposerSelfSendTests
         GivenAddress("me@example.com", resolvedId);
 
         var result = await BuildController(signedIn: true)
-            .SendMarkdownToSelf("Hello", "**Hi** there", CancellationToken.None);
+            .SendMarkdownToSelf("Hello", "**Hi** there");
 
         result.Should().BeOfType<JsonResult>();
         await _email.Received(1).SendAsync(
@@ -79,34 +79,6 @@ public sealed class ComposerSelfSendTests
     }
 
     [HumansFact]
-    public async Task SendMarkdownToSelf_RequestAbandoned_CompletesSend()
-    {
-        using var request = new CancellationTokenSource();
-        async ValueTask<UserInfo?> ReadAccountAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            return UserInfo.Create(new User { Id = UserId, Email = "me@example.com" }, [], [], null);
-        }
-        _users.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>())
-            .Returns(call => ReadAccountAsync(call.Arg<CancellationToken>()));
-        async Task SendAsync(CancellationToken ct)
-        {
-            await request.CancelAsync();
-            ct.ThrowIfCancellationRequested();
-        }
-        _email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
-            .Returns(call => SendAsync(call.Arg<CancellationToken>()));
-        var controller = BuildController(signedIn: true);
-        controller.HttpContext.RequestAborted = request.Token;
-        (await controller.SendMarkdownToSelf("Hello", "Body", request.Token))
-            .Should().BeOfType<JsonResult>();
-        await _email.Received(1).SendAsync(Arg.Any<EmailMessage>(), CancellationToken.None);
-        await _audit.Received(1).LogAsync(EmailAuditActions.EmailComposerSelfTestSent,
-            "User", UserId, Arg.Any<string>(), UserId, Arg.Any<Guid?>(), Arg.Any<string?>());
-        await _users.Received(1).GetUserInfoAsync(UserId, request.Token);
-    }
-
-    [HumansFact]
     public async Task SendMarkdownToSelf_AuditFailsAfterQueueing_KeepsSuccess()
     {
         GivenAddress("me@example.com");
@@ -116,7 +88,7 @@ public sealed class ComposerSelfSendTests
             .Returns(Task.FromException(failure));
 
         var result = await BuildController(signedIn: true)
-            .SendMarkdownToSelf("Private subject", "Private message", CancellationToken.None);
+            .SendMarkdownToSelf("Private subject", "Private message");
 
         result.Should().BeOfType<JsonResult>().Which.Value.Should().BeEquivalentTo(new { email = "me@example.com" });
         await _email.Received(1).SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
@@ -138,7 +110,7 @@ public sealed class ComposerSelfSendTests
             .Returns(Task.FromException(failure));
 
         var send = () => BuildController(signedIn: true)
-            .SendMarkdownToSelf("Hello", "Body", CancellationToken.None);
+            .SendMarkdownToSelf("Hello", "Body");
 
         (await send.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
@@ -149,7 +121,7 @@ public sealed class ComposerSelfSendTests
     {
         GivenAddress("me@example.com");
 
-        await BuildController(signedIn: true).SendMarkdownToSelf(null, "Body", CancellationToken.None);
+        await BuildController(signedIn: true).SendMarkdownToSelf(null, "Body");
 
         await _email.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.Subject == "[Test] Preview"), Arg.Any<CancellationToken>());
@@ -159,7 +131,7 @@ public sealed class ComposerSelfSendTests
     public async Task SendMarkdownToSelf_SignedOut_IsUnauthorized()
     {
         var result = await BuildController(signedIn: false)
-            .SendMarkdownToSelf("Hello", "Body", CancellationToken.None);
+            .SendMarkdownToSelf("Hello", "Body");
 
         result.Should().BeOfType<UnauthorizedResult>();
         await _email.DidNotReceiveWithAnyArgs().SendAsync(default!);
@@ -182,7 +154,7 @@ public sealed class ComposerSelfSendTests
         _users.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>()).Returns(user);
 
         var result = await BuildController(signedIn: true)
-            .SendMarkdownToSelf("Hello", "Body", CancellationToken.None);
+            .SendMarkdownToSelf("Hello", "Body");
 
         result.Should().BeOfType<UnprocessableEntityResult>();
         _email.ReceivedCalls().Should().BeEmpty();
@@ -195,7 +167,7 @@ public sealed class ComposerSelfSendTests
         GivenAddress(null);
 
         var result = await BuildController(signedIn: true)
-            .SendMarkdownToSelf("Hello", "Body", CancellationToken.None);
+            .SendMarkdownToSelf("Hello", "Body");
 
         result.Should().BeOfType<UnprocessableEntityResult>();
         await _email.DidNotReceiveWithAnyArgs().SendAsync(default!);

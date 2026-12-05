@@ -108,7 +108,7 @@ public class OnboardingWidgetControllerNamesTests
         };
         ctrl.ControllerContext = new ControllerContext { HttpContext = http };
 
-        var result = await ctrl.Names(TestContext.Current.CancellationToken);
+        var result = await ctrl.Names();
 
         var view = Assert.IsType<ViewResult>(result);
         var vm = Assert.IsType<NamesViewModel>(view.Model);
@@ -127,7 +127,7 @@ public class OnboardingWidgetControllerNamesTests
             .Returns(MakeUserInfo(userId, burner: "Saved", first: "Jean", last: "Dupont"));
         var ctrl = BuildSut(userId);
 
-        var result = await ctrl.Names(TestContext.Current.CancellationToken);
+        var result = await ctrl.Names();
 
         var view = Assert.IsType<ViewResult>(result);
         var vm = Assert.IsType<NamesViewModel>(view.Model);
@@ -149,7 +149,7 @@ public class OnboardingWidgetControllerNamesTests
         var ctrl = BuildSut(userId);
         var vm = new NamesViewModel { BurnerName = "Burner1", FirstName = "First", LastName = "Last" };
 
-        var result = await ctrl.Names(vm, TestContext.Current.CancellationToken);
+        var result = await ctrl.Names(vm);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(OnboardingWidgetController.Shifts), redirect.ActionName);
@@ -172,7 +172,7 @@ public class OnboardingWidgetControllerNamesTests
         var ctrl = BuildSut(userId);
 
         var result = await ctrl.Names(new NamesViewModel
-        { BurnerName = "Burner", FirstName = "First", LastName = "Last" }, TestContext.Current.CancellationToken);
+        { BurnerName = "Burner", FirstName = "First", LastName = "Last" });
 
         var view = Assert.IsType<ViewResult>(result);
         Assert.Equal("Burner", Assert.IsType<NamesViewModel>(view.Model).BurnerName);
@@ -193,7 +193,7 @@ public class OnboardingWidgetControllerNamesTests
         var ctrl = BuildSut(userId);
         var vm = new NamesViewModel { BurnerName = "Burner1", FirstName = "First", LastName = "Last" };
 
-        await ctrl.Names(vm, TestContext.Current.CancellationToken);
+        await ctrl.Names(vm);
 
         await _onboardingService.Received(1)
             .ProfileSavedAsync(userId, Arg.Any<CancellationToken>());
@@ -209,7 +209,7 @@ public class OnboardingWidgetControllerNamesTests
             .Returns(MakeUserInfo(userId, burner: "Existing", first: "Already", last: "Named"));
         var vm = new NamesViewModel { BurnerName = "Burner1", FirstName = "First", LastName = "Last" };
 
-        var result = await ctrl.Names(vm, TestContext.Current.CancellationToken);
+        var result = await ctrl.Names(vm);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(OnboardingWidgetController.Index), redirect.ActionName);
@@ -234,7 +234,7 @@ public class OnboardingWidgetControllerNamesTests
         var ctrl = BuildSut(userId, currentStep: OnboardingWidgetStep.Complete);
         var vm = new NamesViewModel { BurnerName = "Burner1", FirstName = "First", LastName = "Last" };
 
-        var result = await ctrl.Names(vm, TestContext.Current.CancellationToken);
+        var result = await ctrl.Names(vm);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(OnboardingWidgetController.Shifts), redirect.ActionName);
@@ -284,7 +284,7 @@ public class OnboardingWidgetControllerNamesTests
         var ctrl = BuildSut(inputId);
         var vm = new NamesViewModel { BurnerName = "Drifted", FirstName = "Has", LastName = "NowSet" };
 
-        var result = await ctrl.Names(vm, TestContext.Current.CancellationToken);
+        var result = await ctrl.Names(vm);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(OnboardingWidgetController.Shifts), redirect.ActionName);
@@ -304,7 +304,7 @@ public class OnboardingWidgetControllerNamesTests
         var ctrl = BuildSut(Guid.NewGuid());
         ctrl.ModelState.AddModelError(nameof(NamesViewModel.BurnerName), "required");
 
-        var result = await ctrl.Names(new NamesViewModel(), TestContext.Current.CancellationToken);
+        var result = await ctrl.Names(new NamesViewModel());
 
         var view = Assert.IsType<ViewResult>(result);
         Assert.Equal(nameof(OnboardingWidgetController.Names), view.ViewName ?? nameof(OnboardingWidgetController.Names));

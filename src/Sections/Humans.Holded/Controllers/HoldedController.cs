@@ -18,17 +18,17 @@ internal sealed class HoldedController(
     ILogger<HoldedController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var summary = await admin.GetSummaryAsync(ct);
+        var summary = await admin.GetSummaryAsync();
         return View(summary with { SyncStates = summary.SyncStates.OrderBy(s => s.Kind, StringComparer.Ordinal).ToList() });
     }
 
     [HttpGet("Accounts")]
     public async Task<IActionResult> Accounts(
-        bool archived = false, bool empty = false, bool mismatched = false, CancellationToken ct = default)
+        bool archived = false, bool empty = false, bool mismatched = false)
     {
-        var page = await admin.GetAccountsPageAsync(new HoldedAccountsFilter(archived, empty, mismatched), ct);
+        var page = await admin.GetAccountsPageAsync(new HoldedAccountsFilter(archived, empty, mismatched));
         return View(page with
         {
             Groups = page.Groups.OrderBy(group => group.Digit)
@@ -44,9 +44,9 @@ internal sealed class HoldedController(
     }
 
     [HttpGet("Purchases")]
-    public async Task<IActionResult> Purchases(CancellationToken ct)
+    public async Task<IActionResult> Purchases()
     {
-        var mirror = await holded.GetPurchaseDocumentsAsync(ct);
+        var mirror = await holded.GetPurchaseDocumentsAsync();
         return View(mirror with
         {
             Docs = mirror.Docs.OrderByDescending(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal).ToList()
@@ -54,23 +54,23 @@ internal sealed class HoldedController(
     }
 
     [HttpGet("Calls")]
-    public async Task<IActionResult> Calls(CancellationToken ct) =>
-        View((await admin.GetCallsByMonthAsync(ct)).OrderBy(m => m.Year).ThenBy(m => m.Month).ToList());
+    public async Task<IActionResult> Calls() =>
+        View((await admin.GetCallsByMonthAsync()).OrderBy(m => m.Year).ThenBy(m => m.Month).ToList());
 
     /// <summary>Any account in the chart. Figures are in the association's point of view (+ money in, − money
     /// out), not Holded's raw debit/credit sign.</summary>
     [HttpGet("Accounts/{number:int}")]
-    public async Task<IActionResult> Account(int number, CancellationToken ct)
+    public async Task<IActionResult> Account(int number)
     {
-        var statement = await admin.GetAccountStatementAsync(number, ct);
+        var statement = await admin.GetAccountStatementAsync(number);
         if (statement is null) return NotFound();
         return View(statement);
     }
 
     [HttpGet("Entries/{number:int}")]
-    public async Task<IActionResult> Entry(int number, CancellationToken ct)
+    public async Task<IActionResult> Entry(int number)
     {
-        var entry = await admin.GetEntryViewAsync(number, ct);
+        var entry = await admin.GetEntryViewAsync(number);
         if (entry is null) return NotFound();
         return View(entry);
     }
@@ -78,9 +78,9 @@ internal sealed class HoldedController(
     [HttpPost("SyncNow")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SyncNow(CancellationToken ct)
+    public async Task<IActionResult> SyncNow()
     {
-        var result = await admin.SyncNowAsync(ct);
+        var result = await admin.SyncNowAsync();
         if (result.Failed.Count > 0)
             SetError($"Sync failed: {string.Join(" and ", result.Failed)}.");
         else if (result.AllRan)
@@ -93,9 +93,9 @@ internal sealed class HoldedController(
     [HttpPost("RefreshUsage")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RefreshUsage(CancellationToken ct)
+    public async Task<IActionResult> RefreshUsage()
     {
-        if (await admin.RefreshUsageAsync(ct))
+        if (await admin.RefreshUsageAsync())
             SetSuccess("Usage refreshed.");
         else
             SetError("Holded did not answer the usage lookup; the last reading stays.");
@@ -109,8 +109,7 @@ internal sealed class HoldedController(
     {
         try
         {
-            // The full sweep can outlive the request; the request token would cancel it mid-rebuild.
-            if (await holded.SyncLedgerAsync(full: true, CancellationToken.None))
+            if (await holded.SyncLedgerAsync(full: true))
                 SetSuccess("Full ledger resync complete — the mirror was rebuilt from inception.");
             else
                 SetInfo("A ledger sweep was already running, so the full resync was skipped.");

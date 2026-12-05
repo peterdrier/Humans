@@ -39,10 +39,9 @@ internal sealed class ShiftDashboardController(
         string? endDate,
         TrendWindow? trendWindow,
         ShiftPeriod? period,
-        BuildSubPeriod? subPeriod,
-        CancellationToken ct = default)
+        BuildSubPeriod? subPeriod)
     {
-        var es = await burnSettings.GetActiveAsync(ct);
+        var es = await burnSettings.GetActiveAsync();
         if (es is null)
         {
             SetError("No active event settings configured.");
@@ -65,23 +64,23 @@ internal sealed class ShiftDashboardController(
             activeEnd,
             trendWindow ?? TrendWindow.Last30Days,
             period,
-            subPeriod), ct);
+            subPeriod));
 
         return View(model);
     }
 
     [Authorize(Policy = ShiftsPolicies.Read)]
     [HttpGet("PostEventStats")]
-    public async Task<IActionResult> PostEventStats(CancellationToken ct = default)
+    public async Task<IActionResult> PostEventStats()
     {
-        var es = await burnSettings.GetActiveAsync(ct);
+        var es = await burnSettings.GetActiveAsync();
         if (es is null)
         {
             SetError("No active event settings configured.");
             return RedirectToAction("Index", "Home");
         }
 
-        var stats = await shiftMgmt.GetPostEventStatsAsync(es.Id, ct);
+        var stats = await shiftMgmt.GetPostEventStatsAsync(es.Id);
         if (stats is null)
         {
             SetError("Could not load post-event statistics.");
@@ -101,13 +100,13 @@ internal sealed class ShiftDashboardController(
     // Narrower than the controller's policy: subteam managers can't reach it.
     [Authorize(Policy = ShiftsPolicies.Manage)]
     [HttpGet("SearchVolunteers")]
-    public async Task<IActionResult> SearchVolunteers(Guid shiftId, string? query, CancellationToken ct = default)
+    public async Task<IActionResult> SearchVolunteers(Guid shiftId, string? query)
     {
         try
         {
             var result = await volunteerSearchBuilder.BuildForShiftAsync(
-                await shiftMgmt.GetShiftByIdAsync(shiftId, ct),
-                query, ct);
+                await shiftMgmt.GetShiftByIdAsync(shiftId),
+                query);
             return result.Status switch
             {
                 VolunteerSearchBuildStatus.EmptyQuery => Json(Array.Empty<VolunteerSearchResult>()),
@@ -116,7 +115,7 @@ internal sealed class ShiftDashboardController(
                 _ => throw new InvalidOperationException($"Unexpected volunteer search status '{result.Status}'.")
             };
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Volunteer search failed for shift {ShiftId}, query '{Query}'", shiftId, query);
             return StatusCode(500, new { error = "Search failed." });
@@ -129,7 +128,7 @@ internal sealed class ShiftDashboardController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Voluntell(Guid shiftId, Guid userId)
     {
-        var (currentUserNotFound, currentUser) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
+        var (currentUserNotFound, currentUser) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (currentUserNotFound is not null)
         {
             return currentUserNotFound;

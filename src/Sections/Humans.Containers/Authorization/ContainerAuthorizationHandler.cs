@@ -12,8 +12,7 @@ internal sealed class ContainerAuthorizationHandler(
     ICampService campService,
     ICityPlanningService cityPlanningService,
     ISettingsService settingsService,
-    IUserService users,
-    IHttpContextAccessor httpContextAccessor)
+    IUserService users)
     : AuthorizationHandler<ContainerOperationRequirement, ContainerAuthorizationTarget>
 {
     protected override async Task HandleRequirementAsync(
@@ -33,11 +32,10 @@ internal sealed class ContainerAuthorizationHandler(
             return;
         }
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        var viewer = await users.GetUserInfoAsync(userId, ct);
+        var viewer = await users.GetUserInfoAsync(userId);
         if (viewer is null) return;
 
-        if (await cityPlanningService.IsCityPlanningTeamMemberAsync(viewer.Id, ct))
+        if (await cityPlanningService.IsCityPlanningTeamMemberAsync(viewer.Id))
         {
             context.Succeed(requirement);
             return;
@@ -50,7 +48,7 @@ internal sealed class ContainerAuthorizationHandler(
             return;
         }
 
-        var camp = (await campService.GetCampsForYearAsync(year, ct))
+        var camp = (await campService.GetCampsForYearAsync(year))
             .FirstOrDefault(c => c.Id == resource.CampId);
         if (camp?.Seasons.Any(s => s.Year == year && s.IsLead(viewer.Id)) != true)
         {
@@ -58,7 +56,7 @@ internal sealed class ContainerAuthorizationHandler(
         }
 
         if (requirement.Operation == ContainerOperation.Place
-            && !await cityPlanningService.IsContainerPlacementOpenAsync(year, ct))
+            && !await cityPlanningService.IsContainerPlacementOpenAsync(year))
         {
             return;
         }

@@ -55,7 +55,7 @@ public class ConsentReviewQueueControllerTests
             .Returns(MakeUserInfo(survivorId));
 
         var ctrl = BuildSut();
-        var result = await ctrl.Detail(_subjectId, TestContext.Current.CancellationToken);
+        var result = await ctrl.Detail(_subjectId);
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Which;
         redirect.ActionName.Should().Be(nameof(ConsentReviewQueueController.Detail));
@@ -122,22 +122,9 @@ public class ConsentReviewQueueControllerTests
             .Returns(approved);
 
         var ctrl = BuildSut();
-        await ctrl.BulkClear(ids, TestContext.Current.CancellationToken);
+        await ctrl.BulkClear(ids);
 
         ctrl.TempData[slot].Should().Be(expectedKey);
-    }
-
-    [HumansFact]
-    public async Task BulkClear_CancelledRequest_PropagatesCancellation()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        _queue.BulkClearAsync(Arg.Any<IReadOnlyCollection<Guid>>(), _reviewerId, cancellation.Token)
-            .Returns(Task.FromException<int>(new OperationCanceledException(cancellation.Token)));
-
-        var act = () => BuildSut().BulkClear([_subjectId], cancellation.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansFact]

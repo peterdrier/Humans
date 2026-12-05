@@ -1,5 +1,4 @@
 using Humans.Google.Domain;
-using Humans.Base.Enums;
 using Humans.Google.Contracts;
 using AwesomeAssertions;
 using Humans.Users.Contracts;
@@ -16,8 +15,7 @@ using Humans.Teams.Contracts;
 namespace Humans.Google.Tests;
 
 /// <summary>
-/// An admin closing the tab must not tear a Workspace reconcile in half: the execute paths hand
-/// the sync service a token that is not the request's.
+/// A dependency's cancellation on a Google admin page is a failure: logged at Error, shown as a redirect.
 /// </summary>
 public class GoogleControllerSyncCancellationTests
 {
@@ -33,8 +31,8 @@ public class GoogleControllerSyncCancellationTests
     [HumansFact]
     public async Task CheckGroupSettings_DependencyCancellation_Redirects()
     {
-        var controller = BuildSut(alreadyAbortedRequest: false);
-        var failure = new OperationCanceledException(controller.HttpContext.RequestAborted);
+        var controller = BuildSut();
+        var failure = new OperationCanceledException();
         _syncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromException<GroupSettingsDriftResult>(failure));
 
@@ -49,8 +47,8 @@ public class GoogleControllerSyncCancellationTests
     [HumansFact]
     public async Task CheckEmailRenames_DependencyCancellation_Redirects()
     {
-        var controller = BuildSut(alreadyAbortedRequest: false);
-        var failure = new OperationCanceledException(controller.HttpContext.RequestAborted);
+        var controller = BuildSut();
+        var failure = new OperationCanceledException();
         _admin.DetectEmailRenamesAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromException<EmailRenameDetectionResult>(failure));
 
@@ -65,8 +63,8 @@ public class GoogleControllerSyncCancellationTests
     [HumansFact]
     public async Task AllGroups_DependencyCancellation_Redirects()
     {
-        var controller = BuildSut(alreadyAbortedRequest: false);
-        var failure = new OperationCanceledException(controller.HttpContext.RequestAborted);
+        var controller = BuildSut();
+        var failure = new OperationCanceledException();
         _syncService.GetAllDomainGroupsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromException<AllGroupsResult>(failure));
 
@@ -80,7 +78,7 @@ public class GoogleControllerSyncCancellationTests
     [HumansFact]
     public async Task Accounts_UnorderedAccounts_SortsEmails()
     {
-        var controller = BuildSut(alreadyAbortedRequest: false);
+        var controller = BuildSut();
         var second = new WorkspaceAccountInfo("Zara@nobodies.team", "Zara", "", false,
             DateTime.UnixEpoch, null, null, null, false, false);
         var first = second with { PrimaryEmail = "aaron@nobodies.team" };
@@ -93,99 +91,7 @@ public class GoogleControllerSyncCancellationTests
         model.MissingTwoFactorCount.Should().Be(2);
     }
 
-    [HumansFact]
-    public async Task SyncExecute_Aborted_IgnoresRequestToken()
-    {
-        var received = CaptureSingleResourceToken();
-        var controller = BuildSut(alreadyAbortedRequest: true);
-
-        await controller.SyncExecute(Guid.NewGuid());
-
-        received.Value.IsCancellationRequested.Should().BeFalse(
-            "an aborted browser request must not abort a write-performing reconcile");
-    }
-
-    [HumansFact]
-    public async Task SyncExecuteAll_Drive_IgnoresAbortedToken()
-    {
-        var received = CaptureByTypeToken();
-        var controller = BuildSut(alreadyAbortedRequest: true);
-
-        await controller.SyncExecuteAll(GoogleResourceType.DriveFolder);
-
-        await _driveSync.Received(1).ReconcileAllAsync(SyncAction.Execute, CancellationToken.None,
-            GoogleResourceType.DriveFolder, GoogleSyncSource.ManualSync);
-        received.Value.IsCancellationRequested.Should().BeFalse();
-    }
-
-    [HumansFact]
-    public async Task SyncExecuteAll_Groups_IgnoresAbortedToken()
-    {
-        var received = new Box();
-        _groupSync
-            .ReconcileAllAsync(SyncAction.Execute, Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                received.Value = call.Arg<CancellationToken>();
-                return Task.FromResult(new SyncPreviewResult { Diffs = [] });
-            });
-
-        var controller = BuildSut(alreadyAbortedRequest: true);
-
-        await controller.SyncExecuteAll(GoogleResourceType.Group);
-
-        received.Value.IsCancellationRequested.Should().BeFalse();
-    }
-
-    [HumansFact]
-    public async Task SyncPreview_CanWrite_IgnoresRequestToken()
-    {
-        var received = new Box();
-        _driveSync
-            .ReconcileAllAsync(SyncAction.Preview, Arg.Any<CancellationToken>(), GoogleResourceType.DriveFolder, GoogleSyncSource.ManualSync)
-            .Returns(call =>
-            {
-                received.Value = call.Arg<CancellationToken>();
-                return Task.FromResult(new SyncPreviewResult { Diffs = [] });
-            });
-
-        var controller = BuildSut(alreadyAbortedRequest: true);
-
-        await controller.SyncPreview(GoogleResourceType.DriveFolder);
-
-        await _driveSync.Received(1).ReconcileAllAsync(SyncAction.Preview, CancellationToken.None,
-            GoogleResourceType.DriveFolder, GoogleSyncSource.ManualSync);
-        received.Value.IsCancellationRequested.Should().BeFalse(
-            "a preview stamps resource errors, so it is a POST and finishes once started (HUM0038)");
-    }
-
-    private Box CaptureSingleResourceToken()
-    {
-        var box = new Box();
-        _syncService
-            .SyncSingleResourceAsync(Arg.Any<Guid>(), SyncAction.Execute, Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                box.Value = call.Arg<CancellationToken>();
-                return Task.FromResult(new ResourceSyncDiff());
-            });
-        return box;
-    }
-
-    private Box CaptureByTypeToken()
-    {
-        var box = new Box();
-        _driveSync
-            .ReconcileAllAsync(SyncAction.Execute, Arg.Any<CancellationToken>(), GoogleResourceType.DriveFolder, GoogleSyncSource.ManualSync)
-            .Returns(call =>
-            {
-                box.Value = call.Arg<CancellationToken>();
-                return Task.FromResult(new SyncPreviewResult { Diffs = [] });
-            });
-        return box;
-    }
-
-    private GoogleController BuildSut(bool alreadyAbortedRequest)
+    private GoogleController BuildSut()
     {
         var controller = new GoogleController(
             _users,
@@ -199,20 +105,10 @@ public class GoogleControllerSyncCancellationTests
             Substitute.For<IGoogleSyncLogService>(),
             _logger);
 
-        var aborted = new CancellationTokenSource();
-        if (alreadyAbortedRequest)
-            aborted.Cancel();
-
-        var http = new DefaultHttpContext { RequestAborted = aborted.Token };
+        var http = new DefaultHttpContext();
         controller.ControllerContext = new ControllerContext { HttpContext = http };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
 
         return controller;
-    }
-
-    /// <summary>Mutable capture cell — <c>CancellationToken</c> cannot be a captured <c>out</c>.</summary>
-    private sealed class Box
-    {
-        public CancellationToken Value { get; set; }
     }
 }

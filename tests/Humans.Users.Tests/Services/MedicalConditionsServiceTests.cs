@@ -83,7 +83,7 @@ public class MedicalConditionsServiceTests
         _userService.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfoFixtures.FromUser(new User { Id = survivorActor, PreferredLanguage = "en" }));
 
-        await controller.RevealMedical(subjectId, CancellationToken.None);
+        await controller.RevealMedical(subjectId);
 
         await _audit.Received(1).LogAsync(UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User,
             subjectId, Arg.Any<string>(), survivorActor, Arg.Any<Guid?>(), Arg.Any<string?>());
@@ -94,7 +94,7 @@ public class MedicalConditionsServiceTests
     {
         var subjectId = StubMember("Epilepsy");
 
-        var result = await Controller(_actorId).RevealMedical(subjectId, CancellationToken.None);
+        var result = await Controller(_actorId).RevealMedical(subjectId);
 
         result.Should().BeOfType<ForbidResult>();
         await _repo.DidNotReceiveWithAnyArgs().GetByUserIdReadOnlyAsync(default);

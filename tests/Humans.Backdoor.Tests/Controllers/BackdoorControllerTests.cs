@@ -59,7 +59,7 @@ public class BackdoorControllerTests
         SignIn(me);
         _keys.MayConnectAsync(me, Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _sut.Index(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Index();
 
         result.Should().BeOfType<ForbidResult>();
     }
@@ -72,7 +72,7 @@ public class BackdoorControllerTests
         _keys.MayConnectAsync(me, Arg.Any<CancellationToken>()).Returns(true);
         _keys.IsEligibleAsync(me, Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _sut.Index(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Index();
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should()
             .BeOfType<BackdoorKeysViewModel>().Which.ShowsKeys.Should().BeFalse();
@@ -120,7 +120,7 @@ public class BackdoorControllerTests
 
     private async Task<BackdoorKeysViewModel> IndexModelAsync()
     {
-        var result = await _sut.Index(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Index();
 
         return result.Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<BackdoorKeysViewModel>().Subject;

@@ -74,23 +74,23 @@ public sealed class GdprCoverageTests : GrantsTestHarness
         var program = await SeedProgramAsync(expiresOn: Today.PlusDays(30), managers: person);
         await using (var db = OpenContext())
         {
-            (await db.Programs.SingleAsync(Ct)).CreatedByUserId = person;
-            (await db.Managers.SingleAsync(Ct)).AddedByUserId = person;
-            await db.SaveChangesAsync(Ct);
+            (await db.Programs.SingleAsync()).CreatedByUserId = person;
+            (await db.Managers.SingleAsync()).AddedByUserId = person;
+            await db.SaveChangesAsync();
         }
         var grant = await SeedGrantAsync(program, person, expiresOn: Today.PlusDays(10), revoked: true);
         await using (var db = OpenContext())
         {
-            var row = await db.Grants.SingleAsync(g => g.Id == grant.Id, Ct);
+            var row = await db.Grants.SingleAsync(g => g.Id == grant.Id);
             row.SourceRef = "ref-1";
             row.RevokeReason = "reason";
             row.IssuedByUserId = person;
             row.RevokedByUserId = person;
-            await db.SaveChangesAsync(Ct);
+            await db.SaveChangesAsync();
         }
 
         var service = NewService();
-        var slices = await service.ContributeForUserAsync(person, Ct);
+        var slices = await service.ContributeForUserAsync(person, CancellationToken.None);
         var filled = new HashSet<string>(StringComparer.Ordinal);
         foreach (var slice in slices)
             Collect(JsonSerializer.SerializeToElement(slice.Data), filled);

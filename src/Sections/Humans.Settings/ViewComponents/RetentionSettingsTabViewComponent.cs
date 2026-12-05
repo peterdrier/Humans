@@ -12,7 +12,7 @@ internal sealed class RetentionSettingsTabViewComponent(
     public async Task<IViewComponentResult> InvokeAsync()
     {
         var days = RetentionPeriod.Parse(
-            await settingsService.GetValueAsync(RetentionPeriod.Key, HttpContext.RequestAborted));
+            await settingsService.GetValueAsync(RetentionPeriod.Key));
         return View(new RetentionSettingsTabViewModel(days,
             contributors.Select(c => c.Label).Order(StringComparer.Ordinal).ToList()));
     }

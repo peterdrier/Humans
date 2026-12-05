@@ -40,7 +40,7 @@ public class FileSystemFileStorageTests : IDisposable
     public async Task SaveAsync_CleanupAccessFailurePreservesTheOriginalFailure(bool cancelled)
     {
         const string key = "uploads/camps/test/image.jpg";
-        await _store.SaveAsync(key, [4, 5, 6], Xunit.TestContext.Current.CancellationToken);
+        await _store.SaveAsync(key, [4, 5, 6]);
         using var cancellation = new CancellationTokenSource();
         Exception failure = cancelled ? new OperationCanceledException(cancellation.Token)
             : new IOException("Upload stream failed");
@@ -58,7 +58,7 @@ public class FileSystemFileStorageTests : IDisposable
 
         (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
 
-        (await _store.TryReadAsync(key, Xunit.TestContext.Current.CancellationToken)).Should().Equal([4, 5, 6]);
+        (await _store.TryReadAsync(key)).Should().Equal([4, 5, 6]);
         var cleanup = _logger.ReceivedCalls().Should().ContainSingle(c =>
             c.GetArguments()[2]!.ToString()!.Contains("Failed to clean up temp file", StringComparison.Ordinal)).Subject.GetArguments();
         cleanup[0].Should().Be(LogLevel.Error);
@@ -79,11 +79,11 @@ public class FileSystemFileStorageTests : IDisposable
     {
         var payload = new byte[] { 1, 2, 3, 4, 5 };
 
-        await _store.SaveAsync("uploads/camps/abc/file.jpg", payload, Xunit.TestContext.Current.CancellationToken);
+        await _store.SaveAsync("uploads/camps/abc/file.jpg", payload);
 
         var fullPath = Path.Combine(_wwwroot, "uploads", "camps", "abc", "file.jpg");
         File.Exists(fullPath).Should().BeTrue();
-        (await File.ReadAllBytesAsync(fullPath, Xunit.TestContext.Current.CancellationToken)).Should().BeEquivalentTo(payload);
+        (await File.ReadAllBytesAsync(fullPath)).Should().BeEquivalentTo(payload);
     }
 
     [HumansFact]
@@ -92,7 +92,7 @@ public class FileSystemFileStorageTests : IDisposable
         Directory.Exists(Path.Combine(_wwwroot, "uploads", "camps", "deep", "nested"))
             .Should().BeFalse();
 
-        await _store.SaveAsync("uploads/camps/deep/nested/file.png", [1], Xunit.TestContext.Current.CancellationToken);
+        await _store.SaveAsync("uploads/camps/deep/nested/file.png", [1]);
 
         Directory.Exists(Path.Combine(_wwwroot, "uploads", "camps", "deep", "nested"))
             .Should().BeTrue();
@@ -101,17 +101,17 @@ public class FileSystemFileStorageTests : IDisposable
     [HumansFact]
     public async Task SaveAsync_OverwriteReplacesExistingFile()
     {
-        await _store.SaveAsync("uploads/profile-pictures/p1.jpg", [1, 1, 1], Xunit.TestContext.Current.CancellationToken);
-        await _store.SaveAsync("uploads/profile-pictures/p1.jpg", [9, 9, 9, 9], Xunit.TestContext.Current.CancellationToken);
+        await _store.SaveAsync("uploads/profile-pictures/p1.jpg", [1, 1, 1]);
+        await _store.SaveAsync("uploads/profile-pictures/p1.jpg", [9, 9, 9, 9]);
 
-        var bytes = await _store.TryReadAsync("uploads/profile-pictures/p1.jpg", Xunit.TestContext.Current.CancellationToken);
+        var bytes = await _store.TryReadAsync("uploads/profile-pictures/p1.jpg");
         bytes.Should().BeEquivalentTo(new byte[] { 9, 9, 9, 9 });
     }
 
     [HumansFact]
     public async Task SaveAsync_LeavesNoTempFilesAfterSuccess()
     {
-        await _store.SaveAsync("uploads/profile-pictures/p2.jpg", [1], Xunit.TestContext.Current.CancellationToken);
+        await _store.SaveAsync("uploads/profile-pictures/p2.jpg", [1]);
 
         var dir = new DirectoryInfo(Path.Combine(_wwwroot, "uploads", "profile-pictures"));
         dir.GetFiles("*.tmp").Should().BeEmpty(
@@ -138,7 +138,7 @@ public class FileSystemFileStorageTests : IDisposable
     [HumansFact]
     public async Task TryReadAsync_MissingFile_ReturnsNull()
     {
-        var bytes = await _store.TryReadAsync("uploads/profile-pictures/does-not-exist.jpg", Xunit.TestContext.Current.CancellationToken);
+        var bytes = await _store.TryReadAsync("uploads/profile-pictures/does-not-exist.jpg");
 
         bytes.Should().BeNull();
     }
@@ -149,7 +149,7 @@ public class FileSystemFileStorageTests : IDisposable
     public async Task TryReadAsync_UnreadableFile_Propagates(bool directoryAtKey)
     {
         const string key = "uploads/issues/unreadable.png";
-        await _store.SaveAsync(key, [1, 2, 3], Xunit.TestContext.Current.CancellationToken);
+        await _store.SaveAsync(key, [1, 2, 3]);
         var path = Path.Combine(_wwwroot, key);
         if (directoryAtKey)
         {
@@ -158,7 +158,7 @@ public class FileSystemFileStorageTests : IDisposable
         }
         using var held = directoryAtKey ? null : new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
 
-        var read = () => _store.TryReadAsync(key, Xunit.TestContext.Current.CancellationToken);
+        var read = () => _store.TryReadAsync(key);
 
         var failure = (await read.Should().ThrowAsync<Exception>()).Which;
         if (directoryAtKey) failure.Should().BeOfType<UnauthorizedAccessException>();
@@ -176,7 +176,7 @@ public class FileSystemFileStorageTests : IDisposable
         var directory = Path.Combine(_wwwroot, key);
         Directory.CreateDirectory(directory);
 
-        var delete = () => _store.DeleteAsync(key, Xunit.TestContext.Current.CancellationToken);
+        var delete = () => _store.DeleteAsync(key);
 
         await delete.Should().ThrowAsync<UnauthorizedAccessException>();
         Directory.Exists(directory).Should().BeTrue();
@@ -185,41 +185,41 @@ public class FileSystemFileStorageTests : IDisposable
     [HumansFact]
     public async Task DeleteAsync_MissingFile_IsNoOp()
     {
-        await _store.DeleteAsync("uploads/profile-pictures/does-not-exist.jpg", Xunit.TestContext.Current.CancellationToken);
+        await _store.DeleteAsync("uploads/profile-pictures/does-not-exist.jpg");
     }
 
     [HumansFact]
     public async Task DeleteAsync_RemovesFile()
     {
-        await _store.SaveAsync("uploads/profile-pictures/p3.jpg", [1], Xunit.TestContext.Current.CancellationToken);
+        await _store.SaveAsync("uploads/profile-pictures/p3.jpg", [1]);
 
-        await _store.DeleteAsync("uploads/profile-pictures/p3.jpg", Xunit.TestContext.Current.CancellationToken);
+        await _store.DeleteAsync("uploads/profile-pictures/p3.jpg");
 
-        var bytes = await _store.TryReadAsync("uploads/profile-pictures/p3.jpg", Xunit.TestContext.Current.CancellationToken);
+        var bytes = await _store.TryReadAsync("uploads/profile-pictures/p3.jpg");
         bytes.Should().BeNull();
     }
 
     [HumansFact]
     public async Task DeleteAsync_OwnedDirectory_KeepsSiblingUploads()
     {
-        await _store.SaveAsync("uploads/issues/first/a.png", [1], Xunit.TestContext.Current.CancellationToken);
-        await _store.SaveAsync("uploads/issues/first/nested/b.png", [2], Xunit.TestContext.Current.CancellationToken);
-        await _store.SaveAsync("uploads/issues/second/c.png", [3], Xunit.TestContext.Current.CancellationToken);
+        await _store.SaveAsync("uploads/issues/first/a.png", [1]);
+        await _store.SaveAsync("uploads/issues/first/nested/b.png", [2]);
+        await _store.SaveAsync("uploads/issues/second/c.png", [3]);
 
-        await _store.DeleteAsync("uploads/issues/first", Xunit.TestContext.Current.CancellationToken, recursiveDirectory: true);
+        await _store.DeleteAsync("uploads/issues/first", recursiveDirectory: true);
 
         Directory.Exists(Path.Combine(_wwwroot, "uploads", "issues", "first")).Should().BeFalse();
-        (await _store.TryReadAsync("uploads/issues/second/c.png", Xunit.TestContext.Current.CancellationToken)).Should().Equal(3);
+        (await _store.TryReadAsync("uploads/issues/second/c.png")).Should().Equal(3);
     }
 
     [HumansFact]
     public async Task DeleteAsync_OwnedDirectoryTraversal_IsRefused()
     {
-        await _store.DeleteAsync("uploads/issues/missing", Xunit.TestContext.Current.CancellationToken, recursiveDirectory: true);
+        await _store.DeleteAsync("uploads/issues/missing", recursiveDirectory: true);
 
         foreach (var key in new[] { "uploads/../../outside", ".", "uploads", "uploads/.", "css" })
         {
-            var escape = () => _store.DeleteAsync(key, Xunit.TestContext.Current.CancellationToken, recursiveDirectory: true);
+            var escape = () => _store.DeleteAsync(key, recursiveDirectory: true);
             await escape.Should().ThrowAsync<ArgumentException>();
         }
     }
@@ -228,7 +228,7 @@ public class FileSystemFileStorageTests : IDisposable
     public async Task SaveAsync_RejectsParentDirectorySegment()
     {
         var act = async () =>
-            await _store.SaveAsync("uploads/../etc/passwd", [1], Xunit.TestContext.Current.CancellationToken);
+            await _store.SaveAsync("uploads/../etc/passwd", [1]);
 
         await act.Should().ThrowAsync<ArgumentException>(
             because: "path-traversal segments must be rejected to prevent writes outside wwwroot");
@@ -237,7 +237,7 @@ public class FileSystemFileStorageTests : IDisposable
     [HumansFact]
     public async Task TryReadAsync_RejectsParentDirectorySegment()
     {
-        var act = async () => await _store.TryReadAsync("../secret", Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await _store.TryReadAsync("../secret");
 
         await act.Should().ThrowAsync<ArgumentException>();
     }
@@ -247,7 +247,7 @@ public class FileSystemFileStorageTests : IDisposable
     {
         // Use a runtime-constructed rooted path so this works on Linux + Windows.
         var rootedKey = Path.IsPathRooted("/abs/path") ? "/abs/path" : Path.Combine("C:", "abs");
-        var act = async () => await _store.SaveAsync(rootedKey, [1], Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await _store.SaveAsync(rootedKey, [1]);
 
         await act.Should().ThrowAsync<ArgumentException>(
             because: "rooted paths could escape wwwroot");
@@ -256,7 +256,7 @@ public class FileSystemFileStorageTests : IDisposable
     [HumansFact]
     public async Task SaveAsync_RejectsEmptyKey()
     {
-        var act = async () => await _store.SaveAsync("", [1], Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await _store.SaveAsync("", [1]);
 
         await act.Should().ThrowAsync<ArgumentException>();
     }
@@ -264,9 +264,9 @@ public class FileSystemFileStorageTests : IDisposable
     [HumansFact]
     public async Task SaveAsync_AcceptsForwardOrBackslashSeparators()
     {
-        await _store.SaveAsync("uploads/camps/x/a.jpg", [1], Xunit.TestContext.Current.CancellationToken);
+        await _store.SaveAsync("uploads/camps/x/a.jpg", [1]);
 
-        var bytes = await _store.TryReadAsync("uploads/camps/x/a.jpg", Xunit.TestContext.Current.CancellationToken);
+        var bytes = await _store.TryReadAsync("uploads/camps/x/a.jpg");
         bytes.Should().BeEquivalentTo(new byte[] { 1 });
     }
 
@@ -275,9 +275,9 @@ public class FileSystemFileStorageTests : IDisposable
     {
         const string prefix = "uploads";
         Directory.CreateDirectory(_wwwroot);
-        await File.WriteAllBytesAsync(Path.Combine(_wwwroot, prefix), [1], Xunit.TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(Path.Combine(_wwwroot, prefix), [1]);
 
-        var list = async () => await _store.ListAsync(prefix, Xunit.TestContext.Current.CancellationToken);
+        var list = async () => await _store.ListAsync(prefix);
 
         await list.Should().ThrowAsync<IOException>();
     }
@@ -285,17 +285,16 @@ public class FileSystemFileStorageTests : IDisposable
     [HumansFact]
     public async Task ListAsync_Files_ReturnsKeysWithoutTemps()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await _store.SaveAsync("uploads/camps/x/a.jpg", [1, 2, 3], ct);
-        await _store.SaveAsync("uploads/issues/b.png", [1], ct);
+        await _store.SaveAsync("uploads/camps/x/a.jpg", [1, 2, 3]);
+        await _store.SaveAsync("uploads/issues/b.png", [1]);
         var written = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
         File.SetLastWriteTimeUtc(Path.Combine(_wwwroot, "uploads", "camps", "x", "a.jpg"), written);
-        await File.WriteAllBytesAsync(Path.Combine(_wwwroot, "uploads", "issues", "b.png.abc.tmp"), [9], ct);
+        await File.WriteAllBytesAsync(Path.Combine(_wwwroot, "uploads", "issues", "b.png.abc.tmp"), [9]);
 
-        var files = await _store.ListAsync("uploads", ct);
+        var files = await _store.ListAsync("uploads");
 
         files.Select(f => (f.Key, f.Bytes)).Should().BeEquivalentTo([("uploads/camps/x/a.jpg", 3L), ("uploads/issues/b.png", 1L)]);
         files.Single(f => string.Equals(f.Key, "uploads/camps/x/a.jpg", StringComparison.Ordinal)).LastWrittenAt.Should().Be(NodaTime.Instant.FromDateTimeUtc(written));
-        (await _store.ListAsync("uploads/none", ct)).Should().BeEmpty();
+        (await _store.ListAsync("uploads/none")).Should().BeEmpty();
     }
 }

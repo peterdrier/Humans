@@ -26,7 +26,7 @@ internal sealed class VolunteerTrackingExportService(
     private readonly IUserService _userService = userService;
     private readonly IAuditLogService _audit = audit;
 
-    public async Task<VolunteerExportModel> BuildAsync(VolunteerExportRequest request, CancellationToken ct)
+    public async Task<VolunteerExportModel> BuildAsync(VolunteerExportRequest request, CancellationToken ct = default)
     {
         var eventSettings = await _burnSettingsService.GetByIdAsync(request.EventSettingsId, ct)
             ?? throw new InvalidOperationException($"EventSettings {request.EventSettingsId} not found.");

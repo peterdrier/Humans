@@ -146,7 +146,7 @@ Five controllers serve this section.
 | `/Consent/ReviewQueue` | GET | Pending and flagged reviews |
 | `/Consent/ReviewQueue/{userId}` | GET | Detail. A merged-away id redirects to the survivor's route, so the forms post the id the page shows |
 | `/Consent/ReviewQueue/{userId}/Clear` | POST | Clear |
-| `/Consent/ReviewQueue/BulkClear` | POST | Bulk clear; an aborted request propagates cancellation rather than showing a failure toast |
+| `/Consent/ReviewQueue/BulkClear` | POST | Bulk clear |
 | `/Consent/ReviewQueue/{userId}/Flag` | POST | Flag |
 | `/Consent/ReviewQueue/{userId}/Reject` | POST | Reject, through `IOnboardingIntake.RejectSignupAsync` |
 
@@ -185,7 +185,6 @@ Document archival uses the shared `data-confirm` handler: each click prompts onc
 
 - Review notes and rejection reasons are limited to 4,000 Unicode characters before any review write or audit. Oversized text that would be written returns `ReviewTextTooLong`; existing rejection preconditions retain precedence, and valid text is stored without truncation. The operator queue shows the limit and specific refusal feedback.
 
-
 - Commit-summary fetch failures remain a null fallback: GitHub API failures log Warning with status only, without raw error bodies or exception stacks; unexpected failures log Error with diagnostics. Caller cancellation still propagates.
 
 - Consent review detail and submission each resolve the person once: profile/name checks and prior-signature lookup use that same snapshot’s complete current/merged ID chain. Other consent-chain reads retain their standalone resolution.
@@ -195,9 +194,7 @@ Document archival uses the shared `data-confirm` handler: each click prompts onc
 - The admin GitHub-folder preview renders pasted URL parts as text. It preserves the full URL until the server validates the configured repository and branch and normalizes the folder path.
 - The admin legal-document controller orders the document list by team name, then document name, using ordinal comparison. The version editor orders language badges ordinally. The service returns document and version-language data without display ordering.
 
-- Legal-document create, edit, archive, manual sync and version-summary actions resolve their actor through Users before mutation. Merged sessions use the surviving account for audit attribution; missing accounts receive Unauthorized. Account lookup uses request cancellation, while document writes and sync retain their non-cancellable mutation boundary.
-
-- Consent submission and review actions forward request cancellation through their pre-write account reads. Unchecked-consent redisplay and invalid legal-document forms also cancel detail/team reads. Cancellation propagates before mutation; consent writes, onboarding reports and review mutation tokens keep their existing boundaries.
+- Legal-document create, edit, archive, manual sync and version-summary actions resolve their actor through Users before mutation. Merged sessions use the surviving account for audit attribution; missing accounts receive Unauthorized.
 
 - Legal-document forms require explicit required/active flags and grace-period days; omission redisplays field errors before any write and cannot reactivate a document, change its consent requirement or reset its grace period. Explicit false flags remain valid.
 
@@ -218,9 +215,6 @@ Document archival uses the shared `data-confirm` handler: each click prompts onc
 - The shared document partial renders the supplied localized empty message for zero translations as well as empty translation text; unavailable Legal content does not leave a blank card.
 - Legal and consent document tabs retain native language names and localize the canonical Spanish legal marker in all supported cultures.
 - Legal content reads retain caller cancellation through GitHub reads, including anonymous Legal and Governance pages. Caller-cancelled fetches propagate without caching unavailable content; cache hits return their content directly. A fetch timeout without caller cancellation degrades to unavailable content like any other GitHub failure.
-
-- Consent dashboard and review reads carry request cancellation through viewer resolution and dashboard/document reads. Submit and its invalid-form redisplay retain their existing mutation boundaries.
-- Legal-document admin list, create and edit GETs retain request cancellation through document reads and the active-team picker. POST redisplay reads keep their mutation boundary.
 
 - Consent records are immutable. Database triggers prevent UPDATE and DELETE operations on `consent_records`. Only INSERT is allowed to maintain GDPR audit trail integrity (`design-rules.md`, *Append-only entities*).
 - Required-version snapshots for all documents and for a single team share the same latest-effective-version selection in both the inner service and its cache decorator; documents without an effective version are omitted. The cache evaluates effective dates at read time, so a future version becomes current without a cache reload.

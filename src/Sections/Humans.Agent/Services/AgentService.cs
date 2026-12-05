@@ -63,7 +63,7 @@ internal sealed class AgentService : IAgentService
 
     public async IAsyncEnumerable<AgentTurnToken> AskAsync(
         AgentTurnRequest request,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var turnLock = TurnLocks.GetOrAdd(request.UserId, static userId =>
             new TrackedLock($"Agent.Turn[{userId}]", timeout: TimeSpan.FromMinutes(5)));
@@ -614,21 +614,21 @@ internal sealed class AgentService : IAgentService
     internal const string AgentConversations = "AgentConversations";
 
     public async Task<IReadOnlyList<AgentConversationListSnapshot>> GetHistoryAsync(
-        Guid userId, int take, CancellationToken ct)
+        Guid userId, int take, CancellationToken ct = default)
     {
         var conversations = await _repo.ListConversationsForUserAsync(userId, take, ct);
         return conversations.Select(ToListSnapshot).ToList();
     }
 
     public async Task<AgentConversationTranscriptSnapshot?> GetConversationForUserAsync(
-        Guid userId, Guid conversationId, CancellationToken ct)
+        Guid userId, Guid conversationId, CancellationToken ct = default)
     {
         var conv = await _repo.GetConversationByIdAsync(conversationId, ct);
         return conv is not null && conv.UserId == userId ? ToTranscriptSnapshot(conv) : null;
     }
 
     public async Task<AgentMyConversationView?> GetMyConversationAsync(
-        Guid userId, Guid conversationId, CancellationToken ct)
+        Guid userId, Guid conversationId, CancellationToken ct = default)
     {
         var conv = await _repo.GetConversationByIdAsync(conversationId, ct);
         // Ownership mismatch returns null like "not found" (Agent.md invariant 7) — no existence leak.
@@ -642,7 +642,7 @@ internal sealed class AgentService : IAgentService
 
     public async Task<IReadOnlyList<AgentConversationListSnapshot>> ListAllConversationsForAdminAsync(
         bool unansweredOnly, Guid? userId, int take, int skip,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         var conversations = await _repo.ListAllConversationsAsync(unansweredOnly, userId, take, skip, ct);
         return conversations.Select(ToListSnapshot).ToList();
@@ -650,7 +650,7 @@ internal sealed class AgentService : IAgentService
 
     public async Task<IReadOnlyList<AgentConversationTranscriptSnapshot>> ListConversationsWithMessagesAsync(
         bool unansweredOnly, bool handoffsOnly, Guid? userId, int take, int skip,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         var conversations = await _repo.ListAllConversationsWithMessagesAsync(
             unansweredOnly, handoffsOnly, userId, take, skip, ct);
@@ -690,14 +690,14 @@ internal sealed class AgentService : IAgentService
             conversation.LastMessageAt,
             conversation.MessageCount);
 
-    public async Task<AgentConversationTranscriptSnapshot?> GetConversationForAdminAsync(Guid id, CancellationToken ct)
+    public async Task<AgentConversationTranscriptSnapshot?> GetConversationForAdminAsync(Guid id, CancellationToken ct = default)
     {
         var conversation = await _repo.GetConversationByIdAsync(id, ct);
         return conversation is null ? null : ToTranscriptSnapshot(conversation);
     }
 
     public async Task<AgentPromptPreview?> GetPromptPreviewForAdminAsync(
-        Guid conversationId, CancellationToken ct)
+        Guid conversationId, CancellationToken ct = default)
     {
         var conversation = await _repo.GetConversationByIdAsync(conversationId, ct);
         if (conversation is null) return null;

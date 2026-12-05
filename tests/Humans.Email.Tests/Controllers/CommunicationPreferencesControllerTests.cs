@@ -77,8 +77,6 @@ public class CommunicationPreferencesControllerTests
     [HumansFact]
     public async Task UpdatePreference_AccountResolved_DetachesWrite()
     {
-        using var request = new CancellationTokenSource();
-        _controller.HttpContext.RequestAborted = request.Token;
         async ValueTask<UserInfo?> ReadViewerAsync(CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();

@@ -39,14 +39,14 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var esId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
 
         await _service.SetAvailabilityAsync(userId, esId,
             duplicateDays ? [-1, -3, -2, -3, -1] : [-3, -2, -1]);
 
         var record = await ShiftsDb.GeneralAvailability
             .AsNoTracking()
-            .FirstOrDefaultAsync(g => g.UserId == userId && g.EventSettingsId == esId, Xunit.TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(g => g.UserId == userId && g.EventSettingsId == esId);
         record.Should().NotBeNull();
         record.AvailableDayOffsets.Should().Equal([-3, -2, -1]);
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilitySet,
@@ -60,7 +60,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var esId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
 
         await _service.SetAvailabilityAsync(userId, esId, [-3, -2]);
 
@@ -69,7 +69,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         var records = await ShiftsDb.GeneralAvailability
             .AsNoTracking()
             .Where(g => g.UserId == userId && g.EventSettingsId == esId)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         records.Should().HaveCount(1);
         records[0].AvailableDayOffsets.Should().BeEquivalentTo([0, 1, 2]);
     }
@@ -79,14 +79,14 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var esId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         await _service.SetAvailabilityAsync(userId, esId, [-3, -2]);
         AuditLog.ClearReceivedCalls();
 
         await _service.SetAvailabilityAsync(userId, esId, []);
 
         var record = await ShiftsDb.GeneralAvailability.AsNoTracking().SingleAsync(
-            g => g.UserId == userId && g.EventSettingsId == esId, Xunit.TestContext.Current.CancellationToken);
+            g => g.UserId == userId && g.EventSettingsId == esId);
         record.AvailableDayOffsets.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilityCleared,
             "GeneralAvailability", userId,
@@ -101,7 +101,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         var user2Id = Guid.NewGuid();
         var user3Id = Guid.NewGuid();
         var esId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
 
         await _service.SetAvailabilityAsync(user1Id, esId, [-3, -2, -1]);
         await _service.SetAvailabilityAsync(user2Id, esId, [-2, 0, 1]);
@@ -123,7 +123,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var eventId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         await _service.SetAvailabilityAsync(userId, eventId, [-3]);
         AuditLog.ClearReceivedCalls();
 
@@ -131,7 +131,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
 
         saved.Should().Be(valid);
         var row = await ShiftsDb.GeneralAvailability.AsNoTracking().SingleAsync(
-            g => g.UserId == userId && g.EventSettingsId == eventId, Xunit.TestContext.Current.CancellationToken);
+            g => g.UserId == userId && g.EventSettingsId == eventId);
         row.AvailableDayOffsets.Should().BeEquivalentTo(valid ? new[] { -2, dayOffset } : [-3]);
         if (!valid)
         {
@@ -146,7 +146,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
 
         await _service.SetAvailabilityAsync(userId, Guid.NewGuid(), []);
 
-        (await ShiftsDb.GeneralAvailability.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await ShiftsDb.GeneralAvailability.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -157,15 +157,15 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var esId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         await _service.SetAvailabilityAsync(userId, esId, [-3]);
 
         var changed = await _service.SetDayAvailabilityAsync(
-            userId, esId, -2, true, Coordinator, Xunit.TestContext.Current.CancellationToken);
+            userId, esId, -2, true, Coordinator);
 
         changed.Should().BeTrue();
         var rec = await ShiftsDb.GeneralAvailability.AsNoTracking()
-            .FirstAsync(g => g.UserId == userId && g.EventSettingsId == esId, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(g => g.UserId == userId && g.EventSettingsId == esId);
         rec.AvailableDayOffsets.Should().BeEquivalentTo([-3, -2]);
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerAvailabilitySet, nameof(GeneralAvailability), userId,
@@ -181,17 +181,17 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var esId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         // Seed retained data from before the calendar bounds were enforced.
         await _repo.UpsertAvailabilityAsync(userId, esId,
             duplicateDays ? [-3, dayOffset, dayOffset, -3] : [-3, dayOffset], TestNow);
 
         var changed = await _service.SetDayAvailabilityAsync(
-            userId, esId, dayOffset, false, Coordinator, Xunit.TestContext.Current.CancellationToken);
+            userId, esId, dayOffset, false, Coordinator);
 
         changed.Should().BeTrue();
         var rec = await ShiftsDb.GeneralAvailability.AsNoTracking()
-            .FirstAsync(g => g.UserId == userId && g.EventSettingsId == esId, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(g => g.UserId == userId && g.EventSettingsId == esId);
         rec.AvailableDayOffsets.Should().BeEquivalentTo([-3]);
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerAvailabilityCleared, nameof(GeneralAvailability), userId,
@@ -205,14 +205,14 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var esId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
 
         var changed = await _service.SetDayAvailabilityAsync(
-            userId, esId, dayOffset, true, Coordinator, Xunit.TestContext.Current.CancellationToken);
+            userId, esId, dayOffset, true, Coordinator);
 
         changed.Should().BeTrue();
         var rec = await ShiftsDb.GeneralAvailability.AsNoTracking()
-            .FirstOrDefaultAsync(g => g.UserId == userId && g.EventSettingsId == esId, Xunit.TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(g => g.UserId == userId && g.EventSettingsId == esId);
         rec.Should().NotBeNull();
         rec.AvailableDayOffsets.Should().BeEquivalentTo([dayOffset]);
     }
@@ -226,14 +226,14 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var esId = missingCalendar ? Guid.NewGuid() : SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
 
         var changed = await _service.SetDayAvailabilityAsync(
-            userId, esId, dayOffset, true, Coordinator, Xunit.TestContext.Current.CancellationToken);
+            userId, esId, dayOffset, true, Coordinator);
 
         changed.Should().BeFalse();
         var rec = await ShiftsDb.GeneralAvailability.AsNoTracking()
-            .FirstOrDefaultAsync(g => g.UserId == userId && g.EventSettingsId == esId, Xunit.TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(g => g.UserId == userId && g.EventSettingsId == esId);
         rec.Should().BeNull(); // no-op, no row created
     }
 
@@ -242,11 +242,11 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var esId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         await _service.SetAvailabilityAsync(userId, esId, [-2]);
 
         var changed = await _service.SetDayAvailabilityAsync(
-            userId, esId, -2, true, Coordinator, Xunit.TestContext.Current.CancellationToken);
+            userId, esId, -2, true, Coordinator);
 
         changed.Should().BeFalse();
         await AuditLog.DidNotReceive().LogAsync(
@@ -259,11 +259,11 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     {
         var userId = Guid.NewGuid();
         var esId = SeedEventSettings();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         await _service.SetAvailabilityAsync(userId, esId, [-3]);
 
         var changed = await _service.SetDayAvailabilityAsync(
-            userId, esId, -2, false, Coordinator, Xunit.TestContext.Current.CancellationToken);
+            userId, esId, -2, false, Coordinator);
 
         changed.Should().BeFalse();
         await AuditLog.DidNotReceive().LogAsync(
@@ -274,7 +274,6 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     [HumansFact]
     public async Task Reassign_Collision_KeepsSurvivorRow()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
         var sourceOnlyEvent = SeedEventSettings();
@@ -283,11 +282,11 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
             new VolunteerBuildStatus { Id = Guid.NewGuid(), UserId = source, EventSettingsId = sourceOnlyEvent, Notes = "source-only" },
             new VolunteerBuildStatus { Id = Guid.NewGuid(), UserId = source, EventSettingsId = sharedEvent, Notes = "source-shared" },
             new VolunteerBuildStatus { Id = Guid.NewGuid(), UserId = target, EventSettingsId = sharedEvent, Notes = "survivor" });
-        await ShiftsDb.SaveChangesAsync(ct);
+        await ShiftsDb.SaveChangesAsync();
 
-        await _service.ReassignAsync(source, target, Guid.NewGuid(), TestNow, ct);
+        await _service.ReassignAsync(source, target, Guid.NewGuid(), TestNow, CancellationToken.None);
 
-        var rows = await ShiftsDb.VolunteerBuildStatuses.AsNoTracking().ToListAsync(ct);
+        var rows = await ShiftsDb.VolunteerBuildStatuses.AsNoTracking().ToListAsync();
         rows.Should().OnlyContain(r => r.UserId == target);
         rows.Select(r => r.Notes).Should().BeEquivalentTo(["source-only", "survivor"]);
     }

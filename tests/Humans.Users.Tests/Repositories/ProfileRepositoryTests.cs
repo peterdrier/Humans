@@ -33,7 +33,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
     {
         var user = await SeedUserAsync();
 
-        await _repo.AddAsync(NewProfile(user.Id), Xunit.TestContext.Current.CancellationToken, new UserNames("Burner", "First", "Last"));
+        await _repo.AddAsync(NewProfile(user.Id), CancellationToken.None, new UserNames("Burner", "First", "Last"));
 
         var reloaded = await ReloadUserAsync(user.Id);
         (reloaded.BurnerName, reloaded.FirstName, reloaded.LastName).Should().Be(("Burner", "First", "Last"));
@@ -45,14 +45,14 @@ public sealed class UserRepositoryProfileTests : IDisposable
     {
         var user = await SeedUserAsync();
         var profile = NewProfile(user.Id);
-        await _repo.AddAsync(profile, Xunit.TestContext.Current.CancellationToken, new UserNames("Old", "First", "Last"));
-        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id, Xunit.TestContext.Current.CancellationToken);
+        await _repo.AddAsync(profile, CancellationToken.None, new UserNames("Old", "First", "Last"));
+        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id);
 
         // A save that carries no names, such as medical conditions.
-        await _repo.UpdateAsync(detached, Xunit.TestContext.Current.CancellationToken);
+        await _repo.UpdateAsync(detached);
         (await ReloadUserAsync(user.Id)).BurnerName.Should().Be("Old");
 
-        await _repo.UpdateAsync(detached, Xunit.TestContext.Current.CancellationToken, names: new UserNames("New", "", "Last"));
+        await _repo.UpdateAsync(detached, names: new UserNames("New", "", "Last"));
 
         var reloaded = await ReloadUserAsync(user.Id);
         (reloaded.BurnerName, reloaded.FirstName).Should().Be(("New", ""));
@@ -90,7 +90,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
                 CreatedAt = now,
                 UpdatedAt = now
             });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         // Advance clock so UpdatedAt on the updated entry differs from CreatedAt
         _clock.AdvanceSeconds(60);
@@ -102,7 +102,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
             new(keepId, new LocalDate(2024, 3, 1), "Keep me", "New desc"),
             new(Guid.Empty, new LocalDate(2024, 5, 1), "Add me", null),
         };
-        await _repo.UpdateAsync(profile, Xunit.TestContext.Current.CancellationToken, newEntries);
+        await _repo.UpdateAsync(profile, CancellationToken.None, newEntries);
 
         // AsNoTracking, so the query hits the in-memory store rather than returning stale
         // entities from _dbContext's identity map.
@@ -110,7 +110,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
             .AsNoTracking()
             .Where(v => v.UserId == user.Id)
             .OrderBy(v => v.Date)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
 
         persisted.Should().HaveCount(2);
 
@@ -147,8 +147,8 @@ public sealed class UserRepositoryProfileTests : IDisposable
             Description = "unchanged",
             CreatedAt = seededAt,
             UpdatedAt = seededAt,
-        }, Xunit.TestContext.Current.CancellationToken);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        });
+        await _dbContext.SaveChangesAsync();
 
         // Advance the clock — if UpdatedAt were bumped unconditionally, we'd see the new time.
         _clock.AdvanceSeconds(60);
@@ -157,12 +157,12 @@ public sealed class UserRepositoryProfileTests : IDisposable
         {
             new(entryId, new LocalDate(2024, 3, 1), "Keep me", "unchanged"),
         };
-        await _repo.UpdateAsync(profile, Xunit.TestContext.Current.CancellationToken, entries);
+        await _repo.UpdateAsync(profile, CancellationToken.None, entries);
 
         var persisted = await _dbContext.VolunteerHistoryEntries
             .AsNoTracking()
             .Where(v => v.UserId == user.Id)
-            .SingleAsync(Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync();
         persisted.UpdatedAt.Should().Be(seededAt);
     }
 
@@ -187,8 +187,8 @@ public sealed class UserRepositoryProfileTests : IDisposable
             Description = "desc",
             CreatedAt = createdAt,
             UpdatedAt = createdAt,
-        }, Xunit.TestContext.Current.CancellationToken);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        });
+        await _dbContext.SaveChangesAsync();
 
         _clock.AdvanceSeconds(60);
         var afterAdvance = _clock.GetCurrentInstant();
@@ -198,12 +198,12 @@ public sealed class UserRepositoryProfileTests : IDisposable
         {
             new(entryId, new LocalDate(2024, 6, 15), "Renamed Event", "desc"),
         };
-        await _repo.UpdateAsync(profile, Xunit.TestContext.Current.CancellationToken, entries);
+        await _repo.UpdateAsync(profile, CancellationToken.None, entries);
 
         var persisted = await _dbContext.VolunteerHistoryEntries
             .AsNoTracking()
             .Where(v => v.UserId == user.Id)
-            .SingleAsync(Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync();
 
         // Same row — Id and CreatedAt preserved
         persisted.Id.Should().Be(entryId);
@@ -224,16 +224,16 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var rejectedProfile = NewProfile(rejected.Id);
         _dbContext.Profiles.Add(rejectedProfile);
         _dbContext.Profiles.Add(NewProfile(active.Id));
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();
 
         var suspended = await _repo.SuspendManyAsync(
-            [rejected.Id, active.Id], Xunit.TestContext.Current.CancellationToken);
+            [rejected.Id, active.Id]);
 
         suspended.Should().BeEquivalentTo([active.Id]);
         var stillRejected = await _dbContext.Users
             .AsNoTracking()
-            .FirstAsync(u => u.Id == rejected.Id, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(u => u.Id == rejected.Id);
         stillRejected.State.Should().Be(UserState.Rejected);
     }
 
@@ -246,20 +246,19 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var profile = NewProfile(user.Id);
         profile.AdminNotes = "Prefers email contact";
         _dbContext.Profiles.Add(profile);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();
         var profileUpdatedAt = profile.UpdatedAt;
 
         await _repo.SetSuspensionAsync(
-            user.Id, suspended: true, adminSuspension: true,
-            Xunit.TestContext.Current.CancellationToken);
+            user.Id, suspended: true, adminSuspension: true);
 
         var persistedUser = await _dbContext.Users
             .AsNoTracking()
-            .FirstAsync(u => u.Id == user.Id, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(u => u.Id == user.Id);
         var persistedProfile = await _dbContext.Profiles
             .AsNoTracking()
-            .FirstAsync(p => p.UserId == user.Id, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(p => p.UserId == user.Id);
         persistedUser.State.Should().Be(UserState.AdminSuspended);
         persistedProfile.AdminNotes.Should().Be("Prefers email contact");
         persistedProfile.UpdatedAt.Should().Be(profileUpdatedAt);
@@ -270,9 +269,9 @@ public sealed class UserRepositoryProfileTests : IDisposable
     {
         var user = await SeedUserAsync(UserState.Active);
         await _repo.AddAsync(
-            NewProfile(user.Id), Xunit.TestContext.Current.CancellationToken, new UserNames("Burner", "First", "Last"));
+            NewProfile(user.Id), CancellationToken.None, new UserNames("Burner", "First", "Last"));
 
-        await _repo.AnonymizeForDeletionByUserIdAsync(user.Id, Xunit.TestContext.Current.CancellationToken);
+        await _repo.AnonymizeForDeletionByUserIdAsync(user.Id);
 
         var reloaded = await ReloadUserAsync(user.Id);
         reloaded.BurnerName.Should().BeEmpty();
@@ -284,7 +283,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
     {
         _dbContext.ChangeTracker.Clear();
         return await _dbContext.Users.AsNoTracking()
-            .SingleAsync(u => u.Id == userId, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(u => u.Id == userId);
     }
 
     [HumansFact]
@@ -294,32 +293,31 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var profile = NewProfile(user.Id);
         profile.MedicalConditions = "Epilepsy";
         _dbContext.Profiles.Add(profile);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();
 
-        await _repo.EraseProfileExtrasForUserAsync(user.Id, Xunit.TestContext.Current.CancellationToken);
+        await _repo.EraseProfileExtrasForUserAsync(user.Id);
 
-        var erased = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id, Xunit.TestContext.Current.CancellationToken);
+        var erased = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id);
         erased.MedicalConditions.Should().BeNull();
     }
 
     [HumansFact]
     public async Task NewChildRows_CarryTheOwningUserId()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var user = await SeedUserAsync(UserState.Active);
         var profile = NewProfile(user.Id);
         _dbContext.Profiles.Add(profile);
-        await _dbContext.SaveChangesAsync(ct);
+        await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();
 
         await _repo.ReplaceLanguagesAsync(user.Id,
-            [new ProfileLanguage { Id = Guid.NewGuid(), UserId = user.Id, LanguageCode = "es" }], ct);
-        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id, ct);
-        await _repo.UpdateAsync(detached, ct, [new CvEntry(Guid.Empty, new LocalDate(2025, 7, 1), "Nowhere", null)]);
+            [new ProfileLanguage { Id = Guid.NewGuid(), UserId = user.Id, LanguageCode = "es" }]);
+        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id);
+        await _repo.UpdateAsync(detached, CancellationToken.None, [new CvEntry(Guid.Empty, new LocalDate(2025, 7, 1), "Nowhere", null)]);
 
-        (await _dbContext.ProfileLanguages.AsNoTracking().SingleAsync(ct)).UserId.Should().Be(user.Id);
-        (await _dbContext.VolunteerHistoryEntries.AsNoTracking().SingleAsync(ct)).UserId.Should().Be(user.Id);
+        (await _dbContext.ProfileLanguages.AsNoTracking().SingleAsync()).UserId.Should().Be(user.Id);
+        (await _dbContext.VolunteerHistoryEntries.AsNoTracking().SingleAsync()).UserId.Should().Be(user.Id);
     }
 
     private async Task<User> SeedUserAsync(UserState state = UserState.Bare)
@@ -334,7 +332,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
             State = state,
         };
         _dbContext.Users.Add(user);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return user;
     }
 

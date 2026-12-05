@@ -8,13 +8,13 @@ internal interface IAgentSettingsService : IApplicationService
 {
     AgentSettingsDto Current { get; }
     Task LoadAsync(CancellationToken cancellationToken);
-    Task UpdateAsync(Action<AgentSettings> mutator, Guid actorUserId, CancellationToken cancellationToken);
+    Task UpdateAsync(Action<AgentSettings> mutator, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The models the admin may pick, newest first, always including the saved one. Never throws: if Anthropic can't
     /// be reached the list is just the saved model, with <see cref="AgentModelOptions.LiveListAvailable"/> false.
     /// </summary>
-    Task<AgentModelOptions> GetModelOptionsAsync(CancellationToken cancellationToken);
+    Task<AgentModelOptions> GetModelOptionsAsync(CancellationToken cancellationToken = default);
 }
 
 internal sealed record AgentModelOptions(IReadOnlyList<AgentModelOption> Models, bool LiveListAvailable);

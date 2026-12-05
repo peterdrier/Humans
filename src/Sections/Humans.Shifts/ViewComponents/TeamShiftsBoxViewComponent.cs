@@ -18,15 +18,14 @@ internal sealed class TeamShiftsBoxViewComponent(
     public async Task<IViewComponentResult> InvokeAsync(
         Guid teamId, string slug, IReadOnlyList<Guid> childTeamIds, Guid viewerUserId)
     {
-        var ct = HttpContext.RequestAborted;
         var team = new Owner(TeamOwner.Kind, teamId);
-        var canManage = await permissions.HasAsync(viewerUserId, ShiftsPermissions.Manage, team, ct)
-            || await permissions.HasAsync(viewerUserId, ShiftsPermissions.Approve, team, ct);
+        var canManage = await permissions.HasAsync(viewerUserId, ShiftsPermissions.Manage, team)
+            || await permissions.HasAsync(viewerUserId, ShiftsPermissions.Approve, team);
 
         var activeEvent = settings.GetActiveEventSettings();
         var summary = activeEvent is null
             ? null
-            : await shifts.GetShiftsSummaryAsync(activeEvent.Id, [teamId, .. childTeamIds], ct);
+            : await shifts.GetShiftsSummaryAsync(activeEvent.Id, [teamId, .. childTeamIds]);
 
         return View(new TeamShiftsCardViewModel
         {

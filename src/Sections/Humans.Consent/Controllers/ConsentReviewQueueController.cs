@@ -25,9 +25,9 @@ internal sealed class ConsentReviewQueueController(
     private readonly IUserService _userService = userService;
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var data = await reviewQueue.GetReviewQueueAsync(ct);
+        var data = await reviewQueue.GetReviewQueueAsync();
 
         var viewModel = new ConsentReviewQueueIndexViewModel
         {
@@ -39,9 +39,9 @@ internal sealed class ConsentReviewQueueController(
     }
 
     [HttpGet("{userId:guid}")]
-    public async Task<IActionResult> Detail(Guid userId, CancellationToken ct)
+    public async Task<IActionResult> Detail(Guid userId)
     {
-        var detailUser = await _userService.GetUserInfoAsync(userId, ct);
+        var detailUser = await _userService.GetUserInfoAsync(userId);
         if (detailUser is null)
             return NotFound();
 
@@ -50,7 +50,7 @@ internal sealed class ConsentReviewQueueController(
         if (detailUser.Id != userId)
             return RedirectToAction(nameof(Detail), new { userId = detailUser.Id });
 
-        var detail = await reviewQueue.GetReviewDetailAsync(userId, ct);
+        var detail = await reviewQueue.GetReviewDetailAsync(userId);
         var (profile, consentCount, requiredConsentCount) =
             (detail.Profile, detail.ConsentCount, detail.RequiredConsentCount);
 
@@ -77,7 +77,7 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> Clear(Guid userId, string? notes)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
 
@@ -110,18 +110,18 @@ internal sealed class ConsentReviewQueueController(
     [HttpPost("BulkClear")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
-    public async Task<IActionResult> BulkClear([FromForm] List<Guid> selectedUserIds, CancellationToken ct)
+    public async Task<IActionResult> BulkClear([FromForm] List<Guid> selectedUserIds)
     {
-        var currentUser = await GetCurrentUserInfoAsync(ct);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
 
         try
         {
-            var cleared = await reviewQueue.BulkClearAsync(selectedUserIds, currentUser.Id, ct);
+            var cleared = await reviewQueue.BulkClearAsync(selectedUserIds, currentUser.Id);
             SetBulkClearResultMessage(cleared, selectedUserIds.Count);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(
                 ex,
@@ -155,7 +155,7 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> Flag(Guid userId, string? notes)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
 
@@ -187,7 +187,7 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> Reject(Guid userId, string? reason)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
 

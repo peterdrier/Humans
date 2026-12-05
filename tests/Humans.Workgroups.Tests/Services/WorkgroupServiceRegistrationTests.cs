@@ -32,7 +32,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         var target = Guid.NewGuid();
         if (terminal)
         {
-            var person = (await Users.GetUserInfoAsync(actor, Ct))! with
+            var person = (await Users.GetUserInfoAsync(actor))! with
             { Id = target, State = UserState.Deleted, MergedAt = Clock.GetCurrentInstant() };
             Users.GetUserInfoAsync(target, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(person));
         }
@@ -40,15 +40,15 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
             WorkgroupAudience.Board, null, null, string.Equals(path, "existing-primary", StringComparison.Ordinal) ? null : target);
         var service = NewService();
         var result = string.Equals(path, "apply-second", StringComparison.Ordinal)
-            ? await service.ApplyAsync(actor, application, Ct)
+            ? await service.ApplyAsync(actor, application)
             : await service.RegisterExistingAsync(actor, new WorkgroupBootstrap(application,
                 string.Equals(path, "existing-primary", StringComparison.Ordinal) ? target : actor,
-                Clock.GetCurrentInstant(), new WorkgroupBudgetSave(100m, null)), Ct);
+                Clock.GetCurrentInstant(), new WorkgroupBudgetSave(100m, null)));
 
         result.Refusal!.Key.Should().Be(WorkgroupErrorKeys.NotFound);
         await using var ctx = OpenContext();
-        (await ctx.Workgroups.CountAsync(Ct)).Should().Be(0);
-        (await ctx.Members.CountAsync(Ct)).Should().Be(0);
+        (await ctx.Workgroups.CountAsync()).Should().Be(0);
+        (await ctx.Members.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
         await GoogleSync.DidNotReceive().CreateSubfolderAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
         await Finance.DidNotReceive().CreateOrLinkExpenseAccountAsync(Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
@@ -64,22 +64,22 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         var actor = SeedUser();
         var survivor = string.Equals(path, "apply-self-alias", StringComparison.Ordinal) ? actor : SeedUser("Survivor");
         var source = Guid.NewGuid();
-        var survivorInfo = await Users.GetUserInfoAsync(survivor, Ct);
+        var survivorInfo = await Users.GetUserInfoAsync(survivor);
         Users.GetUserInfoAsync(source, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(survivorInfo));
         var primary = string.Equals(path, "existing-primary", StringComparison.Ordinal);
         var application = new WorkgroupApplication("People check", "Purpose", "Report", WorkgroupDeliverableKind.Report,
             WorkgroupAudience.Board, null, null, primary ? null : source);
         var result = path.StartsWith("apply", StringComparison.Ordinal)
-            ? await NewService().ApplyAsync(actor, application, Ct)
+            ? await NewService().ApplyAsync(actor, application)
             : await NewService().RegisterExistingAsync(actor, new WorkgroupBootstrap(application,
-                primary ? source : actor, Clock.GetCurrentInstant()), Ct);
+                primary ? source : actor, Clock.GetCurrentInstant()));
 
         result.Refusal.Should().BeNull();
         await using var ctx = OpenContext();
-        var members = await ctx.Members.AsNoTracking().ToListAsync(Ct);
+        var members = await ctx.Members.AsNoTracking().ToListAsync();
         members.Select(m => m.UserId).Should().Contain(survivor).And.NotContain(source);
         members.Count.Should().Be(primary || survivor == actor ? 1 : 2);
-        (await ctx.Workgroups.SingleAsync(Ct)).AppliedByUserId.Should().Be(primary ? survivor : actor);
+        (await ctx.Workgroups.SingleAsync()).AppliedByUserId.Should().Be(primary ? survivor : actor);
     }
 
     [HumansTheory]
@@ -100,7 +100,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
             });
 
         var service = NewService();
-        await service.SetRootDriveFolderIdAsync("section-owned-root", actor, Ct);
+        await service.SetRootDriveFolderIdAsync("section-owned-root", actor);
         var id = group.Id;
         if (existing)
             id = (await service.RegisterExistingAsync(actor, new WorkgroupBootstrap(
@@ -110,10 +110,10 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
             await service.RegisterAsync(id, actor, request.Token);
 
         await using var ctx = OpenContext();
-        var saved = await ctx.Workgroups.SingleAsync(w => w.Id == id, Ct);
+        var saved = await ctx.Workgroups.SingleAsync(w => w.Id == id);
         saved.Status.Should().Be(WorkgroupStatus.Active);
         saved.DriveFolderId.Should().Be("created-folder");
-        (await ctx.LogEntries.AnyAsync(e => e.WorkgroupId == id && e.Kind == WorkgroupLogKind.Registered, Ct))
+        (await ctx.LogEntries.AnyAsync(e => e.WorkgroupId == id && e.Kind == WorkgroupLogKind.Registered))
             .Should().BeTrue();
         await GoogleSync.Received().RequestSyncAsync("created-folder", CancellationToken.None);
     }
@@ -125,13 +125,13 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         GoogleSync.CreateSubfolderAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("Drive is down"));
 
-        var act = () => NewService().RegisterAsync(workgroup.Id, SeedUser(), Ct);
+        var act = () => NewService().RegisterAsync(workgroup.Id, SeedUser());
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.DriveFolderCreationFailed);
 
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.Status.Should().Be(WorkgroupStatus.Applied);
         reloaded.DriveFolderId.Should().BeNull();
         reloaded.RegisteredAt.Should().BeNull();
@@ -143,13 +143,13 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         RootFolderId = null;
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied, driveFolderId: null);
 
-        var act = () => NewService().RegisterAsync(workgroup.Id, SeedUser(), Ct);
+        var act = () => NewService().RegisterAsync(workgroup.Id, SeedUser());
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.RootFolderNotConfigured);
 
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.Status.Should().Be(WorkgroupStatus.Applied);
         reloaded.DriveFolderId.Should().BeNull();
         await GoogleSync.DidNotReceive().CreateSubfolderAsync(
@@ -159,7 +159,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
     [HumansFact]
     public async Task SetRootDriveFolderId_Blank_ReturnsARefusal()
     {
-        var act = () => NewService().SetRootDriveFolderIdAsync(" ", SeedUser(), Ct);
+        var act = () => NewService().SetRootDriveFolderIdAsync(" ", SeedUser());
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.RootFolderNotConfigured);
@@ -171,10 +171,10 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         GoogleSyncRead.IsFolderReachableAsync("gone-root", Arg.Any<CancellationToken>()).Returns(false);
         var service = NewService();
 
-        var result = await service.SetRootDriveFolderIdAsync("https://drive.google.com/drive/folders/gone-root", SeedUser(), Ct);
+        var result = await service.SetRootDriveFolderIdAsync("https://drive.google.com/drive/folders/gone-root", SeedUser());
 
         result.Refusal!.Key.Should().Be(WorkgroupErrorKeys.RootFolderUnreachable);
-        (await service.GetRootDriveFolderIdAsync(Ct)).Should().Be(RootFolderId);
+        (await service.GetRootDriveFolderIdAsync()).Should().Be(RootFolderId);
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -183,16 +183,16 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
     {
         var actor = SeedUser();
         var service = NewService();
-        (await service.GetRootDriveFolderIdAsync(Ct)).Should().Be(RootFolderId);
-        (await Db.Settings.CountAsync(Ct)).Should().Be(0, "reads must not backfill state");
+        (await service.GetRootDriveFolderIdAsync()).Should().Be(RootFolderId);
+        (await Db.Settings.CountAsync()).Should().Be(0, "reads must not backfill state");
         Settings.ClearReceivedCalls();
 
-        await service.SetRootDriveFolderIdAsync(" new-root ", actor, Ct);
+        await service.SetRootDriveFolderIdAsync(" new-root ", actor);
         RootFolderId = "stale-legacy-root";
-        (await NewService().GetRootDriveFolderIdAsync(Ct)).Should().Be("new-root");
-        await service.SetRootDriveFolderIdAsync("another-root", actor, Ct);
-        (await NewService().GetRootDriveFolderIdAsync(Ct)).Should().Be("another-root");
-        (await Db.Settings.AsNoTracking().SingleAsync(Ct)).RootDriveFolderId.Should().Be("another-root");
+        (await NewService().GetRootDriveFolderIdAsync()).Should().Be("new-root");
+        await service.SetRootDriveFolderIdAsync("another-root", actor);
+        (await NewService().GetRootDriveFolderIdAsync()).Should().Be("another-root");
+        (await Db.Settings.AsNoTracking().SingleAsync()).RootDriveFolderId.Should().Be("another-root");
         Settings.ReceivedCalls().Should().BeEmpty("saved section state must not read or write the legacy key");
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupsRootFolderUpdated,
             WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty, "Root Drive folder set to new-root", actor);
@@ -205,9 +205,9 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
     [InlineData(" 0AFLHTK5u0wymUk9PVA ")]
     public async Task SetRootDriveFolderId_PastedUrl_StoresBareId(string input)
     {
-        await NewService().SetRootDriveFolderIdAsync(input, SeedUser(), Ct);
+        await NewService().SetRootDriveFolderIdAsync(input, SeedUser());
 
-        (await Db.Settings.AsNoTracking().SingleAsync(Ct)).RootDriveFolderId.Should().Be("0AFLHTK5u0wymUk9PVA");
+        (await Db.Settings.AsNoTracking().SingleAsync()).RootDriveFolderId.Should().Be("0AFLHTK5u0wymUk9PVA");
     }
 
     [HumansFact]
@@ -215,7 +215,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
     {
         RootFolderId = "https://drive.google.com/drive/folders/0AFLHTK5u0wymUk9PVA";
 
-        (await NewService().GetRootDriveFolderIdAsync(Ct)).Should().Be("0AFLHTK5u0wymUk9PVA");
+        (await NewService().GetRootDriveFolderIdAsync()).Should().Be("0AFLHTK5u0wymUk9PVA");
     }
 
     [HumansTheory]
@@ -240,10 +240,10 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
 
         var id = (await NewService().ApplyAsync(SeedUser(), new WorkgroupApplication(
             "New group", "Purpose", "A report", WorkgroupDeliverableKind.Report,
-            WorkgroupAudience.Board, null, null, null), Ct)).Value;
+            WorkgroupAudience.Board, null, null, null))).Value;
 
         await using var ctx = OpenContext();
-        (await ctx.Workgroups.SingleAsync(w => w.Id == id, Ct)).Status.Should().Be(WorkgroupStatus.Applied);
+        (await ctx.Workgroups.SingleAsync(w => w.Id == id)).Status.Should().Be(WorkgroupStatus.Applied);
     }
 
     [HumansFact]
@@ -254,10 +254,10 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
             .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(
                 new InvalidOperationException("Email recipient lookup unavailable")));
 
-        await NewService().RegisterAsync(workgroup.Id, SeedUser(), Ct);
+        await NewService().RegisterAsync(workgroup.Id, SeedUser());
 
         await using var ctx = OpenContext();
-        var saved = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var saved = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         saved.Status.Should().Be(WorkgroupStatus.Active);
         await GoogleSync.Received().RequestSyncAsync(saved.DriveFolderId!, CancellationToken.None);
     }
@@ -272,10 +272,10 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
             coordinator, Clock.GetCurrentInstant(),
             new WorkgroupBudgetSave(1200m, null));
 
-        var id = (await NewService().RegisterExistingAsync(SeedUser("Secretary"), bootstrap, Ct)).Value;
+        var id = (await NewService().RegisterExistingAsync(SeedUser("Secretary"), bootstrap)).Value;
 
         await using var ctx = OpenContext();
-        var w = await ctx.Workgroups.SingleAsync(x => x.Id == id, Ct);
+        var w = await ctx.Workgroups.SingleAsync(x => x.Id == id);
         w.BudgetAmount.Should().Be(1200m);
         w.HoldedAccountNumber.Should().Be(62900150);
     }
@@ -291,12 +291,12 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
             SeedUser("Coordinator"), Clock.GetCurrentInstant(),
             new WorkgroupBudgetSave(1200m, null));
 
-        var act = () => NewService().RegisterExistingAsync(SeedUser("Secretary"), bootstrap, Ct);
+        var act = () => NewService().RegisterExistingAsync(SeedUser("Secretary"), bootstrap);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.BudgetAccountFailed);
         await using var ctx = OpenContext();
-        (await ctx.Workgroups.AnyAsync(Ct)).Should().BeFalse();
+        (await ctx.Workgroups.AnyAsync()).Should().BeFalse();
         await GoogleSync.DidNotReceive().CreateSubfolderAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
@@ -315,7 +315,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
             var original = await SeedWorkgroupAsync(name: "Original", coordinatorUserId: actor);
             var result = await service.EditRegisterAsync(original.Id, actor,
                 new WorkgroupRegisterEdit(name, "Purpose", "A report", WorkgroupDeliverableKind.Report,
-                    WorkgroupAudience.Board, null, null), Ct);
+                    WorkgroupAudience.Board, null, null));
             result.Refusal.Should().BeNull();
             id = original.Id;
         }
@@ -324,15 +324,15 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
             var application = new WorkgroupApplication(name, "Purpose", "A report", WorkgroupDeliverableKind.Report,
                 WorkgroupAudience.Board, null, null, null);
             var result = string.Equals(path, "apply", StringComparison.Ordinal)
-                ? await service.ApplyAsync(actor, application, Ct)
+                ? await service.ApplyAsync(actor, application)
                 : await service.RegisterExistingAsync(actor, new WorkgroupBootstrap(application, actor,
-                    Clock.GetCurrentInstant(), new WorkgroupBudgetSave(100m, null)), Ct);
+                    Clock.GetCurrentInstant(), new WorkgroupBudgetSave(100m, null)));
             result.Refusal.Should().BeNull();
             id = result.Value;
         }
 
         await using var ctx = OpenContext();
-        var saved = await ctx.Workgroups.SingleAsync(w => w.Id == id, Ct);
+        var saved = await ctx.Workgroups.SingleAsync(w => w.Id == id);
         saved.Name.Should().Be(name);
         saved.Slug.Should().Be("workgroup-2");
     }
@@ -345,10 +345,10 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         var id = (await NewService().ApplyAsync(SeedUser(), new WorkgroupApplication(
             name, "Purpose", "A report", WorkgroupDeliverableKind.Report,
             WorkgroupAudience.Board, TargetDate: null, DiscordChannelUrl: null,
-            SecondCoordinatorUserId: null), Ct)).Value;
+            SecondCoordinatorUserId: null))).Value;
 
         await using var ctx = OpenContext();
-        var saved = await ctx.Workgroups.SingleAsync(w => w.Id == id, Ct);
+        var saved = await ctx.Workgroups.SingleAsync(w => w.Id == id);
         saved.Slug.Length.Should().BeLessThanOrEqualTo(96);
     }
 
@@ -360,9 +360,9 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         var id = (await NewService().ApplyAsync(SeedUser(), new WorkgroupApplication(
             name, "Purpose", "A report", WorkgroupDeliverableKind.Report,
             WorkgroupAudience.Board, TargetDate: null, DiscordChannelUrl: null,
-            SecondCoordinatorUserId: null), Ct)).Value;
+            SecondCoordinatorUserId: null))).Value;
 
         await using var ctx = OpenContext();
-        (await ctx.Workgroups.SingleAsync(w => w.Id == id, Ct)).Slug.Should().Be(expectedSlug);
+        (await ctx.Workgroups.SingleAsync(w => w.Id == id)).Slug.Should().Be(expectedSlug);
     }
 }

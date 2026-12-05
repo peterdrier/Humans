@@ -7,7 +7,7 @@ internal sealed class CampBarriosSettingsTabViewComponent(ICampManagement campSe
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var events = await campService.GetRegistrationByEventAsync(HttpContext.RequestAborted);
+        var events = await campService.GetRegistrationByEventAsync();
         return View(new CampBarriosSettingsViewModel(events.OrderByDescending(e => e.GateOpeningDate).ToList()));
     }
 }

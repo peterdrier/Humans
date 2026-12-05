@@ -28,7 +28,7 @@ internal sealed class MemberDataController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> RequestDeletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
@@ -52,22 +52,22 @@ internal sealed class MemberDataController(
     [HttpGet("Gdpr/DownloadData")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     [AllowBeforeActiveMembership]
-    public async Task<IActionResult> DownloadData(CancellationToken ct)
+    public async Task<IActionResult> DownloadData()
     {
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
         try
         {
-            var export = await gdprService.ExportForUserAsync(user.Id, ct);
+            var export = await gdprService.ExportForUserAsync(user.Id);
 
             var bytes = GdprExportSerializer.Serialize(export);
             var fileName = $"nobodies-data-export-{clock.GetCurrentInstant().ToDateTimeUtc().ToInvariantDate()}.json";
 
             return File(bytes, "application/json", fileName);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to export data for user {UserId}", user.Id);
             SetError(sharedLocalizer["Error_TryAgainLater"].Value);

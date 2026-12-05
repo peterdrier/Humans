@@ -20,7 +20,7 @@ internal sealed class IssuesUserMenuViewComponent(IIssuesService issuesService) 
             .ToList();
 
         var count = await issuesService.GetActionableCountForViewerAsync(
-            new IssueViewer(currentUserId, roles), HttpContext.RequestAborted);
+            new IssueViewer(currentUserId, roles));
         return View(count);
     }
 }

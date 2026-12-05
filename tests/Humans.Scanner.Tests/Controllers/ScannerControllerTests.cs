@@ -107,7 +107,7 @@ public class ScannerControllerTests
         var tickets = TicketsWithAttendee(Attendee());
         var ctrl = NewController(tickets);
 
-        var result = await ctrl.Card("xyz34Qy5", TestContext.Current.CancellationToken);
+        var result = await ctrl.Card("xyz34Qy5");
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
@@ -137,7 +137,7 @@ public class ScannerControllerTests
         var tickets = TicketsWithAttendee(attendee);
         var ctrl = NewController(tickets);
 
-        var result = await ctrl.Card("vb1", TestContext.Current.CancellationToken);
+        var result = await ctrl.Card("vb1");
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
@@ -152,7 +152,7 @@ public class ScannerControllerTests
         var tickets = TicketsWithAttendee(Attendee());
         var ctrl = NewController(tickets);
 
-        var result = await ctrl.Card("nope-0000", TestContext.Current.CancellationToken);
+        var result = await ctrl.Card("nope-0000");
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
@@ -167,7 +167,7 @@ public class ScannerControllerTests
         var tickets = TicketsWithAttendee(Attendee(), isCurrentEvent: false);
         var ctrl = NewController(tickets);
 
-        var result = await ctrl.Card("xyz34Qy5", TestContext.Current.CancellationToken);
+        var result = await ctrl.Card("xyz34Qy5");
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
@@ -183,7 +183,7 @@ public class ScannerControllerTests
     {
         var ctrl = NewController(TicketsWithAttendee(Attendee()));
 
-        var result = await ctrl.Card(barcode!, TestContext.Current.CancellationToken);
+        var result = await ctrl.Card(barcode!);
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
@@ -204,7 +204,7 @@ public class ScannerControllerTests
             });
         var ctrl = NewController(TicketsWithAttendee(Attendee(userId)), events: events);
 
-        var result = await ctrl.Card("xyz34Qy5", TestContext.Current.CancellationToken);
+        var result = await ctrl.Card("xyz34Qy5");
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
@@ -221,7 +221,7 @@ public class ScannerControllerTests
         var consents = Substitute.For<IConsentService>();
         var ctrl = NewController(tickets, earlyEntry: earlyEntry, consents: consents);
 
-        var result = await ctrl.Card("xyz34Qy5", TestContext.Current.CancellationToken);
+        var result = await ctrl.Card("xyz34Qy5");
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
@@ -287,7 +287,7 @@ public class ScannerControllerTests
 
         var ctrl = NewController(tickets, earlyEntry, consents, calendarFeed, events, burnSettings);
 
-        var result = await ctrl.Card("xyz34Qy5", TestContext.Current.CancellationToken);
+        var result = await ctrl.Card("xyz34Qy5");
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
@@ -320,7 +320,7 @@ public class ScannerControllerTests
 
         var ctrl = NewController(tickets, consents: consents);
 
-        var result = await ctrl.Card("xyz34Qy5", TestContext.Current.CancellationToken);
+        var result = await ctrl.Card("xyz34Qy5");
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;

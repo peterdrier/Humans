@@ -83,10 +83,8 @@ public class GuestAccountControllerTests
     [InlineData(true)]
     public async Task UpdatePreference_AccountResolved_DetachesWrite(bool tokenMode)
     {
-        using var request = new CancellationTokenSource();
         var user = new User { Id = Guid.NewGuid() };
         var controller = BuildSut(user);
-        controller.HttpContext.RequestAborted = request.Token;
         if (tokenMode)
         {
             controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());

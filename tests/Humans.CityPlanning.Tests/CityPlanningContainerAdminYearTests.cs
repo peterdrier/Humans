@@ -61,7 +61,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
         var controller = CreateController(CampsRoles.CampsAdmin);
 
         var result = await controller.CreateBarrioContainer(
-            RouteYear, Guid.NewGuid(), new ContainerFormModel { Name = "Box" }, TestContext.Current.CancellationToken);
+            RouteYear, Guid.NewGuid(), new ContainerFormModel { Name = "Box" });
 
         AssertRedirectsToContainers(result, RouteYear);
     }
@@ -73,7 +73,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
         controller.ModelState.AddModelError("Name", "Required");
 
         var result = await controller.CreateBarrioContainer(
-            RouteYear, Guid.NewGuid(), new ContainerFormModel(), TestContext.Current.CancellationToken);
+            RouteYear, Guid.NewGuid(), new ContainerFormModel());
 
         AssertRedirectsToContainers(result, RouteYear);
     }
@@ -88,7 +88,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
         var controller = CreateController(CampsRoles.CampsAdmin);
 
         var result = await controller.EditContainer(
-            RouteYear, id, new ContainerFormModel { Name = "Box" }, TestContext.Current.CancellationToken);
+            RouteYear, id, new ContainerFormModel { Name = "Box" });
 
         AssertRedirectsToContainers(result, RouteYear);
     }
@@ -102,7 +102,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
         controller.ModelState.AddModelError("Name", "Required");
 
         var result = await controller.EditContainer(
-            RouteYear, id, new ContainerFormModel(), TestContext.Current.CancellationToken);
+            RouteYear, id, new ContainerFormModel());
 
         AssertRedirectsToContainers(result, RouteYear);
     }
@@ -114,7 +114,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
         _containerService.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(ContainerDtoFor(id));
         var controller = CreateController(CampsRoles.CampsAdmin);
 
-        var result = await controller.DeleteContainer(RouteYear, id, TestContext.Current.CancellationToken);
+        var result = await controller.DeleteContainer(RouteYear, id);
 
         AssertRedirectsToContainers(result, RouteYear);
     }
@@ -138,7 +138,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
             });
         var controller = CreateController(authorization);
 
-        var result = await controller.ContainerMap(RouteYear, TestContext.Current.CancellationToken);
+        var result = await controller.ContainerMap(RouteYear);
 
         if (placeAllowed) result.Should().BeOfType<ViewResult>();
         else result.Should().BeOfType<ForbidResult>();
@@ -151,7 +151,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
         _campService.GetCampsForYearAsync(RouteYear, Arg.Any<CancellationToken>()).Returns([]);
         var controller = CreateController();
 
-        var result = await controller.ContainerMap(RouteYear, TestContext.Current.CancellationToken);
+        var result = await controller.ContainerMap(RouteYear);
 
         result.Should().BeOfType<ForbidResult>();
         CityPlanningDb.CityPlanningSettings.Should().BeEmpty();
@@ -170,7 +170,7 @@ public sealed class CityPlanningContainerAdminYearTests : CityPlanningTestBase
             _campService, Substitute.For<ITeamService>(), _userService, Substitute.For<IAuditLogService>(), ActiveEvent(null), Substitute.For<IContainerService>());
         var controller = CreateController(service, MapAdminAuthorization(service), CampsRoles.CampsAdmin);
 
-        var result = await controller.ContainerMap(RouteYear, TestContext.Current.CancellationToken);
+        var result = await controller.ContainerMap(RouteYear);
 
         result.Should().BeOfType<NotFoundResult>();
     }

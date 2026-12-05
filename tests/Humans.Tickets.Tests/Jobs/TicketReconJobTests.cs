@@ -50,7 +50,7 @@ public sealed class TicketReconJobTests
     [HumansFact]
     public async Task ExecuteAsync_AllBalanced_SendsNothing()
     {
-        await Job().ExecuteAsync(TestContext.Current.CancellationToken);
+        await Job().ExecuteAsync();
 
         _sent.Should().BeEmpty();
     }
@@ -65,7 +65,7 @@ public sealed class TicketReconJobTests
         _recon.ReconcilePlatformAsync("pretix", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Throws(new InvalidOperationException("boom"));
 
-        await Job().ExecuteAsync(TestContext.Current.CancellationToken);
+        await Job().ExecuteAsync();
 
         var mail = _sent.Should().ContainSingle().Which;
         mail.RecipientEmail.Should().Be(TicketConstants.TicketsTeamEmail);
@@ -78,7 +78,7 @@ public sealed class TicketReconJobTests
     [HumansFact]
     public async Task ExecuteAsync_Payments_CoverWholeSale()
     {
-        await Job().ExecuteAsync(TestContext.Current.CancellationToken);
+        await Job().ExecuteAsync();
 
         await _recon.Received(1).ReconcilePaymentsAsync("boxoffice", Opened, Instant.FromUtc(2027, 1, 9, 23, 0),
             Arg.Any<CancellationToken>());

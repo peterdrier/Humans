@@ -40,7 +40,7 @@ public class UserSetMembershipCalculatorTests
         StubShifts(hasShift: [u2.Id]);
 
         var result = await UserSetMembershipCalculator.BuildAsync(
-            snapshot, _burnSettings, _shiftView, _tickets, _preferences, Xunit.TestContext.Current.CancellationToken);
+            snapshot, _burnSettings, _shiftView, _tickets, _preferences);
 
         result.TotalUsers.Should().Be(3);
         result.CountsByMask[3].Should().Be(1); // Profile | Ticket
@@ -61,7 +61,7 @@ public class UserSetMembershipCalculatorTests
         StubShifts(hasShift: []);
 
         var result = await UserSetMembershipCalculator.BuildAsync(
-            snapshot, _burnSettings, _shiftView, _tickets, _preferences, Xunit.TestContext.Current.CancellationToken);
+            snapshot, _burnSettings, _shiftView, _tickets, _preferences);
 
         result.MarketingOptInsCount.Should().Be(1);
     }
@@ -76,7 +76,7 @@ public class UserSetMembershipCalculatorTests
         StubShifts(hasShift: [profileTicketShift.Id]);
 
         var result = await UserSetMembershipCalculator.BuildAsync(
-            snapshot, _burnSettings, _shiftView, _tickets, _preferences, Xunit.TestContext.Current.CancellationToken);
+            snapshot, _burnSettings, _shiftView, _tickets, _preferences);
 
         result.ProfilesCount.Should().Be(2);
         result.TicketsCount.Should().Be(1);

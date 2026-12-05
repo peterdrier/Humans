@@ -20,7 +20,7 @@ internal sealed class SettingsAdminController(
 {
     [HttpPost("")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Index(EventSettingsViewModel model, CancellationToken ct = default)
+    public async Task<IActionResult> Index(EventSettingsViewModel model)
     {
         if (!ModelState.IsValid)
             return ShowForm(model);
@@ -33,10 +33,10 @@ internal sealed class SettingsAdminController(
             return ShowForm(model);
         }
 
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Challenge();
 
-        var result = await settingsService.SaveEventSettingsAsync(parsed.Settings!, actor.Id, ct);
+        var result = await settingsService.SaveEventSettingsAsync(parsed.Settings!, actor.Id);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.ErrorMessage!);
@@ -51,12 +51,12 @@ internal sealed class SettingsAdminController(
 
     [HttpPost("TimeZone")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> TimeZone(string timeZoneId, CancellationToken ct = default)
+    public async Task<IActionResult> TimeZone(string timeZoneId)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Challenge();
 
-        var result = await settingsService.SaveTimeZoneAsync(timeZoneId ?? string.Empty, actor.Id, ct);
+        var result = await settingsService.SaveTimeZoneAsync(timeZoneId ?? string.Empty, actor.Id);
         if (!result.Succeeded)
             return BackToTab(result.ErrorMessage!);
 
@@ -66,12 +66,12 @@ internal sealed class SettingsAdminController(
 
     [HttpPost("Retention")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Retention(int days, CancellationToken ct = default)
+    public async Task<IActionResult> Retention(int days)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Challenge();
 
-        var result = await settingsService.SaveRetentionDaysAsync(days, actor.Id, ct);
+        var result = await settingsService.SaveRetentionDaysAsync(days, actor.Id);
         if (result.Succeeded)
             SetSuccess("Retention period saved.");
         else
@@ -81,12 +81,12 @@ internal sealed class SettingsAdminController(
 
     [HttpPost("Activate/{id:guid}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Activate(Guid id, CancellationToken ct = default)
+    public async Task<IActionResult> Activate(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
+        var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Challenge();
 
-        var result = await settingsService.ActivateEventSettingsAsync(id, actor.Id, ct);
+        var result = await settingsService.ActivateEventSettingsAsync(id, actor.Id);
         if (!result.Succeeded)
             return BackToTab(result.ErrorMessage!);
 

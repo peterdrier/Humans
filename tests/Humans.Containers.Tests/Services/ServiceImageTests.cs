@@ -83,7 +83,7 @@ public sealed class ServiceImageTests
                 CreatedAt = StartTime,
             });
         }
-        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await ctx.SaveChangesAsync();
         return container;
     }
 
@@ -95,13 +95,13 @@ public sealed class ServiceImageTests
         var missingCamp = emptyId ? Guid.Empty : Guid.NewGuid();
 
         var result = await _sut.CreateAsync(new ContainerData(missingCamp, "Container", null, FakeImages(1)),
-            Guid.NewGuid(), TestContext.Current.CancellationToken);
+            Guid.NewGuid());
 
         result.ErrorKey.Should().Be("Containers_Error_CampNotFound");
         result.Value.Should().BeNull();
         await using var ctx = new ContainersDbContext(_containersOptions);
-        (await ctx.Containers.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await ctx.ContainerImages.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await ctx.Containers.AnyAsync()).Should().BeFalse();
+        (await ctx.ContainerImages.AnyAsync()).Should().BeFalse();
         _fileStorage.ReceivedCalls().Should().BeEmpty();
         _auditLog.ReceivedCalls().Should().BeEmpty();
     }
@@ -126,7 +126,7 @@ public sealed class ServiceImageTests
         result.ErrorKey.Should().BeNull();
         result.Value!.Images.Should().HaveCount(update ? 2 : 1);
         await using var db = new ContainersDbContext(_containersOptions);
-        (await db.Containers.SingleAsync(TestContext.Current.CancellationToken)).Name.Should().Be("Completed");
+        (await db.Containers.SingleAsync()).Name.Should().Be("Completed");
     }
 
     [HumansFact]
@@ -136,7 +136,7 @@ public sealed class ServiceImageTests
             CampId: CampId,
             Name: "Test",
             Description: null,
-            NewImages: FakeImages(3)), ct: TestContext.Current.CancellationToken)).Value!;
+            NewImages: FakeImages(3)))).Value!;
 
         result.CampId.Should().Be(CampId);
         result.Images.Should().HaveCount(3);
@@ -160,7 +160,7 @@ public sealed class ServiceImageTests
             CampId: CampId,
             Name: "Test",
             Description: null,
-            NewImages: FakeImages(6)), ct: TestContext.Current.CancellationToken);
+            NewImages: FakeImages(6)));
 
         refusal.ErrorKey.Should().Be("Containers_Error_TooManyImages");
         Localizer[refusal.ErrorKey!, refusal.ErrorArgs ?? []].Value.Should().Be("A container can have at most 5 images.");
@@ -173,7 +173,7 @@ public sealed class ServiceImageTests
             CampId: CampId,
             Name: "Test",
             Description: null,
-            NewImages: FakeImages(6)), ct: TestContext.Current.CancellationToken);
+            NewImages: FakeImages(6)));
 
         (await act()).ErrorKey.Should().Be("Containers_Error_TooManyImages");
     }
@@ -188,7 +188,7 @@ public sealed class ServiceImageTests
             CampId: CampId,
             Name: "Test",
             Description: null,
-            NewImages: [image]), ct: TestContext.Current.CancellationToken);
+            NewImages: [image]));
 
         (await act()).ErrorKey.Should().Be("Containers_Error_ImageFileNameLength");
         await _fileStorage.DidNotReceive().SaveAsync(
@@ -204,7 +204,7 @@ public sealed class ServiceImageTests
             CampId: CampId,
             Name: "Test",
             Description: null,
-            NewImages: [image]), ct: TestContext.Current.CancellationToken)).Value!;
+            NewImages: [image]))).Value!;
 
         result.Images.Should().ContainSingle().Which.FileName.Should().Be("gallery.jpg");
     }
@@ -218,7 +218,7 @@ public sealed class ServiceImageTests
             CampId: container.CampId,
             Name: container.Name,
             Description: null,
-            NewImages: FakeImages(2)), actorUserId: Guid.NewGuid(), ct: TestContext.Current.CancellationToken);
+            NewImages: FakeImages(2)), actorUserId: Guid.NewGuid());
 
         (await act()).ErrorKey.Should().Be("Containers_Error_TooManyImages");
     }
@@ -232,7 +232,7 @@ public sealed class ServiceImageTests
             CampId: container.CampId,
             Name: container.Name,
             Description: null,
-            NewImages: FakeImages(1)), actorUserId: Guid.NewGuid(), ct: TestContext.Current.CancellationToken);
+            NewImages: FakeImages(1)), actorUserId: Guid.NewGuid());
 
         (await act()).ErrorKey.Should().Be("Containers_Error_TooManyImages");
     }
@@ -241,7 +241,7 @@ public sealed class ServiceImageTests
     public async Task UpdateAsync_RemovingFreesRoomForNewImages()
     {
         var container = await SeedContainerAsync(galleryImages: 5);
-        var existing = await _sut.GetByIdAsync(container.Id, TestContext.Current.CancellationToken);
+        var existing = await _sut.GetByIdAsync(container.Id);
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(
             CampId: container.CampId,
@@ -249,7 +249,7 @@ public sealed class ServiceImageTests
             Description: null,
             NewImages: FakeImages(2),
             RemoveImageIds: [existing!.Images[0].Id, existing.Images[1].Id]),
-            actorUserId: Guid.NewGuid(), ct: TestContext.Current.CancellationToken)).Value!;
+            actorUserId: Guid.NewGuid())).Value!;
 
         updated.Images.Should().HaveCount(5);
         updated.Images.Select(i => i.Id).Should().NotContain(existing.Images[0].Id);
@@ -263,7 +263,7 @@ public sealed class ServiceImageTests
     public async Task UpdateAsync_UploadFails_KeepsGallery(bool legacy, int failedUpload)
     {
         var container = await SeedContainerAsync(legacy ? "uploads/containers/legacy.jpg" : null, galleryImages: 2);
-        var before = await _sut.GetByIdAsync(container.Id, TestContext.Current.CancellationToken);
+        var before = await _sut.GetByIdAsync(container.Id);
         var attemptedKeys = new List<string>();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -275,10 +275,10 @@ public sealed class ServiceImageTests
 
         var act = () => _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
             NewImages: FakeImages(2), RemoveImageIds: before!.Images.Select(i => i.Id).ToList()),
-            Guid.NewGuid(), TestContext.Current.CancellationToken);
+            Guid.NewGuid());
 
         await act.Should().ThrowAsync<IOException>();
-        (await _sut.GetByIdAsync(container.Id, TestContext.Current.CancellationToken)).Should().BeEquivalentTo(before);
+        (await _sut.GetByIdAsync(container.Id)).Should().BeEquivalentTo(before);
         await _fileStorage.Received(failedUpload - 1).DeleteAsync(Arg.Any<string>(), CancellationToken.None);
         foreach (var key in attemptedKeys.Take(failedUpload - 1))
             await _fileStorage.Received(1).DeleteAsync(key, CancellationToken.None);
@@ -306,13 +306,13 @@ public sealed class ServiceImageTests
                     ? Task.FromException(new IOException("File locked")) : Task.CompletedTask);
 
         var act = () => _sut.CreateAsync(new ContainerData(CampId, "New container", null, NewImages: FakeImages(Math.Max(2, failedUpload))),
-            Guid.NewGuid(), TestContext.Current.CancellationToken);
+            Guid.NewGuid());
 
         await act.Should().ThrowAsync<IOException>().WithMessage("Disk full");
         await _fileStorage.Received(failedUpload - 1).DeleteAsync(Arg.Any<string>(), CancellationToken.None);
         foreach (var key in attemptedKeys.Take(failedUpload - 1))
             await _fileStorage.Received(1).DeleteAsync(key, CancellationToken.None);
-        (await _sut.GetAllAsync(TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await _sut.GetAllAsync()).Should().BeEmpty();
         await _auditLog.DidNotReceive().LogAsync(ContainersAuditActions.ContainerCreated, Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -324,9 +324,8 @@ public sealed class ServiceImageTests
     [InlineData(true, true)]
     public async Task MetadataFailure_DeletesOnlyNewFilesConfirmedUnlinked(bool updating, bool afterCommit)
     {
-        var ct = TestContext.Current.CancellationToken;
         var existing = updating ? await SeedContainerAsync("uploads/containers/legacy.jpg", galleryImages: 2) : null;
-        var before = existing is not null ? await _sut.GetByIdAsync(existing.Id, ct) : null;
+        var before = existing is not null ? await _sut.GetByIdAsync(existing.Id) : null;
         var uploaded = new List<string>();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(call => { uploaded.Add(call.Arg<string>()); return Task.CompletedTask; });
@@ -339,12 +338,12 @@ public sealed class ServiceImageTests
             RemoveImageIds: before?.Images.Select(image => image.Id).ToList());
 
         Func<Task> save = updating
-            ? () => service.UpdateAsync(existing!.Id, data, Guid.NewGuid(), ct)
-            : () => service.CreateAsync(data, Guid.NewGuid(), ct);
+            ? () => service.UpdateAsync(existing!.Id, data, Guid.NewGuid())
+            : () => service.CreateAsync(data, Guid.NewGuid());
 
         (await save.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
         uploaded.Should().HaveCount(2);
-        var saved = await _sut.GetAllAsync(ct);
+        var saved = await _sut.GetAllAsync();
         var linked = saved.SelectMany(container => container.Images).Select(image => image.Url.TrimStart('/')).ToList();
         await _fileStorage.Received(afterCommit ? before?.Images.Count ?? 0 : 2).DeleteAsync(Arg.Any<string>(), CancellationToken.None);
         foreach (var key in uploaded)
@@ -384,10 +383,9 @@ public sealed class ServiceImageTests
         var service = new Service(repo, _fileStorage, _camps, _auditLog, new FakeClock(StartTime), _logger);
 
         Func<Task> save = placement
-            ? () => service.UpdatePlacementNotesAsync(id, 2026, null, FakeImage(), false, Guid.NewGuid(),
-                TestContext.Current.CancellationToken)
+            ? () => service.UpdatePlacementNotesAsync(id, 2026, null, FakeImage(), false, Guid.NewGuid())
             : () => service.CreateAsync(new ContainerData(CampId, "New", null, NewImages: FakeImages(2)),
-                Guid.NewGuid(), TestContext.Current.CancellationToken);
+                Guid.NewGuid());
 
         (await save.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
         await _fileStorage.Received(placement ? 1 : 2).SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>());
@@ -409,18 +407,18 @@ public sealed class ServiceImageTests
     public async Task UpdateAsync_CleanupFails_KeepsCommittedGallery()
     {
         var container = await SeedContainerAsync("uploads/containers/legacy.jpg", galleryImages: 2);
-        var before = await _sut.GetByIdAsync(container.Id, TestContext.Current.CancellationToken);
+        var before = await _sut.GetByIdAsync(container.Id);
         var paths = before!.Images.Select(i => i.Url.TrimStart('/')).ToList();
         _fileStorage.DeleteAsync(paths[1], Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("File locked"));
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
             NewImages: FakeImages(1), RemoveImageIds: before.Images.Select(i => i.Id).ToList()),
-            actorUserId: Guid.NewGuid(), ct: TestContext.Current.CancellationToken)).Value!;
+            actorUserId: Guid.NewGuid())).Value!;
 
         updated.Name.Should().Be("Changed");
         updated.Images.Should().ContainSingle();
         updated.Images.Select(i => i.Id).Should().NotIntersectWith(before.Images.Select(i => i.Id));
-        (await _sut.GetByIdAsync(container.Id, TestContext.Current.CancellationToken)).Should().BeEquivalentTo(updated);
+        (await _sut.GetByIdAsync(container.Id)).Should().BeEquivalentTo(updated);
         foreach (var path in paths)
             await _fileStorage.Received(1).DeleteAsync(path, CancellationToken.None);
         await _auditLog.Received(1).LogAsync(ContainersAuditActions.ContainerUpdated, Arg.Any<string>(), container.Id,
@@ -431,7 +429,7 @@ public sealed class ServiceImageTests
     public async Task UpdateAsync_RemoveOneImage_DeletesItsFile()
     {
         var container = await SeedContainerAsync(galleryImages: 3);
-        var existing = await _sut.GetByIdAsync(container.Id, TestContext.Current.CancellationToken);
+        var existing = await _sut.GetByIdAsync(container.Id);
         var doomed = existing!.Images[1];
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(
@@ -439,7 +437,7 @@ public sealed class ServiceImageTests
             Name: container.Name,
             Description: null,
             RemoveImageIds: [doomed.Id]),
-            actorUserId: Guid.NewGuid(), ct: TestContext.Current.CancellationToken)).Value!;
+            actorUserId: Guid.NewGuid())).Value!;
 
         await _fileStorage.Received(1).DeleteAsync(
             doomed.Url.TrimStart('/'), Arg.Any<CancellationToken>());
@@ -453,7 +451,7 @@ public sealed class ServiceImageTests
         var container = await SeedContainerAsync(
             legacyImagePath: "uploads/containers/id/main.jpg", galleryImages: 2);
 
-        var dto = await _sut.GetByIdAsync(container.Id, TestContext.Current.CancellationToken);
+        var dto = await _sut.GetByIdAsync(container.Id);
 
         dto!.Images.Should().HaveCount(3);
         var legacy = dto.Images.Should().ContainSingle(image => image.Id == Guid.Empty).Which;
@@ -472,7 +470,7 @@ public sealed class ServiceImageTests
             CampId: container.CampId,
             Name: container.Name,
             Description: null,
-            RemoveImageIds: [Guid.Empty]), actorUserId: Guid.NewGuid(), ct: TestContext.Current.CancellationToken)).Value!;
+            RemoveImageIds: [Guid.Empty]), actorUserId: Guid.NewGuid())).Value!;
 
         await _fileStorage.Received(1).DeleteAsync("uploads/containers/id/main-guid.jpg", Arg.Any<CancellationToken>());
         updated.Images.Should().BeEmpty();
@@ -497,10 +495,9 @@ public sealed class ServiceImageTests
     [InlineData("replace-placement", "verification")]
     public async Task ImageWrite_Fails_CleansOnlyUnreferencedFiles(string operation, string failureStage)
     {
-        var ct = TestContext.Current.CancellationToken;
         var container = await SeedContainerAsync("uploads/containers/legacy.jpg", galleryImages: 2);
         var other = await SeedContainerAsync();
-        var images = await new Repository(new TestDbContextFactory<ContainersDbContext>(_containersOptions)).GetImagesAsync([container.Id], ct);
+        var images = await new Repository(new TestDbContextFactory<ContainersDbContext>(_containersOptions)).GetImagesAsync([container.Id]);
         await using (var seed = new ContainersDbContext(_containersOptions))
         {
             foreach (var year in new[] { 2025, 2026 })
@@ -516,7 +513,7 @@ public sealed class ServiceImageTests
                 Year = 2026,
                 PlacementImageStoragePath = "uploads/containers/other.jpg",
             });
-            await seed.SaveChangesAsync(ct);
+            await seed.SaveChangesAsync();
         }
         var files = images.Select(image => image.StoragePath).Concat(new[]
         {
@@ -568,20 +565,20 @@ public sealed class ServiceImageTests
         Func<Task> action = async () =>
         {
             if (string.Equals(operation, "delete", StringComparison.Ordinal))
-                await service.DeleteAsync(container.Id, Guid.NewGuid(), ct);
+                await service.DeleteAsync(container.Id, Guid.NewGuid());
             else if (string.Equals(operation, "update", StringComparison.Ordinal))
-                await service.UpdateAsync(container.Id, new ContainerData(CampId, "Updated", null, FakeImages(1), [Guid.Empty, images[0].Id]), Guid.NewGuid(), ct);
+                await service.UpdateAsync(container.Id, new ContainerData(CampId, "Updated", null, FakeImages(1), [Guid.Empty, images[0].Id]), Guid.NewGuid());
             else
                 await service.UpdatePlacementNotesAsync(container.Id, 2026, "Updated",
                     string.Equals(operation, "replace-placement", StringComparison.Ordinal) ? FakeImages(1)[0] : null,
-                    string.Equals(operation, "remove-placement", StringComparison.Ordinal), Guid.NewGuid(), ct);
+                    string.Equals(operation, "remove-placement", StringComparison.Ordinal), Guid.NewGuid());
         };
         (await action.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
         await using var verify = new ContainersDbContext(_containersOptions);
-        var references = (await verify.Containers.ToListAsync(ct)).Select(c => c.ImageStoragePath)
-            .Concat((await verify.ContainerImages.ToListAsync(ct)).Select(i => i.StoragePath))
-            .Concat((await verify.ContainerPlacements.ToListAsync(ct)).Select(p => p.PlacementImageStoragePath))
+        var references = (await verify.Containers.ToListAsync()).Select(c => c.ImageStoragePath)
+            .Concat((await verify.ContainerImages.ToListAsync()).Select(i => i.StoragePath))
+            .Concat((await verify.ContainerPlacements.ToListAsync()).Select(p => p.PlacementImageStoragePath))
             .OfType<string>().ToHashSet(StringComparer.Ordinal);
         if (string.Equals(failureStage, "verification", StringComparison.Ordinal))
             files.Should().BeEquivalentTo(originalFiles.Concat(uploads));
@@ -593,7 +590,6 @@ public sealed class ServiceImageTests
     [HumansFact]
     public async Task DeleteAsync_DatabaseDeleteFails_KeepsImageFiles()
     {
-        var ct = TestContext.Current.CancellationToken;
         var container = await SeedContainerAsync(legacyImagePath: "uploads/containers/legacy.jpg");
         var repo = Substitute.For<IContainerRepository>();
         repo.GetByIdAsync(container.Id, Arg.Any<CancellationToken>()).Returns(container);
@@ -603,7 +599,7 @@ public sealed class ServiceImageTests
         repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<string>>(original));
         var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), _auditLog, new FakeClock(StartTime), _logger);
 
-        var act = () => service.DeleteAsync(container.Id, Guid.NewGuid(), ct);
+        var act = () => service.DeleteAsync(container.Id, Guid.NewGuid());
 
         var thrown = await act.Should().ThrowAsync<IOException>();
         thrown.Which.Should().BeSameAs(original);
@@ -613,7 +609,6 @@ public sealed class ServiceImageTests
     [HumansFact]
     public async Task DeleteAsync_CleanupFails_StillCommitsWithAudit()
     {
-        var ct = TestContext.Current.CancellationToken;
         var container = await SeedContainerAsync(legacyImagePath: "uploads/containers/legacy.jpg", galleryImages: 2);
         var placementPath = $"uploads/containers/{container.Id}/placement.jpg";
         await using (var db = new ContainersDbContext(_containersOptions))
@@ -626,7 +621,7 @@ public sealed class ServiceImageTests
                 CreatedAt = StartTime,
                 UpdatedAt = StartTime
             });
-            await db.SaveChangesAsync(ct);
+            await db.SaveChangesAsync();
         }
         var actorId = Guid.NewGuid();
         var metadataDeletedBeforeCleanup = false;
@@ -636,19 +631,19 @@ public sealed class ServiceImageTests
             .Returns(async _ =>
             {
                 await using var db = new ContainersDbContext(_containersOptions);
-                metadataDeletedBeforeCleanup = await db.Containers.CountAsync(ct) == 0
-                    && await db.ContainerPlacements.CountAsync(ct) == 0;
+                metadataDeletedBeforeCleanup = await db.Containers.CountAsync() == 0
+                    && await db.ContainerPlacements.CountAsync() == 0;
                 auditedBeforeCleanup = _auditLog.ReceivedCalls().Any(call =>
                     call.GetArguments()[0] is AuditActionDefinition action && action == ContainersAuditActions.ContainerDeleted);
                 await Task.FromException(cleanupFailure);
             });
 
-        var act = () => _sut.DeleteAsync(container.Id, actorId, ct);
+        var act = () => _sut.DeleteAsync(container.Id, actorId);
 
         await act.Should().NotThrowAsync();
         await using var ctx = new ContainersDbContext(_containersOptions);
-        (await ctx.Containers.CountAsync(ct)).Should().Be(0);
-        (await ctx.ContainerImages.CountAsync(ct)).Should().Be(0);
+        (await ctx.Containers.CountAsync()).Should().Be(0);
+        (await ctx.ContainerImages.CountAsync()).Should().Be(0);
         metadataDeletedBeforeCleanup.Should().BeTrue();
         auditedBeforeCleanup.Should().BeTrue();
         await _auditLog.Received(1).LogAsync(ContainersAuditActions.ContainerDeleted, ContainersAuditSubjectTypes.Container, container.Id,
@@ -688,10 +683,10 @@ public sealed class ServiceImageTests
                 CreatedAt = StartTime,
                 UpdatedAt = StartTime
             });
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await db.SaveChangesAsync();
         }
 
-        await _sut.DeleteAsync(container.Id, actorUserId: Guid.NewGuid(), ct: TestContext.Current.CancellationToken);
+        await _sut.DeleteAsync(container.Id, actorUserId: Guid.NewGuid());
 
         await _fileStorage.Received(1).DeleteAsync("uploads/containers/id/main.jpg", Arg.Any<CancellationToken>());
         await _fileStorage.Received(1).DeleteAsync(
@@ -704,7 +699,7 @@ public sealed class ServiceImageTests
         await _fileStorage.DidNotReceive().DeleteAsync(
             $"uploads/containers/{other.Id}/placement.jpg", Arg.Any<CancellationToken>());
         await using var saved = new ContainersDbContext(_containersOptions);
-        (await saved.ContainerPlacements.ToListAsync(TestContext.Current.CancellationToken))
+        (await saved.ContainerPlacements.ToListAsync())
             .Should().ContainSingle().Which.ContainerId.Should().Be(other.Id);
     }
 
@@ -717,7 +712,7 @@ public sealed class ServiceImageTests
         var act = async () => await _sut.CreateAsync(actorUserId: Guid.NewGuid(), data: new ContainerData(
             CampId: CampId,
             Name: name,
-            Description: null), ct: TestContext.Current.CancellationToken);
+            Description: null));
 
         (await act()).ErrorKey.Should().Be("Containers_Error_InvalidName");
     }
@@ -729,7 +724,7 @@ public sealed class ServiceImageTests
             CampId: CampId,
             Name: "Bad",
             Description: null,
-            NewImages: [new(Stream.Null, "image/jpeg", "trojan.html", 1024)]), ct: TestContext.Current.CancellationToken);
+            NewImages: [new(Stream.Null, "image/jpeg", "trojan.html", 1024)]));
 
         (await act()).ErrorKey.Should().Be("Containers_Error_ImageExtension");
     }
@@ -741,7 +736,7 @@ public sealed class ServiceImageTests
             CampId: CampId,
             Name: "Bad",
             Description: null,
-            NewImages: [new(Stream.Null, "text/html", "page.png", 1024)]), ct: TestContext.Current.CancellationToken);
+            NewImages: [new(Stream.Null, "text/html", "page.png", 1024)]));
 
         (await act()).ErrorKey.Should().Be("Containers_Error_ImageType");
         await _fileStorage.DidNotReceive().SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>());
@@ -754,7 +749,7 @@ public sealed class ServiceImageTests
             CampId: CampId,
             Name: "Big",
             Description: null,
-            NewImages: [new(Stream.Null, "image/jpeg", "big.jpg", 10 * 1024 * 1024 + 1)]), ct: TestContext.Current.CancellationToken);
+            NewImages: [new(Stream.Null, "image/jpeg", "big.jpg", 10 * 1024 * 1024 + 1)]));
 
         (await act()).ErrorKey.Should().Be("Containers_Error_ImageTooLarge");
         await _fileStorage.DidNotReceive().SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>());
@@ -767,8 +762,7 @@ public sealed class ServiceImageTests
             CampId: CampId,
             Name: "Bad",
             Description: null,
-            NewImages: [FakeImage(), new(Stream.Null, "image/gif", "anim.gif", 1024)]),
-            ct: TestContext.Current.CancellationToken);
+            NewImages: [FakeImage(), new(Stream.Null, "image/gif", "anim.gif", 1024)]));
 
         (await act()).ErrorKey.Should().Be("Containers_Error_ImageType");
     }

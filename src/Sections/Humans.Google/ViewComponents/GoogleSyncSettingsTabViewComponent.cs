@@ -9,8 +9,7 @@ internal sealed class GoogleSyncSettingsTabViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var ct = ViewComponentContext.ViewContext?.HttpContext?.RequestAborted ?? default;
-        var settings = (await syncSettingsService.GetAllAsync(ct))
+        var settings = (await syncSettingsService.GetAllAsync())
             // By name, not enum value: ServiceType is stored as a string.
             .OrderBy(s => s.ServiceType.ToString(), StringComparer.Ordinal)
             .ToList();

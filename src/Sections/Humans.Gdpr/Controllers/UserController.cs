@@ -32,7 +32,7 @@ internal sealed class UserController(
             return RedirectToAction("Index", "Home");
         }
 
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         var viewModel = new AccountStatusViewModel
         {
             State = walled,
@@ -45,7 +45,7 @@ internal sealed class UserController(
     [HttpGet("Deletion")]
     public async Task<IActionResult> Deletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
@@ -59,7 +59,7 @@ internal sealed class UserController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelDeletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 

@@ -21,9 +21,9 @@ internal sealed class GovernanceBoardVotingController(
     IStringLocalizer<GovernanceResource> localizer) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> BoardVoting(CancellationToken ct)
+    public async Task<IActionResult> BoardVoting()
     {
-        var (applications, boardMembers) = await applicationDecisionService.GetBoardVotingDashboardAsync(ct);
+        var (applications, boardMembers) = await applicationDecisionService.GetBoardVotingDashboardAsync();
 
         var viewModel = new BoardVotingDashboardViewModel
         {
@@ -55,13 +55,13 @@ internal sealed class GovernanceBoardVotingController(
     }
 
     [HttpGet("{applicationId:guid}")]
-    public async Task<IActionResult> BoardVotingDetail(Guid applicationId, CancellationToken ct)
+    public async Task<IActionResult> BoardVotingDetail(Guid applicationId)
     {
-        var application = await applicationDecisionService.GetBoardVotingDetailAsync(applicationId, ct);
+        var application = await applicationDecisionService.GetBoardVotingDetailAsync(applicationId);
         if (application is null)
             return NotFound();
 
-        var currentUser = await GetCurrentUserInfoAsync(ct);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
 
@@ -96,7 +96,7 @@ internal sealed class GovernanceBoardVotingController(
     [Authorize(Policy = PolicyNames.BoardOnly)]
     public async Task<IActionResult> Vote(Guid applicationId, [BindRequired] VoteChoice vote, string? note)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
         if (!ModelState.IsValid)
@@ -139,7 +139,7 @@ internal sealed class GovernanceBoardVotingController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Finalize(BoardVotingFinalizeModel model)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null)
             return NotFound();
         if (!ModelState.IsValid)

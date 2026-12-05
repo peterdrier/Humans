@@ -104,14 +104,13 @@ public class GuideRoleResolverTests
             StubTeams(BuildTeam(Guid.NewGuid(), Member(membershipId, TeamMemberRole.Coordinator)));
         if (kind != MembershipCase.SurvivorCoordinates)
             _campLeads.IsLeadAnywhereAsync(membershipId, Arg.Any<CancellationToken>()).Returns(true);
-        var ct = TestContext.Current.CancellationToken;
 
-        var result = await CreateResolver().ResolveAsync(PrincipalWithRoles(cookieId, RoleNames.Board), ct);
+        var result = await CreateResolver().ResolveAsync(PrincipalWithRoles(cookieId, RoleNames.Board));
 
         result.SystemRoles.Should().Contain(RoleNames.Board);
         result.IsTeamCoordinator.Should().Be(kind == MembershipCase.SurvivorCoordinates);
         result.IsCampLead.Should().Be(kind == MembershipCase.SurvivorLeadsCamp);
-        await _users.Received(1).GetUserInfoAsync(cookieId, ct);
+        await _users.Received(1).GetUserInfoAsync(cookieId);
         if (missing)
         {
             _teamService.ReceivedCalls().Should().BeEmpty();
@@ -124,7 +123,7 @@ public class GuideRoleResolverTests
     {
         var resolver = CreateResolver();
 
-        var result = await resolver.ResolveAsync(new ClaimsPrincipal(new ClaimsIdentity()), TestContext.Current.CancellationToken);
+        var result = await resolver.ResolveAsync(new ClaimsPrincipal(new ClaimsIdentity()));
 
         result.Should().BeSameAs(GuideRoleContext.Anonymous);
     }
@@ -137,7 +136,7 @@ public class GuideRoleResolverTests
 
         var resolver = CreateResolver();
 
-        var result = await resolver.ResolveAsync(PrincipalWithRoles(userId), TestContext.Current.CancellationToken);
+        var result = await resolver.ResolveAsync(PrincipalWithRoles(userId));
 
         result.IsCampLead.Should().BeTrue();
         result.IsTeamCoordinator.Should().BeFalse();
@@ -148,7 +147,7 @@ public class GuideRoleResolverTests
     {
         var resolver = CreateResolver();
 
-        var result = await resolver.ResolveAsync(PrincipalWithRoles(Guid.NewGuid()), TestContext.Current.CancellationToken);
+        var result = await resolver.ResolveAsync(PrincipalWithRoles(Guid.NewGuid()));
 
         result.IsCampLead.Should().BeFalse();
     }
@@ -159,7 +158,7 @@ public class GuideRoleResolverTests
         var resolver = CreateResolver();
         var user = PrincipalWithRoles(Guid.NewGuid(), RoleNames.Admin, RoleNames.Board);
 
-        var result = await resolver.ResolveAsync(user, TestContext.Current.CancellationToken);
+        var result = await resolver.ResolveAsync(user);
 
         result.SystemRoles.Should().Contain([RoleNames.Admin, RoleNames.Board]);
     }
@@ -174,7 +173,7 @@ public class GuideRoleResolverTests
         var resolver = CreateResolver();
         var user = PrincipalWithRoles(userId);
 
-        var result = await resolver.ResolveAsync(user, TestContext.Current.CancellationToken);
+        var result = await resolver.ResolveAsync(user);
 
         result.IsTeamCoordinator.Should().BeTrue();
     }
@@ -191,7 +190,7 @@ public class GuideRoleResolverTests
         var resolver = CreateResolver();
         var user = PrincipalWithRoles(userId);
 
-        var result = await resolver.ResolveAsync(user, TestContext.Current.CancellationToken);
+        var result = await resolver.ResolveAsync(user);
 
         result.IsTeamCoordinator.Should().BeFalse();
     }
@@ -206,7 +205,7 @@ public class GuideRoleResolverTests
         var resolver = CreateResolver();
         var user = PrincipalWithRoles(userId);
 
-        var result = await resolver.ResolveAsync(user, TestContext.Current.CancellationToken);
+        var result = await resolver.ResolveAsync(user);
 
         result.IsTeamCoordinator.Should().BeFalse();
     }
@@ -222,7 +221,7 @@ public class GuideRoleResolverTests
         var resolver = CreateResolver();
         var user = PrincipalWithRoles(userId);
 
-        var result = await resolver.ResolveAsync(user, TestContext.Current.CancellationToken);
+        var result = await resolver.ResolveAsync(user);
 
         result.IsTeamCoordinator.Should().BeTrue();
     }
@@ -237,7 +236,7 @@ public class GuideRoleResolverTests
         var resolver = CreateResolver();
         var user = PrincipalWithRoles(Guid.NewGuid(), role);
 
-        var result = await resolver.ResolveAsync(user, TestContext.Current.CancellationToken);
+        var result = await resolver.ResolveAsync(user);
 
         result.SystemRoles.Should().Contain(role);
     }

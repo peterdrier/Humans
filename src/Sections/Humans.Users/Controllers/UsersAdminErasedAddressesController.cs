@@ -18,38 +18,38 @@ internal sealed class UsersAdminErasedAddressesController(
     ErasedAddressService erasedAddresses) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(await BuildAsync(check: null, ct));
+    public async Task<IActionResult> Index() =>
+        View(await BuildAsync(check: null));
 
     [HttpPost("Check")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Check(string? email, CancellationToken ct)
+    public async Task<IActionResult> Check(string? email)
     {
         email = email?.Trim();
         if (string.IsNullOrEmpty(email))
             return RedirectToAction(nameof(Index));
 
-        var erasedOn = await erasedAddresses.GetErasedOnAsync(email, ct);
-        return View(nameof(Index), await BuildAsync(new ErasedAddressCheck(email, erasedOn), ct));
+        var erasedOn = await erasedAddresses.GetErasedOnAsync(email);
+        return View(nameof(Index), await BuildAsync(new ErasedAddressCheck(email, erasedOn)));
     }
 
     [HttpPost("Remove")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Remove(string? email, CancellationToken ct)
+    public async Task<IActionResult> Remove(string? email)
     {
-        var (error, admin) = await RequireCurrentUserAsync(ct);
+        var (error, admin) = await RequireCurrentUserAsync();
         if (error is not null) return error;
 
-        if (!string.IsNullOrWhiteSpace(email) && await erasedAddresses.RemoveAsync(email.Trim(), admin.Id, ct))
+        if (!string.IsNullOrWhiteSpace(email) && await erasedAddresses.RemoveAsync(email.Trim(), admin.Id))
             SetSuccess("Removed from the list. That address can sign up or be imported again.");
         else
             SetError("That address is not on the list.");
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<ErasedAddressesViewModel> BuildAsync(ErasedAddressCheck? check, CancellationToken ct)
+    private async Task<ErasedAddressesViewModel> BuildAsync(ErasedAddressCheck? check)
     {
-        var rows = (await erasedAddresses.GetAllAsync(ct))
+        var rows = (await erasedAddresses.GetAllAsync())
             .OrderByDescending(r => r.ErasedOn)
             .Select(r => new ErasedAddressRow(ErasedAddressService.ShortFingerprint(r.Fingerprint), r.ErasedOn))
             .ToList();

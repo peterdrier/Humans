@@ -72,7 +72,7 @@ public class ProfileAdminControllerTests
             .Returns(new EmailProblemsReport(NodaTime.SystemClock.Instance.GetCurrentInstant(),
                 []));
 
-        var result = await BuildController().EmailProblems(Xunit.TestContext.Current.CancellationToken);
+        var result = await BuildController().EmailProblems();
 
         result.Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<EmailProblemsListViewModel>();
@@ -85,7 +85,7 @@ public class ProfileAdminControllerTests
         var emailId = Guid.NewGuid();
         _userEmails.DeleteByIdAsync(emailId, Arg.Any<CancellationToken>(), _adminUserId).Returns(true);
 
-        var result = await BuildController().DeleteOrphanEmail(emailId, Xunit.TestContext.Current.CancellationToken);
+        var result = await BuildController().DeleteOrphanEmail(emailId);
 
         await _userEmails.Received(1).DeleteByIdAsync(emailId, Arg.Any<CancellationToken>(), _adminUserId);
         result.Should().BeOfType<RedirectToActionResult>();
@@ -97,7 +97,7 @@ public class ProfileAdminControllerTests
         var emailId = Guid.NewGuid();
         _userEmails.DeleteByIdAsync(emailId, Arg.Any<CancellationToken>(), _adminUserId).Returns(false);
 
-        var result = await BuildController().DeleteOrphanEmail(emailId, Xunit.TestContext.Current.CancellationToken);
+        var result = await BuildController().DeleteOrphanEmail(emailId);
 
         result.Should().BeOfType<RedirectToActionResult>();
     }

@@ -39,7 +39,6 @@ public sealed class NotificationsControllerTests
     [Xunit.InlineData(InboxAction.ClickThrough, AccountScenario.Missing)]
     public async Task InboxActions_ResolveTheAccountBeforeReadingOrMutating(InboxAction action, AccountScenario account)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
@@ -67,7 +66,6 @@ public sealed class NotificationsControllerTests
         var meters = new NotificationMeterProvider([contributor], NullLogger<NotificationMeterProvider>.Instance);
         var http = new DefaultHttpContext
         {
-            RequestAborted = ct,
             User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim(ClaimTypes.NameIdentifier, cookieId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Board)], "test"))
         };
@@ -95,7 +93,7 @@ public sealed class NotificationsControllerTests
             var args = inbox.ReceivedCalls().Should().ContainSingle().Which.GetArguments();
             args.OfType<Guid>().Last().Should().Be(actorId);
             args.OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(
-                action is InboxAction.Index or InboxAction.Popup ? ct : CancellationToken.None);
+                CancellationToken.None);
             if (action is InboxAction.Index or InboxAction.Popup)
             {
                 var model = result is ViewResult view ? view.Model : ((PartialViewResult)result).Model;

@@ -34,7 +34,7 @@ public sealed class UserParticipationBackfillServiceTests
         var userId = Guid.NewGuid();
         var result = await CreateService().BackfillFromCsvAsync(2026,
             $"UserId,Status\n{userId},Ticketed\ninvalid,Attended\n{userId},99\n",
-            _actorId, Xunit.TestContext.Current.CancellationToken);
+            _actorId);
 
         result.Succeeded.Should().BeTrue();
         result.Count.Should().Be(1);
@@ -42,7 +42,7 @@ public sealed class UserParticipationBackfillServiceTests
         await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(0, null!, default, Arg.Any<CancellationToken>());
 
         var confirmed = await CreateService().BackfillFromCsvAsync(2026, result.PreviewCsv,
-            _actorId, Xunit.TestContext.Current.CancellationToken, apply: true);
+            _actorId, apply: true);
 
         confirmed.Succeeded.Should().BeTrue();
         confirmed.Count.Should().Be(1);
@@ -56,7 +56,7 @@ public sealed class UserParticipationBackfillServiceTests
         var b = Guid.NewGuid();
         var csv = $"UserId,Status\n{a},Ticketed\nnot-a-guid,Ticketed\n{b},notastatus\n{a},99\n{b},-1\n{b},NotAttending\n";
 
-        var result = await CreateService().BackfillFromCsvAsync(2026, csv, _actorId, Xunit.TestContext.Current.CancellationToken, apply: true);
+        var result = await CreateService().BackfillFromCsvAsync(2026, csv, _actorId, apply: true);
 
         result.Succeeded.Should().BeTrue();
         _captured.Should().Equal((a, ParticipationStatus.Ticketed), (b, ParticipationStatus.NotAttending));
@@ -68,7 +68,7 @@ public sealed class UserParticipationBackfillServiceTests
         var a = Guid.NewGuid();
         var csv = $"\"{a}\";\"Ticketed\"\n";
 
-        var result = await CreateService().BackfillFromCsvAsync(2026, csv, _actorId, Xunit.TestContext.Current.CancellationToken, apply: true);
+        var result = await CreateService().BackfillFromCsvAsync(2026, csv, _actorId, apply: true);
 
         result.Succeeded.Should().BeTrue();
         _captured.Should().Equal((a, ParticipationStatus.Ticketed));
@@ -80,7 +80,7 @@ public sealed class UserParticipationBackfillServiceTests
     public async Task UndefinedNumericStatus_FailsWithoutCallingUserService(int status)
     {
         var result = await CreateService().BackfillFromCsvAsync(
-            2026, $"{Guid.NewGuid()},{status}\n", _actorId, Xunit.TestContext.Current.CancellationToken, apply: true);
+            2026, $"{Guid.NewGuid()},{status}\n", _actorId, apply: true);
 
         result.Succeeded.Should().BeFalse();
         await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(0, null!, default, Arg.Any<CancellationToken>());
@@ -89,7 +89,7 @@ public sealed class UserParticipationBackfillServiceTests
     [HumansFact]
     public async Task NoValidEntries_FailsWithoutCallingUserService()
     {
-        var result = await CreateService().BackfillFromCsvAsync(2026, "garbage\nmore,garbage\n", _actorId, Xunit.TestContext.Current.CancellationToken, apply: true);
+        var result = await CreateService().BackfillFromCsvAsync(2026, "garbage\nmore,garbage\n", _actorId, apply: true);
 
         result.Succeeded.Should().BeFalse();
         await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(0, null!, default, Arg.Any<CancellationToken>());

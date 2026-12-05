@@ -29,12 +29,12 @@ public sealed class GoogleTranslationClientTests
         if (hasCredentials)
         {
             translations.Should().BeOfType<GoogleTranslationClient>();
-            (await translations.TranslateAsync([], "en", "ca", Xunit.TestContext.Current.CancellationToken))
+            (await translations.TranslateAsync([], "en", "ca"))
                 .Should().BeEmpty();
         }
         else
         {
-            (await translations.TranslateAsync(["sample"], "en", "ca", Xunit.TestContext.Current.CancellationToken))
+            (await translations.TranslateAsync(["sample"], "en", "ca"))
                 .Should().Equal("[ca] sample");
         }
     }
@@ -50,7 +50,7 @@ public sealed class GoogleTranslationClientTests
     {
         using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
 
-        var read = () => GoogleTranslationClient.ReadTranslationsAsync(content, 1, Xunit.TestContext.Current.CancellationToken);
+        var read = () => GoogleTranslationClient.ReadTranslationsAsync(content, 1, CancellationToken.None);
 
         await read.Should().ThrowAsync<InvalidOperationException>().WithMessage(expectedMessage);
     }
@@ -62,7 +62,7 @@ public sealed class GoogleTranslationClientTests
             """{"data":{"translations":[{"translatedText":"Bonjour, café"},{"translatedText":""}]}}""",
             System.Text.Encoding.UTF8, "application/json");
 
-        var translations = await GoogleTranslationClient.ReadTranslationsAsync(content, 2, Xunit.TestContext.Current.CancellationToken);
+        var translations = await GoogleTranslationClient.ReadTranslationsAsync(content, 2, CancellationToken.None);
 
         translations.Should().Equal("Bonjour, café", "");
     }

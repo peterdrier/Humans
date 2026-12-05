@@ -27,7 +27,7 @@ public sealed class SurveyRepositoryTests : IDisposable
     {
         var openSurvey = Survey(SurveyStatus.Open);
         var draftSurvey = Survey(SurveyStatus.Draft);
-        await _db.Surveys.AddRangeAsync([openSurvey, draftSurvey], Xunit.TestContext.Current.CancellationToken);
+        await _db.Surveys.AddRangeAsync([openSurvey, draftSurvey]);
         var due = Invitation(openSurvey.Id, sentAt: Now - Duration.FromDays(7));
         var unsent = Invitation(openSurvey.Id, sentAt: null);
         var alreadyReminded = Invitation(openSurvey.Id, sentAt: Now - Duration.FromDays(7), reminderSentAt: Now);
@@ -35,11 +35,11 @@ public sealed class SurveyRepositoryTests : IDisposable
         var tooRecent = Invitation(openSurvey.Id, sentAt: Now - Duration.FromDays(6));
         var closed = Invitation(draftSurvey.Id, sentAt: Now - Duration.FromDays(7));
         await _db.SurveyInvitations.AddRangeAsync(
-            [due, unsent, alreadyReminded, completed, tooRecent, closed], Xunit.TestContext.Current.CancellationToken);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+            [due, unsent, alreadyReminded, completed, tooRecent, closed]);
+        await _db.SaveChangesAsync();
 
         var invitations = await _repository.GetInvitationsDueForReminderAsync(
-            Now - Duration.FromDays(7), Xunit.TestContext.Current.CancellationToken);
+            Now - Duration.FromDays(7));
 
         invitations.Should().ContainSingle().Which.Id.Should().Be(due.Id);
     }
@@ -50,15 +50,14 @@ public sealed class SurveyRepositoryTests : IDisposable
         var survey = Survey(SurveyStatus.Open);
         var invitation = Invitation(survey.Id, sentAt: Now - Duration.FromDays(7));
         invitation.LatestEmailStatus = Base.Enums.EmailOutboxStatus.Queued;
-        await _db.Surveys.AddAsync(survey, Xunit.TestContext.Current.CancellationToken);
-        await _db.SurveyInvitations.AddAsync(invitation, Xunit.TestContext.Current.CancellationToken);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.Surveys.AddAsync(survey);
+        await _db.SurveyInvitations.AddAsync(invitation);
+        await _db.SaveChangesAsync();
 
-        await _repository.SetReminderSentAsync(invitation.Id, Now, Xunit.TestContext.Current.CancellationToken);
+        await _repository.SetReminderSentAsync(invitation.Id, Now);
 
         _db.ChangeTracker.Clear();
-        var persisted = await _db.SurveyInvitations.SingleAsync(item => item.Id == invitation.Id,
-            Xunit.TestContext.Current.CancellationToken);
+        var persisted = await _db.SurveyInvitations.SingleAsync(item => item.Id == invitation.Id);
         persisted.ReminderSentAt.Should().Be(Now);
         persisted.SentAt.Should().Be(Now - Duration.FromDays(7));
         persisted.LatestEmailStatus.Should().Be(Base.Enums.EmailOutboxStatus.Queued);

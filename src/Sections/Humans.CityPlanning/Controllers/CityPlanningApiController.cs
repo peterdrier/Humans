@@ -32,12 +32,12 @@ internal sealed class CityPlanningApiController(
 
     /// <summary>Settings, all camp polygons, and unmapped seasons.</summary>
     [HttpGet("state")]
-    public async Task<IActionResult> GetState(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetState()
     {
-        var settings = await cityPlanningService.GetSettingsAsync(cancellationToken);
+        var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
-        var campPolygons = await cityPlanningService.GetCampPolygonsAsync(settings.Year, cancellationToken);
-        var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.Year, cancellationToken);
+        var campPolygons = await cityPlanningService.GetCampPolygonsAsync(settings.Year);
+        var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.Year);
 
         return Ok(new
         {
@@ -50,9 +50,9 @@ internal sealed class CityPlanningApiController(
     }
 
     [HttpGet("camp-polygons/{campSeasonId:guid}/history")]
-    public async Task<IActionResult> GetCampPolygonHistory(Guid campSeasonId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCampPolygonHistory(Guid campSeasonId)
     {
-        var history = await cityPlanningService.GetCampPolygonHistoryAsync(campSeasonId, cancellationToken);
+        var history = await cityPlanningService.GetCampPolygonHistoryAsync(campSeasonId);
         var response = history
             .OrderByDescending(h => h.ModifiedAt)
             .Select(h => new
@@ -72,29 +72,27 @@ internal sealed class CityPlanningApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveCampPolygon(
         Guid campSeasonId,
-        [FromBody] SaveCampPolygonRequest request,
-        CancellationToken cancellationToken)
+        [FromBody] SaveCampPolygonRequest request)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(cancellationToken);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
         var userId = user.Id;
         if (!await IsMapAdminAsync() &&
-            !await cityPlanningService.CanUserEditAsync(userId, campSeasonId, cancellationToken))
+            !await cityPlanningService.CanUserEditAsync(userId, campSeasonId))
         {
             return Forbid();
         }
 
         var saved = await cityPlanningService.SaveCampPolygonAsync(
             campSeasonId, request.GeoJson, request.AreaSqm, userId,
-            note: request.Note,
-            cancellationToken: cancellationToken);
+            note: request.Note);
         if (saved.Refusal is { } refusal)
         {
             logger.LogWarning("Rejected camp polygon for {CampSeasonId} by {UserId}: {Reason}", campSeasonId, userId, refusal);
             return BadRequest();
         }
 
-        return await BroadcastAsync(campSeasonId, saved, cancellationToken);
+        return await BroadcastAsync(campSeasonId, saved);
     }
 
     /// <summary>Map admins only.</summary>
@@ -102,10 +100,9 @@ internal sealed class CityPlanningApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RestoreCampPolygon(
         Guid campSeasonId,
-        Guid historyId,
-        CancellationToken cancellationToken)
+        Guid historyId)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(cancellationToken);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
         var userId = user.Id;
         if (!await IsMapAdminAsync())
@@ -114,7 +111,7 @@ internal sealed class CityPlanningApiController(
         }
 
         var restored = await cityPlanningService.RestoreCampPolygonVersionAsync(
-            campSeasonId, historyId, userId, cancellationToken);
+            campSeasonId, historyId, userId);
         if (restored is null) return NotFound();
         if (restored.Refusal is { } refusal)
         {
@@ -122,22 +119,22 @@ internal sealed class CityPlanningApiController(
             return BadRequest();
         }
 
-        return await BroadcastAsync(campSeasonId, restored, cancellationToken);
+        return await BroadcastAsync(campSeasonId, restored);
     }
 
     /// <summary>A broadcast failure is logged and never fails the save that already happened.</summary>
     private async Task<IActionResult> BroadcastAsync(
-        Guid campSeasonId, CampPolygonSaveResult polygon, CancellationToken cancellationToken)
+        Guid campSeasonId, CampPolygonSaveResult polygon)
     {
         try
         {
-            var season = await campService.GetCampSeasonByIdAsync(campSeasonId, cancellationToken);
+            var season = await campService.GetCampSeasonByIdAsync(campSeasonId);
             var soundZoneValue = season?.SoundZone is { } sz ? (int)sz : -1;
             var campName = season?.Name ?? string.Empty;
             await hubContext.Clients.All.SendAsync(
-                "CampPolygonUpdated", campSeasonId, polygon.GeoJson, polygon.AreaSqm, soundZoneValue, campName, cancellationToken);
+                "CampPolygonUpdated", campSeasonId, polygon.GeoJson, polygon.AreaSqm, soundZoneValue, campName);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to broadcast CampPolygonUpdated for {CampSeasonId}", campSeasonId);
         }
@@ -147,27 +144,27 @@ internal sealed class CityPlanningApiController(
 
     /// <summary>Map admins only.</summary>
     [HttpGet("export.geojson")]
-    public async Task<IActionResult> ExportGeoJson([FromQuery] int? year, CancellationToken cancellationToken)
+    public async Task<IActionResult> ExportGeoJson([FromQuery] int? year)
     {
         if (!await IsMapAdminAsync())
         {
             return Forbid();
         }
 
-        if ((year ?? (await cityPlanningService.GetSettingsAsync(cancellationToken))?.Year) is not { } exportYear)
+        if ((year ?? (await cityPlanningService.GetSettingsAsync())?.Year) is not { } exportYear)
             return NotFound(); // no year given and no active event
-        var geoJson = await cityPlanningService.ExportAsGeoJsonAsync(exportYear, cancellationToken);
+        var geoJson = await cityPlanningService.ExportAsGeoJsonAsync(exportYear);
 
         return Content(geoJson, "application/geo+json");
     }
 
     [HttpGet("containers/{year:int}")]
-    public async Task<IActionResult> GetContainers(int year, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetContainers(int year)
     {
-        var containers = await containerService.GetAllAsync(cancellationToken);
-        var placements = await containerService.GetPlacementsByYearAsync(year, cancellationToken);
+        var containers = await containerService.GetAllAsync();
+        var placements = await containerService.GetPlacementsByYearAsync(year);
         var placementByContainerId = placements.ToDictionary(p => p.ContainerId, p => p);
-        var camps = await campService.GetCampsForYearAsync(year, cancellationToken);
+        var camps = await campService.GetCampsForYearAsync(year);
         var campNameById = camps.ToDictionary(c => c.Id, c => c.Seasons.First(s => s.Year == year).Name);
 
         var result = new List<ContainerWithPlacementApiDto>(containers.Count);
@@ -195,20 +192,20 @@ internal sealed class CityPlanningApiController(
 
     /// <summary>Only the containers accessible to the caller.</summary>
     [HttpGet("containers/{year:int}/export.geojson")]
-    public async Task<IActionResult> ExportContainersGeoJson(int year, CancellationToken cancellationToken)
+    public async Task<IActionResult> ExportContainersGeoJson(int year)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(cancellationToken);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
         var geoJson = await cityPlanningService.ExportContainersAsGeoJsonAsync(
-            year, user.Id, await IsMapAdminAsync(), cancellationToken);
+            year, user.Id, await IsMapAdminAsync());
         if (geoJson is null) return Forbid();
 
         return File(System.Text.Encoding.UTF8.GetBytes(geoJson), "application/geo+json", $"containers-{year}.geojson");
     }
 
-    private async Task<IActionResult?> RequireContainerPlacementAsync(Guid id, int year, CancellationToken ct)
+    private async Task<IActionResult?> RequireContainerPlacementAsync(Guid id, int year)
     {
-        var container = await containerService.GetByIdAsync(id, ct);
+        var container = await containerService.GetByIdAsync(id);
         if (container is null) return NotFound();
 
         var auth = await authorizationService.AuthorizeAsync(
@@ -221,16 +218,15 @@ internal sealed class CityPlanningApiController(
     public async Task<IActionResult> SaveContainerPlacement(
         Guid id,
         int year,
-        [FromBody] SaveContainerPlacementRequest request,
-        CancellationToken cancellationToken)
+        [FromBody] SaveContainerPlacementRequest request)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(cancellationToken);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
 
-        var error = await RequireContainerPlacementAsync(id, year, cancellationToken);
+        var error = await RequireContainerPlacementAsync(id, year);
         if (error is not null) return error;
 
-        var result = await containerService.SavePlacementAsync(id, year, request.GeoJson, user.Id, cancellationToken);
+        var result = await containerService.SavePlacementAsync(id, year, request.GeoJson, user.Id);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container placement refused for {ContainerId}, year {Year}: {ErrorKey}", id, year, key);
@@ -246,13 +242,12 @@ internal sealed class CityPlanningApiController(
     public async Task<IActionResult> UpdateContainerPlacementNotes(
         Guid id,
         int year,
-        [FromForm] UpdateContainerPlacementNotesRequest request,
-        CancellationToken cancellationToken)
+        [FromForm] UpdateContainerPlacementNotesRequest request)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(cancellationToken);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
 
-        var error = await RequireContainerPlacementAsync(id, year, cancellationToken);
+        var error = await RequireContainerPlacementAsync(id, year);
         if (error is not null) return error;
 
         ContainerImageUpload? imageUpload = null;
@@ -263,7 +258,7 @@ internal sealed class CityPlanningApiController(
 
         var result = await containerService.UpdatePlacementNotesAsync(
             id, year, request.PlacementNotes, imageUpload, request.RemovePlacementImage,
-            user.Id, cancellationToken);
+            user.Id);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container placement notes refused for {ContainerId}, year {Year}: {ErrorKey}", id, year, key);
@@ -282,15 +277,15 @@ internal sealed class CityPlanningApiController(
 
     [HttpDelete("containers/{id:guid}/placement/{year:int}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ClearContainerPlacement(Guid id, int year, CancellationToken cancellationToken)
+    public async Task<IActionResult> ClearContainerPlacement(Guid id, int year)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync(cancellationToken);
+        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
         if (userError is not null) return userError;
 
-        var error = await RequireContainerPlacementAsync(id, year, cancellationToken);
+        var error = await RequireContainerPlacementAsync(id, year);
         if (error is not null) return error;
 
-        await containerService.ClearPlacementAsync(id, year, user.Id, cancellationToken);
+        await containerService.ClearPlacementAsync(id, year, user.Id);
         return NoContent();
     }
 }

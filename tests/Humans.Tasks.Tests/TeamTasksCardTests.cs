@@ -33,8 +33,6 @@ public sealed class TeamTasksCardTests
     private readonly Guid _me = Guid.NewGuid();
     private string _userState = "Active";
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
     private static readonly IAuthorizationService Authorization = new ServiceCollection()
         .AddLogging()
         .AddAuthorizationCore(o => ((ISectionPolicies)new Section()).AddPolicies(o))
@@ -141,8 +139,8 @@ public sealed class TeamTasksCardTests
     public async Task Card_WaitingRequests_ShowOnlyToManagers()
     {
         var task = await _kit.CreateAsync(TaskTestKit.Input(needsApproval: true));
-        (await _kit.Service.ClaimAsync(task.Id, Guid.NewGuid(), Ct)).Succeeded.Should().BeTrue();
-        (await _kit.Service.ClaimAsync(task.Id, Guid.NewGuid(), Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.ClaimAsync(task.Id, Guid.NewGuid())).Succeeded.Should().BeTrue();
+        (await _kit.Service.ClaimAsync(task.Id, Guid.NewGuid())).Succeeded.Should().BeTrue();
 
         var manager = Model(await CardAsync(TaskTestKit.Production, [TaskTestKit.Production]));
         manager.WaitingRequests.Should().Be(2);

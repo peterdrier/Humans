@@ -231,7 +231,6 @@ public class EventsApiControllerTests
         var cookieId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var controller = BuildController();
         controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
@@ -257,7 +256,7 @@ public class EventsApiControllerTests
             MemberAction.AddFavourite => () => controller.AddFavourite(eventId, null),
             MemberAction.RemoveFavourite => () => controller.RemoveFavourite(eventId, null),
             MemberAction.GetEvents => () => controller.GetEvents(null, null, null, null),
-            _ => () => export.DownloadCsv(ct),
+            _ => () => export.DownloadCsv(),
         };
         var method = action switch
         {

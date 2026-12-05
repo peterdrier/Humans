@@ -78,7 +78,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
         var model = await builder.BuildAsync(RequestFor(day: null) with
         {
             Periods = ["Build", "event", invalid, "Build"],
-        }, Xunit.TestContext.Current.CancellationToken);
+        });
 
         model.FilterPeriods.Should().Equal("Build", "Event");
         model.UrgencyRankedRotas.Select(r => r.Rota.Id).Should()
@@ -97,7 +97,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
         {
             Periods = ["999"],
             Period = period,
-        }, Xunit.TestContext.Current.CancellationToken);
+        });
 
         model.FilterPeriods.Should().Equal(valid ? new[] { "Strike" } : []);
     }
@@ -125,7 +125,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
         // Deliberately request department sort — the day filter must override it.
         var request = RequestFor(LocalDatePattern.Iso.Format(day), sort: "department");
 
-        var model = await builder.BuildAsync(request, Xunit.TestContext.Current.CancellationToken);
+        var model = await builder.BuildAsync(request);
 
         model.Sort.Should().Be("urgency");
         model.FilterDay.Should().Be(LocalDatePattern.Iso.Format(day));
@@ -138,7 +138,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
         _shiftManagement.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>()).Returns([]);
         var builder = CreateBuilder();
 
-        var model = await builder.BuildAsync(RequestFor(day: null, sort: "department"), Xunit.TestContext.Current.CancellationToken);
+        var model = await builder.BuildAsync(RequestFor(day: null, sort: "department"));
 
         model.FilterDay.Should().BeNull();
         model.Sort.Should().Be("department");
@@ -161,7 +161,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
             .Returns([buildUrgent, eventUrgent1, eventUrgent2]);
 
         var builder = CreateBuilder();
-        var model = await builder.BuildAsync(RequestFor(day: null), Xunit.TestContext.Current.CancellationToken);
+        var model = await builder.BuildAsync(RequestFor(day: null));
 
         model.DayOptions.Should().HaveCount(2);
 

@@ -27,14 +27,14 @@ internal sealed class TicketBuyController(
 
     [HttpGet("")]
     [AllowAnonymous]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
         if (User.Identity?.IsAuthenticated != true)
             return RedirectToAction(nameof(Public));
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
-        var pages = (await checkout.GetBuyPagesAsync(user.Id, ct))
+        var pages = (await checkout.GetBuyPagesAsync(user.Id))
             .OrderBy(page => page.GateOpeningDate).Select(ForDisplay).ToList();
         return View("~/Views/Tickets/Buy/Index.cshtml", pages);
     }
@@ -45,26 +45,26 @@ internal sealed class TicketBuyController(
     /// </summary>
     [HttpGet("Public")]
     [AllowAnonymous]
-    public async Task<IActionResult> Public(CancellationToken ct)
+    public async Task<IActionResult> Public()
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction(nameof(Index));
-        var sales = (await checkout.GetPublicSalesAsync(ct)).OrderBy(sale => sale.GateOpeningDate).ToList();
+        var sales = (await checkout.GetPublicSalesAsync()).OrderBy(sale => sale.GateOpeningDate).ToList();
         return View("~/Views/Tickets/Buy/Public.cshtml", sales);
     }
 
     [HttpPost("Public")]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SendLink(string? email, CancellationToken ct)
+    public async Task<IActionResult> SendLink(string? email)
     {
         if (!string.IsNullOrWhiteSpace(email))
         {
             try
             {
-                await signInLinks.SendSignInLinkAsync(email.Trim(), Url.Action(nameof(Index)), ct);
+                await signInLinks.SendSignInLinkAsync(email.Trim(), Url.Action(nameof(Index)));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex)
             {
                 // Same answer either way: the page never says whether an address has an account.
                 logger.LogError(ex, "Ticket buy link could not be sent");
@@ -76,12 +76,12 @@ internal sealed class TicketBuyController(
 
     /// <summary>An invited buyer's directed-resale link: the same buy page, holding that one ticket.</summary>
     [HttpGet("Resale/{token}")]
-    public async Task<IActionResult> Resale(string token, CancellationToken ct)
+    public async Task<IActionResult> Resale(string token)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
-        var page = await checkout.GetDirectedBuyPageAsync(token, user.Id, ct);
+        var page = await checkout.GetDirectedBuyPageAsync(token, user.Id);
         if (page is null)
             return NotFound();
         ViewData["DirectedToken"] = token;
@@ -96,9 +96,9 @@ internal sealed class TicketBuyController(
     public async Task<IActionResult> Start(
         Guid settingsId, bool forSelf, string?[]? otherEmails, long? vipTotalMinor, string? donation,
         string? donationPurpose, string?[]? childNames, string?[]? childTypes, bool acceptTerms, string? termsFolder, string? termsVersion,
-        bool marketingOptIn, string? directedToken, CancellationToken ct)
+        bool marketingOptIn, string? directedToken)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -140,7 +140,7 @@ internal sealed class TicketBuyController(
             TermsVersion = termsVersion,
             MarketingOptIn = marketingOptIn,
             DirectedToken = string.IsNullOrWhiteSpace(directedToken) ? null : directedToken,
-        }, user.Id, CancellationToken.None); // a buyer who leaves mid-request must not strand a half-made order
+        }, user.Id);
 
         if (result.Refusal is { } refusal)
             return Back(refusal, result.RefusalArgument);
@@ -153,14 +153,14 @@ internal sealed class TicketBuyController(
     // Someone bought for may follow the ticket email here before finishing onboarding.
     [HttpGet("Mine")]
     [AllowBeforeActiveMembership]
-    public async Task<IActionResult> Mine(CancellationToken ct)
+    public async Task<IActionResult> Mine()
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         // Children ride on the adult's entry, so the viewer's own Early Entry applies to every ticket listed.
-        ViewData["EarlyEntryDate"] = (await earlyEntry.GetForUserAsync(user.Id, ct))?.EarliestEntryDate;
-        var held = await checkout.GetHeldTicketsAsync(user.Id, ct);
+        ViewData["EarlyEntryDate"] = (await earlyEntry.GetForUserAsync(user.Id))?.EarliestEntryDate;
+        var held = await checkout.GetHeldTicketsAsync(user.Id);
         var tickets = held.GroupBy(row => row.Ticket.TicketingSettingsId)
             .SelectMany(evt => evt.GroupBy(row => row.Ticket.HolderUserId == user.Id
                     ? row.Ticket.Id : row.Ticket.ParentTicketId ?? row.Ticket.Id)
@@ -172,46 +172,46 @@ internal sealed class TicketBuyController(
 
     [HttpPost("Mine/{ticketId:guid}/Offer")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Offer(Guid ticketId, CancellationToken ct) =>
-        OnTicketAsync(userId => checkout.OfferForResaleAsync(ticketId, userId, ct), "Tickets_Resale_Offered", ct);
+    public Task<IActionResult> Offer(Guid ticketId) =>
+        OnTicketAsync(userId => checkout.OfferForResaleAsync(ticketId, userId), "Tickets_Resale_Offered");
 
     [HttpPost("Mine/{ticketId:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Withdraw(Guid ticketId, CancellationToken ct) =>
-        OnTicketAsync(userId => checkout.WithdrawOfferAsync(ticketId, userId, ct), "Tickets_Resale_Withdrawn", ct);
+    public Task<IActionResult> Withdraw(Guid ticketId) =>
+        OnTicketAsync(userId => checkout.WithdrawOfferAsync(ticketId, userId), "Tickets_Resale_Withdrawn");
 
     [HttpPost("Mine/{ticketId:guid}/Invite")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Invite(Guid ticketId, string? inviteeEmail, CancellationToken ct)
+    public Task<IActionResult> Invite(Guid ticketId, string? inviteeEmail)
     {
         var claimBase = new Uri(Url.Action(nameof(Resale), "TicketBuy", new { token = "x" }, Request.Scheme, Request.Host.Value)!
             .TrimEnd('x'));
         var addresses = (inviteeEmail ?? string.Empty).Split([',', ';', ' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries);
         return OnTicketAsync(userId => checkout.InviteBuyersAsync(
-            ticketId, userId, addresses, claimBase, CultureInfo.CurrentUICulture.Name, ct),
-            "Tickets_Resale_Invited", ct);
+            ticketId, userId, addresses, claimBase, CultureInfo.CurrentUICulture.Name),
+            "Tickets_Resale_Invited");
     }
 
     [HttpPost("Mine/{ticketId:guid}/CancelInvite")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> CancelInvite(Guid ticketId, CancellationToken ct) =>
-        OnTicketAsync(userId => checkout.CancelInviteAsync(ticketId, userId, ct), "Tickets_Resale_InviteCancelled", ct);
+    public Task<IActionResult> CancelInvite(Guid ticketId) =>
+        OnTicketAsync(userId => checkout.CancelInviteAsync(ticketId, userId), "Tickets_Resale_InviteCancelled");
 
     [HttpPost("Mine/{ticketId:guid}/Companion")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> AskCompanion(Guid ticketId, string? companionEmail, string? note, CancellationToken ct) =>
-        OnTicketAsync(userId => checkout.RequestCompanionAsync(ticketId, userId, companionEmail ?? string.Empty, note ?? string.Empty, ct),
-            "Tickets_Companion_Requested", ct);
+    public Task<IActionResult> AskCompanion(Guid ticketId, string? companionEmail, string? note) =>
+        OnTicketAsync(userId => checkout.RequestCompanionAsync(ticketId, userId, companionEmail ?? string.Empty, note ?? string.Empty),
+            "Tickets_Companion_Requested");
 
     [HttpPost("Mine/{ticketId:guid}/Companion/Withdraw")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> WithdrawCompanion(Guid ticketId, CancellationToken ct) =>
-        OnTicketAsync(userId => checkout.WithdrawCompanionRequestAsync(ticketId, userId, ct), "Tickets_Companion_Withdrawn", ct);
+    public Task<IActionResult> WithdrawCompanion(Guid ticketId) =>
+        OnTicketAsync(userId => checkout.WithdrawCompanionRequestAsync(ticketId, userId), "Tickets_Companion_Withdrawn");
 
     private async Task<IActionResult> OnTicketAsync(
-        Func<Guid, Task<CheckoutMutationResult>> act, string successKey, CancellationToken ct)
+        Func<Guid, Task<CheckoutMutationResult>> act, string successKey)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
         var result = await act(user.Id);
@@ -225,12 +225,12 @@ internal sealed class TicketBuyController(
     }
 
     [HttpGet("Order/{id:guid}")]
-    public async Task<IActionResult> Order(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Order(Guid id)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
-        if (await checkout.GetBuyOrderAsync(id, user.Id, ct) is not { } order)
+        if (await checkout.GetBuyOrderAsync(id, user.Id) is not { } order)
             return NotFound();
         return View("~/Views/Tickets/Buy/Order.cshtml", order with
         {
@@ -240,13 +240,12 @@ internal sealed class TicketBuyController(
 
     [HttpPost("Order/{id:guid}/Cancel")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Cancel(Guid id, bool startAgain, CancellationToken ct)
+    public async Task<IActionResult> Cancel(Guid id, bool startAgain)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
+        var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
-        // A buyer who leaves mid-request must not strand an order cancelled at the platform but open here.
-        var result = await checkout.CancelAsync(id, user.Id, CancellationToken.None);
+        var result = await checkout.CancelAsync(id, user.Id);
         if (result.Refusal is { } refusal)
         {
             if (string.Equals(refusal, "Tickets_Buy_OrderNotFound", StringComparison.Ordinal))

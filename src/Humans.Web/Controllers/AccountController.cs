@@ -90,9 +90,6 @@ public class AccountController(
             ? Microsoft.AspNetCore.Identity.SignInResult.Failed
             : await signIn.ExternalLoginSignInAsync(info);
 
-        // Deliberately not passing HttpContext.RequestAborted: a client disconnect
-        // mid-provisioning would abort past the rollback and strand a half-built
-        // account. The callback runs to completion once Identity has answered.
         var completion = await externalLoginService.CompleteExternalLoginAsync(
             BuildExternalLoginAttempt(
                 info,
@@ -314,17 +311,7 @@ public class AccountController(
                 redeemedEmail,
                 burnerName,
                 firstName,
-                lastName,
-                HttpContext.RequestAborted);
-        }
-        catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
-        {
-            // The reservation must still be released: no account may have been created, and a
-            // retry either completes signup or finds the account this request already created.
-            signInLinkService.ReleaseSignupToken(token);
-            logger.LogWarning("Sign-in link signup request was cancelled for {Email}; " +
-                "the signup token reservation was released", redeemedEmail);
-            throw;
+                lastName);
         }
         catch (Exception ex)
         {

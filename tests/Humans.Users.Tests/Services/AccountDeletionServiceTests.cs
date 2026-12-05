@@ -79,7 +79,7 @@ public class AccountDeletionServiceTests
         var userId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var result = await _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RequestDeletionAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -94,7 +94,7 @@ public class AccountDeletionServiceTests
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(MakeUser(userId, deletionPending: true));
 
-        var result = await _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RequestDeletionAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("AlreadyPending");
@@ -122,7 +122,7 @@ public class AccountDeletionServiceTests
                 Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string>());
 
-        var result = await _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RequestDeletionAsync(userId);
 
         result.Success.Should().BeTrue();
 
@@ -173,7 +173,7 @@ public class AccountDeletionServiceTests
                 return Task.CompletedTask;
             });
 
-        var act = () => _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.RequestDeletionAsync(userId);
 
         await act.Should().ThrowAsync<IOException>();
         using (transaction)
@@ -223,7 +223,7 @@ public class AccountDeletionServiceTests
             return Task.CompletedTask;
         });
 
-        var result = await _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RequestDeletionAsync(userId);
 
         using (transaction)
         {
@@ -243,7 +243,7 @@ public class AccountDeletionServiceTests
         _userService.SetDeletionPendingAsync(userId, Arg.Any<Instant>(), Arg.Any<Instant>(),
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RequestDeletionAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -263,7 +263,7 @@ public class AccountDeletionServiceTests
         _userEmailService.GetNotificationTargetEmailsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string>());
 
-        var result = await _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RequestDeletionAsync(userId);
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).SetDeletionPendingAsync(userId, Arg.Any<Instant>(), Arg.Any<Instant>(),
@@ -285,7 +285,7 @@ public class AccountDeletionServiceTests
                 Arg.Any<Instant?>(), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var result = await _service.RequestDeletionAsync(userId, adminId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RequestDeletionAsync(userId, adminId, CancellationToken.None);
 
         result.Success.Should().BeTrue();
         result.EffectiveDeletionDate.Should().Be(_clock.GetCurrentInstant().Plus(Duration.FromDays(DeletionGracePeriod.Days)));
@@ -317,7 +317,7 @@ public class AccountDeletionServiceTests
             _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(failure));
 
-        var result = await _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RequestDeletionAsync(userId);
 
         using (transaction)
         {
@@ -348,7 +348,7 @@ public class AccountDeletionServiceTests
                 Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [userId] = "notif@example.com" });
 
-        await _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        await _service.RequestDeletionAsync(userId);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "deletion_requested"
@@ -377,7 +377,7 @@ public class AccountDeletionServiceTests
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string>());
 
-        var result = await _service.RequestDeletionAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RequestDeletionAsync(userId);
 
         result.Success.Should().BeTrue();
         result.IsHeldForTicket.Should().BeTrue();
@@ -405,7 +405,7 @@ public class AccountDeletionServiceTests
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(MakeUser(userId, deletionPending: true));
 
-        var result = await _service.CancelDeletionAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.CancelDeletionAsync(userId);
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).ClearDeletionAsync(userId, Arg.Any<CancellationToken>());
@@ -418,7 +418,7 @@ public class AccountDeletionServiceTests
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(MakeUser(userId));
 
-        var result = await _service.CancelDeletionAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.CancelDeletionAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NoDeletionPending");
@@ -431,7 +431,7 @@ public class AccountDeletionServiceTests
         var userId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var result = await _service.CancelDeletionAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.CancelDeletionAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -444,7 +444,7 @@ public class AccountDeletionServiceTests
         var userId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var result = await _service.PurgeAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.PurgeAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -459,7 +459,7 @@ public class AccountDeletionServiceTests
         _environment.EnvironmentName.Returns(Environments.Production);
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(MakeUser(userId));
 
-        var result = await _service.PurgeAsync(userId, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.PurgeAsync(userId, Guid.NewGuid());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be(AccountDeletionService.PurgeRefusedInProduction);
@@ -473,7 +473,7 @@ public class AccountDeletionServiceTests
         var userId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(MakeUser(userId));
 
-        var result = await _service.PurgeAsync(userId, userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.PurgeAsync(userId, userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be(AccountDeletionService.PurgeRefusedSelf);
@@ -489,7 +489,7 @@ public class AccountDeletionServiceTests
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(MakeUser(userId) with { MergedUserIds = [mergedIn] });
 
-        await _service.PurgeAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        await _service.PurgeAsync(userId);
 
         // Sections that do not implement IUserMerge leave their rows on the archived id;
         // erasing only the survivor would never reach them, so each id in the chain is
@@ -512,7 +512,7 @@ public class AccountDeletionServiceTests
         _userService.GetRawUserInfoAsync(survivor, Arg.Any<CancellationToken>())
             .Returns(MakeUser(survivor) with { MergedUserIds = [oldest, middle] });
 
-        await _service.PurgeAsync(survivor, ct: Xunit.TestContext.Current.CancellationToken);
+        await _service.PurgeAsync(survivor);
 
         // Every id in the chain — the archived ids and the survivor — reaches Gdpr, and the
         // survivor goes last so a contributor that throws partway leaves the rest erased.
@@ -538,7 +538,7 @@ public class AccountDeletionServiceTests
         _userService.GetRawUserInfoAsync(archived, Arg.Any<CancellationToken>())
             .Returns(MakeUser(archived));
 
-        await _service.PurgeAsync(archived, ct: Xunit.TestContext.Current.CancellationToken);
+        await _service.PurgeAsync(archived);
 
         await _gdprService.Received(1).EraseForUserAsync(archived, Arg.Any<CancellationToken>());
         await _gdprService.DidNotReceive().EraseForUserAsync(survivor, Arg.Any<CancellationToken>());
@@ -550,7 +550,7 @@ public class AccountDeletionServiceTests
         var userId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(MakeUser(userId));
 
-        var result = await _service.PurgeAsync(userId, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.PurgeAsync(userId);
 
         result.Success.Should().BeTrue();
         // An admin purge must not erase less than the scheduled job does.
@@ -569,7 +569,7 @@ public class AccountDeletionServiceTests
         var actorId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(MakeUser(userId));
 
-        await _service.PurgeAsync(userId, actorId, Xunit.TestContext.Current.CancellationToken);
+        await _service.PurgeAsync(userId, actorId);
 
         // GDPR right-of-access depends on this audit row surviving the purge — which is
         // exactly why it must not quote the identity the purge just collapsed. The user
@@ -587,7 +587,7 @@ public class AccountDeletionServiceTests
         var userId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var result = await _service.AnonymizeExpiredAccountAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.AnonymizeExpiredAccountAsync(userId);
 
         result.Should().BeNull();
         await _teamService.DidNotReceiveWithAnyArgs().RevokeAllMembershipsAsync(Guid.Empty, Arg.Any<CancellationToken>());
@@ -602,7 +602,7 @@ public class AccountDeletionServiceTests
 
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(user);
 
-        var result = await _service.AnonymizeExpiredAccountAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.AnonymizeExpiredAccountAsync(userId);
 
         result.Should().NotBeNull();
         result.OriginalEmail.Should().Be("expired@example.com");
@@ -624,7 +624,7 @@ public class AccountDeletionServiceTests
         _gdprService.When(x => x.EraseForUserAsync(userId, Arg.Any<CancellationToken>()))
             .Do(_ => throw new InvalidOperationException("boom"));
 
-        var act = () => _service.AnonymizeExpiredAccountAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.AnonymizeExpiredAccountAsync(userId);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         await _userInfoRefresher.Received(1).RefreshAsync(
@@ -645,7 +645,7 @@ public class AccountDeletionServiceTests
         _gdprService.When(x => x.EraseForUserAsync(survivor, Arg.Any<CancellationToken>()))
             .Do(_ => throw new InvalidOperationException("boom"));
 
-        var act = () => _service.PurgeAsync(survivor, ct: Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.PurgeAsync(survivor);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         await _gdprService.Received(1).EraseForUserAsync(archived, Arg.Any<CancellationToken>());
@@ -663,7 +663,7 @@ public class AccountDeletionServiceTests
         _userInfoRefresher.RefreshAsync(userId, Arg.Any<CancellationToken>(), Arg.Any<string>(), Arg.Any<string>())
             .Returns(Task.FromException(new IOException("Refresh failed")));
 
-        var erase = () => _service.AnonymizeExpiredAccountAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var erase = () => _service.AnonymizeExpiredAccountAsync(userId);
 
         (await erase.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
     }
