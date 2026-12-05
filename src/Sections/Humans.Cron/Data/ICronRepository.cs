@@ -15,6 +15,7 @@ internal interface ICronRepository : IRepository
 
     Task<IReadOnlyList<CronRun>> GetRunsAsync(string jobId, int take, CancellationToken ct = default);
 
+    /// <summary>Failed and interrupted runs, as <c>/Cron</c> counts failures.</summary>
     Task<IReadOnlyList<CronRun>> GetFailedSinceAsync(Instant since, CancellationToken ct = default);
 
     /// <summary>Marks every run still showing as running interrupted; returns how many.</summary>

@@ -32,7 +32,7 @@ internal sealed class Repository(IDbContextFactory<CronDbContext> factory)
 
     public async Task<IReadOnlyList<CronRun>> GetFailedSinceAsync(Instant since, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.CronRuns.AsNoTracking()
-            .Where(r => r.Result == CronRunResult.Failed && r.StartedAt >= since)
+            .Where(r => (r.Result == CronRunResult.Failed || r.Result == CronRunResult.Interrupted) && r.StartedAt >= since)
             .ToListAsync(ct), ct);
 
     public Task<int> MarkRunningInterruptedAsync(Instant finishedAt, CancellationToken ct = default) =>

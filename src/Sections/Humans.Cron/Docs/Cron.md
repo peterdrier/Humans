@@ -42,10 +42,10 @@ personal data, so no GDPR contributor. Sentinel table: `cron_runs`.
 - `/Cron/{id}` — one job and its last 100 runs.
 - `POST /Cron/{id}/RunNow` — starts the job now, unless it is already running.
 - MCP `cron` (`Mcp/CronTool.cs`) — every job in one compact row: state, cron, when it runs in org time ("daily
-  04:50", "Mon,Thu 06:15", "every 10 minutes"), last run, its result and seconds taken, and failed runs in the last 7
-  days. No descriptions.
-- MCP `cron_job` — one job with its description, next run and up to 100 runs newest first, or only its failed runs
-  from the 90 days kept.
+  04:50", "Mon,Thu 06:15", "every 10 minutes"), last run, its result and seconds taken, and failed or interrupted runs in
+  the last 7 days. No descriptions.
+- MCP `cron_job` — one job with its description, next run and up to 100 runs newest first, or only its failed or
+  interrupted runs from the 90 days kept.
 
 Admin page: English only, no localization keys. Linked from the admin nav as "Cron".
 
