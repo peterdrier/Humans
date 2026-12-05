@@ -65,13 +65,12 @@ internal sealed class BackdoorFinanceController(
         var rows = new List<object>(filtered.Count);
         foreach (var r in filtered)
         {
-            var isSubmitter = viewer?.AllUserIds.Contains(r.SubmitterUserId) == true;
             // The list only carries push state, which the browser shows finance admins only
-            // (ExpensesController.Detail) — nothing to fetch for a submitter who isn't one.
+            // (ExpensesController.Detail) — nothing to fetch for anyone else.
             var timeline = isFinanceAdmin ? await expenses.GetHoldedTimelineAsync(r) : null;
             var yearDetail = r.BudgetYearId is { } reportYearId ? years.GetValueOrDefault(reportYearId) : null;
             rows.Add(ProjectReportSummary(
-                r, yearDetail, names.GetValueOrDefault(r.SubmitterUserId), timeline, isSubmitter, isFinanceAdmin));
+                r, yearDetail, names.GetValueOrDefault(r.SubmitterUserId), timeline, isFinanceAdmin));
         }
 
         return Ok(rows);
@@ -83,8 +82,6 @@ internal sealed class BackdoorFinanceController(
     [HttpGet("expense-reports/{id:guid}")]
     public async Task<IActionResult> ExpenseReport(Guid id)
     {
-        var userId = GetCurrentUserId()!.Value;
-
         var report = await expenses.GetAsync(id);
         if (report is null) return NotFound();
         if (!await CanViewAsync(report)) return StatusCode(StatusCodes.Status403Forbidden);
@@ -93,12 +90,10 @@ internal sealed class BackdoorFinanceController(
         var yearDetail = report.BudgetYearId is { } reportYearId ? years.GetValueOrDefault(reportYearId) : null;
         var submitter = await FindUserInfoByIdAsync(report.SubmitterUserId);
 
-        var viewer = await FindUserInfoByIdAsync(userId);
-        var isSubmitter = viewer?.AllUserIds.Contains(report.SubmitterUserId) == true;
         var isFinanceAdmin = await IsFinanceAdminAsync();
         var timeline = await expenses.GetHoldedTimelineAsync(report);
 
-        return Ok(ProjectReportDetail(report, yearDetail, submitter?.BurnerName, timeline, isSubmitter, isFinanceAdmin));
+        return Ok(ProjectReportDetail(report, yearDetail, submitter?.BurnerName, timeline, isFinanceAdmin));
     }
 
     /// <summary>The stored bytes for one attachment, gated by the owning report's <c>View</c>
@@ -455,14 +450,13 @@ internal sealed class BackdoorFinanceController(
     private static string? CategoryName(BudgetYearDetail? year, Guid? categoryId) =>
         year?.Groups.SelectMany(g => g.Categories).FirstOrDefault(c => c.Id == categoryId)?.Name;
 
-    /// <summary>Payee name, masked IBAN and the Holded timeline go to the submitter or a finance admin only, as on
-    /// <c>ExpensesController.Detail</c>; the Holded ids to finance admins only. Anyone else who passes the
-    /// <c>View</c> check (e.g. a category coordinator) gets these fields null.</summary>
+    /// <summary>Every viewer who passes the <c>View</c> check gets the whole report, payee name and masked IBAN
+    /// included, as on <c>ExpensesController.Detail</c>; the push state and Holded ids, which only a finance admin
+    /// can act on, go to finance admins only.</summary>
     private static object ProjectReportSummary(
         ExpenseReportDto r, BudgetYearDetail? year, string? submitterName, ExpenseHoldedTimeline? timeline,
-        bool isSubmitter, bool isFinanceAdmin)
+        bool isFinanceAdmin)
     {
-        var showPayee = isSubmitter || isFinanceAdmin;
         // Push half — finance-admin only. Nulled here rather than per-field below, so the
         // projection itself stays a single flat set of member accesses (HUM0031).
         var push = isFinanceAdmin ? timeline : null;
@@ -473,8 +467,8 @@ internal sealed class BackdoorFinanceController(
             note = r.Note,
             submitterUserId = r.SubmitterUserId,
             submitterName = submitterName ?? "(unknown)",
-            payeeName = showPayee ? r.PayeeName : null,
-            payeeIbanMasked = showPayee ? IbanFormatter.Mask(r.PayeeIban) : null,
+            payeeName = r.PayeeName,
+            payeeIbanMasked = IbanFormatter.Mask(r.PayeeIban),
             holdedAccountNumber = r.HoldedAccountNumber,
             budgetCategoryId = r.BudgetCategoryId,
             budgetCategoryName = CategoryName(year, r.BudgetCategoryId),
@@ -504,17 +498,13 @@ internal sealed class BackdoorFinanceController(
         };
     }
 
-    /// <summary>Same submitter/finance-admin split as <see cref="ProjectReportSummary"/>, plus the
-    /// detail-only timeline as <c>Expenses/Detail</c> shows it: whether it reached Holded to every
-    /// viewer; payment state to whoever sees the payee; the amounts owed to the submitter only.</summary>
+    /// <summary>Same rule as <see cref="ProjectReportSummary"/>, plus the payment state every viewer sees on
+    /// <c>Expenses/Detail</c>.</summary>
     private static object ProjectReportDetail(
         ExpenseReportDto r, BudgetYearDetail? year, string? submitterName, ExpenseHoldedTimeline? timeline,
-        bool isSubmitter, bool isFinanceAdmin)
+        bool isFinanceAdmin)
     {
-        var showPayee = isSubmitter || isFinanceAdmin;
         var push = isFinanceAdmin ? timeline : null;
-        var payment = showPayee ? timeline : null;
-        var owed = isSubmitter ? timeline : null;
         return new
         {
             id = r.Id,
@@ -522,8 +512,8 @@ internal sealed class BackdoorFinanceController(
             note = r.Note,
             submitterUserId = r.SubmitterUserId,
             submitterName = submitterName ?? "(unknown)",
-            payeeName = showPayee ? r.PayeeName : null,
-            payeeIbanMasked = showPayee ? IbanFormatter.Mask(r.PayeeIban) : null,
+            payeeName = r.PayeeName,
+            payeeIbanMasked = IbanFormatter.Mask(r.PayeeIban),
             holdedAccountNumber = r.HoldedAccountNumber,
             budgetCategoryId = r.BudgetCategoryId,
             budgetCategoryName = CategoryName(year, r.BudgetCategoryId),
@@ -551,12 +541,12 @@ internal sealed class BackdoorFinanceController(
             lastError = push?.LastError,
             nextRetryAt = push?.NextRetryAt?.ToIso8601(),
             registeredInHolded = timeline?.RegisteredInHolded,
-            owedToMember = owed?.OwedToMember,
-            memberRegisteredTotal = owed?.MemberRegisteredTotal,
-            otherAmount = payment?.OtherAmount,
-            paid = payment?.Paid,
-            paidOn = payment?.PaidOn?.ToInvariantDate(),
-            totalPaid = payment?.TotalPaid,
+            owedToMember = timeline?.OwedToMember,
+            memberRegisteredTotal = timeline?.MemberRegisteredTotal,
+            otherAmount = timeline?.OtherAmount,
+            paid = timeline?.Paid,
+            paidOn = timeline?.PaidOn?.ToInvariantDate(),
+            totalPaid = timeline?.TotalPaid,
             lines = r.Lines.OrderBy(l => l.SortOrder).Select(l => ProjectLine(l, isFinanceAdmin)),
         };
     }
