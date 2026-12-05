@@ -29,14 +29,14 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         // The lead persona's camp and season are only seeded into an active event.
         await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("barrio-1-lead"));
-        var year = await SeedActiveProductAsync("Test product");
+        await SeedActiveProductAsync("Test product");
 
         var resp = await Client.GetAsync("/Store");
 
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await resp.Content.ReadAsStringAsync();
         body.Should().Contain("Test product");
-        body.Should().Contain(year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        body.Should().Contain("Integration Test Burn");
     }
 
     [HumansFact(Timeout = 30000)]

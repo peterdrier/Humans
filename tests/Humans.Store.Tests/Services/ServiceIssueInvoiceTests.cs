@@ -60,8 +60,10 @@ public class ServiceIssueInvoiceTests
 
     public ServiceIssueInvoiceTests()
     {
-        _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
-        _camps.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        _shifts.GetActiveEventSettings().Returns(storeBurn);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
         _holdedService.IsConfigured.Returns(true);
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(_settings);
@@ -86,10 +88,10 @@ public class ServiceIssueInvoiceTests
         _holded.FindSalesDocumentsByTagAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Found());
 
-        _catalog = new CatalogService(_repo, _audit, _clock, _holdedService, NullLogger<CatalogService>.Instance);
+        _catalog = new CatalogService(_repo, _audit, _clock, _holdedService, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance);
         _orders = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripe, _catalog,
-            NullLogger<Service>.Instance);
+            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
         _service = new InvoiceService(_repo, _audit, _clock, _holdedService, _holded, _stripe,
             Substitute.For<Humans.Finance.Contracts.IFinanceService>(), _orders, NullLogger<InvoiceService>.Instance);
     }
@@ -166,7 +168,7 @@ public class ServiceIssueInvoiceTests
             });
         }
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
-        _repo.GetAllProductsForYearAsync(product.Year, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == product.Year), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { product });
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { product });

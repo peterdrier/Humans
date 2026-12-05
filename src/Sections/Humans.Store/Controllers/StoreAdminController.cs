@@ -17,29 +17,33 @@ namespace Humans.Store.Controllers;
 internal sealed class StoreAdminController(
     Service storeService,
     CatalogService catalogService,
+    StoreEvents events,
     IUserService userService) : HumansControllerBase(userService)
 {
     private const decimal SpanishStandardVatRatePercent = 21m;
 
     [HttpGet("Catalog")]
-    public async Task<IActionResult> Catalog()
+    public async Task<IActionResult> Catalog(Guid? eventSettingsId)
     {
-        var year = storeService.GetCurrentEventYear();
-        var products = (await catalogService.GetAllProductsForYearAsync(year))
+        var (key, eventName) = await events.SelectAsync(eventSettingsId);
+        var products = (await catalogService.GetAllProductsForEventAsync(key))
             .OrderByDescending(p => p.IsActive)
             .ThenBy(p => p.Name, StringComparer.Ordinal)
             .ToList();
-        return View(new CatalogAdminViewModel { Year = year, Products = products });
+        return View(new CatalogAdminViewModel
+        {
+            EventLabel = eventName ?? key.Year.ToString(CultureInfo.InvariantCulture),
+            EventSettingsId = key.EventSettingsId,
+            Events = await events.ListAsync(),
+            Products = products
+        });
     }
 
     [HttpGet("Summary")]
-    public async Task<IActionResult> Summary(int? year)
+    public async Task<IActionResult> Summary(Guid? eventSettingsId)
     {
-        var defaultYear = storeService.GetCurrentEventYear();
-        var selectedYear = year ?? defaultYear;
-
-        var summary = await storeService.GetStoreSummaryAsync(selectedYear);
-        return View(summary);
+        var summary = await storeService.GetStoreSummaryAsync(eventSettingsId);
+        return View(new SummaryViewModel(summary, await events.ListAsync()));
     }
 
     [HttpGet("Payments")]
@@ -144,13 +148,14 @@ internal sealed class StoreAdminController(
     [Authorize(Policy = StorePolicies.Manage)]
     public async Task<IActionResult> Edit()
     {
-        var year = storeService.GetCurrentEventYear();
+        var key = await events.CurrentAsync();
         var model = new ProductInputModel
         {
-            Year = year,
+            EventSettingsId = key.EventSettingsId,
             VatRatePercent = SpanishStandardVatRatePercent,
-            OrderableUntil = $"{year}-12-31",
+            OrderableUntil = $"{key.Year}-12-31",
             IsActive = true,
+            Events = await events.ListAsync(),
             AccountChoices = await catalogService.GetAccountChoicesAsync()
         };
         return View("CatalogEdit", model);
@@ -166,7 +171,7 @@ internal sealed class StoreAdminController(
         var model = new ProductInputModel
         {
             Id = p.Id,
-            Year = p.Year,
+            EventSettingsId = p.EventSettingsId ?? (await events.ForRowAsync(null, p.Year)).EventSettingsId,
             Name = p.Name,
             Description = p.Description,
             UnitPriceEur = p.UnitPriceEur,
@@ -177,6 +182,7 @@ internal sealed class StoreAdminController(
             HoldedTransferAccountNum = p.HoldedTransferAccountNum,
             OrderableUntil = LocalDatePattern.Iso.Format(p.OrderableUntil),
             IsActive = p.IsActive,
+            Events = await events.ListAsync(),
             AccountChoices = await catalogService.GetAccountChoicesAsync()
         };
         return View("CatalogEdit", model);
@@ -190,13 +196,14 @@ internal sealed class StoreAdminController(
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
         input.AccountChoices = await catalogService.GetAccountChoicesAsync();
+        input.Events = await events.ListAsync();
         if (!ModelState.IsValid)
             return View("CatalogEdit", input);
 
         var result = await catalogService.SaveProductWithResultAsync(
             new ProductSaveRequest(
                 input.Id,
-                input.Year,
+                input.EventSettingsId ?? Guid.Empty,
                 input.Name,
                 input.Description,
                 input.UnitPriceEur,
@@ -216,47 +223,47 @@ internal sealed class StoreAdminController(
         }
 
         SetSuccess(result.Created ? "Product created." : "Product updated.");
-        return RedirectToAction(nameof(Catalog));
+        return RedirectToAction(nameof(Catalog), new { eventSettingsId = input.EventSettingsId });
     }
 
     [HttpGet("Catalog/Accounts")]
     [Authorize(Policy = StorePolicies.Manage)]
-    public async Task<IActionResult> Accounts(int? year)
-    {
-        var selectedYear = year ?? storeService.GetCurrentEventYear();
-        return View("CatalogAccounts", await BuildAccountsViewAsync(selectedYear, posted: null));
-    }
+    public async Task<IActionResult> Accounts(Guid? eventSettingsId) =>
+        View("CatalogAccounts", await BuildAccountsViewAsync(eventSettingsId, posted: null));
 
     [HttpPost("Catalog/Accounts")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveAccounts(int year, List<CatalogAccountsInput> rows)
+    public async Task<IActionResult> SaveAccounts(Guid? eventSettingsId, List<CatalogAccountsInput> rows)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
+        var (key, _) = await events.SelectAsync(eventSettingsId);
         var result = await catalogService.SaveAccountsAsync(
-            year, rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage)).ToList(), userId);
+            key, rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage)).ToList(), userId);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Refusal!);
-            return View("CatalogAccounts", await BuildAccountsViewAsync(year, rows));
+            return View("CatalogAccounts", await BuildAccountsViewAsync(eventSettingsId, rows));
         }
 
         SetSuccess("Accounts saved.");
-        return RedirectToAction(nameof(Accounts), new { year });
+        return RedirectToAction(nameof(Accounts), new { eventSettingsId });
     }
 
     private async Task<CatalogAccountsViewModel> BuildAccountsViewAsync(
-        int year, IReadOnlyList<CatalogAccountsInput>? posted)
+        Guid? eventSettingsId, IReadOnlyList<CatalogAccountsInput>? posted)
     {
-        var products = (await catalogService.GetAllProductsForYearAsync(year))
+        var (key, eventName) = await events.SelectAsync(eventSettingsId);
+        var products = (await catalogService.GetAllProductsForEventAsync(key))
             .OrderByDescending(p => p.IsActive)
             .ThenBy(p => p.Name, StringComparer.Ordinal)
             .ToList();
         var postedById = (posted ?? []).GroupBy(r => r.ProductId).ToDictionary(g => g.Key, g => g.First());
         return new CatalogAccountsViewModel
         {
-            Year = year,
+            EventLabel = eventName ?? key.Year.ToString(CultureInfo.InvariantCulture),
+            EventSettingsId = key.EventSettingsId,
             Choices = await catalogService.GetAccountChoicesAsync(),
             Rows = products.Select((p, i) => postedById.TryGetValue(p.Id, out var r)
                     ? new CatalogAccountsRow(i, p, r.Income, r.Cost, r.TeamUsage)
@@ -287,7 +294,7 @@ internal sealed class StoreAdminController(
     [HttpPost("Catalog/Deactivate/{id:guid}")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Deactivate(Guid id)
+    public async Task<IActionResult> Deactivate(Guid id, Guid? eventSettingsId)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
@@ -296,6 +303,6 @@ internal sealed class StoreAdminController(
             SetSuccess("Product deactivated.");
         else
             SetError(result.Refusal!);
-        return RedirectToAction(nameof(Catalog));
+        return RedirectToAction(nameof(Catalog), new { eventSettingsId });
     }
 }

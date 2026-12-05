@@ -57,7 +57,7 @@ internal sealed class StoreController(
 
         var model = new IndexViewModel
         {
-            Year = pageData.Year,
+            EventLabel = pageData.EventName ?? pageData.Year.ToString(CultureInfo.InvariantCulture),
             Catalog = pageData.Catalog.OrderBy(p => p.Name, StringComparer.Ordinal).ToList(),
             Counterparties = pageData.Counterparties,
             CanManageByCounterparty = canManage

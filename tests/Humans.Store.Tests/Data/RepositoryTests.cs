@@ -36,7 +36,7 @@ public sealed class RepositoryTests
 
         await _repo.AddProductAsync(product);
 
-        var fetched = await _repo.GetActiveProductsForYearAsync(2026);
+        var fetched = await _repo.GetActiveProductsForEventAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true));
         fetched.Should().HaveCount(1);
         fetched[0].Id.Should().Be(product.Id);
         fetched[0].Name.Should().Be("Tent rental");
@@ -65,10 +65,53 @@ public sealed class RepositoryTests
         await _repo.AddProductAsync(MakeProduct(year: 2026, isActive: false, name: "B"));
         await _repo.AddProductAsync(MakeProduct(year: 2025, isActive: true, name: "C"));
 
-        var results = await _repo.GetActiveProductsForYearAsync(2026);
+        var results = await _repo.GetActiveProductsForEventAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true));
 
         results.Should().HaveCount(1);
         results[0].Name.Should().Be("A");
+    }
+
+    [HumansFact]
+    public async Task ProductsForEvent_OwningEvent_IncludesLegacyRows()
+    {
+        var eventId = Guid.NewGuid();
+        var stamped = MakeProduct(year: 2026, isActive: true, name: "Stamped");
+        stamped.EventSettingsId = eventId;
+        var otherEvent = MakeProduct(year: 2026, isActive: true, name: "Other event");
+        otherEvent.EventSettingsId = Guid.NewGuid();
+        await _repo.AddProductAsync(stamped);
+        await _repo.AddProductAsync(otherEvent);
+        await _repo.AddProductAsync(MakeProduct(year: 2026, isActive: true, name: "Legacy"));
+        await _repo.AddProductAsync(MakeProduct(year: 2025, isActive: true, name: "Last year"));
+
+        (await _repo.GetAllProductsForEventAsync(new StoreEventKey(eventId, 2026, OwnsUnstampedRows: true)))
+            .Select(p => p.Name).Should().BeEquivalentTo("Stamped", "Legacy");
+        (await _repo.GetAllProductsForEventAsync(new StoreEventKey(eventId, 2026, OwnsUnstampedRows: false)))
+            .Select(p => p.Name).Should().Equal("Stamped");
+    }
+
+    [HumansFact]
+    public async Task StampEventIds_LegacyRows_GetTheirYearsEvent()
+    {
+        var eventId = Guid.NewGuid();
+        var keptId = Guid.NewGuid();
+        var legacy = MakeProduct(year: 2026, isActive: true, name: "Legacy");
+        var kept = MakeProduct(year: 2026, isActive: true, name: "Kept");
+        kept.EventSettingsId = keptId;
+        var unmapped = MakeProduct(year: 2024, isActive: true, name: "Unmapped");
+        await _repo.AddProductAsync(legacy);
+        await _repo.AddProductAsync(kept);
+        await _repo.AddProductAsync(unmapped);
+        var order = new Order { Id = Guid.NewGuid(), TeamId = Guid.NewGuid(), Year = 2026 };
+        await _repo.AddOrderAsync(order);
+
+        (await _repo.GetUnstampedCountsAsync()).Should().Equal((2024, 1, 0), (2026, 1, 1));
+        (await _repo.StampEventIdsAsync(new Dictionary<int, Guid> { [2026] = eventId })).Should().Be(2);
+
+        (await _repo.GetProductByIdAsync(legacy.Id))!.EventSettingsId.Should().Be(eventId);
+        (await _repo.GetProductByIdAsync(kept.Id))!.EventSettingsId.Should().Be(keptId);
+        (await _repo.GetProductByIdAsync(unmapped.Id))!.EventSettingsId.Should().BeNull();
+        (await _repo.GetOrderByIdAsync(order.Id))!.EventSettingsId.Should().Be(eventId);
     }
 
     [HumansFact]

@@ -89,9 +89,11 @@ public class InvoiceBookingTests
         });
 
         var clock = new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0));
+        var orderSettings = Substitute.For<Humans.Settings.Contracts.ISettingsService>();
         var orders = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<Humans.Camps.Contracts.ICampService>(), Substitute.For<Humans.Teams.Contracts.ITeamService>(), Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0)), Substitute.For<Humans.Settings.Contracts.ISettingsService>(), _stripe,
-            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0)), _holded, NullLogger<CatalogService>.Instance), NullLogger<Service>.Instance);
+            _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<Humans.Camps.Contracts.ICampService>(), Substitute.For<Humans.Teams.Contracts.ITeamService>(), Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0)), orderSettings, _stripe,
+            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0)), _holded, new StoreEvents(orderSettings, clock), NullLogger<CatalogService>.Instance),
+            new StoreEvents(orderSettings, clock), NullLogger<Service>.Instance);
         _booking = new InvoiceService(_repo, _audit, clock, _holded, _write, _stripe, _finance, orders, NullLogger<InvoiceService>.Instance);
     }
 

@@ -29,10 +29,13 @@ public class ServiceStripeRefundCheckTests
     public ServiceStripeRefundCheckTests()
     {
         var settings = Substitute.For<ISettingsService>();
-        settings.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
+        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        settings.GetActiveEventSettings().Returns(storeBurn);
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<ICampService>(), Substitute.For<ITeamService>(), Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), settings, _stripe,
-            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), Substitute.For<IHoldedService>(), NullLogger<CatalogService>.Instance), NullLogger<Service>.Instance);
+            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), Substitute.For<IHoldedService>(), new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), NullLogger<CatalogService>.Instance),
+            new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), NullLogger<Service>.Instance);
     }
 
     private Order OrderWith(params Payment[] payments)

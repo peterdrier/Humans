@@ -6,7 +6,8 @@ namespace Humans.Store.Models;
 
 internal sealed class IndexViewModel
 {
-    public int Year { get; init; }
+    /// <summary>The active event's name, or the year before any event exists.</summary>
+    public string EventLabel { get; init; } = string.Empty;
     public IReadOnlyList<ProductDto> Catalog { get; init; } = [];
     public IReadOnlyList<CounterpartyOrders> Counterparties { get; init; } = [];
     /// <summary>
