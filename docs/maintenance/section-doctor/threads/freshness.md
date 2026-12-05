@@ -12,3 +12,6 @@ section's file where the doc names it. A fixed claim gets swept everywhere it ap
   claim, not merely that it is live.
 - Read a feature doc's "Out of scope" list against its route table every time; it ages worse
   than the body.
+- **One home per fact.** When a section doc or `data-access.md` drifts on a duplicated inventory
+  or owner list that the code already states, propose deleting the duplicate copy (keeping only
+  the rule or a pointer) rather than refreshing prose that will drift again.

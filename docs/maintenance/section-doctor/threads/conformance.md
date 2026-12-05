@@ -1,6 +1,8 @@
 # Conformance
 
-Runs as detectors on the main thread plus a `haiku` subagent that classifies their output.
+Runs as detectors on the main thread plus a `haiku` subagent that classifies their output when
+any detector hits this section. When every detector returns zero hits for this section, skip the
+`haiku` dispatch and record `detectors on main; clean` in `## Threads`.
 
 `docs/architecture/section-conformance.yml` — the per-section rules nothing enforces yet.
 Detectors are mechanical; the judgment is what to do about a hit. The file is read-only to every

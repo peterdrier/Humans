@@ -1,6 +1,6 @@
 ---
 name: doctor-reviewer
-description: Section-doctor second-opinion reviewer, middle tier (opus high), the default for a section in neither of the other tiers. Score-blind, default-reject gate for non-mechanical strikes (deletions beyond plainly-dead code, structural moves). Dispatched by the section-doctor skill with a review pack; `doctor.py review-pack` names which tier a section gets.
+description: Section-doctor second-opinion reviewer (opus high), the default for all standard and critical sections (identity, auth, money, consent, governance, tickets, teams, onboarding, google, audit, email) and any light-section strike touching auth, money, or cross-section contracts. Score-blind, default-reject gate for non-mechanical strikes (deletions beyond plainly-dead code, structural moves). Dispatched by the section-doctor skill with a review pack; `doctor.py review-pack` names which tier a section gets.
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash

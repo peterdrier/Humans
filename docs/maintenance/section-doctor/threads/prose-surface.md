@@ -1,14 +1,14 @@
 # Prose & surface
 
-Runs as a background command plus a `haiku` subagent.
+Runs as a `haiku` subagent in Full mode, or on main in Light mode.
 
 **Two documents, two jobs — never judge one by the other's shape.** `Docs/health.md` is the
-run's derived target shape, and its `file:line` cites point at the lines that *enforce* an
-invariant, not at declarations. `Docs/<Section>.md` is the section's invariant doc, following
-`docs/sections/SECTION-TEMPLATE.md`; feature specs cite it, not `health.md`. Neither is
-restructured into the other's form.
+run's derived target shape, and its symbol cites (`File.cs#Symbol` or `Type.Method`) point at
+the code that *enforces* an invariant, not at declarations. `Docs/<Section>.md` is the section's
+invariant doc, following `docs/sections/SECTION-TEMPLATE.md`; feature specs cite it, not
+`health.md`. Neither is restructured into the other's form.
 
-InspectCode Tier 1/2; docs that are 500 words where 50 would do; missing translations; resource
+Docs that are 500 words where 50 would do; missing translations; resource
 keys not prefixed with the section name (`memory/code/resource-key-prefix-matches-section.md` —
 report, don't backfill unless the run is *for* that); nav quality — dead ends, missing backlinks,
 discoverability from `AdminNavTree`.
