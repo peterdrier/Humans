@@ -55,7 +55,8 @@ under the export key declared as `TeamService.TeamEarlyEntry`; the
 `IUserMerge` path reassigns grants across the merge.
 
 Team search is cache-only: `CachingTeamService.SearchAsync` filters the
-cached Teams-owned snapshot (hidden teams excluded unless requested); the
+cached Teams-owned snapshot (hidden teams excluded; a pasted id resolves a
+hidden team only for Admin, Board and TeamsAdmin); the
 inner `TeamService.SearchAsync` **throws `NotSupportedException`** — there
 is no DB-backed search path.
 

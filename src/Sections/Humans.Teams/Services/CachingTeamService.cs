@@ -13,6 +13,7 @@ using NodaTime;
 using Humans.Users.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
+using Humans.Auth.Contracts;
 
 namespace Humans.Teams.Services;
 
@@ -169,12 +170,13 @@ internal sealed class CachingTeamService(
 
         var teamsById = await GetTeamsByIdAsync(cancellationToken);
 
-        // A pasted GUID jumps straight to that team, whatever its visibility.
+        // A pasted GUID jumps straight to that team; a hidden one only for those who may see hidden teams.
         if (Guid.TryParse(query, out var id))
         {
-            return teamsById.TryGetValue(id, out var byId)
-                ? [new TeamSearchHit(byId.Id, byId.Name, StringSearchExtensions.ExactNameScore)]
-                : [];
+            if (!teamsById.TryGetValue(id, out var byId)
+                || (byId.IsHidden && !await CanCurrentUserSeeHiddenTeamsAsync(cancellationToken)))
+                return [];
+            return [new TeamSearchHit(byId.Id, byId.Name, StringSearchExtensions.ExactNameScore)];
         }
 
         var trimmed = query.Trim();
@@ -712,6 +714,17 @@ internal sealed class CachingTeamService(
         {
             Clear();
         }
+    }
+
+    private async Task<bool> CanCurrentUserSeeHiddenTeamsAsync(CancellationToken ct)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        if (scope.ServiceProvider.GetService<ICurrentUserContext>()?.UserId is not { } userId)
+            return false;
+        var roles = scope.ServiceProvider.GetRequiredService<ISystemRoleService>();
+        return await roles.IsUserAdminAsync(userId, ct)
+            || await roles.IsUserBoardMemberAsync(userId, ct)
+            || await roles.IsUserTeamsAdminAsync(userId, ct);
     }
 
     private async Task<TResult> WithInnerAsync<TResult>(Func<ITeamManagementService, Task<TResult>> action)

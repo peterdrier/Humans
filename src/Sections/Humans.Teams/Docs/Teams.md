@@ -13,6 +13,13 @@ Departments and sub-teams, their members, join requests, named role slots, team 
 
 Internal membership results report success or a refusal key; join requests and memberships remain repository-owned. Page summaries carry the display name and slug consumed by their controllers.
 
+## Purpose
+
+- **Purpose.** Teams is how the collective organises people around shared work. It holds who belongs to which department or project, who coordinates it, which named roles exist and who fills them, and it keeps the computed system teams (Volunteers, Coordinators, Barrio Leads) in step with the facts other sections hold.
+- **What good looks like.** Any section can ask "which teams exist, who is in them, who coordinates them" from one cached read, without knowing how Teams stores it. Every membership change a person or the sync makes is audited and reaches Google. A coordinator runs their own team without an admin; an admin never has to fix a system team by hand.
+- **Deliberate choices.** One level of nesting only. System teams are computed, never edited. Hidden teams exist for privacy-sensitive groups and are invisible to everyone but Admin, Board and TeamsAdmin, in search too. Google resources belong to Google; Teams only says who should have access.
+- **Out of scope.** Shift rotas (Shifts), Google resource administration (Google), the early-entry roster itself (EarlyEntry), tier applications and the governance bodies (Governance).
+
 ## Concepts
 
 - A **Department** is a team with no parent. A **Sub-Team** sits under exactly one department; only one level of nesting is allowed.
@@ -220,7 +227,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 
 **Inbound** — sections that reference Teams:
 
-- **Search (contributor):** Teams' `Section` is an `ISearchContributor` — the `Team` category (`Teams_Search_Category`, weight 10) maps `ITeamService.SearchAsync(query, int.MaxValue)` to `SearchHit`s, each rendered by `<vc:teams-search-result key>`.
+- **Search (contributor):** Teams' `Section` is an `ISearchContributor` — the `Team` category (`Teams_Search_Category`, weight 10) maps `ITeamService.SearchAsync(query, int.MaxValue)` to `SearchHit`s, each rendered by `<vc:teams-search-result key>`. Name matches never include hidden teams; a pasted team id resolves a hidden team only for Admin, Board and TeamsAdmin.
 - **Budget, Expenses:** coordinator scoping (`GetEffectiveBudgetCoordinatorTeamIdsAsync`, `IsUserCoordinatorOfTeamAsync`); Budget's dev seeder uses `ITeamSeeding`.
 - **Onboarding, Governance, Auth, Camps, Google, Development:** call `ISystemTeamSync` after the facts they own change.
 - **Users:** account deletion calls `RevokeAllMembershipsAsync`; account merge reaches `IUserMerge.ReassignAsync`; profiles read team memberships.

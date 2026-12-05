@@ -26,6 +26,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
     private readonly ServiceProvider _serviceProvider;
     private readonly ISystemRoleService _systemRoleService;
+    private readonly ICurrentUserContext _currentUser = Substitute.For<ICurrentUserContext>();
     private readonly ITeamManagementService _innerTeamService;
     private readonly CachingTeamService _service;
     private readonly TeamPageService _pages;
@@ -59,6 +60,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         services.AddSingleton(userService);
         services.AddSingleton(userService);
         services.AddSingleton(_systemRoleService);
+        services.AddSingleton(_currentUser);
         services.AddKeyedScoped<ITeamManagementService>(
             CachingTeamService.InnerServiceKey,
             (_, _) => _innerTeamService);
@@ -798,23 +800,41 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task SearchAsync_GuidQuery_ResolvesAHiddenTeam_BecauseTheDestinationPageEnforces()
+    public async Task SearchAsync_HiddenTeamIdForMember_ReturnsNothing()
     {
-        // A by-GUID hit is a routing convenience for someone who already holds the id, not an
-        // authorization statement: /Teams/{slug} is where a hidden team is refused (pinned by
-        // GetTeamDetailAsync_HiddenTeam_NonPrivilegedViewer).
         var hidden = SeedTeam("Kitchenette");
         hidden.IsHidden = true;
         await SaveAllAsync();
+        _currentUser.UserId.Returns(Guid.NewGuid());
 
-        var results = await _service.SearchAsync(
-            hidden.Id.ToString(), int.MaxValue);
+        var results = await _service.SearchAsync(hidden.Id.ToString(), int.MaxValue);
+
+        results.Should().BeEmpty();
+    }
+
+    [HumansTheory]
+    [InlineData(RoleNames.Admin)]
+    [InlineData(RoleNames.Board)]
+    [InlineData(TeamsRoles.TeamsAdmin)]
+    public async Task SearchAsync_HiddenTeamIdForPrivilegedViewer_ResolvesTeam(string role)
+    {
+        var hidden = SeedTeam("Kitchenette");
+        hidden.IsHidden = true;
+        await SaveAllAsync();
+        var viewerId = Guid.NewGuid();
+        _currentUser.UserId.Returns(viewerId);
+        _systemRoleService.IsUserAdminAsync(viewerId, Arg.Any<CancellationToken>())
+            .Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
+            .Returns(string.Equals(role, RoleNames.Board, StringComparison.Ordinal));
+        _systemRoleService.IsUserTeamsAdminAsync(viewerId, Arg.Any<CancellationToken>())
+            .Returns(string.Equals(role, TeamsRoles.TeamsAdmin, StringComparison.Ordinal));
+
+        var results = await _service.SearchAsync(hidden.Id.ToString(), int.MaxValue);
 
         var hit = results.Should().ContainSingle().Subject;
         hit.TeamId.Should().Be(hidden.Id);
-        hit.Name.Should().Be("Kitchenette");
-        hit.Score.Should().Be(StringSearchExtensions.ExactNameScore,
-            because: "an id paste is as exact as a match gets");
+        hit.Score.Should().Be(StringSearchExtensions.ExactNameScore);
     }
 
     [HumansFact]
