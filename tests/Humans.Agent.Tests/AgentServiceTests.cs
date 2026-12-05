@@ -13,7 +13,7 @@ using NodaTime;
 using NSubstitute;
 using Humans.Agent.Domain;
 using Humans.Agent.Models;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 using Humans.Agent.Contracts;
 using Humans.Users.Contracts;
 
@@ -37,9 +37,9 @@ public class AgentServiceTests
             settings.DailyMessageCap = 1;
         }, rateLimitStore: store, saveInterceptor: interceptor);
         client.EnqueueTurn(
-            new AgentTurnToken("Answer", null, null,
-                Usage: new AgentTurnFinalizer(100, 20, 5, 3, null)),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(100, 20, 5, 3, "end_turn")));
+            new LLMStreamEvent("Answer", null, null,
+                Usage: new LLMUsage(100, 20, 5, 3, null)),
+            new LLMStreamEvent(null, null, new LLMUsage(100, 20, 5, 3, "end_turn")));
 
         var run = async () =>
         {
@@ -72,8 +72,8 @@ public class AgentServiceTests
         var (service, client) = await BuildServiceAsync(settings => settings.Enabled = true);
         foreach (var ownerId in new[] { userId, otherUserId })
         {
-            client.EnqueueTurn(new AgentTurnToken("Answer", null, null),
-                new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
+            client.EnqueueTurn(new LLMStreamEvent("Answer", null, null),
+                new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
             await foreach (var _ in service.AskAsync(new AgentTurnRequest(
                 Guid.Empty, ownerId, ownerId == userId ? "My question" : "Other person's secret", "es"))) { }
         }
@@ -113,9 +113,10 @@ public class AgentServiceTests
             (survivorId, "Survivor question"), (sourceId, "Before merge question"), (strangerId, "Other person's secret")
         })
         {
-            client.EnqueueTurn(new AgentTurnToken("Answer", null, null),
-                new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
-            await foreach (var _ in service.AskAsync(new AgentTurnRequest(Guid.Empty, ownerId, question, "es"))) { }
+            client.EnqueueTurn(new LLMStreamEvent("Answer", null, null),
+                new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
+            await foreach (var _ in service.AskAsync(new AgentTurnRequest(Guid.Empty, ownerId, question, "es"),
+                CancellationToken.None)) { }
         }
 
         var slices = await service.ContributeForUserAsync(requestedId, CancellationToken.None);
@@ -187,8 +188,8 @@ public class AgentServiceTests
         var (first, firstClient) = await BuildServiceAsync(Configure, rateLimitStore: store);
         var (second, secondClient) = await BuildServiceAsync(Configure, rateLimitStore: store);
         foreach (var client in new[] { firstClient, secondClient })
-            client.EnqueueTurn(new AgentTurnToken("Answer", null, null),
-                new AgentTurnToken(null, null, new AgentTurnFinalizer(2, 1, 0, 0, "end_turn")));
+            client.EnqueueTurn(new LLMStreamEvent("Answer", null, null),
+                new LLMStreamEvent(null, null, new LLMUsage(2, 1, 0, 0, "end_turn")));
 
         await using var active = first.AskAsync(new AgentTurnRequest(Guid.Empty, userId, "First", "en"))
             .GetAsyncEnumerator();
@@ -219,13 +220,14 @@ public class AgentServiceTests
         var store = new AgentRateLimitStore();
         var (first, firstClient) = await BuildServiceAsync(s => s.Enabled = true, rateLimitStore: store);
         var (second, secondClient) = await BuildServiceAsync(s => s.Enabled = true, rateLimitStore: store);
-        firstClient.EnqueueTurn(new AgentTurnToken("Partial answer", null, null));
-        secondClient.EnqueueTurn(new AgentTurnToken("Other user", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
-        secondClient.EnqueueTurn(new AgentTurnToken("Next answer", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
-        var active = first.AskAsync(new AgentTurnRequest(Guid.Empty, userId, "First", "en"))
-            .GetAsyncEnumerator();
+        firstClient.EnqueueTurn(new LLMStreamEvent("Partial answer", null, null));
+        secondClient.EnqueueTurn(new LLMStreamEvent("Other user", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
+        secondClient.EnqueueTurn(new LLMStreamEvent("Next answer", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
+        var ct = CancellationToken.None;
+        var active = first.AskAsync(new AgentTurnRequest(Guid.Empty, userId, "First", "en"), ct)
+            .GetAsyncEnumerator(ct);
         (await active.MoveNextAsync()).Should().BeTrue();
 
         using var waitingCancellation = new CancellationTokenSource();
@@ -261,8 +263,8 @@ public class AgentServiceTests
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true);
 
         client.EnqueueTurn(
-            new AgentTurnToken("hello!", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
+            new LLMStreamEvent("hello!", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
@@ -284,8 +286,8 @@ public class AgentServiceTests
 
         // Turn 1 — establishes the conversation.
         client.EnqueueTurn(
-            new AgentTurnToken("Volunteers is a team.", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
+            new LLMStreamEvent("Volunteers is a team.", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
 
         Guid? conversationId = null;
         await foreach (var t in svc.AskAsync(
@@ -297,8 +299,8 @@ public class AgentServiceTests
 
         // Turn 2 — same conversation. Anthropic should see the prior turn replayed.
         client.EnqueueTurn(
-            new AgentTurnToken("Yes, anyone can join.", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
+            new LLMStreamEvent("Yes, anyone can join.", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
 
         await foreach (var _ in svc.AskAsync(
             new AgentTurnRequest(ConversationId: conversationId.Value, UserId: userId, Message: "Can I join?", Locale: "es")))
@@ -322,8 +324,8 @@ public class AgentServiceTests
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true);
 
         client.EnqueueTurn(
-            new AgentTurnToken("hi back", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
+            new LLMStreamEvent("hi back", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
 
         Guid? finalConversationId = null;
         // Conversation may have been retention-purged or deleted in another tab —
@@ -345,8 +347,8 @@ public class AgentServiceTests
         var attackerId = Guid.NewGuid();
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true);
         client.EnqueueTurn(
-            new AgentTurnToken("Hi.", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
+            new LLMStreamEvent("Hi.", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
         Guid victimConversation = Guid.Empty;
         await foreach (var t in svc.AskAsync(
             new AgentTurnRequest(ConversationId: Guid.Empty, UserId: victimId, Message: "Hello", Locale: "es")))
@@ -452,25 +454,25 @@ public class AgentServiceTests
     {
         var userId = Guid.NewGuid();
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(ci => new AnthropicToolResult(
-                ci.Arg<AnthropicToolCall>().Id, "guide content", IsError: false));
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(ci => new LLMToolResult(
+                ci.Arg<LLMToolCall>().Id, "guide content", IsError: false));
         var rateLimitStore = new AgentRateLimitStore();
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true,
             rateLimitStore: rateLimitStore, toolDispatcher: dispatcher);
 
         // Iteration 1: the model burns the whole tool budget (MaxToolCallsPerTurn = 3).
         client.EnqueueTurn(
-            new AgentTurnToken("Let me look that up. ", null, null),
-            new AgentTurnToken(null, new AnthropicToolCall("t1", "fetch_section_doc", """{"section":"teams"}"""), null),
-            new AgentTurnToken(null, new AnthropicToolCall("t2", "fetch_section_doc", """{"section":"camps"}"""), null),
-            new AgentTurnToken(null, new AnthropicToolCall("t3", "fetch_community_faq", "{}"), null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(100, 20, 5, 3, "tool_use")));
+            new LLMStreamEvent("Let me look that up. ", null, null),
+            new LLMStreamEvent(null, new LLMToolCall("t1", "fetch_section_doc", """{"section":"teams"}"""), null),
+            new LLMStreamEvent(null, new LLMToolCall("t2", "fetch_section_doc", """{"section":"camps"}"""), null),
+            new LLMStreamEvent(null, new LLMToolCall("t3", "fetch_community_faq", "{}"), null),
+            new LLMStreamEvent(null, null, new LLMUsage(100, 20, 5, 3, "tool_use")));
 
         // Iteration 2: the synthesis call (tools withheld) answers from the fetched results.
         client.EnqueueTurn(
-            new AgentTurnToken("Teams are groups of volunteers; see the Teams page.", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(40, 30, 7, 2, "end_turn")));
+            new LLMStreamEvent("Teams are groups of volunteers; see the Teams page.", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(40, 30, 7, 2, "end_turn")));
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
@@ -488,7 +490,7 @@ public class AgentServiceTests
             "the synthesis call ends the turn normally");
 
         await dispatcher.Received(3).DispatchAsync(
-            Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
 
         client.LastRequest!.DisallowToolUse.Should().BeTrue(
             "the final synthesis call must withhold tool use so the model answers in text");
@@ -517,9 +519,9 @@ public class AgentServiceTests
     {
         var userId = Guid.NewGuid();
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => Task.FromResult(new AnthropicToolResult(
-                call.Arg<AnthropicToolCall>().Id, "Proposal queued.", IsError: false)));
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(new LLMToolResult(
+                call.Arg<LLMToolCall>().Id, "Proposal queued.", IsError: false)));
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true, toolDispatcher: dispatcher);
 
         // Turn 1 — plain answer, no handoff. Must NOT match the handoffs filter.
@@ -527,11 +529,11 @@ public class AgentServiceTests
 
         // Turn 2 — the agent hands off via handoff.
         client.EnqueueTurn(
-            new AgentTurnToken("Let me draft an issue for you.", null, null),
-            new AgentTurnToken(null, new AnthropicToolCall(
+            new LLMStreamEvent("Let me draft an issue for you.", null, null),
+            new LLMStreamEvent(null, new LLMToolCall(
                 "tc1", AgentToolNames.Handoff,
                 """{"title":"Broken link","category":"Bug","description":"The camps page 404s."}"""), null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "tool_use")));
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "tool_use")));
 
         Guid handoffConversationId = Guid.Empty;
         await foreach (var t in svc.AskAsync(
@@ -556,19 +558,19 @@ public class AgentServiceTests
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
         // Malformed args → AgentToolDispatcher returns IsError=true and no
         // handoff frame is emitted, so the user never sees the Issues modal.
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => Task.FromResult(new AnthropicToolResult(
-                call.Arg<AnthropicToolCall>().Id, "Malformed tool arguments (expected JSON object).", IsError: true)));
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(new LLMToolResult(
+                call.Arg<LLMToolCall>().Id, "Malformed tool arguments (expected JSON object).", IsError: true)));
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true, toolDispatcher: dispatcher);
 
         client.EnqueueTurn(
-            new AgentTurnToken(null, new AnthropicToolCall(
+            new LLMStreamEvent(null, new LLMToolCall(
                 "tc1", AgentToolNames.Handoff, """{"title":"Broken"""), null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "tool_use")));
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "tool_use")));
         // The loop continues after the failed tool call; script the follow-up turn.
         client.EnqueueTurn(
-            new AgentTurnToken("Sorry, I could not draft that issue.", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
+            new LLMStreamEvent("Sorry, I could not draft that issue.", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
 
         await foreach (var _ in svc.AskAsync(
             new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es")))
@@ -592,24 +594,24 @@ public class AgentServiceTests
         // leave the user with a blank bubble or persist an empty Content string.
         var userId = Guid.NewGuid();
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(ci => new AnthropicToolResult(
-                ci.Arg<AnthropicToolCall>().Id, "guide content", IsError: false));
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(ci => new LLMToolResult(
+                ci.Arg<LLMToolCall>().Id, "guide content", IsError: false));
         var logger = Substitute.For<ILogger<AgentService>>();
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true,
             toolDispatcher: dispatcher, logger: logger);
 
         // Iteration 1: the model burns the whole tool budget (MaxToolCallsPerTurn = 3) with no prose at all.
         client.EnqueueTurn(
-            new AgentTurnToken(null, new AnthropicToolCall("t1", "fetch_section_doc", """{"section":"teams"}"""), null),
-            new AgentTurnToken(null, new AnthropicToolCall("t2", "fetch_section_doc", """{"section":"camps"}"""), null),
-            new AgentTurnToken(null, new AnthropicToolCall("t3", "fetch_community_faq", "{}"), null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(100, 20, 5, 3, "tool_use")));
+            new LLMStreamEvent(null, new LLMToolCall("t1", "fetch_section_doc", """{"section":"teams"}"""), null),
+            new LLMStreamEvent(null, new LLMToolCall("t2", "fetch_section_doc", """{"section":"camps"}"""), null),
+            new LLMStreamEvent(null, new LLMToolCall("t3", "fetch_community_faq", "{}"), null),
+            new LLMStreamEvent(null, null, new LLMUsage(100, 20, 5, 3, "tool_use")));
 
         // Iteration 2: the synthesis call (tools withheld) still produces no text — the
         // investigation dead-ended with nothing worth saying.
         client.EnqueueTurn(
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(40, 5, 0, 0, "end_turn")));
+            new LLMStreamEvent(null, null, new LLMUsage(40, 5, 0, 0, "end_turn")));
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
@@ -656,9 +658,9 @@ public class AgentServiceTests
         // view misleading when the model called the tool with no preamble.
         var userId = Guid.NewGuid();
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => Task.FromResult(new AnthropicToolResult(
-                call.Arg<AnthropicToolCall>().Id, "Proposal queued.", IsError: false)));
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(new LLMToolResult(
+                call.Arg<LLMToolCall>().Id, "Proposal queued.", IsError: false)));
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true, toolDispatcher: dispatcher);
 
         var titlePrefix = new string('t', 199);
@@ -667,9 +669,9 @@ public class AgentServiceTests
         var description = oversized ? descriptionPrefix + boundary + "extra" : "The camps page 404s.";
         var arguments = JsonSerializer.Serialize(new { title, category, description });
         client.EnqueueTurn(
-            new AgentTurnToken(null, new AnthropicToolCall(
+            new LLMStreamEvent(null, new LLMToolCall(
                 "tc1", AgentToolNames.Handoff, arguments), null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "tool_use")));
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "tool_use")));
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
@@ -706,8 +708,8 @@ public class AgentServiceTests
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true, logger: logger);
 
         client.EnqueueTurn(
-            new AgentTurnToken(" \n\n ", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(40, 5, 0, 0, "end_turn")));
+            new LLMStreamEvent(" \n\n ", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(40, 5, 0, 0, "end_turn")));
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
@@ -738,17 +740,17 @@ public class AgentServiceTests
     public async Task Ask_ThinkingToolTurn_ReplaysBlockForBlock()
     {
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => Task.FromResult(new AnthropicToolResult(call.Arg<AnthropicToolCall>().Id, "Teams doc", IsError: false)));
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(new LLMToolResult(call.Arg<LLMToolCall>().Id, "Teams doc", IsError: false)));
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true, toolDispatcher: dispatcher);
-        var truncated = new AnthropicToolCall("t1", "fetch_section_doc", """{"section":"tea""");
+        var truncated = new LLMToolCall("t1", "fetch_section_doc", """{"section":"tea""");
         client.EnqueueTurn(
-            new AgentTurnToken(null, truncated, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(100, 20, 0, 0, "tool_use"),
-                AssistantContent: [new AnthropicThinkingBlock("Need the Teams doc.", "sig"), new AnthropicToolUseBlock(truncated)]));
+            new LLMStreamEvent(null, truncated, null),
+            new LLMStreamEvent(null, null, new LLMUsage(100, 20, 0, 0, "tool_use"),
+                AssistantContent: [new LLMThinkingBlock("Need the Teams doc.", "sig"), new LLMToolUseBlock(truncated)]));
         client.EnqueueTurn(
-            new AgentTurnToken("Teams are groups of volunteers.", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(40, 10, 0, 0, "end_turn")));
+            new LLMStreamEvent("Teams are groups of volunteers.", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(40, 10, 0, 0, "end_turn")));
 
         await foreach (var _ in svc.AskAsync(
             new AgentTurnRequest(ConversationId: Guid.Empty, UserId: Guid.NewGuid(), Message: "What are teams?", Locale: "en")))
@@ -757,8 +759,8 @@ public class AgentServiceTests
 
         // The thinking block leads, as produced; unparseable arguments are still neutralised to {}.
         client.LastRequest!.Messages.Single(m => string.Equals(m.Role, "assistant", StringComparison.Ordinal)).AssistantContent.Should().Equal(
-            new AnthropicThinkingBlock("Need the Teams doc.", "sig"),
-            new AnthropicToolUseBlock(truncated with { JsonArguments = "{}" }));
+            new LLMThinkingBlock("Need the Teams doc.", "sig"),
+            new LLMToolUseBlock(truncated with { JsonArguments = "{}" }));
     }
 
     [HumansFact]
@@ -767,24 +769,24 @@ public class AgentServiceTests
         // A max_tokens cutoff mid tool-call JSON must not
         // discard the call: the loop continues on a tool call even when StopReason isn't "tool_use".
         // AnthropicClient still closes the current content block before the stream ends, so a
-        // (possibly malformed) AnthropicToolCall reaches AgentService even on a max_tokens stop.
+        // (possibly malformed) LLMToolCall reaches AgentService even on a max_tokens stop.
         var userId = Guid.NewGuid();
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => Task.FromResult(new AnthropicToolResult(
-                call.Arg<AnthropicToolCall>().Id, "Malformed tool arguments (expected JSON object).", IsError: true)));
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(new LLMToolResult(
+                call.Arg<LLMToolCall>().Id, "Malformed tool arguments (expected JSON object).", IsError: true)));
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true, toolDispatcher: dispatcher);
 
         // Iteration 1: max_tokens hits mid tool-call JSON.
         client.EnqueueTurn(
-            new AgentTurnToken("Let me check that. ", null, null),
-            new AgentTurnToken(null, new AnthropicToolCall("t1", "fetch_section_doc", """{"section":"tea"""), null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(100, 20, 0, 0, "max_tokens")));
+            new LLMStreamEvent("Let me check that. ", null, null),
+            new LLMStreamEvent(null, new LLMToolCall("t1", "fetch_section_doc", """{"section":"tea"""), null),
+            new LLMStreamEvent(null, null, new LLMUsage(100, 20, 0, 0, "max_tokens")));
 
         // Iteration 2: the follow-up call recovers and answers normally.
         client.EnqueueTurn(
-            new AgentTurnToken("Teams are groups of volunteers.", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(40, 10, 0, 0, "end_turn")));
+            new LLMStreamEvent("Teams are groups of volunteers.", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(40, 10, 0, 0, "end_turn")));
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
@@ -794,7 +796,7 @@ public class AgentServiceTests
         }
 
         await dispatcher.Received(1).DispatchAsync(
-            Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
 
         // The replayed request must carry the truncated call's arguments rewritten to {}
         // (ReplayableToolCalls) — the API rejects an unparseable tool_use block otherwise.
@@ -826,8 +828,8 @@ public class AgentServiceTests
     {
         var userId = Guid.NewGuid();
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => new AnthropicToolResult(call.Arg<AnthropicToolCall>().Id, "guide", IsError: false));
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => new LLMToolResult(call.Arg<LLMToolCall>().Id, "guide", IsError: false));
         var logger = Substitute.For<ILogger<AgentService>>();
         var store = new AgentRateLimitStore();
         var (service, client) = await BuildServiceAsync(settings => settings.Enabled = true,
@@ -835,16 +837,16 @@ public class AgentServiceTests
         if (afterToolIteration)
         {
             client.EnqueueTurn(
-                new AgentTurnToken(null, new AnthropicToolCall("complete", "fetch_section_doc", """{"section":"teams"}"""), null),
-                new AgentTurnToken(null, null, new AgentTurnFinalizer(100, 20, 5, 3, "tool_use")));
+                new LLMStreamEvent(null, new LLMToolCall("complete", "fetch_section_doc", """{"section":"teams"}"""), null),
+                new LLMStreamEvent(null, null, new LLMUsage(100, 20, 5, 3, "tool_use")));
         }
-        var interrupted = new List<AgentTurnToken>
+        var interrupted = new List<LLMStreamEvent>
         {
             new("Partial answer", null, null),
-            new(null, new AnthropicToolCall("interrupted", "fetch_section_doc", """{"section":"camps"}"""), null)
+            new(null, new LLMToolCall("interrupted", "fetch_section_doc", """{"section":"camps"}"""), null)
         };
         if (hasErrorFinalizer)
-            interrupted.Add(new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "error")));
+            interrupted.Add(new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "error")));
         client.EnqueueTurn(interrupted.ToArray());
 
         var tokens = new List<AgentTurnToken>();
@@ -860,9 +862,9 @@ public class AgentServiceTests
         finalizer.CacheCreationTokens.Should().Be(afterToolIteration ? 3 : 0);
         string.Concat(tokens.Select(token => token.TextDelta)).Should().Be("Partial answer");
         await dispatcher.DidNotReceive().DispatchAsync(
-            Arg.Is<AnthropicToolCall>(call => call.Id == "interrupted"), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Is<LLMToolCall>(call => call.Id == "interrupted"), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await dispatcher.Received(afterToolIteration ? 1 : 0).DispatchAsync(
-            Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         var transcript = await service.GetConversationForUserAsync(
             userId, finalizer.ConversationId);
         var assistant = transcript!.Messages.Should().ContainSingle(message => message.Role == AgentRole.Assistant).Subject;
@@ -888,16 +890,16 @@ public class AgentServiceTests
         // A failed turn must still leave a trace in the transcript.
         var userId = Guid.NewGuid();
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns<Task<AnthropicToolResult>>(_ => throw new InvalidOperationException("simulated dispatch failure"));
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns<Task<LLMToolResult>>(_ => throw new InvalidOperationException("simulated dispatch failure"));
         var logger = Substitute.For<ILogger<AgentService>>();
         var store = new AgentRateLimitStore();
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true, rateLimitStore: store,
             toolDispatcher: dispatcher, logger: logger);
 
         client.EnqueueTurn(
-            new AgentTurnToken(null, new AnthropicToolCall("t1", "fetch_section_doc", """{"section":"teams"}"""), null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(100, 20, 0, 3, "tool_use")));
+            new LLMStreamEvent(null, new LLMToolCall("t1", "fetch_section_doc", """{"section":"teams"}"""), null),
+            new LLMStreamEvent(null, null, new LLMUsage(100, 20, 0, 3, "tool_use")));
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
@@ -962,20 +964,20 @@ public class AgentServiceTests
         // dispatcher lands the cancellation inside AppendMessageAsync itself rather than in
         // the streaming loop — which is the ordering the duplicate-write hazard needs.
         var dispatcher = Substitute.For<IAgentToolDispatcher>();
-        dispatcher.DispatchAsync(Arg.Any<AnthropicToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        dispatcher.DispatchAsync(Arg.Any<LLMToolCall>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
                 await cts.CancelAsync();
-                return new AnthropicToolResult(
-                    call.Arg<AnthropicToolCall>().Id, "Proposal queued.", IsError: false);
+                return new LLMToolResult(
+                    call.Arg<LLMToolCall>().Id, "Proposal queued.", IsError: false);
             });
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true, toolDispatcher: dispatcher);
 
         client.EnqueueTurn(
-            new AgentTurnToken(null, new AnthropicToolCall(
+            new LLMStreamEvent(null, new LLMToolCall(
                 "tc1", AgentToolNames.Handoff,
                 """{"title":"Broken link","category":"Bug","description":"The camps page 404s."}"""), null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(40, 10, 0, 0, "tool_use")));
+            new LLMStreamEvent(null, null, new LLMUsage(40, 10, 0, 0, "tool_use")));
 
         await foreach (var _ in svc.AskAsync(
             new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es"),
@@ -1012,10 +1014,10 @@ public class AgentServiceTests
         using var cancellation = new CancellationTokenSource();
 
         client.EnqueueTurn(
-            new AgentTurnToken(null, null, null, Usage: new AgentTurnFinalizer(40, 1, 5, 3, null)),
-            new AgentTurnToken("Teams are groups of ", null, null),
-            new AgentTurnToken("volunteers.", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(40, 10, 0, 0, "end_turn")));
+            new LLMStreamEvent(null, null, null, Usage: new LLMUsage(40, 1, 5, 3, null)),
+            new LLMStreamEvent("Teams are groups of ", null, null),
+            new LLMStreamEvent("volunteers.", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(40, 10, 0, 0, "end_turn")));
 
         // `break` disposes the async enumerator — exactly what the controller's `await foreach`
         // does when the response write throws on a dead connection.
@@ -1058,9 +1060,9 @@ public class AgentServiceTests
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true);
 
         client.EnqueueTurn(
-            new AgentTurnToken(null, null, null, Usage: new AgentTurnFinalizer(40, 1, 5, 3, null)),
-            new AgentTurnToken("Teams are groups of volunteers.", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(40, 10, 5, 3, "end_turn")));
+            new LLMStreamEvent(null, null, null, Usage: new LLMUsage(40, 1, 5, 3, null)),
+            new LLMStreamEvent("Teams are groups of volunteers.", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(40, 10, 5, 3, "end_turn")));
 
         await foreach (var t in svc.AskAsync(
             new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
@@ -1114,11 +1116,11 @@ public class AgentServiceTests
     }
 
     private static async Task<Guid> StartConversationAsync(
-        IAgentService svc, AnthropicClientFake client, Guid userId)
+        IAgentService svc, LLMsServiceFake client, Guid userId)
     {
         client.EnqueueTurn(
-            new AgentTurnToken("hi", null, null),
-            new AgentTurnToken(null, null, new AgentTurnFinalizer(0, 0, 0, 0, "end_turn")));
+            new LLMStreamEvent("hi", null, null),
+            new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
 
         var conversationId = Guid.Empty;
         await foreach (var t in svc.AskAsync(
@@ -1129,7 +1131,7 @@ public class AgentServiceTests
         return conversationId;
     }
 
-    private static async Task<(IAgentService Svc, AnthropicClientFake Client)> BuildServiceAsync(
+    private static async Task<(IAgentService Svc, LLMsServiceFake Client)> BuildServiceAsync(
         Action<AgentSettings> tune,
         IAgentRateLimitStore? rateLimitStore = null,
         IAgentToolDispatcher? toolDispatcher = null,
@@ -1162,7 +1164,7 @@ public class AgentServiceTests
         var store = new AgentSettingsStore();
         var repo = new AgentRepository(db, clock);
         var settingsService = new AgentSettingsService(repo, store, clock, Substitute.For<Humans.Audit.Contracts.IAuditLogService>(),
-            Substitute.For<IAnthropicClient>(),
+            Substitute.For<ILLMsService>(),
             NullLogger<AgentSettingsService>.Instance);
         await settingsService.LoadAsync(CancellationToken.None);
         var ratelimit = rateLimitStore ?? new AgentRateLimitStore();
@@ -1179,12 +1181,11 @@ public class AgentServiceTests
         preload.BuildAsync(Arg.Any<CancellationToken>()).Returns("");
         var assembler = new AgentPromptAssembler();
         var tools = toolDispatcher ?? Substitute.For<IAgentToolDispatcher>();
-        var client = new AnthropicClientFake();
-        var options = Options.Create(new AnthropicOptions());
+        var client = new LLMsServiceFake();
         var resolvedLogger = logger ?? NullLogger<AgentService>.Instance;
 
         var svc = new AgentService(settingsService, ratelimit, distressCheck, repo,
-            contexts, preload, assembler, tools, client, options, clock, resolvedLogger, users ?? Substitute.For<IUserService>());
+            contexts, preload, assembler, tools, client, clock, resolvedLogger, users ?? Substitute.For<IUserService>());
         return (svc, client);
     }
 

@@ -321,6 +321,20 @@ namespace Humans.Users.Data.Migrations
                     b.ToTable("user_contact_fields", (string)null);
                 });
 
+            modelBuilder.Entity("Humans.Users.Domain.ErasedAddress", b =>
+                {
+                    b.Property<byte[]>("Fingerprint")
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea");
+
+                    b.Property<LocalDate>("ErasedOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("Fingerprint");
+
+                    b.ToTable("erased_addresses", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Users.Domain.Profile", b =>
                 {
                     b.Property<Guid>("Id")

@@ -365,6 +365,26 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
+    public async Task UpdateUserEmailAsync_ErasedRefusal_DropsRemovedRowFromCache()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var userId = Guid.NewGuid();
+        var now = Instant.FromUtc(2026, 1, 1, 0, 0);
+        var pending = new UserEmailInfo(Guid.NewGuid(), "gone@example.com", false, false, null, null, null, null, now, now);
+        var original = SampleUserInfo(userId) with { UserEmails = [pending] };
+        var cached = CreateSut();
+        await PrimeAsync(cached, original);
+        _inner.UpdateUserEmailAsync(userId, pending.Id, Arg.Any<UserEmailUpdateCommand>(), ct)
+            .Returns(new UpdateEmailResult(false, UserService.ErasedErrorKey));
+        _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<UserInfo?>(original with { UserEmails = [] }));
+
+        await cached.UpdateUserEmailAsync(userId, pending.Id, new UserEmailUpdateCommand(MarkVerified: true), ct);
+
+        (await cached.GetUserInfoAsync(userId, ct))!.UserEmails.Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task GetUserInfoAsync_DictMiss_CachesInnerResult()
     {
         var userId = Guid.NewGuid();

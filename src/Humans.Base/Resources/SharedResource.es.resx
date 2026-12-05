@@ -447,6 +447,7 @@
   <data name="Login_Cancelled" xml:space="preserve"><value>El inicio de sesión se canceló en el proveedor de inicio de sesión.</value></data>
   <data name="Login_CookieMissing" xml:space="preserve"><value>Error de inicio de sesión: tu navegador no devolvió su cookie de inicio de sesión al volver del proveedor de inicio de sesión. Por favor, inténtalo de nuevo.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Esta cuenta está bloqueada. Contacta con un administrador si necesitas ayuda para iniciar sesión.</value></data>
+  <data name="Login_AddressErased" xml:space="preserve"><value>Esta dirección se eliminó de nuestro sistema. Contacta con la Junta si quieres volver.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
     <value>Acceso denegado</value>
   </data>
@@ -960,6 +961,8 @@
   <data name="SignInLinkError_AccountNotFound_Message" xml:space="preserve"><value>La cuenta para la que se envió este enlace ya no existe.</value></data>
   <data name="SignInLinkError_SignupFailed_Title" xml:space="preserve"><value>No hemos podido crear tu cuenta</value></data>
   <data name="SignInLinkError_SignupFailed_Message" xml:space="preserve"><value>No se ha guardado nada. Abre el mismo enlace otra vez para volver a intentarlo.</value></data>
+  <data name="SignInLinkError_Erased_Title" xml:space="preserve"><value>Dirección eliminada</value></data>
+  <data name="SignInLinkError_Erased_Message" xml:space="preserve"><value>Esta dirección se eliminó de nuestro sistema. Contacta con la Junta si quieres volver.</value></data>
   <data name="CompleteSignup_Title" xml:space="preserve">
     <value>Completa tu registro</value>
   </data>

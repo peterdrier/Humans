@@ -1,3 +1,4 @@
+using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Anthropic.Core;
@@ -6,10 +7,10 @@ using Anthropic.Models.Messages;
 using Anthropic.Models.Models;
 using Humans.Base.Extensions;
 using Microsoft.Extensions.Options;
+using Humans.LLMs.Contracts;
 using SdkAnthropicClient = Anthropic.AnthropicClient;
-using Humans.Agent.Models;
 
-namespace Humans.Agent.Services.Anthropic;
+namespace Humans.LLMs.Services.Anthropic;
 
 internal sealed class AnthropicClient : IAnthropicClient
 {
@@ -33,8 +34,8 @@ internal sealed class AnthropicClient : IAnthropicClient
         _logger = logger;
     }
 
-    public async IAsyncEnumerable<AgentTurnToken> StreamAsync(
-        AnthropicRequest request,
+    public async IAsyncEnumerable<LLMStreamEvent> StreamAsync(
+        LLMRequest request,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         using var timer = _logger.TimeOperation();
@@ -68,7 +69,7 @@ internal sealed class AnthropicClient : IAnthropicClient
         long cacheReadTokens = 0;
         long cacheCreationTokens = 0;
         string? stopReason = null;
-        bool streamErrored = false;
+        LLMFailure? failure = null;
         bool streamCompleted = false;
 
         // Tool args stream as input_json_delta; accumulate per-block and emit on content_block_stop.
@@ -76,11 +77,11 @@ internal sealed class AnthropicClient : IAnthropicClient
         // Every block of the response by index, so a tool-use turn can be replayed exactly as produced.
         var responseBlocks = new SortedDictionary<long, ResponseBlock>();
 
-        AgentTurnFinalizer Snapshot(string? reason = null) => new(
+        LLMUsage Snapshot(string? reason = null) => new(
             ClampToInt(inputTokens), ClampToInt(outputTokens), ClampToInt(cacheReadTokens),
             ClampToInt(cacheCreationTokens), reason);
 
-        // Stream failures get a synthetic "error" finalizer so AgentService can complete the SSE frame.
+        // Stream failures get a synthetic "error" final event, so callers always see the stream end.
         var enumerator = _sdk.Messages.CreateStreaming(sdkRequest, cancellationToken).GetAsyncEnumerator(cancellationToken);
         try
         {
@@ -102,7 +103,7 @@ internal sealed class AnthropicClient : IAnthropicClient
                     }
                     else
                         _logger.LogError(ex, "Anthropic streaming call failed; emitting synthetic error finalizer.");
-                    streamErrored = true;
+                    failure = Classify(ex);
                     break;
                 }
 
@@ -115,7 +116,7 @@ internal sealed class AnthropicClient : IAnthropicClient
                     outputTokens = startEvent.Message.Usage.OutputTokens;
                     cacheReadTokens = startEvent.Message.Usage.CacheReadInputTokens ?? 0;
                     cacheCreationTokens = startEvent.Message.Usage.CacheCreationInputTokens ?? 0;
-                    yield return new AgentTurnToken(null, null, null, Usage: Snapshot());
+                    yield return new LLMStreamEvent(null, null, null, Usage: Snapshot());
                     continue;
                 }
 
@@ -125,7 +126,7 @@ internal sealed class AnthropicClient : IAnthropicClient
                     {
                         if (responseBlocks.TryGetValue(deltaEvent.Index, out var textBlock))
                             textBlock.Content.Append(textDelta.Text);
-                        yield return new AgentTurnToken(textDelta.Text, null, null);
+                        yield return new LLMStreamEvent(textDelta.Text, null, null);
                     }
                     else if (deltaEvent.Delta.TryPickThinking(out var thinkingDelta))
                     {
@@ -176,9 +177,9 @@ internal sealed class AnthropicClient : IAnthropicClient
                     {
                         // "{}" so JsonDocument.Parse won't fail on zero-arg tools.
                         var jsonArgs = completed.Json.Length > 0 ? completed.Json.ToString() : "{}";
-                        var call = new AnthropicToolCall(completed.Id, completed.Name, jsonArgs);
+                        var call = new LLMToolCall(completed.Id, completed.Name, jsonArgs);
                         responseBlocks[blockStopEvent.Index] = new ResponseBlock(ResponseBlockKind.ToolUse, "") { ToolCall = call };
-                        yield return new AgentTurnToken(null, call, null);
+                        yield return new LLMStreamEvent(null, call, null);
                     }
                     continue;
                 }
@@ -196,14 +197,14 @@ internal sealed class AnthropicClient : IAnthropicClient
                     {
                         stopReason = sr.Raw();
                     }
-                    yield return new AgentTurnToken(null, null, null, Usage: Snapshot());
+                    yield return new LLMStreamEvent(null, null, null, Usage: Snapshot());
                     continue;
                 }
 
                 if (evt.TryPickStop(out _))
                 {
                     streamCompleted = true;
-                    yield return new AgentTurnToken(
+                    yield return new LLMStreamEvent(
                         null,
                         null,
                         Snapshot(stopReason),
@@ -218,12 +219,13 @@ internal sealed class AnthropicClient : IAnthropicClient
 
         if (!streamCompleted)
         {
-            if (!streamErrored)
+            if (failure is null)
                 _logger.LogError("Anthropic stream ended before message_stop; preserving known usage in an error finalizer.");
-            yield return new AgentTurnToken(
+            yield return new LLMStreamEvent(
                 null,
                 null,
-                Snapshot("error"));
+                Snapshot("error"),
+                Failure: failure ?? new LLMFailure(OutOfCredit: false, "stream_incomplete"));
         }
     }
 
@@ -247,14 +249,14 @@ internal sealed class AnthropicClient : IAnthropicClient
         return ClampToInt(result.InputTokens);
     }
 
-    public async Task<IReadOnlyList<AnthropicModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default)
     {
         return await ReadAsync(async () =>
         {
             var page = await _sdk.Models.List(new ModelListParams { Limit = 100 }, cancellationToken).ConfigureAwait(false);
-            var models = new List<AnthropicModelInfo>();
+            var models = new List<LLMModelInfo>();
             await foreach (var model in global::Anthropic.IPageExtensions.Paginate(page, cancellationToken).ConfigureAwait(false))
-                models.Add(new AnthropicModelInfo(model.ID, model.DisplayName));
+                models.Add(new LLMModelInfo(model.ID, model.DisplayName));
             return models;
         }).ConfigureAwait(false);
     }
@@ -275,9 +277,25 @@ internal sealed class AnthropicClient : IAnthropicClient
         }
     }
 
+    /// <summary>A short code, never the message: provider messages can quote the prompt.</summary>
+    private static LLMFailure Classify(Exception ex)
+    {
+        if (ex is AnthropicApiException { StatusCode: HttpStatusCode.PaymentRequired })
+            return new LLMFailure(OutOfCredit: true, BillingError);
+        // Anthropic also reports an empty balance as a 400 invalid_request_error; only its message tells them apart.
+        if (ex is AnthropicApiException { StatusCode: HttpStatusCode.BadRequest } bad
+            && bad.Message.Contains("credit balance is too low", StringComparison.OrdinalIgnoreCase))
+            return new LLMFailure(OutOfCredit: true, BillingError);
+        if (ex is AnthropicServiceException { Type: { } type } && type.Raw() is { Length: > 0 } raw)
+            return new LLMFailure(OutOfCredit: string.Equals(raw, BillingError, StringComparison.Ordinal), raw);
+        return new LLMFailure(OutOfCredit: false, ex.GetType().Name);
+    }
+
+    private const string BillingError = "billing_error";
+
     private static int ClampToInt(long value) => value > int.MaxValue ? int.MaxValue : (int)value;
 
-    private static List<MessageParam> MapMessages(IReadOnlyList<AnthropicMessage> messages)
+    private static List<MessageParam> MapMessages(IReadOnlyList<LLMMessage> messages)
     {
         var result = new List<MessageParam>(messages.Count);
 
@@ -323,16 +341,16 @@ internal sealed class AnthropicClient : IAnthropicClient
         return result;
     }
 
-    private static ContentBlockParam MapAssistantBlock(AnthropicContentBlock block) => block switch
+    private static ContentBlockParam MapAssistantBlock(LLMContentBlock block) => block switch
     {
-        AnthropicTextBlock t => new ContentBlockParam(new TextBlockParam(t.Text)),
-        AnthropicThinkingBlock t => new ContentBlockParam(new ThinkingBlockParam { Thinking = t.Thinking, Signature = t.Signature }),
-        AnthropicRedactedThinkingBlock r => new ContentBlockParam(new RedactedThinkingBlockParam { Data = r.Data }),
-        AnthropicToolUseBlock u => MapToolUse(u.Call),
+        LLMTextBlock t => new ContentBlockParam(new TextBlockParam(t.Text)),
+        LLMThinkingBlock t => new ContentBlockParam(new ThinkingBlockParam { Thinking = t.Thinking, Signature = t.Signature }),
+        LLMRedactedThinkingBlock r => new ContentBlockParam(new RedactedThinkingBlockParam { Data = r.Data }),
+        LLMToolUseBlock u => MapToolUse(u.Call),
         _ => throw new ArgumentOutOfRangeException(nameof(block), block.GetType().Name, "Unknown assistant block"),
     };
 
-    private static ContentBlockParam MapToolUse(AnthropicToolCall call)
+    private static ContentBlockParam MapToolUse(LLMToolCall call)
     {
         var input = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(call.JsonArguments)
                     ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal);
@@ -345,14 +363,14 @@ internal sealed class AnthropicClient : IAnthropicClient
     {
         public System.Text.StringBuilder Content { get; } = new(initial);
         public string Signature { get; set; } = "";
-        public AnthropicToolCall? ToolCall { get; init; }
+        public LLMToolCall? ToolCall { get; init; }
 
-        public AnthropicContentBlock ToContentBlock() => kind switch
+        public LLMContentBlock ToContentBlock() => kind switch
         {
-            ResponseBlockKind.Text => new AnthropicTextBlock(Content.ToString()),
-            ResponseBlockKind.Thinking => new AnthropicThinkingBlock(Content.ToString(), Signature),
-            ResponseBlockKind.RedactedThinking => new AnthropicRedactedThinkingBlock(Content.ToString()),
-            _ => new AnthropicToolUseBlock(ToolCall!),
+            ResponseBlockKind.Text => new LLMTextBlock(Content.ToString()),
+            ResponseBlockKind.Thinking => new LLMThinkingBlock(Content.ToString(), Signature),
+            ResponseBlockKind.RedactedThinking => new LLMRedactedThinkingBlock(Content.ToString()),
+            _ => new LLMToolUseBlock(ToolCall!),
         };
     }
 }

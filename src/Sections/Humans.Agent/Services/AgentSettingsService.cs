@@ -1,6 +1,6 @@
 using Humans.Audit.Contracts;
 using Humans.Agent.Data;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Stores;
 using NodaTime;
 using Humans.Agent.Domain;
@@ -12,7 +12,7 @@ internal sealed class AgentSettingsService(
     IAgentSettingsStore store,
     IClock clock,
     IAuditLogService audit,
-    IAnthropicClient anthropic,
+    ILLMsService anthropic,
     ILogger<AgentSettingsService> logger)
     : IAgentSettingsService
 {
@@ -50,7 +50,7 @@ internal sealed class AgentSettingsService(
         return new AgentModelOptions(models, live is not null);
     }
 
-    private async Task<IReadOnlyList<AnthropicModelInfo>?> GetLiveModelsAsync(CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<LLMModelInfo>?> GetLiveModelsAsync(CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(ModelListTimeout);

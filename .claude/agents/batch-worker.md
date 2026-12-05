@@ -102,6 +102,8 @@ When both review gates pass:
 4. PR body format:
 
 ```markdown
+_Requested by **<name>** · [project thread](<link>)_
+
 ## Summary
 - **#{issue}** — {one-line summary of what was done}
 - **#{issue}** — {one-line summary}

@@ -109,7 +109,7 @@ Defaults live in `src/Humans.Web/appsettings.json`; override them with user secr
 | `GoogleMaps__ApiKey` | Maps and Places for profile locations and maps |
 | `GoogleWorkspace__ServiceAccountKeyJson` or `__ServiceAccountKeyPath` | Service account for Workspace provisioning and Drive/Groups sync |
 | `GitHub__AccessToken` | Raises the GitHub API rate limit for legal document sync |
-| `Anthropic__ApiKey` | In-app AI help agent |
+| `Anthropic__ApiKey` | Language-model calls (LLMs section): the in-app AI help agent |
 | `TICKET_VENDOR_API_KEY` | Ticket vendor API key (`TicketVendor__*` sets provider and event) |
 | `STRIPE_TICKETS_KEY`, `STRIPE_STORE_KEY`, `STRIPE_STORE_WEBHOOK_SECRET` | Stripe keys for tickets and the store |
 | `HOLDED_API_KEY_V2` | Holded accounting API |

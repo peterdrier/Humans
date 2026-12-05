@@ -10,7 +10,7 @@ public static class CronJobIds
 {
     public static readonly FrozenSet<string> All = FrozenSet.ToFrozenSet(
         [
-            "cron-runs-prune", "notifications-cleanup",
+            "cron-runs-prune", "llm-calls-prune", "notifications-cleanup",
             "agent-conversation-retention", "backdoor-oauth-prune", "email-outbox-cleanup", "issues-cleanup",
             "settings-retention-period",
         ], StringComparer.Ordinal);

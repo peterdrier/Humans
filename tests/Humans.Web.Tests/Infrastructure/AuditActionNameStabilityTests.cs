@@ -39,7 +39,7 @@ public sealed class AuditActionNameStabilityTests
         "ContainerUpdated", "CoordinatorRotaMessageSent", "CoordinatorTeamRotasMessageSent",
         "DataMigrationApplied", "DuplicateAccountFlagged", "EarlyEntryGranted", "EarlyEntryRevoked",
         "EarlyEntryUpdated", "EmailComposerSelfTestSent", "EmailDailySendCountsBackfilled", "EmailOutboxDiscarded",
-        "EmailOutboxRetried", "EmailSendingPaused", "EmailSendingResumed", "EventGuideExported",
+        "EmailOutboxRetried", "EmailSendingPaused", "EmailSendingResumed", "ErasedAddressRemoved", "EventGuideExported",
         "EventSettingsUpdated", "ExpenseApprove", "ExpenseAttachmentRemoved", "ExpenseAttachmentUploaded",
         "ExpenseCategoryOverride", "ExpenseCoordinatorReject", "ExpenseCreatedOnBehalf", "ExpenseEditedOnBehalf",
         "ExpenseEndorse", "ExpenseHoldedFailed", "ExpenseHoldedPushed", "ExpenseHoldedRequeued",

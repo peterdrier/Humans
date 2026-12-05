@@ -79,7 +79,7 @@ public sealed class GuestDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_Success_RedirectsWithDate()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(true, EffectiveDeletionDate: Instant.FromUtc(2026, 6, 15, 0, 0)));
         var ctrl = Sut();
 
@@ -92,7 +92,7 @@ public sealed class GuestDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_AlreadyPending_ShowsTheSpecificError()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(false, "AlreadyPending"));
         var ctrl = Sut();
 

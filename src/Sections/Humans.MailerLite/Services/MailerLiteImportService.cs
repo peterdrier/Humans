@@ -177,7 +177,7 @@ internal sealed class MailerLiteImportService(
     {
         var start = clock.GetCurrentInstant();
         int created = 0, flippedIn = 0, flippedOut = 0, preserved = 0,
-            replacedUnverified = 0, vanishedBetweenPlanAndApply = 0, marketingReset = 0, errors = 0;
+            replacedUnverified = 0, vanishedBetweenPlanAndApply = 0, marketingReset = 0, erasedSkipped = 0, errors = 0;
         var pulledIds = new HashSet<string>(StringComparer.Ordinal);
 
         var websiteGroupId = await ResolveWebsiteGroupIdAsync(ct);
@@ -269,8 +269,14 @@ internal sealed class MailerLiteImportService(
                                     governing.Email, displayName: null, ContactSource.MailerLite, ct)
                                 : await provisioning.FindOrCreateUserByEmailAsync(
                                     governing.Email, displayName: null, ContactSource.MailerLite, ct);
+                            if (provUserId is not { } provisionedUserId)
+                            {
+                                erasedSkipped++;
+                                break;
+                            }
+
                             if (provCreated) created++;
-                            var delta = await ApplyMarketingDeltaAsync(provUserId, governing, ct);
+                            var delta = await ApplyMarketingDeltaAsync(provisionedUserId, governing, ct);
                             if (delta == DeltaResult.FlippedToOptIn) flippedIn++;
                             else if (delta == DeltaResult.FlippedToOptOut) flippedOut++;
                             if (replacing) replacedUnverified++;
@@ -296,6 +302,7 @@ internal sealed class MailerLiteImportService(
             UnverifiedEmailsReplaced: replacedUnverified,
             AmbiguousSkipped: plan.Counts.AmbiguousMultipleVerified,
             UnconfirmedSkipped: plan.Counts.UnconfirmedSkipped,
+            ErasedSkipped: erasedSkipped,
             VanishedBetweenPlanAndApply: vanishedBetweenPlanAndApply,
             DecisionsThrottled: throttled,
             Errors: errors,

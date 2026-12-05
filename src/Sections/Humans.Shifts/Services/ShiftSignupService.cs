@@ -136,7 +136,7 @@ internal sealed class ShiftSignupService(
             await DispatchSignupChangeNotificationAsync(signup, shift,
                 "Shifts_Notification_ChangeAssigned", shift.Rota.Name, shift.DayOffset);
             if (shift.GetAbsoluteEnd(calendar) > now)
-                await SendAssignmentNoticeAsync(userId, signup.Id, "Shifts_Notification_AssignedDay", shift.Rota.Name, shift.DayOffset);
+                await SendAssignmentNoticeAsync(userId, signup.Id, "Shifts_Notification_AssignedDay", shift.Rota.Name, calendar.GateOpeningDate.PlusDays(shift.DayOffset));
         }
         else if (autoConfirm)
         {
@@ -421,12 +421,17 @@ internal sealed class ShiftSignupService(
                 signup.UserId, AuditSubjectTypes.User);
         }
 
+        if (full.Count > 0)
+            await NotifyVolunteerOfReviewAsync(full, reviewerUserId, "Shifts_Notification_Refused",
+                culture => NoticeResources.GetString("Shifts_Notification_RefusedFull", culture));
+
         if (approved.Count == 0)
             return SignupResult.Fail(group.Count == 1
                 ? "Cannot approve: shift is at capacity, so the request was refused."
                 : "Cannot approve: all shifts in this range are at capacity, so the requests were refused.");
 
         await NotifyGroupChangeAsync(approved, "Shifts_Notification_ChangeApproved");
+        await NotifyVolunteerOfReviewAsync(approved, reviewerUserId, "Shifts_Notification_Approved", _ => null);
 
         var warning = warnings.Count > 0 ? string.Join(" ", warnings.Distinct(StringComparer.Ordinal)) : null;
         return SignupResult.Ok(approved[0].Id, warning);
@@ -446,6 +451,7 @@ internal sealed class ShiftSignupService(
             await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupRefused, group, signup, reviewerUserId, reason);
 
         await NotifyGroupChangeAsync(group, "Shifts_Notification_ChangeRefused");
+        await NotifyVolunteerOfReviewAsync(group, reviewerUserId, "Shifts_Notification_Refused", _ => reason);
         return SignupResult.Ok(group[0].Id);
     }
 
@@ -720,25 +726,51 @@ internal sealed class ShiftSignupService(
     // Lazy, to preserve the TeamService / ShiftSignupService constructor-cycle boundary.
     private ITeamService TeamService => serviceProvider.GetRequiredService<ITeamService>();
 
-    internal async Task SendAssignmentNoticeAsync(Guid userId, Guid signupId, string resourceKey, params object[] args)
+    internal Task SendAssignmentNoticeAsync(Guid userId, Guid signupId, string resourceKey, params object[] args) =>
+        SendVolunteerNoticeAsync(ShiftsNotificationSources.ShiftAssigned, userId, signupId,
+            new VolunteerNotice(resourceKey, args, Body: _ => null, "/Shifts", "Shifts_BrowseAvailable"));
+
+    private async Task NotifyVolunteerOfReviewAsync(List<ShiftSignup> group, Guid reviewerUserId,
+        string keyPrefix, Func<CultureInfo, string?> body)
+    {
+        var first = group[0];
+        if (first.UserId == reviewerUserId) return;
+
+        var calendar = await calendarResolver.GetAsync(first.Shift.Rota.EventSettingsId);
+        var now = clock.GetCurrentInstant();
+        if (calendar is null || group.All(s => s.Shift.GetAbsoluteEnd(calendar) <= now)) return;
+
+        var notice = group.Count == 1
+            ? new VolunteerNotice(keyPrefix + "Day", [first.Shift.Rota.Name, calendar.GateOpeningDate.PlusDays(first.Shift.DayOffset)], body, "/Shifts/Mine", "Shifts_ViewAllMyShifts")
+            : new VolunteerNotice(keyPrefix + "Range", [first.Shift.Rota.Name, group.Count], body, "/Shifts/Mine", "Shifts_ViewAllMyShifts");
+        await SendVolunteerNoticeAsync(ShiftsNotificationSources.ShiftSignupReviewed, first.UserId, first.Id, notice);
+    }
+
+    private sealed record VolunteerNotice(
+        string TitleKey, object[] Args, Func<CultureInfo, string?> Body, string ActionUrl, string ActionLabelKey);
+
+    private async Task SendVolunteerNoticeAsync(
+        NotificationSourceDefinition source, Guid userId, Guid signupId, VolunteerNotice notice)
     {
         try
         {
             var (recipientId, culture) = await ResolveRecipientAsync(userId);
-            var title = string.Format(culture, NoticeResources.GetString(resourceKey, culture)!, args);
+            using var recipientCulture = new CultureScope(culture.Name);
+            var args = notice.Args.Select(a => a is LocalDate date ? date.ToWeekdayDayMonth() : a).ToArray();
+            var title = string.Format(culture, NoticeResources.GetString(notice.TitleKey, culture)!, args);
             await notificationService.SendAsync(
-                ShiftsNotificationSources.ShiftAssigned,
+                source,
                 NotificationClass.Informational,
                 NotificationPriority.Normal,
                 title,
                 [recipientId],
-                body: null,
-                actionUrl: "/Shifts",
-                actionLabel: NoticeResources.GetString("Shifts_BrowseAvailable", culture));
+                body: notice.Body(culture),
+                actionUrl: notice.ActionUrl,
+                actionLabel: NoticeResources.GetString(notice.ActionLabelKey, culture));
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to dispatch ShiftAssigned notification for user {UserId} signup {SignupId}", userId, signupId);
+            logger.LogError(ex, "Failed to dispatch {Source} notification for user {UserId} signup {SignupId}", source, userId, signupId);
         }
     }
 

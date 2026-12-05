@@ -588,8 +588,10 @@ internal sealed class CachingUserService(
         MutateAsync(async () =>
         {
             var updated = await WithInnerAsync(inner => inner.UpdateUserEmailAsync(userId, emailId, command, ct));
-            // The flag change committed; finish the read-through refresh before returning to its caller.
-            if (updated.Succeeded) await RefreshUserEmailsAsync(userId, CancellationToken.None);
+            // The flag change committed, or an erased address's pending row was removed; finish the read-through
+            // refresh before returning to its caller.
+            if (updated.Succeeded || string.Equals(updated.ErrorKey, UserService.ErasedErrorKey, StringComparison.Ordinal))
+                await RefreshUserEmailsAsync(userId, CancellationToken.None);
             return updated;
         });
 
