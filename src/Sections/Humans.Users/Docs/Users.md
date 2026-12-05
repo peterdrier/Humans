@@ -130,6 +130,21 @@ Rows left from before merges were self-service; nothing creates new ones. `Merge
 
 The entity carries `TargetUser`, `SourceUser`, and `ResolvedByUser` navigation properties (configured with `HasOne(...).WithMany().HasForeignKey(...)`); the merge admin views read them directly. Strip and route through `IUserService.GetUserInfosAsync` when this pattern is generalised across the section — see `Docs/health.md`.
 
+### ErasedAddress
+
+The erased list, table `erased_addresses`: one row per address of an erased account, so imports and sign-ups
+never bring the person back.
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| Fingerprint | byte[32] (PK) | SHA-256 of a fixed prefix plus the normalized address (`ErasedAddressFingerprint`) |
+| ErasedOn | LocalDate | The day of the erasure |
+
+No account id, name or reason. Normalizing trims and lowercases; for Gmail it also maps googlemail to gmail and
+drops dots and the `+tag`. Other domains keep their `+tag`. Recorded: every confirmed `UserEmail` and the legacy
+`users.Email`. Not recorded: unconfirmed addresses, `@nobodies.team` mailboxes, `.local` tombstone addresses, and
+fake accounts. Rows are kept forever; only an Admin removes one, at `/Users/Admin/ErasedAddresses`.
+
 ### Identity framework tables
 
 `UsersDbContext.OnModelCreating` renames every Identity table to a lowercase `snake_case` Postgres-friendly name:
@@ -182,6 +197,18 @@ Authentication routes are served by `AccountController`, which lives in `Humans.
 ## Invariants
 
 - Signup rejection reports Consent's `ReviewTextTooLong` refusal on the admin detail page instead of a missing-user response. The operator form shows the 4,000-character reason limit.
+
+
+- **The erased list.** The erasure (`UserService.ApplyExpiredDeletionAnonymizationAsync`) writes the account's
+  fingerprints in the same save that removes its `UserEmail` rows. Every place Users creates an account or
+  confirms an address refuses an address on the list: Google sign-in (new account, or linking it to the signed-in
+  account; `ExternalLoginOutcome.ErasedAddress`), the Google reconcile (adds nothing), sign-in-link signup
+  (`SignInLinkSignupOutcome.ErasedAddress`; the link is still sent, so the list can't be probed), confirming an
+  added address (refused, and the pending row is removed), an admin adding a confirmed address, and import
+  provisioning (`AccountProvisioningResult.UserId` is null; MailerLite and Tickets count the row as erased-skipped).
+  Signing in to an existing account never checks the list. The person sees "deleted from our system, contact the
+  Board". Removing an address is audited as `ErasedAddressRemoved`, which names the short fingerprint, never the
+  address; a check is a read and is not audited.
 
 - A fake account (`UserInfo.IsFake`) is marked by the section that creates it, through `IUserWrite.MarkFakeAsync`: Tickets' gate-terminal seeder on every password set, Development's persona seeder on every role-persona sign-in. Guests stay unmarked so onboarding can be tested end to end. The marker grants and blocks nothing; the gate terminal's login, route restriction and policies still key on `SystemUserIds.GateTerminal`.
 
@@ -583,6 +610,9 @@ Admin-only flows for the section's cross-account hygiene (the `/Profile/Admin/*`
 |-------|---------|
 | `/Users/Admin/AccountMerges` | Account merges — detected duplicate pairs, a pair picked by hand (`?a=&b=`), and the recently merged list read from the audit log (`AccountMergeAccepted`, `AccountMergeFailed`) (`UsersAdminAccountMergesController`, `AdminOnly` — see [Part 1 — Users / Identity](#part-1--users--identity)). Admin picks the survivor; the other account is folded in and tombstoned. |
 | `/Users/Admin/AccountMerges/Merge` | POST — merge the chosen pair |
+| `/Users/Admin/ErasedAddresses` | The erased list: count and rows (short fingerprint, erased on) (`UsersAdminErasedAddressesController`, `AdminOnly`) |
+| `/Users/Admin/ErasedAddresses/Check` | POST — is a typed address on the list, and since when; the address is never stored or logged |
+| `/Users/Admin/ErasedAddresses/Remove` | POST — take an address off the list (audited) |
 | `/Debug/Users` | Served by Debug's `UsersDebugController`; the all-users debug grid reads `IUserService.GetAllRawUserInfosAsync`. See `Debug.md` |
 | `/Profile/Admin/EmailProblems` | List UserEmail invariant violations across all accounts (`ProfileAdminController`, `AdminOnly`) |
 | `/Profile/Admin/EmailProblems/DeleteOrphanEmail` | POST — delete a single orphan UserEmail row |

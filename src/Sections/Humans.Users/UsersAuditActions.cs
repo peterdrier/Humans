@@ -61,6 +61,9 @@ internal sealed class UsersAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition AccountMarkedFake = new("AccountMarkedFake", AuditKept.Forever);
 
+    // Never quotes the address: only the fingerprint's first characters and its date.
+    public static readonly AuditActionDefinition ErasedAddressRemoved = new("ErasedAddressRemoved", AuditKept.Forever);
+
     // Entity "User" + the subject's id is what the member's own medical page lists.
     public static readonly AuditActionDefinition MedicalConditionsRevealed = new("MedicalConditionsRevealed", AuditKept.Forever);
 }

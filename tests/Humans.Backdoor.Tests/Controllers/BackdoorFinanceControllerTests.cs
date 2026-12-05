@@ -122,8 +122,7 @@ public class BackdoorFinanceControllerTests
         var json = Emitted(await _sut.ExpenseReport(report.Id));
 
         json.Should().Contain(@"""payeeName"":null").And.Contain(@"""payeeIbanMasked"":null");
-        json.Should().Contain(@"""registeredInHolded"":null");
-        await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
+        json.Should().Contain(@"""owedToMember"":null").And.Contain(@"""paid"":null");
     }
 
     [HumansFact]
@@ -478,13 +477,13 @@ public class BackdoorFinanceControllerTests
         var json = Emitted(result);
         json.Should().Contain(@"""syncState"":""Pushed""");
         json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""registeredInHolded"":null");
+        json.Should().Contain(@"""registeredInHolded"":true").And.Contain(@"""paid"":false");
         json.Should().Contain(@"""owedToMember"":null");
     }
 
     /// <summary>A category coordinator's <c>View</c> succeeds on a different
-    /// ground, but they are neither the submitter nor a finance admin — so they get none of the
-    /// payee name, IBAN, or Holded ids.</summary>
+    /// ground, but they are neither the submitter nor a finance admin — so, as on
+    /// <c>/Expenses/{id}</c>, they learn only that the report reached Holded.</summary>
     [HumansFact]
     public async Task ExpenseReport_OtherCoordinator_SeesNoPayeeIban()
     {
@@ -493,6 +492,7 @@ public class BackdoorFinanceControllerTests
         var report = Report();
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         SetCanView(true, report);
+        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
         var result = await _sut.ExpenseReport(report.Id);
 
@@ -501,9 +501,8 @@ public class BackdoorFinanceControllerTests
         json.Should().Contain(@"""payeeIbanMasked"":null");
         json.Should().Contain(@"""holdedContactId"":null");
         json.Should().Contain(@"""syncState"":null");
-        json.Should().Contain(@"""registeredInHolded"":null");
-        // Nothing to show either half, so the report/timeline call is skipped outright.
-        await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
+        json.Should().Contain(@"""registeredInHolded"":true");
+        json.Should().Contain(@"""owedToMember"":null").And.Contain(@"""paid"":null");
     }
 
     /// <summary>The submitter half: they see the payee name (it is their own reimbursement)

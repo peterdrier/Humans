@@ -1,0 +1,61 @@
+@model Humans.Users.Models.ErasedAddressesViewModel
+@{
+    ViewData["Title"] = "Erased addresses";
+}
+
+<page-header title="Erased addresses" />
+
+<h2 class="h5">Check an address</h2>
+<form asp-action="Check" method="post" class="row g-2 align-items-end mb-3">
+    @Html.AntiForgeryToken()
+    <div class="col-md-6">
+        <label for="erased-check-email" class="form-label">Email address</label>
+        <input id="erased-check-email" name="email" type="email" class="form-control" required
+               value="@Model.Check?.Email" autocomplete="off" />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-outline-primary w-100">Check</button>
+    </div>
+</form>
+
+@if (Model.Check is { } check)
+{
+    if (check.ErasedOn is { } erasedOn)
+    {
+        <div class="alert alert-warning d-flex align-items-center gap-3 flex-wrap">
+            <span>On the list, erased on <strong>@erasedOn.ToDate()</strong>.</span>
+            <form asp-action="Remove" method="post" class="ms-auto">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="email" value="@check.Email" />
+                <button type="submit" class="btn btn-sm btn-outline-danger"
+                        data-confirm="Take this address off the list? It can then sign up or be imported again.">
+                    Remove from list
+                </button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success">Not on the list.</div>
+    }
+}
+
+<h2 class="h5 mt-4">@Model.Rows.Count erased addresses</h2>
+@{
+    var table = TableModel.For(Model.Rows)
+        .Column("Fingerprint", r => r.Fingerprint, c => c.Code())
+        .Column("Erased on", r => r.ErasedOn, c => c.Date())
+        .Empty("No addresses have been erased.")
+        .Build();
+}
+<partial name="_Table" model="table" />
+
+<p class="text-muted small mt-3">
+    When an account is erased, a one-way fingerprint of each confirmed address is kept, so imports and sign-ups
+    never bring the person back. Nobody can read an address from the list; type one in to check it. Remove an
+    address only when the Board agrees the person may come back.
+</p>
+
+<a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary mt-3">
+    <i class="fa-solid fa-arrow-left me-1"></i>Back to Admin
+</a>

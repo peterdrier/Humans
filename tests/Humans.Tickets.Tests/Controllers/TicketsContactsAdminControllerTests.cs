@@ -85,7 +85,7 @@ public class TicketsContactsAdminControllerTests
                 Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new AttendeeImportResult(
                 TotalAttempted: 1, UsersCreated: 1, AttachedToExistingVerified: 0,
-                UnverifiedRowsDeletedAndUserCreated: 0, AmbiguousSkipped: 0, NoEmailSkipped: 0,
+                UnverifiedRowsDeletedAndUserCreated: 0, AmbiguousSkipped: 0, NoEmailSkipped: 0, ErasedSkipped: 0,
                 VanishedBetweenPlanAndApply: 0, Errors: 0,
                 Elapsed: Duration.FromSeconds(1)));
 

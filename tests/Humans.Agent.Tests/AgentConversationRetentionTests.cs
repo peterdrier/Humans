@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Humans.Agent.Data;
 using Humans.Agent.Domain;
 using Humans.Agent.Services;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Stores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -58,8 +58,7 @@ public class AgentConversationRetentionTests
             Substitute.For<IAgentPreloadCorpusBuilder>(),
             Substitute.For<IAgentPromptAssembler>(),
             Substitute.For<IAgentToolDispatcher>(),
-            Substitute.For<IAnthropicClient>(),
-            Options.Create(new AnthropicOptions()),
+            Substitute.For<ILLMsService>(),
             clock,
             NullLogger<AgentService>.Instance,
             Substitute.For<Humans.Users.Contracts.IUserService>());

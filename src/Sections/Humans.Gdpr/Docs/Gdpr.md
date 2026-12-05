@@ -56,6 +56,10 @@ refer to it and never repeat it. 21 days plus the daily job keeps the erasure in
 on a request (Article 12(3)). A ticket for an event that hasn't finished can push the date later, to its post-event
 hold date; the Users deletion lifecycle owns that rule.
 
+After the erasure, Users keeps one-way fingerprints of the person's confirmed addresses (the erased list) so
+imports and sign-ups never bring them back. See ErasedAddress in [Users.md](../../Humans.Users/Docs/Users.md).
+An Admin can start a deletion on a member's behalf (for a request made by email); it waits the same 21 days.
+
 ## Routing
 
 Controllers and views (`Views/User/Status`, `Views/User/Deletion`), so the project is

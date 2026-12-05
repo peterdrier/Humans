@@ -133,6 +133,8 @@ git push -u origin debt-sweep/$TS
 gh pr create --repo peterdrier/Humans --base main \
   --title "debt: <theme title> — N items" \
   --body "$(cat <<'EOF'
+_Requested by **<name>** · [project thread](<link>)_
+
 ## Theme
 <theme id — one-line description>
 

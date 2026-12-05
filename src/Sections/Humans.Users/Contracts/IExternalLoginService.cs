@@ -64,4 +64,7 @@ public enum ExternalLoginOutcome
 
     /// <summary>Created but couldn't be finished, and rolled back.</summary>
     SetupFailed,
+
+    /// <summary>The provider's address belongs to an erased account; nothing was created or linked.</summary>
+    ErasedAddress,
 }
