@@ -6,7 +6,15 @@ namespace Humans.Store.Domain;
 internal sealed class Product
 {
     public Guid Id { get; set; }
+    /// <summary>The event's year, kept for the fiscal-year accounting reads.</summary>
     public int Year { get; set; }
+
+    /// <summary>
+    /// The Settings event whose catalog this is. Null on rows written before products carried one; those belong to the
+    /// earliest event of their <see cref="Year"/> until the <c>store.event-ids</c> data migration stamps them.
+    /// </summary>
+    public Guid? EventSettingsId { get; set; }
+
     public string Name { get; set; } = string.Empty;
     [MarkdownContent]
     public string Description { get; set; } = string.Empty;

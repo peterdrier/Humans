@@ -61,7 +61,7 @@ public class StorePricesViewTests
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(CultureCatalog.CanonicalLegalCultureCode);
         var product = new ProductDto(Guid.NewGuid(), 2026, "Ice", "", 100, 10.5m, null,
             new LocalDate(2026, 7, 1), true);
-        var index = await RenderAsync("Index", new IndexViewModel { Year = 2026, Catalog = [product] });
+        var index = await RenderAsync("Index", new IndexViewModel { EventLabel = "2026", Catalog = [product] });
 
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
         index.Should().Contain(HtmlEncoder.Default.Encode($" + {vat}% "));
@@ -100,7 +100,7 @@ public class StorePricesViewTests
             state, null, null, null, null, null, null, [], [], 0, 0, 0, 0, 0, Instant.FromUtc(2026, 7, 1, 0, 0));
         var html = await RenderAsync("Index", new IndexViewModel
         {
-            Year = 2026,
+            EventLabel = "2026",
             Counterparties = [new CounterpartyOrders(OrderCounterpartyType.Camp, campId, "Camp", [order])],
             CanManageByCounterparty = new Dictionary<Guid, bool> { [campId] = false },
         });
@@ -149,7 +149,7 @@ public class StorePricesViewTests
                  new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Team, "Team",
                     OrderState.Open, 9000m, 0m, 0m)], [], new CrossTabDto([], []));
 
-        var html = await RenderAsync("Summary", model, viewPath: "/Views/StoreAdmin/Summary.cshtml");
+        var html = await RenderAsync("Summary", new SummaryViewModel(model, []), viewPath: "/Views/StoreAdmin/Summary.cshtml");
 
         var footer = html[html.IndexOf("<tfoot", StringComparison.Ordinal)..];
         footer = footer[..footer.IndexOf("</tfoot>", StringComparison.Ordinal)];

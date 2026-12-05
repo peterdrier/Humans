@@ -120,6 +120,9 @@ namespace Humans.Store.Data.Migrations
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("EventSettingsId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("IssuedInvoiceId")
                         .HasColumnType("uuid");
 
@@ -146,6 +149,8 @@ namespace Humans.Store.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CampSeasonId");
+
+                    b.HasIndex("EventSettingsId");
 
                     b.HasIndex("State");
 
@@ -266,6 +271,9 @@ namespace Humans.Store.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<Guid?>("EventSettingsId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("HoldedExpenseAccountNum")
                         .HasColumnType("integer");
 
@@ -299,6 +307,8 @@ namespace Humans.Store.Data.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EventSettingsId", "IsActive");
 
                     b.HasIndex("Year", "IsActive");
 

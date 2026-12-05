@@ -41,26 +41,29 @@ public class ServiceTeamOrdersTests
 
     public ServiceTeamOrdersTests()
     {
-        _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
+        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        _shifts.GetActiveEventSettings().Returns(storeBurn);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
         _permissions.GetOwnersAsync(Arg.Any<Guid>(), StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
             .Returns([]);
-        _campService.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+        _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, _permissions, _clock, _shifts, _stripe,
-            new CatalogService(_repo, _audit, _clock, _holded, NullLogger<CatalogService>.Instance), NullLogger<Service>.Instance);
+            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
+            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
     }
 
     [HumansFact]
-    public async Task CreateTeamOrderAsync_Team_WritesOrderForActiveYear()
+    public async Task CreateTeamOrderAsync_Team_WritesOrderForActiveEvent()
     {
         var teamId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(MakeDepartment(teamId, "Kitchen", userId));
-        _repo.GetOrderForTeamAsync(teamId, 2026, Arg.Any<CancellationToken>())
+        _repo.GetOrderForTeamAsync(teamId, Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns((Order?)null);
 
         Order? captured = null;
@@ -76,6 +79,7 @@ public class ServiceTeamOrdersTests
         captured.TeamId.Should().Be(teamId);
         captured.CampSeasonId.Should().BeNull();
         captured.Year.Should().Be(2026);
+        captured.EventSettingsId.Should().Be(_shifts.GetActiveEventSettings()!.Id);
         captured.State.Should().Be(OrderState.Open);
     }
 
@@ -86,7 +90,7 @@ public class ServiceTeamOrdersTests
         var userId = Guid.NewGuid();
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(MakeDepartment(teamId, "Kitchen", userId));
-        _repo.GetOrderForTeamAsync(teamId, 2026, Arg.Any<CancellationToken>())
+        _repo.GetOrderForTeamAsync(teamId, Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new Order { Id = Guid.NewGuid(), TeamId = teamId, Year = 2026 });
 
         var result = await _service.CreateTeamOrderAsync(teamId, userId);
@@ -238,13 +242,13 @@ public class ServiceTeamOrdersTests
         var productId = Guid.NewGuid();
         _repo.GetOrdersForTeamsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { deptId })),
-                2026, Arg.Any<CancellationToken>())
+                Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([new Order
             {
                 Id = orderId, TeamId = deptId, Year = 2026,
                 Lines = { new() { Id = Guid.NewGuid(), ProductId = productId, Qty = 2, UnitPriceSnapshot = 10m } }
             }]);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
         var data = await _service.GetIndexDataAsync(userId);
@@ -268,7 +272,7 @@ public class ServiceTeamOrdersTests
             {
                 [otherDeptId] = MakeDepartment(otherDeptId, "Other", coordinatorUserId: Guid.NewGuid()),
             });
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
         var data = await _service.GetIndexDataAsync(userId);
@@ -285,8 +289,8 @@ public class ServiceTeamOrdersTests
             {
                 [otherDeptId] = MakeDepartment(otherDeptId, "Other", coordinatorUserId: Guid.NewGuid()),
             });
-        _repo.GetOrderForTeamAsync(otherDeptId, 2026, Arg.Any<CancellationToken>()).Returns((Order?)null);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetOrderForTeamAsync(otherDeptId, Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns((Order?)null);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
         var data = await _service.GetAllCounterpartiesIndexDataAsync();
@@ -302,14 +306,14 @@ public class ServiceTeamOrdersTests
         var productId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
 
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>
             {
                 [deptId] = MakeDepartment(deptId, "Kitchen", Guid.NewGuid()),
             });
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
             new Product {
                 Id = productId, Year = 2026, Name = "Tent", Description = "x",
                 UnitPriceEur = 10m, VatRatePercent = 0m,
@@ -317,14 +321,14 @@ public class ServiceTeamOrdersTests
         ]);
         _repo.GetOrdersForTeamsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(deptId)),
-                2026, Arg.Any<CancellationToken>())
+                Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([new Order {
                 Id = orderId, TeamId = deptId, Year = 2026, State = OrderState.Open,
                 Lines = { new OrderLine {
                     Id = Guid.NewGuid(), OrderId = orderId, ProductId = productId,
                     Qty = 7, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m }} }]);
 
-        var result = await _service.GetStoreSummaryAsync(2026);
+        var result = await _service.GetStoreSummaryAsync(null);
 
         result.ByCounterparty.Should().ContainSingle(r =>
             r.CounterpartyType == OrderCounterpartyType.Team

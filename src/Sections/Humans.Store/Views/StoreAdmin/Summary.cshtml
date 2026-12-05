@@ -1,15 +1,20 @@
-@model Humans.Store.Contracts.SummaryDto
+@model SummaryViewModel
 @{
     ViewData["Title"] = "Store summary";
-    var s = Model;
+    var s = Model.Summary;
+    var label = s.EventName ?? s.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
     var productColumns = s.CrossTab.Products.OrderBy(p => p.ProductName, StringComparer.Ordinal).ToList();
 }
 
 <page-header title="Store summary" variant="compact">
     <form method="get" class="d-flex gap-2 align-items-center mb-0">
-        <label for="year" class="form-label mb-0">Year</label>
-        <input type="number" name="year" id="year" value="@s.Year"
-               class="form-control form-control-sm" style="width: 6rem;" />
+        <label for="eventSettingsId" class="form-label mb-0">Event</label>
+        <select name="eventSettingsId" id="eventSettingsId" class="form-select form-select-sm" style="width: auto;">
+            @foreach (var evt in Model.Events)
+            {
+                <option value="@evt.Id" selected="@(evt.Id == s.EventSettingsId)">@evt.EventName</option>
+            }
+        </select>
         <button type="submit" class="btn btn-sm btn-secondary">Go</button>
         <a asp-controller="Store" asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to Store</a>
     </form>
@@ -22,7 +27,7 @@
     <div class="card-body p-0">
         @if (s.ByCounterparty.Count == 0)
         {
-            <empty-state class="m-3 mb-3">No orders for @s.Year.</empty-state>
+            <empty-state class="m-3 mb-3">No orders for @label.</empty-state>
         }
         else
         {
@@ -68,7 +73,7 @@
     <div class="card-body p-0">
         @if (s.ByItem.Count == 0)
         {
-            <empty-state class="m-3 mb-3">No lines for @s.Year.</empty-state>
+            <empty-state class="m-3 mb-3">No lines for @label.</empty-state>
         }
         else
         {
@@ -88,7 +93,7 @@
     <div class="card-body p-0 table-responsive">
         @if (s.CrossTab.Counterparties.Count == 0 || s.CrossTab.Products.Count == 0)
         {
-            <empty-state class="m-3 mb-3">Nothing to plot for @s.Year.</empty-state>
+            <empty-state class="m-3 mb-3">Nothing to plot for @label.</empty-state>
         }
         else
         {
