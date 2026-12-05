@@ -30,8 +30,9 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
     [HumansFact(Timeout = 60000)]
     public async Task Catalog_StoreAdmin_CreatesEditsDeactivates()
     {
+        var eventId = (await Factory.SeedActiveEventAsync()).ToString();
         await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("store-admin"));
-        var year = await GetActiveYearAsync();
+        var year = HumansWebApplicationFactory.ActiveEventYear;
 
         var editResp = await Client.GetAsync("/Store/Admin/Catalog/Edit");
         editResp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -42,7 +43,7 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
         var uniqueName = $"Integration test product {Guid.NewGuid():N}";
         var createResp = await Client.PostAsync("/Store/Admin/Catalog/Save", BuildForm(
             ("__RequestVerificationToken", token),
-            ("Year", year.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("EventSettingsId", eventId),
             ("Name", uniqueName),
             ("Description", "Created by integration test"),
             ("UnitPriceEur", "42.50"),
@@ -69,7 +70,7 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
         var updateResp = await Client.PostAsync("/Store/Admin/Catalog/Save", BuildForm(
             ("__RequestVerificationToken", editToken!),
             ("Id", createdId.ToString()),
-            ("Year", year.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ("EventSettingsId", eventId),
             ("Name", renamed),
             ("Description", "Edited"),
             ("UnitPriceEur", "55.00"),
@@ -107,21 +108,22 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
     [HumansFact(Timeout = 60000)]
     public async Task CatalogSave_SpanishAdmin_StaysDotDecimal()
     {
+        var eventId = (await Factory.SeedActiveEventAsync()).ToString();
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("store-admin"));
         using (var setup = Factory.Services.CreateScope())
             await setup.ServiceProvider.GetRequiredService<IUserWrite>().SetPreferredLanguageAsync(adminId, "es");
-        var year = (await GetActiveYearAsync()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var year = HumansWebApplicationFactory.ActiveEventYear.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var name = $"Culture test product {Guid.NewGuid():N}";
         var newToken = ExtractAntiForgeryToken(
             await Client.GetStringAsync("/Store/Admin/Catalog/Edit"));
         await Client.PostAsync("/Store/Admin/Catalog/Save", BuildForm(
-            ("__RequestVerificationToken", newToken!), ("Year", year), ("Name", name), ("UnitPriceEur", "42.50"),
+            ("__RequestVerificationToken", newToken!), ("EventSettingsId", eventId), ("Name", name), ("UnitPriceEur", "42.50"),
             ("VatRatePercent", "21"), ("OrderableUntil", $"{year}-12-31"), ("IsActive", "true")));
         var id = await GetProductIdByNameAsync(name);
 
         var editBody = await Client.GetStringAsync($"/Store/Admin/Catalog/Edit/{id}");
         await Client.PostAsync("/Store/Admin/Catalog/Save", BuildForm(
-            ("__RequestVerificationToken", ExtractAntiForgeryToken(editBody)!), ("Id", id.ToString()), ("Year", year),
+            ("__RequestVerificationToken", ExtractAntiForgeryToken(editBody)!), ("Id", id.ToString()), ("EventSettingsId", eventId),
             ("Name", name), ("UnitPriceEur", "55.25"), ("VatRatePercent", "21"), ("OrderableUntil", $"{year}-12-31"),
             ("IsActive", "true")));
 
@@ -134,13 +136,6 @@ public class StoreAdminControllerTests(HumansTestDatabase database) : Integratio
         var audit = await scope.ServiceProvider.GetRequiredService<AuditLogDbContext>().AuditLogEntries.AsNoTracking()
             .SingleAsync(a => a.SubjectId == id && a.Action == "StoreProductPriceChanged");
         audit.Description.Should().EndWith("changed from 42.50 to 55.25");
-    }
-
-    private async Task<int> GetActiveYearAsync()
-    {
-        using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
-        return (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync()).PublicYear;
     }
 
     private async Task<Guid> GetProductIdByNameAsync(string name)

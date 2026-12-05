@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Holded.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Store.Data;
 using Humans.Store.Domain;
 using Humans.Store.Services;
@@ -32,6 +33,7 @@ public class CatalogAccountsTests
             Account(56000000, "Fianzas recibidas a corto plazo"),
         ]);
         _catalog = new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 3, 14, 12, 0)), _holded,
+            new StoreEvents(Substitute.For<ISettingsService>(), new FakeClock(Instant.FromUtc(2026, 3, 14, 12, 0))),
             NullLogger<CatalogService>.Instance);
     }
 
@@ -81,9 +83,9 @@ public class CatalogAccountsTests
     {
         var gas = MakeProduct("Gas");
         var ice = MakeProduct("Ice", income: 75900008);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([gas, ice]);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([gas, ice]);
 
-        var result = await _catalog.SaveAccountsAsync(2026, [
+        var result = await _catalog.SaveAccountsAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true), [
             new ProductAccounts(gas.Id, 75900008, 62900001, 62990001),
             new ProductAccounts(ice.Id, 75900008, null, null),
         ], Guid.NewGuid());
@@ -104,9 +106,9 @@ public class CatalogAccountsTests
     {
         var gas = MakeProduct("Gas");
         var ice = MakeProduct("Ice");
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([gas, ice]);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([gas, ice]);
 
-        var result = await _catalog.SaveAccountsAsync(2026, [
+        var result = await _catalog.SaveAccountsAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true), [
             new ProductAccounts(gas.Id, 75900008, null, null),
             new ProductAccounts(ice.Id, null, 62990001, null),
         ], Guid.NewGuid());

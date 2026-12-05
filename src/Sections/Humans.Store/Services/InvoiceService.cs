@@ -41,7 +41,7 @@ internal sealed class InvoiceService(
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null || order.TeamId is not null || order.State != OrderState.Open || order.Lines.Count == 0)
             return null;
-        var totals = BalanceCalculator.Compute(order, await orders.LoadCurrentPricesAsync(order.Year, ct));
+        var totals = BalanceCalculator.Compute(order, await orders.LoadCurrentPricesAsync(order, ct));
         var products = await repo.GetProductsByIdsAsync(order.Lines.Select(l => l.ProductId).Distinct().ToList(), ct);
         var names = order.Lines.Select(l => l.ProductId).Distinct().ToDictionary(
             id => id, id => products.FirstOrDefault(p => p.Id == id)?.Name ?? "(unknown product)");
@@ -108,7 +108,7 @@ internal sealed class InvoiceService(
                 "Holded is not configured in this environment, so no invoice can be issued.");
 
         // Freeze seam: rewrite each snapshot from the live catalog so the document and the order agree forever after.
-        var totals = BalanceCalculator.Compute(order, await orders.LoadCurrentPricesAsync(order.Year, ct));
+        var totals = BalanceCalculator.Compute(order, await orders.LoadCurrentPricesAsync(order, ct));
         var totalsByLine = totals.Lines.ToDictionary(t => t.LineId);
         foreach (var line in order.Lines)
         {

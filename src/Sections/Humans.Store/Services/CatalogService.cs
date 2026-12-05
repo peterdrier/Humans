@@ -15,19 +15,20 @@ internal sealed class CatalogService(
     IAuditLogService audit,
     IClock clock,
     IHoldedService holded,
+    StoreEvents events,
     ILogger<CatalogService> logger) : IApplicationService
 {
-    public async Task<IReadOnlyList<ProductDto>> GetActiveCatalogAsync(int year, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ProductDto>> GetActiveCatalogAsync(StoreEventKey key, CancellationToken ct = default)
     {
-        var products = await repo.GetActiveProductsForYearAsync(year, ct);
+        var products = await repo.GetActiveProductsForEventAsync(key, ct);
         return products
             .Select(MapProduct)
             .ToList();
     }
 
-    public async Task<IReadOnlyList<ProductDto>> GetAllProductsForYearAsync(int year, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ProductDto>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default)
     {
-        var products = await repo.GetAllProductsForYearAsync(year, ct);
+        var products = await repo.GetAllProductsForEventAsync(key, ct);
         return products
             .Select(MapProduct)
             .ToList();
@@ -105,10 +106,12 @@ internal sealed class CatalogService(
         var parseResult = LocalDatePattern.Iso.Parse(request.OrderableUntil ?? string.Empty);
         if (!parseResult.Success)
             return CatalogSaveResult.Failure(nameof(request.OrderableUntil), "Invalid date - use YYYY-MM-DD.");
+        if (await events.ForEventAsync(request.EventSettingsId, ct) is not { } selected)
+            return CatalogSaveResult.Failure(nameof(request.EventSettingsId), "Choose an event.");
 
         var dto = new ProductDto(
             request.Id ?? Guid.Empty,
-            request.Year,
+            selected.Event.Year,
             request.Name ?? string.Empty,
             request.Description ?? string.Empty,
             request.UnitPriceEur,
@@ -118,7 +121,8 @@ internal sealed class CatalogService(
             request.IsActive,
             request.HoldedRevenueAccountNum,
             request.HoldedExpenseAccountNum,
-            request.HoldedTransferAccountNum);
+            request.HoldedTransferAccountNum)
+        { EventSettingsId = selected.Event.Id };
 
         try
         {
@@ -164,6 +168,7 @@ internal sealed class CatalogService(
     private static void ApplyProductFields(Product product, ProductDto draft)
     {
         product.Year = draft.Year;
+        product.EventSettingsId = draft.EventSettingsId;
         product.Name = draft.Name.Trim();
         product.Description = draft.Description;
         product.UnitPriceEur = draft.UnitPriceEur;
@@ -243,18 +248,18 @@ internal sealed class CatalogService(
         return AdminMutationResult.Success;
     }
 
-    /// <summary>Sets the three accounts on many products of one year in one save. Any row naming an account the
+    /// <summary>Sets the three accounts on many products of one event in one save. Any row naming an account the
     /// choices don't hold refuses the whole save; unchanged rows are not written.</summary>
     public async Task<AdminMutationResult> SaveAccountsAsync(
-        int year, IReadOnlyList<ProductAccounts> rows, Guid actorUserId, CancellationToken ct = default)
+        StoreEventKey key, IReadOnlyList<ProductAccounts> rows, Guid actorUserId, CancellationToken ct = default)
     {
-        var products = (await repo.GetAllProductsForYearAsync(year, ct)).ToDictionary(p => p.Id);
+        var products = (await repo.GetAllProductsForEventAsync(key, ct)).ToDictionary(p => p.Id);
         var choices = await GetAccountChoicesAsync(ct);
         var refusals = new List<string>();
         foreach (var row in rows)
         {
             if (!products.TryGetValue(row.ProductId, out var product))
-                refusals.Add($"Product {row.ProductId} is not in the {year} catalog.");
+                refusals.Add($"Product {row.ProductId} is not in this event's catalog.");
             else if (choices.Refusal(
                          Changed(row.Income, product.HoldedRevenueAccountNum),
                          Changed(row.Cost, product.HoldedExpenseAccountNum),
@@ -316,5 +321,6 @@ internal sealed class CatalogService(
     internal static ProductDto MapProduct(Product p) =>
         new(p.Id, p.Year, p.Name, p.Description, p.UnitPriceEur, p.VatRatePercent,
             p.DepositAmountEur, p.OrderableUntil, p.IsActive, p.HoldedRevenueAccountNum,
-            p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum);
+            p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum)
+        { EventSettingsId = p.EventSettingsId };
 }

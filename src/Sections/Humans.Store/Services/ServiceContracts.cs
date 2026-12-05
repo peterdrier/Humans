@@ -21,7 +21,7 @@ internal sealed record CheckoutSessionResult(string? SessionUrl, string? ErrorKe
 
 internal sealed record ProductSaveRequest(
     Guid? Id,
-    int Year,
+    Guid EventSettingsId,
     string? Name,
     string? Description,
     decimal UnitPriceEur,

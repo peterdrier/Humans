@@ -6,6 +6,11 @@ internal sealed record SummaryDto(
     IReadOnlyList<ProductAggregateDto> ByItem,
     CrossTabDto CrossTab)
 {
+    /// <summary>Null before any event exists.</summary>
+    public Guid? EventSettingsId { get; init; }
+
+    public string? EventName { get; init; }
+
     public IReadOnlyList<OrderSummaryDto> CampOrders { get; } = ByCounterparty
         .Where(r => r.CounterpartyType == OrderCounterpartyType.Camp).ToList();
 

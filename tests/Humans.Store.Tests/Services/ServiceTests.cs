@@ -45,6 +45,7 @@ public class ServiceTests
     private readonly ICampService _campService = Substitute.For<ICampService>();
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
     private readonly ISettingsService _shifts = Substitute.For<ISettingsService>();
+    private readonly EventSettingsInfo _burn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
     private readonly IStripeService _stripeService = Substitute.For<IStripeService>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 14, 12, 0));
     private readonly IHoldedService _holded = Substitute.For<IHoldedService>();
@@ -54,15 +55,16 @@ public class ServiceTests
 
     public ServiceTests()
     {
-        _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
+        _shifts.GetActiveEventSettings().Returns(_burn);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([_burn]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
-        _campService.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+        _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
-        _catalog = new CatalogService(_repo, _audit, _clock, _holded, NullLogger<CatalogService>.Instance);
+        _catalog = new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance);
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
-            _catalog, NullLogger<Service>.Instance);
+            _catalog, new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
     }
 
     [HumansFact]
@@ -70,7 +72,7 @@ public class ServiceTests
     {
         var inactive = MakeProduct(name: "Retired tent");
         inactive.IsActive = false;
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([
                 MakeProduct(name: "Tent"),
                 inactive,
@@ -96,10 +98,9 @@ public class ServiceTests
         var spring = first.Seasons[0];
         var autumn = MakeCampInfo(first.Id, Guid.NewGuid(), "Autumn", userId).Seasons[0];
         var unowned = MakeCampInfo(first.Id, Guid.NewGuid(), "Unowned", Guid.NewGuid()).Seasons[0];
-        var historical = spring with { Id = Guid.NewGuid(), Year = 2025 };
-        first = first with { Seasons = [historical, spring, autumn, unowned] };
+        first = first with { Seasons = [spring, autumn, unowned] };
         var second = MakeCampInfo(Guid.NewGuid(), Guid.NewGuid(), "Second camp", userId);
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([first, second]);
+        _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([first, second]);
         _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<IReadOnlyCollection<Guid>>().Select(id => new Order
@@ -127,7 +128,7 @@ public class ServiceTests
         var userId = Guid.NewGuid();
         var campId = Guid.NewGuid();
         var seasonId = Guid.NewGuid();
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
                 MakeCampInfo(campId, seasonId, "Camp Alpha", userId)
@@ -155,7 +156,7 @@ public class ServiceTests
             ]);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([product]);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([product]);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([product]);
 
         var result = await _service.GetIndexDataAsync(userId);
 
@@ -168,7 +169,7 @@ public class ServiceTests
         order.CounterpartyDisplayName.Should().Be("Camp Alpha");
         order.BalanceEur.Should().Be(80m);
         order.Lines.Should().ContainSingle().Subject.ProductName.Should().Be("Tent");
-        await _repo.Received(1).GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>());
+        await _repo.Received(1).GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -197,7 +198,7 @@ public class ServiceTests
             PaymentsTotalEur: 0m,
             BalanceEur: 25m,
             CreatedAt: default);
-        _repo.GetActiveProductsForYearAsync(2025, Arg.Any<CancellationToken>())
+        _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2025), Arg.Any<CancellationToken>())
             .Returns([
                 MakeProduct(name: "Tent", year: 2025),
                 MakeProduct(name: "Blanket", year: 2025)
@@ -211,16 +212,16 @@ public class ServiceTests
         result.CanEdit.Should().BeTrue();
         result.CanPay.Should().BeTrue();
         result.IsStripeConfigured.Should().BeTrue();
-        await _repo.Received(1).GetActiveProductsForYearAsync(2025);
+        await _repo.Received(1).GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2025));
     }
 
     [HumansFact]
     public async Task GetActiveCatalogAsync_EmptyCatalog_ReturnsEmpty()
     {
-        _repo.GetActiveProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var result = await _catalog.GetActiveCatalogAsync(2026);
+        var result = await _catalog.GetActiveCatalogAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true));
 
         result.Should().BeEmpty();
     }
@@ -229,10 +230,10 @@ public class ServiceTests
     public async Task GetActiveCatalogAsync_Products_MappedToDtos()
     {
         var p = MakeProduct(name: "Tent", price: 50m, vat: 21m, deposit: 100m);
-        _repo.GetActiveProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([p]);
 
-        var result = await _catalog.GetActiveCatalogAsync(2026);
+        var result = await _catalog.GetActiveCatalogAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true));
 
         result.Should().HaveCount(1);
         result[0].Name.Should().Be("Tent");
@@ -244,20 +245,20 @@ public class ServiceTests
     [HumansFact]
     public async Task GetActiveCatalogAsync_Products_KeepRepositoryOrder()
     {
-        _repo.GetActiveProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([
                 MakeProduct(name: "Tent"),
                 MakeProduct(name: "Cup"),
                 MakeProduct(name: "Blanket")
             ]);
 
-        var result = await _catalog.GetActiveCatalogAsync(2026);
+        var result = await _catalog.GetActiveCatalogAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true));
 
         result.Select(p => p.Name).Should().Equal("Tent", "Cup", "Blanket");
     }
 
     [HumansFact]
-    public async Task GetAllProductsForYearAsync_Products_KeepRepositoryOrder()
+    public async Task GetAllProductsForEventAsync_Products_KeepRepositoryOrder()
     {
         var activeTent = MakeProduct(name: "Tent");
         activeTent.IsActive = true;
@@ -266,10 +267,10 @@ public class ServiceTests
         var activeCup = MakeProduct(name: "Cup");
         activeCup.IsActive = true;
 
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([activeTent, inactiveBag, activeCup]);
 
-        var result = await _catalog.GetAllProductsForYearAsync(2026);
+        var result = await _catalog.GetAllProductsForEventAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true));
 
         result.Select(p => p.Name).Should().Equal("Tent", "Bag", "Cup");
     }
@@ -339,7 +340,7 @@ public class ServiceTests
             .Returns(new List<Product> { product });
         var repriced = MakeProduct(name: "Tent", price: 40m, vat: 10m, year: catalogYear);
         repriced.Id = product.Id;
-        _repo.GetAllProductsForYearAsync(catalogYear, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == catalogYear), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { repriced });
 
         var result = await _service.GetOrderAsync(orderId);
@@ -372,7 +373,7 @@ public class ServiceTests
             .Returns(new List<Product> { product });
         var repriced = MakeProduct(name: "Tent", price: 40m, vat: 10m);
         repriced.Id = product.Id;
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { repriced });
 
         var result = await _service.GetOrderAsync(orderId);
@@ -519,7 +520,8 @@ public class ServiceTests
         _campService.GetCampSeasonByIdAsync(campSeasonId, Arg.Any<CancellationToken>())
             .Returns(new CampSeasonInfo(campSeasonId, Guid.NewGuid(), 2026, null,
                 "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
-                YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null));
+                YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
+            { EventSettingsId = _burn.Id });
 
         var creation = await _service.CreateOrderAsync(campSeasonId, actor);
         creation.Succeeded.Should().BeTrue();
@@ -529,6 +531,7 @@ public class ServiceTests
         captured.Should().NotBeNull();
         captured!.Id.Should().Be(orderId);
         captured.CampSeasonId.Should().Be(campSeasonId);
+        captured.EventSettingsId.Should().Be(_burn.Id);
         captured.State.Should().Be(OrderState.Open);
         captured.StateName.Should().Be(OrderState.Open);
         captured.CreatedAt.Should().Be(_clock.GetCurrentInstant());
@@ -538,6 +541,62 @@ public class ServiceTests
             StoreAuditActions.StoreOrderCreated, StoreAuditSubjectTypes.Order, orderId,
             Arg.Any<string>(), actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    [HumansFact]
+    public async Task SaveProduct_UnknownEvent_IsRefused()
+    {
+        var result = await _catalog.SaveProductWithResultAsync(
+            new ProductSaveRequest(null, Guid.NewGuid(), "Tent", null, 50m, 21m, null, "2026-08-01", true, null),
+            Guid.NewGuid());
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorField.Should().Be(nameof(ProductSaveRequest.EventSettingsId));
+        await _repo.DidNotReceiveWithAnyArgs().AddProductAsync(default!, default);
+    }
+
+    [HumansFact]
+    public async Task SaveProduct_ChosenEvent_IsStamped()
+    {
+        var next = BurnFixtures.Burn(year: 2027);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([_burn, next]);
+        Product? captured = null;
+        await _repo.AddProductAsync(Arg.Do<Product>(p => captured = p), Arg.Any<CancellationToken>());
+
+        await _catalog.SaveProductWithResultAsync(
+            new ProductSaveRequest(null, next.Id, "Tent", null, 50m, 21m, null, "2027-08-01", true, null),
+            Guid.NewGuid());
+
+        captured!.EventSettingsId.Should().Be(next.Id);
+        captured.Year.Should().Be(2027);
+    }
+
+    [HumansTheory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, true)]
+    public void SameEvent_StampedOnBothSides_ComparesIds(bool productStamped, bool orderStamped, bool expected)
+    {
+        var product = MakeProduct();
+        product.EventSettingsId = productStamped ? Guid.NewGuid() : null;
+        var order = new Order { Year = product.Year, EventSettingsId = orderStamped ? Guid.NewGuid() : null };
+
+        Service.SameEvent(product, order).Should().Be(expected);
+    }
+
+    [HumansFact]
+    public async Task EventIdPlan_SeveralEvents_PicksEarliestLiveOne()
+    {
+        var early = BurnFixtures.Burn(year: 2025, gateOpeningDate: new LocalDate(2025, 5, 1));
+        var late = BurnFixtures.Burn(year: 2025, gateOpeningDate: new LocalDate(2025, 9, 1));
+        var deleted = BurnFixtures.Burn(year: 2025, gateOpeningDate: new LocalDate(2025, 1, 1)) with { Status = EventSettingsStatus.Deleted };
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([late, deleted, early]);
+        _repo.GetUnstampedCountsAsync(Arg.Any<CancellationToken>()).Returns([(2025, 3, 2), (2019, 1, 0)]);
+
+        var plan = await _service.GetEventIdPlanAsync();
+
+        plan.Should().ContainSingle().Which.Should().Be((2025, 3, 2, early));
     }
 
     [HumansFact]
@@ -610,7 +669,7 @@ public class ServiceTests
         var logger = Substitute.For<ILogger<Service>>();
         var service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
-            _catalog, logger);
+            _catalog, new StoreEvents(_shifts, _clock), logger);
 
         var result = await service.AddLineAsync(order.Id, product.Id, 1, Guid.NewGuid());
 
@@ -716,17 +775,17 @@ public class ServiceTests
         _repo.UpdateOrderAsync(order, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         var serviceLogger = Substitute.For<ILogger<Service>>();
         var catalogLogger = Substitute.For<ILogger<CatalogService>>();
-        var catalog = new CatalogService(_repo, _audit, _clock, _holded, catalogLogger);
+        var catalog = new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), catalogLogger);
         var service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
-            catalog, serviceLogger);
+            catalog, new StoreEvents(_shifts, _clock), serviceLogger);
         var isCatalog = string.Equals(operation, "Catalog", StringComparison.Ordinal);
         ILogger logger = isCatalog ? catalogLogger : serviceLogger;
         bool succeeded;
         string? error;
         if (isCatalog)
         {
-            var result = await catalog.SaveProductWithResultAsync(new ProductSaveRequest(product.Id, 2026,
+            var result = await catalog.SaveProductWithResultAsync(new ProductSaveRequest(product.Id, _burn.Id,
                 "Tent", null, 50m, 21m, null, "2026-08-01", true, null), Guid.NewGuid());
             succeeded = result.Succeeded;
             error = result.ErrorMessage;
@@ -1162,7 +1221,7 @@ public class ServiceTests
         var amount = decimal.Parse(text, CultureInfo.InvariantCulture);
         var product = MakeProduct();
         _repo.GetProductByIdAsync(product.Id, Arg.Any<CancellationToken>()).Returns(product);
-        var request = new ProductSaveRequest(editing ? product.Id : null, 2026, "Product", "",
+        var request = new ProductSaveRequest(editing ? product.Id : null, _burn.Id, "Product", "",
             field is "price" ? amount : 10m,
             field is "vat" ? amount : 21m,
             field is "deposit" ? amount : null,
@@ -1339,7 +1398,7 @@ public class ServiceTests
         var result = await _catalog.SaveProductWithResultAsync(
             new ProductSaveRequest(
                 Id: null,
-                Year: 2026,
+                EventSettingsId: _burn.Id,
                 Name: "Tent",
                 Description: "Big tent",
                 UnitPriceEur: 50m,
@@ -1362,7 +1421,7 @@ public class ServiceTests
         var result = await _catalog.SaveProductWithResultAsync(
             new ProductSaveRequest(
                 Id: null,
-                Year: 2026,
+                EventSettingsId: _burn.Id,
                 Name: "Tent",
                 Description: null,
                 UnitPriceEur: 50m,
@@ -1440,14 +1499,14 @@ public class ServiceTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
         };
-        var controller = new StoreAdminController(_service, _catalog, users)
+        var controller = new StoreAdminController(_service, _catalog, new StoreEvents(_shifts, _clock), users)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
         };
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            controller.Deactivate(product.Id));
+            controller.Deactivate(product.Id, eventSettingsId: null));
 
         thrown.Should().BeSameAs(failure);
         controller.TempData.Should().BeEmpty();
@@ -1469,7 +1528,7 @@ public class ServiceTests
             RequestServices = services,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
         };
-        var controller = new StoreAdminController(_service, _catalog, users)
+        var controller = new StoreAdminController(_service, _catalog, new StoreEvents(_shifts, _clock), users)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
@@ -1531,7 +1590,7 @@ public class ServiceTests
             RequestServices = services,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
         };
-        var controller = new StoreAdminController(_service, _catalog, users)
+        var controller = new StoreAdminController(_service, _catalog, new StoreEvents(_shifts, _clock), users)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
@@ -1541,7 +1600,7 @@ public class ServiceTests
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
             ["Id"] = product.Id.ToString(),
-            ["Year"] = "2026",
+            ["EventSettingsId"] = _burn.Id.ToString(),
             ["Name"] = "Updated",
             ["Description"] = "Details",
             ["UnitPriceEur"] = zero ? "0" : "20",
@@ -1592,10 +1651,10 @@ public class ServiceTests
         // GetActiveProductsForYearAsync filters by IsActive at the repo layer.
         // Verify the service relays that contract: a deactivated product is not in the
         // collection returned from the repo.
-        _repo.GetActiveProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var result = await _catalog.GetActiveCatalogAsync(2026);
+        var result = await _catalog.GetActiveCatalogAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true));
 
         result.Should().BeEmpty();
     }
@@ -1870,7 +1929,7 @@ public class ServiceTests
         };
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([]);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
 
         var before = (await _service.GetOrderAsync(order.Id))!;
@@ -1907,7 +1966,7 @@ public class ServiceTests
         var deleted = false;
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => deleted ? null : order);
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => deleted ? null : order);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([product]);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([product]);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([product]);
         _repo.DeleteOrderAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ =>
         {
@@ -2330,7 +2389,7 @@ public class ServiceTests
             } },
         };
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
-        _repo.GetAllProductsForYearAsync(2025, Arg.Any<CancellationToken>()).Returns([product]);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2025), Arg.Any<CancellationToken>()).Returns([product]);
 
         var result = depositReturn
             ? await _service.RecordAdminPaymentAsync(order.Id, PaymentMethod.DepositReturn, 50m, null, null,
@@ -2663,8 +2722,8 @@ public class ServiceTests
         intercepted.UpdatePaymentStatusAsync(Arg.Any<Guid>(), Arg.Any<PaymentStatus>(), Arg.Any<CancellationToken>())
             .Returns(call => real.UpdatePaymentStatusAsync(call.ArgAt<Guid>(0), call.ArgAt<PaymentStatus>(1)));
         Service NewService() => new(intercepted, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts,
-            _stripeService, new CatalogService(intercepted, _audit, _clock, _holded, NullLogger<CatalogService>.Instance),
-            NullLogger<Service>.Instance);
+            _stripeService, new CatalogService(intercepted, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
+            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
         var orderId = Guid.NewGuid();
         db.Orders.Add(new Order
         {
