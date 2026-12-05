@@ -46,7 +46,7 @@ using Humans.Web.Localization;
 var builder = WebApplication.CreateBuilder(args);
 
 // Bootstrap static logger for pre-Build callers (section discovery logs during service
-// registration). UseSerilog swaps Log.Logger to the host's full pipeline at Build.
+// registration). Replaced by the host's pipeline right after Build.
 Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateLogger();
 
 builder.Services.AddSingleton<InMemoryLogSink>();
@@ -69,7 +69,7 @@ builder.Host.UseSerilog((_, services, logConfig) =>
             Path.Combine(logDir, "humans-.log"),
             rollingInterval: RollingInterval.Day);
     }
-});
+}, preserveStaticLogger: true);
 
 // Fail fast on DI cycles/captive deps; factory lambdas still need smoke coverage.
 builder.Host.UseDefaultServiceProvider(options =>
@@ -475,6 +475,11 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 });
 
 var app = builder.Build();
+
+// The host logs through its own logger, so parallel test hosts never write into each other's sinks.
+// Static callers (EnumBadgeMap) still need the full pipeline; last host built wins, which in
+// production is the only one.
+Log.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
 
 // Wire IHttpContextAccessor so the ambient Instant display formatters pick up session timezone.
 DateTimeDisplayExtensions.Initialize(app.Services.GetRequiredService<IHttpContextAccessor>());

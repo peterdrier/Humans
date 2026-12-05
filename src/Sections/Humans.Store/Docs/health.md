@@ -146,6 +146,8 @@ never in live code.
 - **Payment method read from the string column.** `Payment.MethodName` is written on every insert
   and backfilled by the repair screen; every read still goes through the int `Method`. The
   cut-over and the int column's removal are a later schema change.
+- **Order state read from the string column.** `Order.StateName` is written on every state write;
+  older rows stay null with no backfill yet, and every read still goes through the int `State`.
 
 ## 6. Deliberately not done
 
@@ -184,8 +186,8 @@ never in live code.
   tags and not notes.
 - **Recovery runs before the balance gate.** A document Holded approved for an attempt whose local
   save failed is adopted even if payments moved since; only a draft still needs a zero balance.
-- **`Payment` carries the method twice** (`Method` int, `MethodName` string) during the
-  int-to-string move; see the seam above.
+- **`Payment` carries the method twice** (`Method` int, `MethodName` string), and `Order` the
+  state twice (`State` int, `StateName` string), during the int-to-string move; see the seams above.
 - **`IStoreRepository` keeps its section prefix** where the rest of the internals drop theirs: it
   derives from `IRepository` and cannot be called that.
 

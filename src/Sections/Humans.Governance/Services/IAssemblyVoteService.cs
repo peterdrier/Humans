@@ -205,9 +205,18 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Opens the assembly's draft items in agenda order through <see cref="OpenAsync"/>, stopping at the
     /// first refusal (items opened before it stay open), then emails each member of their rosters once
-    /// for all the items just opened. Agenda items never mail their own opening.
+    /// for all the items just opened; with <paramref name="mailBoardOnly"/> only the Board members on
+    /// them. Agenda items never mail their own opening.
     /// </summary>
     Task<(AssemblyVoteActionResult Result, string? RefusedItem, string? EarlierItem, int Opened)> OpenAgendaAsync(
+        Guid assemblyId, bool mailBoardOnly, Guid adminUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Emails the whole electorate of the assembly's open items that voting is open, after a
+    /// Board-only opening; nobody already sent this exact text is mailed again. WrongState when no
+    /// item is open.
+    /// </summary>
+    Task<(AssemblyVoteActionResult Result, int Recipients)> MailAgendaOpenedAsync(
         Guid assemblyId, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>Stops every open item of the assembly through <see cref="StopAsync"/>; returns how many it stopped.</summary>
