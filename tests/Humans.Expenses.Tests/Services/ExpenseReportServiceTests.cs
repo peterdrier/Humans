@@ -248,20 +248,13 @@ public sealed class ExpenseReportServiceTests
     }
 
     [HumansTheory]
-    [InlineData(null, null)]
-    [InlineData(UserState.Deleted, null)]
-    [InlineData(UserState.Merged, null)]
-    [InlineData(UserState.Bare, "erased@gdpr.local")]
-    [InlineData(UserState.Bare, "erased@deleted.local")]
-    [InlineData(null, null, true)]
-    public async Task CreateDraft_UnavailableSubmitter_Refuses(UserState? state, string? identityEmail, bool withGrant = false)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CreateDraft_UnavailableSubmitter_Refuses(bool withGrant)
     {
         SetupActiveYear();
         var submitterId = Guid.NewGuid();
-        var person = state is null ? null : UserInfo.Create(new User { Id = submitterId }, [], [], null)
-            with
-        { State = state.Value, IdentityEmailColumn = identityEmail };
-        _userService.GetUserInfoAsync(submitterId, Arg.Any<CancellationToken>()).Returns(person);
+        _userService.GetUserInfoAsync(submitterId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
         var result = await _sut.CreateDraftAsync(submitterId, Guid.NewGuid(), CategoryAccountNumber, "Project X",
             preapprovalGrantId: withGrant ? Guid.NewGuid() : null);
@@ -2704,29 +2697,6 @@ public sealed class ExpenseReportServiceTests
 
         var loaded = await _sut.GetAsync(reportId);
         loaded!.MaxAmount.Should().Be(25m);
-    }
-
-    [HumansTheory]
-    [InlineData(UserState.Deleted)]
-    [InlineData(UserState.Merged)]
-    public async Task ApproveAsync_TombstoneSubmitter_KeepsApprovalWithoutEmail(UserState state)
-    {
-        var (_, category) = SetupActiveYear();
-        var submitter = Guid.NewGuid();
-        var reportId = Guid.NewGuid();
-        var actor = Guid.NewGuid();
-        await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(), ExpenseReportStatus.Submitted);
-        _userService.GetUserInfoAsync(submitter, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(
-            new User { Id = submitter, BurnerName = "Submitter", Email = "submitter@example.org", State = state },
-            [], [], null));
-
-        var result = await _review.ApproveAsync(reportId, actor, null, null);
-
-        result.Succeeded.Should().BeTrue();
-        (await _sut.GetAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Approved);
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseApprove, "ExpenseReport", reportId,
-            Arg.Any<string>(), actor);
     }
 
     [HumansFact]

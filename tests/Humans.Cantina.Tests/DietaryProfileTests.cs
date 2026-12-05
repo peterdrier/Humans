@@ -49,25 +49,11 @@ public class DietaryProfileTests
         new(id, preference, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther);
 
     [HumansTheory]
-    [Xunit.InlineData("missing", false)]
-    [Xunit.InlineData("missing", true)]
-    [Xunit.InlineData("deleted", false)]
-    [Xunit.InlineData("deleted", true)]
-    [Xunit.InlineData("legacy", false)]
-    [Xunit.InlineData("legacy", true)]
-    public async Task Write_UnavailableAccount_DoesNotCreateProfile(string kind, bool decline)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Write_UnavailableAccount_DoesNotCreateProfile(bool decline)
     {
         var id = Guid.NewGuid();
-        if (!string.Equals(kind, "missing", StringComparison.Ordinal))
-        {
-            var person = SeedUser(id);
-            await _sut.SaveAsync(id, Answers(id));
-            await _sut.EraseForUserAsync(id, CancellationToken.None);
-            person = string.Equals(kind, "legacy", StringComparison.Ordinal)
-                ? person with { IdentityEmailColumn = "erased@gdpr.local" }
-                : person with { State = UserState.Deleted };
-            _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(person);
-        }
 
         if (decline) (await _sut.DeclineAsync(id)).Should().Be("Cantina_Dietary_SaveFailed");
         else (await _sut.SaveAsync(id, Answers(id))).Should().Be("Cantina_Dietary_SaveFailed");

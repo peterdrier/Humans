@@ -70,7 +70,7 @@ internal sealed class SurveyPreviewEmailService(
             return (null, "Surveys_PreviewNotFound");
         var survey = detail.Editable;
         var user = await userService.GetUserInfoAsync(userId, ct);
-        if (user is null || user.IsTombstone)
+        if (user is null)
         {
             logger.LogWarning("Refused survey {SurveyId} preview email for unavailable user {UserId}", surveyId, userId);
             return (null, "Surveys_PreviewNoEmail");

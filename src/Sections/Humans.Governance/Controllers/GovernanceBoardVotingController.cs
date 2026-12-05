@@ -105,33 +105,24 @@ internal sealed class GovernanceBoardVotingController(
             return BadRequest(ModelState);
         }
 
-        try
-        {
-            var result = await applicationDecisionService.CastBoardVoteAsync(
-                applicationId, currentUser.Id, vote, note);
+        var result = await applicationDecisionService.CastBoardVoteAsync(
+            applicationId, currentUser.Id, vote, note);
 
-            if (!result.Success)
+        if (!result.Success)
+        {
+            SetError(result.ErrorKey switch
             {
-                SetError(result.ErrorKey switch
-                {
-                    "NotFound" => localizer["Governance_BoardVoting_ApplicationNotFound"].Value,
-                    "NoteTooLong" => localizer["Governance_BoardVoting_NoteTooLong"].Value,
-                    _ => localizer["Governance_BoardVoting_ApplicationNotVotable"].Value
-                });
-                return result.ErrorKey is "NoteTooLong"
-                    ? RedirectToAction(nameof(BoardVotingDetail), new { applicationId })
-                    : RedirectToAction(nameof(BoardVoting));
-            }
+                "NotFound" => localizer["Governance_BoardVoting_ApplicationNotFound"].Value,
+                "NoteTooLong" => localizer["Governance_BoardVoting_NoteTooLong"].Value,
+                _ => localizer["Governance_BoardVoting_ApplicationNotVotable"].Value
+            });
+            return result.ErrorKey is "NoteTooLong"
+                ? RedirectToAction(nameof(BoardVotingDetail), new { applicationId })
+                : RedirectToAction(nameof(BoardVoting));
+        }
 
-            SetSuccess(localizer["Governance_BoardVoting_VoteSaved"].Value);
-            return RedirectToAction(nameof(BoardVotingDetail), new { applicationId });
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to cast board vote for application {ApplicationId}", applicationId);
-            SetError(localizer["Governance_BoardVoting_ApplicationNotVotable"].Value);
-            return RedirectToAction(nameof(BoardVoting));
-        }
+        SetSuccess(localizer["Governance_BoardVoting_VoteSaved"].Value);
+        return RedirectToAction(nameof(BoardVotingDetail), new { applicationId });
     }
 
     [HttpPost("Finalize")]
@@ -162,34 +153,26 @@ internal sealed class GovernanceBoardVotingController(
             return RedirectToAction(nameof(BoardVotingDetail), new { applicationId = model.ApplicationId });
         }
 
-        try
-        {
-            var result = model.Approved
-                ? await applicationDecisionService.ApproveAsync(
-                    model.ApplicationId, currentUser.Id,
-                    model.DecisionNote, meetingDate.Value)
-                : await applicationDecisionService.RejectAsync(
-                    model.ApplicationId, currentUser.Id,
-                    model.DecisionNote ?? string.Empty, meetingDate.Value);
+        var result = model.Approved
+            ? await applicationDecisionService.ApproveAsync(
+                model.ApplicationId, currentUser.Id,
+                model.DecisionNote, meetingDate.Value)
+            : await applicationDecisionService.RejectAsync(
+                model.ApplicationId, currentUser.Id,
+                model.DecisionNote ?? string.Empty, meetingDate.Value);
 
-            if (!result.Success)
-            {
-                logger.LogWarning("Finalize failed for application {ApplicationId}: {ErrorKey}",
-                    model.ApplicationId, result.ErrorKey);
-                var (messageKey, returnToDetail) = FinalizeErrorMessage(result.ErrorKey);
-                SetError(localizer[messageKey].Value);
-                return returnToDetail
-                    ? RedirectToAction(nameof(BoardVotingDetail), new { applicationId = model.ApplicationId })
-                    : RedirectToAction(nameof(BoardVoting));
-            }
-
-            SetSuccess(localizer["Governance_BoardVoting_Finalized"].Value);
-        }
-        catch (Exception ex)
+        if (!result.Success)
         {
-            logger.LogError(ex, "Failed to finalize application {ApplicationId}", model.ApplicationId);
-            SetError(localizer["Governance_BoardVoting_ApplicationNotVotable"].Value);
+            logger.LogWarning("Finalize failed for application {ApplicationId}: {ErrorKey}",
+                model.ApplicationId, result.ErrorKey);
+            var (messageKey, returnToDetail) = FinalizeErrorMessage(result.ErrorKey);
+            SetError(localizer[messageKey].Value);
+            return returnToDetail
+                ? RedirectToAction(nameof(BoardVotingDetail), new { applicationId = model.ApplicationId })
+                : RedirectToAction(nameof(BoardVoting));
         }
+
+        SetSuccess(localizer["Governance_BoardVoting_Finalized"].Value);
         return RedirectToAction(nameof(BoardVoting));
     }
 

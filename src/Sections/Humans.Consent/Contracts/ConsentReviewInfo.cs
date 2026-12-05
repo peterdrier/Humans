@@ -32,11 +32,11 @@ public sealed record ConsentReviewInfo(
 
     /// <summary>
     /// Unresolved Flagged check. Excludes rejected members (Clear is blocked on them, so they'd be unresolvable)
-    /// merged/deleted tombstones, and fake accounts.
+    /// and fake accounts.
     /// </summary>
     public bool IsConsentCheckFlagged(UserInfo user)
     {
         ArgumentNullException.ThrowIfNull(user);
-        return Status == ConsentCheckStatus.Flagged && !IsRejected && !user.IsTombstone && !user.IsFake;
+        return Status == ConsentCheckStatus.Flagged && !IsRejected && !user.IsFake;
     }
 }

@@ -26,111 +26,66 @@ internal sealed class BudgetAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        try
+        var activeYear = await budgetService.GetActiveYearAsync();
+        if (activeYear is null)
         {
-            var activeYear = await budgetService.GetActiveYearAsync();
-            if (activeYear is null)
-            {
-                ViewBag.Years = await budgetService.GetAllYearsAsync();
-                return View("NoActiveYear");
-            }
-
-            var allYears = await budgetService.GetAllYearsAsync();
-            var model = await BuildFinanceOverviewAsync(activeYear, allYears);
-            return View("YearDetail", model);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error loading finance index");
-            SetError("Failed to load budget data.");
+            ViewBag.Years = await budgetService.GetAllYearsAsync();
             return View("NoActiveYear");
         }
+
+        var allYears = await budgetService.GetAllYearsAsync();
+        var model = await BuildFinanceOverviewAsync(activeYear, allYears);
+        return View("YearDetail", model);
     }
 
     [HttpGet("Years/{id:guid}")]
     public async Task<IActionResult> YearDetail(Guid id)
     {
-        try
-        {
-            var year = await budgetService.GetYearByIdAsync(id);
-            if (year is null) return NotFound();
+        var year = await budgetService.GetYearByIdAsync(id);
+        if (year is null) return NotFound();
 
-            var allYears = await budgetService.GetAllYearsAsync();
-            var model = await BuildFinanceOverviewAsync(year, allYears);
-            return View(model);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error loading budget year {YearId}", id);
-            SetError("Failed to load budget year.");
-            return RedirectToAction(nameof(Index));
-        }
+        var allYears = await budgetService.GetAllYearsAsync();
+        var model = await BuildFinanceOverviewAsync(year, allYears);
+        return View(model);
     }
 
     [HttpGet("Categories/{id:guid}")]
     public async Task<IActionResult> CategoryDetail(Guid id)
     {
-        try
-        {
-            var category = await budgetService.GetCategoryByIdAsync(id);
-            if (category is null) return NotFound();
+        var category = await budgetService.GetCategoryByIdAsync(id);
+        if (category is null) return NotFound();
 
-            ViewBag.Teams = (await teamService.GetTeamsAsync()).Values
-                .Where(t => t.IsActive)
-                .OrderBy(t => t.Name, StringComparer.Ordinal)
-                .ToList();
+        ViewBag.Teams = (await teamService.GetTeamsAsync()).Values
+            .Where(t => t.IsActive)
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
+            .ToList();
 
-            return View(category);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error loading budget category {CategoryId}", id);
-            SetError("Failed to load category.");
-            return RedirectToAction(nameof(Index));
-        }
+        return View(category);
     }
 
     [HttpGet("Changes/{yearId:guid?}")]
     public async Task<IActionResult> Changes(Guid? yearId)
     {
-        try
+        if (!yearId.HasValue)
         {
-            if (!yearId.HasValue)
-            {
-                var active = await budgetService.GetActiveYearAsync();
-                yearId = active?.Id;
-            }
-
-            var years = await budgetService.GetAllYearsAsync(includeArchived: true);
-            if (yearId is { } id && years.All(y => y.Id != id))
-                return NotFound();
-
-            ViewBag.YearId = yearId;
-            ViewBag.Years = years;
-            return View();
+            var active = await budgetService.GetActiveYearAsync();
+            yearId = active?.Id;
         }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error loading budget audit log");
-            SetError("Failed to load audit log.");
-            return RedirectToAction(nameof(Index));
-        }
+
+        var years = await budgetService.GetAllYearsAsync(includeArchived: true);
+        if (yearId is { } id && years.All(y => y.Id != id))
+            return NotFound();
+
+        ViewBag.YearId = yearId;
+        ViewBag.Years = years;
+        return View();
     }
 
     [HttpGet("Years")]
     public async Task<IActionResult> Admin()
     {
-        try
-        {
-            var years = await budgetService.GetAllYearsAsync(includeArchived: true);
-            return View(years);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error loading finance admin");
-            SetError("Failed to load finance admin.");
-            return RedirectToAction(nameof(Index));
-        }
+        var years = await budgetService.GetAllYearsAsync(includeArchived: true);
+        return View(years);
     }
 
     [HttpPost("Years/{id:guid}/SyncDepartments")]
@@ -166,24 +121,15 @@ internal sealed class BudgetAdminController(
         var (errorResult, user) = await RequireCurrentUserAsync();
         if (errorResult is not null) return errorResult;
 
-        try
+        var result = await budgetService.CreateYearAsync(year, name, user.Id);
+        if (result.Refusal is { } refusal)
         {
-            var result = await budgetService.CreateYearAsync(year, name, user.Id);
-            if (result.Refusal is { } refusal)
-            {
-                logger.LogWarning("Budget CreateYear refused for {EntityId}, actor {ActorId}: {Reason}", year, user.Id, refusal);
-                SetError(refusal);
-                return RedirectToAction(nameof(Admin));
-            }
-            SetSuccess($"Budget year '{name}' created.");
+            logger.LogWarning("Budget CreateYear refused for {EntityId}, actor {ActorId}: {Reason}", year, user.Id, refusal);
+            SetError(refusal);
             return RedirectToAction(nameof(Admin));
         }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error creating budget year {Year}", year);
-            SetError($"Failed to create budget year: {ex.Message}");
-            return RedirectToAction(nameof(Admin));
-        }
+        SetSuccess($"Budget year '{name}' created.");
+        return RedirectToAction(nameof(Admin));
     }
 
     [HttpPost("Years/{id:guid}/UpdateStatus")]

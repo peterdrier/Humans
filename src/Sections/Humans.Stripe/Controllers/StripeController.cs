@@ -5,7 +5,6 @@ using Humans.Stripe.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 
 namespace Humans.Stripe.Controllers;
 
@@ -13,8 +12,7 @@ namespace Humans.Stripe.Controllers;
 [Route("Stripe")]
 internal sealed class StripeController(
     IUserService userService,
-    IStripeMirrorAdminService stripe,
-    ILogger<StripeController> logger) : HumansControllerBase(userService)
+    IStripeMirrorAdminService stripe) : HumansControllerBase(userService)
 {
     /// <summary>The list page renders at most this many rows, newest first; the count above it says when more matched.</summary>
     internal const int TransactionDisplayCap = 1000;
@@ -27,20 +25,12 @@ internal sealed class StripeController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncNow()
     {
-        try
+        switch (await stripe.SyncAsync())
         {
-            switch (await stripe.SyncAsync())
-            {
-                case StripeSyncOutcome.Synced: SetSuccess("Stripe mirror refreshed."); break;
-                case StripeSyncOutcome.SomeFailed: SetError("Some accounts failed to sync; the error is on their card."); break;
-                case StripeSyncOutcome.Busy: SetInfo("A sweep was already running, so this one was skipped."); break;
-                default: SetError("No Stripe mirror key is configured."); break;
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Stripe sweep failed");
-            SetError("Sync failed.");
+            case StripeSyncOutcome.Synced: SetSuccess("Stripe mirror refreshed."); break;
+            case StripeSyncOutcome.SomeFailed: SetError("Some accounts failed to sync; the error is on their card."); break;
+            case StripeSyncOutcome.Busy: SetInfo("A sweep was already running, so this one was skipped."); break;
+            default: SetError("No Stripe mirror key is configured."); break;
         }
         return RedirectToAction(nameof(Index));
     }

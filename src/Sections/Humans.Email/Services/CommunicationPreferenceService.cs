@@ -112,7 +112,7 @@ internal sealed class CommunicationPreferenceService(
         }
 
         var user = await userService.GetUserInfoAsync(userId, cancellationToken);
-        if (user is null || user.IsTombstone)
+        if (user is null)
         {
             logger.LogWarning("Communication preference write refused for unavailable user {UserId}", userId);
             return PreferenceUpdateOutcome.UserUnavailable;

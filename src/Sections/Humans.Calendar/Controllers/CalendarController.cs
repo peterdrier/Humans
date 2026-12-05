@@ -61,7 +61,7 @@ internal sealed class CalendarController : HumansControllerBase
 
         // An unavailable viewer gets no feed card rather than a broken calendar. GET never mints a token.
         var user = await GetCurrentUserInfoAsync();
-        if (user is null || user.IsTombstone) return View(model);
+        if (user is null) return View(model);
         var token = await _feedTokens.GetAsync(user.Id);
         return View(token is { } t
             ? model with { ICalUrl = $"{Request.Scheme}://{Request.Host}/api/ical/{user.Id}/{t}.ics" }

@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 
@@ -75,19 +74,6 @@ public class ConsentReviewQueueControllerTests
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(ConsentReviewQueueController.Index));
         ctrl.TempData["ErrorMessage"].Should().Be("Consent_Queue_AlreadyRejected");
-    }
-
-    [HumansFact]
-    public async Task Clear_ServiceThrows_ShowsErrorMessage()
-    {
-        _queue.ClearAsync(_subjectId, _reviewerId, null, Arg.Any<CancellationToken>())
-            .Returns<OnboardingResult>(_ => throw new InvalidOperationException("boom"));
-
-        var ctrl = BuildSut();
-        var result = await ctrl.Clear(_subjectId, notes: null);
-
-        result.Should().BeOfType<RedirectToActionResult>();
-        ctrl.TempData["ErrorMessage"].Should().Be("Common_Error");
     }
 
     [HumansFact]
@@ -170,7 +156,6 @@ public class ConsentReviewQueueControllerTests
             _userService,
             _queue,
             _onboarding,
-            NullLogger<ConsentReviewQueueController>.Instance,
             _localizer,
             _sharedLocalizer);
 

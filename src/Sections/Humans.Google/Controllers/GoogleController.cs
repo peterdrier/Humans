@@ -85,17 +85,8 @@ internal sealed class GoogleController(
     public async Task<IActionResult> SyncSystemTeams(
         [FromServices] ISystemTeamSync systemTeamSyncJob)
     {
-        try
-        {
-            var report = await systemTeamSyncJob.ExecuteAsync();
-            TempData[TempDataKeys.SyncReport] = System.Text.Json.JsonSerializer.Serialize(report);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to sync system teams");
-            SetError($"Sync failed: {ex.Message}");
-            return RedirectToAction(nameof(Index));
-        }
+        var report = await systemTeamSyncJob.ExecuteAsync();
+        TempData[TempDataKeys.SyncReport] = System.Text.Json.JsonSerializer.Serialize(report);
 
         return RedirectToAction(nameof(SyncResults));
     }
@@ -138,17 +129,8 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckGroupSettings()
     {
-        try
-        {
-            var result = await googleSyncService.CheckGroupSettingsAsync();
-            TempData[TempDataKeys.GroupSettingsResult] = System.Text.Json.JsonSerializer.Serialize(result);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to check Google Group settings");
-            SetError($"Settings check failed: {ex.Message}");
-            return RedirectToAction(nameof(Index));
-        }
+        var result = await googleSyncService.CheckGroupSettingsAsync();
+        TempData[TempDataKeys.GroupSettingsResult] = System.Text.Json.JsonSerializer.Serialize(result);
 
         return RedirectToAction(nameof(GroupSettingsResults));
     }
@@ -192,45 +174,37 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemediateAllGroupSettings()
     {
-        try
+        var result = await googleSyncService.GetAllDomainGroupsAsync();
+        if (result.ErrorMessage is not null)
         {
-            var result = await googleSyncService.GetAllDomainGroupsAsync();
-            if (result.ErrorMessage is not null)
-            {
-                SetError($"Failed to enumerate groups: {result.ErrorMessage}");
-                return RedirectToAction(nameof(AllGroups));
-            }
-
-            var drifted = result.Groups.Where(g => g.HasDrift)
-                .OrderBy(g => g.LinkedTeamId is null)
-                .ThenBy(g => g.GroupEmail, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            if (drifted.Count == 0)
-            {
-                SetInfo("No drifted groups found — nothing to remediate.");
-                return RedirectToAction(nameof(AllGroups));
-            }
-
-            var fixedCount = 0;
-            var errors = new List<string>();
-
-            foreach (var group in drifted)
-            {
-                var remediation = await googleSyncService.RemediateGroupSettingsAsync(group.GroupEmail);
-                if (remediation.Succeeded) fixedCount++;
-                else errors.Add($"{group.GroupEmail}: {remediation.ErrorMessage ?? "failed"}");
-            }
-
-            if (errors.Count > 0)
-                SetError($"Remediated {fixedCount} group(s) with {errors.Count} error(s): {string.Join("; ", errors)}");
-            else
-                SetSuccess($"Remediated {fixedCount} drifted group(s) successfully.");
+            SetError($"Failed to enumerate groups: {result.ErrorMessage}");
+            return RedirectToAction(nameof(AllGroups));
         }
-        catch (Exception ex)
+
+        var drifted = result.Groups.Where(g => g.HasDrift)
+            .OrderBy(g => g.LinkedTeamId is null)
+            .ThenBy(g => g.GroupEmail, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (drifted.Count == 0)
         {
-            logger.LogError(ex, "Failed to remediate all group settings");
-            SetError($"Batch remediation failed: {ex.Message}");
+            SetInfo("No drifted groups found — nothing to remediate.");
+            return RedirectToAction(nameof(AllGroups));
         }
+
+        var fixedCount = 0;
+        var errors = new List<string>();
+
+        foreach (var group in drifted)
+        {
+            var remediation = await googleSyncService.RemediateGroupSettingsAsync(group.GroupEmail);
+            if (remediation.Succeeded) fixedCount++;
+            else errors.Add($"{group.GroupEmail}: {remediation.ErrorMessage ?? "failed"}");
+        }
+
+        if (errors.Count > 0)
+            SetError($"Remediated {fixedCount} group(s) with {errors.Count} error(s): {string.Join("; ", errors)}");
+        else
+            SetSuccess($"Remediated {fixedCount} drifted group(s) successfully.");
         return RedirectToAction(nameof(AllGroups));
     }
 
@@ -238,21 +212,12 @@ internal sealed class GoogleController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> AllGroups()
     {
-        try
-        {
-            var result = await googleSyncService.GetAllDomainGroupsAsync();
-            var teams = (await googleAdminService.GetActiveTeamsAsync())
-                .OrderBy(t => t.Name, StringComparer.Ordinal)
-                .ToList();
-            ViewBag.Teams = teams;
-            return View(result);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to load domain groups");
-            SetError($"Failed to load domain groups: {ex.Message}");
-            return RedirectToAction(nameof(Index));
-        }
+        var result = await googleSyncService.GetAllDomainGroupsAsync();
+        var teams = (await googleAdminService.GetActiveTeamsAsync())
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
+            .ToList();
+        ViewBag.Teams = teams;
+        return View(result);
     }
 
     [HttpPost("LinkGroupToTeam")]
@@ -682,17 +647,8 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckEmailRenames()
     {
-        try
-        {
-            var result = await googleAdminService.DetectEmailRenamesAsync();
-            TempData[TempDataKeys.EmailRenameResult] = System.Text.Json.JsonSerializer.Serialize(result);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to check email renames");
-            SetError($"Email rename check failed: {ex.Message}");
-            return RedirectToAction(nameof(Index));
-        }
+        var result = await googleAdminService.DetectEmailRenamesAsync();
+        TempData[TempDataKeys.EmailRenameResult] = System.Text.Json.JsonSerializer.Serialize(result);
 
         return RedirectToAction(nameof(EmailRenames));
     }

@@ -81,7 +81,7 @@ internal sealed class ExpenseReportService(
         var result = await RunMutationAsync(logger, ct, async () =>
         {
             var submitter = await userService.GetUserInfoAsync(submitterUserId, ct);
-            if (submitter is null || submitter.IsTombstone)
+            if (submitter is null)
                 return ExpenseMutationResult.Failure("Expenses_Validation_SubmitterUnavailable");
             submitterUserId = submitter.Id;
 
