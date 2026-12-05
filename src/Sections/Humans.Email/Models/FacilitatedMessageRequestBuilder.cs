@@ -19,12 +19,7 @@ internal static class FacilitatedMessageRequestBuilder
         UserInfo recipient,
         SendMessageViewModel model)
     {
-        ArgumentNullException.ThrowIfNull(sender);
-        ArgumentNullException.ThrowIfNull(recipient);
-        ArgumentNullException.ThrowIfNull(model);
-
-        if (sender.IsTombstone || recipient.IsTombstone
-            || string.IsNullOrWhiteSpace(recipient.Email) || string.IsNullOrWhiteSpace(sender.Email))
+        if (string.IsNullOrWhiteSpace(recipient.Email) || string.IsNullOrWhiteSpace(sender.Email))
             return null;
 
         return new FacilitatedMessageRequest(

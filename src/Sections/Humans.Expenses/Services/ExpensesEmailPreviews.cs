@@ -8,7 +8,6 @@ internal sealed class ExpensesEmailPreviews(ExpensesEmails emails) : IEmailPrevi
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-        ArgumentNullException.ThrowIfNull(persona);
         var (culture, name, email) = (persona.Culture, persona.Name, persona.Email);
 
         return

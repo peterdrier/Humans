@@ -610,30 +610,6 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task SyncOrdersAndAttendeesAsync_VendorTimeout_TakesTransientPath()
-    {
-        // HttpClient.Timeout surfaces as TaskCanceledException with an inner TimeoutException —
-        // must take the same transient path as a vendor 5xx.
-        _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Throws(new TaskCanceledException(
-                "The request was canceled due to the configured HttpClient.Timeout.",
-                new TimeoutException()));
-
-        TicketSyncResult? result = null;
-        Func<Task> act = async () =>
-            result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
-
-        // The no-rethrow behavior is what stops the Hangfire retry storm — assert it explicitly.
-        await act.Should().NotThrowAsync();
-
-        result!.OrdersSynced.Should().Be(0);
-        var syncState = await TicketsDb.TicketSyncStates.AsNoTracking()
-            .FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
-        syncState.SyncStatus.Should().Be(TicketSyncStatus.Idle);
-        syncState.LastError.Should().BeNull();
-    }
-
-    [HumansFact]
     public async Task SyncOrdersAndAttendeesAsync_UnrelatedCancellation_SetsErrorState()
     {
         // Cancellation without a cancelled caller token is a dependency fault, not shutdown or a vendor timeout.

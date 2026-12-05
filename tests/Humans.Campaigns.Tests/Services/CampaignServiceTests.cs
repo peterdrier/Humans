@@ -925,7 +925,6 @@ public sealed class CampaignServiceTests
 
         var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotActive");
         (await _campaignsDb.CampaignGrants.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
     }
@@ -1061,7 +1060,6 @@ public sealed class CampaignServiceTests
 
         var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotEnoughCodes");
         result.CodesNeeded.Should().Be(2);
         result.CodesAvailable.Should().Be(1);
@@ -1156,7 +1154,7 @@ public sealed class CampaignServiceTests
 
         var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, ct);
 
-        result.Success.Should().BeTrue();
+        result.ErrorKey.Should().BeNull();
         result.SentCount.Should().Be(1);
         (await _campaignsDb.CampaignGrants.CountAsync(ct)).Should().Be(2);
         await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(message =>
@@ -1183,7 +1181,7 @@ public sealed class CampaignServiceTests
         preview.CodesRemainingAfterSend.Should().Be(1);
         var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, ct);
 
-        result.Success.Should().BeTrue();
+        result.ErrorKey.Should().BeNull();
         result.SentCount.Should().Be(0);
         (await _campaignsDb.CampaignGrants.CountAsync(ct)).Should().Be(0);
         _emailService.ReceivedCalls().Should().BeEmpty();
@@ -1210,7 +1208,7 @@ public sealed class CampaignServiceTests
         preview.CodesRemainingAfterSend.Should().Be(0);
         var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, ct);
 
-        result.Success.Should().BeTrue();
+        result.ErrorKey.Should().BeNull();
         result.SentCount.Should().Be(1);
         (await _campaignsDb.CampaignGrants.SingleAsync(ct)).UserId.Should().Be(user.Id);
         await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.UserId == user.Id), ct);

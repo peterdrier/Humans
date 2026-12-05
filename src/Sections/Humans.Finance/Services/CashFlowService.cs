@@ -80,7 +80,6 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                 {
                     Label = pg.Label,
                     PeriodStart = pg.PeriodStart,
-                    PeriodEnd = pg.PeriodEnd,
                     IncomeTotal = periodIncome,
                     ExpenseTotal = periodExpense,
                     Net = periodNet,
@@ -155,7 +154,6 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                 return new CashFlowPeriodGroup(
                     $"{monday.ToDateTimeUnspecified().ToWeekdayDayMonth()} - {sunday.ToDate()}",
                     monday,
-                    sunday,
                     g.ToList());
             })
             .ToList();
@@ -172,11 +170,9 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
             .Select(g =>
             {
                 var firstDay = new LocalDate(g.Key.Year, g.Key.Month, 1);
-                var lastDay = firstDay.PlusDays(firstDay.Calendar.GetDaysInMonth(g.Key.Year, g.Key.Month) - 1);
                 return new CashFlowPeriodGroup(
                     firstDay.ToDateTimeUnspecified().ToMonthYear(),
                     firstDay,
-                    lastDay,
                     g.ToList());
             })
             .ToList();
@@ -187,6 +183,5 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
     private sealed record CashFlowPeriodGroup(
         string Label,
         LocalDate PeriodStart,
-        LocalDate PeriodEnd,
         List<CashFlowEntry> Items);
 }

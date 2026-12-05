@@ -134,6 +134,8 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
   stays Open with its amount; the member page reads "deadline passed" from the date.
 - `MaxAmount` is never zeroed or rewritten by the system; a manager's amount change is
   audited with old and new value (`PreapprovalGrantAmountChanged`).
+- Program displays derive committed from Open + Claimed + Consumed grants and remaining from ceiling minus committed. Not claimed sums Revoked grants plus Open grants past ClaimBy; pending requests are listed separately. Closing a program never zeroes these amounts. Claimability uses Open and the organization-local date on or before ClaimBy, independently of whether the program is Closed.
+- The member index shows own active grants and history, links a grant to `/Expenses/New?grant={id}` only while claimable, and marks Open grants in their last seven days as urgent. Past deadlines display as passed without a filing link. The program page offers its apply form only while Open, accepting requests and not past the deadline. Manage leads authorized viewers to the program administration pages; there is no member menu entry.
 - Ceiling: Σ `MaxAmount` over Open + Claimed + Consumed never exceeds `TotalCeiling`.
   Checked on issue, issue-many (all or nothing), approve and amount change; a ceiling edit
   below what is committed is refused (`CeilingCheck`, `CeilingBelowCommitted`).
@@ -186,7 +188,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
   its deadline.
 - Expenses **cannot** claim a grant that is Revoked, Consumed, Claimed by another report, or
   Open past its deadline; it **cannot** release or consume a grant its report does not hold.
-- The reminder job **cannot** change any row but `preapproval_sent_reminders`.
+- The reminder job **cannot** change grant or program state. Its delivery transaction writes notifications, email and `preapproval_sent_reminders`; its audit follows commit.
 
 ## Triggers
 
@@ -205,7 +207,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
   email. A revoke on a Claimed grant links the holding expense report.
 - Deadline moved: the stale file-by prompt is resolved, a new High-priority one and an email
   go to every Open holder; reminders run again for the new date.
-- Nightly `preapprovals-reminders` (05:00): 14-day and 3-day reminders to Open holders,
+- Nightly `preapprovals-reminders` (05:00): reminders to Open holders within the last 14 days (D14) or last 3 days including the deadline (D3), never after it,
   once per `(grant, kind, deadline)`, audited under job name `PreapprovalRemindersJob`. A failed
   notification or email leaves no sent marker; the pass finishes the other grants, then fails
   so Hangfire retries. A shutdown checkpoint precedes each grant: cancellation rolls back the

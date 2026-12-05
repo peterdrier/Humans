@@ -5,8 +5,6 @@ namespace Humans.Analyzers.Tests;
 
 public class DbContextOwnershipRuleTests
 {
-    // The analyzer keys off the full names of UsersDbContext, the IRepository marker and
-    // GrandfatheredAttribute; all are stubbed so the synthetic compilation can resolve them.
     private const string Stubs = """
         namespace Microsoft.EntityFrameworkCore
         {
@@ -23,15 +21,6 @@ public class DbContextOwnershipRuleTests
         {
             public interface IRepository { }
             public interface IUserRepository : IRepository { }
-        }
-
-        namespace Humans.Base.Attributes
-        {
-            [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
-            public sealed class GrandfatheredAttribute : System.Attribute
-            {
-                public GrandfatheredAttribute(string ruleId, string justification, string since, string issueRef) { }
-            }
         }
 
         namespace Microsoft.EntityFrameworkCore.Design
@@ -238,68 +227,6 @@ public class DbContextOwnershipRuleTests
             source);
 
         diagnostics.Where(IsHum0009).Should().ContainSingle();
-    }
-
-    [HumansFact]
-    public async Task Analyze_GrandfatheredClass_Warns()
-    {
-        var source = Stubs + """
-
-            namespace Humans.Infrastructure.Jobs
-            {
-                [Humans.Base.Attributes.Grandfathered(
-                    ruleId: "HUM0009",
-                    justification: "Pending migration to repository pattern.",
-                    since: "2026-05-12",
-                    issueRef: "nobodies-collective/Humans#701")]
-                public sealed class SomeJob
-                {
-                    public SomeJob(Humans.Infrastructure.Data.UsersDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
-
-        var diagnostics = await AnalyzerTestHarness.RunAsync(
-            new SectionRulesAnalyzer(),
-            "Humans.Infrastructure",
-            source);
-
-        var hits = diagnostics.Where(IsHum0009).ToList();
-        hits.Should().ContainSingle();
-        hits[0].Severity.Should().Be(DiagnosticSeverity.Warning);
-    }
-
-    [HumansFact]
-    public async Task Analyze_GrandfatheredOtherRule_Fires()
-    {
-        var source = Stubs + """
-
-            namespace Humans.Infrastructure.Jobs
-            {
-                [Humans.Base.Attributes.Grandfathered(
-                    ruleId: "HUM0042",
-                    justification: "Different rule.",
-                    since: "2026-05-12",
-                    issueRef: "nobodies-collective/Humans#0")]
-                public sealed class SomeJob
-                {
-                    public SomeJob(Humans.Infrastructure.Data.UsersDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
-
-        var diagnostics = await AnalyzerTestHarness.RunAsync(
-            new SectionRulesAnalyzer(),
-            "Humans.Infrastructure",
-            source);
-
-        var hits = diagnostics.Where(IsHum0009).ToList();
-        hits.Should().ContainSingle();
-        hits[0].Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
     [HumansFact]

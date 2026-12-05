@@ -50,7 +50,7 @@ public sealed class HangfireSyncSchedulerTests
             scheduler.Enqueue("team-group@example.org", GoogleSyncSource.ManualSync);
 
         _backgroundJobs.Received(1).Create(
-            Arg.Is<Job>(j => string.Equals(j.Method.Name, nameof(IGoogleGroupSync.ReconcileOneAsync), StringComparison.Ordinal)
+            Arg.Is<Job>(j => string.Equals(j.Method.Name, nameof(IGoogleGroupSyncManagement.ReconcileOneAsync), StringComparison.Ordinal)
                 && j.Args.Count == 6 && (CancellationToken)j.Args[2] == CancellationToken.None
                 && (int)j.Args[3] == (retry ? 1 : 0) && (bool)j.Args[4]
                 && (GoogleSyncSource)j.Args[5] == GoogleSyncSource.ManualSync),

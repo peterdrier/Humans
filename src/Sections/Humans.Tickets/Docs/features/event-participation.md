@@ -1,88 +1,32 @@
 <!-- freshness:triggers
-  src/Sections/Humans.Tickets/**
-  src/Sections/Humans.Shifts/Services/BurnSettingsService.cs
-  src/Sections/Humans.Gate/Services/GateService.cs
-  src/Sections/Humans.Shifts/Domain/EventSettings.cs
-  src/Sections/Humans.Shifts/Data/Configurations/EventSettingsConfiguration.cs
+  src/Sections/Humans.Tickets/Services/EventParticipationService.cs
+  src/Sections/Humans.Tickets/Data/EventParticipationRepository.cs
+  src/Sections/Humans.Tickets/Services/TicketSyncService.cs
+  src/Sections/Humans.Tickets/ViewComponents/OnsiteChipViewComponent.cs
+  src/Sections/Humans.Tickets/ViewComponents/MemberTicketStatusViewComponent.cs
 -->
 <!-- freshness:flag-on-change
-  EventParticipation entity, status lifecycle transitions, or "Who Hasn't Bought" exclusion rule may have shifted.
+  Participation declarations, sync/attendance transitions, onsite display or historical import changed.
 -->
 
 # Event Participation Tracking
 
-## Business Context
+Tickets records each human's yearly participation so members can declare non-attendance, operators can distinguish ticket holders from arrivals, and the system can avoid chasing people who are not coming.
 
-Track yearly event participation status for each human, enabling self-service opt-out for those not attending and keeping those humans off the admin "Who Hasn't Bought" list.
+## Member and Operator Journeys
 
-## User Stories
+### Declare non-attendance
+Use the dashboard ticket card's declaration action when offered, or undo a previous declaration. An already recorded attendance receives refusal feedback rather than being overwritten.
 
-### As a human, I want to declare I'm not attending this year
-- Dashboard ticket widget shows "Not attending this year" button when no ticket linked (the widget is hidden while the active event is off season)
-- Clicking sets participation status to NotAttending when attendance has not already been recorded; otherwise the page reports the refusal in the selected UI language and leaves the Attended record intact.
-- Can undo the declaration to return to default state
+### Follow ticket and attendance state
+Ticket matching establishes Ticketed participation; check-ins establish Attended and the arrival time. A purchase can supersede an earlier non-attendance declaration, while losing the last valid ticket can clear the sync-derived Ticketed record. A mistaken gate admission has its explicit undo path.
 
-### As a ticket holder, my participation is auto-tracked
-- Ticket sync creates/updates participation records automatically
-- Valid ticket -> Ticketed status
-- Checked in -> Attended status (permanent except a gate undo); written by the ticket sync from per-ticket `CheckedInAt`, by contact import from the earliest scan among newly matched attendees, and directly by a Humans gate admit
-- Ticket purchase overrides a previous NotAttending declaration
-- Ticket void/transfer with no remaining tickets removes Ticketed record
+### Review outstanding tickets and arrivals
+Operators inspect Who Hasn't Bought without including declared non-attendees. Members see their own Onsite since chip inside ticket holdings; authorized ticket readers can inspect it on another human's profile.
 
-### As an admin, I can see who still needs a ticket
-- "Who Hasn't Bought" excludes humans who declared not attending
+### Import historical participation
+An Admin reviews a year's parsed CSV participation rows and explicitly confirms the backfill. Changed rows receive per-member audits.
 
-### As a human (or a ticket admin), I can see when I arrived onsite
-- My own profile shows an "Onsite since {time}" chip once I'm Attended with a gate check-in for the active event year; ticket admins, Board and Admin see it on anyone's profile; nobody else does
+## Functional Contract
 
-### As an admin, I can backfill historical data
-- CSV import of UserId,Status pairs for a given year
-- Available via Tickets > Backfill tab (admin only)
-
-## Data Model
-
-### EventParticipation (`ticket_event_participations`, Tickets-owned since Users decomposition commit 13)
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| UserId | Guid | User id (no FK — cross-section) |
-| Year | int | Event year |
-| Status | ParticipationStatus? | NotAttending, Ticketed, Attended, NoShow; `null` = historical cleared row, read as unknown; new removals delete the row |
-| DeclaredAt | Instant? | When user self-declared NotAttending |
-| CheckedInAt | Instant? | Earliest gate check-in for the year; write-once (never overwritten once set) |
-| Source | ParticipationSource | UserDeclared, TicketSync, AdminBackfill |
-
-**Unique constraint:** (UserId, Year)
-
-### EventSettings.Year
-Added `Year` (int) to EventSettings so participation records can be linked to the correct event year.
-
-## Status Lifecycle
-
-| Transition | Trigger |
-|---|---|
-| (none) -> NotAttending | User clicks "Not attending this year" |
-| (none) -> Ticketed | Ticket sync matches valid ticket |
-| NotAttending -> Ticketed | Ticket purchase overrides |
-| Ticketed -> Attended | Ticket sync sees a gate scan (`TicketAttendee.CheckedInAt`, synced from the vendor's `/check_ins` — a scanned ticket's Status stays Valid) |
-| any (except Attended) -> Attended | Gate admit: `GateService` projects a recorded admit onto participation (CheckedInAt = admit instant), best-effort after the durable scan event — so consumed camp Early Entry can't be revoked |
-| Attended -> Ticketed | Gate undoes the member's only admit for the year (`ITicketWrite.UndoCheckInAsync`): source `TicketSync`, `CheckedInAt` cleared, so a later admit records a fresh arrival |
-| Ticketed -> NoShow | Reserved — the enum value exists, nothing writes it yet |
-| Ticketed -> (removed) | All valid tickets voided/transferred |
-
-Attended is permanent: sync, declarations and backfill never revert it. The one way back is the gate undo above.
-
-## Account merge
-
-`EventParticipationService` (`IUserMerge`) folds the merged-away account's years into the survivor: the higher status wins (`Attended > Ticketed > NoShow > NotAttending`) and brings its source and declaration time; the first check-in time is kept. The source's records are deleted.
-
-## GDPR
-
-Export slice `EventParticipations` (Tickets). Retained on erasure, unchanged from when Users owned the table.
-
-## Related Features
-
-- Ticket sync (TicketSyncService)
-- Dashboard ticket widget
-- Ticket admin dashboard
-- "Who Hasn't Bought" metrics
+[EventParticipation](../Tickets.md#eventparticipation) owns the data and lifecycle; [triggers](../Tickets.md#triggers) owns sync, Gate, merge and import behavior. [Tickets invariants](../Tickets.md#invariants) owns dashboard visibility and onsite presentation; [routing](../Tickets.md#routing) owns the declaration and import gates. Calendar dates/year come from Settings, not a calendar copy owned by Shifts. The existing Tickets export slice and retained-on-erasure policy remain canonical in that document.

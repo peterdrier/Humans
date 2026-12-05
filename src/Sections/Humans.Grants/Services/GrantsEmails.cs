@@ -18,8 +18,6 @@ internal sealed class GrantsEmails(
 
     public EmailMessage Notice(GrantNoticeRequest request)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         using (new CultureScope(request.Culture, logger))
         {
             var greeting = string.IsNullOrEmpty(request.RecipientName)

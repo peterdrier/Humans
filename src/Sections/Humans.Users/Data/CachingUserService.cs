@@ -622,12 +622,12 @@ internal sealed class CachingUserService(
             return result;
         });
 
-    public Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
+    public Task<bool> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.ApplyExpiredDeletionAnonymizationAsync(userId, ct));
-            if (result is not null) await RefreshEntryAsync(userId);
+            if (result) await RefreshEntryAsync(userId);
             return result;
         });
 

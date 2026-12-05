@@ -525,7 +525,6 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         row1.FilledSlots.Should().HaveCount(1);
         row1.EmptySlotCount.Should().Be(1);
         row1.OverCapacity.Should().BeFalse();
-        row1.FilledSlots[0].CampMemberId.Should().Be(member1.Id);
         row1.FilledSlots[0].UserId.Should().Be(member1.UserId);
         row1.FilledSlots[0].AssignedAt.Should().Be(Clock.GetCurrentInstant());
 

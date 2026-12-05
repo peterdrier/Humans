@@ -26,7 +26,7 @@ internal sealed class TasksGalleryViewComponent : ViewComponent
         Guid team, string title, SlotPriority priority, int slots, int confirmed,
         LocalDate? due = null, TaskInfo? waitingOn = null, bool needsApproval = false) =>
         new(Guid.NewGuid(), TeamOwner.Of(team), "Production", "production", false, title, null, null, null, null,
-            due is { } d ? new TaskDateInfo(d, null, d) : null,
+            due is { } d ? new TaskDateInfo(null, d) : null,
             TaskItemStatus.Todo, null, priority, slots, needsApproval, needsApproval ? "Needs a steady hand" : null, false,
             [.. Enumerable.Range(0, confirmed).Select(_ => new TaskAssignmentInfo(Guid.NewGuid(), true, Instant.FromUtc(2026, 1, 1, 0, 0)))],
             waitingOn is null ? [] : [new TaskLinkInfo(waitingOn.Id, waitingOn.Title, waitingOn.Status)]);

@@ -19,7 +19,7 @@ internal sealed class HangfireGoogleGroupSyncScheduler(
             return;
         }
 
-        backgroundJobs.Enqueue<IGoogleGroupSync>(
+        backgroundJobs.Enqueue<IGoogleGroupSyncManagement>(
             sync => sync.ReconcileOneAsync(groupKey, SyncAction.Execute, CancellationToken.None, 0, true, syncSource));
     }
 
@@ -33,7 +33,7 @@ internal sealed class HangfireGoogleGroupSyncScheduler(
             return;
         }
 
-        backgroundJobs.Schedule<IGoogleGroupSync>(
+        backgroundJobs.Schedule<IGoogleGroupSyncManagement>(
             sync => sync.ReconcileOneAsync(groupKey, SyncAction.Execute, CancellationToken.None, retryAttempt, true, syncSource),
             delay);
     }

@@ -775,7 +775,7 @@ internal sealed class Service(
                     .GroupBy(l => l.ProductId)
                     .ToDictionary(lg => lg.Key, lg => lg.Sum(l => (long)l.Qty));
                 return new CrossTabRow(
-                    g.Key.Type, g.First().Name, perProduct.Values.Sum(), perProduct);
+                    g.Key.Type, g.First().Name, perProduct);
             }).ToList();
         return new SummaryDto(
             year,

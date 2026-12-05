@@ -46,11 +46,6 @@ internal sealed class TicketVendorHealthCheck(
             return HealthCheckResult.Unhealthy(
                 $"Ticket vendor API unreachable: {ex.Message}", ex);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            logger.LogWarning("Ticket vendor health check timed out.");
-            return HealthCheckResult.Degraded("Ticket vendor health check timed out.");
-        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Ticket vendor health check failed unexpectedly.");

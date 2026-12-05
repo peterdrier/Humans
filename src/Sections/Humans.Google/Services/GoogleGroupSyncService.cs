@@ -29,7 +29,7 @@ internal sealed class GoogleGroupSyncService(
     IGoogleGroupSyncScheduler syncScheduler,
     IOptions<GoogleWorkspaceOptions> options,
     IClock clock,
-    ILogger<GoogleGroupSyncService> logger) : IGoogleGroupSync
+    ILogger<GoogleGroupSyncService> logger) : IGoogleGroupSyncManagement
 {
     private static readonly TimeSpan ScopedRetryDelay = TimeSpan.FromMinutes(15);
     private const int MaxScopedRetryAttempts = 5;

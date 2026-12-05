@@ -94,7 +94,6 @@ internal sealed class RotaCoordinatorMessageService(
         TeamRotasAudienceFilter filter,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(filter);
         if (string.IsNullOrWhiteSpace(messageText))
             return TeamRotasMessageDispatchResult.Failure("Message body is required.");
 
@@ -165,7 +164,6 @@ internal sealed class RotaCoordinatorMessageService(
         TeamRotasAudienceFilter filter,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(filter);
         var groups = await BuildTeamRotaGroupsAsync(teamId, filter, ct);
         if (groups.Count == 0)
             return new TeamRotasRecipientPreview(0, []);

@@ -13,6 +13,8 @@ Departments and sub-teams, their members, join requests, named role slots, team 
 
 Team create/edit form redisplays use request cancellation for parent-team picker reads, including write refusals, creation failures and group-reactivation confirmation. Creation redisplay reads run outside the write-error handler so abandoned reads do not produce a creation-error message. Team mutations and post-write diagnostic reads retain their independent cancellation boundaries.
 
+Internal membership results report success or a refusal key; join requests and memberships remain repository-owned. Page summaries carry the display name and slug consumed by their controllers.
+
 ## Concepts
 
 - A **Department** is a team with no parent. A **Sub-Team** sits under exactly one department; only one level of nesting is allowed.
@@ -20,7 +22,7 @@ Team create/edit form redisplays use request cancellation for parent-team picker
 - A **Coordinator** holds the management role on a department: full authority over the department and its sub-teams, including Google resources. Coordinators are members of the Coordinators system team.
 - A **Sub-team Manager** holds the management role on a sub-team: members, join requests, roles, shifts and the page of that sub-team only. Managers have no authority over Google resources, the parent department or sibling sub-teams, and are not added to the Coordinators system team.
 - A **Team Page** is the Markdown page of a department, public or member-facing, with up to three calls to action.
-- A **hidden team** (`IsHidden`) is invisible to everyone except Admin, Board and TeamsAdmin. A **sensitive team** (`IsSensitive`) is an admin-only flag that adds a confirmation step before adding or approving a member.
+- A **hidden team** (`IsHidden`) is excluded from ordinary team discovery; the precise visibility and self-profile exception are defined under Invariants. A **sensitive team** (`IsSensitive`) is an admin-only flag that adds a confirmation step before adding or approving a member.
 - **Send as team** relays a one-off message from a coordinator to another member on behalf of a team, with replies going to the team's Google Group.
 
 ## Data Model
@@ -153,6 +155,8 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - Every membership add or remove made one at a time is audited (`TeamsAuditActions`) and its Google outbox event commits in the same transaction as the membership. Deactivating a team closes its live memberships, audits each closure against the acting admin, and reconciles its former coordinators' Coordinators system-team membership.
 - Hidden teams are invisible to non-admins everywhere Teams lists or links a team: directory, tree, detail, join, My Teams, roster, parent and child links, pending-request links, and other people's profile cards. A human still sees their own hidden memberships on their own profile.
 - Sub-team rollups derive coordinator role titles from the same cached team snapshot as their members. The service and detail view share one internal row shape containing user ID, child-team name and role title. Only public management definitions qualify; the lowest sort order wins, with the current culture's name comparison as the tie-breaker. Members shared across child teams retain their first name-ordered affiliation; ordinary members have no coordinator title.
+- The tree groups active, non-hidden, non-system teams under their departments and orders names ignoring case at every level. Anonymous visitors see public-page departments and their included subteams; only public departments and promoted subteams link to detail. A hidden/inactive/system ancestor removes its branch. Promoted subteams may have anonymous detail access without their own `IsPublicPage` flag; they cannot publish a department-style public page.
+- The Board/Admin team roster uses the team's member snapshot, renders each human card beside legal name and join date, defaults to legal-name order ignoring case ordinally, and supports client-side column sorting. It does not grant management rights. Early-entry grant display orders project names ignoring case ordinally, then entry date.
 - The directory lists active departments and the sub-teams with `IsPromotedToDirectory`; every sub-team stays reachable from its department's page. Anonymous visitors see public-page departments and promoted sub-teams only, coordinators only if `ShowCoordinatorsOnPublicPage`, and never emails.
 - Only departments can have a public page. Calls to action accept relative URLs and absolute `http`, `https` and `mailto` links; anything else is refused on save and left out of the rendered page. Page Markdown renders through the shared sanitizer.
 - `IsSensitive` is written only by a global Admin, checked in `TeamService.UpdateTeamAsync` on a change to the flag; non-Admin editors never see the checkbox.

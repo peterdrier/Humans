@@ -4,8 +4,6 @@ using Humans.Shifts.Contracts;
 namespace Humans.Shifts.Models;
 
 internal sealed record DashboardOverview(
-    int TotalShifts,
-    int FilledShifts,
     int TotalSlots,
     int FilledSlots,
     PeriodBreakdown PeriodFillRates,
@@ -21,8 +19,6 @@ internal sealed record DepartmentStaffingRow(
     Guid DepartmentId,
     string DepartmentName,
     string? DepartmentSlug,
-    int TotalShifts,
-    int FilledShifts,
     int TotalSlots,
     int FilledSlots,
     int SlotsRemaining,
@@ -35,8 +31,6 @@ internal sealed record SubgroupStaffingRow(
     string Name,
     string? Slug,
     bool IsDirect,
-    int TotalShifts,
-    int FilledShifts,
     int TotalSlots,
     int FilledSlots,
     int SlotsRemaining,
@@ -44,7 +38,7 @@ internal sealed record SubgroupStaffingRow(
     PeriodStaffing Event,
     PeriodStaffing Strike);
 
-internal sealed record PeriodStaffing(int Total, int Filled, int TotalSlots, int FilledSlots, int SlotsRemaining);
+internal sealed record PeriodStaffing(int TotalSlots, int FilledSlots, int SlotsRemaining);
 
 internal sealed record CoordinatorActivityRow(
     Guid TeamId,
@@ -66,7 +60,6 @@ internal sealed record DashboardTrendPoint(
 /// Set-up and Strike only: Event days plan differently. Counts Confirmed signups only.
 /// </summary>
 internal sealed record DailyDepartmentStaffing(
-    LocalDate Date,
     string DateLabel,
     IReadOnlyList<DepartmentDayCount> Departments);
 
@@ -84,14 +77,14 @@ internal sealed record CoverageHeatmap(
     IReadOnlyList<CoverageHeatmapDay> Days,
     IReadOnlyList<CoverageHeatmapRotaRow> Rotas);
 
-internal sealed record CoverageHeatmapDay(int DayOffset, LocalDate Date, string DateLabel, ShiftPeriod Period);
+internal sealed record CoverageHeatmapDay(LocalDate Date, string DateLabel, ShiftPeriod Period);
 
 internal sealed record CoverageHeatmapRotaRow(
     string RotaName,
     string DepartmentName,
     IReadOnlyList<CoverageHeatmapCell> Cells);
 
-internal sealed record CoverageHeatmapCell(int DayOffset, int TotalSlots, int FilledSlots);
+internal sealed record CoverageHeatmapCell(int TotalSlots, int FilledSlots);
 
 internal static class StaffingCoveragePresentation
 {

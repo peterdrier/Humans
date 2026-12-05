@@ -12,11 +12,7 @@ internal static class ProfileSummaryViewModelBuilder
         IReadOnlyList<TeamMembership> memberships,
         CampUserInfo? camp = null)
     {
-        ArgumentNullException.ThrowIfNull(info);
-        ArgumentNullException.ThrowIfNull(memberships);
-
-        var profile = info.Profile
-            ?? throw new ArgumentException("UserInfo.Profile must be non-null.", nameof(info));
+        var profile = info.Profile!;
 
         var orderedMemberships = memberships
             .OrderBy(m => m.TeamName, StringComparer.OrdinalIgnoreCase)

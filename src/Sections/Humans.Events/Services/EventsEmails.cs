@@ -13,8 +13,6 @@ internal sealed class EventsEmails(
 {
     public EmailMessage EventLifecycle(Guid userId, EventLifecycleNotification request, string userEmail)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         using (new CultureScope(request.Culture, logger))
         {
             var key = request.NewStatus switch

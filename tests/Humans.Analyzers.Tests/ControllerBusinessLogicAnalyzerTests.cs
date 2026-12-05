@@ -5,22 +5,11 @@ namespace Humans.Analyzers.Tests;
 
 public class ControllerBusinessLogicAnalyzerTests
 {
-    // GrandfatheredAttribute (widened to AttributeTargets.Method so HUM0031 can
-    // grandfather individual controller methods) lives in
-    // Humans.Base.Attributes. Stubs mirror the production shapes.
     private const string Stubs = """
         namespace Microsoft.AspNetCore.Mvc
         {
             public abstract class ControllerBase { }
             public abstract class Controller : ControllerBase { }
-        }
-
-        namespace Humans.Base.Attributes
-        {
-            public sealed class GrandfatheredAttribute : System.Attribute
-            {
-                public GrandfatheredAttribute(string ruleId, string justification, string since, string issueRef) { }
-            }
         }
         """;
 
@@ -143,35 +132,6 @@ public class ControllerBusinessLogicAnalyzerTests
             source);
 
         diagnostics.Should().ContainSingle(d => IsHum0031(d));
-    }
-
-    [HumansFact]
-    public async Task Analyze_GrandfatheredMethod_Warns()
-    {
-        var source = Stubs + $$"""
-
-            namespace Humans.Web.Controllers
-            {
-                public sealed class ReportsController : Microsoft.AspNetCore.Mvc.Controller
-                {
-                    [Humans.Base.Attributes.Grandfathered(
-                        "HUM0031", "Pre-existing offender.", "2026-06-09", "nobodies-collective/Humans#793")]
-                    public int Index()
-                    {
-                        {{Statements(ControllerBusinessLogicAnalyzer.MaxStatements + 1)}}
-                        return 0;
-                    }
-                }
-            }
-            """;
-
-        var diagnostics = await AnalyzerTestHarness.RunAsync(
-            new ControllerBusinessLogicAnalyzer(),
-            "Humans.Web",
-            source);
-
-        var diagnostic = diagnostics.Should().ContainSingle(d => IsHum0031(d)).Subject;
-        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
     }
 
     [HumansFact]
