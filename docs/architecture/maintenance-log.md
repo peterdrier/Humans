@@ -36,9 +36,8 @@ what's overdue.
 
 ## Section Refactor History
 
-Tracks per-section surface-refactor lanes (refactor-swarm, Reforge-guided reductions, read-splits,
-section-aligns) so targeting doesn't default to "biggest score wins" — the biggest sections have
-also absorbed the most refactoring attention, and score-only ranking starves the small sections
+Tracks per-section surface-refactor lanes (Reforge-guided reductions, read-splits) so targeting
+doesn't default to "biggest score wins" — the biggest sections have also absorbed the most refactoring attention, and score-only ranking starves the small sections
 indefinitely.
 
 **Selection rule for new waves:** never-served sections first (current score descending); among
@@ -47,9 +46,8 @@ a large delta means the section is re-accumulating debt fastest), tie-break by L
 Skip sections with in-flight or imminently-planned feature work (check the active sprint plan).
 
 **Maintaining the table:** each lane records its Post-Lane Score (the section's built
-`reforge surface-score` after the final accepted commit) and Last Lane (date + PR) — the
-refactor-swarm coordinator does this in one wave-end docs commit; /section-align
-updates its own section's row in the PR. Each wave also re-snapshots the
+`reforge surface-score` after the final accepted commit) and Last Lane (date + PR) in one
+wave-end docs commit. Each wave also re-snapshots the
 Score column for all sections from `reforge surface-score --format compact` so deltas stay honest.
 
 Scores below are the 2026-06-11 wave-end snapshot (solution combined: 59182, built at c698496bc

@@ -211,7 +211,8 @@ earlier target was wrong.
 file it claims. Tool runs — reforge `surface-score --format compact --group <Section>`, the
 `section-conformance.yml` detectors, InspectCode — execute as background commands on the main
 thread; their output is written under `$RUNDIR/assessment/` and handed to the thread that
-classifies it, never re-run inside a subagent. The same for the extractors: `doctor.py comments`
+classifies it, never re-run inside a subagent. Run `surface-score` only after a real `dotnet build`: on an
+unbuilt tree it under-reports with no diagnostic, so never compare a built and an unbuilt score. The same for the extractors: `doctor.py comments`
 and `doctor.py history` write the Comments and History threads' whole input there, so those
 threads read a few hundred lines instead of every source file. Reading threads dispatch (small main-thread context
 is worth more than any model swap); Shape and Behavior & bugs stay on main.

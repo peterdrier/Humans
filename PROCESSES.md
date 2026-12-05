@@ -181,7 +181,6 @@ follow docs/maintenance/freshness-sweep/README.md with --full
 | Skill | When to use |
 |-------|-------------|
 | `/reforge` | Roslyn-powered queries for references, callers and implementations |
-| `/refactor-swarm` | Parallel Reforge-guided refactors across several sections, one draft PR each |
 
 ## Agents (not invoked directly)
 
