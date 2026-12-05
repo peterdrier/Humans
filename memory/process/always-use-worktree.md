@@ -19,7 +19,7 @@ All branch work, including work on `main`, happens in `.claude/worktrees/<name>`
 
 ## Cloud run: repo root, no worktree
 
-One ephemeral container, one session, fresh clone: nobody to trample. `git checkout -b <branch> origin/main` in the repo root and work there; searches need no `path`. Peter: "that rule is specific to running on any of my machines." Read every "worktree" in other atoms, skills and prompts as the repo root, every `git worktree add` as `git checkout -b`, and never run `git worktree remove`. Worktrees are still right in the cloud for a skill running parallel lanes that must not share a checkout (`/refactor-swarm`, [[lanes-branch-off-main]]).
+One ephemeral container, one session, fresh clone: nobody to trample. `git checkout -b <branch> origin/main` in the repo root and work there; searches need no `path`. Peter: "that rule is specific to running on any of my machines." Read every "worktree" in other atoms, skills and prompts as the repo root, every `git worktree add` as `git checkout -b`, and never run `git worktree remove`. Worktrees are still right in the cloud for a skill running parallel lanes that must not share a checkout ([[lanes-branch-off-main]]).
 
 ## Both
 
