@@ -6,6 +6,7 @@ using Humans.Camps.Contracts;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Controllers;
 using Humans.CityPlanning.Data;
+using Humans.CityPlanning.Models;
 using Humans.CityPlanning.Services;
 using Humans.Containers;
 using Humans.Containers.Contracts;
@@ -117,6 +118,20 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
         var result = await controller.DeleteContainer(RouteEvent, id);
 
         AssertRedirectsToContainers(result, RouteEvent);
+    }
+
+    [HumansTheory]
+    [InlineData(2026, true)]
+    [InlineData(2025, false)]
+    public async Task Containers_PhaseToggle_OnlyForActiveEvent(int year, bool toggle)
+    {
+        _containerService.GetAdminOverviewAsync(EventIdOf(year), Arg.Any<CancellationToken>()).Returns([]);
+        var controller = CreateController(CampsRoles.CampsAdmin);
+
+        var result = await controller.Containers(EventIdOf(year));
+
+        result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OrgContainerIndexViewModel>()
+            .Which.IsActiveEvent.Should().Be(toggle);
     }
 
     [HumansTheory]

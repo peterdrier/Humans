@@ -333,6 +333,7 @@ internal sealed class CityPlanningController(
             EventId = eventId,
             EventName = settings.EventName,
             IsContainerPlacementOpen = settings.IsContainerPlacementOpen,
+            IsActiveEvent = (await cityPlanningService.GetSettingsAsync())?.EventSettingsId == eventId,
             BarrioGroups = overview
                 .OrderBy(g => g.CampName, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g with

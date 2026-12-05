@@ -8,6 +8,7 @@ internal sealed class OrgContainerIndexViewModel
     public Guid EventId { get; set; }
     public string EventName { get; set; } = string.Empty;
     public bool IsContainerPlacementOpen { get; set; }
+    public bool IsActiveEvent { get; set; }
     public List<ContainerCampGroup> BarrioGroups { get; set; } = [];
 }
 

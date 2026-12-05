@@ -44,7 +44,8 @@
             <span class="badge bg-secondary">@Localizer["CityPlanning_StatusClosed"]</span>
         }
     </div>
-    @if (Model.IsContainerPlacementOpen)
+    @* The toggle writes the active event's settings, so other events show the state only. *@
+    @if (Model.IsActiveEvent && Model.IsContainerPlacementOpen)
     {
         <form method="post" asp-action="CloseContainerPlacement">
             @Html.AntiForgeryToken()
@@ -53,7 +54,7 @@
             </button>
         </form>
     }
-    else
+    else if (Model.IsActiveEvent)
     {
         <form method="post" asp-action="OpenContainerPlacement">
             @Html.AntiForgeryToken()
