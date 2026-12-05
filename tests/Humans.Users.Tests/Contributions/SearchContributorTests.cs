@@ -22,7 +22,7 @@ public sealed class SearchContributorTests
     [InlineData("4b0b5f8e-61a4-4c7e-9e5f-2f2a1c1d0b11")]
     public async Task Category_AsksForPublicFieldsOnly_WithAnUnboundedCap(string query)
     {
-        await Category().SearchAsync(Services(), query, TestContext.Current.CancellationToken);
+        await Category().SearchAsync(Services(), query, CancellationToken.None);
 
         await _users.Received(1).SearchUsersAsync(
             query, PersonSearchFields.PublicAll, int.MaxValue, Arg.Any<CancellationToken>());
@@ -38,7 +38,7 @@ public sealed class SearchContributorTests
         var services = Services();
 
         var category = Category();
-        var hits = await category.SearchAsync(services, "kitchen", TestContext.Current.CancellationToken);
+        var hits = await category.SearchAsync(services, "kitchen", CancellationToken.None);
 
         category.Label(services).Should().Be("Humans");
         category.ResultComponent.Should().Be<UserSearchResultViewComponent>();

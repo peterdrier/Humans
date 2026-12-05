@@ -19,7 +19,7 @@ internal sealed class StoreStripeWebhookController(
 {
     [HttpPost("")]
     [IgnoreAntiforgeryToken]
-    public async Task<IActionResult> Receive(CancellationToken ct)
+    public async Task<IActionResult> Receive()
     {
         if (!stripeService.IsStoreWebhookConfigured)
         {
@@ -30,7 +30,7 @@ internal sealed class StoreStripeWebhookController(
         string body;
         using (var reader = new StreamReader(Request.Body))
         {
-            body = await reader.ReadToEndAsync(ct);
+            body = await reader.ReadToEndAsync();
         }
 
         var signature = Request.Headers["Stripe-Signature"].ToString();
@@ -41,7 +41,7 @@ internal sealed class StoreStripeWebhookController(
             return BadRequest();
         }
 
-        await storeService.HandleStripeCheckoutWebhookEventAsync(parsed, ct);
+        await storeService.HandleStripeCheckoutWebhookEventAsync(parsed);
 
         return Ok();
     }

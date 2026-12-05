@@ -15,12 +15,11 @@ public sealed class ShiftsSearchResultViewComponent(
     /// <summary>Nothing when the rota no longer resolves.</summary>
     public async Task<IViewComponentResult> InvokeAsync(Guid key)
     {
-        var ct = HttpContext.RequestAborted;
-        var rota = await shifts.GetRotaAsync(key, ct);
+        var rota = await shifts.GetRotaAsync(key);
         if (rota is null)
             return Content(string.Empty);
 
-        var team = await teams.GetTeamAsync(rota.TeamId, ct);
+        var team = await teams.GetTeamAsync(rota.TeamId);
         return View(new ShiftsSearchResultViewModel(rota.Name, rota.TeamId, team?.Name ?? string.Empty));
     }
 }

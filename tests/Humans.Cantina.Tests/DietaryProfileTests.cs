@@ -34,9 +34,6 @@ public class DietaryProfileTests
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
     }
 
-
-    private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
-
     private UserInfo SeedUser(Guid id, Guid? resolvesTo = null)
     {
         var info = UserInfo.Create(
@@ -52,30 +49,16 @@ public class DietaryProfileTests
         new(id, preference, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther);
 
     [HumansTheory]
-    [Xunit.InlineData("missing", false)]
-    [Xunit.InlineData("missing", true)]
-    [Xunit.InlineData("deleted", false)]
-    [Xunit.InlineData("deleted", true)]
-    [Xunit.InlineData("legacy", false)]
-    [Xunit.InlineData("legacy", true)]
-    public async Task Write_UnavailableAccount_DoesNotCreateProfile(string kind, bool decline)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Write_UnavailableAccount_DoesNotCreateProfile(bool decline)
     {
         var id = Guid.NewGuid();
-        if (!string.Equals(kind, "missing", StringComparison.Ordinal))
-        {
-            var person = SeedUser(id);
-            await _sut.SaveAsync(id, Answers(id), Ct);
-            await _sut.EraseForUserAsync(id, Ct);
-            person = string.Equals(kind, "legacy", StringComparison.Ordinal)
-                ? person with { IdentityEmailColumn = "erased@gdpr.local" }
-                : person with { State = UserState.Deleted };
-            _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(person);
-        }
 
-        if (decline) (await _sut.DeclineAsync(id, Ct)).Should().Be("Cantina_Dietary_SaveFailed");
-        else (await _sut.SaveAsync(id, Answers(id), Ct)).Should().Be("Cantina_Dietary_SaveFailed");
+        if (decline) (await _sut.DeclineAsync(id)).Should().Be("Cantina_Dietary_SaveFailed");
+        else (await _sut.SaveAsync(id, Answers(id))).Should().Be("Cantina_Dietary_SaveFailed");
 
-        (await _repo.GetAsync(id, Ct)).Should().BeNull();
+        (await _repo.GetAsync(id)).Should().BeNull();
     }
 
     [HumansTheory]
@@ -87,13 +70,13 @@ public class DietaryProfileTests
         var survivor = Guid.NewGuid();
         SeedUser(archived, resolvesTo: survivor);
         SeedUser(survivor);
-        await _sut.SaveAsync(survivor, Answers(survivor), Ct);
+        await _sut.SaveAsync(survivor, Answers(survivor));
 
-        if (decline) (await _sut.DeclineAsync(archived, Ct)).Should().BeNull();
-        else (await _sut.SaveAsync(archived, Answers(archived, "Vegetarian"), Ct)).Should().BeNull();
+        if (decline) (await _sut.DeclineAsync(archived)).Should().BeNull();
+        else (await _sut.SaveAsync(archived, Answers(archived, "Vegetarian"))).Should().BeNull();
 
-        (await _repo.GetAsync(archived, Ct)).Should().BeNull();
-        var saved = (await _sut.GetDietaryProfileAsync(archived, Ct))!;
+        (await _repo.GetAsync(archived)).Should().BeNull();
+        var saved = (await _sut.GetDietaryProfileAsync(archived))!;
         saved.UserId.Should().Be(survivor);
         saved.DeclinedToAnswer.Should().Be(decline);
         saved.DietaryPreference.Should().Be(decline ? null : "Vegetarian");
@@ -105,10 +88,10 @@ public class DietaryProfileTests
         var id = Guid.NewGuid();
         SeedUser(id);
 
-        (await _sut.GetDietaryProfileAsync(id, Ct)).Should().BeNull();
+        (await _sut.GetDietaryProfileAsync(id)).Should().BeNull();
 
-        (await _sut.SaveAsync(id, Answers(id), Ct)).Should().BeNull();
-        var saved = await _sut.GetDietaryProfileAsync(id, Ct);
+        (await _sut.SaveAsync(id, Answers(id))).Should().BeNull();
+        var saved = await _sut.GetDietaryProfileAsync(id);
         saved!.DietaryPreference.Should().Be("Vegan");
         saved.Allergies.Should().BeEmpty();
     }
@@ -119,7 +102,7 @@ public class DietaryProfileTests
         var id = Guid.NewGuid();
         SeedUser(id);
 
-        (await _sut.GetDietaryProfileAsync(id, Ct)).Should().BeNull();
+        (await _sut.GetDietaryProfileAsync(id)).Should().BeNull();
     }
 
     [HumansFact]
@@ -128,9 +111,9 @@ public class DietaryProfileTests
         var id = Guid.NewGuid();
         SeedUser(id);
 
-        await _sut.SaveAsync(id, Answers(id, preference: "  "), Ct);
+        await _sut.SaveAsync(id, Answers(id, preference: "  "));
 
-        var read = await _sut.GetDietaryProfileAsync(id, Ct);
+        var read = await _sut.GetDietaryProfileAsync(id);
         read!.DietaryPreference.Should().BeNull();
         read.HasPreference.Should().BeFalse();
     }
@@ -143,8 +126,8 @@ public class DietaryProfileTests
     {
         var id = Guid.NewGuid();
         SeedUser(id);
-        await _sut.DeclineAsync(id, Ct);
-        var before = await _sut.GetDietaryProfileAsync(id, Ct);
+        await _sut.DeclineAsync(id);
+        var before = await _sut.GetDietaryProfileAsync(id);
         var answers = field switch
         {
             "preference" => Answers(id, preference: new string('x', 201)),
@@ -152,10 +135,10 @@ public class DietaryProfileTests
             _ => Answers(id, intolerances: [DietaryOptions.OtherOption], intoleranceOther: new string('x', 501))
         };
 
-        var error = await _sut.SaveAsync(id, answers, Ct);
+        var error = await _sut.SaveAsync(id, answers);
 
         error.Should().Be(expectedError);
-        (await _sut.GetDietaryProfileAsync(id, Ct)).Should().BeEquivalentTo(before);
+        (await _sut.GetDietaryProfileAsync(id)).Should().BeEquivalentTo(before);
     }
 
     [HumansTheory]
@@ -171,10 +154,10 @@ public class DietaryProfileTests
 
         var error = await _sut.SaveAsync(id, Answers(id, preference,
             [DietaryOptions.OtherOption], "  " + other + "  ",
-            [DietaryOptions.OtherOption], "  " + other + "  "), Ct);
+            [DietaryOptions.OtherOption], "  " + other + "  "));
 
         error.Should().BeNull();
-        var saved = await _sut.GetDietaryProfileAsync(id, Ct);
+        var saved = await _sut.GetDietaryProfileAsync(id);
         saved!.DietaryPreference.Should().Be(preference);
         saved.AllergyOtherText.Should().Be(other);
         saved.IntoleranceOtherText.Should().Be(other);
@@ -187,10 +170,10 @@ public class DietaryProfileTests
         SeedUser(id);
 
         var error = await _sut.SaveAsync(id, Answers(id, preference: new string(' ', 201),
-            allergyOther: new string('x', 501), intoleranceOther: new string('x', 501)), Ct);
+            allergyOther: new string('x', 501), intoleranceOther: new string('x', 501)));
 
         error.Should().BeNull();
-        var saved = await _sut.GetDietaryProfileAsync(id, Ct);
+        var saved = await _sut.GetDietaryProfileAsync(id);
         saved!.DietaryPreference.Should().BeNull();
         saved.AllergyOtherText.Should().BeNull();
         saved.IntoleranceOtherText.Should().BeNull();
@@ -204,9 +187,9 @@ public class DietaryProfileTests
 
         await _sut.SaveAsync(id, Answers(id,
             allergies: ["Peanut", "Kryptonite", "Peanut"], allergyOther: "ignored",
-            intolerances: ["Other"], intoleranceOther: "  Fructose  "), Ct);
+            intolerances: ["Other"], intoleranceOther: "  Fructose  "));
 
-        var read = await _sut.GetDietaryProfileAsync(id, Ct);
+        var read = await _sut.GetDietaryProfileAsync(id);
         read!.Allergies.Should().Equal("Peanut");
         read.AllergyOtherText.Should().BeNull();
         read.Intolerances.Should().Equal(DietaryOptions.OtherOption);
@@ -223,10 +206,10 @@ public class DietaryProfileTests
 
         var error = await _sut.SaveAsync(id, allergy
             ? Answers(id, allergies: ["Other"], allergyOther: " ")
-            : Answers(id, intolerances: ["Other"]), Ct);
+            : Answers(id, intolerances: ["Other"]));
 
         error.Should().Be(allergy ? "Cantina_Dietary_AllergyOther_Required" : "Cantina_Dietary_IntoleranceOther_Required");
-        (await _repo.GetAsync(id, Ct)).Should().BeNull();
+        (await _repo.GetAsync(id)).Should().BeNull();
     }
 
     [HumansFact]
@@ -236,9 +219,9 @@ public class DietaryProfileTests
         var archived = Guid.NewGuid();
         SeedUser(survivor);
         SeedUser(archived, resolvesTo: survivor);
-        await _sut.SaveAsync(survivor, Answers(survivor, preference: "Pescatarian"), Ct);
+        await _sut.SaveAsync(survivor, Answers(survivor, preference: "Pescatarian"));
 
-        (await _sut.GetDietaryProfileAsync(archived, Ct))!.DietaryPreference.Should().Be("Pescatarian");
+        (await _sut.GetDietaryProfileAsync(archived))!.DietaryPreference.Should().Be("Pescatarian");
     }
 
     [HumansFact]
@@ -255,9 +238,9 @@ public class DietaryProfileTests
         };
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(infos));
-        await _sut.SaveAsync(withRow, Answers(withRow), Ct);
+        await _sut.SaveAsync(withRow, Answers(withRow));
 
-        var read = await _sut.GetDietaryProfilesAsync([withRow, archived, nothing], Ct);
+        var read = await _sut.GetDietaryProfilesAsync([withRow, archived, nothing]);
 
         read.Keys.Should().BeEquivalentTo([withRow, archived]);
         read[withRow].DietaryPreference.Should().Be("Vegan");
@@ -269,11 +252,11 @@ public class DietaryProfileTests
     {
         var id = Guid.NewGuid();
         SeedUser(id);
-        (await _sut.GetDietaryProfileAsync(id, Ct)).Should().BeNull();
+        (await _sut.GetDietaryProfileAsync(id)).Should().BeNull();
 
-        await _sut.DeclineAsync(id, Ct);
+        await _sut.DeclineAsync(id);
 
-        var read = await _sut.GetDietaryProfileAsync(id, Ct);
+        var read = await _sut.GetDietaryProfileAsync(id);
         read!.DeclinedToAnswer.Should().BeTrue();
         read.HasPreference.Should().BeFalse();
     }
@@ -283,20 +266,20 @@ public class DietaryProfileTests
     {
         var id = Guid.NewGuid();
         SeedUser(id);
-        await _sut.SaveAsync(id, Answers(id, allergies: ["Egg"], intolerances: ["Other"], intoleranceOther: "Fructose"), Ct);
+        await _sut.SaveAsync(id, Answers(id, allergies: ["Egg"], intolerances: ["Other"], intoleranceOther: "Fructose"));
 
-        await _sut.DeclineAsync(id, Ct);
+        await _sut.DeclineAsync(id);
 
-        var declined = await _repo.GetAsync(id, Ct);
+        var declined = await _repo.GetAsync(id);
         declined!.DeclinedToAnswer.Should().BeTrue();
         declined.DietaryPreference.Should().BeNull();
         declined.Allergies.Should().BeEmpty();
         declined.Intolerances.Should().BeEmpty();
         declined.IntoleranceOtherText.Should().BeNull();
 
-        await _sut.SaveAsync(id, Answers(id, preference: "Vegetarian"), Ct);
+        await _sut.SaveAsync(id, Answers(id, preference: "Vegetarian"));
 
-        var answered = await _sut.GetDietaryProfileAsync(id, Ct);
+        var answered = await _sut.GetDietaryProfileAsync(id);
         answered!.DeclinedToAnswer.Should().BeFalse();
         answered.DietaryPreference.Should().Be("Vegetarian");
     }
@@ -308,12 +291,12 @@ public class DietaryProfileTests
         var to = Guid.NewGuid();
         SeedUser(from);
         SeedUser(to);
-        await _sut.SaveAsync(from, Answers(from, preference: "Vegetarian"), Ct);
+        await _sut.SaveAsync(from, Answers(from, preference: "Vegetarian"));
 
-        await _sut.ReassignAsync(from, to, Guid.NewGuid(), Now, Ct);
+        await _sut.ReassignAsync(from, to, Guid.NewGuid(), Now, CancellationToken.None);
 
-        (await _repo.GetAsync(from, Ct)).Should().BeNull();
-        (await _repo.GetAsync(to, Ct))!.DietaryPreference.Should().Be("Vegetarian");
+        (await _repo.GetAsync(from)).Should().BeNull();
+        (await _repo.GetAsync(to))!.DietaryPreference.Should().Be("Vegetarian");
     }
 
     [HumansTheory]
@@ -327,17 +310,17 @@ public class DietaryProfileTests
         var target = Guid.NewGuid();
         SeedUser(source);
         SeedUser(target);
-        await _sut.SaveAsync(source, Answers(source), Ct);
+        await _sut.SaveAsync(source, Answers(source));
         var answeredId = survivorHasRow ? target : source;
-        if (declined) await _sut.DeclineAsync(answeredId, Ct);
-        else await _sut.SaveAsync(answeredId, Answers(answeredId, preference: null), Ct);
+        if (declined) await _sut.DeclineAsync(answeredId);
+        else await _sut.SaveAsync(answeredId, Answers(answeredId, preference: null));
 
-        await _sut.ReassignAsync(source, target, Guid.NewGuid(), Now, Ct);
-        await _sut.ReassignAsync(source, target, Guid.NewGuid(), Now, Ct);
+        await _sut.ReassignAsync(source, target, Guid.NewGuid(), Now, CancellationToken.None);
+        await _sut.ReassignAsync(source, target, Guid.NewGuid(), Now, CancellationToken.None);
 
         var expected = Answers(target, preference: null) with { DeclinedToAnswer = declined };
-        (await _sut.GetDietaryProfileAsync(target, Ct)).Should().BeEquivalentTo(expected);
-        (await _repo.GetAsync(source, Ct)).Should().BeNull();
+        (await _sut.GetDietaryProfileAsync(target)).Should().BeEquivalentTo(expected);
+        (await _repo.GetAsync(source)).Should().BeNull();
     }
 
     [HumansFact]
@@ -347,13 +330,13 @@ public class DietaryProfileTests
         var to = Guid.NewGuid();
         SeedUser(from);
         SeedUser(to);
-        await _sut.SaveAsync(to, Answers(to, preference: "Omnivore"), Ct);
-        await _sut.SaveAsync(from, Answers(from, preference: "Vegetarian"), Ct);
+        await _sut.SaveAsync(to, Answers(to, preference: "Omnivore"));
+        await _sut.SaveAsync(from, Answers(from, preference: "Vegetarian"));
 
-        await _sut.ReassignAsync(from, to, Guid.NewGuid(), Now, Ct);
+        await _sut.ReassignAsync(from, to, Guid.NewGuid(), Now, CancellationToken.None);
 
-        (await _repo.GetAsync(from, Ct)).Should().BeNull();
-        (await _repo.GetAsync(to, Ct))!.DietaryPreference.Should().Be("Omnivore");
+        (await _repo.GetAsync(from)).Should().BeNull();
+        (await _repo.GetAsync(to))!.DietaryPreference.Should().Be("Omnivore");
     }
 
     [HumansFact]
@@ -361,18 +344,18 @@ public class DietaryProfileTests
     {
         var id = Guid.NewGuid();
         SeedUser(id);
-        await _sut.SaveAsync(id, Answers(id, allergies: ["Egg"]), Ct);
+        await _sut.SaveAsync(id, Answers(id, allergies: ["Egg"]));
 
-        var slice = (await _sut.ContributeForUserAsync(id, Ct)).Single();
+        var slice = (await _sut.ContributeForUserAsync(id, CancellationToken.None)).Single();
         slice.SectionName.Should().Be(DietaryProfileService.DietaryProfileSlice);
         var json = System.Text.Json.JsonSerializer.Serialize(slice.Data);
         json.Should().Contain("Vegan").And.Contain("Egg")
             .And.Contain("\"DeclinedToAnswer\":false");
         _sut.ErasureDeclaration.Should().ContainKey(DietaryProfileService.DietaryProfileSlice);
 
-        await _sut.EraseForUserAsync(id, Ct);
+        await _sut.EraseForUserAsync(id, CancellationToken.None);
 
-        (await _repo.GetAsync(id, Ct)).Should().BeNull();
+        (await _repo.GetAsync(id)).Should().BeNull();
     }
 
     [HumansTheory]
@@ -399,7 +382,7 @@ public class DietaryProfileTests
     {
         var id = Guid.NewGuid();
         SeedUser(id);
-        await _sut.SaveAsync(id, Answers(id), Ct);
+        await _sut.SaveAsync(id, Answers(id));
 
         var entries = await ((ISectionThingsToDo)new Section()).EntriesAsync(
             NudgeServices(Substitute.For<IShiftService>()), Principal(id));
@@ -412,7 +395,7 @@ public class DietaryProfileTests
     {
         var id = Guid.NewGuid();
         SeedUser(id);
-        await _sut.DeclineAsync(id, Ct);
+        await _sut.DeclineAsync(id);
 
         var entries = await ((ISectionThingsToDo)new Section()).EntriesAsync(
             NudgeServices(Substitute.For<IShiftService>()), Principal(id));

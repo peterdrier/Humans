@@ -23,7 +23,6 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
     [HumansFact(Timeout = 300000)]
     public async Task Build_Twice_AddsNothingSecondTime()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var eventId = await Factory.SeedActiveEventAsync();
         using (var scope = Factory.Services.CreateScope())
@@ -34,53 +33,53 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
             services.Configure<DemoCastOptions>(o => o.Size = CastSize)));
         _demoHost = demoHost;
 
-        var first = await RunAsync(reset: false, adminId, ct);
+        var first = await RunAsync(reset: false, adminId);
         first.Should().NotContain(line => line.Contains("failed", StringComparison.OrdinalIgnoreCase));
-        var crowd = await MadeCrowdAsync(generation: 1, ct);
+        var crowd = await MadeCrowdAsync(generation: 1);
         crowd.Should().HaveCount(CastSize);
-        (await UserInfosAsync(crowd, ct)).Should().AllSatisfy(u => u.IsTombstone.Should().BeFalse());
-        (await LedgerAsync(ct)).Where(e => e.Key.StartsWith(RotaKeyPrefix, StringComparison.Ordinal))
+        (await UserInfosAsync(crowd)).Should().AllSatisfy(u => u.Should().NotBeNull());
+        (await LedgerAsync()).Where(e => e.Key.StartsWith(RotaKeyPrefix, StringComparison.Ordinal))
             .Should().NotBeEmpty().And.AllSatisfy(e => e.State.Should().Be(DemoLedgerState.Made));
 
-        var made = (await LedgerAsync(ct)).Count;
-        await RunAsync(reset: false, adminId, ct);
-        (await LedgerAsync(ct)).Should().HaveCount(made, "a second build adds nothing");
+        var made = (await LedgerAsync()).Count;
+        await RunAsync(reset: false, adminId);
+        (await LedgerAsync()).Should().HaveCount(made, "a second build adds nothing");
 
-        var reset = await RunAsync(reset: true, adminId, ct);
+        var reset = await RunAsync(reset: true, adminId);
         reset.Should().Contain("Generation 1 retired.");
-        (await UserInfosAsync(crowd, ct)).Should().AllSatisfy(u => u.IsTombstone.Should().BeTrue());
-        (await MadeCrowdAsync(generation: 2, ct)).Should().HaveCount(CastSize)
+        (await UserInfosAsync(crowd)).Should().AllSatisfy(u => u.Should().BeNull(), "a retired cast member is erased");
+        (await MadeCrowdAsync(generation: 2)).Should().HaveCount(CastSize)
             .And.NotIntersectWith(crowd);
-        (await LedgerAsync(ct)).Where(e => e.Generation == 1 && e.Key.StartsWith(TeamsDemo.TeamKeyPrefix, StringComparison.Ordinal))
+        (await LedgerAsync()).Where(e => e.Generation == 1 && e.Key.StartsWith(TeamsDemo.TeamKeyPrefix, StringComparison.Ordinal))
             .Should().NotBeEmpty().And.AllSatisfy(e => e.State.Should().Be(DemoLedgerState.Retired));
-        (await LedgerAsync(ct)).Where(e => e.Generation == 1 && e.Key.StartsWith(RotaKeyPrefix, StringComparison.Ordinal))
+        (await LedgerAsync()).Where(e => e.Generation == 1 && e.Key.StartsWith(RotaKeyPrefix, StringComparison.Ordinal))
             .Should().AllSatisfy(e => e.State.Should().Be(DemoLedgerState.Retired));
     }
 
     private const string RotaKeyPrefix = "shifts:rota:";
 
-    private async Task<IReadOnlyList<string>> RunAsync(bool reset, Guid actorId, CancellationToken ct)
+    private async Task<IReadOnlyList<string>> RunAsync(bool reset, Guid actorId)
     {
         using var scope = _demoHost.Services.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<DemoWorldRunner>().RunAsync(reset, actorId, ct);
+        return await scope.ServiceProvider.GetRequiredService<DemoWorldRunner>().RunAsync(reset, actorId, CancellationToken.None);
     }
 
-    private async Task<IReadOnlyList<DemoLedgerEntry>> LedgerAsync(CancellationToken ct) =>
-        await _demoHost.Services.GetRequiredService<IDemoLedgerRepository>().GetAllAsync(ct);
+    private async Task<IReadOnlyList<DemoLedgerEntry>> LedgerAsync() =>
+        await _demoHost.Services.GetRequiredService<IDemoLedgerRepository>().GetAllAsync(CancellationToken.None);
 
-    private async Task<List<Guid>> MadeCrowdAsync(int generation, CancellationToken ct) =>
-        [.. (await LedgerAsync(ct))
+    private async Task<List<Guid>> MadeCrowdAsync(int generation) =>
+        [.. (await LedgerAsync())
             .Where(e => e.Generation == generation && e.State == DemoLedgerState.Made
                 && e.Key.StartsWith(DemoCast.HumanKeyPrefix, StringComparison.Ordinal))
             .Select(e => e.EntityId)];
 
-    private async Task<List<UserInfo>> UserInfosAsync(IEnumerable<Guid> ids, CancellationToken ct)
+    private async Task<List<UserInfo?>> UserInfosAsync(IEnumerable<Guid> ids)
     {
         using var scope = _demoHost.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<IUserService>();
-        var infos = new List<UserInfo>();
+        var infos = new List<UserInfo?>();
         foreach (var id in ids)
-            infos.Add((await users.GetUserInfoAsync(id, ct))!);
+            infos.Add(await users.GetUserInfoAsync(id));
         return infos;
     }
 }

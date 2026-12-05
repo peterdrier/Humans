@@ -74,10 +74,10 @@ public class HoldedNightlySyncTests
         holded.SyncLedgerAsync(false, Arg.Any<CancellationToken>())
             .Returns(_ => ledgerFails ? Task.FromException<bool>(ledger) : Task.FromResult(true));
 
-        var action = () => MakeSync(holded, "k").RunAsync(Xunit.TestContext.Current.CancellationToken);
+        var action = () => MakeSync(holded, "k").RunAsync();
         var error = await action.Should().ThrowAsync<AggregateException>();
         error.Which.InnerExceptions.Should().Equal(ledgerFails ? [docs, contacts, ledger] : [docs, contacts]);
-        await holded.Received(1).SyncLedgerAsync(false, Xunit.TestContext.Current.CancellationToken);
+        await holded.Received(1).SyncLedgerAsync(false);
     }
 
     [HumansTheory]
@@ -138,7 +138,7 @@ public class HoldedNightlySyncTests
         var logger = new CapturingLogger<HoldedNightlySync>();
         var sync = MakeSync(holded, apiKey: "", logger);
 
-        await sync.RunAsync(Xunit.TestContext.Current.CancellationToken);
+        await sync.RunAsync();
 
         await holded.DidNotReceive().SyncPurchaseDocumentsAsync(Arg.Any<CancellationToken>());
         await holded.DidNotReceive().SyncLedgerAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>());
@@ -152,7 +152,7 @@ public class HoldedNightlySyncTests
         var holded = Substitute.For<IHoldedService>();
         var sync = MakeSync(holded, apiKey: "k");
 
-        await sync.RunAsync(Xunit.TestContext.Current.CancellationToken);
+        await sync.RunAsync();
 
         await holded.Received(1).SyncPurchaseDocumentsAsync(Arg.Any<CancellationToken>());
         await holded.Received(1).SyncLedgerAsync(false, Arg.Any<CancellationToken>());
@@ -166,7 +166,7 @@ public class HoldedNightlySyncTests
             .ThrowsAsync(new HoldedTransientException("holded down"));
         holded.SyncLedgerAsync(false, Arg.Any<CancellationToken>()).Returns(true);
 
-        var run = () => MakeSync(holded, apiKey: "k").RunAsync(Xunit.TestContext.Current.CancellationToken);
+        var run = () => MakeSync(holded, apiKey: "k").RunAsync();
 
         await run.Should().ThrowAsync<HoldedTransientException>();
         await holded.Received(1).SyncLedgerAsync(false, Arg.Any<CancellationToken>());
@@ -213,7 +213,7 @@ public class HoldedNightlySyncTests
         var logger = new CapturingLogger<HoldedNightlySync>();
         var sync = MakeSync(holded, apiKey: "k", logger);
 
-        await sync.RunAsync(Xunit.TestContext.Current.CancellationToken);
+        await sync.RunAsync();
 
         logger.Entries.Should().ContainSingle(e =>
             e.Level == LogLevel.Warning && e.Message.Contains("already running"));
@@ -230,7 +230,7 @@ public class HoldedNightlySyncTests
         var audit = Substitute.For<IAuditLogService>();
         var sync = MakeSync(holded, apiKey: "k", logger, audit);
 
-        await sync.RunAsync(Xunit.TestContext.Current.CancellationToken);
+        await sync.RunAsync();
 
         logger.Entries.Should().BeEmpty();
         audit.ReceivedCalls().Should().BeEmpty();

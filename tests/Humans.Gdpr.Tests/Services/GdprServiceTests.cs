@@ -114,7 +114,7 @@ public class GdprServiceTests
     {
         var service = CreateService(new FakeContributor("Profile", new { Name = "Jane" }));
 
-        var export = await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(Guid.NewGuid());
 
         export.ExportedAt.Should().Be("2026-04-15T10:30:00Z");
     }
@@ -130,7 +130,7 @@ public class GdprServiceTests
             StubMerged(survivor, archived),
             new FakeContributor("Profile", new { Name = "Jane" }));
 
-        var export = await service.ExportForUserAsync(archived, Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(archived);
 
         export.UserId.Should().Be(survivor, "the export belongs to the account that survived the merge");
         export.MergedFromUserIds.Should().Equal(archived);
@@ -144,7 +144,7 @@ public class GdprServiceTests
             StubMerged(userId),
             new FakeContributor("Profile", new { Name = "Jane" }));
 
-        var export = await service.ExportForUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(userId);
 
         export.UserId.Should().Be(userId);
         export.MergedFromUserIds.Should().BeEmpty();
@@ -156,7 +156,7 @@ public class GdprServiceTests
         var userId = Guid.NewGuid();
         var service = CreateService(new FakeContributor("Profile", new { Name = "Jane" }));
 
-        var export = await service.ExportForUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(userId);
 
         export.UserId.Should().Be(userId);
         export.MergedFromUserIds.Should().BeEmpty();
@@ -171,7 +171,7 @@ public class GdprServiceTests
             new FakeContributor("Profile", profile),
             new FakeContributor("Consents", consents));
 
-        var export = await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(Guid.NewGuid());
 
         export.Sections.Should().HaveCount(2);
         export.Sections["Profile"].Should().BeSameAs(profile);
@@ -185,7 +185,7 @@ public class GdprServiceTests
             new FakeContributor("Profile", new { Name = "Jane" }),
             new FakeContributor("Applications", (object?)null));
 
-        var export = await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(Guid.NewGuid());
 
         export.Sections.Should().ContainKey("Profile");
         export.Sections.Should().NotContainKey("Applications");
@@ -204,7 +204,7 @@ public class GdprServiceTests
         var second = new FakeContributor("B", new object());
         var service = CreateService(knownUser ? StubMerged(userId, archivedId) : null, first, second);
 
-        await service.ExportForUserAsync(requestArchivedId ? archivedId : userId, Xunit.TestContext.Current.CancellationToken);
+        await service.ExportForUserAsync(requestArchivedId ? archivedId : userId);
 
         first.CalledWithUserId.Should().Be(userId);
         second.CalledWithUserId.Should().Be(userId);
@@ -217,7 +217,7 @@ public class GdprServiceTests
             new FakeContributor("Profile", new { A = 1 }),
             new FakeContributor("Profile", new { B = 2 }));
 
-        var act = async () => await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await service.ExportForUserAsync(Guid.NewGuid());
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*Profile*");
@@ -232,7 +232,7 @@ public class GdprServiceTests
         var contributor = new ChainContributor("Own", "Chain", chainData);
         var service = CreateService(StubMerged(survivor, archived), contributor);
 
-        var export = await service.ExportForUserAsync(archived, Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(archived);
 
         contributor.ChainCalledWith!.Value.UserId.Should().Be(survivor);
         contributor.ChainCalledWith.Value.AllUserIds.Should().Equal(survivor, archived);
@@ -247,7 +247,7 @@ public class GdprServiceTests
         var contributor = new ChainContributor("Own", "Chain", new object());
         var service = CreateService(contributor);
 
-        await service.ExportForUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await service.ExportForUserAsync(userId);
 
         contributor.ChainCalledWith!.Value.UserId.Should().Be(userId);
         contributor.ChainCalledWith.Value.AllUserIds.Should().Equal(userId);
@@ -258,7 +258,7 @@ public class GdprServiceTests
     {
         var service = CreateService(new ChainContributor("Outbox", "Outbox", new object()));
 
-        var act = async () => await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await service.ExportForUserAsync(Guid.NewGuid());
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Outbox*");
     }
@@ -269,7 +269,7 @@ public class GdprServiceTests
         IUserDataContributor contributor = new FakeContributor("Profile", new object());
 
         var slices = await contributor.ContributeForIdentityChainAsync(
-            Guid.NewGuid(), [Guid.NewGuid()], Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid(), [Guid.NewGuid()], CancellationToken.None);
 
         slices.Should().BeEmpty();
     }
@@ -284,7 +284,7 @@ public class GdprServiceTests
             new UndeclaredErasureContributor(),
             new FakeContributor("Consents", new { Document = "Code of Conduct" }));
 
-        var export = await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(Guid.NewGuid());
 
         export.Sections.Should().ContainKey("Profile", "the undeclared slice is still the person's data");
         export.Sections.Should().ContainKey("Consents", "other contributors still complete");
@@ -322,7 +322,7 @@ public class GdprServiceTests
             new FakeContributor("Profile", new { A = 1 }),
             new FakeContributor("Applications", boom), next);
 
-        var act = async () => await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await service.ExportForUserAsync(Guid.NewGuid());
 
         (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(boom);
         next.CalledWithUserId.Should().BeNull();
@@ -337,7 +337,7 @@ public class GdprServiceTests
     {
         var service = CreateService();
 
-        var export = await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(Guid.NewGuid());
 
         export.Sections.Should().BeEmpty();
         export.ExportedAt.Should().NotBeNullOrEmpty();
@@ -351,7 +351,7 @@ public class GdprServiceTests
             new UserDataSlice("ContactFields", new[] { new { Field = "email" } }),
             new UserDataSlice("Languages", new[] { new { Code = "es" } })));
 
-        var export = await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(Guid.NewGuid());
 
         export.Sections.Should().HaveCount(3);
         export.Sections.Should().ContainKey("Profile");
@@ -369,7 +369,7 @@ public class GdprServiceTests
             new FakeContributor("Profile", new { Name = "Jane" }),
             new FakeContributor("Consents", emptyConsents));
 
-        var export = await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var export = await service.ExportForUserAsync(Guid.NewGuid());
 
         export.Sections.Should().ContainKey("Consents",
             "an empty collection slice must NOT be dropped by the orchestrator");
@@ -385,7 +385,7 @@ public class GdprServiceTests
             new ProbeContributor("B", log),
             new ProbeContributor("C", log));
 
-        await service.ExportForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await service.ExportForUserAsync(Guid.NewGuid());
 
         log.MaxConcurrent.Should().Be(1,
             "the fan-out is sequential — a Task.WhenAll would overlap contributors, and one at " +
@@ -401,7 +401,7 @@ public class GdprServiceTests
         var service = CreateService(a, b);
         var id = Guid.NewGuid();
 
-        await service.EraseForUserAsync(id, Xunit.TestContext.Current.CancellationToken);
+        await service.EraseForUserAsync(id);
 
         a.ErasedIds.Should().Equal(id);
         b.ErasedIds.Should().Equal(id);
@@ -419,7 +419,7 @@ public class GdprServiceTests
         var section = new RecordingContributor("Issues", order);
         var service = CreateService(account, section);
 
-        await service.EraseForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await service.EraseForUserAsync(Guid.NewGuid());
 
         order.Should().Equal("Issues", "Account");
     }
@@ -433,7 +433,7 @@ public class GdprServiceTests
         var service = CreateService(users: null, logger, boom, account);
 
         var act = async () => await service.EraseForUserAsync(
-            Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid());
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
         account.ErasedIds.Should().BeEmpty();

@@ -12,9 +12,9 @@ namespace Humans.Camps.Controllers;
 internal sealed class CampApiController(ICampService campService) : ControllerBase
 {
     [HttpGet("{year:int}")]
-    public async Task<IActionResult> GetCamps(int year, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCamps(int year)
     {
-        var summaries = (await campService.GetCampsForYearAsync(year, cancellationToken))
+        var summaries = (await campService.GetCampsForYearAsync(year))
             .Select(camp => new
             {
                 Camp = camp,
@@ -46,9 +46,9 @@ internal sealed class CampApiController(ICampService campService) : ControllerBa
     }
 
     [HttpGet("{year:int}/placement")]
-    public async Task<IActionResult> GetPlacement(int year, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetPlacement(int year)
     {
-        var summaries = (await campService.GetCampsForYearAsync(year, cancellationToken))
+        var summaries = (await campService.GetCampsForYearAsync(year))
             .Select(camp => new
             {
                 Camp = camp,

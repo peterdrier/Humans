@@ -108,7 +108,7 @@ public sealed class VolunteerTrackingExportServiceTests
         var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts: Array.Empty<ConfirmedShiftRow>());
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest());
 
         await _audit.Received(1).LogAsync(ShiftsAuditActions.VolunteerTrackingExported, "EventSettings", EventId,
             Arg.Is<string>(text => text.Contains("0 people rows", StringComparison.Ordinal)), ActorId);
@@ -133,7 +133,7 @@ public sealed class VolunteerTrackingExportServiceTests
         var (repo, shiftMgmt, burnSettings, users) = BuildMocks([], departments: [(TeamA, teamName)]);
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(departmentId: TeamA), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest(departmentId: TeamA));
 
         model.SuggestedFileName.Should().Be($"volunteer-tracking-{expectedSlug}-2026-07-07-to-2026-07-13.xlsx");
     }
@@ -154,7 +154,7 @@ public sealed class VolunteerTrackingExportServiceTests
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest());
 
         await _audit.Received(1).LogAsync(ShiftsAuditActions.VolunteerTrackingExported, "EventSettings", EventId,
             Arg.Is<string>(text => text.Contains("1 people rows", StringComparison.Ordinal)), ActorId);
@@ -199,7 +199,7 @@ public sealed class VolunteerTrackingExportServiceTests
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest());
 
         var cells = model.Groups[0].Humans[0].Cells;
         cells[2].Kind.Should().Be(CellKind.Worked); // Day3
@@ -226,7 +226,7 @@ public sealed class VolunteerTrackingExportServiceTests
             .Returns(new Dictionary<Guid, UserInfo> { [Bob] = MakeUserInfo(Bob, "Bob") });
 
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
-        var model = await sut.BuildAsync(BuildRequest(departmentId: TeamA), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest(departmentId: TeamA));
 
         model.Groups.Should().HaveCount(1);
         var cells = model.Groups[0].Humans[0].Cells;
@@ -250,7 +250,7 @@ public sealed class VolunteerTrackingExportServiceTests
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest());
 
         var cells = model.Groups[0].Humans[0].Cells;
         cells.Should().NotContain(c => c.Kind == CellKind.Arrival);
@@ -273,7 +273,7 @@ public sealed class VolunteerTrackingExportServiceTests
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest());
 
         var cellsDay3 = model.Groups.SelectMany(g => g.Humans).First().Cells[2];
         cellsDay3.Kind.Should().Be(CellKind.Worked);
@@ -292,7 +292,7 @@ public sealed class VolunteerTrackingExportServiceTests
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(start: day, end: day), Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest(start: day, end: day));
 
         var group = model.Groups.Should().ContainSingle().Subject;
         group.TeamName.Should().Be("TeamA");
@@ -320,7 +320,7 @@ public sealed class VolunteerTrackingExportServiceTests
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(start: day, end: day), Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest(start: day, end: day));
 
         var group = model.Groups.Should().ContainSingle().Subject;
         var expectedTeam = expectTeamB ? TeamB : TeamA;
@@ -339,7 +339,7 @@ public sealed class VolunteerTrackingExportServiceTests
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest());
 
         model.Groups.Should().HaveCount(1);
         // The service does not call any status filter on the rows it receives.
@@ -375,7 +375,7 @@ public sealed class VolunteerTrackingExportServiceTests
             });
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest());
 
         model.Groups.Should().HaveCount(2);
         var groups = model.Groups.ToDictionary(group => group.TeamName, StringComparer.Ordinal);
@@ -407,7 +407,7 @@ public sealed class VolunteerTrackingExportServiceTests
             });
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
-        var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
+        var model = await sut.BuildAsync(BuildRequest());
 
         model.Groups.Should().HaveCount(1);
         var humans = model.Groups[0].Humans.ToDictionary(human => human.PlayaName, StringComparer.Ordinal);

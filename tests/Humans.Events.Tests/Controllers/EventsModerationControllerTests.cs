@@ -45,7 +45,7 @@ public sealed class EventsModerationControllerTests
         _guide.GetEventStatusCountsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<EventStatus, int>());
         _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
 
-        var view = (await BuildController(Guid.NewGuid(), pending.Id).Index(null, Xunit.TestContext.Current.CancellationToken))
+        var view = (await BuildController(Guid.NewGuid(), pending.Id).Index(null))
             .Should().BeOfType<ViewResult>().Subject;
         var row = ((ModerationQueueViewModel)view.Model!).Events.Should().ContainSingle().Subject;
         var candidate = row.DuplicateCandidates.Should().ContainSingle().Subject;
@@ -271,18 +271,17 @@ public sealed class EventsModerationControllerTests
 
         var controller = BuildController(moderatorId, pending.Id);
 
-        using var request = new CancellationTokenSource();
-        var result = await controller.Index(null, request.Token);
+        var result = await controller.Index(null);
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ModerationQueueViewModel>().Which;
         model.Events.Single().SubmitterUserId.Should().Be(submitterId);
         var history = model.Events.Single().History;
         history.Select(h => h.ActorUserId).Should().Equal(laterModeratorId, moderatorId);
-        await _guide.Received(1).GetGuideSettingsAsync(request.Token);
-        await _guide.Received(1).GetEventSettingsByIdAsync(settings.Id, request.Token);
-        await _guide.Received(1).GetEventStatusCountsAsync(request.Token);
-        await _guide.Received(1).GetEventsByStatusAsync(EventStatus.Pending, request.Token);
-        await _camps.Received(1).GetCampsForEventAsync(settings.Id, request.Token);
+        await _guide.Received(1).GetGuideSettingsAsync(Arg.Any<CancellationToken>());
+        await _guide.Received(1).GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>());
+        await _guide.Received(1).GetEventStatusCountsAsync(Arg.Any<CancellationToken>());
+        await _guide.Received(1).GetEventsByStatusAsync(EventStatus.Pending, Arg.Any<CancellationToken>());
+        await _camps.Received(1).GetCampsForEventAsync(settings.Id, Arg.Any<CancellationToken>());
         await _users.DidNotReceive().GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
     }
 
@@ -293,7 +292,6 @@ public sealed class EventsModerationControllerTests
     [Xunit.InlineData(true, true)]
     public async Task ModeratorEdits_Schedule_UsesRecordsTimezone(bool campEvent, bool post)
     {
-        using var request = new CancellationTokenSource();
         var moderatorId = Guid.NewGuid();
         var current = BurnFixtures.Burn(year: 2026, eventEndOffset: 2);
         var original = BurnFixtures.Burn(year: 2025, eventEndOffset: 6) with
@@ -323,10 +321,9 @@ public sealed class EventsModerationControllerTests
             _camps.GetCampsForEventAsync(original.Id, Arg.Any<CancellationToken>())
                 .Returns([new CampInfo(campId, "old-camp", "camp@example.org", "", false, 0, [])]);
         var controller = BuildController(moderatorId, entry.Id);
-        controller.HttpContext.RequestAborted = request.Token;
         if (!post)
         {
-            var result = await controller.Edit(entry.Id, request.Token);
+            var result = await controller.Edit(entry.Id);
             var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminEventFormViewModel>().Subject;
             model.StartDate.Should().Be(new DateOnly(2025, 8, 1));
             model.StartTime.Should().Be(new TimeOnly(10, 30));
@@ -352,7 +349,7 @@ public sealed class EventsModerationControllerTests
             await _guide.Received(1).AdminUpdateAsync(entry.Id,
                 Arg.Is<EventEdit>(edit => edit.StartAt == start), moderatorId, Arg.Any<string?>(), Arg.Any<CancellationToken>());
         }
-        await _guide.Received(1).GetEventSettingsByIdAsync(original.Id, request.Token);
+        await _guide.Received(1).GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

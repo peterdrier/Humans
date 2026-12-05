@@ -136,7 +136,7 @@ public sealed class LegalDocumentServiceTests : IDisposable
             .SetValue(connector, client);
 
         var content = await connector.GetFolderContentByPrefixAsync(
-            "Estatutos", "ESTATUTOS", TestContext.Current.CancellationToken);
+            "Estatutos", "ESTATUTOS");
 
         content.Should().ContainKey("es").WhoseValue.Should().Be("hola");
         handler.Requests.Should().HaveCount(2);
@@ -156,7 +156,7 @@ public sealed class LegalDocumentServiceTests : IDisposable
             .GetField("_client", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(connector, client);
 
-        var file = await connector.GetFileContentAsync("Estatutos/ESTATUTOS.md", TestContext.Current.CancellationToken);
+        var file = await connector.GetFileContentAsync("Estatutos/ESTATUTOS.md");
 
         file.Should().NotBeNull();
         file.Sha.Should().Be("abc");
@@ -182,8 +182,8 @@ public sealed class LegalDocumentServiceTests : IDisposable
             .GetField("_client", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(connector, client);
 
-        var file = await connector.GetFileContentAsync("Estatutos/ESTATUTOS.md", TestContext.Current.CancellationToken);
-        var summary = await connector.GetCommitMessageAsync(file!.CommitSha, TestContext.Current.CancellationToken);
+        var file = await connector.GetFileContentAsync("Estatutos/ESTATUTOS.md");
+        var summary = await connector.GetCommitMessageAsync(file!.CommitSha);
 
         summary.Should().Be("Update policy");
     }
@@ -204,7 +204,7 @@ public sealed class LegalDocumentServiceTests : IDisposable
             .GetField("_client", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(connector, client);
 
-        var summary = await connector.GetCommitMessageAsync("abc", TestContext.Current.CancellationToken);
+        var summary = await connector.GetCommitMessageAsync("abc");
 
         summary.Should().Be(message[..expectedLength]);
         new UTF8Encoding(false, true).GetBytes(summary).Should().NotBeEmpty();

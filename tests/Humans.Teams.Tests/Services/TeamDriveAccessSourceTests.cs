@@ -30,7 +30,7 @@ public sealed class TeamDriveAccessSourceTests
             Resource(child.Id, "child-only", DrivePermissionLevel.Contributor));
 
         var claims = await new TeamDriveAccessSource(_teams, _resources)
-            .GetExpectedAccessAsync(ct: Xunit.TestContext.Current.CancellationToken);
+            .GetExpectedAccessAsync();
 
         claims["shared"].Access.Should().HaveCount(2);
         claims["shared"].Access[sharedMember].Should().Be(DrivePermissionLevel.Contributor);
@@ -53,8 +53,8 @@ public sealed class TeamDriveAccessSourceTests
             Resource(active.Id, "unlinked", DrivePermissionLevel.Contributor) with { IsActive = false });
 
         var source = new TeamDriveAccessSource(_teams, _resources);
-        var claims = await source.GetExpectedAccessAsync(ct: Xunit.TestContext.Current.CancellationToken);
-        var filtered = await source.GetExpectedAccessAsync("retired-file", Xunit.TestContext.Current.CancellationToken);
+        var claims = await source.GetExpectedAccessAsync();
+        var filtered = await source.GetExpectedAccessAsync("retired-file");
 
         claims.Keys.Should().BeEquivalentTo("retired-file", "no-access");
         claims.Values.Should().OnlyContain(c => c.Access.Count == 0);
@@ -68,7 +68,7 @@ public sealed class TeamDriveAccessSourceTests
         Seed([asociados], Resource(asociados.Id, "asociados-folder", DrivePermissionLevel.Viewer));
 
         var claims = await new TeamDriveAccessSource(_teams, _resources)
-            .GetExpectedAccessAsync(ct: Xunit.TestContext.Current.CancellationToken);
+            .GetExpectedAccessAsync();
 
         claims.Should().BeEmpty();
     }

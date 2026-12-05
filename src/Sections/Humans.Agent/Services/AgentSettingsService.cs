@@ -28,7 +28,7 @@ internal sealed class AgentSettingsService(
             store.Set(row);
     }
 
-    public async Task UpdateAsync(Action<AgentSettings> mutator, Guid actorUserId, CancellationToken cancellationToken)
+    public async Task UpdateAsync(Action<AgentSettings> mutator, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var row = await repo.UpdateSettingsAsync(mutator, clock.GetCurrentInstant(), cancellationToken);
         store.Set(row);
@@ -38,7 +38,7 @@ internal sealed class AgentSettingsService(
             $"DailyTokenCap={row.DailyTokenCap}; RetentionDays={row.RetentionDays}", actorUserId);
     }
 
-    public async Task<AgentModelOptions> GetModelOptionsAsync(CancellationToken cancellationToken)
+    public async Task<AgentModelOptions> GetModelOptionsAsync(CancellationToken cancellationToken = default)
     {
         var saved = store.Current.Model;
         var live = await GetLiveModelsAsync(cancellationToken);

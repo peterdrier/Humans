@@ -21,7 +21,6 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
     [HumansFact(Timeout = 60_000)]
     public async Task MailedLink_OtherAccountEmpty_MergesIntoSignedIn()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var me = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         var sharedEmail = $"shared-{Guid.NewGuid():N}@x.test";
         Guid shell;
@@ -40,13 +39,13 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         (await MergedToAsync(shell)).Should().Be(me);
         await using var assertScope = Factory.Services.CreateAsyncScope();
         var db = assertScope.ServiceProvider.GetRequiredService<UsersDbContext>();
-        (await db.Set<UserEmail>().AsNoTracking().Where(e => e.Email == sharedEmail).ToListAsync(ct))
+        (await db.Set<UserEmail>().AsNoTracking().Where(e => e.Email == sharedEmail).ToListAsync())
             .Should().ContainSingle().Which.Should().Match<UserEmail>(e => e.UserId == me && e.IsVerified);
 
         // The admin's look-back list reads it from the audit log.
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var admin = await Client.GetAsync("/Users/Admin/AccountMerges", ct);
-        var adminHtml = await admin.Content.ReadAsStringAsync(ct);
+        var admin = await Client.GetAsync("/Users/Admin/AccountMerges");
+        var adminHtml = await admin.Content.ReadAsStringAsync();
         admin.StatusCode.Should().Be(HttpStatusCode.OK);
         adminHtml.Should().Contain("Recently merged").And.Contain("Self-service").And.Contain(shell.ToString());
         adminHtml.Should().NotContain("<vc:", "an unbound view component ships as inert markup");
@@ -55,7 +54,6 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
     [HumansFact(Timeout = 60_000)]
     public async Task MailedLink_BothFilledIn_KeepsPickedAccount()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var me = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         var sharedEmail = $"shared-{Guid.NewGuid():N}@x.test";
         Guid other;
@@ -65,8 +63,8 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
 
         // First, because the antiforgery cookie is emitted on the first GET only.
         var (formToken, cookie) = await GetAntiforgeryAsync(link.Url);
-        var page = await Client.GetAsync(link.Url, ct);
-        var html = await page.Content.ReadAsStringAsync(ct);
+        var page = await Client.GetAsync(link.Url);
+        var html = await page.Content.ReadAsStringAsync();
         page.StatusCode.Should().Be(HttpStatusCode.OK);
         html.Should().Contain("name=\"keepUserId\"", "with two filled-in accounts the person picks which one is kept");
         html.Should().NotContain("<vc:", "an unbound view component ships as inert markup");
@@ -88,15 +86,14 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         merge.StatusCode.Should().Be(HttpStatusCode.Found);
         (await MergedToAsync(me)).Should().Be(other);
         // The browser's own account is gone: it now carries the kept account's session.
-        var emails = await Client.GetAsync("/Profile/Me/Emails", ct);
+        var emails = await Client.GetAsync("/Profile/Me/Emails");
         emails.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await emails.Content.ReadAsStringAsync(ct)).Should().Contain(sharedEmail);
+        (await emails.Content.ReadAsStringAsync()).Should().Contain(sharedEmail);
     }
 
     [HumansFact(Timeout = 60_000)]
     public async Task MailedLink_OtherAccount_IsRejected()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var sharedEmail = $"shared-{Guid.NewGuid():N}@x.test";
         Guid holder;
         Guid asking;
@@ -110,7 +107,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         // Not signed in: nothing but the sign-in page.
         using (var anonymous = Factory.CreateClient(new() { AllowAutoRedirect = false }))
         {
-            var response = await anonymous.GetAsync(link.Url, ct);
+            var response = await anonymous.GetAsync(link.Url);
             response.StatusCode.Should().Be(HttpStatusCode.Found);
             response.Headers.Location!.OriginalString.Should().Contain("/Account/Login");
         }
@@ -119,9 +116,9 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         // First, because the antiforgery cookie is emitted on the first GET only.
         var (formToken, cookie) = await GetAntiforgeryAsync("/Profile/Me/Emails");
-        var page = await Client.GetAsync(link.Url, ct);
+        var page = await Client.GetAsync(link.Url);
         page.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await page.Content.ReadAsStringAsync(ct);
+        var html = await page.Content.ReadAsStringAsync();
         html.Should().NotContain(sharedEmail).And.NotContain("/Users/Emails/Merge");
 
         foreach (var url in new[] { "/Users/Emails/Merge", "/Users/Emails/Confirm" })
@@ -139,7 +136,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         (await MergedToAsync(asking)).Should().BeNull();
         await using var assertScope = Factory.Services.CreateAsyncScope();
         var db = assertScope.ServiceProvider.GetRequiredService<UsersDbContext>();
-        (await db.Set<UserEmail>().AsNoTracking().SingleAsync(e => e.UserId == asking && e.Email == sharedEmail, ct))
+        (await db.Set<UserEmail>().AsNoTracking().SingleAsync(e => e.UserId == asking && e.Email == sharedEmail))
             .IsVerified.Should().BeFalse();
     }
 
@@ -156,7 +153,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
             targetEmailId = await db.Set<UserEmail>()
                 .Where(e => e.UserId == targetUserId && e.Email == email)
                 .Select(e => e.Id)
-                .SingleAsync(Xunit.TestContext.Current.CancellationToken);
+                .SingleAsync();
         }
 
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
@@ -183,7 +180,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
 
         await using var verifyScope = Factory.Services.CreateAsyncScope();
         var verifyDb = verifyScope.ServiceProvider.GetRequiredService<UsersDbContext>();
-        var row = await verifyDb.Set<UserEmail>().AsNoTracking().SingleAsync(e => e.Id == targetEmailId, Xunit.TestContext.Current.CancellationToken);
+        var row = await verifyDb.Set<UserEmail>().AsNoTracking().SingleAsync(e => e.Id == targetEmailId);
         row.Should().Match<UserEmail>(e => e.UserId == targetUserId && e.IsVerified);
     }
 
@@ -191,7 +188,6 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
     public async Task AdminManualVerify_AddressConfirmedOnAnotherAccount_StaysUnconfirmed()
     {
         // There is deliberately no admin "force": two accounts with one address are merged, never verified twice.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var sharedEmail = $"adminmerge-{Guid.NewGuid():N}@x.test";
         Guid targetUserId;
@@ -210,7 +206,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         resp.StatusCode.Should().Be(HttpStatusCode.Found);
         await using var assertScope = Factory.Services.CreateAsyncScope();
         var db = assertScope.ServiceProvider.GetRequiredService<UsersDbContext>();
-        (await db.Set<UserEmail>().AsNoTracking().SingleAsync(e => e.Id == link.EmailId, ct))
+        (await db.Set<UserEmail>().AsNoTracking().SingleAsync(e => e.Id == link.EmailId))
             .IsVerified.Should().BeFalse();
     }
 
@@ -221,7 +217,6 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
     [HumansFact(Timeout = 30_000)]
     public async Task AdminManualVerify_MarksAPendingEmailVerified()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         var pendingEmail = $"pending-{Guid.NewGuid():N}@x.test";
@@ -233,7 +228,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
 
             // Added, not verified: the pending state the control exists for.
             var userEmailService = scope.ServiceProvider.GetRequiredService<IUserEmailService>();
-            var addResult = await userEmailService.AddEmailAsync(targetUserId, pendingEmail, ct);
+            var addResult = await userEmailService.AddEmailAsync(targetUserId, pendingEmail);
             emailId = addResult.EmailId;
         }
 
@@ -241,9 +236,9 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         var (token, cookie) = await GetAntiforgeryAsync($"/Profile/{targetUserId}/Admin/Emails");
 
         // Rendered only where the AdminOnly gate succeeds; a HumanAdmin reaches this page without it.
-        var grid = await Client.GetAsync($"/Profile/{targetUserId}/Admin/Emails", ct);
+        var grid = await Client.GetAsync($"/Profile/{targetUserId}/Admin/Emails");
         grid.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await grid.Content.ReadAsStringAsync(ct);
+        var html = await grid.Content.ReadAsStringAsync();
         html.Should().Contain("Admin/Emails/Verify",
             "an Admin must be offered the manual-verify form on a pending row");
 
@@ -262,7 +257,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
             .AsNoTracking()
             .Where(e => e.Id == emailId)
             .Select(e => e.IsVerified)
-            .SingleAsync(ct);
+            .SingleAsync();
         verified.Should().BeTrue("the manual-verify POST must flip the pending row");
     }
 
@@ -294,7 +289,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var added = await scope.ServiceProvider.GetRequiredService<IUserEmailService>()
-            .AddEmailAsync(userId, email, Xunit.TestContext.Current.CancellationToken);
+            .AddEmailAsync(userId, email);
         added.ErrorKey.Should().BeNull();
         return ($"/Users/Emails/Confirm?token={Uri.EscapeDataString(added.Token)}", added.Token, added.EmailId);
     }
@@ -304,7 +299,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         await using var scope = Factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<UsersDbContext>().Users.AsNoTracking()
             .Where(u => u.Id == userId).Select(u => u.MergedToUserId)
-            .SingleAsync(Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync();
     }
 
     private static async Task<Guid> SeedUserWithVerifiedEmailAsync(
@@ -344,7 +339,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         // Filled in: a profile with names.
         if (filledIn)
             db.Set<Profile>().Add(new Profile { Id = Guid.NewGuid(), UserId = user.Id, CreatedAt = now, UpdatedAt = now });
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
         return user.Id;
     }
 
@@ -368,11 +363,11 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
 
     private async Task<(string FormToken, string Cookie)> GetAntiforgeryAsync(string url)
     {
-        var resp = await Client.GetAsync(url, Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync(url);
         resp.StatusCode.Should().Be(HttpStatusCode.OK,
             $"GET {url} must render so we can harvest its antiforgery token (got {(int)resp.StatusCode}).");
 
-        var html = await resp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var html = await resp.Content.ReadAsStringAsync();
         var match = Regex.Match(
             html,
             @"name=""__RequestVerificationToken""[^>]*value=""(?<v>[^""]+)""",
@@ -414,7 +409,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         req.Content = content;
         // The CookieContainer would re-send it anyway; explicit is harmless.
         req.Headers.TryAddWithoutValidation("Cookie", antiforgeryCookie);
-        return await Client.SendAsync(req, Xunit.TestContext.Current.CancellationToken);
+        return await Client.SendAsync(req);
     }
 
     private static void AssertForbidden(HttpResponseMessage resp)

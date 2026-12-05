@@ -109,7 +109,7 @@ public class FinanceOverviewServiceTests
     [HumansFact]
     public async Task StripeLinkSettings_Accounts_ListShownOrLinked()
     {
-        var (ledger, _, _) = await LinkService().GetStripeLinkSettingsAsync(TestContext.Current.CancellationToken);
+        var (ledger, _, _) = await LinkService().GetStripeLinkSettingsAsync();
 
         ledger.Select(a => a.Number).Should().Equal(44100001, 44100002, 44100003);
     }
@@ -119,17 +119,16 @@ public class FinanceOverviewServiceTests
     {
         var service = LinkService();
         var actor = Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
 
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100004] = "acct_store" }, actor, ct))
+        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100004] = "acct_store" }, actor))
             .Should().NotBeNull();
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100001] = "acct_typo" }, actor, ct))
+        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100001] = "acct_typo" }, actor))
             .Should().NotBeNull();
         await _repo.DidNotReceive().ReplaceStripeLedgerLinksAsync(
             Arg.Any<IReadOnlyDictionary<int, string>>(), Arg.Any<CancellationToken>());
 
         (await service.SaveStripeLinksAsync(new Dictionary<int, string?>
-        { [44100001] = "acct_store", [44100002] = "", [44100003] = "acct_old" }, actor, ct)).Should().BeNull();
+        { [44100001] = "acct_store", [44100002] = "", [44100003] = "acct_old" }, actor)).Should().BeNull();
 
         await _repo.Received(1).ReplaceStripeLedgerLinksAsync(
             Arg.Is<IReadOnlyDictionary<int, string>>(d =>
@@ -153,7 +152,7 @@ public class FinanceOverviewServiceTests
         var links = new Dictionary<int, string?> { [0] = account, [44100001] = "acct_store" };
         if (includeOtherInvalid) links[44100004] = "acct_store";
 
-        var refusal = await service.SaveStripeLinksAsync(links, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var refusal = await service.SaveStripeLinksAsync(links, Guid.NewGuid());
 
         refusal.Should().NotBeNull();
         await _repo.DidNotReceive().ReplaceStripeLedgerLinksAsync(
@@ -212,7 +211,7 @@ public class FinanceOverviewServiceTests
             {
                 ViewContext = new ViewContext
                 {
-                    HttpContext = new DefaultHttpContext { RequestAborted = TestContext.Current.CancellationToken }
+                    HttpContext = new DefaultHttpContext()
                 }
             }
         };

@@ -54,7 +54,7 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
         await using (var actScope = Factory.Services.CreateAsyncScope())
         {
             var mergeService = actScope.ServiceProvider.GetRequiredService<IAccountMergeService>();
-            await mergeService.MergeAsync(targetId, sourceId, adminId, ct: TestContext.Current.CancellationToken);
+            await mergeService.MergeAsync(targetId, sourceId, adminId);
         }
 
         // The six post-conditions of the EmailProblems spec, case 5.
@@ -66,39 +66,39 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
 
         // 1: exactly one UserEmail row per normalized email.
         var sourceEmailRows = await db.UserEmails.AsNoTracking()
-            .Where(e => e.Email == sourceEmail).ToListAsync(TestContext.Current.CancellationToken);
+            .Where(e => e.Email == sourceEmail).ToListAsync();
         sourceEmailRows.Should().ContainSingle(
             "the source-only email should exist exactly once (re-FK'd to target)");
         sourceEmailRows[0].UserId.Should().Be(targetId,
             "source-only email must be re-FK'd onto the target user");
 
         var targetEmailRows = await db.UserEmails.AsNoTracking()
-            .Where(e => e.Email == targetEmail).ToListAsync(TestContext.Current.CancellationToken);
+            .Where(e => e.Email == targetEmail).ToListAsync();
         targetEmailRows.Should().ContainSingle(
             "target's primary email should exist exactly once");
 
         // 2: the source has no UserEmail rows.
-        (await db.UserEmails.AsNoTracking().CountAsync(e => e.UserId == sourceId, TestContext.Current.CancellationToken))
+        (await db.UserEmails.AsNoTracking().CountAsync(e => e.UserId == sourceId))
             .Should().Be(0, "all UserEmails must be moved off the source user");
 
         // 3: the source has no logins.
-        (await db.Set<IdentityUserLogin<Guid>>().AsNoTracking().CountAsync(l => l.UserId == sourceId, TestContext.Current.CancellationToken))
+        (await db.Set<IdentityUserLogin<Guid>>().AsNoTracking().CountAsync(l => l.UserId == sourceId))
             .Should().Be(0, "all logins must be re-FK'd to target");
 
         (await db.Set<IdentityUserLogin<Guid>>().AsNoTracking()
                 .AnyAsync(l => l.UserId == targetId
-                    && l.LoginProvider == "Google" && l.ProviderKey == sourceLoginKey, TestContext.Current.CancellationToken))
+                    && l.LoginProvider == "Google" && l.ProviderKey == sourceLoginKey))
             .Should().BeTrue("source login must be re-FK'd to target");
 
         // 4: the target's IsPrimary is preserved.
         var survivingTargetEmail = await db.UserEmails.AsNoTracking()
-            .FirstOrDefaultAsync(e => e.UserId == targetId && e.Email == targetEmail, TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(e => e.UserId == targetId && e.Email == targetEmail);
         survivingTargetEmail.Should().NotBeNull();
         survivingTargetEmail.IsPrimary.Should().BeTrue(
             "target's pre-existing IsPrimary must remain true after fold");
 
         // 5: the source is tombstoned.
-        var sourceUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == sourceId, TestContext.Current.CancellationToken);
+        var sourceUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == sourceId);
         sourceUser.Should().NotBeNull();
         sourceUser.MergedToUserId.Should().Be(targetId,
             "source must be tombstoned pointing at the target");
@@ -110,18 +110,18 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
             .FirstOrDefaultAsync(a =>
                 a.Action == "AccountMergeAccepted"
                 && a.SubjectType == nameof(User)
-                && a.SubjectId == sourceId, TestContext.Current.CancellationToken);
+                && a.SubjectId == sourceId);
         auditRow.Should().NotBeNull("an AccountMergeAccepted audit row must be written for the archived account");
         auditRow.Description.Should().StartWith($"Folded archived {sourceId} into survivor {targetId}",
             "the audit description records the archived→survivor fold");
 
         (await teamsDb.TeamMembers.AsNoTracking()
                 .AnyAsync(tm => tm.UserId == targetId && tm.TeamId == sourceOnlyTeamId
-                    && tm.LeftAt == null, TestContext.Current.CancellationToken))
+                    && tm.LeftAt == null))
             .Should().BeTrue("source-only team membership must be re-FK'd to target");
 
         (await authDb.SystemRoles.AsNoTracking()
-                .AnyAsync(ra => ra.UserId == targetId && ra.RoleName == sourceOnlyRole, TestContext.Current.CancellationToken))
+                .AnyAsync(ra => ra.UserId == targetId && ra.RoleName == sourceOnlyRole))
             .Should().BeTrue("source-only role assignment must be re-FK'd to target");
     }
 
@@ -159,7 +159,7 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
             CreatedAt = now,
             CreatedByUserId = adminId,
         });
-        await authDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await authDb.SaveChangesAsync();
         return adminId;
     }
 }

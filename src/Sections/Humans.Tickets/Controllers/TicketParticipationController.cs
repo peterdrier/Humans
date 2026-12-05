@@ -24,8 +24,7 @@ internal sealed class TicketParticipationController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> DeclareNotAttending()
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         try
         {
@@ -35,14 +34,14 @@ internal sealed class TicketParticipationController(
                 return Redirect("/");
             }
 
-            if (await participations.DeclareNotAttendingAsync(user.Id, eventYear.Value))
+            if (await participations.DeclareNotAttendingAsync(userId, eventYear.Value))
                 SetSuccess(localizer["Tickets_NotAttending_Declared"].Value);
             else
                 SetError(localizer["Tickets_NotAttending_AlreadyAttended"].Value);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to declare not attending for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to declare not attending for user {UserId}", userId);
             SetError(localizer["Tickets_NotAttending_Failed"].Value);
         }
 
@@ -54,8 +53,7 @@ internal sealed class TicketParticipationController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> UndoNotAttending()
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         try
         {
@@ -65,14 +63,14 @@ internal sealed class TicketParticipationController(
                 return Redirect("/");
             }
 
-            if (await participations.UndoNotAttendingAsync(user.Id, eventYear.Value))
+            if (await participations.UndoNotAttendingAsync(userId, eventYear.Value))
                 SetSuccess(localizer["Tickets_NotAttending_Undone"].Value);
             else
                 SetError(localizer["Tickets_NotAttending_UndoFailed"].Value);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to undo not attending for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to undo not attending for user {UserId}", userId);
             SetError(localizer["Tickets_NotAttending_Failed"].Value);
         }
 

@@ -64,7 +64,7 @@ POST /Shifts/ToggleDay
 
 Logic:
 
-1. Resolve current user (reuse `ResolveCurrentUserOrChallengeAsync`).
+1. Read the current user id (`GetCurrentUserId()`).
 2. **Name gate** — reuse `RedirectIfNameMissing`; if it trips, return `{ ok:false, redirect:<url> }`.
 3. **Dietary gate** — reuse the same condition as `RedirectIfDietaryMissingAsync`; if it trips, return `{ ok:false, redirect:<url> }`. (In practice rare: when dietary is missing the buttons render disabled — this is the belt-and-suspenders server check for the race.) Since `RedirectIfDietaryMissingAsync` is a removal candidate (it returns a `RedirectToAction` that `ToggleDay` can't use) and the predicate would otherwise be copied a third time, **extract the predicate** (`shift.QualifiesForCantinaMeal()` + empty `DietaryPreference`) into a shared helper that both the redirect helper and `ToggleDay` call, rather than inlining it.
 4. Look up the user's **active** signup for `shiftId`. Note `ShiftSignupHelper.ResolveActiveStatuses` returns only shift-ids/statuses — **not** the `signupId` that `BailAsync` needs — so filter the raw `GetByUserAsync` list for the entry whose `ShiftId == shiftId` and status is `Confirmed`/`Pending`, and read its `.Id`:

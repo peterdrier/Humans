@@ -54,15 +54,14 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
     [Xunit.InlineData(0, false)]
     public async Task SetCampSeasonEeSlotCountAsync_InvalidCap_IsRefused(int slotCount, bool missing)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedSettingsAsync();
         var (_, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 3);
         var auditCalls = AuditLog.ReceivedCalls().Count();
 
         var result = await _service.SetCampSeasonEeSlotCountAsync(
-            missing ? Guid.NewGuid() : season.Id, slotCount, Guid.NewGuid(), ct);
+            missing ? Guid.NewGuid() : season.Id, slotCount, Guid.NewGuid());
 
-        await CampsDb.Entry(season).ReloadAsync(ct);
+        await CampsDb.Entry(season).ReloadAsync();
         if (slotCount < 0 || missing)
         {
             result.Succeeded.Should().BeFalse();
@@ -85,9 +84,9 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var (camp, season) = await SeedCampWithSeasonAsync();
         var actor = Guid.NewGuid();
 
-        await _service.SetCampSeasonEeSlotCountAsync(season.Id, 13, actor, Xunit.TestContext.Current.CancellationToken);
+        await _service.SetCampSeasonEeSlotCountAsync(season.Id, 13, actor);
 
-        var reloaded = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.Id == season.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.Id == season.Id);
         reloaded.EeSlotCount.Should().Be(13);
 
         await AuditLog.Received(1).LogAsync(
@@ -107,28 +106,28 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
             await SeedActiveMemberWithEarlyEntryAsync(season.Id);
 
         var actor = Guid.NewGuid();
-        await _service.SetCampSeasonEeSlotCountAsync(season.Id, 3, actor, Xunit.TestContext.Current.CancellationToken);
+        await _service.SetCampSeasonEeSlotCountAsync(season.Id, 3, actor);
 
-        var reloaded = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.Id == season.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.Id == season.Id);
         reloaded.EeSlotCount.Should().Be(3);
 
         // Existing grants persist — no auto-revoke.
         var grantedCount = await CampsDb.CampMembers
             .CountAsync(m => m.CampSeasonId == season.Id
                           && m.HasEarlyEntry
-                          && m.Status == CampMemberStatus.Active, Xunit.TestContext.Current.CancellationToken);
+                          && m.Status == CampMemberStatus.Active);
         grantedCount.Should().Be(5);
     }
 
     private async Task SeedSettingsAsync()
     {
-        if (!await CampsDb.CampSettings.AnyAsync(Xunit.TestContext.Current.CancellationToken))
+        if (!await CampsDb.CampSettings.AnyAsync())
         {
             CampsDb.CampSettings.Add(new CampSettings
             {
                 Id = Guid.Parse("00000000-0000-0000-0010-000000000001")
             });
-            await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+            await SaveAllAsync();
         }
     }
 
@@ -171,7 +170,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         };
         CampsDb.Camps.Add(camp);
         CampsDb.CampSeasons.Add(season);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return (camp, season);
     }
 
@@ -188,7 +187,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
             HasEarlyEntry = true,
         };
         CampsDb.CampMembers.Add(member);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return member;
     }
 
@@ -205,7 +204,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
             HasEarlyEntry = false,
         };
         CampsDb.CampMembers.Add(member);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return member;
     }
 
@@ -217,10 +216,10 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberAsync(season.Id);
         var actor = Guid.NewGuid();
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: true, actor, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: true, actor);
 
         outcome.Should().Be(SetEarlyEntryOutcome.Success);
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.HasEarlyEntry.Should().BeTrue();
 
         await AuditLog.Received(1).LogAsync(
@@ -238,10 +237,10 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         var actor = Guid.NewGuid();
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: false, actor, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: false, actor);
 
         outcome.Should().Be(SetEarlyEntryOutcome.Success);
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.HasEarlyEntry.Should().BeFalse();
 
         await AuditLog.Received(1).LogAsync(
@@ -260,11 +259,11 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         var newMember = await SeedActiveMemberAsync(season.Id);
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, newMember.Id, granted: true, Guid.NewGuid(), cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var outcome = await _service.SetEarlyEntryAsync(camp.Id, newMember.Id, granted: true, Guid.NewGuid());
 
         outcome.Should().Be(SetEarlyEntryOutcome.SlotCapExceeded);
 
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == newMember.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == newMember.Id);
         reloaded.HasEarlyEntry.Should().BeFalse();
 
         await AuditLog.DidNotReceive().LogAsync(
@@ -288,13 +287,13 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
             RequestedAt = Clock.GetCurrentInstant(),
         };
         CampsDb.CampMembers.Add(member);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: true, Guid.NewGuid(), cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: true, Guid.NewGuid());
 
         outcome.Should().Be(SetEarlyEntryOutcome.MemberNotActive);
 
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.HasEarlyEntry.Should().BeFalse();
     }
 
@@ -305,7 +304,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var (camp, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: true, Guid.NewGuid(), cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: true, Guid.NewGuid());
 
         outcome.Should().Be(SetEarlyEntryOutcome.NoChange);
 
@@ -326,12 +325,12 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 
         // Attacker scopes the call to campA but targets campB's member.
         var outcome = await _service.SetEarlyEntryAsync(
-            campA.Id, memberInB.Id, granted: true, Guid.NewGuid(), cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            campA.Id, memberInB.Id, granted: true, Guid.NewGuid());
 
         outcome.Should().Be(SetEarlyEntryOutcome.MemberNotFound);
 
         var reloaded = await CampsDb.CampMembers.AsNoTracking()
-            .FirstAsync(m => m.Id == memberInB.Id, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(m => m.Id == memberInB.Id);
         reloaded.HasEarlyEntry.Should().BeFalse();
     }
 
@@ -342,9 +341,9 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var (camp, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
 
-        await _service.RemoveCampMemberAsync(camp.Id, member.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await _service.RemoveCampMemberAsync(camp.Id, member.Id, Guid.NewGuid());
 
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.HasEarlyEntry.Should().BeFalse();
         reloaded.Status.Should().Be(CampMemberStatus.Removed);
     }
@@ -356,11 +355,11 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var (_, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
 
-        var result = await _service.LeaveCampAsync(member.Id, member.UserId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.LeaveCampAsync(member.Id, member.UserId);
 
         result.Succeeded.Should().BeTrue();
 
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.HasEarlyEntry.Should().BeFalse();
     }
 
@@ -380,11 +379,11 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         SetUserParticipation(member.UserId, season.Year, ParticipationStatus.Attended);
 
         var outcome = await _service.SetEarlyEntryAsync(
-            camp.Id, member.Id, granted: false, Guid.NewGuid(), cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            camp.Id, member.Id, granted: false, Guid.NewGuid());
 
         outcome.Should().Be(SetEarlyEntryOutcome.MemberAlreadyEntered);
 
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.HasEarlyEntry.Should().BeTrue();
 
         await AuditLog.DidNotReceive().LogAsync(
@@ -403,11 +402,11 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         SetUserParticipation(member.UserId, season.Year, ParticipationStatus.Ticketed);
 
         var outcome = await _service.SetEarlyEntryAsync(
-            camp.Id, member.Id, granted: false, Guid.NewGuid(), cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            camp.Id, member.Id, granted: false, Guid.NewGuid());
 
         outcome.Should().Be(SetEarlyEntryOutcome.Success);
 
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.HasEarlyEntry.Should().BeFalse();
     }
 
@@ -420,7 +419,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         SetUserParticipation(member.UserId, season.Year - 1, ParticipationStatus.Attended);
 
         var outcome = await _service.SetEarlyEntryAsync(
-            camp.Id, member.Id, granted: false, Guid.NewGuid(), cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            camp.Id, member.Id, granted: false, Guid.NewGuid());
 
         outcome.Should().Be(SetEarlyEntryOutcome.Success);
     }
@@ -433,9 +432,9 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         SetUserParticipation(member.UserId, season.Year, ParticipationStatus.Attended);
 
-        await _service.RemoveCampMemberAsync(camp.Id, member.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await _service.RemoveCampMemberAsync(camp.Id, member.Id, Guid.NewGuid());
 
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.Status.Should().Be(CampMemberStatus.Removed);
         reloaded.HasEarlyEntry.Should().BeTrue("the consumed slot must keep counting against the cap");
     }
@@ -448,11 +447,11 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         SetUserParticipation(member.UserId, season.Year, ParticipationStatus.Attended);
 
-        var result = await _service.LeaveCampAsync(member.Id, member.UserId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.LeaveCampAsync(member.Id, member.UserId);
 
         result.Succeeded.Should().BeTrue();
 
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.HasEarlyEntry.Should().BeTrue();
     }
 
@@ -469,21 +468,21 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 
         // The cheat: remove the member who already entered, then try to hand
         // the freed slot to someone else.
-        await _service.RemoveCampMemberAsync(camp.Id, entered.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await _service.RemoveCampMemberAsync(camp.Id, entered.Id, Guid.NewGuid());
         var second = await SeedActiveMemberAsync(season.Id);
 
-        var editData = await _service.GetCampEditDataAsync(camp.Id, season.EventSettingsId, Xunit.TestContext.Current.CancellationToken);
+        var editData = await _service.GetCampEditDataAsync(camp.Id, season.EventSettingsId);
         editData!.HasEarlyEntryCapacity.Should().Be(hasCapacity);
-        var display = await _service.GetCampByIdAsync(camp.Id, Xunit.TestContext.Current.CancellationToken);
+        var display = await _service.GetCampByIdAsync(camp.Id);
         display!.Seasons.Single().EeGrantedCount.Should().Be(0);
         display.Seasons.Single().Members.Should().NotContain(m => m.Id == entered.Id);
 
         var outcome = await _service.SetEarlyEntryAsync(
-            camp.Id, second.Id, granted: true, Guid.NewGuid(), cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            camp.Id, second.Id, granted: true, Guid.NewGuid());
 
         outcome.Should().Be(hasCapacity ? SetEarlyEntryOutcome.Success : SetEarlyEntryOutcome.SlotCapExceeded);
 
-        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == second.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == second.Id);
         reloaded.HasEarlyEntry.Should().Be(hasCapacity);
     }
 }

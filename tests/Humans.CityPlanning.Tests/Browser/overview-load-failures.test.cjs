@@ -24,7 +24,7 @@ async function overview() {
         setLayoutProperty: (id, name, value) => { (layers[id].layout ??= {})[name] = value; },
     };
     const context = {
-        CONFIG: { YEAR: 2026, MAP_BOUNDS: [], ESRI_TILES: [] },
+        CONFIG: { EVENT_ID: 'event-1', MAP_BOUNDS: [], ESRI_TILES: [] },
         document: { documentElement: {}, getElementById: id => buttons[id] },
         getComputedStyle: () => ({ getPropertyValue: () => '' }),
         maplibregl: { Map: function () { return map; } },

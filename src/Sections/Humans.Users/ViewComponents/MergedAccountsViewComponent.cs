@@ -16,8 +16,7 @@ public sealed class MergedAccountsViewComponent(IUserService userService) : View
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId)
     {
-        var ct = HttpContext.RequestAborted;
-        var info = await userService.GetRawUserInfoAsync(userId, ct);
+        var info = await userService.GetRawUserInfoAsync(userId);
         if (info is null) return Content(string.Empty);
 
         var wanted = new HashSet<Guid>(info.MergedUserIds);
@@ -25,7 +24,7 @@ public sealed class MergedAccountsViewComponent(IUserService userService) : View
         if (wanted.Count == 0) return Content(string.Empty);
 
         // Filtering the warmed snapshot costs no query, and the rows must stay raw.
-        var rows = (await userService.GetAllRawUserInfosAsync(ct))
+        var rows = (await userService.GetAllRawUserInfosAsync())
             .Where(u => wanted.Contains(u.Id))
             .ToDictionary(u => u.Id);
 

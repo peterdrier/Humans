@@ -11,22 +11,21 @@ public sealed class ApiVersionDatabaseIndependenceTests(HumansTestDatabase datab
     [HumansFact]
     public async Task ApiVersion_RespondsAfterDatabaseBecomesUnreachable()
     {
-        var ct = TestContext.Current.CancellationToken;
         var dbName = $"test_{Guid.NewGuid():N}";
-        var connectionString = await database.CloneTemplateAsync(dbName, ct);
+        var connectionString = await database.CloneTemplateAsync(dbName, CancellationToken.None);
 
         await using var factory = new HumansWebApplicationFactory(connectionString);
         await factory.InitializeAsync();
         using var client = factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        var healthy = await client.GetAsync("/api/version", ct);
+        var healthy = await client.GetAsync("/api/version");
         healthy.StatusCode.Should().Be(HttpStatusCode.OK);
 
         // A database that disappears after boot.
-        await database.DropDatabaseAsync(dbName, ct);
+        await database.DropDatabaseAsync(dbName, CancellationToken.None);
 
-        var afterOutage = await client.GetAsync("/api/version", ct);
+        var afterOutage = await client.GetAsync("/api/version");
         afterOutage.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }

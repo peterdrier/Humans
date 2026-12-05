@@ -181,7 +181,7 @@ internal sealed class CampRoleService(
         if (addUserId is { } requestedUserId)
         {
             var user = await userService.GetUserInfoAsync(requestedUserId, ct);
-            if (user is null || user.IsTombstone) return AssignCampRoleOutcome.MemberNotFound;
+            if (user is null) return AssignCampRoleOutcome.MemberNotFound;
             addUserId = user.Id;
             var member = (await repo.GetAllMembershipsForUserAsync(user.Id, ct))
                 .FirstOrDefault(m => m.CampSeasonId == campSeasonId && m.Status != CampMemberStatus.Removed);

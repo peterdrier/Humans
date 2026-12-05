@@ -83,7 +83,7 @@ public class ServiceStripeRefundCheckTests
             Refund("re_failed", "pi_a", 5m, "failed"),
         });
 
-        var result = await _service.RecordStripeRefundsAsync(order.Id, actor, TestContext.Current.CancellationToken);
+        var result = await _service.RecordStripeRefundsAsync(order.Id, actor);
 
         result.Should().Be(new StripeRefundCheckResult(2, 130.50m, 1, 0, 0, 0));
         await _repo.Received(2).AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
@@ -124,7 +124,7 @@ public class ServiceStripeRefundCheckTests
             Refund("re_stale", "pi_a", 50m, "pending"),
         });
 
-        var result = await _service.RecordStripeRefundsAsync(order.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _service.RecordStripeRefundsAsync(order.Id, Guid.NewGuid());
 
         result.Should().Be(new StripeRefundCheckResult(0, 0m, 0, 1, 1, 1));
         await _repo.Received(1).UpdatePaymentStatusAsync(settles.Id, PaymentStatus.Paid, Arg.Any<CancellationToken>());
@@ -142,7 +142,7 @@ public class ServiceStripeRefundCheckTests
             .Returns(new List<StoreRefundData> { Refund("re_a", "pi_a", 50m) });
         _stripe.ListStoreRefundsAsync("pi_b", Arg.Any<CancellationToken>()).Returns((IReadOnlyList<StoreRefundData>?)null);
 
-        var result = await _service.RecordStripeRefundsAsync(order.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _service.RecordStripeRefundsAsync(order.Id, Guid.NewGuid());
 
         result.Refusal.Should().NotBeNull();
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
@@ -155,7 +155,7 @@ public class ServiceStripeRefundCheckTests
         pending.Status = PaymentStatus.Pending;
         var order = OrderWith(pending);
 
-        var result = await _service.RecordStripeRefundsAsync(order.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _service.RecordStripeRefundsAsync(order.Id, Guid.NewGuid());
 
         result.Refusal.Should().NotBeNull();
         await _stripe.DidNotReceive().ListStoreRefundsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());

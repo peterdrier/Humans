@@ -25,7 +25,7 @@ public class UsersControllerTests
         var controller = new UsersController(users, Substitute.For<ITeamService>(),
             new ConfigurationBuilder().Build(), new ConfigurationRegistry(), NodaTime.SystemClock.Instance);
 
-        var result = await controller.Map(TestContext.Current.CancellationToken);
+        var result = await controller.Map();
 
         result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeAssignableTo<IReadOnlyList<MapMarkerViewModel>>().Subject
@@ -50,7 +50,7 @@ public class UsersControllerTests
         var controller = new UsersController(users, Substitute.For<ITeamService>(),
             new ConfigurationBuilder().Build(), new ConfigurationRegistry(), NodaTime.SystemClock.Instance);
 
-        var result = await controller.Map(TestContext.Current.CancellationToken);
+        var result = await controller.Map();
 
         var markers = result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeAssignableTo<IReadOnlyList<MapMarkerViewModel>>().Subject;

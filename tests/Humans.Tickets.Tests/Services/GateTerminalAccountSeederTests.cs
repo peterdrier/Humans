@@ -49,51 +49,6 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
     }
 
     [HumansTheory]
-    [InlineData(AccountScenario.Merged)]
-    [InlineData(AccountScenario.Missing)]
-    public async Task PasswordController_ResolvesItsActorBeforeTouchingCredentials(AccountScenario account)
-    {
-        var ct = TestContext.Current.CancellationToken;
-        SeedAccount(password: "existing");
-        var cookieId = Guid.NewGuid();
-        var actorId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
-        });
-        var http = new DefaultHttpContext
-        {
-            RequestAborted = ct,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
-        };
-        var controller = new TicketsGateAdminController(users, NewService())
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
-        };
-        var result = await controller.SetPassword("password");
-        if (account == AccountScenario.Merged)
-        {
-            Assert.IsType<RedirectToActionResult>(result);
-            await _userWrite.Received(1).MarkFakeAsync(SystemUserIds.GateTerminal, actorId, Arg.Any<string>(), Arg.Any<CancellationToken>());
-            await _audit.Received(1).LogAsync(TicketsAuditActions.GateTerminalPasswordSet, AuditSubjectTypes.User,
-                SystemUserIds.GateTerminal, "Gate terminal password set", actorId);
-        }
-        else Assert.IsType<ChallengeResult>(result);
-        if (account != AccountScenario.Merged)
-        {
-            Assert.Empty(_signIn.ReceivedCalls());
-            Assert.Empty(_provisioning.ReceivedCalls());
-            Assert.Empty(_accounts.ReceivedCalls());
-            Assert.Empty(_userWrite.ReceivedCalls());
-            Assert.Empty(_audit.ReceivedCalls());
-        }
-    }
-
-    [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task FirstProfileSaveFailure_RetryCompletesTheExistingAccount(bool throws)

@@ -16,7 +16,7 @@ public sealed class GovernanceApplicationsTileViewComponent(
             return Content(string.Empty);
         }
 
-        var isVolunteerMember = (await teamService.GetTeamAsync(SystemTeamIds.Volunteers, HttpContext.RequestAborted))
+        var isVolunteerMember = (await teamService.GetTeamAsync(SystemTeamIds.Volunteers))
             is { IsActive: true } volunteers && volunteers.Members.Any(m => m.UserId == userId);
         return isVolunteerMember ? View() : Content(string.Empty);
     }

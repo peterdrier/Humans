@@ -97,10 +97,10 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
 
-        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync(Xunit.TestContext.Current.CancellationToken)).PublicYear;
+        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync()).PublicYear;
         var seasonId = await db.Set<CampSeason>().AsNoTracking()
             .Where(s => s.Camp.Slug == "barrio-1")
-            .Select(s => s.Id).FirstAsync(Xunit.TestContext.Current.CancellationToken);
+            .Select(s => s.Id).FirstAsync();
 
         var product = new Product
         {
@@ -143,7 +143,7 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
             CreatedAt = now,
             UpdatedAt = now,
         });
-        await storeDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await storeDb.SaveChangesAsync();
 
         // Subtotal 25 + VAT 21% = 30.25 EUR balance.
         return (orderId, 30.25m);
@@ -151,11 +151,11 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
 
     private async Task<(string FormToken, string Cookie)> GetAntiforgeryAsync(string url)
     {
-        var resp = await Client.GetAsync(url, Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync(url);
         resp.StatusCode.Should().Be(HttpStatusCode.OK,
             $"GET {url} must render so we can harvest its antiforgery token (got {(int)resp.StatusCode}).");
 
-        var html = await resp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var html = await resp.Content.ReadAsStringAsync();
         var match = Regex.Match(
             html,
             @"name=""__RequestVerificationToken""[^>]*value=""(?<v>[^""]+)""",
@@ -185,6 +185,6 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         using var req = new HttpRequestMessage(HttpMethod.Post, url);
         req.Content = content;
         req.Headers.TryAddWithoutValidation("Cookie", antiforgeryCookie);
-        return await Client.SendAsync(req, Xunit.TestContext.Current.CancellationToken);
+        return await Client.SendAsync(req);
     }
 }

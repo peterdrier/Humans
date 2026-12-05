@@ -60,7 +60,6 @@ public class BackdoorFinanceControllerTests
     [HumansFact]
     public async Task MergedSubmitter_ListRestoresMaskedPayeeWithoutLoadingPushState()
     {
-        using var request = new CancellationTokenSource();
         var survivor = Guid.NewGuid();
         var archived = Guid.NewGuid();
         SetPrincipal(survivor);
@@ -71,13 +70,13 @@ public class BackdoorFinanceControllerTests
         SetCanView(true, report);
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
 
-        var json = Emitted(await _sut.ExpenseReports(null, null, request.Token));
+        var json = Emitted(await _sut.ExpenseReports(null, null));
 
         json.Should().Contain(@"""payeeName"":""Ana Torres""").And.Contain(@"""payeeIbanMasked"":""ES79****789""");
         json.Should().Contain(@"""syncState"":null").And.Contain(@"""holdedContactId"":null");
         json.Should().NotContain("ES7921000813610123456789");
         await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
-        await _users.Received(1).GetUserInfoAsync(survivor, request.Token);
+        await _users.Received(1).GetUserInfoAsync(survivor, Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -85,7 +84,6 @@ public class BackdoorFinanceControllerTests
     [Xunit.InlineData(true)]
     public async Task ExpenseReport_MergedSubmitter_KeepsFieldSeparation(bool financeAccess)
     {
-        using var request = new CancellationTokenSource();
         var survivor = Guid.NewGuid();
         var archived = Guid.NewGuid();
         SetPrincipal(survivor);
@@ -98,15 +96,15 @@ public class BackdoorFinanceControllerTests
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
-        var json = Emitted(await _sut.ExpenseReport(report.Id, request.Token));
+        var json = Emitted(await _sut.ExpenseReport(report.Id));
 
         json.Should().Contain(@"""payeeName"":""Ana Torres""").And.Contain(@"""payeeIbanMasked"":""ES79****789""");
         json.Should().Contain(@"""registeredInHolded"":true").And.Contain(@"""owedToMember"":100");
         json.Should().Contain(financeAccess ? @"""holdedContactId"":""contact""" : @"""holdedContactId"":null");
         json.Should().Contain(financeAccess ? @"""syncState"":""Pushed""" : @"""syncState"":null");
         json.Should().NotContain("ES7921000813610123456789");
-        await _expenses.Received(1).GetHoldedTimelineAsync(report, request.Token);
-        await _users.Received(1).GetUserInfoAsync(survivor, request.Token);
+        await _expenses.Received(1).GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>());
+        await _users.Received(1).GetUserInfoAsync(survivor, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -121,7 +119,7 @@ public class BackdoorFinanceControllerTests
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
-        var json = Emitted(await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken));
+        var json = Emitted(await _sut.ExpenseReport(report.Id));
 
         json.Should().Contain(@"""payeeName"":null").And.Contain(@"""payeeIbanMasked"":null");
         json.Should().Contain(@"""owedToMember"":null").And.Contain(@"""paid"":null");
@@ -146,7 +144,7 @@ public class BackdoorFinanceControllerTests
         SetCanView(false, denied);
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([allowed, current, historical, managed, denied]);
 
-        var json = Emitted(await _sut.ExpenseReports(null, null, Xunit.TestContext.Current.CancellationToken));
+        var json = Emitted(await _sut.ExpenseReports(null, null));
 
         json.Should().Contain(allowed.Id.ToString()).And.Contain(current.Id.ToString()).And.Contain(managed.Id.ToString())
             .And.NotContain(denied.Id.ToString()).And.NotContain(historical.Id.ToString());
@@ -167,7 +165,7 @@ public class BackdoorFinanceControllerTests
         SetCanView(true, report);
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
 
-        Emitted(await _sut.ExpenseReports(null, null, Xunit.TestContext.Current.CancellationToken)).Should().Be("[]");
+        Emitted(await _sut.ExpenseReports(null, null)).Should().Be("[]");
     }
     private void SetPrincipal(Guid? userId)
     {
@@ -262,7 +260,7 @@ public class BackdoorFinanceControllerTests
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
         SetReportViewer(userId, report);
 
-        var result = await _sut.ExpenseReports(null, null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReports(null, null);
 
         result.Should().BeOfType<OkObjectResult>();
         await _expenses.Received(1).GetReviewQueueAsync(Arg.Any<CancellationToken>());
@@ -281,7 +279,7 @@ public class BackdoorFinanceControllerTests
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
         SetReportViewer(userId, report);
 
-        var result = await _sut.ExpenseReports(null, null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReports(null, null);
 
         var json = Emitted(result);
         json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
@@ -299,7 +297,7 @@ public class BackdoorFinanceControllerTests
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
         SetReportViewer(userId, report);
 
-        var result = await _sut.ExpenseReports(null, null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReports(null, null);
 
         var json = Emitted(result);
         json.Should().Contain(@"""createdAt"":""2026-04-30T09:00:00Z""");
@@ -317,7 +315,7 @@ public class BackdoorFinanceControllerTests
         SetReportViewer(userId, report);
         _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
-        var result = await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReport(report.Id);
 
         Emitted(result).Should().Contain(@"""createdAt"":""2026-04-30T09:00:00Z""");
     }
@@ -332,7 +330,7 @@ public class BackdoorFinanceControllerTests
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
         _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
-        var result = await _sut.ExpenseReports(null, null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReports(null, null);
 
         var json = Emitted(result);
         json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
@@ -353,7 +351,7 @@ public class BackdoorFinanceControllerTests
         var approved = Report(status: ExpenseReportStatus.Approved);
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([submitted, approved]);
 
-        var result = await _sut.ExpenseReports("", "Approved", Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReports("", "Approved");
 
         var json = Emitted(result);
         json.Should().Contain($@"""id"":""{approved.Id}""");
@@ -374,7 +372,7 @@ public class BackdoorFinanceControllerTests
         SetReportViewer(userId, report);
         SetActiveCategory(report);
 
-        var result = await _sut.ExpenseReports(null, null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReports(null, null);
 
         var json = Emitted(result);
         json.Should().Contain(@"""payeeName"":null");
@@ -397,7 +395,7 @@ public class BackdoorFinanceControllerTests
         _budget.GetYearByIdAsync(report2025.BudgetYearId!.Value, Arg.Any<CancellationToken>()).Returns(
             new BudgetYearDetail(report2025.BudgetYearId!.Value, "2025", "2025", BudgetYearStatus.Closed, false, []));
 
-        var result = await _sut.ExpenseReports("2026", null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReports("2026", null);
 
         var json = Emitted(result);
         json.Should().Contain($@"""id"":""{report2026.Id}""");
@@ -410,7 +408,7 @@ public class BackdoorFinanceControllerTests
         SetPrincipal(Guid.NewGuid());
         _expenses.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((ExpenseReportDto?)null);
 
-        var result = await _sut.ExpenseReport(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReport(Guid.NewGuid());
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -423,7 +421,7 @@ public class BackdoorFinanceControllerTests
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         SetCanView(false, report);
 
-        var result = await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReport(report.Id);
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
@@ -453,7 +451,7 @@ public class BackdoorFinanceControllerTests
         SetReportViewer(userId, report);
         _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
-        var result = await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReport(report.Id);
 
         var json = Emitted(result);
         json.Should().Contain(@"""registeredInHolded"":true");
@@ -474,7 +472,7 @@ public class BackdoorFinanceControllerTests
         SetCanView(true, report);
         _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
-        var result = await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReport(report.Id);
 
         var json = Emitted(result);
         json.Should().Contain(@"""syncState"":""Pushed""");
@@ -496,7 +494,7 @@ public class BackdoorFinanceControllerTests
         SetCanView(true, report);
         _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
-        var result = await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReport(report.Id);
 
         var json = Emitted(result);
         json.Should().Contain(@"""payeeName"":null");
@@ -520,7 +518,7 @@ public class BackdoorFinanceControllerTests
         SetReportViewer(userId, report);
         _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
-        var result = await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReport(report.Id);
 
         var json = Emitted(result);
         json.Should().Contain(@"""payeeName"":""Ana Torres""");
@@ -558,7 +556,7 @@ public class BackdoorFinanceControllerTests
         SetCanView(true, report);
         _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
-        var result = await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseReport(report.Id);
 
         var json = Emitted(result);
         json.Should().Contain(@"""payeeName"":""Ana Torres""");
@@ -576,7 +574,7 @@ public class BackdoorFinanceControllerTests
         _expenses.GetReportOwningAttachmentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(report);
         SetCanView(false, report);
 
-        var result = await _sut.Attachment(report.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Attachment(report.Id, Guid.NewGuid());
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
@@ -592,7 +590,7 @@ public class BackdoorFinanceControllerTests
         _expenses.TryReadAttachmentAsync(report, attachmentId, Arg.Any<CancellationToken>())
             .Returns(new ExpenseAttachmentDownload([1, 2, 3], "application/pdf", "receipt.pdf"));
 
-        var result = await _sut.Attachment(report.Id, attachmentId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Attachment(report.Id, attachmentId);
 
         var file = result.Should().BeOfType<FileContentResult>().Subject;
         file.ContentType.Should().Be("application/pdf");
@@ -606,7 +604,7 @@ public class BackdoorFinanceControllerTests
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(false);
 
-        var result = await _sut.CreditorAccounts(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.CreditorAccounts();
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
@@ -641,7 +639,7 @@ public class BackdoorFinanceControllerTests
             ],
             (string?)null));
 
-        var result = await _sut.CreditorAccounts(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.CreditorAccounts();
 
         using var json = JsonDocument.Parse(Emitted(result));
         var bindings = json.RootElement.GetProperty("accounts")[0].GetProperty("bindings");
@@ -657,7 +655,7 @@ public class BackdoorFinanceControllerTests
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(false);
 
-        var result = await _sut.CreditorLedger(40000060, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.CreditorLedger(40000060);
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
@@ -672,7 +670,7 @@ public class BackdoorFinanceControllerTests
             new CreditorContactInfo("Ana Torres", null, "ana@example.com", null, null,
                 "ES7921000813610123456789", null, null)));
 
-        var result = await _sut.CreditorLedger(40000060, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.CreditorLedger(40000060);
 
         var json = Emitted(result);
         json.Should().Contain(@"""ibanMasked"":""ES79****789""");
@@ -685,7 +683,7 @@ public class BackdoorFinanceControllerTests
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(false);
 
-        var result = await _sut.CategoryMap(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.CategoryMap();
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
@@ -701,7 +699,7 @@ public class BackdoorFinanceControllerTests
                 Instant.FromUtc(2026, 6, 1, 0, 0)),
         ]);
 
-        var result = await _sut.CategoryMap(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.CategoryMap();
 
         var json = Emitted(result);
         json.Should().Contain(@"""categoryName"":""Staff""");
@@ -716,7 +714,7 @@ public class BackdoorFinanceControllerTests
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(false);
 
-        var result = await _sut.SepaTransfers(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.SepaTransfers();
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
@@ -741,7 +739,7 @@ public class BackdoorFinanceControllerTests
             ],
             (string?)null));
 
-        var result = await _sut.SepaTransfers(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.SepaTransfers();
 
         var json = Emitted(result);
         json.Should().Contain($@"""ibanMasked"":""{maskedIban}""");
@@ -757,7 +755,7 @@ public class BackdoorFinanceControllerTests
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(false);
 
-        var result = await _sut.HoldedSync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.HoldedSync();
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
@@ -776,7 +774,7 @@ public class BackdoorFinanceControllerTests
                 { Date = new LocalDate(2026, 6, 1) },
         ]);
 
-        var result = await _sut.HoldedSync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.HoldedSync();
 
         var json = Emitted(result);
         json.Should().Contain(@"""status"":""Idle""");
@@ -793,7 +791,7 @@ public class BackdoorFinanceControllerTests
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(false);
 
-        var result = await _sut.ExpenseRecon(null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseRecon(null);
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
         await _finance.DidNotReceive().GetExpenseReconAsync(Arg.Any<int?>(), Arg.Any<CancellationToken>());
@@ -824,7 +822,7 @@ public class BackdoorFinanceControllerTests
                 warning with { UserId = Guid.NewGuid(), MemberName = "Zed" }, warning],
             new ExpenseReconTotals(2, 2, 5, 1, 1, 100m, 2, 2)));
 
-        var result = await _sut.ExpenseRecon(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.ExpenseRecon(2026);
 
         var json = Emitted(result);
         json.Should().Contain(@"""status"":""Duplicated""");
@@ -858,7 +856,6 @@ public class BackdoorFinanceControllerTests
     [HumansFact]
     public async Task Routes_PlantedIban_IsMasked()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         SetPrincipal(userId);
         SetFinanceAdmin(true);
@@ -959,14 +956,14 @@ public class BackdoorFinanceControllerTests
 
         IActionResult[] results =
         [
-            await _sut.ExpenseReports(null, null, ct),
-            await _sut.ExpenseReport(report.Id, ct),
-            await _sut.CreditorAccounts(ct),
-            await _sut.CreditorLedger(40000060, ct),
-            await _sut.CategoryMap(ct),
-            await _sut.SepaTransfers(ct),
-            await _sut.HoldedSync(ct),
-            await _sut.ExpenseRecon(null, ct),
+            await _sut.ExpenseReports(null, null),
+            await _sut.ExpenseReport(report.Id),
+            await _sut.CreditorAccounts(),
+            await _sut.CreditorLedger(40000060),
+            await _sut.CategoryMap(),
+            await _sut.SepaTransfers(),
+            await _sut.HoldedSync(),
+            await _sut.ExpenseRecon(null),
         ];
         foreach (var result in results)
         {
@@ -976,7 +973,7 @@ public class BackdoorFinanceControllerTests
             emitted.Should().NotContain("21000813610123456789");
         }
 
-        var file = (await _sut.Attachment(report.Id, attachmentId, ct)).Should().BeOfType<FileContentResult>().Subject;
+        var file = (await _sut.Attachment(report.Id, attachmentId)).Should().BeOfType<FileContentResult>().Subject;
         RunResultFilter(file);
         file.FileDownloadName.Should().Be("ES79****789.pdf");
         file.FileContents.Should().Equal(1, 2, 3);
@@ -987,7 +984,6 @@ public class BackdoorFinanceControllerTests
     [HumansFact]
     public async Task HttpGet_IbanInNote_IsMasked()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         SetFinanceAdmin(false);
         var report = Report(submitterUserId: userId) with { Note = Tainted };
@@ -1013,13 +1009,13 @@ public class BackdoorFinanceControllerTests
             .AddSingleton(_users);
         await using var app = builder.Build();
         app.MapControllers();
-        await app.StartAsync(ct);
+        await app.StartAsync();
 
         using var client = new HttpClient();
         client.BaseAddress = new Uri(app.Urls.Single());
         client.DefaultRequestHeaders.Add(BackdoorApiKeyHandler.HeaderName, "key");
-        var body = await client.GetStringAsync("/api/backdoor/finance/expense-reports", ct);
-        await app.StopAsync(ct);
+        var body = await client.GetStringAsync("/api/backdoor/finance/expense-reports");
+        await app.StopAsync();
 
         body.Should().Contain(@"""note"":""see es79****789 or ES79****789""");
         body.Should().NotContainEquivalentOf("2100 0813");

@@ -80,7 +80,6 @@ Admin pages live at `/Grants/Admin` (`GrantsAdminController`), in the Admin side
 
 ## Invariants
 
-- The authorization handlers honour request cancellation; without an HTTP context they use `CancellationToken.None`.
 - Admin program pages and edit forms render manager and actor ids through the Human component without profile links (its localized fallback for missing members), managers joined with ", " in stored order.
 - Program creation and editing resolve posted managers to their surviving ids and deduplicate them before persistence and manager audits. A missing or tombstoned manager refuses the entire save before any program field or manager row changes.
 - A person holds at most one live grant per program (filtered unique index); issuing to a holder is skipped (manual) or returns the existing id (source write). Issuance resolves merged recipient ids before deduplication and saves new grants under the survivor id. A live grant under any of the person's archived ids also counts as held, and source revocation finds it through any alias.

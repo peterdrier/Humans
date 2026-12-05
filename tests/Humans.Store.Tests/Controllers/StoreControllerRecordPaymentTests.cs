@@ -87,7 +87,7 @@ public sealed class StoreControllerRecordPaymentTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAuthorizationCore();
-        services.AddSingleton<IAuthorizationHandler>(new OrderAuthorizationHandler(camps, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), users, settings, clock, new HttpContextAccessor()));
+        services.AddSingleton<IAuthorizationHandler>(new OrderAuthorizationHandler(camps, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), users, settings, clock));
         var auth = services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
 
         var localizer = Substitute.For<IStringLocalizer<StoreResource>>();
@@ -172,11 +172,6 @@ public sealed class StoreControllerRecordPaymentTests
         var args = new List<object?>();
         foreach (var parameter in method.GetParameters())
         {
-            if (parameter.ParameterType == typeof(CancellationToken))
-            {
-                args.Add(TestContext.Current.CancellationToken);
-                continue;
-            }
             var metadata = ((ModelMetadataProvider)services.GetRequiredService<IModelMetadataProvider>()).GetMetadataForParameter(parameter);
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
@@ -230,8 +225,8 @@ public sealed class StoreControllerRecordPaymentTests
         _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(products);
 
         var result = detail
-            ? await controller.Order(_order.Id, TestContext.Current.CancellationToken)
-            : await controller.Index(TestContext.Current.CancellationToken);
+            ? await controller.Order(_order.Id)
+            : await controller.Index();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model;
         var catalog = detail
@@ -248,8 +243,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(StoreRoles.StoreAdmin);
 
         var result = await controller.RecordPayment(
-            _order.Id, Enum.Parse<PaymentMethod>(methodName), "10", "re_123", null, new LocalDate(2026, 6, 24), null,
-            TestContext.Current.CancellationToken);
+            _order.Id, Enum.Parse<PaymentMethod>(methodName), "10", "re_123", null, new LocalDate(2026, 6, 24), null);
 
         result.Should().BeOfType<ForbidResult>();
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
@@ -262,7 +256,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(role);
 
-        var result = await controller.CheckStripeRefunds(_order.Id, TestContext.Current.CancellationToken);
+        var result = await controller.CheckStripeRefunds(_order.Id);
 
         result.Should().BeOfType<ForbidResult>();
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
@@ -276,7 +270,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(role);
 
         var result = await controller.RecordPayment(
-            _order.Id, PaymentMethod.Refund, "10", "re_123", null, null, null, TestContext.Current.CancellationToken);
+            _order.Id, PaymentMethod.Refund, "10", "re_123", null, null, null);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(
@@ -303,8 +297,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(role);
 
         var result = await controller.RecordPayment(
-            _order.Id, PaymentMethod.BankTransfer, "7216.71", " 6a3b8e7cbd5b6f5ec40cbb87 ", null, new LocalDate(2026, 6, 24), null,
-            TestContext.Current.CancellationToken);
+            _order.Id, PaymentMethod.BankTransfer, "7216.71", " 6a3b8e7cbd5b6f5ec40cbb87 ", null, new LocalDate(2026, 6, 24), null);
 
         result.Should().BeOfType<RedirectToActionResult>();
         var payment = _order.Payments.Should().ContainSingle().Which;
@@ -318,7 +311,7 @@ public sealed class StoreControllerRecordPaymentTests
             Arg.Is<string>(d => d.Contains("bank transfer") && d.Contains("7216.71")
                 && d.Contains("6a3b8e7cbd5b6f5ec40cbb87") && d.Contains("2026-06-24")),
             _userId, _order.Id, StoreAuditSubjectTypes.Order);
-        (await _service.GetOrderAsync(_order.Id, TestContext.Current.CancellationToken))!.BalanceEur.Should().Be(0m);
+        (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(0m);
     }
 
     [HumansFact]
@@ -336,7 +329,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(StoreRoles.StoreAdmin);
 
         var result = await controller.RecordPayment(
-            _order.Id, PaymentMethod.DepositReturn, "30", null, null, null, productId, TestContext.Current.CancellationToken);
+            _order.Id, PaymentMethod.DepositReturn, "30", null, null, null, productId);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(
@@ -368,7 +361,7 @@ public sealed class StoreControllerRecordPaymentTests
         var payment = AddPayment(-3m, PaymentMethod.Refund);
         var controller = BuildController(role);
 
-        var result = await controller.DeletePayment(_order.Id, payment.Id, TestContext.Current.CancellationToken);
+        var result = await controller.DeletePayment(_order.Id, payment.Id);
 
         result.Should().BeOfType<ForbidResult>();
         await _repo.DidNotReceive().DeletePaymentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -397,9 +390,9 @@ public sealed class StoreControllerRecordPaymentTests
             .Returns(Task.CompletedTask)
             .AndDoes(_ => _order.Payments.Remove(mistaken));
         var controller = BuildController(RoleNames.Admin);
-        (await _service.GetOrderAsync(_order.Id, TestContext.Current.CancellationToken))!.BalanceEur.Should().Be(3m);
+        (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(3m);
 
-        var result = await controller.DeletePayment(_order.Id, mistaken.Id, TestContext.Current.CancellationToken);
+        var result = await controller.DeletePayment(_order.Id, mistaken.Id);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).DeletePaymentAsync(mistaken.Id, Arg.Any<CancellationToken>());
@@ -409,7 +402,7 @@ public sealed class StoreControllerRecordPaymentTests
                 && !d.Contains(_order.Id.ToString()) && d.Contains("ref-1") && d.Contains("2026-08-01")
                 && d.Contains(recorder.ToString()) && d.Contains("wrong order")),
             _userId, _order.Id, StoreAuditSubjectTypes.Order);
-        (await _service.GetOrderAsync(_order.Id, TestContext.Current.CancellationToken))!.BalanceEur.Should().Be(0m);
+        (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(0m);
     }
 
     [HumansFact]
@@ -417,7 +410,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(RoleNames.Admin);
 
-        var result = await controller.DeletePayment(_order.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await controller.DeletePayment(_order.Id, Guid.NewGuid());
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.DidNotReceive().DeletePaymentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -439,10 +432,9 @@ public sealed class StoreControllerRecordPaymentTests
         {
             _ = operation switch
             {
-                "record" => await controller.RecordPayment(_order.Id, PaymentMethod.Refund, "10", "refund-ref", null, null, null,
-                    TestContext.Current.CancellationToken),
-                "payment-delete" => await controller.DeletePayment(_order.Id, payment.Id, TestContext.Current.CancellationToken),
-                _ => await controller.Delete(_order.Id, TestContext.Current.CancellationToken)
+                "record" => await controller.RecordPayment(_order.Id, PaymentMethod.Refund, "10", "refund-ref", null, null, null),
+                "payment-delete" => await controller.DeletePayment(_order.Id, payment.Id),
+                _ => await controller.Delete(_order.Id)
             };
         };
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
@@ -458,7 +450,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(role);
 
-        var result = await controller.Order(_order.Id, TestContext.Current.CancellationToken);
+        var result = await controller.Order(_order.Id);
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OrderViewModel>().Which;
         model.CanRecordPayment.Should().BeTrue();
@@ -479,7 +471,7 @@ public sealed class StoreControllerRecordPaymentTests
         });
         var controller = BuildController(RoleNames.Admin);
 
-        var result = await controller.Order(_order.Id, TestContext.Current.CancellationToken);
+        var result = await controller.Order(_order.Id);
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OrderViewModel>().Which;
         model.Order.BalanceEur.Should().Be(0m);
@@ -491,7 +483,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(RoleNames.Admin);
 
-        var result = await controller.Order(_order.Id, TestContext.Current.CancellationToken);
+        var result = await controller.Order(_order.Id);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OrderViewModel>().Which
             .CanDelete.Should().BeTrue();

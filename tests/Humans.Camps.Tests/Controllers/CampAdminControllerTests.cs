@@ -36,7 +36,6 @@ public class CampAdminControllerTests
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(actorId));
         camps.ApproveSeasonAsync(id, actorId, null, Arg.Any<CancellationToken>()).Returns(new CampAdminMutationResult(true));
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
-        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
 
         Assert.IsType<RedirectToActionResult>(await controller.Approve(id, null));
 
@@ -53,32 +52,10 @@ public class CampAdminControllerTests
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(actorId));
         camps.RejectSeasonAsync(id, actorId, "Rejected", Arg.Any<CancellationToken>()).Returns(new CampAdminMutationResult(true));
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
-        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
 
         Assert.IsType<RedirectToActionResult>(await controller.Reject(id, "Rejected"));
 
         await camps.Received(1).RejectSeasonAsync(id, actorId, "Rejected", CancellationToken.None);
-    }
-
-    [HumansFact]
-    public async Task Export_ActorMissing_ReadsNoContacts()
-    {
-        var actorId = Guid.NewGuid();
-        var camps = Substitute.For<ICampManagement>();
-        camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, []));
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, UserInfo>());
-        var audit = Substitute.For<IAuditLogService>();
-        var ct = TestContext.Current.CancellationToken;
-        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
-        var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, audit: audit);
-        controller.HttpContext.RequestAborted = ct;
-        Assert.IsType<UnauthorizedResult>(await controller.ExportCamps());
-        Assert.Empty(camps.ReceivedCalls());
-        Assert.Empty(audit.ReceivedCalls());
-        await users.Received(1).GetUserInfoAsync(actorId, ct);
-        await users.DidNotReceive().GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -97,7 +74,7 @@ public class CampAdminControllerTests
         ]);
         var controller = CreateController(camps, roles, Substitute.For<IUserService>(), Guid.NewGuid());
 
-        var result = await controller.Roles(TestContext.Current.CancellationToken);
+        var result = await controller.Roles();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CampRoleDefinitionListViewModel>().Which;
         model.Active.Select(role => role.Name).Should().Equal("Priority", "Alpha", "Zebra");
@@ -105,18 +82,14 @@ public class CampAdminControllerTests
     }
 
     [HumansTheory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task Export_Always_AuditsAdminWithRows(bool hasSeason, bool mergedAlias)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Export_Always_AuditsAdminWithRows(bool hasSeason)
     {
         var camps = Substitute.For<ICampManagement>();
         var users = Substitute.For<IUserService>();
         var audit = Substitute.For<IAuditLogService>();
         var actorId = Guid.NewGuid();
-        var resolvedActorId = mergedAlias ? Guid.NewGuid() : actorId;
-        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(resolvedActorId));
         var leadId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
         var camp = new CampInfo(Guid.NewGuid(), "camp", "contact@example.org", "+34600000000", false, 1, []);
@@ -145,7 +118,7 @@ public class CampAdminControllerTests
             csv.Should().Contain("contact@example.org").And.Contain("Lead <lead@example.org>");
         file.FileDownloadName.Should().Be("barrios-2026.csv");
         await audit.Received(1).LogAsync(CampsAuditActions.CampsExported, "Camps", Guid.Empty,
-            $"Camp contact and lead list exported for 2026: {(hasSeason ? 1 : 0)} rows", resolvedActorId);
+            $"Camp contact and lead list exported for 2026: {(hasSeason ? 1 : 0)} rows", actorId);
     }
 
     [HumansFact]
@@ -160,7 +133,7 @@ public class CampAdminControllerTests
             .Returns(Task.FromException<CampAdminMutationResult>(failure));
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
 
-        Func<Task> act = async () => await controller.SetCampSeasonEeSlotCount(Guid.NewGuid(), 3, TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await controller.SetCampSeasonEeSlotCount(Guid.NewGuid(), 3);
 
         (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
         controller.TempData.Should().BeEmpty();
@@ -179,7 +152,7 @@ public class CampAdminControllerTests
             .Returns(new CampAdminMutationResult(false, reason));
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
 
-        (await controller.SetCampSeasonEeSlotCount(Guid.NewGuid(), 3, TestContext.Current.CancellationToken))
+        (await controller.SetCampSeasonEeSlotCount(Guid.NewGuid(), 3))
             .Should().BeOfType<RedirectToActionResult>();
 
         controller.TempData[Base.Constants.TempDataKeys.ErrorMessage].Should().Be(reason);
@@ -197,13 +170,12 @@ public class CampAdminControllerTests
         var users = Substitute.For<IUserService>();
         var actorId = Guid.NewGuid();
         var seasonId = Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(actorId));
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
         if (malformed)
             controller.ModelState.AddModelError("slotCount", "Not a number.");
 
-        var result = await controller.SetCampSeasonEeSlotCount(seasonId, 0, ct);
+        var result = await controller.SetCampSeasonEeSlotCount(seasonId, 0);
 
         if (malformed)
         {
@@ -214,7 +186,7 @@ public class CampAdminControllerTests
         else
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            await camps.Received(1).SetCampSeasonEeSlotCountAsync(seasonId, 0, actorId, ct);
+            await camps.Received(1).SetCampSeasonEeSlotCountAsync(seasonId, 0, actorId);
         }
     }
 
@@ -260,7 +232,7 @@ public class CampAdminControllerTests
         {
             nameof(CampAdminController.SetNameLockDate) => await controller.SetNameLockDate(Guid.Empty, "2027-05-01"),
             nameof(CampAdminController.SetCampSeasonEeSlotCount) =>
-                await controller.SetCampSeasonEeSlotCount(Guid.NewGuid(), 0, TestContext.Current.CancellationToken),
+                await controller.SetCampSeasonEeSlotCount(Guid.NewGuid(), 0),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
 
@@ -269,25 +241,17 @@ public class CampAdminControllerTests
     }
 
     [HumansTheory]
-    [InlineData("Open", true)]
-    [InlineData("Close", true)]
-    [InlineData("LockDate", true)]
-    [InlineData("Open", false)]
-    [InlineData("Close", false)]
-    [InlineData("LockDate", false)]
-    [InlineData("Reactivate", true)]
-    [InlineData("Delete", true)]
-    [InlineData("Reactivate", false)]
-    [InlineData("Delete", false)]
-    public async Task AuditedAdminAction_MissingUser_IsRefused(string action, bool userExists)
+    [InlineData("Open")]
+    [InlineData("Close")]
+    [InlineData("LockDate")]
+    [InlineData("Reactivate")]
+    [InlineData("Delete")]
+    public async Task AuditedAdminAction_SignedInUser_IsTheActor(string action)
     {
         var camps = Substitute.For<ICampManagement>();
         var users = Substitute.For<IUserService>();
         var actorId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
-        if (userExists)
-            users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
-                .Returns(new ValueTask<UserInfo?>(MakeUser(actorId)));
         camps.ReactivateSeasonAsync(targetId, actorId).Returns(new CampAdminMutationResult(true));
         camps.DeleteCampAsync(targetId, actorId).Returns(new CampAdminMutationResult(true));
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
@@ -304,13 +268,6 @@ public class CampAdminControllerTests
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
 
-        if (!userExists)
-        {
-            result.Should().BeOfType<UnauthorizedResult>();
-            camps.ReceivedCalls().Should().BeEmpty();
-            return;
-        }
-
         switch (action)
         {
             case "Open": await camps.Received(1).OpenSeasonAsync(eventId, actorId); break;
@@ -319,27 +276,6 @@ public class CampAdminControllerTests
             case "Reactivate": await camps.Received(1).ReactivateSeasonAsync(targetId, actorId); break;
             case "Delete": await camps.Received(1).DeleteCampAsync(targetId, actorId); break;
         }
-    }
-
-    [HumansFact]
-    public async Task DeactivateRole_PropagatesRequestCancellation()
-    {
-        var camps = Substitute.For<ICampManagement>();
-        var roles = Substitute.For<ICampRoleService>();
-        var users = Substitute.For<IUserService>();
-        var actorId = Guid.NewGuid();
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        users.GetUserInfoAsync(actorId, cancellation.Token)
-            .Returns(new ValueTask<UserInfo?>(MakeUser(actorId)));
-        roles.DeactivateDefinitionAsync(Arg.Any<Guid>(), actorId, cancellation.Token)
-            .Returns(Task.FromCanceled<bool>(cancellation.Token));
-
-        var controller = CreateController(camps, roles, users, actorId);
-
-        var act = () => controller.DeactivateRole(Guid.NewGuid(), cancellation.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansTheory]
@@ -468,9 +404,8 @@ public class CampAdminControllerTests
         await binder.BindModelAsync(context);
         var form = (CampRoleDefinitionFormViewModel)context.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", form);
-        var ct = TestContext.Current.CancellationToken;
 
-        var result = edit ? await controller.EditRole(roleId, form, ct) : await controller.CreateRole(form, ct);
+        var result = edit ? await controller.EditRole(roleId, form) : await controller.CreateRole(form);
 
         if (omitted is not null)
         {
@@ -484,10 +419,10 @@ public class CampAdminControllerTests
             result.Should().BeOfType<RedirectToActionResult>();
             if (edit)
                 await roles.Received(1).UpdateDefinitionAsync(roleId, Arg.Is<CampRoleDefinitionInput>(
-                    input => input.SlotCount == 3 && input.MinimumRequired == 0 && input.SortOrder == 0), actorId, ct);
+                    input => input.SlotCount == 3 && input.MinimumRequired == 0 && input.SortOrder == 0), actorId);
             else
                 await roles.Received(1).CreateDefinitionAsync(Arg.Is<CampRoleDefinitionInput>(
-                    input => input.SlotCount == 3 && input.MinimumRequired == 0 && input.SortOrder == 0), actorId, ct);
+                    input => input.SlotCount == 3 && input.MinimumRequired == 0 && input.SortOrder == 0), actorId);
         }
     }
 
@@ -510,9 +445,8 @@ public class CampAdminControllerTests
         var logger = Substitute.For<ILogger<CampAdminController>>();
         var controller = CreateController(Substitute.For<ICampManagement>(), roles, users, actorId, logger);
         var form = new CampRoleDefinitionFormViewModel { Name = "Worker", Slug = "worker" };
-        var ct = TestContext.Current.CancellationToken;
 
-        var result = edit ? await controller.EditRole(roleId, form, ct) : await controller.CreateRole(form, ct);
+        var result = edit ? await controller.EditRole(roleId, form) : await controller.CreateRole(form);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(form);
         controller.ModelState[string.Empty]!.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(reason);
@@ -539,9 +473,8 @@ public class CampAdminControllerTests
         var logger = Substitute.For<ILogger<CampAdminController>>();
         var controller = CreateController(Substitute.For<ICampManagement>(), roles, users, actorId, logger);
         var form = new CampRoleDefinitionFormViewModel { Name = "Worker", Slug = "worker" };
-        var ct = TestContext.Current.CancellationToken;
 
-        var result = edit ? await controller.EditRole(roleId, form, ct) : await controller.CreateRole(form, ct);
+        var result = edit ? await controller.EditRole(roleId, form) : await controller.CreateRole(form);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(form);
         controller.ModelState[string.Empty]!.Errors.Should().ContainSingle().Which.ErrorMessage.Should()
@@ -565,7 +498,7 @@ public class CampAdminControllerTests
         var controller = CreateController(Substitute.For<ICampManagement>(), roles, users, actorId, logger);
         var form = new CampRoleDefinitionFormViewModel { Name = "Worker", Slug = "worker" };
 
-        var result = await controller.EditRole(roleId, form, TestContext.Current.CancellationToken);
+        var result = await controller.EditRole(roleId, form);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(form);
         controller.ModelState[string.Empty]!.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be("Failed to update role definition.");
@@ -582,13 +515,12 @@ public class CampAdminControllerTests
     [InlineData(true, true)]
     public async Task EventSelectors_SortByGate_ActiveEventFirst(bool compliance, bool active)
     {
-        var ct = TestContext.Current.CancellationToken;
         var older = new CampEventRegistration(Guid.NewGuid(), "Summer", 2026, true) { GateOpeningDate = new LocalDate(2026, 7, 1) };
         var newer = new CampEventRegistration(Guid.NewGuid(), "Autumn", 2026, false) { GateOpeningDate = new LocalDate(2026, 10, 1) };
         var camps = Substitute.For<ICampManagement>();
         var roles = Substitute.For<ICampRoleService>();
         var users = Substitute.For<IUserService>();
-        camps.GetSettingsAsync(ct).Returns(new CampSettingsInfo(2026, [2026])
+        camps.GetSettingsAsync().Returns(new CampSettingsInfo(2026, [2026])
         {
             ActiveEventSettingsId = active ? older.EventSettingsId : null,
             Events = [older, newer]
@@ -597,8 +529,8 @@ public class CampAdminControllerTests
         IReadOnlyList<CampEventRegistration> options;
         if (compliance)
         {
-            roles.BuildComplianceMatrixAsync(selected.EventSettingsId, ct).Returns(new CampComplianceMatrixData(selected, [], []));
-            var result = await new CampComplianceController(camps, roles, users).Compliance(null, ct);
+            roles.BuildComplianceMatrixAsync(selected.EventSettingsId).Returns(new CampComplianceMatrixData(selected, [], []));
+            var result = await new CampComplianceController(camps, roles, users).Compliance(null);
             var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CampComplianceViewModel>().Which;
             model.Event.Should().Be(selected);
             options = model.EventOptions;
@@ -606,15 +538,15 @@ public class CampAdminControllerTests
         else
         {
             var role = new CampRoleDefinitionInfo(Guid.NewGuid(), "Worker", "worker", null, 1, 1, 0, null);
-            roles.GetDefinitionBySlugAsync("worker", ct).Returns(role);
-            roles.BuildDrillDownAsync(role.Id, selected.EventSettingsId, ct).Returns(new CampRoleDrillDownData(role, selected, null, []));
-            var result = await CreateController(camps, roles, users, Guid.NewGuid()).RolesDrillDown("worker", null, ct);
+            roles.GetDefinitionBySlugAsync("worker").Returns(role);
+            roles.BuildDrillDownAsync(role.Id, selected.EventSettingsId).Returns(new CampRoleDrillDownData(role, selected, null, []));
+            var result = await CreateController(camps, roles, users, Guid.NewGuid()).RolesDrillDown("worker", null);
             var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CampRoleDrillDownViewModel>().Which;
             model.Event.Should().Be(selected);
             options = model.EventOptions;
         }
         options.Should().Equal(newer, older);
-        var dashboard = await new CampAdminPageBuilder(camps, roles).BuildAsync(ct);
+        var dashboard = await new CampAdminPageBuilder(camps, roles).BuildAsync();
         dashboard.Events.Should().Equal(newer, older);
         dashboard.OpenEventNames.Should().Equal("Summer");
     }

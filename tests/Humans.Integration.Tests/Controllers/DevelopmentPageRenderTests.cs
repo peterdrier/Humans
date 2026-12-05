@@ -23,12 +23,11 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
     [HumansFact(Timeout = 120000)]
     public async Task LoginPage_Renders_DevPanelPartial()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var response = await Client.GetAsync("/Account/Login", ct);
+        var response = await Client.GetAsync("/Account/Login");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("Dev login",
             because: "_DevLoginPanel.cshtml lives in Humans.Development and Shell finds it by name");
         html.Should().Contain("/dev/login/volunteer",
@@ -41,13 +40,12 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
     [HumansFact(Timeout = 120000)]
     public async Task UserChooser_Renders_UsesSharedTable()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/dev/login/users", ct);
+        var response = await Client.GetAsync("/dev/login/users");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("Dev Login — Sign in as any user");
         // _Table resolves by name across parts; the built TableModel puts the seeded persona in a row.
         html.Should().Contain("<table");
@@ -58,10 +56,8 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
     [HumansFact(Timeout = 120000)]
     public async Task DevLogin_Persona_RedirectsHome()
     {
-        // The controller takes DevPersonaSeeder, so an unregistered seeder 500s here.
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var response = await Client.GetAsync("/dev/login/volunteer", ct);
+        var response = await Client.GetAsync("/dev/login/volunteer");
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
         var location = response.Headers.Location;
@@ -70,7 +66,7 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
             because: "the no-returnUrl branch redirects to Home/Index by string literal — "
                    + "HomeController is Shell's and the section cannot name it");
 
-        var landing = await Client.GetAsync(location, ct);
+        var landing = await Client.GetAsync(location);
         landing.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.Found);
     }
 
@@ -78,12 +74,11 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
     public async Task SeedEndpoints_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
         foreach (var url in new[] { "/dev/seed/budget", "/dev/seed/camp-roles", "/dev/seed/demo" })
         {
-            var response = await Client.PostAsync(url, new StringContent(string.Empty), ct);
+            var response = await Client.PostAsync(url, new StringContent(string.Empty));
             response.StatusCode.Should().Be(HttpStatusCode.Found, $"POST {url} must be gated");
             response.Headers.Location?.AbsolutePath.Should().Be("/Account/AccessDenied",
                 because: $"POST {url} must be denied, not sent to sign in");

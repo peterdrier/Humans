@@ -351,17 +351,13 @@ public sealed class TicketDeliveryServiceTests
         msg.Category.Should().Be(MessageCategory.VolunteerUpdates, "Ticketing is locked on for ticket holders");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(null)]
-    [Xunit.InlineData(UserState.Deleted)]
-    [Xunit.InlineData(UserState.Merged)]
-    public async Task JoinInvitation_UnavailableHolder_SkipsStoredAddress(UserState? state)
+    [HumansFact]
+    public async Task JoinInvitation_UnavailableHolder_SkipsStoredAddress()
     {
         var ticket = Ticket(PartnerId, "Ben Partner", "snapshot@example.com");
         Tickets(ticket);
-        var holder = Xunit.Assert.IsType<UserInfo>(await _users.GetUserInfoAsync(PartnerId));
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>())
-            .Returns(state is { } value ? holder with { State = value } : null);
+            .Returns((UserInfo?)null);
 
         await Create().SendJoinInvitationAsync(_order.Id, ticket.Id);
 

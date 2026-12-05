@@ -91,7 +91,7 @@ public sealed class RoleServiceTests
     {
         Arrange(actor);
 
-        var result = await _service.CanManageAsync(new Owner(Team, Id(owner)), _actor, TestContext.Current.CancellationToken);
+        var result = await _service.CanManageAsync(new Owner(Team, Id(owner)), _actor);
 
         result.Should().Be(expected);
     }
@@ -101,7 +101,7 @@ public sealed class RoleServiceTests
     {
         Arrange("coordinator:Production");
 
-        var result = await _service.CreateAsync(Owner(Cantina), Input("Cantina coordinator", coordinator: true), _actor, Ct);
+        var result = await _service.CreateAsync(Owner(Cantina), Input("Cantina coordinator", coordinator: true), _actor);
 
         result.Succeeded.Should().BeFalse();
     }
@@ -126,8 +126,8 @@ public sealed class RoleServiceTests
         if (update) _repository.Seed(existing);
 
         var result = update
-            ? await _service.UpdateAsync(existing.Id, input, _actor, Ct)
-            : await _service.CreateAsync(Owner(Cantina), input, _actor, Ct);
+            ? await _service.UpdateAsync(existing.Id, input, _actor)
+            : await _service.CreateAsync(Owner(Cantina), input, _actor);
 
         result.Refusal.Should().Be(refusal);
         if (update)
@@ -149,8 +149,8 @@ public sealed class RoleServiceTests
         if (update) _repository.Seed(existing);
 
         var result = update
-            ? await _service.UpdateAsync(existing.Id, input, _actor, Ct)
-            : await _service.CreateAsync(Owner(Cantina), input, _actor, Ct);
+            ? await _service.UpdateAsync(existing.Id, input, _actor)
+            : await _service.CreateAsync(Owner(Cantina), input, _actor);
 
         result.Refusal.Should().Be("Roles_Refusal_PrioritiesTooLong");
         if (update)
@@ -183,8 +183,8 @@ public sealed class RoleServiceTests
         if (update) _repository.Seed(existing);
 
         var result = update
-            ? await _service.UpdateAsync(existing.Id, input, _actor, Ct)
-            : await _service.CreateAsync(Owner(Cantina), input, _actor, Ct);
+            ? await _service.UpdateAsync(existing.Id, input, _actor)
+            : await _service.CreateAsync(Owner(Cantina), input, _actor);
 
         result.Succeeded.Should().BeTrue();
         result.Role!.Priorities.Should().Equal(expected);
@@ -202,8 +202,8 @@ public sealed class RoleServiceTests
         if (update) _repository.Seed(existing);
 
         var result = update
-            ? await _service.UpdateAsync(existing.Id, input, _actor, Ct)
-            : await _service.CreateAsync(Owner(Cantina), input, _actor, Ct);
+            ? await _service.UpdateAsync(existing.Id, input, _actor)
+            : await _service.CreateAsync(Owner(Cantina), input, _actor);
 
         result.Refusal.Should().Be("Roles_Refusal_Priorities");
         if (update)
@@ -228,7 +228,7 @@ public sealed class RoleServiceTests
             _ => Input("a" + string.Concat(Enumerable.Repeat("😀", 99))),
         };
 
-        var result = await _service.CreateAsync(Owner(Cantina), input, _actor, Ct);
+        var result = await _service.CreateAsync(Owner(Cantina), input, _actor);
 
         result.Succeeded.Should().BeTrue();
     }
@@ -238,7 +238,7 @@ public sealed class RoleServiceTests
     {
         Arrange("coordinator:Production");
 
-        var result = await _service.CreateAsync(Owner(Cantina), Input("Shift planner", keys: ["Shifts.Manage"]), _actor, Ct);
+        var result = await _service.CreateAsync(Owner(Cantina), Input("Shift planner", keys: ["Shifts.Manage"]), _actor);
 
         result.Role!.Slug.Should().Be("shift-planner");
         result.Role.PermissionKeys.Should().Equal("Shifts.Manage");
@@ -258,7 +258,7 @@ public sealed class RoleServiceTests
         Arrange("coordinator:Production");
         _repository.Seed(Role(Cantina, "Shift planner"));
 
-        var result = await _service.CreateAsync(Owner(Cantina), Input(name, keys: keys), _actor, Ct);
+        var result = await _service.CreateAsync(Owner(Cantina), Input(name, keys: keys), _actor);
 
         result.Succeeded.Should().BeFalse();
     }
@@ -269,7 +269,7 @@ public sealed class RoleServiceTests
         Arrange("system:RolesAdmin");
         _repository.Seed(Role(Cantina, "Coordinator", coordinator: true));
 
-        var result = await _service.CreateAsync(Owner(Cantina), Input("Lead", coordinator: true), _actor, Ct);
+        var result = await _service.CreateAsync(Owner(Cantina), Input("Lead", coordinator: true), _actor);
 
         result.Succeeded.Should().BeFalse();
     }
@@ -283,32 +283,22 @@ public sealed class RoleServiceTests
         _repository.Seed(role);
         var person = Guid.NewGuid();
 
-        var result = await _service.AssignAsync(role.Id, person, _actor, Ct);
+        var result = await _service.AssignAsync(role.Id, person, _actor);
 
         _owner.Asked.Should().Equal((Cantina, person));
         result.Role!.Holders.Should().Contain(h => h.UserId == person && h.Slot == 1);
     }
 
-    [HumansTheory]
-    [InlineData("missing")]
-    [InlineData("deleted")]
-    [InlineData("local")]
-    public async Task Assign_UnavailablePerson_RefusesBeforeOwnerMutation(string kind)
+    [HumansFact]
+    public async Task Assign_UnavailablePerson_RefusesBeforeOwnerMutation()
     {
         Arrange("coordinator:Production");
         var role = Role(Cantina, "Shift planner");
         _repository.Seed(role);
         var personId = Guid.NewGuid();
-        var person = (await _users.GetUserInfoAsync(personId, Ct))!;
-        UserInfo? unavailable = kind switch
-        {
-            "missing" => null,
-            "deleted" => person with { State = UserState.Deleted },
-            _ => person with { IdentityEmailColumn = "erased@gdpr.local" },
-        };
-        _users.GetUserInfoAsync(personId, Arg.Any<CancellationToken>()).Returns(unavailable);
+        _users.GetUserInfoAsync(personId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var result = await _service.AssignAsync(role.Id, personId, _actor, Ct);
+        var result = await _service.AssignAsync(role.Id, personId, _actor);
 
         result.Refusal.Should().Be("Roles_Refusal_NoPerson");
         role.Assignments.Should().BeEmpty();
@@ -326,12 +316,12 @@ public sealed class RoleServiceTests
         _repository.Seed(role);
         var archivedId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
-        var survivor = (await _users.GetUserInfoAsync(survivorId, Ct))!;
+        var survivor = (await _users.GetUserInfoAsync(survivorId))!;
         _users.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(survivor);
         if (alreadyAssigned)
             role.Assignments.Add(new RoleAssignment { Id = Guid.NewGuid(), RoleId = role.Id, UserId = survivorId, Slot = 0 });
 
-        var result = await _service.AssignAsync(role.Id, archivedId, _actor, Ct);
+        var result = await _service.AssignAsync(role.Id, archivedId, _actor);
 
         if (alreadyAssigned)
         {
@@ -357,7 +347,7 @@ public sealed class RoleServiceTests
         _repository.Seed(role);
         _owner.Refusal = "System teams don't have roles.";
 
-        var result = await _service.AssignAsync(role.Id, Guid.NewGuid(), _actor, Ct);
+        var result = await _service.AssignAsync(role.Id, Guid.NewGuid(), _actor);
 
         result.Refusal.Should().Be("System teams don't have roles.");
         _repository.Roles.Single(r => r.Id == role.Id).Assignments.Should().BeEmpty();
@@ -374,7 +364,7 @@ public sealed class RoleServiceTests
         _repository.Seed(cantinaRole);
         _repository.Seed(artRole);
 
-        await _service.RemoveAsync(Owner(Cantina), person, person, Ct);
+        await _service.RemoveAsync(Owner(Cantina), person, person);
 
         cantinaRole.Assignments.Should().BeEmpty();
         artRole.Assignments.Should().ContainSingle();
@@ -401,7 +391,7 @@ public sealed class RoleServiceTests
         role.IsPublic = isPublic;
         _repository.Seed(role);
 
-        var visible = await _service.GetVisibleRolesAsync(_actor, Ct);
+        var visible = await _service.GetVisibleRolesAsync(_actor);
 
         visible.Any(r => r.Id == role.Id).Should().Be(expected);
     }
@@ -415,12 +405,10 @@ public sealed class RoleServiceTests
         _repository.Seed(coordinator);
         _repository.Seed(Role(Cantina, "Coordinator", coordinator: true));
 
-        var contacts = await _service.GetContactsAsync(Owner(Cantina), Ct);
+        var contacts = await _service.GetContactsAsync(Owner(Cantina));
 
         contacts.Should().Equal(lead);
     }
-
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private void Arrange(string actor)
     {

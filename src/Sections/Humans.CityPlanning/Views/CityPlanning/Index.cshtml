@@ -4,7 +4,7 @@
     ViewData["BodyClass"] = "city-map-fullscreen";
     // Full-screen map: the member layout for everyone, admin shell or not.
     Layout = "_Layout";
-    var year = Model.Year;
+    var eventId = Model.EventId;
     var showBarrioMapLink = Model.IsMapAdmin || (Model.IsBarrioLead && Model.PlacementState != BarrioPlacementState.Closed);
     var showContainerMapLink = Model.IsMapAdmin || (Model.IsBarrioLead && Model.IsContainerPlacementOpen);
 }
@@ -14,7 +14,7 @@
 }
 
 <div id="map-page" class="city-map-page">
-    <div id="map" class="city-map-canvas" data-year="@year"></div>
+    <div id="map" class="city-map-canvas" data-event-id="@eventId"></div>
 
     <div class="position-absolute top-0 end-0 m-3 d-grid gap-3 city-map-controls">
         @await Html.PartialAsync("_MeasurePanel", new CityPlanningMeasurePanelViewModel
@@ -44,7 +44,7 @@
                     }
                     @if (showContainerMapLink)
                     {
-                        <a asp-action="ContainerMap" asp-route-year="@year" class="btn btn-outline-primary btn-sm w-100">
+                        <a asp-action="ContainerMap" asp-route-eventId="@eventId" class="btn btn-outline-primary btn-sm w-100">
                             <i class="fa-solid fa-box me-1"></i> @Localizer["CityPlanning_GoToContainerMap"]
                         </a>
                     }

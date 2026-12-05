@@ -26,7 +26,7 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     /// Written to the context, then the cache is cleared: <c>CachingLegalDocumentSyncService</c> snapshotted an empty
     /// document set at startup, so a plain write is invisible to every read.
     /// </summary>
-    private async Task<Guid> SeedRequiredDocumentAsync(Guid teamId, CancellationToken ct)
+    private async Task<Guid> SeedRequiredDocumentAsync(Guid teamId)
     {
         var now = SystemClock.Instance.GetCurrentInstant();
         using var scope = Factory.Services.CreateScope();
@@ -63,7 +63,7 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
             ChangesSummary = null,
         });
 
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(CancellationToken.None);
 
         Factory.Services.GetRequiredService<CachingLegalDocumentSyncService>().InvalidateAll();
         Factory.Services.GetRequiredService<CachingConsentService>().Clear();
@@ -85,14 +85,13 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     [HumansFact(Timeout = 120000)]
     public async Task ConsentDashboard_Renders_SeededDocument()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
-        await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers, ct);
+        await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers);
 
-        var response = await Client.GetAsync("/Consent", ct);
+        var response = await Client.GetAsync("/Consent");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Consent");
 
         html.Should().Contain("Agreements");            // Consent_Index_Title
@@ -105,14 +104,13 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     [HumansFact(Timeout = 120000)]
     public async Task ReviewPage_Renders_SharedPartial()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
-        var versionId = await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers, ct);
+        var versionId = await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers);
 
-        var response = await Client.GetAsync($"/Consent/Review?id={versionId}", ct);
+        var response = await Client.GetAsync($"/Consent/Review?id={versionId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Consent/Review");
 
         html.Should().Contain(DocumentName);
@@ -126,15 +124,14 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     [HumansFact(Timeout = 120000)]
     public async Task OnboardingWidget_Shell_RendersSectionPartial()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         // Seeded after sign-in, so dev login hasn't auto-consented to it.
-        await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers, ct);
+        await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers);
 
-        var response = await Client.GetAsync("/OnboardingWidget/Consents", ct);
+        var response = await Client.GetAsync("/OnboardingWidget/Consents");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         // Shell renders the section's _ConsentReviewBody by name and a miss throws, so a 200 with the checkbox copy is
         // the proof.
         AssertRenderedCleanly(html, "GET /OnboardingWidget/Consents");
@@ -146,19 +143,18 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     [HumansFact(Timeout = 120000)]
     public async Task StatutesPages_Render_ReturnOk()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         // /Legal is anonymous and reads GitHub; with nothing fetched the tabs render their empty message.
-        var statutes = await Client.GetAsync("/Legal", ct);
+        var statutes = await Client.GetAsync("/Legal");
         statutes.StatusCode.Should().Be(HttpStatusCode.OK);
-        AssertRenderedCleanly(await statutes.Content.ReadAsStringAsync(ct), "GET /Legal");
+        AssertRenderedCleanly(await statutes.Content.ReadAsStringAsync(), "GET /Legal");
 
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers, ct);
+        await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers);
 
-        var admin = await Client.GetAsync("/Legal/Admin/Documents", ct);
+        var admin = await Client.GetAsync("/Legal/Admin/Documents");
         admin.StatusCode.Should().Be(HttpStatusCode.OK);
-        var adminHtml = await admin.Content.ReadAsStringAsync(ct);
+        var adminHtml = await admin.Content.ReadAsStringAsync();
         AssertRenderedCleanly(adminHtml, "GET /Legal/Admin/Documents");
         adminHtml.Should().Contain(DocumentName);
     }
@@ -168,25 +164,24 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
-        await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers, ct);
+        await SeedRequiredDocumentAsync(SystemTeamIds.Volunteers);
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/Consent", ct)).Content.ReadAsStringAsync(ct);
+        var switcherPage = await (await Client.GetAsync("/Consent")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var response = await Client.GetAsync("/Consent", ct);
+        var response = await Client.GetAsync("/Consent");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Consent (es)");
 
         html.Should().Contain("Acuerdos");                      // Consent_Index_Title

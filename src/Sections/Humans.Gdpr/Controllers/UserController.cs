@@ -32,11 +32,10 @@ internal sealed class UserController(
             return RedirectToAction("Index", "Home");
         }
 
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
         var viewModel = new AccountStatusViewModel
         {
             State = walled,
-            UserId = user?.Id ?? Guid.Empty,
+            UserId = GetCurrentUserId() ?? Guid.Empty,
             ContactEmail = "humans@nobodies.team",
         };
         return View(viewModel);
@@ -45,7 +44,7 @@ internal sealed class UserController(
     [HttpGet("Deletion")]
     public async Task<IActionResult> Deletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
@@ -59,11 +58,10 @@ internal sealed class UserController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelDeletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var result = await accountDeletionService.CancelDeletionAsync(user.Id);
+        var result = await accountDeletionService.CancelDeletionAsync(userId);
         if (result.Success)
         {
             SetSuccess(localizer["Gdpr_Deletion_Cancelled"].Value);

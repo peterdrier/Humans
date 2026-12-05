@@ -89,7 +89,7 @@ public sealed class SignInLinkServiceTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(CreateUserInfo(user));
 
-        await _service.SendSignInLinkAsync("alice@work.com", "/dashboard", Xunit.TestContext.Current.CancellationToken);
+        await _service.SendSignInLinkAsync("alice@work.com", "/dashboard");
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
@@ -123,7 +123,7 @@ public sealed class SignInLinkServiceTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(CreateUserInfo(user));
 
-        await _service.SendSignInLinkAsync("alice@gmail.com", null, Xunit.TestContext.Current.CancellationToken);
+        await _service.SendSignInLinkAsync("alice@gmail.com", null);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
@@ -138,7 +138,7 @@ public sealed class SignInLinkServiceTests
     {
         // Default _userEmailService.FindByAddressAsync returns no rows —
         // no setup needed; the service falls through to signup.
-        await _service.SendSignInLinkAsync("newperson@example.com", "/welcome", Xunit.TestContext.Current.CancellationToken);
+        await _service.SendSignInLinkAsync("newperson@example.com", "/welcome");
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
@@ -174,7 +174,7 @@ public sealed class SignInLinkServiceTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(CreateUserInfo(user));
         _rateLimiter.ReserveUserSendAsync(userId, Arg.Any<TimeSpan>()).Returns(1);
 
-        await _service.SendSignInLinkAsync("alice@gmail.com", null, Xunit.TestContext.Current.CancellationToken);
+        await _service.SendSignInLinkAsync("alice@gmail.com", null);
 
         await _emailService.DidNotReceive().SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == AuthEmails.SignInLinkTemplate),
@@ -184,12 +184,12 @@ public sealed class SignInLinkServiceTests
     [HumansFact]
     public async Task SendSignInLinkAsync_SignupThrottled_SendsNothing()
     {
-        await _service.SendSignInLinkAsync("newperson@example.com", null, Xunit.TestContext.Current.CancellationToken);
+        await _service.SendSignInLinkAsync("newperson@example.com", null);
         _emailService.ClearReceivedCalls();
 
         _rateLimiter.ReserveSignupSendAsync(Arg.Any<string>(), Arg.Any<TimeSpan>()).Returns(1);
 
-        await _service.SendSignInLinkAsync("newperson@example.com", null, Xunit.TestContext.Current.CancellationToken);
+        await _service.SendSignInLinkAsync("newperson@example.com", null);
 
         await _emailService.DidNotReceive().SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == AuthEmails.SignInLinkSignupTemplate),
@@ -207,7 +207,7 @@ public sealed class SignInLinkServiceTests
             .ThrowsAsync(new InvalidOperationException("SMTP down"));
 
         var send = async () => await _service.SendSignInLinkAsync(
-            "newperson@example.com", null, Xunit.TestContext.Current.CancellationToken);
+            "newperson@example.com", null);
 
         await send.Should().ThrowAsync<InvalidOperationException>();
         _rateLimiter.Received(1).ReleaseSignupReservation("newperson@example.com");
@@ -216,7 +216,6 @@ public sealed class SignInLinkServiceTests
     [HumansFact]
     public async Task SendSignInLink_SameUserAliases_SendsOnce()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var service = new SignInLinkService(_userEmailService, _userService, _emailService,
@@ -233,9 +232,9 @@ public sealed class SignInLinkServiceTests
             return new ValueTask<UserInfo?>(resume.Task);
         });
 
-        var first = service.SendSignInLinkAsync("first@example.com", null, ct);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
-        var second = service.SendSignInLinkAsync("second@example.com", null, ct);
+        var first = service.SendSignInLinkAsync("first@example.com", null);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var second = service.SendSignInLinkAsync("second@example.com", null);
         resume.TrySetResult(null);
         await Task.WhenAll(first, second);
 
@@ -267,7 +266,7 @@ public sealed class SignInLinkServiceTests
             .ThrowsAsync(new InvalidOperationException("SMTP down"));
 
         var send = async () => await _service.SendSignInLinkAsync(
-            "alice@gmail.com", null, Xunit.TestContext.Current.CancellationToken);
+            "alice@gmail.com", null);
 
         await send.Should().ThrowAsync<InvalidOperationException>();
         _rateLimiter.Received(1).ReleaseUserSendReservation(userId);
@@ -291,7 +290,7 @@ public sealed class SignInLinkServiceTests
             .Returns([UserEmailFixtures.Row(userId, "alice@gmail.com")]);
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(CreateUserInfo(user));
 
-        await _service.SendSignInLinkAsync("alice@gmail.com", null, Xunit.TestContext.Current.CancellationToken);
+        await _service.SendSignInLinkAsync("alice@gmail.com", null);
 
         await _emailService.Received(1).SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
         _rateLimiter.DidNotReceiveWithAnyArgs().ReleaseUserSendReservation(Guid.Empty);
@@ -302,7 +301,7 @@ public sealed class SignInLinkServiceTests
     {
         // The verified-only FindByAddressAsync skips unverified rows (the default
         // substitute returns none), so the service routes to the signup-link branch.
-        await _service.SendSignInLinkAsync("alice@work.com", null, Xunit.TestContext.Current.CancellationToken);
+        await _service.SendSignInLinkAsync("alice@work.com", null);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == AuthEmails.SignInLinkSignupTemplate),
@@ -322,7 +321,7 @@ public sealed class SignInLinkServiceTests
     {
         _userService.GetRawUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var result = await _service.VerifySignInTokenAsync(Guid.NewGuid(), "some-token", Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.VerifySignInTokenAsync(Guid.NewGuid(), "some-token");
 
         result.Should().Be(SignInLinkFailure.AccountNotFound);
     }
@@ -335,7 +334,7 @@ public sealed class SignInLinkServiceTests
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(CreateUserInfo(user));
         _urlBuilder.UnprotectSignInToken("bad-token").Returns(SignInLinkRead.Unreadable("token is not Base64url"));
 
-        var result = await _service.VerifySignInTokenAsync(userId, "bad-token", Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.VerifySignInTokenAsync(userId, "bad-token");
 
         result.Should().Be(SignInLinkFailure.Unreadable);
     }
@@ -349,7 +348,7 @@ public sealed class SignInLinkServiceTests
         _urlBuilder.UnprotectSignInToken("good-token").Returns(Token(userId.ToString()));
         _rateLimiter.TryConsumeTokenAsync("good-token", Arg.Any<TimeSpan>()).Returns(false);
 
-        var result = await _service.VerifySignInTokenAsync(userId, "good-token", Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.VerifySignInTokenAsync(userId, "good-token");
 
         result.Should().Be(SignInLinkFailure.AlreadyUsed);
     }
@@ -362,7 +361,7 @@ public sealed class SignInLinkServiceTests
             .Returns(CreateUserInfo(new User { Id = userId, UserName = "test@test.com" }));
         _urlBuilder.UnprotectSignInToken("old-token").Returns(ExpiredToken(userId.ToString()));
 
-        var result = await _service.VerifySignInTokenAsync(userId, "old-token", Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.VerifySignInTokenAsync(userId, "old-token");
 
         result.Should().Be(SignInLinkFailure.Expired);
         await _rateLimiter.DidNotReceiveWithAnyArgs().TryConsumeTokenAsync(default!, default);
@@ -384,7 +383,7 @@ public sealed class SignInLinkServiceTests
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(CreateUserInfo(user));
         _urlBuilder.UnprotectSignInToken("good-token").Returns(Token(userId.ToString()));
 
-        var result = await _service.VerifySignInTokenAsync(userId, "good-token", Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.VerifySignInTokenAsync(userId, "good-token");
 
         result.Should().BeNull();
     }
@@ -396,16 +395,15 @@ public sealed class SignInLinkServiceTests
     {
         var userId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        _userService.GetRawUserInfoAsync(userId, ct).Returns(CreateUserInfo(
+        _userService.GetRawUserInfoAsync(userId).Returns(CreateUserInfo(
             new User { Id = userId, State = UserState.Merged, MergedToUserId = survivorId }));
         _urlBuilder.UnprotectSignInToken("merged-token")
             .Returns(Token((survivorPayload ? survivorId : userId).ToString()));
 
-        var result = await _service.VerifySignInTokenAsync(userId, "merged-token", ct);
+        var result = await _service.VerifySignInTokenAsync(userId, "merged-token");
 
         result.Should().Be(survivorPayload ? SignInLinkFailure.Unreadable : null);
-        await _userService.Received(1).GetRawUserInfoAsync(userId, ct);
+        await _userService.Received(1).GetRawUserInfoAsync(userId);
         if (survivorPayload)
             await _rateLimiter.DidNotReceiveWithAnyArgs().TryConsumeTokenAsync(default!, default);
     }
@@ -415,17 +413,16 @@ public sealed class SignInLinkServiceTests
     {
         var userId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        _userEmailService.FindByAddressAsync("source@example.com", true, true, ct)
+        _userEmailService.FindByAddressAsync("source@example.com", true, true)
             .Returns([UserEmailFixtures.Row(userId, "source@example.com")]);
-        _userService.GetUserInfoAsync(userId, ct).Returns(CreateUserInfo(
+        _userService.GetUserInfoAsync(userId).Returns(CreateUserInfo(
             new User { Id = survivorId, BurnerName = "Survivor" }));
 
-        await _service.SendSignInLinkAsync("source@example.com", null, ct);
+        await _service.SendSignInLinkAsync("source@example.com", null);
 
         _urlBuilder.Received(1).BuildSignInUrl(userId, null);
         await _emailService.Received(1).SendAsync(
-            Arg.Is<EmailMessage>(m => m.UserId == userId && m.RecipientName == "Survivor"), ct);
+            Arg.Is<EmailMessage>(m => m.UserId == userId && m.RecipientName == "Survivor"));
     }
 
     [HumansFact]

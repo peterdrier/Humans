@@ -40,7 +40,7 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
 
         await using var assertScope = Factory.Services.CreateAsyncScope();
         var auditReader = assertScope.ServiceProvider.GetRequiredService<IAuditLogReader>();
-        var entries = await auditReader.GetByUserAsync(targetId, count: 100, ct: TestContext.Current.CancellationToken);
+        var entries = await auditReader.GetByUserAsync(targetId, count: 100);
 
         entries.Should().Contain(
             e => e.Description == description
@@ -72,7 +72,7 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
         // Only the source consented to this version, so a match under a target read proves the union.
         await using var assertScope = Factory.Services.CreateAsyncScope();
         var consentService = assertScope.ServiceProvider.GetRequiredService<IConsentManagement>();
-        var dashboard = await consentService.GetConsentDashboardAsync(targetId, TestContext.Current.CancellationToken);
+        var dashboard = await consentService.GetConsentDashboardAsync(targetId);
 
         dashboard.History.Should().Contain(
             h => h.DocumentVersionId == versionId,
@@ -104,7 +104,7 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
         await using var assertScope = Factory.Services.CreateAsyncScope();
         var budgetService = assertScope.ServiceProvider.GetRequiredService<IBudgetService>();
         var contributor = (IUserDataContributor)budgetService;
-        var slices = await contributor.ContributeForUserAsync(targetId, TestContext.Current.CancellationToken);
+        var slices = await contributor.ContributeForUserAsync(targetId, CancellationToken.None);
 
         // The fold never mutates the row, so chain-follow is the only way the target's export sees it.
         slices.Should().ContainSingle();
@@ -154,7 +154,7 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
             CreatedAt = now,
             CreatedByUserId = adminId,
         });
-        await authDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await authDb.SaveChangesAsync();
         return adminId;
     }
 
@@ -163,9 +163,9 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
         await using var scope = Factory.Services.CreateAsyncScope();
         // The self-service shape: the account that asked is kept and its pending address confirmed.
         var request = await scope.ServiceProvider.GetRequiredService<UsersDbContext>().AccountMergeRequests
-            .AsNoTracking().SingleAsync(r => r.Id == requestId, TestContext.Current.CancellationToken);
+            .AsNoTracking().SingleAsync(r => r.Id == requestId);
         await scope.ServiceProvider.GetRequiredService<IAccountMergeService>().MergeAsync(
             request.TargetUserId, request.SourceUserId, adminUserId,
-            pendingEmailIdToVerify: request.PendingEmailId, ct: TestContext.Current.CancellationToken);
+            pendingEmailIdToVerify: request.PendingEmailId);
     }
 }

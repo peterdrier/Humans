@@ -33,15 +33,14 @@ public class UsersAudienceServiceTests
                 TicketPaymentStatus.Paid, "event", Instant.FromUtc(2024, 1, 1, 0, 0), null, false, []),
         });
         var service = new UsersAudienceService(users, tickets);
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var allTime = await service.GetAudienceSegmentationAsync(null, ct);
+        var allTime = await service.GetAudienceSegmentationAsync(null);
         allTime.AvailableYears.Should().BeEquivalentTo(new[] { 2025, 2026 });
         allTime.WithTicket.Should().Be(2);
         allTime.WithBoth.Should().Be(1);
         allTime.WithNeither.Should().Be(1);
 
-        var selected = await service.GetAudienceSegmentationAsync(2025, ct);
+        var selected = await service.GetAudienceSegmentationAsync(2025);
         selected.AvailableYears.Should().BeEquivalentTo(allTime.AvailableYears);
         selected.SelectedYear.Should().Be(2025);
         selected.WithTicket.Should().Be(1);

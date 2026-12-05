@@ -89,7 +89,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task CreateBuildStrikeShifts_Days_OneAllDayShiftEach()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var staffing = new List<DayStaffingInput>
         {
@@ -106,7 +106,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         result.Succeeded.Should().BeTrue();
 
         // StartTime/Duration are stored as the midnight/24h sentinel (don't-care for IsAllDay rows).
-        var shifts = await ShiftsDb.Shifts.Where(s => s.RotaId == rota.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var shifts = await ShiftsDb.Shifts.Where(s => s.RotaId == rota.Id).ToListAsync();
         shifts.Should().HaveCount(3);
         shifts.Should().AllSatisfy(s =>
         {
@@ -121,7 +121,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task CreateShiftAsync_InputMatchesRota_CreatesShift()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.CreateShiftAsync(new CreateShiftInput(
             rota.Id,
@@ -139,7 +139,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         result.Message.Should().Be("Shift created.");
         result.ShiftId.Should().NotBeNull();
 
-        var shift = await ShiftsDb.Shifts.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var shift = await ShiftsDb.Shifts.SingleAsync();
         shift.Id.Should().Be(result.ShiftId.Value);
         shift.RotaId.Should().Be(rota.Id);
         shift.Description.Should().Be("Gate crew");
@@ -157,7 +157,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task CreateShiftAsync_ReturnsFailure_WhenDayOffsetOutsideRotaPeriod()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.CreateShiftAsync(new CreateShiftInput(
             rota.Id,
@@ -182,7 +182,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
         var shift = SeedShift(rota, -4);
         SeedSignup(shift, SeedUser("Builder"), SignupStatus.Confirmed);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.UpdateShiftAsync(new UpdateShiftInput(
             shift.Id,
@@ -200,7 +200,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         result.ShiftId.Should().Be(shift.Id);
 
         ShiftsDb.ChangeTracker.Clear();
-        var updated = await ShiftsDb.Shifts.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var updated = await ShiftsDb.Shifts.SingleAsync();
         updated.Description.Should().Be("Updated gate crew");
         updated.DayOffset.Should().Be(-3);
         updated.StartTime.Should().Be(new LocalTime(9, 15));
@@ -216,7 +216,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
         var shift = SeedShift(rota, -4);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.UpdateShiftAsync(new UpdateShiftInput(
             shift.Id,
@@ -233,7 +233,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         result.Message.Should().Be("Shift not found.");
 
         ShiftsDb.ChangeTracker.Clear();
-        var unchanged = await ShiftsDb.Shifts.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var unchanged = await ShiftsDb.Shifts.SingleAsync();
         unchanged.Description.Should().BeNull();
         unchanged.DayOffset.Should().Be(-4);
     }
@@ -242,7 +242,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task CreateBuildStrikeShifts_SetsCorrectMinMaxPerDay()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var staffing = new List<DayStaffingInput>
         {
@@ -261,7 +261,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var shifts = await ShiftsDb.Shifts
             .Where(s => s.RotaId == rota.Id)
             .OrderBy(s => s.DayOffset)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
 
         shifts[0].MinVolunteers.Should().Be(1);
         shifts[0].MaxVolunteers.Should().Be(3);
@@ -275,7 +275,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task CreateBuildStrikeShifts_RejectsEventPeriodRota()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Event);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var staffing = new List<DayStaffingInput>
         {
@@ -296,7 +296,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task GenerateEventShifts_CreatesCartesianProduct()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Event);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var timeSlots = new List<ShiftTimeSlotInput>
         {
@@ -315,7 +315,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         result.Succeeded.Should().BeTrue();
 
-        var shifts = await ShiftsDb.Shifts.Where(s => s.RotaId == rota.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var shifts = await ShiftsDb.Shifts.Where(s => s.RotaId == rota.Id).ToListAsync();
         shifts.Should().HaveCount(6);
         shifts.Should().AllSatisfy(s => s.IsAllDay.Should().BeFalse());
 
@@ -331,7 +331,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task GenerateEventShifts_RejectsBuildPeriodRota()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var timeSlots = new List<ShiftTimeSlotInput>
         {
@@ -359,7 +359,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         // or deleting/voluntelling an existing shift would 404.
         var (_, rota) = SeedRotaScenario(RotaPeriod.Event);
         var shift = SeedShift(rota, dayOffset: 2);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         var locator = Substitute.For<IServiceProvider>();
         var service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock), AuditLog,
@@ -367,7 +367,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
         locator.GetService(typeof(IShiftRotaRows)).Returns(service);
 
-        var found = await service.GetShiftByIdAsync(shift.Id, Xunit.TestContext.Current.CancellationToken);
+        var found = await service.GetShiftByIdAsync(shift.Id);
 
         found.Should().NotBeNull();
         found.Shift.Id.Should().Be(shift.Id);
@@ -384,9 +384,9 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedSignup(shift, SeedUser("Alice"), SignupStatus.Confirmed);
         SeedSignup(shift, SeedUser("Bob"), SignupStatus.Pending);
         SeedSignup(shift, SeedUser("Carol"), SignupStatus.Bailed);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var rows = await _service.GetRotasByDepartmentAsync(rota.TeamId, es.Id, Xunit.TestContext.Current.CancellationToken);
+        var rows = await _service.GetRotasByDepartmentAsync(rota.TeamId, es.Id);
 
         var row = rows.Should().ContainSingle().Subject;
         row.Rota.Id.Should().Be(rota.Id);
@@ -406,7 +406,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         await _service.UpdateShiftProfileAsync(new ShiftVolunteerProfileInfo(userId, ["Driving"], ["Early bird"], []));
 
         var saved = await ShiftsDb.VolunteerEventProfiles.AsNoTracking()
-            .SingleAsync(p => p.UserId == userId, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(p => p.UserId == userId);
         saved.Skills.Should().Equal("Driving");
         saved.Quirks.Should().Equal("Early bird");
         saved.Languages.Should().BeEmpty();
@@ -435,10 +435,10 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         if (viewerKind is "admin")
             _permissions.HasAsync(viewer, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
                 .Returns(true);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var rows = await _service.GetBrowseShiftsAsync(new ShiftBrowseQuery(es.Id,
-            ViewerUserId: viewerKind is "unscoped" ? null : viewer), Xunit.TestContext.Current.CancellationToken);
+            ViewerUserId: viewerKind is "unscoped" ? null : viewer));
 
         rows.Should().HaveCount(2);
         rows.Single(r => r.Rota.Id == rota.Id).EarlyEntrySignupsClosed.Should()
@@ -459,7 +459,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedSignup(shift, confirmedUser, SignupStatus.Confirmed);
         SeedSignup(shift, pendingUser, SignupStatus.Pending);
         SeedSignup(shift, bailedUser, SignupStatus.Bailed);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var results = await _service.GetBrowseShiftsAsync(new ShiftBrowseQuery(
             es.Id,
@@ -483,7 +483,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedSignup(shift, pendingUser, SignupStatus.Pending);
         SeedSignup(shift, confirmedUser, SignupStatus.Confirmed);
         SeedSignup(shift, otherConfirmed, SignupStatus.Confirmed);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var results = await _service.GetBrowseShiftsAsync(new ShiftBrowseQuery(
             es.Id,
@@ -502,7 +502,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var shift = SeedShift(rota, dayOffset: 1);
         var user = SeedUser("Alice");
         SeedSignup(shift, user, SignupStatus.Confirmed);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var results = await _service.GetBrowseShiftsAsync(new ShiftBrowseQuery(es.Id));
 
@@ -577,7 +577,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedShift(parentRota, dayOffset: 1);
         SeedShift(unpromotedRota, dayOffset: 1);
         SeedShift(promotedRota, dayOffset: 1);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var results = await _service.GetBrowseShiftsAsync(new ShiftBrowseQuery(
             es.Id,
@@ -628,7 +628,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         SeedShift(parentRota, dayOffset: 1);
         SeedShift(promotedRota, dayOffset: 1);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var results = await _service.GetBrowseShiftsAsync(new ShiftBrowseQuery(
             es.Id,
@@ -703,7 +703,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedShift(parentRota, dayOffset: 1);
         SeedShift(unpromotedRota, dayOffset: 1);
         SeedShift(promotedRota, dayOffset: 1);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var results = await _service.GetUrgentShiftsAsync(es.Id, departmentId: parentTeamId);
 
@@ -749,7 +749,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task SearchAsync_LimitKeepsTheHighestScoringMatch()
     {
         var (settings, _) = SeedRotaScenario(RotaPeriod.Event);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         var exact = new Rota { Id = Guid.NewGuid(), Name = "Kitchen" };
         var candidates = new[] { new Rota { Id = Guid.NewGuid(), Name = "A Kitchen" }, exact };
         var repo = Substitute.For<IShiftManagementRepository>();
@@ -759,7 +759,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             new ServiceLocatorBuilder().Build(), NewCalendarResolver(),
             Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
 
-        var results = await service.SearchAsync("Kitchen", 1, Xunit.TestContext.Current.CancellationToken);
+        var results = await service.SearchAsync("Kitchen", 1);
 
         results.Should().ContainSingle().Which.RotaId.Should().Be(exact.Id);
     }
@@ -772,10 +772,10 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         // The text-query half needs Postgres ILike and lives in Humans.Integration.Tests.
         var (_, rota) = SeedRotaScenario(RotaPeriod.Event);
         rota.IsVisibleToVolunteers = false;
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var results = await _service.SearchAsync(
-            rota.Id.ToString(), int.MaxValue, Xunit.TestContext.Current.CancellationToken);
+            rota.Id.ToString(), int.MaxValue);
 
         var hit = results.Should().ContainSingle().Subject;
         hit.RotaId.Should().Be(rota.Id);
@@ -787,10 +787,10 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task SearchAsync_UnknownGuid_ReturnsNothing()
     {
         SeedRotaScenario(RotaPeriod.Event);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var results = await _service.SearchAsync(
-            Guid.NewGuid().ToString(), int.MaxValue, Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid().ToString(), int.MaxValue);
 
         results.Should().BeEmpty();
     }
@@ -799,7 +799,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task SearchAsync_NoActiveEvent_ReturnsNothing()
     {
         var results = await _service.SearchAsync(
-            "rota", int.MaxValue, Xunit.TestContext.Current.CancellationToken);
+            "rota", int.MaxValue);
 
         results.Should().BeEmpty();
     }
@@ -812,7 +812,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var (es, rota) = SeedRotaScenario(RotaPeriod.Event);
         rota.IsVisibleToVolunteers = false;
         SeedShift(rota, dayOffset: 1);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var volunteerView = await _service.GetBrowseShiftsAsync(
             new ShiftBrowseQuery(es.Id, rota.TeamId));
@@ -912,9 +912,9 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             });
         }
 
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var (filled, total, ratio) = await _service.GetOverallCoverageAsync(Xunit.TestContext.Current.CancellationToken);
+        var (filled, total, ratio) = await _service.GetOverallCoverageAsync();
 
         filled.Should().Be(7);
         total.Should().Be(10);
@@ -925,7 +925,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public async Task GetOverallCoverageAsync_ReturnsZero_WhenNoActiveEvent()
     {
         // No event settings seeded → no active event.
-        var (filled, total, ratio) = await _service.GetOverallCoverageAsync(Xunit.TestContext.Current.CancellationToken);
+        var (filled, total, ratio) = await _service.GetOverallCoverageAsync();
 
         filled.Should().Be(0);
         total.Should().Be(0);
@@ -949,7 +949,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             new BuildSubPeriodStarts(-28, -20, -10, -3), actorUserId: ActorId);
 
         ShiftsDb.ChangeTracker.Clear();
-        var saved = await ShiftsDb.EventSettings.AsNoTracking().SingleAsync(e => e.Id == eventId, Xunit.TestContext.Current.CancellationToken);
+        var saved = await ShiftsDb.EventSettings.AsNoTracking().SingleAsync(e => e.Id == eventId);
         saved.IsShiftBrowsingOpen.Should().BeTrue();
         saved.SubPeriodFirstCrewStart.Should().Be(-28);
         saved.SubPeriodSetupWeekStart.Should().Be(-20);
@@ -972,12 +972,12 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             UpdatedAt = TestNow,
         };
         ShiftsDb.EventSettings.Add(existing);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         await _service.SaveKnobsAsync(existing.Id, isShiftBrowsingOpen: true,
             new BuildSubPeriodStarts(-25, -16, -9, -4), actorUserId: ActorId);
 
-        (await ShiftsDb.EventSettings.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
+        (await ShiftsDb.EventSettings.CountAsync()).Should().Be(1);
     }
 
     [HumansFact]
@@ -989,7 +989,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         ShiftsDb.ChangeTracker.Clear();
         var created = await ShiftsDb.EventSettings.AsNoTracking()
-            .SingleAsync(e => e.Id == eventId, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(e => e.Id == eventId);
         created.IsShiftBrowsingOpen.Should().BeTrue();
         created.SubPeriodFirstCrewStart.Should().Be(-25);
         created.SubPeriodSetupWeekStart.Should().Be(-16);
@@ -1004,7 +1004,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var shift = SeedShift(rota, dayOffset: 1);
         var user = SeedUser("Alice");
         SeedSignup(shift, user, SignupStatus.Confirmed);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.DeleteRotaAsync(rota.Id, Guid.NewGuid());
         result.ErrorKey.Should().Be("Shifts_Delete_ConfirmedSignups");
@@ -1038,19 +1038,19 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             UpdatedAt = TestNow
         };
         await ShiftsDb.ShiftSignups.AddRangeAsync(pending1, pending2);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var actorUserId = Guid.NewGuid();
         await _service.DeleteRotaAsync(rota.Id, actorUserId);
 
         // AsNoTracking: the test's context still tracks the seeded rota and signups.
         (await ShiftsDb.Rotas.AsNoTracking()
-            .AnyAsync(r => r.Id == rota.Id, Xunit.TestContext.Current.CancellationToken))
+            .AnyAsync(r => r.Id == rota.Id))
             .Should().BeFalse();
         (await ShiftsDb.ShiftSignups
             .AsNoTracking()
             .Where(s => s.Id == pending1.Id || s.Id == pending2.Id)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken))
+            .ToListAsync())
             .Should().BeEmpty();
         foreach (var removed in new[] { pending1, pending2 })
         {
@@ -1066,12 +1066,12 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);
         SeedSignup(SeedShift(rota, -4), SeedUser("Builder"), SignupStatus.Confirmed);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var targetTeamId = Guid.NewGuid();
         var actorUserId = Guid.NewGuid();
 
-        var sourceTeam = await TeamsDb.Teams.FirstAsync(t => t.Id == rota.TeamId, Xunit.TestContext.Current.CancellationToken);
+        var sourceTeam = await TeamsDb.Teams.FirstAsync(t => t.Id == rota.TeamId);
         _teamService.GetTeamAsync(rota.TeamId, Arg.Any<CancellationToken>())
             .Returns(ToTeamInfo(sourceTeam));
         _teamService.GetTeamAsync(targetTeamId, Arg.Any<CancellationToken>())

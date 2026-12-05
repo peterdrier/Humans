@@ -11,7 +11,7 @@ function renderLabels(center, notes) {
         'sidebar-placed': { querySelector: () => null, appendChild: card => cards.push(card) } };
     const context = { document: {
         getElementById: id => id === 'map' ? { dataset: {
-            year: '2026', i18nClearPlacement: 'Clear', i18nConfirmClear: 'Confirm',
+            eventId: 'event-1', i18nClearPlacement: 'Clear', i18nConfirmClear: 'Confirm',
             i18nCenterOnContainer: center, i18nPlacementNotes: notes,
         } } : sections[id],
         createElement: () => ({ dataset: {}, querySelector: () => ({ addEventListener() {} }), addEventListener() {} }),

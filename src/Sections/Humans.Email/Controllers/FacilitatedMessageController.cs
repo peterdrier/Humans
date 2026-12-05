@@ -29,23 +29,23 @@ internal sealed class FacilitatedMessageController(
     private const string ViewProfileAction = "ViewProfile";
 
     [HttpGet("Email/SendMessage/{id:guid}")]
-    public async Task<IActionResult> SendMessage(Guid id, CancellationToken ct)
+    public async Task<IActionResult> SendMessage(Guid id)
     {
-        var currentUser = await GetCurrentUserInfoAsync(ct);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null || currentUser.IsTombstone)
             return NotFound();
 
         if (currentUser.Id == id)
             return RedirectToProfile(id);
 
-        var targetInfo = await UserService.GetUserInfoAsync(id, ct);
+        var targetInfo = await UserService.GetUserInfoAsync(id);
         if (targetInfo is null || targetInfo.IsTombstone)
             return NotFound();
         id = targetInfo.Id;
         if (currentUser.Id == id)
             return RedirectToProfile(id);
 
-        if (!await commPrefService.AcceptsFacilitatedMessagesAsync(id, ct))
+        if (!await commPrefService.AcceptsFacilitatedMessagesAsync(id))
         {
             SetError(localizer["Email_SendMessage_OptedOut"].Value);
             return RedirectToProfile(id);
@@ -63,16 +63,16 @@ internal sealed class FacilitatedMessageController(
 
     [HttpPost("Email/SendMessage/{id:guid}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SendMessage(Guid id, SendMessageViewModel model, CancellationToken ct)
+    public async Task<IActionResult> SendMessage(Guid id, SendMessageViewModel model)
     {
-        var currentUser = await GetCurrentUserInfoAsync(ct);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null || currentUser.IsTombstone)
             return NotFound();
 
         if (currentUser.Id == id)
             return RedirectToProfile(id);
 
-        var participants = await UserService.GetUserInfosAsync([id, currentUser.Id], ct);
+        var participants = await UserService.GetUserInfosAsync([id, currentUser.Id]);
         if (!participants.TryGetValue(id, out var targetUser) || targetUser.IsTombstone
             || !participants.TryGetValue(currentUser.Id, out var sender) || sender.IsTombstone)
             return NotFound();
@@ -80,7 +80,7 @@ internal sealed class FacilitatedMessageController(
         if (currentUser.Id == id)
             return RedirectToProfile(id);
 
-        if (!await commPrefService.AcceptsFacilitatedMessagesAsync(id, ct))
+        if (!await commPrefService.AcceptsFacilitatedMessagesAsync(id))
         {
             SetError(localizer["Email_SendMessage_OptedOut"].Value);
             return RedirectToProfile(id);
@@ -114,7 +114,7 @@ internal sealed class FacilitatedMessageController(
             request.SenderEmail,
             request.RecipientPreferredLanguage);
 
-        await emailService.SendAsync(message, CancellationToken.None);
+        await emailService.SendAsync(message);
 
         try
         {

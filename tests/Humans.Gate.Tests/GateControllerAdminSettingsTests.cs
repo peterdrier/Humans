@@ -37,7 +37,7 @@ public sealed class GateControllerAdminSettingsTests
     {
         var model = new GateSettingsViewModel("2026-07-06T10:00:00Z");
 
-        var result = await _controller.Admin(model, Xunit.TestContext.Current.CancellationToken);
+        var result = await _controller.Admin(model);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#gate");
         await _gate.Received(1).SaveSettingsAsync(Arg.Any<GateSettingsDto>(), Arg.Any<CancellationToken>());
@@ -48,7 +48,7 @@ public sealed class GateControllerAdminSettingsTests
     {
         var model = new GateSettingsViewModel("not-an-instant");
 
-        var result = await _controller.Admin(model, Xunit.TestContext.Current.CancellationToken);
+        var result = await _controller.Admin(model);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#gate");
         await _gate.DidNotReceive().SaveSettingsAsync(Arg.Any<GateSettingsDto>(), Arg.Any<CancellationToken>());

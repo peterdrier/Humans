@@ -32,8 +32,8 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         var secondAlias = SeedUser("Archived second");
         var survivorId = SeedUser("Live recipient", language: "es");
         var otherId = SeedUser("Other recipient", language: "de");
-        var survivor = (await Users.GetUserInfoAsync(survivorId, Ct))!;
-        var other = (await Users.GetUserInfoAsync(otherId, Ct))!;
+        var survivor = (await Users.GetUserInfoAsync(survivorId))!;
+        var other = (await Users.GetUserInfoAsync(otherId))!;
         var people = new Dictionary<Guid, UserInfo>
         {
             [firstAlias] = survivor,
@@ -55,8 +55,8 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var service = NewService();
         var result = audience == NoticeAudience.Coordinators
-            ? await service.ReactivateAsync(group.Id, survivorId, Ct)
-            : await service.ReferAsync(group.Id, survivorId, "Review", Ct);
+            ? await service.ReactivateAsync(group.Id, survivorId)
+            : await service.ReferAsync(group.Id, survivorId, "Review");
 
         result.Refusal.Should().BeNull();
         var messages = Email.ReceivedCalls().Select(call => call.GetArguments()[0])
@@ -79,8 +79,8 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var unavailable = SeedUser("Unavailable");
         var live = SeedUser("Live recipient");
-        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable, Ct));
-        var liveInfo = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(live, Ct));
+        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable));
+        var liveInfo = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(live));
         var people = new Dictionary<Guid, UserInfo> { [unavailable] = snapshot with { State = state }, [live] = liveInfo };
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<IEnumerable<Guid>>().Where(people.ContainsKey).ToDictionary(id => id, id => people[id]));
@@ -93,12 +93,12 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             Roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([unavailable, live]);
 
         var result = audience == NoticeAudience.Coordinators
-            ? await NewService().ReactivateAsync(group.Id, live, Ct)
-            : await NewService().ReferAsync(group.Id, live, "Review", Ct);
+            ? await NewService().ReactivateAsync(group.Id, live)
+            : await NewService().ReferAsync(group.Id, live, "Review");
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
-        (await db.Workgroups.SingleAsync(w => w.Id == group.Id, Ct)).Status.Should().Be(
+        (await db.Workgroups.SingleAsync(w => w.Id == group.Id)).Status.Should().Be(
             audience == NoticeAudience.Coordinators ? WorkgroupStatus.Active : WorkgroupStatus.Referred);
         var messages = Email.ReceivedCalls().Select(call => call.GetArguments()[0]).Cast<Email.Contracts.EmailMessage>();
         messages.Should().ContainSingle().Which.UserId.Should().Be(live);
@@ -127,7 +127,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         group.HoldedAccountNumber = 62900160;
         group.HoldedAccountId = "account";
         group.BudgetAmount = 100m;
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         await AddMemberAsync(group.Id, SeedUser("Pending"), isPending: true);
         var actor = group.Members.Single(m => m.IsPending != true).UserId;
         var options = new DbContextOptionsBuilder<WorkgroupsDbContext>(
@@ -136,23 +136,23 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         var service = NewService(new WorkgroupRepository(new TestDbContextFactory<WorkgroupsDbContext>(options)));
         Func<Task> mutate = action switch
         {
-            "register" => () => service.RegisterAsync(group.Id, actor, Ct),
-            "refer" => () => service.ReferAsync(group.Id, actor, "Review", Ct),
-            "refuse" => () => service.RefuseAsync(group.Id, actor, "Refused", Ct),
-            "withdraw" => () => service.WithdrawAsync(group.Id, actor, "Withdrawn", Ct),
-            "close" => () => service.CloseAsync(group.Id, actor, "Quiet", Ct),
-            "done" => () => service.MarkDoneAsync(group.Id, actor, WorkgroupDormantReason.Delivered, Ct),
-            "reactivate" => () => service.ReactivateAsync(group.Id, actor, Ct),
+            "register" => () => service.RegisterAsync(group.Id, actor),
+            "refer" => () => service.ReferAsync(group.Id, actor, "Review"),
+            "refuse" => () => service.RefuseAsync(group.Id, actor, "Refused"),
+            "withdraw" => () => service.WithdrawAsync(group.Id, actor, "Withdrawn"),
+            "close" => () => service.CloseAsync(group.Id, actor, "Quiet"),
+            "done" => () => service.MarkDoneAsync(group.Id, actor, WorkgroupDormantReason.Delivered),
+            "reactivate" => () => service.ReactivateAsync(group.Id, actor),
             "scope" => () => service.EditRegisterAsync(group.Id, actor,
                 new WorkgroupRegisterEdit(group.Name, group.Purpose, "Changed deliverable",
-                    group.DeliverableKind, group.Audience, group.TargetDate, group.DiscordChannelUrl), Ct),
-            _ => () => service.SetBudgetAsync(group.Id, actor, new WorkgroupBudgetSave(200m, null), Ct)
+                    group.DeliverableKind, group.Audience, group.TargetDate, group.DiscordChannelUrl)),
+            _ => () => service.SetBudgetAsync(group.Id, actor, new WorkgroupBudgetSave(200m, null))
         };
 
         await mutate.Should().ThrowAsync<IOException>();
 
         await using var db = OpenContext();
-        var saved = await db.Workgroups.AsNoTracking().Include(w => w.Members).SingleAsync(Ct);
+        var saved = await db.Workgroups.AsNoTracking().Include(w => w.Members).SingleAsync();
         saved.Status.Should().Be(group.Status);
         saved.DormantReason.Should().Be(group.DormantReason);
         saved.Reasons.Should().Be(group.Reasons);
@@ -161,7 +161,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         saved.Deliverable.Should().Be(group.Deliverable);
         saved.BudgetAmount.Should().Be(group.BudgetAmount);
         saved.Members.Single(m => m.IsPending == true).LeftAt.Should().BeNull();
-        (await db.LogEntries.CountAsync(Ct)).Should().Be(0);
+        (await db.LogEntries.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
         NotificationCalls().Should().BeEmpty();
     }
@@ -184,12 +184,12 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var group = await SeedWorkgroupAsync(status: WorkgroupStatus.Dormant);
         group.HoldedAccountNumber = 62900160;
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         if (failRecipientLookup)
         {
             var lookups = 0;
             var coordinator = group.Members.Single().UserId;
-            var person = await Users.GetUserInfoAsync(coordinator, Ct);
+            var person = await Users.GetUserInfoAsync(coordinator);
             Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
                 .Returns(_ => ++lookups == 1
                     ? throw new IOException("Recipient lookup failed")
@@ -205,12 +205,12 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
                 .ThrowsAsync(new IOException("Notification storage unavailable"));
         }
 
-        var result = await NewService().ReactivateAsync(group.Id, group.Members.Single().UserId, Ct);
+        var result = await NewService().ReactivateAsync(group.Id, group.Members.Single().UserId);
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
-        (await db.Workgroups.SingleAsync(w => w.Id == group.Id, Ct)).Status.Should().Be(WorkgroupStatus.Active);
-        (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id, Ct)).Should().Be(1);
+        (await db.Workgroups.SingleAsync(w => w.Id == group.Id)).Status.Should().Be(WorkgroupStatus.Active);
+        (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id)).Should().Be(1);
         AuditLog.ReceivedCalls().Should().ContainSingle();
         Email.ReceivedCalls().Should().ContainSingle();
         await GoogleSync.Received(1).RequestSyncAsync(group.DriveFolderId!, CancellationToken.None);
@@ -229,13 +229,13 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
                 Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("Notification storage unavailable"));
 
-        var result = await NewService().ReferAsync(group.Id, actor, "Review", Ct);
+        var result = await NewService().ReferAsync(group.Id, actor, "Review");
 
         result.Refusal.Should().BeNull();
         Email.ReceivedCalls().Should().ContainSingle();
         AuditLog.ReceivedCalls().Should().ContainSingle();
         await using var db = OpenContext();
-        (await db.Workgroups.SingleAsync(w => w.Id == group.Id, Ct)).Status.Should().Be(WorkgroupStatus.Referred);
+        (await db.Workgroups.SingleAsync(w => w.Id == group.Id)).Status.Should().Be(WorkgroupStatus.Referred);
     }
 
     [HumansTheory]
@@ -256,7 +256,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         };
         var group = await SeedWorkgroupAsync(status: status);
         group.HoldedAccountNumber = 62900160;
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         var actor = group.Members.Single().UserId;
         var document = await AddDocumentAsync(group.Id, WorkgroupDocumentStatus.Delivered);
         using var cancellation = new CancellationTokenSource();
@@ -302,7 +302,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         await mutate.Should().NotThrowAsync();
 
         await using var db = OpenContext();
-        (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id, Ct)).Should().Be(1);
+        (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id)).Should().Be(1);
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
         AuditLog.ReceivedCalls().Should().ContainSingle();
         NotificationCalls().Should().ContainSingle().Which.GetArguments()
@@ -328,23 +328,23 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         {
             id = (await NewService().ApplyAsync(SeedUser(), new WorkgroupApplication(
                 name, "Purpose", "Report", WorkgroupDeliverableKind.Report,
-                WorkgroupAudience.Board, null, null, null), Ct)).Value;
+                WorkgroupAudience.Board, null, null, null))).Value;
             fullTitle = $"Working group applied: {name}";
         }
         else
         {
             var group = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied, name: name);
             group.Slug = "boundary-group";
-            await Db.SaveChangesAsync(Ct);
+            await Db.SaveChangesAsync();
             id = group.Id;
             if (string.Equals(action, "refer", StringComparison.Ordinal))
             {
-                await NewService().ReferAsync(id, SeedUser(), detail, Ct);
+                await NewService().ReferAsync(id, SeedUser(), detail);
                 fullTitle = $"Referred to the Board: {name}";
             }
             else
             {
-                await NewService().RefuseAsync(id, SeedUser(), detail, Ct);
+                await NewService().RefuseAsync(id, SeedUser(), detail);
                 fullTitle = $"Refused: {name}";
             }
         }
@@ -354,11 +354,11 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         args[5].Should().Be(string.Equals(action, "apply", StringComparison.Ordinal)
             ? "A new working group is waiting on the Secretary." : detail);
         await using var ctx = OpenContext();
-        var stored = await ctx.Workgroups.SingleAsync(w => w.Id == id, Ct);
+        var stored = await ctx.Workgroups.SingleAsync(w => w.Id == id);
         stored.Name.Should().Be(name);
         if (!string.Equals(action, "apply", StringComparison.Ordinal))
         {
-            (await ctx.LogEntries.SingleAsync(e => e.WorkgroupId == id, Ct)).Body.Should().Be(detail);
+            (await ctx.LogEntries.SingleAsync(e => e.WorkgroupId == id)).Body.Should().Be(detail);
         }
         if (string.Equals(action, "refuse", StringComparison.Ordinal))
             stored.Reasons.Should().Be(detail);
@@ -373,10 +373,10 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var workgroup = await SeedWorkgroupAsync(status: from, driveFolderId: null);
 
-        await NewService().RegisterAsync(workgroup.Id, SeedUser("Secretary"), Ct);
+        await NewService().RegisterAsync(workgroup.Id, SeedUser("Secretary"));
 
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.Status.Should().Be(WorkgroupStatus.Active);
         reloaded.DriveFolderId.Should().NotBeNullOrEmpty();
         reloaded.RegisteredAt.Should().NotBeNull();
@@ -393,7 +393,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var workgroup = await SeedWorkgroupAsync(status: from);
 
-        var act = () => NewService().RegisterAsync(workgroup.Id, SeedUser(), Ct);
+        var act = () => NewService().RegisterAsync(workgroup.Id, SeedUser());
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.WrongStatus);
@@ -404,10 +404,10 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
 
-        await NewService().ReferAsync(workgroup.Id, SeedUser(), "Maybe a conflict", Ct);
+        await NewService().ReferAsync(workgroup.Id, SeedUser(), "Maybe a conflict");
 
         await using var ctx = OpenContext();
-        (await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct)).Status
+        (await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id)).Status
             .Should().Be(WorkgroupStatus.Referred);
     }
 
@@ -421,7 +421,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var workgroup = await SeedWorkgroupAsync(status: from);
 
-        var act = () => NewService().ReferAsync(workgroup.Id, SeedUser(), null, Ct);
+        var act = () => NewService().ReferAsync(workgroup.Id, SeedUser(), null);
 
         (await act()).Refusal.Should().NotBeNull();
     }
@@ -443,10 +443,10 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         var coordinator = SeedUser("Coordinator", language: language!);
         var workgroup = await SeedWorkgroupAsync(status: from, coordinatorUserId: coordinator);
 
-        await NewService().RefuseAsync(workgroup.Id, SeedUser(), "Duplicates an existing group", Ct);
+        await NewService().RefuseAsync(workgroup.Id, SeedUser(), "Duplicates an existing group");
 
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.Status.Should().Be(WorkgroupStatus.Refused);
         reloaded.Reasons.Should().Be("Duplicates an existing group");
         var message = Email.ReceivedCalls().Should().ContainSingle().Which.GetArguments()[0]
@@ -464,7 +464,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
 
-        var act = () => NewService().RefuseAsync(workgroup.Id, SeedUser(), reasons!, Ct);
+        var act = () => NewService().RefuseAsync(workgroup.Id, SeedUser(), reasons!);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.ReasonsRequired);
@@ -475,7 +475,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
 
-        var act = () => NewService().RefuseAsync(workgroup.Id, SeedUser(), "reasons", Ct);
+        var act = () => NewService().RefuseAsync(workgroup.Id, SeedUser(), "reasons");
 
         (await act()).Refusal.Should().NotBeNull();
     }
@@ -489,10 +489,10 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var workgroup = await SeedWorkgroupAsync(status: from);
 
-        await NewService().WithdrawAsync(workgroup.Id, SeedUser(), "No longer needed", Ct);
+        await NewService().WithdrawAsync(workgroup.Id, SeedUser(), "No longer needed");
 
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.Status.Should().Be(WorkgroupStatus.Withdrawn);
         reloaded.Reasons.Should().Be("No longer needed");
         reloaded.DormantReason.Should().BeNull();
@@ -503,7 +503,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
 
-        var act = () => NewService().WithdrawAsync(workgroup.Id, SeedUser(), " ", Ct);
+        var act = () => NewService().WithdrawAsync(workgroup.Id, SeedUser(), " ");
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.ReasonsRequired);
@@ -519,7 +519,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var workgroup = await SeedWorkgroupAsync(status: from);
 
-        var act = () => NewService().WithdrawAsync(workgroup.Id, SeedUser(), "reasons", Ct);
+        var act = () => NewService().WithdrawAsync(workgroup.Id, SeedUser(), "reasons");
 
         (await act()).Refusal.Should().NotBeNull();
     }
@@ -529,10 +529,10 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
 
-        await NewService().CloseAsync(workgroup.Id, SeedUser(), "Two months of silence", Ct);
+        await NewService().CloseAsync(workgroup.Id, SeedUser(), "Two months of silence");
 
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.Status.Should().Be(WorkgroupStatus.Dormant);
         reloaded.DormantReason.Should().Be(WorkgroupDormantReason.Quiet);
     }
@@ -542,7 +542,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
 
-        var act = () => NewService().CloseAsync(workgroup.Id, SeedUser(), "", Ct);
+        var act = () => NewService().CloseAsync(workgroup.Id, SeedUser(), "");
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.ReasonsRequired);
@@ -558,7 +558,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var workgroup = await SeedWorkgroupAsync(status: from);
 
-        var act = () => NewService().CloseAsync(workgroup.Id, SeedUser(), "reasons", Ct);
+        var act = () => NewService().CloseAsync(workgroup.Id, SeedUser(), "reasons");
 
         (await act()).Refusal.Should().NotBeNull();
     }
@@ -569,10 +569,10 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(
             status: WorkgroupStatus.Dormant, dormantReason: WorkgroupDormantReason.Quiet);
 
-        await NewService().ReactivateAsync(workgroup.Id, SeedUser(), Ct);
+        await NewService().ReactivateAsync(workgroup.Id, SeedUser());
 
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.Status.Should().Be(WorkgroupStatus.Active);
         reloaded.DormantReason.Should().BeNull();
         reloaded.EndedAt.Should().BeNull();
@@ -588,7 +588,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var workgroup = await SeedWorkgroupAsync(status: from);
 
-        var act = () => NewService().ReactivateAsync(workgroup.Id, SeedUser(), Ct);
+        var act = () => NewService().ReactivateAsync(workgroup.Id, SeedUser());
 
         (await act()).Refusal.Should().NotBeNull();
     }
@@ -603,10 +603,10 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
         var member = workgroup.Members.Single().UserId;
 
-        await NewService().MarkDoneAsync(workgroup.Id, member, reason, Ct);
+        await NewService().MarkDoneAsync(workgroup.Id, member, reason);
 
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.Status.Should().Be(WorkgroupStatus.Dormant);
         reloaded.DormantReason.Should().Be(reason);
     }
@@ -617,7 +617,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
         var member = workgroup.Members.Single().UserId;
 
-        var act = () => NewService().MarkDoneAsync(workgroup.Id, member, WorkgroupDormantReason.Quiet, Ct);
+        var act = () => NewService().MarkDoneAsync(workgroup.Id, member, WorkgroupDormantReason.Quiet);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.DoneReasonInvalid);
@@ -636,7 +636,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             opensAt: now - Duration.FromHours(1),
             closesAt: now + Duration.FromHours(1));
 
-        var act = () => NewService().MarkDoneAsync(workgroup.Id, member, WorkgroupDormantReason.Delivered, Ct);
+        var act = () => NewService().MarkDoneAsync(workgroup.Id, member, WorkgroupDormantReason.Delivered);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.CommentsStillOpen);
@@ -651,8 +651,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var act = () => NewService().AddLogEntryAsync(
             workgroup.Id, member,
-            new WorkgroupLogEntrySave(WorkgroupLogKind.Update, Clock.GetCurrentInstant().InUtc().Date, null, "Body"),
-            Ct);
+            new WorkgroupLogEntrySave(WorkgroupLogKind.Update, Clock.GetCurrentInstant().InUtc().Date, null, "Body"));
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.Frozen);
@@ -668,8 +667,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
 
         var act = () => NewService().CreateMeetingAsync(
             workgroup.Id, member,
-            new WorkgroupMeetingSave("Meeting", now, now.Plus(Duration.FromHours(1)), null, null, false),
-            Ct);
+            new WorkgroupMeetingSave("Meeting", now, now.Plus(Duration.FromHours(1)), null, null, false));
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.Frozen);
@@ -683,7 +681,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         var member = workgroup.Members.Single().UserId;
 
         var act = () => NewService().CreateDocumentAsync(
-            workgroup.Id, member, new WorkgroupDocumentSave("Title", WorkgroupDocumentKind.Deliverable, "Body"), Ct);
+            workgroup.Id, member, new WorkgroupDocumentSave("Title", WorkgroupDocumentKind.Deliverable, "Body"));
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.Frozen);
@@ -699,8 +697,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         var act = () => NewService().EditRegisterAsync(
             workgroup.Id, member,
             new WorkgroupRegisterEdit("New name", "Purpose", "Deliverable",
-                WorkgroupDeliverableKind.Report, WorkgroupAudience.Board, null, null),
-            Ct);
+                WorkgroupDeliverableKind.Report, WorkgroupAudience.Board, null, null));
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.Frozen);
@@ -716,7 +713,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         var comment = await AddCommentAsync(document.Id);
 
         var act = () => NewService().RespondToCommentAsync(
-            comment.Id, member, WorkgroupCommentDisposition.Accepted, "Thanks", Ct);
+            comment.Id, member, WorkgroupCommentDisposition.Accepted, "Thanks");
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.Frozen);
@@ -729,15 +726,14 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             status: WorkgroupStatus.Dormant, dormantReason: WorkgroupDormantReason.Quiet);
         var member = workgroup.Members.Single().UserId;
         var service = NewService();
-        await service.ReactivateAsync(workgroup.Id, SeedUser(), Ct);
+        await service.ReactivateAsync(workgroup.Id, SeedUser());
 
         await service.AddLogEntryAsync(
             workgroup.Id, member,
-            new WorkgroupLogEntrySave(WorkgroupLogKind.Note, Clock.GetCurrentInstant().InUtc().Date, null, "Back at it"),
-            Ct);
+            new WorkgroupLogEntrySave(WorkgroupLogKind.Note, Clock.GetCurrentInstant().InUtc().Date, null, "Back at it"));
 
         await using var ctx = OpenContext();
-        (await ctx.LogEntries.CountAsync(e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.Note, Ct))
+        (await ctx.LogEntries.CountAsync(e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.Note))
             .Should().Be(1);
     }
 
@@ -756,10 +752,10 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             opensAt: now.Minus(Duration.FromDays(1)), closesAt: now.Plus(Duration.FromDays(1)));
 
         // The Secretary closes the group for silence while the comment window is still open.
-        await NewService().CloseAsync(workgroup.Id, SeedUser(), "Quiet for two months", Ct);
+        await NewService().CloseAsync(workgroup.Id, SeedUser(), "Quiet for two months");
 
         var commenter = SeedUser("A member of the public");
-        var act = () => NewService().AddCommentAsync(document.Id, commenter, "Scope", "Still allowed?", Ct);
+        var act = () => NewService().AddCommentAsync(document.Id, commenter, "Scope", "Still allowed?");
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.Frozen);
@@ -770,11 +766,11 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync();
         var secretary = SeedUser();
-        await NewService().CloseAsync(workgroup.Id, secretary, "Quiet for two months", Ct);
+        await NewService().CloseAsync(workgroup.Id, secretary, "Quiet for two months");
 
-        await NewService().ReactivateAsync(workgroup.Id, secretary, Ct);
+        await NewService().ReactivateAsync(workgroup.Id, secretary);
 
         await using var ctx = OpenContext();
-        (await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct)).Reasons.Should().BeNull();
+        (await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id)).Reasons.Should().BeNull();
     }
 }

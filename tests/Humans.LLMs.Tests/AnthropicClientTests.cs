@@ -57,7 +57,7 @@ public sealed class AnthropicClientTests
             [new LLMMessage("user", "Question", null, null)], [], 100);
         var tokens = new List<LLMStreamEvent>();
 
-        await foreach (var token in adapter.StreamAsync(request, Xunit.TestContext.Current.CancellationToken))
+        await foreach (var token in adapter.StreamAsync(request))
         {
             tokens.Add(token);
             if (abandon && token.TextDelta is not null) break;
@@ -140,7 +140,7 @@ public sealed class AnthropicClientTests
         var adapter = new ClientAdapter(
             new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 }),
             NullLogger<ClientAdapter>.Instance);
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = CancellationToken.None;
         var question = new LLMMessage("user", "Question", null, null);
 
         var tokens = new List<LLMStreamEvent>();
@@ -189,7 +189,7 @@ public sealed class AnthropicClientTests
 
         await foreach (var token in adapter.StreamAsync(
             new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
-            Xunit.TestContext.Current.CancellationToken))
+            CancellationToken.None))
             tokens.Add(token);
 
         tokens.Should().ContainSingle(token => token.Final != null);
@@ -217,7 +217,7 @@ public sealed class AnthropicClientTests
 
         await foreach (var evt in adapter.StreamAsync(
             new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
-            Xunit.TestContext.Current.CancellationToken))
+            CancellationToken.None))
             events.Add(evt);
 
         events.Single(e => e.Final != null).Failure.Should().Be(new LLMFailure(OutOfCredit: true, "billing_error"));
@@ -232,7 +232,7 @@ public sealed class AnthropicClientTests
         using var http = new HttpClient(handler);
         var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
         var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
-        var read = () => adapter.ListModelsAsync(Xunit.TestContext.Current.CancellationToken);
+        var read = () => adapter.ListModelsAsync();
 
         if (outcome is ModelPagesOutcome.Failure)
             await read.Should().ThrowAsync<HttpRequestException>();
@@ -266,8 +266,7 @@ public sealed class AnthropicClientTests
         using var http = new HttpClient(new FailedResponseHandler(kind, failure));
         var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
         var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        Task ReadAsync() => models ? adapter.ListModelsAsync(ct) : adapter.CountTokensAsync("test-model", "Text", ct);
+        Task ReadAsync() => models ? adapter.ListModelsAsync() : adapter.CountTokensAsync("test-model", "Text");
         var read = ReadAsync;
 
         if (kind is ProviderFailureKind.Api) await read.Should().ThrowAsync<HttpRequestException>().WithMessage("*Provider unavailable*");

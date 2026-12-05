@@ -20,7 +20,7 @@ Deliberate choices: overlap and out-of-bounds checks are advisory and client-sid
 
 Out of scope: snapping to boundaries (designed, nobodies-collective/Humans#523), container placement history, a generic map-feature model (declined, nobodies-collective/Humans#521).
 
-Membership-based authorization resolves the session's account through Users before checking the City Planning team or camp leadership. Merged sessions use the surviving account's memberships; a missing account is denied. Request cancellation applies to this identity lookup and the subsequent authorization reads. Existing admin-role bypasses remain in effect.
+Membership-based authorization resolves the session's account through Users before checking the City Planning team or camp leadership. Merged sessions use the surviving account's memberships; a missing account is denied. Existing admin-role bypasses remain in effect.
 
 API polygon and container writes, and lead-scoped container exports, resolve the current account through Users before checking access or recording an actor. A merged session uses the surviving account ID; an unresolved account returns 401 before any write.
 
@@ -29,11 +29,11 @@ Interactive map surface: a read-only overview, barrio polygon editing, and conta
 ## Concepts
 
 - **City Planning** is an interactive map for camp barrio placement. Camp leads draw polygons to claim their barrio's physical footprint on the site.
-- **CityPlanningSettings** is a per-year singleton controlling the barrio placement window (a day-offset schedule plus a manual override), the container placement phase (open/closed), site boundary (limit zone), and informational overlays (official zones).
+- **CityPlanningSettings** is a per-event singleton controlling the barrio placement window (a day-offset schedule plus a manual override), the container placement phase (open/closed), site boundary (limit zone), and informational overlays (official zones).
 - Container creation delegates real-camp validation to Containers. A missing camp returns the owner’s localized refusal before files or rows are written, including from the map-admin route.
-- Container GeoJSON exports include placements from every camp the caller leads in the requested year; other camps are excluded. Map admins can export all camps. Export access does not depend on the placement phase. `CityPlanningService.ExportContainersAsGeoJsonAsync` owns this scope and builds the GeoJSON through `IContainerService`; a non-admin with no led camps is refused before container reads. The API resolves the account and map-admin policy, then returns the service result as a download.
-- `CityPlanningService.GetLeadCampsAsync` resolves year-scoped leadership through Camps for map pages, container exports, and the camp placement component. Map pages retain their first matching camp; exports include every matching camp.
-- **Container placement phase** gates whether barrio leads can place, annotate or clear containers for their camp. The container map page gate reads the route year’s settings, the same year its placement writes authorize against. Container CRUD uses the separate Manage operation and is not phase-gated; the admin create/edit/delete posts carry the route year and redirect back to that year’s list. Toggled by map admins from the containers admin sub-page. Placement save, notes/image update and clear share one container lookup and Place authorization gate against the route year’s settings and camp leads; the container list’s edit flags use the same year. Camp admins and city planning team members are always exempt.
+- Container GeoJSON exports include placements from every camp the caller leads in the requested event; other camps are excluded. Map admins can export all camps. Export access does not depend on the placement phase. `CityPlanningService.ExportContainersAsGeoJsonAsync` owns this scope and builds the GeoJSON through `IContainerService`; a non-admin with no led camps is refused before container reads. The API resolves the account and map-admin policy, then returns the service result as a download.
+- `CityPlanningService.GetLeadCampsAsync` resolves event-scoped leadership through Camps for map pages, container exports, and the camp placement component. Map pages retain their first matching camp; exports include every matching camp.
+- **Container placement phase** gates whether barrio leads can place, annotate or clear containers for their camp. The container map page gate reads the route event’s settings, the same event its placement writes authorize against. Container CRUD uses the separate Manage operation and is not phase-gated; the admin create/edit/delete posts carry the route event and redirect back to that event’s list. Toggled by map admins from the containers admin sub-page. Placement save, notes/image update and clear share one container lookup and Place authorization gate against the route event’s settings and camp leads; the container list’s edit flags use the same event. Camp admins and city planning team members are always exempt.
 - **CampPolygon** is a single polygon per CampSeason representing the camp's placed area. Save and restore verify that the season exists through `ICampService` before writing placement or history, including for map admins. A missing season returns the existing HTTP 400 refusal without a broadcast; directory failures propagate before any write.
 - **CampPolygonHistory** is a retention-bounded trail of polygon edits and restores, not an append-only table: rows are never edited, and they are seasonal: `CityPlanningService` is an `IRetentionPeriodContributor`, so Settings' daily retention job deletes history rows older than the app-wide retention period. `CampPolygon`, each season's current polygon and so the burn's final map, is never pruned.
 
@@ -43,14 +43,15 @@ Interactive map surface: a read-only overview, barrio polygon editing, and conta
 
 The internal settings read model omits storage identity and container-phase timestamps; those remain on the owned settings row for persistence and auditing.
 
-Per-year singleton controlling the placement phase and map overlays. The current year is the active event's (`ISettingsService.GetActiveEventSettings().Year`). Reads never create the row: a year with no row reads as the unpersisted defaults; the first admin write creates it.
+Per-event singleton controlling the placement phase and map overlays. The current event is the active one (`ISettingsService.GetActiveEventSettings()`). Reads never create the row: an event with no row reads as the unpersisted defaults; the first admin write creates it. Rows written before events had ids carry only a year: the earliest non-deleted event of that year (by gate opening) reads and adopts them, and the `city-planning.event-ids` data migration stamps them. Its retirement PR drops that year fallback.
 
 **Table:** `city_settings`
 
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| Year | int | Season year (unique) |
+| Year | int | The event's year (indexed, not unique). Kept for rows written before event ids. |
+| EventSettingsId | Guid? | The event (unique). Null only on rows written before event ids. |
 | PlacementOverride | bool? | Manual override of the barrio schedule: null = follow it, true = forced open, false = forced closed. |
 | OpenedAt | Instant? | When an admin last forced barrio placement open |
 | ClosedAt | Instant? | When an admin last forced barrio placement closed |
@@ -104,16 +105,16 @@ The pages served by `CityPlanningController` (`[Route("CityPlanning")]`):
 
 | Route | Purpose | Access |
 |-------|---------|--------|
-| `/CityPlanning/` | Read-only overview map — all placed barrios, all placed containers for the year | Any authenticated human |
+| `/CityPlanning/` | Read-only overview map — all placed barrios, all placed containers for the active event | Any authenticated human |
 | `/CityPlanning/BarrioMap` | Barrio polygon editing — draw/edit own polygon (leads) or any polygon (admins) | Any authenticated human (editing is gated to camp leads and Map Admins) |
-| `/CityPlanning/ContainerMap/{year}` | Container placement map — drag-to-place containers within the site boundary | Camp leads (phase open) + Map Admins |
+| `/CityPlanning/ContainerMap/{eventId}` | Container placement map — drag-to-place containers within the site boundary | Camp leads (phase open) + Map Admins |
 
 Admin sub-pages hosted on `CityPlanningController` under `/CityPlanning/BarrioMap/Admin/*`:
 
 | Route | Purpose |
 |-------|---------|
 | `/CityPlanning/BarrioMap/Admin` | Upload limit zone and official zones, containers, export/import . Placement override and placement schedule are on `/Settings#city-planning` |
-| `/CityPlanning/BarrioMap/Admin/Containers/{year}` | Org-level + all-barrio container admin: CRUD, image management, container placement phase toggle |
+| `/CityPlanning/BarrioMap/Admin/Containers/{eventId}` | Org-level + all-barrio container admin: CRUD, image management, container placement phase toggle |
 | `POST /CityPlanning/BarrioMap/Admin/OpenPlacement` | Force barrio placement open — manual override (redirects to `/Settings#city-planning`) |
 | `POST /CityPlanning/BarrioMap/Admin/ClosePlacement` | Force barrio placement closed — manual override (redirects to `/Settings#city-planning`) |
 | `POST /CityPlanning/BarrioMap/Admin/FollowPlacementSchedule` | Clear the override so barrio placement follows the schedule (redirects to `/Settings#city-planning`) |
@@ -126,9 +127,9 @@ Admin sub-pages hosted on `CityPlanningController` under `/CityPlanning/BarrioMa
 | `POST /CityPlanning/BarrioMap/Admin/UploadOfficialZones` | Upload official zones GeoJSON |
 | `GET /CityPlanning/BarrioMap/Admin/DownloadOfficialZones` | Download official zones GeoJSON |
 | `POST /CityPlanning/BarrioMap/Admin/DeleteOfficialZones` | Delete official zones |
-| `POST /CityPlanning/BarrioMap/Admin/Containers/{year}/Barrios/{campId}/Create` | Create a container for a barrio |
-| `POST /CityPlanning/BarrioMap/Admin/Containers/{year}/{id}/Edit` | Edit a container |
-| `POST /CityPlanning/BarrioMap/Admin/Containers/{year}/{id}/Delete` | Delete a container |
+| `POST /CityPlanning/BarrioMap/Admin/Containers/{eventId}/Barrios/{campId}/Create` | Create a container for a barrio |
+| `POST /CityPlanning/BarrioMap/Admin/Containers/{eventId}/{id}/Edit` | Edit a container |
+| `POST /CityPlanning/BarrioMap/Admin/Containers/{eventId}/{id}/Delete` | Delete a container |
 
 The admin page also carries a **bulk polygon import**: `barrio-map/admin-import.js` reads
 `GET /api/city-planning/state`, matches the uploaded FeatureCollection's features to camps by
@@ -147,12 +148,12 @@ The container entity CRUD for barrio leads is served by `ContainerController` at
 | `PUT /api/city-planning/camp-polygons/{campSeasonId}` | Save or update a polygon |
 | `GET /api/city-planning/camp-polygons/{campSeasonId}/history` | Version history (newest first) |
 | `POST /api/city-planning/camp-polygons/{campSeasonId}/restore/{historyId}` | Restore historical version (map admin only; 404 when the history id is not the season's) |
-| `GET /api/city-planning/export.geojson?year={year}` | Export all polygons as GeoJSON (map admin only) |
-| `GET /api/city-planning/containers/{year}` | Container placement map state for the year |
-| `GET /api/city-planning/containers/{year}/export.geojson` | Export all container placements as GeoJSON |
-| `PUT /api/city-planning/containers/{id}/placement/{year}` | Save or update a container placement |
-| `PUT /api/city-planning/containers/{id}/placement/{year}/notes` | Set placement notes and/or sketch image (multipart form); Containers refuses nonblank notes over 5,000 characters with localized 422 feedback before image or metadata changes |
-| `DELETE /api/city-planning/containers/{id}/placement/{year}` | Clear a container placement |
+| `GET /api/city-planning/export.geojson?eventId={eventId}` | Export all polygons as GeoJSON (map admin only) |
+| `GET /api/city-planning/containers/{eventId}` | Container placement map state for the event |
+| `GET /api/city-planning/containers/{eventId}/export.geojson` | Export all container placements as GeoJSON |
+| `PUT /api/city-planning/containers/{id}/placement/{eventId}` | Save or update a container placement |
+| `PUT /api/city-planning/containers/{id}/placement/{eventId}/notes` | Set placement notes and/or sketch image (multipart form); Containers refuses nonblank notes over 5,000 characters with localized 422 feedback before image or metadata changes |
+| `DELETE /api/city-planning/containers/{id}/placement/{eventId}` | Clear a container placement |
 
 **SignalR — `CityPlanningHub` (`/hubs/city-planning`)**
 
@@ -173,8 +174,6 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 
 ## Invariants
 
-- Authorization’s city-planning membership reads retain HTTP request cancellation; callers without an HTTP context use the non-cancellable default.
-
 - Only one CampPolygon per CampSeason (unique constraint on `CampSeasonId`).
 - The shared measure panel shows the fixed barrio admin link only to map admins; its action, localized label and icon stay in the partial.
 - Escape cancellation belongs to the shared ruler controls on all three maps: it exits measure mode and discards pending points/previews while retaining completed lines. Escape while idle has no ruler effect.
@@ -189,12 +188,12 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - Barrio-map Delete/Backspace shortcuts leave input, textarea, select and editable content to their native editing behavior; typing in Help or issue forms cannot remove map vertices. The custom draw mode checks the whole selected vertex set before deletion: every outer ring must retain at least three vertices, including each MultiPolygon part. Native direct-select keys and the document shortcut share this guard; hole removal retains the drawing library’s behavior. Outside direct-select mode, the document shortcut retains its existing minimum-polygon check and drawing cancellation behavior.
 - Barrio history displays only the latest requested camp season. Switching barrios clears prior preview/restore controls immediately; late success or failure cannot overwrite a newer request or reopen a dismissed panel. One panel-close handler clears history previews while preserving active edits.
 - CampPolygonHistory rows are never edited — edits and restores always create a new history entry. Rows go only with their season's delete or once older than the retention period.
-- Barrio placement has one effective state, computed on every read by `CityPlanningService`: the manual override when set (true = Open, false = Closed); otherwise the schedule, by today's date in the active event's time zone (`EventSettingsInfo.TimeZoneId`) against `GateOpeningDate` + offset — **Open** from the opening day through the closing day, **Changeable** through the changeable-until day, then **Closed**. No opening day, no active event, or a row for another year than the active event's means Closed unless forced open. No job flips anything: the date decides at read time.
+- Barrio placement has one effective state, computed on every read by `CityPlanningService`: the manual override when set (true = Open, false = Closed); otherwise the schedule, by today's date in the row's event's time zone (`EventSettingsInfo.TimeZoneId`) against that event's `GateOpeningDate` + offset — **Open** from the opening day through the closing day, **Changeable** through the changeable-until day, then **Closed**. No opening day or no active event means Closed unless forced open. No job flips anything: the date decides at read time.
 - Camp leads can create or edit their own camp's polygon only while placement is Open, and only edit one that already exists while it is Changeable. City-planning team members and CampsAdmin are exempt. Lead authority comes from the specific camp season being edited; leadership in another season of the same camp grants no access.
 - The schedule's days must run open ≤ close ≤ changeable-until, within 366 days of gate opening, and a changeable-until day needs a closing day; anything else is refused without a write or an audit entry.
 - Camp leads can only place, annotate or clear their camp's container placements when container placement is open; container CRUD is not phase-gated. City-planning team members and CampsAdmin are exempt.
-- City planning's current year is the active event's year. With no active event there is no current year: the map pages (index, barrio map, container map), the admin page and the state API answer 404, the `/Settings#city-planning` tab says so in place of the placement cards, the Camps details page shows placement as closed, and a settings write throws.
-- Settings reads are side-effect free: `GetSettingsAsync` and `GetLegacyRegistrationInfoAsync` never write. A year with no row reads as the defaults (closed, no dates, no zones) without exposing storage identity; the row is created by the first admin write (`GetOrCreateSettingsAsync` on the write paths only).
+- City planning's current event is the active event. With no active event there is no current event: the map pages (index, barrio map, container map), the admin page and the state API answer 404, the `/Settings#city-planning` tab says so in place of the placement cards, the Camps details page shows placement as closed, and a settings write throws.
+- Settings reads are side-effect free: `GetSettingsAsync` and `GetLegacyRegistrationInfoAsync` never write. An event with no row reads as the defaults (closed, no dates, no zones) without exposing storage identity; the row is created by the first admin write (`MutateSettingsAsync`, write paths only).
 - Barrio add controls refresh from loaded and broadcast placement state. The admin dropdown removes already mapped camps and hides when empty; an idle toolbar then hides, while active edit controls stay visible. The member add button retains its placement-open and own-season gates.
 - After connecting or reconnecting, the barrio map reloads placements through the existing state endpoint to recover missed updates. Broadcasts received during that refresh take precedence over its snapshot; a newer refresh supersedes an older request. Only placement data and its map source/add controls refresh, preserving active drafts and previews. A failed refresh retains the current placements and shows localized reload guidance.
 - SignalR broadcasts polygon updates to all connected clients in real time. A first placement retains its loaded season metadata, including the camp link and space requirement, so popup links and size warnings work before a reload. Later updates retain that metadata while replacing geometry and area.
@@ -225,15 +224,15 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - Bulk GeoJSON import matches names and slugs in separate case-insensitive indexes. A feature must resolve to exactly one season; supplied identifiers that both match must agree. Duplicate names can be disambiguated by a slug, while ambiguous or conflicting matches are listed as unrecognized and never saved. Empty identifiers never match.
 - Saving a polygon creates a CampPolygonHistory entry with note `"Saved"`, or the note the client supplied — the bulk import sends `"Imported {timestamp}"`.
 - Restoring a historical version overwrites the current polygon with the restored version and appends a history entry for it (note: `"Restored from {timestamp}"`).
-- SignalR broadcasts `CampPolygonUpdated` to all connected clients after every save. Broadcast preparation (including camp detail lookup) and delivery failures are logged while returning the saved polygon; an aborted request instead propagates cancellation.
+- SignalR broadcasts `CampPolygonUpdated` to all connected clients after every save. Broadcast preparation (including camp detail lookup) and delivery failures are logged while returning the saved polygon.
 - Cursor presence reads the connection's name-identifier claim and resolves its burner name through `IUserService`, including merged identities. Missing or malformed identifiers skip the lookup and use the session name (or `Unknown`); they do not fail connection setup.
 
 ## Cross-Section Dependencies
 
 - **Audit actions:** declared on `CityPlanningAuditActions` (`src/Sections/Humans.CityPlanning/CityPlanningAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `CityPlanningPlacementOpened`, `CityPlanningPlacementClosed`, `CityPlanningPlacementOverrideCleared`, `CityPlanningContainerPlacementOpened`, `CityPlanningContainerPlacementClosed`, `CityPlanningLimitZoneUpdated`, `CityPlanningLimitZoneDeleted`, `CityPlanningOfficialZonesUpdated`, `CityPlanningOfficialZonesDeleted`, `CityPlanningPlacementDatesUpdated`. `CityPlanningRegistrationInfoUpdated` is no longer written and stays declared so older audit entries keep their label.
-- **Settings:** `ISettingsService.GetActiveEventSettings` — the active event's year is city planning's current year.
-- **Camps:** `ICampService` — CampSeason is the anchor entity; CampLead determines who can edit which polygon; `GetCampsForYearAsync` and `GetCampSeasonByIdAsync` used by container admin and map pages. Lead/display data is derived via LINQ over the cached `GetCampsForYearAsync` projection (`CampInfo.IsLead` / `GetLeadSeasonIdForYear`); the polygon-edit gate asks `CampSeasonInfo.IsLead` on the season read by id.
-- **Containers:** `IContainerService` — placement API and container admin pages (`CityPlanningApiController`, `CityPlanningController`) read and write container placement via `IContainerService.GetAllAsync`, `GetPlacementsByYearAsync`, `SavePlacementAsync`, `ClearPlacementAsync`, plus per-camp container CRUD. City Planning hosts the placement API endpoints for an entity owned by the Containers section.
+- **Settings:** `ISettingsService.GetActiveEventSettings` (city planning's current event), `GetEventSettingsByIdAsync` (a route's event) and `GetAllEventSettingsAsync` (which event owns a legacy year-only row).
+- **Camps:** `ICampService` — CampSeason is the anchor entity; CampLead determines who can edit which polygon; `GetCampsForEventAsync` and `GetCampSeasonByIdAsync` used by container admin and map pages. Lead/display data is derived via LINQ over the cached `GetCampsForEventAsync` projection (the season whose `EventSettingsId` matches, and its `IsLead`); the polygon-edit gate asks `CampSeasonInfo.IsLead` on the season read by id.
+- **Containers:** `IContainerService` — placement API and container admin pages (`CityPlanningApiController`, `CityPlanningController`) read and write container placement via `IContainerService.GetAllAsync`, `GetPlacementsForEventAsync`, `SavePlacementAsync`, `ClearPlacementAsync`, plus per-camp container CRUD. City Planning hosts the placement API endpoints for an entity owned by the Containers section.
 - **Teams:** `ITeamService` — membership in the city-planning team (slug: `city-planning`) grants admin access.
 - **Containers:** `ContainerController` and `ContainerAuthorizationHandler` inject `ICityPlanningService`: `IsContainerPlacementOpenAsync` (the placement phase gate) and `IsCityPlanningTeamMemberAsync`.
 - **Camp page:** the section implements `ICampPart` and contributes `CampPlacementPhaseViewComponent`, the placement phase box (state badge, link to the barrio map, schedule help). It shows to map admins and to leads of the camp's active-event season. Camps does not know City Planning exists.
@@ -256,7 +255,6 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - **Reads and writes take different repository paths.** Reads use `GetSettingsAsync` (null when absent, never writes); writes use `GetOrCreateSettingsAsync` / `MutateSettingsAsync`, which create the row with no override and no schedule when absent.
 - **`UpdatePlacementScheduleAsync` and `ClearPlacementOverrideAsync` are off the contract.** They live only on the concrete `CityPlanningService`, which the controller injects. `GetSettingsAsync` and the internal `CityPlanningSettingsDto` are off the contract too; no other section reads placement state.
 - **Container placement stays manual.** Its open/close is a plain flag (`IsContainerPlacementOpen`) with no schedule; only barrio placement is scheduled. The admin container list reuses Containers' `ContainerCampGroup` rows, sorting camps and their containers by name in the controller.
-- Index, barrio-map, and container-map GETs propagate request cancellation from the initial member lookup through their existing data reads.
 - **Cross-section reads** route through `ICampService`, `ITeamService`, and `IUserService`. History rows carry no cross-domain navigation: `CampPolygonHistories` stores `ModifiedByUserId` only, and the service resolves names through a batched `IUserService.GetUserInfosAsync` lookup.
 - **Rendered routes** — The page controller's routes and the `Views/_ViewImports.cshtml` set are exercised by `CityPlanningPageRenderTests`, which lives in `tests/Humans.Integration.Tests` and runs as a PR check ([`integration-tests-are-not-ci-tests`](../../../../memory/process/integration-tests-are-not-ci-tests.md)). The browser check for those routes is `tests/e2e/tests/city-planning.spec.ts`, which loads the map screens (and their deny paths) against the deployed QA site; `e2e-qa.yml` runs it daily against QA, so it catches a broken route or a missing `_ViewImports` line within a day of the merge, not on the PR.
 - **Cross-section surface** — `Humans.CityPlanning.Contracts` is its own project, not a `Contracts/` folder, because of **Containers alone**: `Humans.Containers` needs `ICityPlanningService` while this section references `Humans.Containers`, so that pair is mutual and a folder would cycle it. `Humans.Camps` references the leaf only for the temporary registration-info migration and fallback. It holds `ICityPlanningService` and `CityPlanningOptions`. Everything else in the section is `internal`.
@@ -272,7 +270,7 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - Atomic "save polygon + append history" write (`SavePolygonAsync`). Returns the persisted `CampPolygon` only; the history row is a side effect readable via `GetHistoryForCampSeasonAsync`. Polygon upsert and history insert happen in one unit of work.
 - Season-scoped cascade delete (`DeletePolygonsForCampSeasonsAsync`) — removes a season's polygon and its history rows in one unit of work. Reached through `ICampDeletionListener.CampSeasonsDeletingAsync` when a camp is deleted.
 - Retention delete (`DeleteHistoryBeforeAsync`) — removes history rows older than a cutoff, never a `CampPolygon`. These two are the only deletes.
-- Settings read (`GetSettingsAsync` — null when the year has no row; never writes) and upsert (`GetOrCreateSettingsAsync`, `MutateSettingsAsync` — write paths only). All field-level mutations (barrio override, barrio schedule, container phase, limit zone, official zones) flow through `MutateSettingsAsync` at the service layer. It returns `Task`, so no EF entity leaves the repository.
+- Settings read (`GetSettingsAsync` — null when the event has no row; never writes) and upsert (`MutateSettingsAsync` — write paths only; stamps the event id and returns the row id). All field-level mutations (barrio override, barrio schedule, container phase, limit zone, official zones) flow through `MutateSettingsAsync` at the service layer. Both take a `CityPlanningEventKey` (event id, year, whether this event owns the year's unstamped rows). `GetUnstampedSettingsAsync` and `StampEventIdsAsync` serve the `city-planning.event-ids` data migration.
 
 `city_camp_polygon_history` is not append-only (it is retention-bounded), but its rows are never edited: the repository exposes no `UpdateHistoryAsync` / `RemoveHistoryAsync` for a single row.
 

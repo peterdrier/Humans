@@ -19,12 +19,12 @@ internal sealed class NotificationBellViewComponent(INotificationInboxService no
         if (userId is null)
             return View(new NotificationBadgeViewModel());
 
-        var user = await users.GetUserInfoAsync(userId.Value, HttpContext.RequestAborted);
+        var user = await users.GetUserInfoAsync(userId.Value);
         if (user is null)
             return View(new NotificationBadgeViewModel());
 
         var (actionableCount, informationalCount) = await notificationInboxService.GetUnreadBadgeCountsAsync(
-            user.Id, HttpContext.RequestAborted);
+            user.Id);
 
         return View(new NotificationBadgeViewModel
         {

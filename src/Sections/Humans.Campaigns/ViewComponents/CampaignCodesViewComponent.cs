@@ -20,7 +20,7 @@ internal sealed class CampaignCodesViewComponent(
             || !(await authorization.AuthorizeAsync(UserClaimsPrincipal, UsersPolicies.Read)).Succeeded)
             return Content(string.Empty);
 
-        var grants = await campaigns.GetAllGrantsForUserAsync(userId, HttpContext.RequestAborted);
+        var grants = await campaigns.GetAllGrantsForUserAsync(userId);
         if (grants.Count == 0) return Content(string.Empty);
 
         return View(grants);

@@ -35,7 +35,7 @@ internal sealed class BackdoorApiKeyHandler(
         if (Request.Headers.Authorization.Count > 0)
             return AuthenticateResult.Fail("Send an API key or a sign-in token, not both.");
 
-        var owner = await keys.ResolveOwnerAsync(presented.ToString(), Context.RequestAborted);
+        var owner = await keys.ResolveOwnerAsync(presented.ToString());
         if (owner is null)
             return AuthenticateResult.Fail("API key refused.");
 

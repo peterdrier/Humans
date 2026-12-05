@@ -43,13 +43,12 @@ internal sealed class SurveyAdminController(
         new(actorId, SurveysRoles.SeesEverySurvey(User), SurveysRoles.ManagesEverySurvey(User));
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null) return Forbid();
+        if (GetCurrentUserId() is not { } userId) return Forbid();
 
-        var viewer = CurrentViewer(user.Id);
-        var summaries = await surveyService.GetAdminSummariesAsync(viewer, ct);
+        var viewer = CurrentViewer(userId);
+        var summaries = await surveyService.GetAdminSummariesAsync(viewer);
         var ordered = summaries
             .OrderBy(s => s.Status)
             .ThenBy(s => s.Title, StringComparer.OrdinalIgnoreCase)
@@ -64,22 +63,21 @@ internal sealed class SurveyAdminController(
 
     [HttpGet("Queue")]
     [Authorize(Policy = SurveysPolicies.Read)]
-    public async Task<IActionResult> Queue(CancellationToken ct)
+    public async Task<IActionResult> Queue()
     {
-        var items = await surveyService.GetPendingApprovalQueueAsync(ct);
+        var items = await surveyService.GetPendingApprovalQueueAsync();
         return View(nameof(Queue), items.OrderBy(item => item.SubmittedAt).ToList());
     }
 
     [HttpPost("Approve/{id:guid}")]
     [Authorize(Policy = SurveysPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(Guid id, string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> Approve(Guid id, string? returnUrl)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var viewer = CurrentViewer(actor.Id);
-        var result = await surveyService.ApproveAsync(id, viewer, ct);
+        var viewer = CurrentViewer(actorId);
+        var result = await surveyService.ApproveAsync(id, viewer);
         if (result.Succeeded)
         {
             var message = localizer["Surveys_Admin_Queue_Approved", result.Send!.EmailsQueued, result.Send.Failed];
@@ -97,13 +95,12 @@ internal sealed class SurveyAdminController(
     [HttpPost("Reject/{id:guid}")]
     [Authorize(Policy = SurveysPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(Guid id, string note, string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> Reject(Guid id, string note, string? returnUrl)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var viewer = CurrentViewer(actor.Id);
-        var result = await surveyService.RejectAsync(id, viewer, note, ct);
+        var viewer = CurrentViewer(actorId);
+        var result = await surveyService.RejectAsync(id, viewer, note);
         if (!result.Succeeded)
         {
             logger.LogWarning("Survey rejection rejected for {SurveyId}: {Reason}", id, result.Refusal);
@@ -114,7 +111,7 @@ internal sealed class SurveyAdminController(
             }
             ModelState.AddModelError(string.Empty, result.Refusal!);
             ViewData[$"RejectionNote:{id}"] = note;
-            return await Queue(ct);
+            return await Queue();
         }
         SetSuccess(localizer["Surveys_Admin_Queue_Rejected"]);
         return ReturnOrQueue(returnUrl);
@@ -129,18 +126,17 @@ internal sealed class SurveyAdminController(
 
     [HttpPost("Submit/{id:guid}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Submit(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Submit(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var detail = await surveyService.GetForEditAsync(id, ct);
+        var detail = await surveyService.GetForEditAsync(id);
         if (detail is null) return NotFound();
 
         var auth = await authorizationService.AuthorizeAsync(User, detail, new SurveyOperationRequirement(SurveyOperation.Submit));
         if (!auth.Succeeded) return Forbid();
 
-        var result = await surveyService.SubmitForApprovalAsync(id, actor.Id, ct);
+        var result = await surveyService.SubmitForApprovalAsync(id, actorId);
         if (result.Succeeded)
             SetSuccess(localizer["Surveys_Admin_Index_Submitted"]);
         else
@@ -156,20 +152,20 @@ internal sealed class SurveyAdminController(
     // Every move out of Draft (Submit, Open) and out of the queue (Approve) goes through the wording check page. The
     // check is advice: the page's buttons post to the same actions as before and never wait for the check.
     [HttpGet("Check/{id:guid}")]
-    public async Task<IActionResult> Check(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Check(Guid id)
     {
-        var access = await RequireCheckAsync(id, ct);
+        var access = await RequireCheckAsync(id);
         if (access.Error is not null) return access.Error;
         return View(access.Model);
     }
 
     [HttpGet("Check/{id:guid}/Result")]
-    public async Task<IActionResult> CheckResult(Guid id, CancellationToken ct)
+    public async Task<IActionResult> CheckResult(Guid id)
     {
-        var access = await RequireCheckAsync(id, ct);
+        var access = await RequireCheckAsync(id);
         if (access.Error is not null) return access.Error;
 
-        var result = await wordingCheck.RunAsync(access.Detail!, CultureInfo.CurrentUICulture.Name, ct);
+        var result = await wordingCheck.RunAsync(access.Detail!, CultureInfo.CurrentUICulture.Name);
         // An Asociado vote's definition is frozen once it leaves Draft, so the save would refuse every rewrite.
         var definitionLocked = access.Detail!.Editable.IsAsociadoVote && access.Detail.Status != SurveyStatus.Draft;
         var canAccept = !definitionLocked && (await authorizationService.AuthorizeAsync(
@@ -184,17 +180,16 @@ internal sealed class SurveyAdminController(
 
     [HttpPost("Check/{id:guid}/Accept")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AcceptRewrite(Guid id, string target, string rewrite, CancellationToken ct)
+    public async Task<IActionResult> AcceptRewrite(Guid id, string target, string rewrite)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var detail = await surveyService.GetForEditAsync(id, ct);
+        var detail = await surveyService.GetForEditAsync(id);
         if (detail is null) return NotFound();
         var auth = await authorizationService.AuthorizeAsync(User, detail, new SurveyOperationRequirement(SurveyOperation.Edit));
         if (!auth.Succeeded) return Forbid();
 
-        var result = await wordingCheck.AcceptAsync(id, target, rewrite, CurrentViewer(actor.Id), ct);
+        var result = await wordingCheck.AcceptAsync(id, target, rewrite, CurrentViewer(actorId));
         if (result.Succeeded)
             SetSuccess(localizer["Surveys_Check_Accepted"]);
         else
@@ -211,10 +206,9 @@ internal sealed class SurveyAdminController(
     /// The check runs only for someone who may make one of the moves it guards, so a reader who can only look (the
     /// Board) never starts a model call.
     /// </summary>
-    private async Task<(IActionResult? Error, SurveyDetail? Detail, SurveyWordingCheckViewModel? Model)> RequireCheckAsync(
-        Guid id, CancellationToken ct)
+    private async Task<(IActionResult? Error, SurveyDetail? Detail, SurveyWordingCheckViewModel? Model)> RequireCheckAsync(Guid id)
     {
-        var detail = await surveyService.GetForEditAsync(id, ct);
+        var detail = await surveyService.GetForEditAsync(id);
         if (detail is null) return (NotFound(), null, null);
 
         var manages = SurveysRoles.ManagesEverySurvey(User);
@@ -235,12 +229,11 @@ internal sealed class SurveyAdminController(
 
     [HttpGet("Official/{id:guid}")]
     [Authorize(Policy = SurveysPolicies.Read)]
-    public async Task<IActionResult> Official(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Official(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null) return Forbid();
+        if (GetCurrentUserId() is not { } userId) return Forbid();
 
-        var link = await surveyService.GetOfficialLinkAsync(id, user.Id, ct);
+        var link = await surveyService.GetOfficialLinkAsync(id, userId);
         if (link?.InvitationToken is { } token)
         {
             return RedirectToAction(nameof(SurveyController.Answer), "Survey", new { t = token });
@@ -255,36 +248,36 @@ internal sealed class SurveyAdminController(
     }
 
     [HttpGet("Create")]
-    public async Task<IActionResult> Create(CancellationToken ct)
+    public async Task<IActionResult> Create()
     {
         var vm = new SurveyBuilderViewModel
         {
-            Teams = await LoadTeamsAsync(ct),
+            Teams = await LoadTeamsAsync(),
             ManagesEverySurvey = SurveysRoles.ManagesEverySurvey(User)
         };
         return View("Builder", vm);
     }
 
     [HttpGet("Edit/{id:guid}")]
-    public async Task<IActionResult> Edit(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Edit(Guid id)
     {
-        var detail = await surveyService.GetForEditAsync(id, ct);
+        var detail = await surveyService.GetForEditAsync(id);
         if (detail is null) return NotFound();
 
         var auth = await authorizationService.AuthorizeAsync(User, detail, new SurveyOperationRequirement(SurveyOperation.Edit));
         if (!auth.Succeeded) return Forbid();
 
-        var vm = SurveyBuilderViewModel.FromDetail(detail, await LoadTeamsAsync(ct), OrgZone);
-        vm.HasSavedAnswers = await surveyService.HasSavedAnswersAsync(id, ct);
+        var vm = SurveyBuilderViewModel.FromDetail(detail, await LoadTeamsAsync(), OrgZone);
+        vm.HasSavedAnswers = await surveyService.HasSavedAnswersAsync(id);
         vm.ManagesEverySurvey = SurveysRoles.ManagesEverySurvey(User);
         vm.CanSubmit = (await authorizationService.AuthorizeAsync(
             User, detail, new SurveyOperationRequirement(SurveyOperation.Submit))).Succeeded;
         return View("Builder", vm);
     }
 
-    private async Task<(IActionResult? Error, SurveyDetail? Detail)> RequirePreviewAsync(Guid id, CancellationToken ct)
+    private async Task<(IActionResult? Error, SurveyDetail? Detail)> RequirePreviewAsync(Guid id)
     {
-        var detail = await surveyService.GetForEditAsync(id, ct);
+        var detail = await surveyService.GetForEditAsync(id);
         if (detail is null) return (NotFound(), null);
         var auth = await authorizationService.AuthorizeAsync(
             User, detail, new SurveyOperationRequirement(SurveyOperation.Preview));
@@ -292,9 +285,9 @@ internal sealed class SurveyAdminController(
     }
 
     [HttpGet("Preview/{id:guid}")]
-    public async Task<IActionResult> Preview(Guid id, string? culture, CancellationToken ct)
+    public async Task<IActionResult> Preview(Guid id, string? culture)
     {
-        var access = await RequirePreviewAsync(id, ct);
+        var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
 
         var detail = access.Detail!;
@@ -315,9 +308,9 @@ internal sealed class SurveyAdminController(
     }
 
     [HttpGet("Preview/{id:guid}/Page")]
-    public async Task<IActionResult> PreviewPage(Guid id, string? culture, int? page, CancellationToken ct)
+    public async Task<IActionResult> PreviewPage(Guid id, string? culture, int? page)
     {
-        var access = await RequirePreviewAsync(id, ct);
+        var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
 
         var detail = access.Detail!;
@@ -345,9 +338,9 @@ internal sealed class SurveyAdminController(
     }
 
     [HttpGet("Preview/{id:guid}/ThankYou")]
-    public async Task<IActionResult> PreviewThankYou(Guid id, string? culture, CancellationToken ct)
+    public async Task<IActionResult> PreviewThankYou(Guid id, string? culture)
     {
-        var access = await RequirePreviewAsync(id, ct);
+        var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
 
         var detail = access.Detail!;
@@ -368,22 +361,20 @@ internal sealed class SurveyAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SendPreviewEmail(
         Guid id,
-        [FromServices] ISurveyPreviewEmailService previewEmailService,
-        CancellationToken ct)
+        [FromServices] ISurveyPreviewEmailService previewEmailService)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var access = await RequirePreviewAsync(id, ct);
+        var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
 
-        var result = await previewEmailService.SendToUserAsync(id, actor.Id, ct);
+        var result = await previewEmailService.SendToUserAsync(id, actorId);
         if (result.RecipientEmail is not null)
             SetSuccess(localizer["Surveys_PreviewEmailQueued", result.RecipientEmail]);
         else
         {
             logger.LogWarning("Survey preview email rejected for survey {SurveyId}, user {UserId}: {Reason}",
-                id, actor.Id, result.ErrorKey);
+                id, actorId, result.ErrorKey);
             SetError(localizer[result.ErrorKey ?? "Surveys_PreviewQueueFailed"]);
         }
 
@@ -395,20 +386,18 @@ internal sealed class SurveyAdminController(
     [HttpGet("Preview/{id:guid}/Email")]
     public async Task<IActionResult> PreviewEmail(
         Guid id,
-        [FromServices] ISurveyPreviewEmailService previewEmailService,
-        CancellationToken ct)
+        [FromServices] ISurveyPreviewEmailService previewEmailService)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var access = await RequirePreviewAsync(id, ct);
+        var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
 
-        var result = await previewEmailService.PreviewForUserAsync(id, actor.Id, ct);
+        var result = await previewEmailService.PreviewForUserAsync(id, actorId);
         if (result.Preview is null)
         {
             logger.LogWarning("Survey email preview rejected for survey {SurveyId}, user {UserId}: {Reason}",
-                id, actor.Id, result.ErrorKey);
+                id, actorId, result.ErrorKey);
             SetError(localizer[result.ErrorKey ?? "Surveys_PreviewFailed"]);
             return RedirectToAction(nameof(Edit), new { id });
         }
@@ -425,21 +414,20 @@ internal sealed class SurveyAdminController(
     [HttpPost("Save")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(55 * 1024 * 1024)] // Five 10 MB Information images plus multipart overhead; service enforces each image cap.
-    public async Task<IActionResult> Save(SurveyBuilderViewModel model, string? submitAction, CancellationToken ct)
+    public async Task<IActionResult> Save(SurveyBuilderViewModel model, string? submitAction)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected invalid survey builder form for user {UserId}, survey {SurveyId}", actor.Id, model.Id);
-            await PrepareBuilderForRenderAsync(model, ct);
+            logger.LogWarning("Rejected invalid survey builder form for user {UserId}, survey {SurveyId}", actorId, model.Id);
+            await PrepareBuilderForRenderAsync(model);
             return View("Builder", model);
         }
 
         if (model.Id is { } existingId)
         {
-            var existingDetail = await surveyService.GetForEditAsync(existingId, ct);
+            var existingDetail = await surveyService.GetForEditAsync(existingId);
             if (existingDetail is null) return NotFound();
 
             var auth = await authorizationService.AuthorizeAsync(
@@ -449,8 +437,8 @@ internal sealed class SurveyAdminController(
 
         var input = model.ToEditInput(OrgZone);
         var result = model.Id is null
-            ? await surveyService.CreateAsync(input, actor.Id, ct)
-            : await surveyService.UpdateAsync(model.Id.Value, input, CurrentViewer(actor.Id), ct);
+            ? await surveyService.CreateAsync(input, actorId)
+            : await surveyService.UpdateAsync(model.Id.Value, input, CurrentViewer(actorId));
         if (!result.Succeeded)
         {
             var error = result.Error;
@@ -458,7 +446,7 @@ internal sealed class SurveyAdminController(
             ModelState.AddModelError(ErrorField(error), error?.Key is { } key
                 ? localizer[key, error.Args].Value
                 : localizer["Surveys_Validation_SaveFailed"].Value);
-            await PrepareBuilderForRenderAsync(model, ct);
+            await PrepareBuilderForRenderAsync(model);
             return View("Builder", model);
         }
         var id = result.SurveyId!.Value;
@@ -473,7 +461,7 @@ internal sealed class SurveyAdminController(
         // would double-create), so it reports and redirects.
         if (string.Equals(submitAction, "save-translate", StringComparison.Ordinal))
         {
-            await ReportTranslationPassAsync(id, CurrentViewer(actor.Id), ct);
+            await ReportTranslationPassAsync(id, CurrentViewer(actorId));
         }
         else
         {
@@ -496,12 +484,12 @@ internal sealed class SurveyAdminController(
     };
 
     /// <summary>Runs after the save commits, so a failure reports and lets the caller redirect.</summary>
-    private async Task ReportTranslationPassAsync(Guid id, SurveyViewer viewer, CancellationToken ct)
+    private async Task ReportTranslationPassAsync(Guid id, SurveyViewer viewer)
     {
         try
         {
             var filled = await surveyService.PreFillTranslationsAsync(
-                id, CultureCatalog.SupportedCultureCodes, viewer, ct);
+                id, CultureCatalog.SupportedCultureCodes, viewer);
             SetSuccess(filled > 0
                 ? localizer["Surveys_Admin_Builder_Saved_TranslationsFilled", filled]
                 : localizer["Surveys_Admin_Builder_Saved_NoTranslationsNeeded"].Value);
@@ -511,7 +499,7 @@ internal sealed class SurveyAdminController(
             logger.LogWarning("Survey translation failed for {SurveyId}: {Reason}", id, ex.Message);
             SetError(localizer["Surveys_Admin_Builder_Saved_TranslationFailed"]);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Survey translation failed after saving survey {SurveyId}", id);
             SetError(localizer["Surveys_Admin_Builder_Saved_TranslationFailed"]);
@@ -521,11 +509,10 @@ internal sealed class SurveyAdminController(
     [HttpPost("Open/{id:guid}")]
     [Authorize(Policy = SurveysPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Open(Guid id, bool continueToSend, CancellationToken ct)
+    public async Task<IActionResult> Open(Guid id, bool continueToSend)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
-        var opened = await RunStatusTransitionAsync(id, () => surveyService.OpenAsync(id, actor.Id, ct), "Survey opened.");
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
+        var opened = await RunStatusTransitionAsync(id, () => surveyService.OpenAsync(id, actorId), "Survey opened.");
         return opened && continueToSend
             ? RedirectToAction(nameof(Send), new { id })
             : RedirectToAction(nameof(Edit), new { id });
@@ -534,26 +521,25 @@ internal sealed class SurveyAdminController(
     [HttpPost("Close/{id:guid}")]
     [Authorize(Policy = SurveysPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Close(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Close(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
-        await RunStatusTransitionAsync(id, () => surveyService.CloseAsync(id, actor.Id, ct), "Survey closed.");
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
+        await RunStatusTransitionAsync(id, () => surveyService.CloseAsync(id, actorId), "Survey closed.");
         return RedirectToAction(nameof(Edit), new { id });
     }
 
     [HttpGet("Send/{id:guid}")]
     [Authorize(Policy = SurveysPolicies.Read)]
-    public async Task<IActionResult> Send(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Send(Guid id)
     {
-        var detail = await surveyService.GetForEditAsync(id, ct);
+        var detail = await surveyService.GetForEditAsync(id);
         if (detail is null) return NotFound();
 
-        var newRecipientCount = await invitations.PreviewAudienceCountAsync(id, ct);
-        var statuses = await invitations.GetInviteStatusesAsync(id, ct);
+        var newRecipientCount = await invitations.PreviewAudienceCountAsync(id);
+        var statuses = await invitations.GetInviteStatusesAsync(id);
         var audienceTeamName = detail.Editable.AudienceType == SurveyAudienceType.Team
             && detail.Editable.AudienceTeamId is { } teamId
-                ? (await teamService.GetTeamAsync(teamId, ct))?.Name
+                ? (await teamService.GetTeamAsync(teamId))?.Name
                 : null;
 
         var vm = new SurveySendViewModel
@@ -576,12 +562,11 @@ internal sealed class SurveyAdminController(
     [ActionName(nameof(Send))]
     [Authorize(Policy = SurveysPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SendInvites(Guid id, CancellationToken ct)
+    public async Task<IActionResult> SendInvites(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var result = await invitations.SendInvitesAsync(id, actor.Id, ct);
+        var result = await invitations.SendInvitesAsync(id, actorId);
         if (result.Succeeded)
         {
             var message = $"Processed {result.InvitationsProcessed} invitation(s); {result.EmailsQueued} email(s) queued, {result.Failed} failed.";
@@ -599,17 +584,16 @@ internal sealed class SurveyAdminController(
     [HttpGet("Results/{id:guid}")]
     public async Task<IActionResult> Results(
         Guid id,
-        CancellationToken ct,
         SurveyResultsScope scope = SurveyResultsScope.Combined)
     {
-        var auth = await AuthorizeResultsAsync(id, SurveyOperation.ViewResults, ct);
+        var auth = await AuthorizeResultsAsync(id, SurveyOperation.ViewResults);
         if (auth is not null) return auth;
 
-        var results = await surveyResults.GetScopedResultsAsync(id, scope, ct);
+        var results = await surveyResults.GetScopedResultsAsync(id, scope);
         if (results is null) return NotFound();
 
         var vm = SurveyResultsBuilder.Build(results, OrgZone);
-        vm.CanExport = await AuthorizeResultsAsync(id, SurveyOperation.ExportResults, ct) is null;
+        vm.CanExport = await AuthorizeResultsAsync(id, SurveyOperation.ExportResults) is null;
         return View(vm);
     }
 
@@ -619,17 +603,14 @@ internal sealed class SurveyAdminController(
     public async Task<IActionResult> RankedAvailability(
         Guid id,
         Guid questionId,
-        List<string>? unavailableValues,
-        CancellationToken ct)
+        List<string>? unavailableValues)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
         var result = await surveyService.SetRankedAvailabilityAsync(
             id,
             questionId,
             unavailableValues ?? [],
-            CurrentViewer(actor.Id),
-            ct);
+            CurrentViewer(actorId));
         if (result.Succeeded)
         {
             SetSuccess("Candidate availability updated; ranked results were recalculated.");
@@ -645,14 +626,13 @@ internal sealed class SurveyAdminController(
     }
 
     [HttpGet("Results/{id:guid}/Export.csv")]
-    public async Task<IActionResult> ExportCsv(Guid id, CancellationToken ct)
+    public async Task<IActionResult> ExportCsv(Guid id)
     {
-        var auth = await AuthorizeResultsAsync(id, SurveyOperation.ExportResults, ct);
+        var auth = await AuthorizeResultsAsync(id, SurveyOperation.ExportResults);
         if (auth is not null) return auth;
 
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Unauthorized();
-        var export = await surveyResults.GetResponseExportAsync(id, actor.Id, ct);
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
+        var export = await surveyResults.GetResponseExportAsync(id, actorId);
         if (export is null) return NotFound();
 
         var bytes = SurveyCsvExportBuilder.Build(export);
@@ -660,23 +640,22 @@ internal sealed class SurveyAdminController(
     }
 
     [HttpGet("Results/{id:guid}/Export.json")]
-    public async Task<IActionResult> ExportJson(Guid id, CancellationToken ct)
+    public async Task<IActionResult> ExportJson(Guid id)
     {
-        var auth = await AuthorizeResultsAsync(id, SurveyOperation.ExportResults, ct);
+        var auth = await AuthorizeResultsAsync(id, SurveyOperation.ExportResults);
         if (auth is not null) return auth;
 
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Unauthorized();
-        var export = await surveyResults.GetResponseExportAsync(id, actor.Id, ct);
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
+        var export = await surveyResults.GetResponseExportAsync(id, actorId);
         if (export is null) return NotFound();
 
         return File(SurveyJsonExportBuilder.Build(export), "application/json", $"survey-{id}.json");
     }
 
     /// <summary>Returns the 404/403 to short-circuit on, or null to proceed.</summary>
-    private async Task<IActionResult?> AuthorizeResultsAsync(Guid id, SurveyOperation operation, CancellationToken ct)
+    private async Task<IActionResult?> AuthorizeResultsAsync(Guid id, SurveyOperation operation)
     {
-        var detail = await surveyService.GetForEditAsync(id, ct);
+        var detail = await surveyService.GetForEditAsync(id);
         if (detail is null) return NotFound();
 
         var auth = await authorizationService.AuthorizeAsync(User, detail, new SurveyOperationRequirement(operation));
@@ -697,9 +676,9 @@ internal sealed class SurveyAdminController(
         return true;
     }
 
-    private async Task<IReadOnlyList<TeamInfo>> LoadTeamsAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<TeamInfo>> LoadTeamsAsync()
     {
-        var teams = await teamService.GetTeamsAsync(ct);
+        var teams = await teamService.GetTeamsAsync();
         return teams.Values
             .Where(t => t.IsActive)
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
@@ -707,14 +686,13 @@ internal sealed class SurveyAdminController(
     }
 
     private async Task PrepareBuilderForRenderAsync(
-        SurveyBuilderViewModel model,
-        CancellationToken ct)
+        SurveyBuilderViewModel model)
     {
-        model.Teams = await LoadTeamsAsync(ct);
+        model.Teams = await LoadTeamsAsync();
         model.HasSavedAnswers = model.Id is { } id
-            && await surveyService.HasSavedAnswersAsync(id, ct);
+            && await surveyService.HasSavedAnswersAsync(id);
         model.ManagesEverySurvey = SurveysRoles.ManagesEverySurvey(User);
-        var detail = model.Id.HasValue ? await surveyService.GetForEditAsync(model.Id.Value, ct) : null;
+        var detail = model.Id.HasValue ? await surveyService.GetForEditAsync(model.Id.Value) : null;
         model.CanSubmit = detail is not null && (await authorizationService.AuthorizeAsync(
             User, detail, new SurveyOperationRequirement(SurveyOperation.Submit))).Succeeded;
     }

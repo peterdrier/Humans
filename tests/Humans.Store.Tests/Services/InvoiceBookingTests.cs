@@ -119,7 +119,7 @@ public class InvoiceBookingTests
             });
     }
 
-    private Task<InvoiceBookingState> BookAsync() => _booking.BookAsync(_order.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+    private Task<InvoiceBookingState> BookAsync() => _booking.BookAsync(_order.Id, Guid.NewGuid());
 
     [HumansFact]
     public async Task Book_ChargeOverTotal_BooksExcessAsCollection()

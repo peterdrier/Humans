@@ -82,11 +82,11 @@ public class NotificationRetentionTests : IDisposable
         };
 
         await _dbContext.Notifications.AddRangeAsync(oldResolved, recentResolved, unresolvedActionable);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _retention.PurgeExpiredAsync(Xunit.TestContext.Current.CancellationToken);
+        await _retention.PurgeExpiredAsync();
 
-        var remaining = await _dbContext.Notifications.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var remaining = await _dbContext.Notifications.ToListAsync();
         remaining.Should().HaveCount(2);
         remaining.Select(n => n.Title).Should().Contain("Recent resolved");
         remaining.Select(n => n.Title).Should().Contain("Unresolved actionable");
@@ -132,11 +132,11 @@ public class NotificationRetentionTests : IDisposable
         };
 
         await _dbContext.Notifications.AddRangeAsync(staleInformational, recentInformational, oldActionable);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _retention.PurgeExpiredAsync(Xunit.TestContext.Current.CancellationToken);
+        await _retention.PurgeExpiredAsync();
 
-        var remaining = await _dbContext.Notifications.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var remaining = await _dbContext.Notifications.ToListAsync();
         remaining.Should().HaveCount(2);
         remaining.Select(n => n.Title).Should().Contain("Recent informational");
         remaining.Select(n => n.Title).Should().Contain("Old actionable");
@@ -171,11 +171,11 @@ public class NotificationRetentionTests : IDisposable
         };
 
         await _dbContext.Notifications.AddRangeAsync(retired, live);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _retention.PurgeExpiredAsync(Xunit.TestContext.Current.CancellationToken);
+        await _retention.PurgeExpiredAsync();
 
-        var remaining = await _dbContext.Notifications.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var remaining = await _dbContext.Notifications.ToListAsync();
         remaining.Should().ContainSingle().Which.Title.Should().Be("Live issue");
     }
 }

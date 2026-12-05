@@ -394,7 +394,7 @@ internal sealed class BoxOfficePlatform(
     /// The session ids a verified webhook is about: the session itself for <c>checkout.session.*</c>, and for a
     /// charge or refund the sessions of its payment. Empty for an unrelated event; null for an invalid signature.
     /// </summary>
-    internal async Task<IReadOnlyList<string>?> ParseWebhookAsync(string body, string signature, CancellationToken ct)
+    internal async Task<IReadOnlyList<string>?> ParseWebhookAsync(string body, string signature, CancellationToken ct = default)
     {
         Event stripeEvent;
         try

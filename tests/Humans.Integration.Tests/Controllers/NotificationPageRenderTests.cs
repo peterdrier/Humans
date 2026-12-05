@@ -55,22 +55,21 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         await db.SaveChangesAsync(ct);
     }
 
-    private async Task SeedAdminInboxAsync(CancellationToken ct)
+    private async Task SeedAdminInboxAsync()
     {
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        await SeedNotificationsAsync(userId, ct);
+        await SeedNotificationsAsync(userId, CancellationToken.None);
     }
 
     [HumansFact(Timeout = 120000)]
     public async Task Inbox_Renders_NoRawKeys()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedAdminInboxAsync(ct);
+        await SeedAdminInboxAsync();
 
-        var response = await Client.GetAsync("/Notifications?tab=all", ct);
+        var response = await Client.GetAsync("/Notifications?tab=all");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().NotContain("Notifications_", "GET /Notifications rendered a raw resource key");
 
@@ -86,13 +85,12 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
     {
         // The bell dropdown's partial has its own localizer bindings and row partial, so a _ViewImports gap shows here
         // only.
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedAdminInboxAsync(ct);
+        await SeedAdminInboxAsync();
 
-        var response = await Client.GetAsync("/Notifications/Popup", ct);
+        var response = await Client.GetAsync("/Notifications/Popup");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().NotContain("Notifications_", "the popup partial rendered a raw resource key");
         html.Should().Contain("Notifications");   // Notifications_Popup_Title
@@ -104,13 +102,12 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
     {
         // Without SectionViewComponentFeatureProvider the bell throws in _Layout and this Shell page 500s. The
         // hidden bell name proves it resolved the section's resource set.
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedAdminInboxAsync(ct);
+        await SeedAdminInboxAsync();
 
-        var response = await Client.GetAsync("/Teams", ct);
+        var response = await Client.GetAsync("/Teams");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("id=\"notificationBellWrapper\"", "the bell component did not render");
         html.Should().Contain("<span class=\"visually-hidden\">Notifications</span>");
@@ -123,24 +120,23 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedAdminInboxAsync(ct);
+        await SeedAdminInboxAsync();
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/Notifications", ct)).Content.ReadAsStringAsync(ct);
+        var switcherPage = await (await Client.GetAsync("/Notifications")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var response = await Client.GetAsync("/Notifications?tab=all", ct);
+        var response = await Client.GetAsync("/Notifications?tab=all");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Todas las notificaciones");   // Notifications_PageTitle
         html.Should().Contain("Buscar notificaciones");      // Notifications_SearchPlaceholder

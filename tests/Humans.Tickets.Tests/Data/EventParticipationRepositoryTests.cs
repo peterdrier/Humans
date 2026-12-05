@@ -22,8 +22,6 @@ public sealed class EventParticipationRepositoryTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
-
     private static EventParticipation Row(
         Guid userId, ParticipationStatus? status, ParticipationSource source,
         int year = 2026, Instant? checkedInAt = null, Instant? declaredAt = null) => new()
@@ -39,13 +37,13 @@ public sealed class EventParticipationRepositoryTests : IDisposable
 
     private async Task SeedAsync(params EventParticipation[] rows)
     {
-        await _db.EventParticipations.AddRangeAsync(rows, Ct);
-        await _db.SaveChangesAsync(Ct);
+        await _db.EventParticipations.AddRangeAsync(rows);
+        await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
     }
 
     private Task<List<EventParticipation>> RowsAsync(Guid userId) =>
-        _db.EventParticipations.AsNoTracking().Where(r => r.UserId == userId).ToListAsync(Ct);
+        _db.EventParticipations.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
 
     [HumansFact]
     public async Task Upsert_CreatesNewRecord_WhenNoneExists()
@@ -53,7 +51,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
         var userId = Guid.NewGuid();
 
         (await _repo.UpsertAsync(userId, 2026, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared,
-            Now, null, Ct)).Should().BeTrue();
+            Now, null)).Should().BeTrue();
 
         var row = (await RowsAsync(userId)).Should().ContainSingle().Subject;
         row.Status.Should().Be(ParticipationStatus.NotAttending);
@@ -68,7 +66,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
         await SeedAsync(Row(userId, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared, declaredAt: Now));
 
         await _repo.UpsertAsync(userId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync,
-            null, null, Ct);
+            null, null);
 
         var row = (await RowsAsync(userId)).Single();
         row.Status.Should().Be(ParticipationStatus.Ticketed);
@@ -83,7 +81,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
         await SeedAsync(Row(userId, ParticipationStatus.Attended, ParticipationSource.TicketSync, checkedInAt: Now));
 
         (await _repo.UpsertAsync(userId, 2026, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared,
-            Now, null, Ct)).Should().BeFalse();
+            Now, null)).Should().BeFalse();
 
         (await RowsAsync(userId)).Single().Status.Should().Be(ParticipationStatus.Attended);
     }
@@ -95,9 +93,9 @@ public sealed class EventParticipationRepositoryTests : IDisposable
         await SeedAsync(Row(userId, ParticipationStatus.Attended, ParticipationSource.AdminBackfill));
 
         (await _repo.UpsertAsync(userId, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync,
-            null, Now, Ct)).Should().BeTrue();
+            null, Now)).Should().BeTrue();
         (await _repo.UpsertAsync(userId, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync,
-            null, Now + Duration.FromHours(1), Ct)).Should().BeFalse();
+            null, Now + Duration.FromHours(1))).Should().BeFalse();
 
         var row = (await RowsAsync(userId)).Single();
         row.CheckedInAt.Should().Be(Now);
@@ -111,7 +109,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
         await SeedAsync(Row(userId, ParticipationStatus.Ticketed, ParticipationSource.TicketSync));
 
         await _repo.UpsertAsync(userId, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync,
-            null, Now, Ct);
+            null, Now);
 
         var row = (await RowsAsync(userId)).Single();
         row.Status.Should().Be(ParticipationStatus.Attended);
@@ -125,7 +123,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
         await SeedAsync(Row(userId, null, ParticipationSource.UserDeclared));
 
         await _repo.UpsertAsync(userId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync,
-            null, null, Ct);
+            null, null);
 
         (await RowsAsync(userId)).Single().Status.Should().Be(ParticipationStatus.Ticketed);
     }
@@ -136,7 +134,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
         var userId = Guid.NewGuid();
         await SeedAsync(Row(userId, ParticipationStatus.Ticketed, ParticipationSource.TicketSync));
 
-        (await _repo.ClearAsync(userId, 2026, ParticipationSource.TicketSync, Ct)).Should().BeTrue();
+        (await _repo.ClearAsync(userId, 2026, ParticipationSource.TicketSync)).Should().BeTrue();
 
         (await RowsAsync(userId)).Should().BeEmpty();
     }
@@ -149,7 +147,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
         var userId = Guid.NewGuid();
         await SeedAsync(Row(userId, status, source));
 
-        (await _repo.ClearAsync(userId, 2026, ParticipationSource.TicketSync, Ct)).Should().BeFalse();
+        (await _repo.ClearAsync(userId, 2026, ParticipationSource.TicketSync)).Should().BeFalse();
 
         (await RowsAsync(userId)).Single().Status.Should().Be(status);
     }
@@ -170,9 +168,9 @@ public sealed class EventParticipationRepositoryTests : IDisposable
             (attendedId, ParticipationStatus.NotAttending),
         };
 
-        (await _repo.BackfillAsync(2025, entries, Ct)).Should().Equal(
+        (await _repo.BackfillAsync(2025, entries)).Should().Equal(
             (newId, ParticipationStatus.Ticketed), (existingId, ParticipationStatus.Ticketed));
-        (await _repo.BackfillAsync(2025, entries, Ct)).Should().BeEmpty();
+        (await _repo.BackfillAsync(2025, entries)).Should().BeEmpty();
 
         (await RowsAsync(newId)).Single().Source.Should().Be(ParticipationSource.AdminBackfill);
         (await RowsAsync(existingId)).Single().Status.Should().Be(ParticipationStatus.Ticketed);
@@ -193,7 +191,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
             Row(sourceId, ParticipationStatus.Attended, ParticipationSource.TicketSync, checkedInAt: Now),
             Row(targetId, targetStatus, ParticipationSource.AdminBackfill, checkedInAt: targetArrival));
 
-        await _repo.ReassignAsync(sourceId, targetId, Ct);
+        await _repo.ReassignAsync(sourceId, targetId);
 
         (await RowsAsync(sourceId)).Should().BeEmpty();
         var row = (await RowsAsync(targetId)).Single();
@@ -214,8 +212,8 @@ public sealed class EventParticipationRepositoryTests : IDisposable
             Row(targetId, ParticipationStatus.Attended, ParticipationSource.TicketSync, year: 2025, checkedInAt: Now),
             Row(sourceId, null, ParticipationSource.UserDeclared, year: 2023));
 
-        await _repo.ReassignAsync(sourceId, targetId, Ct);
-        await _repo.ReassignAsync(sourceId, targetId, Ct);
+        await _repo.ReassignAsync(sourceId, targetId);
+        await _repo.ReassignAsync(sourceId, targetId);
 
         var target = await RowsAsync(targetId);
         target.Should().HaveCount(2);

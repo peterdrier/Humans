@@ -62,7 +62,7 @@ public class EarlyEntryRosterControllerTests
             });
 
         var ctrl = BuildSut();
-        var result = await ctrl.Index(Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.Index();
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         var model = view.Model.Should().BeAssignableTo<IReadOnlyList<EarlyEntryRosterRowVm>>().Subject;
@@ -89,7 +89,7 @@ public class EarlyEntryRosterControllerTests
             });
 
         var ctrl = BuildSut();
-        var result = await ctrl.Index(Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.Index();
 
         var model = result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeAssignableTo<IReadOnlyList<EarlyEntryRosterRowVm>>().Subject;
@@ -111,7 +111,7 @@ public class EarlyEntryRosterControllerTests
             .Returns(MakeUserInfo(userId, burner: "Spark", first: "Jean", last: "Dupont"));
 
         var ctrl = BuildSut();
-        var result = await ctrl.Index(Xunit.TestContext.Current.CancellationToken);
+        var result = await ctrl.Index();
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         var model = view.Model.Should().BeAssignableTo<IReadOnlyList<EarlyEntryRosterRowVm>>().Subject;

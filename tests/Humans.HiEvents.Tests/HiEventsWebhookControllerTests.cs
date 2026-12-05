@@ -23,7 +23,7 @@ public class HiEventsWebhookControllerTests
     [HumansFact]
     public async Task SignedOrderEvent_NudgesTicketsWithThePlatformOrderId()
     {
-        var result = await Controller(OrderBody, Sign(OrderBody)).Receive(TestContext.Current.CancellationToken);
+        var result = await Controller(OrderBody, Sign(OrderBody)).Receive();
 
         result.Should().BeOfType<OkResult>();
         await _events.Received(1).PlatformOrderChangedAsync("hievents", "7:42", Arg.Any<CancellationToken>());
@@ -34,7 +34,7 @@ public class HiEventsWebhookControllerTests
     {
         const string body = """{"event_type":"attendee.updated","payload":{"id":5,"event_id":7}}""";
 
-        var result = await Controller(body, Sign(body)).Receive(TestContext.Current.CancellationToken);
+        var result = await Controller(body, Sign(body)).Receive();
 
         result.Should().BeOfType<OkResult>();
         await _events.DidNotReceiveWithAnyArgs().PlatformOrderChangedAsync(default!, default!);
@@ -43,7 +43,7 @@ public class HiEventsWebhookControllerTests
     [HumansFact]
     public async Task Receive_BadSignature_IsUnauthorized()
     {
-        var result = await Controller(OrderBody, Sign("other body")).Receive(TestContext.Current.CancellationToken);
+        var result = await Controller(OrderBody, Sign("other body")).Receive();
 
         result.Should().BeOfType<UnauthorizedResult>();
         await _events.DidNotReceiveWithAnyArgs().PlatformOrderChangedAsync(default!, default!);
@@ -52,7 +52,7 @@ public class HiEventsWebhookControllerTests
     [HumansFact]
     public async Task Receive_UnsetSecret_Is503()
     {
-        var result = await Controller(OrderBody, Sign(OrderBody), secret: "").Receive(TestContext.Current.CancellationToken);
+        var result = await Controller(OrderBody, Sign(OrderBody), secret: "").Receive();
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status503ServiceUnavailable);
         await _events.DidNotReceiveWithAnyArgs().PlatformOrderChangedAsync(default!, default!);

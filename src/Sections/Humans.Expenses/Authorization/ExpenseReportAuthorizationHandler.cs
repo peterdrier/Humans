@@ -14,8 +14,7 @@ namespace Humans.Expenses.Authorization;
 
 /// <summary>Deny by default: only explicit Succeed paths grant access.</summary>
 internal sealed class ExpenseReportAuthorizationHandler(
-    IBudgetService budgetService, IPermissionService permissions, IUserService userService, IPreapprovalService preapprovals,
-    IHttpContextAccessor httpContextAccessor)
+    IBudgetService budgetService, IPermissionService permissions, IUserService userService, IPreapprovalService preapprovals)
     : AuthorizationHandler<ExpenseReportOperationRequirement, ExpenseReportDto>
 {
     protected override async Task HandleRequirementAsync(
@@ -56,8 +55,7 @@ internal sealed class ExpenseReportAuthorizationHandler(
             return;
         }
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        var viewer = await userService.GetUserInfoAsync(userId, ct);
+        var viewer = await userService.GetUserInfoAsync(userId);
         if (viewer is null) return;
         var isSubmitter = viewer.AllUserIds.Contains(resource.SubmitterUserId);
         if (isSubmitter)
@@ -98,7 +96,7 @@ internal sealed class ExpenseReportAuthorizationHandler(
                 or ExpenseReportOperation.DeclineLine
                 or ExpenseReportOperation.View)
             && (op == ExpenseReportOperation.View || resource.Status == ExpenseReportStatus.Submitted)
-            && await IsFirstReviewerAsync(viewer, resource, ct))
+            && await IsFirstReviewerAsync(viewer, resource))
         {
             context.Succeed(requirement);
         }
@@ -108,17 +106,17 @@ internal sealed class ExpenseReportAuthorizationHandler(
     /// The category's coordinator, or for a pre-approved report (which has no category) a manager of the grant's
     /// program.
     /// </summary>
-    private async Task<bool> IsFirstReviewerAsync(UserInfo viewer, ExpenseReportDto report, CancellationToken ct)
+    private async Task<bool> IsFirstReviewerAsync(UserInfo viewer, ExpenseReportDto report)
     {
         if (report.PreapprovalGrantId is { } grantId)
-            return (await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, viewer.AllUserIds, ct)).Contains(grantId);
+            return (await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, viewer.AllUserIds)).Contains(grantId);
 
         // No budget category (an account outside the budget) means no coordinator route at all.
         if (report.BudgetCategoryId is not { } categoryId) return false;
-        var category = await budgetService.GetCategoryByIdAsync(categoryId, ct);
+        var category = await budgetService.GetCategoryByIdAsync(categoryId);
         if (category?.TeamId is null)
             return false;
 
-        return await permissions.HasAsync(viewer.Id, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId.Value), ct);
+        return await permissions.HasAsync(viewer.Id, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId.Value));
     }
 }

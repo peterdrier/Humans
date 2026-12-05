@@ -27,7 +27,7 @@ public sealed class CityPlanningMapAdminHandlerTests
             .Returns(true);
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
         var context = new AuthorizationHandlerContext([new CityPlanningMapAdminRequirement()], principal, null);
-        var handler = new CityPlanningMapAdminHandler(cityPlanning, users, new HttpContextAccessor());
+        var handler = new CityPlanningMapAdminHandler(cityPlanning, users);
 
         await handler.HandleAsync(context);
 

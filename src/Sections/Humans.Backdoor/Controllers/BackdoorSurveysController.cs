@@ -29,9 +29,9 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
 
     /// <summary>All surveys with participation counts.</summary>
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct)
+    public async Task<IActionResult> List()
     {
-        var summaries = await surveys.GetSummariesAsync(ct);
+        var summaries = await surveys.GetSummariesAsync();
         return Ok(summaries.Select(s => new
         {
             id = s.Id,
@@ -44,9 +44,9 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
 
     /// <summary>A survey's definition: status, default culture, and the ordered question graph (with branching + options).</summary>
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Definition(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Definition(Guid id)
     {
-        var definition = await surveys.GetDefinitionAsync(id, ct);
+        var definition = await surveys.GetDefinitionAsync(id);
         if (definition is null) return NotFound();
 
         return Ok(new
@@ -95,11 +95,10 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
         [FromQuery] string? since,
         [FromQuery] int limit = DefaultLimit,
         [FromQuery] string? cursor = null,
-        [FromQuery] string? format = null,
-        CancellationToken ct = default)
+        [FromQuery] string? format = null)
     {
         var actorUserId = GetCurrentUserId()!.Value;
-        var export = await surveys.GetResponseExportAsync(id, actorUserId, ct);
+        var export = await surveys.GetResponseExportAsync(id, actorUserId);
         if (export is null) return NotFound();
 
         Instant? sinceInstant = null;
@@ -138,9 +137,9 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
 
     /// <summary>Per-question aggregates plus the participation funnel.</summary>
     [HttpGet("{id:guid}/aggregates")]
-    public async Task<IActionResult> Aggregates(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Aggregates(Guid id)
     {
-        var results = await surveys.GetResultsAsync(id, ct);
+        var results = await surveys.GetResultsAsync(id);
         if (results is null) return NotFound();
 
         return Ok(new

@@ -18,13 +18,12 @@ internal sealed class ManagesGrantsRequirement : IAuthorizationRequirement, IDes
 /// sees.
 /// </summary>
 internal sealed class GrantsPolicyHandler(
-    IGrantManagement grants, IUserService users, IHttpContextAccessor httpContextAccessor) : AuthorizationHandler<ManagesGrantsRequirement>
+    IGrantManagement grants, IUserService users) : AuthorizationHandler<ManagesGrantsRequirement>
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, ManagesGrantsRequirement requirement)
     {
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
         if (GrantsRoles.ReadsGrants(context.User)
-            || (await ViewerAsync(users, context.User, ct) is { } viewer && await grants.ManagesAnyProgramAsync(viewer.Id, ct)))
+            || (await ViewerAsync(users, context.User) is { } viewer && await grants.ManagesAnyProgramAsync(viewer.Id)))
         {
             context.Succeed(requirement);
         }
@@ -34,8 +33,8 @@ internal sealed class GrantsPolicyHandler(
     /// A cookie issued before an account merge still carries the archived id; this returns the surviving account. The
     /// one place the section reads the viewer's id claim. Null when signed out or unknown.
     /// </summary>
-    internal static async ValueTask<UserInfo?> ViewerAsync(IUserService users, ClaimsPrincipal user, CancellationToken ct = default) =>
+    internal static async ValueTask<UserInfo?> ViewerAsync(IUserService users, ClaimsPrincipal user) =>
         user.GetUserId() is { } id
-            ? await users.GetUserInfoAsync(id, ct)
+            ? await users.GetUserInfoAsync(id)
             : null;
 }

@@ -38,7 +38,7 @@ public class ShiftRepositoryRotaSearchTests(HumansTestDatabase database)
         await SeedRotaAsync(shiftsDb, es, team, $"{token} Admin", visibleToVolunteers: false);
 
         var hits = await sut.SearchVolunteerVisibleRotasAsync(
-            token, es.Id, TestContext.Current.CancellationToken);
+            token, es.Id);
 
         hits.Select(r => r.Name).Should().Equal($"{token} Prep");
     }
@@ -59,7 +59,7 @@ public class ShiftRepositoryRotaSearchTests(HumansTestDatabase database)
         await SeedRotaAsync(shiftsDb, otherEvent, team, $"{token} Crew", visibleToVolunteers: true);
 
         var hits = await sut.SearchVolunteerVisibleRotasAsync(
-            token.ToUpperInvariant(), es.Id, TestContext.Current.CancellationToken);
+            token.ToUpperInvariant(), es.Id);
 
         hits.Should().ContainSingle().Which.EventSettingsId.Should().Be(es.Id);
     }
@@ -74,7 +74,7 @@ public class ShiftRepositoryRotaSearchTests(HumansTestDatabase database)
             UpdatedAt = now,
         };
         shiftsDb.EventSettings.Add(es);
-        await shiftsDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await shiftsDb.SaveChangesAsync();
         return es;
     }
 
@@ -91,7 +91,7 @@ public class ShiftRepositoryRotaSearchTests(HumansTestDatabase database)
             UpdatedAt = now,
         };
         db.Teams.Add(team);
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
         return team;
     }
 
@@ -112,6 +112,6 @@ public class ShiftRepositoryRotaSearchTests(HumansTestDatabase database)
             CreatedAt = now,
             UpdatedAt = now,
         });
-        await shiftsDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await shiftsDb.SaveChangesAsync();
     }
 }

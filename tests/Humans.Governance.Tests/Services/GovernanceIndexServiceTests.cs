@@ -102,7 +102,7 @@ public sealed class GovernanceIndexServiceTests
             .Should().BeOfType<ForbidResult>();
         (await controller.RemoveFile("Asociados", Guid.NewGuid())).Should().BeOfType<ForbidResult>();
 
-        (await _bodies.GetAllAsync(TestContext.Current.CancellationToken)).Single().GoogleGroupPrefix.Should().Be("asociados");
+        (await _bodies.GetAllAsync()).Single().GoogleGroupPrefix.Should().Be("asociados");
     }
 
     [HumansFact]

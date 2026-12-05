@@ -25,7 +25,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var sut = new VolunteerTrackingRepository(shiftsDb);
         var userId = Guid.NewGuid();
 
-        var result = await sut.GetBuildStatusesForEventAsync(Guid.NewGuid(), [userId], TestContext.Current.CancellationToken);
+        var result = await sut.GetBuildStatusesForEventAsync(Guid.NewGuid(), [userId]);
 
         result.Should().BeEmpty();
     }
@@ -45,11 +45,11 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
             notes: "left for barrio",
             setByUserId: Guid.NewGuid(),
             setAt: SystemClock.Instance.GetCurrentInstant(),
-            setupOffsetThreshold: null, ct: TestContext.Current.CancellationToken);
+            setupOffsetThreshold: null);
 
         trimmed.Should().BeEmpty();
 
-        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId], TestContext.Current.CancellationToken)).SingleOrDefault();
+        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId])).SingleOrDefault();
         fetched.Should().NotBeNull();
         fetched.UserId.Should().Be(userId);
         fetched.BarrioSetupStartDate.Should().Be(new LocalDate(2026, 7, 1));
@@ -70,11 +70,11 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var u3 = Guid.NewGuid();
 
         // Two rows on es1, one on es2.
-        await sut.UpsertCampSetupAsync(u1, es1.Id, new LocalDate(2026, 6, 30), null, null, null, null, TestContext.Current.CancellationToken);
-        await sut.UpsertCampSetupAsync(u2, es1.Id, new LocalDate(2026, 7, 1), null, null, null, null, TestContext.Current.CancellationToken);
-        await sut.UpsertCampSetupAsync(u3, es2.Id, new LocalDate(2026, 6, 25), null, null, null, null, TestContext.Current.CancellationToken);
+        await sut.UpsertCampSetupAsync(u1, es1.Id, new LocalDate(2026, 6, 30), null, null, null, null);
+        await sut.UpsertCampSetupAsync(u2, es1.Id, new LocalDate(2026, 7, 1), null, null, null, null);
+        await sut.UpsertCampSetupAsync(u3, es2.Id, new LocalDate(2026, 6, 25), null, null, null, null);
 
-        var rows = await sut.GetBuildStatusesForEventAsync(es1.Id, ct: TestContext.Current.CancellationToken);
+        var rows = await sut.GetBuildStatusesForEventAsync(es1.Id);
 
         rows.Should().HaveCount(2);
         rows.Select(r => r.UserId).Should().BeEquivalentTo([u1, u2]);
@@ -110,9 +110,9 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         SeedSignup(shiftsDb, userId, shiftBuildBNeg3.Id, SignupStatus.Confirmed);
         SeedSignup(shiftsDb, userId, shiftBuildBNeg2.Id, SignupStatus.Bailed);
 
-        await shiftsDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await shiftsDb.SaveChangesAsync();
 
-        var result = await sut.GetEligibleBuildSignupsAsync(es.Id, buildStartOffset: -10, TestContext.Current.CancellationToken);
+        var result = await sut.GetEligibleBuildSignupsAsync(es.Id, buildStartOffset: -10);
 
         result.Should().HaveCount(1);
         result[0].UserId.Should().Be(userId);
@@ -136,9 +136,9 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
 
         await sut.UpsertDayOffAsync(
             userId, es.Id,
-            new DayOffEntry(DayOffset: -5, Reason: "doctor", MarkedByUserId: actor, MarkedAt: markedAt), TestContext.Current.CancellationToken);
+            new DayOffEntry(DayOffset: -5, Reason: "doctor", MarkedByUserId: actor, MarkedAt: markedAt));
 
-        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId], TestContext.Current.CancellationToken)).SingleOrDefault();
+        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId])).SingleOrDefault();
         fetched.Should().NotBeNull();
         fetched.DayOffs.Should().HaveCount(1);
         fetched.DayOffs[0].DayOffset.Should().Be(-5);
@@ -161,12 +161,12 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
 
         await sut.UpsertDayOffAsync(
             userId, es.Id,
-            new DayOffEntry(-5, "doctor", actor, t1), TestContext.Current.CancellationToken);
+            new DayOffEntry(-5, "doctor", actor, t1));
         await sut.UpsertDayOffAsync(
             userId, es.Id,
-            new DayOffEntry(-5, "family emergency", actor, t2), TestContext.Current.CancellationToken);
+            new DayOffEntry(-5, "family emergency", actor, t2));
 
-        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId], TestContext.Current.CancellationToken)).SingleOrDefault();
+        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId])).SingleOrDefault();
         fetched.Should().NotBeNull();
         fetched.DayOffs.Should().HaveCount(1);
         fetched.DayOffs[0].DayOffset.Should().Be(-5);
@@ -186,11 +186,11 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var sut = new VolunteerTrackingRepository(shiftsDb);
 
         // Insert out of order; persisted layout should sort ascending.
-        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, "a", actor, t), TestContext.Current.CancellationToken);
-        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-7, "b", actor, t), TestContext.Current.CancellationToken);
-        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-5, "c", actor, t), TestContext.Current.CancellationToken);
+        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, "a", actor, t));
+        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-7, "b", actor, t));
+        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-5, "c", actor, t));
 
-        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId], TestContext.Current.CancellationToken)).SingleOrDefault();
+        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId])).SingleOrDefault();
         fetched.Should().NotBeNull();
         fetched.DayOffs.Select(d => d.DayOffset).Should().Equal(-7, -5, -3);
     }
@@ -206,13 +206,13 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var t = SystemClock.Instance.GetCurrentInstant();
         var sut = new VolunteerTrackingRepository(shiftsDb);
 
-        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-5, "a", actor, t), TestContext.Current.CancellationToken);
-        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, "b", actor, t), TestContext.Current.CancellationToken);
+        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-5, "a", actor, t));
+        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, "b", actor, t));
 
-        var removed = await sut.RemoveDayOffAsync(userId, es.Id, -5, TestContext.Current.CancellationToken);
+        var removed = await sut.RemoveDayOffAsync(userId, es.Id, -5);
 
         removed.Should().BeTrue();
-        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId], TestContext.Current.CancellationToken)).SingleOrDefault();
+        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId])).SingleOrDefault();
         fetched.Should().NotBeNull();
         fetched.DayOffs.Should().HaveCount(1);
         fetched.DayOffs[0].DayOffset.Should().Be(-3);
@@ -230,11 +230,11 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var sut = new VolunteerTrackingRepository(shiftsDb);
 
         // Row does not exist at all.
-        (await sut.RemoveDayOffAsync(userId, es.Id, -5, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await sut.RemoveDayOffAsync(userId, es.Id, -5)).Should().BeFalse();
 
         // Row exists but no entry for that offset.
-        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, null, actor, t), TestContext.Current.CancellationToken);
-        (await sut.RemoveDayOffAsync(userId, es.Id, -5, TestContext.Current.CancellationToken)).Should().BeFalse();
+        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, null, actor, t));
+        (await sut.RemoveDayOffAsync(userId, es.Id, -5)).Should().BeFalse();
     }
 
     [HumansFact(Timeout = 30000)]
@@ -248,9 +248,9 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var t = SystemClock.Instance.GetCurrentInstant();
         var sut = new VolunteerTrackingRepository(shiftsDb);
 
-        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-8, "a", actor, t), TestContext.Current.CancellationToken);
-        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-5, "b", actor, t), TestContext.Current.CancellationToken);
-        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, "c", actor, t), TestContext.Current.CancellationToken);
+        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-8, "a", actor, t));
+        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-5, "b", actor, t));
+        await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, "c", actor, t));
 
         // Camp setup at -4 auto-clears day-offs at -4 and later, so only -3 goes.
         var trimmed = await sut.UpsertCampSetupAsync(
@@ -259,10 +259,10 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
             notes: null,
             setByUserId: actor,
             setAt: t,
-            setupOffsetThreshold: -4, ct: TestContext.Current.CancellationToken);
+            setupOffsetThreshold: -4);
 
         trimmed.Should().Equal(-3);
-        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId], TestContext.Current.CancellationToken)).SingleOrDefault();
+        var fetched = (await sut.GetBuildStatusesForEventAsync(es.Id, [userId])).SingleOrDefault();
         fetched.Should().NotBeNull();
         fetched.DayOffs.Select(d => d.DayOffset).Should().Equal(-8, -5);
     }
@@ -278,7 +278,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
             UpdatedAt = now,
         };
         shiftsDb.EventSettings.Add(es);
-        await shiftsDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await shiftsDb.SaveChangesAsync();
         return es;
     }
 
@@ -295,7 +295,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
             UpdatedAt = now,
         };
         db.Teams.Add(team);
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
         return team;
     }
 
@@ -311,7 +311,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
             CreatedAt = now,
         };
         db.Users.Add(user);
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
         return user;
     }
 

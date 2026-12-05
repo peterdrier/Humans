@@ -19,7 +19,6 @@ public class GooglePermissionSwitchTests(HumansTestDatabase database) : Integrat
     [HumansFact(Timeout = 180000)]
     public async Task ManageResources_TodaysCoordinators_MatchesOldDepartmentCheck()
     {
-        var ct = TestContext.Current.CancellationToken;
         // The coordinator persona seeds a department it coordinates and a sub-team below it.
         var people = new[]
         {
@@ -30,7 +29,7 @@ public class GooglePermissionSwitchTests(HumansTestDatabase database) : Integrat
         using var scope = Factory.Services.CreateScope();
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
         var permissions = scope.ServiceProvider.GetRequiredService<IPermissionService>();
-        var activeTeams = (await teams.GetTeamsAsync(ct)).Values.Where(t => t.IsActive).ToList();
+        var activeTeams = (await teams.GetTeamsAsync()).Values.Where(t => t.IsActive).ToList();
         var checkedHolding = false;
 
         foreach (var userId in people)
@@ -38,10 +37,10 @@ public class GooglePermissionSwitchTests(HumansTestDatabase database) : Integrat
             foreach (var team in activeTeams)
             {
                 var departmentId = team.ParentTeamId ?? team.Id;
-                var coordinates = await teams.IsUserCoordinatorOfTeamAsync(departmentId, userId, ct);
+                var coordinates = await teams.IsUserCoordinatorOfTeamAsync(departmentId, userId);
                 checkedHolding |= coordinates;
                 (await permissions.HasAsync(userId, GooglePermissions.ManageResources,
-                        new Owner(TeamOwner.Kind, departmentId), ct))
+                        new Owner(TeamOwner.Kind, departmentId)))
                     .Should().Be(coordinates, $"Google.ManageResources for {team.Name}");
             }
         }

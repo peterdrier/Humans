@@ -77,7 +77,7 @@ public class OnboardingWidgetControllerShiftsTests
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<UrgentShiftInfo>());
 
-        var result = await BuildSut(inputId).Shifts(ct: TestContext.Current.CancellationToken);
+        var result = await BuildSut(inputId).Shifts();
 
         var model = Assert.IsType<Models.ShiftsStepViewModel>(Assert.IsType<ViewResult>(result).Model);
         await _shiftMgmt.Received(1).GetBrowseShiftsAsync(
@@ -100,7 +100,7 @@ public class OnboardingWidgetControllerShiftsTests
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>())
             .Returns(new[] { row, row with { EarlyEntrySignupsClosed = otherLocked } });
 
-        var result = await BuildSut(userId).Shifts(ct: TestContext.Current.CancellationToken);
+        var result = await BuildSut(userId).Shifts();
 
         var model = Assert.IsType<Models.ShiftsStepViewModel>(Assert.IsType<ViewResult>(result).Model);
         Assert.Equal(locked && otherLocked, model.EarlyEntrySignupsClosed);

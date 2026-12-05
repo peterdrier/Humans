@@ -37,14 +37,14 @@ internal sealed class FinanceController(
     public async Task<IActionResult> Index()
     {
         if (GetCurrentUserId() is null) return Challenge();
-        return View(await overview.GetAsync(HttpContext.RequestAborted));
+        return View(await overview.GetAsync());
     }
 
     [HttpGet("Pleo")]
     public async Task<IActionResult> Pleo()
     {
         ViewBag.PleoRunning = pleoRunner.IsRunning;
-        return View(await pleoBooking.GetReconcileAsync(HttpContext.RequestAborted));
+        return View(await pleoBooking.GetReconcileAsync());
     }
 
     /// <summary>Starts a run off the request and comes straight back; the page follows its progress.</summary>
@@ -82,7 +82,7 @@ internal sealed class FinanceController(
     public async Task<IActionResult> SavePleoSettings(string? contactId, string? treasuryId)
     {
         if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-        await pleoBooking.SaveSettingsAsync(contactId, treasuryId, actorUserId, HttpContext.RequestAborted);
+        await pleoBooking.SaveSettingsAsync(contactId, treasuryId, actorUserId);
         SetSuccess("Pleo settings saved.");
         return Redirect("/Settings#finance");
     }
@@ -96,8 +96,7 @@ internal sealed class FinanceController(
         if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (rows.GroupBy(r => r.LedgerAccountNum).Any(g => g.Count() > 1)) return BadRequest();
         if (await overview.SaveStripeLinksAsync(
-                rows.ToDictionary(r => r.LedgerAccountNum, r => r.StripeAccountId), actorUserId,
-                HttpContext.RequestAborted) is { } refusal)
+                rows.ToDictionary(r => r.LedgerAccountNum, r => r.StripeAccountId), actorUserId) is { } refusal)
             SetError(refusal);
         else
             SetSuccess("Stripe links saved.");
@@ -107,26 +106,18 @@ internal sealed class FinanceController(
     [HttpGet("CashFlow")]
     public async Task<IActionResult> CashFlow(string period = "monthly")
     {
-        try
-        {
-            var model = await cashFlow.GetActiveYearCashFlowAsync(period, HttpContext.RequestAborted);
-            if (model is not null) return View(model);
-            SetInfo("No active budget year.");
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogError(ex, "Error loading cash flow view");
-            SetError("Failed to load cash flow data.");
-        }
+        var model = await cashFlow.GetActiveYearCashFlowAsync(period);
+        if (model is not null) return View(model);
+        SetInfo("No active budget year.");
         return RedirectToAction("Index", "BudgetAdmin");
     }
 
     [HttpGet("HoldedAccounts")]
     public async Task<IActionResult> HoldedAccounts(int blockStart = 62900100)
     {
-        var plan = await holdedConnector.GetProvisioningPlanAsync(blockStart, HttpContext.RequestAborted);
+        var plan = await holdedConnector.GetProvisioningPlanAsync(blockStart);
         ViewBag.BlockStart = blockStart;
-        ViewBag.ManagedAccounts = (await holdedConnector.GetManagedAccountsAsync(HttpContext.RequestAborted))
+        ViewBag.ManagedAccounts = (await holdedConnector.GetManagedAccountsAsync())
             .OrderBy(m => m.AccountNumber).ToList();
         return View(plan);
     }
@@ -136,44 +127,34 @@ internal sealed class FinanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ProvisionHoldedAccounts([BindRequired] int blockStart, [BindRequired] bool addAll)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed Holded provisioning form for actor {ActorUserId}", actorUserId);
             return BadRequest(ModelState);
         }
-        try
-        {
-            var n = await holdedConnector.ProvisionAsync(blockStart, addAll, actorUserId);
-            SetSuccess($"Provisioned {n} Holded account(s).");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Holded provisioning failed");
-            SetError("Provisioning failed.");
-        }
+        var n = await holdedConnector.ProvisionAsync(blockStart, addAll, actorUserId);
+        SetSuccess($"Provisioned {n} Holded account(s).");
         return RedirectToAction(nameof(HoldedAccounts), new { blockStart });
     }
 
     [HttpGet("HoldedUnmatched")]
     public async Task<IActionResult> HoldedUnmatched()
-        => View((await finance.GetUnmatchedAsync(HttpContext.RequestAborted)).OrderByDescending(d => d.Date).ToList());
+        => View((await finance.GetUnmatchedAsync()).OrderByDescending(d => d.Date).ToList());
 
     [HttpGet("Creditors")]
     public async Task<IActionResult> Creditors(string? sort, string? dir)
     {
         if (GetCurrentUserId() is null) return Challenge();
-        var (rows, unresolved, unavailable) = await finance.ListCreditorAccountsAsync(HttpContext.RequestAborted);
-        var recon = await finance.GetExpenseReconAsync(null, HttpContext.RequestAborted);
+        var (rows, unresolved, unavailable) = await finance.ListCreditorAccountsAsync();
+        var recon = await finance.GetExpenseReconAsync(null);
 
         var names = new Dictionary<Guid, string>();
         var boundIds = rows.SelectMany(r => r.Bindings).Select(b => b.UserId)
             .Concat(unresolved.Select(b => b.UserId))
             .Distinct().ToList();
         if (boundIds.Count > 0)
-            foreach (var kv in await UserService.GetUserInfosAsync(boundIds, HttpContext.RequestAborted))
+            foreach (var kv in await UserService.GetUserInfosAsync(boundIds))
                 names[kv.Key] = kv.Value.BurnerName;
 
         // Display only: shown inverted, so positive is owed to the member. The contract row keeps Holded's
@@ -211,8 +192,8 @@ internal sealed class FinanceController(
 
     /// <summary>Local mirrors only; fixes stay on the pages it links to.</summary>
     [HttpGet("ExpenseRecon")]
-    public async Task<IActionResult> ExpenseRecon(int? year, CancellationToken ct)
-        => View(await finance.GetExpenseReconAsync(year, ct));
+    public async Task<IActionResult> ExpenseRecon(int? year)
+        => View(await finance.GetExpenseReconAsync(year));
 
     /// <summary>The "are you sure" step: the same refusals as generation, nothing written. Posted, not linked, because
     /// the selection is a form.</summary>
@@ -220,7 +201,7 @@ internal sealed class FinanceController(
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ReviewSepa(
-        int[] selected, Dictionary<int, string> amounts, string maxPerTransfer, CancellationToken ct)
+        int[] selected, Dictionary<int, string> amounts, string maxPerTransfer)
     {
         if (GetCurrentUserId() is not { } viewerUserId) return Challenge();
         if (!ModelState.IsValid)
@@ -231,7 +212,7 @@ internal sealed class FinanceController(
         if (ParseSepaForm(selected, amounts, maxPerTransfer) is not (var picked, var cap))
             return RedirectToAction(nameof(Creditors));
 
-        var preview = await holdedConnector.PreviewSepaPayoutAsync(picked, cap, ct);
+        var preview = await holdedConnector.PreviewSepaPayoutAsync(picked, cap);
         if (!preview.Succeeded)
         {
             SetError(preview.ErrorMessage!);
@@ -239,7 +220,7 @@ internal sealed class FinanceController(
         }
 
         var paid = preview.Lines.Select(l => l.SupplierAccountNum).ToHashSet();
-        var recon = await finance.GetExpenseReconAsync(null, ct);
+        var recon = await finance.GetExpenseReconAsync(null);
         var matches = paid
             .Select(account => (Account: account, Match: CreditorMatchVm.For(recon, account)))
             .Where(x => x.Match is not null)
@@ -253,11 +234,9 @@ internal sealed class FinanceController(
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> GenerateSepa(
-        int[] selected, Dictionary<int, string> amounts, string maxPerTransfer, CancellationToken ct)
+        int[] selected, Dictionary<int, string> amounts, string maxPerTransfer)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", actorUserId);
@@ -266,7 +245,7 @@ internal sealed class FinanceController(
         if (ParseSepaForm(selected, amounts, maxPerTransfer) is not (var picked, var cap))
             return RedirectToAction(nameof(Creditors));
 
-        var result = await holdedConnector.GenerateSepaPayoutAsync(picked, cap, actorUserId, ct);
+        var result = await holdedConnector.GenerateSepaPayoutAsync(picked, cap, actorUserId);
         if (!result.Succeeded)
         {
             SetError(result.ErrorMessage!);
@@ -306,15 +285,15 @@ internal sealed class FinanceController(
     /// <summary>Newest file first.</summary>
     [HttpGet("Sepa")]
     public async Task<IActionResult> Sepa(
-        CancellationToken ct, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
+int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         var (rows, unavailable, unmatched, bankFeedError, bankFeedSyncedAt) =
-            await holdedConnector.GetSepaPayoutsAsync(days, ct);
+            await holdedConnector.GetSepaPayoutsAsync(days);
 
         var names = new Dictionary<Guid, string>();
         var ids = rows.Select(r => r.UserId).Distinct().ToList();
         if (ids.Count > 0)
-            foreach (var kv in await UserService.GetUserInfosAsync(ids, ct))
+            foreach (var kv in await UserService.GetUserInfosAsync(ids))
                 names[kv.Key] = kv.Value.BurnerName;
 
         string Name(Guid? id) =>
@@ -337,8 +316,7 @@ internal sealed class FinanceController(
         return View(new SepaPayoutsPageVm(files, unavailable, unmatched, bankFeedError, bankFeedSyncedAt, days, sepaRunner.Run));
     }
 
-    /// <summary>Starts the booking off the request and comes straight back; the page follows it. No
-    /// <c>CancellationToken</c> reaches the service: a booking that has posted a payment must finish.</summary>
+    /// <summary>Starts the booking off the request and comes straight back; the page follows it.</summary>
     [HttpPost("Sepa/Book")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
@@ -346,9 +324,7 @@ internal sealed class FinanceController(
         [BindRequired] Guid transferId, [BindRequired] string bankMovementId,
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         StartSepaBooking("Booking one transfer",
@@ -363,12 +339,10 @@ internal sealed class FinanceController(
     public async Task<IActionResult> WithdrawSepaTransfer(
         [BindRequired] Guid transferId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
-        var result = await holdedConnector.WithdrawSepaTransferAsync(transferId, actorUserId, HttpContext.RequestAborted);
+        var result = await holdedConnector.WithdrawSepaTransferAsync(transferId, actorUserId);
         if (result.Succeeded) SetSuccess(result.Message); else SetError(result.Message);
 
         return RedirectToAction(nameof(Sepa), new { days });
@@ -381,12 +355,10 @@ internal sealed class FinanceController(
     public async Task<IActionResult> CancelSepaFile(
         [BindRequired] Guid fileId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
-        var result = await holdedConnector.CancelSepaFileAsync(fileId, actorUserId, HttpContext.RequestAborted);
+        var result = await holdedConnector.CancelSepaFileAsync(fileId, actorUserId);
         if (result.Succeeded) SetSuccess(result.Message); else SetError(result.Message);
 
         return RedirectToAction(nameof(Sepa), new { days });
@@ -394,28 +366,24 @@ internal sealed class FinanceController(
 
     /// <summary>Dry run from live Holded reads; nothing is written.</summary>
     [HttpGet("HoldedDuplicates")]
-    public async Task<IActionResult> HoldedDuplicates(CancellationToken ct)
+    public async Task<IActionResult> HoldedDuplicates()
     {
-        var plan = await holdedConnector.GetHoldedDuplicatesAsync(ct);
+        var plan = await holdedConnector.GetHoldedDuplicatesAsync();
         return View(plan);
     }
 
-    /// <summary>No <c>CancellationToken</c>: a run that has deleted one document finishes the rest.</summary>
     [HttpPost("HoldedDuplicates/Apply")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApplyHoldedDuplicates()
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
 
         var result = await holdedConnector.RemoveHoldedDuplicatesAsync(actorUserId);
         return View("HoldedDuplicatesApplied", result);
     }
 
-    /// <summary>Books a whole file against the one Sabadell line the bank debited it as. No
-    /// <c>CancellationToken</c>, as for a single booking.</summary>
+    /// <summary>Books a whole file against the one Sabadell line the bank debited it as.</summary>
     [HttpPost("Sepa/BookFile")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
@@ -423,9 +391,7 @@ internal sealed class FinanceController(
         [BindRequired] Guid fileId, [BindRequired] string bankMovementId,
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         StartSepaBooking("Booking a file against its one Sabadell line",
@@ -433,17 +399,14 @@ internal sealed class FinanceController(
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
-    /// <summary>For a file whose every unbooked transfer is matched to its own Sabadell line. No
-    /// <c>CancellationToken</c>, as for a single booking.</summary>
+    /// <summary>For a file whose every unbooked transfer is matched to its own Sabadell line.</summary>
     [HttpPost("Sepa/BookMatches")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BookSepaFileMatches(
         [BindRequired] Guid fileId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         StartSepaBooking("Booking a file's matched transfers",
@@ -487,7 +450,7 @@ internal sealed class FinanceController(
     public async Task<IActionResult> CreditorStatement(int accountNum)
     {
         if (GetCurrentUserId() is null) return Challenge();
-        var ledger = await finance.GetCreditorLedgerAsync(accountNum, HttpContext.RequestAborted);
+        var ledger = await finance.GetCreditorLedgerAsync(accountNum);
         if (ledger is null) return NotFound();
 
         // The running balance is the service's; the page shows newest activity first.
@@ -497,10 +460,10 @@ internal sealed class FinanceController(
             .ThenByDescending(r => r.Line.EntryNumber)
             .ThenBy(r => r.Line.Line)
             .ToList();
-        var recon = await finance.GetExpenseReconAsync(null, HttpContext.RequestAborted);
+        var recon = await finance.GetExpenseReconAsync(null);
         var reports = CreditorStatementVm.ReportsFor(
-            await expenseReports.GetReviewQueueAsync(HttpContext.RequestAborted), recon, accountNum);
-        var (transfers, _) = await finance.GetSepaTransfersAsync(HttpContext.RequestAborted);
+            await expenseReports.GetReviewQueueAsync(), recon, accountNum);
+        var (transfers, _) = await finance.GetSepaTransfersAsync();
         var sepa = transfers
             .Where(t => t.SupplierAccountNum == accountNum)
             .OrderByDescending(t => t.GeneratedAt)
@@ -548,23 +511,13 @@ internal sealed class FinanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BindCreditor([BindRequired] Guid userId, [BindRequired] int supplierAccountNum, string? returnUrl)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
-        try
-        {
-            var result = await holdedConnector.SetCreditorContactAsync(userId, supplierAccountNum, actorUserId);
-            if (result.Succeeded)
-                SetSuccess($"Bound member to creditor account {supplierAccountNum}.");
-            else
-                SetError(result.ErrorMessage ?? $"Could not bind account {supplierAccountNum}.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to bind user {UserId} to creditor account {AccountNum}", userId, supplierAccountNum);
-            SetError("Failed to bind creditor account.");
-        }
+        var result = await holdedConnector.SetCreditorContactAsync(userId, supplierAccountNum, actorUserId);
+        if (result.Succeeded)
+            SetSuccess($"Bound member to creditor account {supplierAccountNum}.");
+        else
+            SetError(result.ErrorMessage ?? $"Could not bind account {supplierAccountNum}.");
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
@@ -576,22 +529,12 @@ internal sealed class FinanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnbindCreditor([BindRequired] Guid userId, string? returnUrl)
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
-        try
-        {
-            if (await holdedConnector.ClearCreditorContactAsync(userId, actorUserId))
-                SetSuccess("Cleared the member's creditor account binding.");
-            else
-                SetError("That member has no creditor account binding to clear.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to clear the creditor binding for user {UserId}", userId);
-            SetError("Failed to clear the creditor account binding.");
-        }
+        if (await holdedConnector.ClearCreditorContactAsync(userId, actorUserId))
+            SetSuccess("Cleared the member's creditor account binding.");
+        else
+            SetError("That member has no creditor account binding to clear.");
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
@@ -603,18 +546,10 @@ internal sealed class FinanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RunHoldedSync()
     {
-        try
-        {
-            if (await holded.SyncPurchaseDocumentsAsync(HttpContext.RequestAborted))
-                SetSuccess("Synced the purchase documents from Holded.");
-            else
-                SetInfo("A purchase-document sync was already running, so this one was skipped.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Holded sync failed");
-            SetError("Sync failed.");
-        }
+        if (await holded.SyncPurchaseDocumentsAsync())
+            SetSuccess("Synced the purchase documents from Holded.");
+        else
+            SetInfo("A purchase-document sync was already running, so this one was skipped.");
         return RedirectToAction(nameof(HoldedUnmatched));
     }
 }

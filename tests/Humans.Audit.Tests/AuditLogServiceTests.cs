@@ -52,7 +52,7 @@ public class AuditLogServiceTests : IDisposable
             TestActions.VolunteerApproved, nameof(User), subjectId,
             "Auto-approved", "SystemTeamSyncJob");
 
-        var entry = await _dbContext.AuditLogEntries.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        var entry = await _dbContext.AuditLogEntries.AsNoTracking().SingleAsync();
         entry.Action.Should().Be(TestActions.VolunteerApproved.Name);
         entry.SubjectType.Should().Be("User");
         entry.SubjectId.Should().Be(subjectId);
@@ -72,7 +72,7 @@ public class AuditLogServiceTests : IDisposable
             TestActions.MemberSuspended, nameof(User), subjectId,
             "Suspended for inactivity", actorId);
 
-        var entry = await _dbContext.AuditLogEntries.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        var entry = await _dbContext.AuditLogEntries.AsNoTracking().SingleAsync();
         entry.ActorUserId.Should().Be(actorId);
         entry.Action.Should().Be(TestActions.MemberSuspended.Name);
         entry.SubjectType.Should().Be("User");
@@ -91,7 +91,7 @@ public class AuditLogServiceTests : IDisposable
             "Assigned Board role", "TestJob");
 
         // Each entry is persisted immediately through the repository; the caller never calls SaveChanges.
-        (await _dbContext.AuditLogEntries.AsNoTracking().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await _dbContext.AuditLogEntries.AsNoTracking().CountAsync()).Should().Be(1);
     }
 
     [HumansTheory]
@@ -109,7 +109,7 @@ public class AuditLogServiceTests : IDisposable
                 Guid.NewGuid(), description, Guid.NewGuid());
 
         var entry = await _dbContext.AuditLogEntries.AsNoTracking()
-            .SingleAsync(TestContext.Current.CancellationToken);
+            .SingleAsync();
         entry.Description.Should().Be(description);
         // InMemory does not enforce varchar bounds; verify the complete entry fits the real mapping.
         var mapping = _dbContext.Model.FindEntityType(typeof(AuditLogEntry))!;
@@ -124,9 +124,9 @@ public class AuditLogServiceTests : IDisposable
         SeedAuditLogEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid(), now - Duration.FromHours(2));
         SeedAuditLogEntry(TestActions.MemberSuspended, "User", Guid.NewGuid(), now - Duration.FromHours(1));
         SeedAuditLogEntry(TestActions.RoleAssigned, "User", Guid.NewGuid(), now);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var (items, totalCount, _) = await _service.GetFilteredAsync(null, 1, 10, TestContext.Current.CancellationToken);
+        var (items, totalCount, _) = await _service.GetFilteredAsync(null, 1, 10);
 
         items.Should().HaveCount(3);
         totalCount.Should().Be(3);
@@ -139,9 +139,9 @@ public class AuditLogServiceTests : IDisposable
         SeedAuditLogEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid(), now - Duration.FromHours(2));
         SeedAuditLogEntry(TestActions.MemberSuspended, "User", Guid.NewGuid(), now - Duration.FromHours(1));
         SeedAuditLogEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid(), now);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var (items, totalCount, _) = await _service.GetFilteredAsync("VolunteerApproved", 1, 10, TestContext.Current.CancellationToken);
+        var (items, totalCount, _) = await _service.GetFilteredAsync("VolunteerApproved", 1, 10);
 
         items.Should().HaveCount(2);
         totalCount.Should().Be(2);
@@ -154,9 +154,9 @@ public class AuditLogServiceTests : IDisposable
         var now = _clock.GetCurrentInstant();
         SeedAuditLogEntry(TestActions.AnomalousPermissionDetected, "GoogleResource", Guid.NewGuid(), now);
         SeedAuditLogEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid(), now - Duration.FromHours(1));
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var (items, totalCount, alertCounts) = await _service.GetFilteredAsync("VolunteerApproved", 1, 10, TestContext.Current.CancellationToken);
+        var (items, totalCount, alertCounts) = await _service.GetFilteredAsync("VolunteerApproved", 1, 10);
 
         items.Should().HaveCount(1);
         totalCount.Should().Be(1);
@@ -169,9 +169,9 @@ public class AuditLogServiceTests : IDisposable
         var now = _clock.GetCurrentInstant();
         SeedAuditLogEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid(), now);
         SeedAuditLogEntry(TestActions.MemberSuspended, "User", Guid.NewGuid(), now);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var (items, _, _) = await _service.GetFilteredAsync("volunteerapproved", 1, 10, TestContext.Current.CancellationToken);
+        var (items, _, _) = await _service.GetFilteredAsync("volunteerapproved", 1, 10);
 
         items.Should().ContainSingle().Which.Action.Should().Be(TestActions.VolunteerApproved.Name);
     }
@@ -185,9 +185,9 @@ public class AuditLogServiceTests : IDisposable
             SeedAuditLogEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid(),
                 now - Duration.FromHours(i));
         }
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var (items, totalCount, _) = await _service.GetFilteredAsync(null, 2, 2, TestContext.Current.CancellationToken);
+        var (items, totalCount, _) = await _service.GetFilteredAsync(null, 2, 2);
 
         items.Should().HaveCount(2);
         totalCount.Should().Be(5);
@@ -204,9 +204,9 @@ public class AuditLogServiceTests : IDisposable
             now, targetId: userId);
         SeedAuditLogEntry(TestActions.MemberSuspended, "User", Guid.NewGuid(),
             now - Duration.FromHours(2));
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _service.GetByUserAsync(userId, 10, TestContext.Current.CancellationToken);
+        var result = await _service.GetByUserAsync(userId, 10);
 
         result.Should().HaveCount(2);
     }
@@ -221,9 +221,9 @@ public class AuditLogServiceTests : IDisposable
             SeedAuditLogEntry(TestActions.VolunteerApproved, "User", userId,
                 now - Duration.FromHours(i));
         }
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _service.GetByUserAsync(userId, 3, TestContext.Current.CancellationToken);
+        var result = await _service.GetByUserAsync(userId, 3);
 
         result.Should().HaveCount(3);
     }
@@ -238,9 +238,9 @@ public class AuditLogServiceTests : IDisposable
         var middle = SeedAuditLogEntry(TestActions.MemberSuspended, "User", userId,
             now - Duration.FromHours(1));
         var newest = SeedAuditLogEntry(TestActions.RoleAssigned, "User", userId, now);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _service.GetByUserAsync(userId, 10, TestContext.Current.CancellationToken);
+        var result = await _service.GetByUserAsync(userId, 10);
 
         result.Should().HaveCount(3);
         result[0].Id.Should().Be(newest.Id);
@@ -325,9 +325,9 @@ public class AuditLogServiceTests : IDisposable
         SeedAuditLogEntry(TestActions.MemberSuspended, "User", source2, now - Duration.FromHours(2));
         SeedAuditLogEntry(TestActions.RoleAssigned, "User", targetId, now - Duration.FromHours(1));
         SeedAuditLogEntry(TestActions.RoleEnded, "User", unrelated, now);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _service.GetByUserAsync(targetId, 10, TestContext.Current.CancellationToken);
+        var result = await _service.GetByUserAsync(targetId, 10);
 
         result.Should().HaveCount(3,
             because: "GetByUserAsync chain-follows merge tombstones so source rows are visible on the fold target");
@@ -350,9 +350,9 @@ public class AuditLogServiceTests : IDisposable
         var now = _clock.GetCurrentInstant();
         SeedAuditLogEntry(TestActions.VolunteerApproved, "User", archived, now - Duration.FromHours(2));
         SeedAuditLogEntry(TestActions.RoleAssigned, "User", survivor, now - Duration.FromHours(1));
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _service.GetByUserAsync(archived, 10, TestContext.Current.CancellationToken);
+        var result = await _service.GetByUserAsync(archived, 10);
 
         result.Select(e => e.SubjectId).Should().BeEquivalentTo([archived, survivor]);
     }
@@ -369,11 +369,10 @@ public class AuditLogServiceTests : IDisposable
         SeedAuditLogEntry(TestActions.RoleAssigned, "Team", Guid.NewGuid(), now, actorUserId: source);
         SeedAuditLogEntry(TestActions.VolunteerApproved, "User", userId, now - Duration.FromHours(1));
         SeedAuditLogEntry(TestActions.RoleEnded, "User", Guid.NewGuid(), now - Duration.FromHours(2));
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var result = await _service.GetFilteredEntriesAsync(
-            subjectType: null, subjectId: null, userId: userId, actions: [], limit: 20,
-            ct: TestContext.Current.CancellationToken);
+            subjectType: null, subjectId: null, userId: userId, actions: [], limit: 20);
 
         result.Select(e => e.Action).Should().Equal(TestActions.RoleAssigned.Name, TestActions.VolunteerApproved.Name);
     }
@@ -386,11 +385,10 @@ public class AuditLogServiceTests : IDisposable
         SeedAuditLogEntry(TestActions.RoleAssigned, "Order", orderId, now);
         SeedAuditLogEntry(TestActions.RoleEnded, "Line", Guid.NewGuid(), now - Duration.FromHours(1), targetId: orderId);
         SeedAuditLogEntry(TestActions.MemberSuspended, "Line", Guid.NewGuid(), now - Duration.FromHours(2));
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var ct = TestContext.Current.CancellationToken;
+        await _dbContext.SaveChangesAsync();
 
-        var own = await _service.GetFilteredEntriesAsync(null, orderId, null, null, 20, ct: ct);
-        var about = await _service.GetFilteredEntriesAsync(null, orderId, null, null, 20, includeTargets: true, ct: ct);
+        var own = await _service.GetFilteredEntriesAsync(null, orderId, null, null, 20);
+        var about = await _service.GetFilteredEntriesAsync(null, orderId, null, null, 20, includeTargets: true);
 
         own.Select(e => e.Action).Should().Equal(TestActions.RoleAssigned.Name);
         about.Select(e => e.Action).Should().Equal(TestActions.RoleAssigned.Name, TestActions.RoleEnded.Name);
@@ -431,9 +429,9 @@ public class AuditLogServiceTests : IDisposable
             Description = "about you",
             OccurredAt = now - Duration.FromHours(1)
         });
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var slices = await _service.ContributeForUserAsync(userId, TestContext.Current.CancellationToken);
+        var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
         var slice = slices.Single(s => string.Equals(s.SectionName, AuditLogService.Audit, StringComparison.Ordinal));
         using (var temporary = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(
             slices.Single(s => string.Equals(s.SectionName, AuditLogService.AuditTemporary, StringComparison.Ordinal)).Data)))
@@ -475,27 +473,26 @@ public class AuditLogServiceTests : IDisposable
     [HumansFact]
     public async Task ImportAsync_RowAlreadyImported_IsSkipped()
     {
-        var ct = TestContext.Current.CancellationToken;
         var first = ImportRow(TestActions.BudgetLineChanged);
         var second = ImportRow(TestActions.BudgetLineChanged);
-        await _service.ImportAsync([first], ct);
+        await _service.ImportAsync([first]);
 
-        var written = await _service.ImportAsync([first, second], ct);
+        var written = await _service.ImportAsync([first, second]);
 
         written.Should().Be(1);
-        var stored = await _dbContext.TemporaryAuditLogEntries.AsNoTracking().ToListAsync(ct);
+        var stored = await _dbContext.TemporaryAuditLogEntries.AsNoTracking().ToListAsync();
         stored.Select(e => e.Id).Should().BeEquivalentTo([first.Id, second.Id]);
         stored.Single(e => e.Id == first.Id).OccurredAt.Should().Be(first.OccurredAt);
-        (await _dbContext.AuditLogEntries.CountAsync(ct)).Should().Be(0);
+        (await _dbContext.AuditLogEntries.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
     public async Task ImportAsync_ForeverAction_Throws()
     {
-        var act = () => _service.ImportAsync([ImportRow(TestActions.VolunteerApproved)], TestContext.Current.CancellationToken);
+        var act = () => _service.ImportAsync([ImportRow(TestActions.VolunteerApproved)]);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
-        (await _dbContext.TemporaryAuditLogEntries.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _dbContext.TemporaryAuditLogEntries.CountAsync()).Should().Be(0);
     }
 
     private static TemporaryAuditImportRow ImportRow(AuditActionDefinition action) =>

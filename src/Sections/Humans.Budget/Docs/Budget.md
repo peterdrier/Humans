@@ -201,11 +201,9 @@ Stored as string via `HasConversion<string>()`.
 
 - Decimal number inputs render dot-decimal values and carry MVC invariant-field metadata in every supported culture: member/admin line amounts, category allocations, and ticketing projection rates, prices and fees. Display amounts remain localized; signed amounts, service precision/range checks and permission gates are unchanged.
 
-- Category authorization resolves the cookie identity through `IUserService` and checks `Budget.Edit` for the surviving account. Missing accounts and holdings only on a stale alias grant no Edit budget access. Both reads retain request cancellation; FinanceAdmin/Admin bypasses and deleted-year, restricted-group and ticketing-group exclusions are unchanged.
+- Category authorization resolves the cookie identity through `IUserService` and checks `Budget.Edit` for the surviving account. Missing accounts and holdings only on a stale alias grant no Edit budget access. FinanceAdmin/Admin bypasses and deleted-year, restricted-group and ticketing-group exclusions are unchanged.
 
-- Member and finance-admin mutation actions forward request cancellation through account lookup before writes. Member line-item actions also cancel line-item and category-authorization reads; the internal line-item read forwards its token to the repository. Financial writes, ticketing projection refreshes and ticketing sync retain their existing non-cancellable mutation boundaries.
-
-- Authorization’s Edit budget reads retain HTTP request cancellation; callers without an HTTP context use the non-cancellable default.
+- Financial writes, ticketing projection refreshes and ticketing sync retain their existing non-cancellable mutation boundaries.
 
 - The admin year list and the overview, no-active-year and audit-log year choices order year identifiers descending using ordinal comparison. Repository and service year lists impose no display order.
 - Year graph reads impose no group display order. Tree views sort groups themselves; member and admin summary controllers sort them by `SortOrder` before calculation so equal-valued category slices and appended group available amounts retain that order.
@@ -219,11 +217,6 @@ Stored as string via `HasConversion<string>()`.
 - Saving ticketing projection parameters from the admin form re-materializes that group’s projected revenue and fee rows in the same repository save, with one audit entry covering both. A failed save leaves parameters, projected rows and audit unchanged. Development seeding may save parameters without refreshing projections.
 - A Closed year is read-only: year-metadata rename returns an internal refusal result; other repository mutations, including the ticketing sync pair, refuse with `InvalidOperationException`. Only `UpdateYearStatusAsync` (Reactivate) and `ArchiveYearAsync` act on a Closed year.
 - Year status changes, metadata edits and archives return internal results for missing/archived targets and existing lifecycle guards. The admin actions display expected reasons and log Warning with year/actor identifiers; unexpected dependency failures propagate. Refusals write no audit or state changes. Seed activation still throws on refusal. The demo seeder returns a summary of teams created/updated, categories created and line items created; it keeps no separate seed-result payload.
-- Member index, summary and category GETs preserve request cancellation through actor resolution,
-  Edit budget scope and page reads. Cancellation does not display a load-failure flash.
-- Admin GET pages preserve browser cancellation through year/category/audit reads, team names,
-  ticket projections, Holded actuals and ticket revenue. Cancellation propagates without a
-  load-failure flash; mutation paths keep their existing cancellation boundaries.
 - Year-status POSTs require an explicit status and reject binding errors after resolving the actor and before mutation. A missing or malformed status cannot reset an Active year to the valid Draft default or add a status audit entry; explicitly selecting Draft remains supported.
 - Archived years cannot change status. A stale activation request fails before changing the current Active year or writing status audit entries; archived audit history remains available.
 - Group, category and line-item updates/deletes return expected refusals when their target is missing, without writes or audits. Admin actions show the reason with Warning logging; member line-item actions retain localized feedback. The demo seeder treats a missing group update as a failed seed.

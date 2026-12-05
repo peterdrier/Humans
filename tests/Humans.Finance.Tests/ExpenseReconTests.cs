@@ -278,7 +278,7 @@ public class ExpenseReconTests
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var report = await MakeService().GetExpenseReconAsync(null, TestContext.Current.CancellationToken);
+        var report = await MakeService().GetExpenseReconAsync(null);
 
         report.Members.Single().SupplierAccountNum.Should().Be(contacts);
         report.Totals.Problems.Should().Be(0);
@@ -292,7 +292,7 @@ public class ExpenseReconTests
             .Returns(new Dictionary<int, decimal> { [AliceAccount] = -100m });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedContactMirror(null, []));
 
-        var report = await MakeService().GetExpenseReconAsync(null, TestContext.Current.CancellationToken);
+        var report = await MakeService().GetExpenseReconAsync(null);
 
         report.IsAvailable.Should().BeFalse();
         await _holded.DidNotReceive().GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
@@ -310,7 +310,7 @@ public class ExpenseReconTests
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(
             [new HoldedContactDto { Id = "c-alice", SupplierAccountNum = AliceAccount }]));
 
-        var report = await MakeService().GetExpenseReconAsync(null, TestContext.Current.CancellationToken);
+        var report = await MakeService().GetExpenseReconAsync(null);
 
         report.IsAvailable.Should().BeFalse();
         await _holded.DidNotReceive().GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
@@ -321,7 +321,7 @@ public class ExpenseReconTests
     {
         _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns((Instant?)null);
 
-        var report = await MakeService().GetExpenseReconAsync(2026, TestContext.Current.CancellationToken);
+        var report = await MakeService().GetExpenseReconAsync(2026);
 
         report.IsAvailable.Should().BeFalse();
         await _expenses.DidNotReceive().GetHoldedReconLinesAsync(Arg.Any<CancellationToken>());
@@ -342,7 +342,7 @@ public class ExpenseReconTests
         var logger = new CapturingLogger<ExpenseReconJob>();
 
         await new ExpenseReconJob(finance, new FakeClock(SyncedAt + Duration.FromHours(mirrorAgeHours)), logger)
-            .ExecuteAsync(TestContext.Current.CancellationToken);
+            .ExecuteAsync();
 
         var entry = logger.Entries.Should().ContainSingle().Subject;
         entry.Level.Should().Be(level);

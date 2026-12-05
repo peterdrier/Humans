@@ -32,17 +32,17 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         if (string.Equals(path, "edit", StringComparison.Ordinal))
             result = await service.EditRegisterAsync(group.Id, actor,
                 new WorkgroupRegisterEdit(application.Name, application.Purpose, application.Deliverable,
-                    application.DeliverableKind, application.Audience, null, url), Ct);
+                    application.DeliverableKind, application.Audience, null, url));
         else if (string.Equals(path, "existing", StringComparison.Ordinal))
             result = await service.RegisterExistingAsync(actor,
-                new WorkgroupBootstrap(application, actor, Clock.GetCurrentInstant()), Ct);
+                new WorkgroupBootstrap(application, actor, Clock.GetCurrentInstant()));
         else
-            result = await service.ApplyAsync(actor, application, Ct);
+            result = await service.ApplyAsync(actor, application);
 
         result.Refusal.Should().NotBeNull();
         result.Refusal!.Key.Should().Be("Workgroups_Error_DiscordUrlInvalid");
         await using var db = OpenContext();
-        var saved = (await db.Workgroups.ToListAsync(Ct)).Should().ContainSingle().Subject;
+        var saved = (await db.Workgroups.ToListAsync()).Should().ContainSingle().Subject;
         saved.Name.Should().Be(group.Name);
         saved.DiscordChannelUrl.Should().Be(group.DiscordChannelUrl);
         AuditLog.ReceivedCalls().Should().BeEmpty();
@@ -58,16 +58,16 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         var group = await SeedWorkgroupAsync();
         await using (var db = OpenContext())
         {
-            var saved = await db.Workgroups.SingleAsync(Ct);
+            var saved = await db.Workgroups.SingleAsync();
             saved.DiscordChannelUrl = url;
-            await db.SaveChangesAsync(Ct);
+            await db.SaveChangesAsync();
         }
 
-        var info = await NewService().GetByIdAsync(group.Id, Ct);
+        var info = await NewService().GetByIdAsync(group.Id);
 
         info!.DiscordChannelUrl.Should().Be(expected);
         await using var check = OpenContext();
-        (await check.Workgroups.SingleAsync(Ct)).DiscordChannelUrl.Should().Be(url);
+        (await check.Workgroups.SingleAsync()).DiscordChannelUrl.Should().Be(url);
     }
 
     [HumansFact]
@@ -144,14 +144,14 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         var actor = group.Members.Single().UserId;
         var original = new string('x', 16000);
         var save = new WorkgroupLogEntrySave(WorkgroupLogKind.Update, Clock.GetCurrentInstant().InUtc().Date, null, original);
-        var entryId = (await service.AddLogEntryAsync(group.Id, actor, save, Ct)).Value;
+        var entryId = (await service.AddLogEntryAsync(group.Id, actor, save)).Value;
 
         Func<Task<WorkgroupMutationResult>> act = async () =>
         {
             if (editing)
-                return await service.UpdateLogEntryAsync(entryId, actor, save with { Body = original + "x" }, Ct);
+                return await service.UpdateLogEntryAsync(entryId, actor, save with { Body = original + "x" });
             else
-                return await service.AddLogEntryAsync(group.Id, actor, save with { Body = original + "x" }, Ct);
+                return await service.AddLogEntryAsync(group.Id, actor, save with { Body = original + "x" });
         };
 
         var refusal = (await act()).Refusal;
@@ -159,7 +159,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         refusal.Key.Should().Be(WorkgroupErrorKeys.TextTooLong);
         refusal.Args.Should().Equal(16000);
         await using var ctx = OpenContext();
-        var entries = await ctx.LogEntries.Where(e => e.WorkgroupId == group.Id).ToListAsync(Ct);
+        var entries = await ctx.LogEntries.Where(e => e.WorkgroupId == group.Id).ToListAsync();
         entries.Should().ContainSingle().Which.Body.Should().Be(original);
     }
 
@@ -177,9 +177,9 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         var reason = new string('x', 4001);
         var act = () => action switch
         {
-            "Refuse" => service.RefuseAsync(group.Id, actor, reason, Ct),
-            "Withdraw" => service.WithdrawAsync(group.Id, actor, reason, Ct),
-            _ => service.CloseAsync(group.Id, actor, reason, Ct)
+            "Refuse" => service.RefuseAsync(group.Id, actor, reason),
+            "Withdraw" => service.WithdrawAsync(group.Id, actor, reason),
+            _ => service.CloseAsync(group.Id, actor, reason)
         };
 
         var refusal = (await act()).Refusal;
@@ -187,10 +187,10 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         refusal.Key.Should().Be(WorkgroupErrorKeys.TextTooLong);
         refusal.Args.Should().Equal(4000);
         await using var ctx = OpenContext();
-        var stored = await ctx.Workgroups.SingleAsync(w => w.Id == group.Id, Ct);
+        var stored = await ctx.Workgroups.SingleAsync(w => w.Id == group.Id);
         stored.Status.Should().Be(initialStatus);
         stored.Reasons.Should().BeNull();
-        (await ctx.LogEntries.AnyAsync(e => e.WorkgroupId == group.Id, Ct)).Should().BeFalse();
+        (await ctx.LogEntries.AnyAsync(e => e.WorkgroupId == group.Id)).Should().BeFalse();
     }
 
     [HumansFact]
@@ -199,10 +199,10 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         var group = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
         var reason = new string('x', 4000);
 
-        await NewService().RefuseAsync(group.Id, SeedUser(), "  " + reason + "  ", Ct);
+        await NewService().RefuseAsync(group.Id, SeedUser(), "  " + reason + "  ");
 
         await using var ctx = OpenContext();
-        (await ctx.Workgroups.SingleAsync(w => w.Id == group.Id, Ct)).Reasons.Should().Be(reason);
+        (await ctx.Workgroups.SingleAsync(w => w.Id == group.Id)).Reasons.Should().Be(reason);
     }
 
     [HumansTheory]
@@ -233,11 +233,11 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
 
         WorkgroupMutationResult result = action switch
         {
-            "Disposition" => await service.RecordDispositionAsync(document.Id, actor, WorkgroupDisposition.Accepted, text, Ct),
-            "Comment" => await service.AddCommentAsync(document.Id, actor, "Scope", text, Ct),
-            "Response" => await service.RespondToCommentAsync(comment.Id, actor, WorkgroupCommentDisposition.Accepted, text, Ct),
-            "CategoryResponse" => await service.RespondToCategoryAsync(document.Id, actor, "Scope", WorkgroupCommentDisposition.Accepted, text, Ct),
-            _ => await service.HideCommentAsync(comment.Id, actor, text, Ct)
+            "Disposition" => await service.RecordDispositionAsync(document.Id, actor, WorkgroupDisposition.Accepted, text),
+            "Comment" => await service.AddCommentAsync(document.Id, actor, "Scope", text),
+            "Response" => await service.RespondToCommentAsync(comment.Id, actor, WorkgroupCommentDisposition.Accepted, text),
+            "CategoryResponse" => await service.RespondToCategoryAsync(document.Id, actor, "Scope", WorkgroupCommentDisposition.Accepted, text),
+            _ => await service.HideCommentAsync(comment.Id, actor, text)
         };
 
         if (overflow)
@@ -250,16 +250,16 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
             result.Refusal.Should().BeNull();
 
         await using var ctx = OpenContext();
-        var storedDocument = await ctx.Documents.SingleAsync(d => d.Id == document.Id, Ct);
-        var storedComment = await ctx.Comments.SingleAsync(c => c.Id == comment.Id, Ct);
-        var storedSecond = await ctx.Comments.SingleAsync(c => c.Id == second.Id, Ct);
+        var storedDocument = await ctx.Documents.SingleAsync(d => d.Id == document.Id);
+        var storedComment = await ctx.Comments.SingleAsync(c => c.Id == comment.Id);
+        var storedSecond = await ctx.Comments.SingleAsync(c => c.Id == second.Id);
         if (action is "Disposition")
         {
             storedDocument.DispositionNote.Should().Be(overflow ? null : content);
             storedDocument.Disposition.Should().Be(overflow ? null : WorkgroupDisposition.Accepted);
         }
         else if (action is "Comment")
-            (await ctx.Comments.CountAsync(c => c.DocumentId == document.Id, Ct)).Should().Be(overflow ? 2 : 3);
+            (await ctx.Comments.CountAsync(c => c.DocumentId == document.Id)).Should().Be(overflow ? 2 : 3);
         else if (action is "Hide")
         {
             storedComment.HiddenReason.Should().Be(overflow ? null : content);
@@ -273,7 +273,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         }
         if (overflow)
         {
-            (await ctx.LogEntries.AnyAsync(e => e.WorkgroupId == group.Id, Ct)).Should().BeFalse();
+            (await ctx.LogEntries.AnyAsync(e => e.WorkgroupId == group.Id)).Should().BeFalse();
             AuditLog.ReceivedCalls().Should().BeEmpty();
             NotificationCalls().Should().BeEmpty();
             Email.ReceivedCalls().Should().BeEmpty();
@@ -291,13 +291,13 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         var actor = group.Members.Single().UserId;
         var url = "https://example.org/".PadRight(2000, 'x');
         var save = new WorkgroupMeetingSave("Meeting", now, now.Plus(Duration.FromHours(1)), null, url, false);
-        var meetingId = (await service.CreateMeetingAsync(group.Id, actor, save, Ct)).Value;
+        var meetingId = (await service.CreateMeetingAsync(group.Id, actor, save)).Value;
         Func<Task<WorkgroupMutationResult>> act = async () =>
         {
             if (editing)
-                return await service.UpdateMeetingAsync(meetingId, actor, save with { LocationUrl = url + "x" }, Ct);
+                return await service.UpdateMeetingAsync(meetingId, actor, save with { LocationUrl = url + "x" });
             else
-                return await service.CreateMeetingAsync(group.Id, actor, save with { LocationUrl = url + "x" }, Ct);
+                return await service.CreateMeetingAsync(group.Id, actor, save with { LocationUrl = url + "x" });
         };
 
         var refusal = (await act()).Refusal;
@@ -305,7 +305,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         refusal.Key.Should().Be(WorkgroupErrorKeys.TextTooLong);
         refusal.Args.Should().Equal(2000);
         await using var ctx = OpenContext();
-        var meetings = await ctx.Meetings.Where(m => m.WorkgroupId == group.Id).ToListAsync(Ct);
+        var meetings = await ctx.Meetings.Where(m => m.WorkgroupId == group.Id).ToListAsync();
         meetings.Should().ContainSingle().Which.LocationUrl.Should().Be(url);
     }
 
@@ -318,7 +318,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         var now = Clock.GetCurrentInstant();
         var save = new WorkgroupMeetingSave("Meeting", now, now.Plus(Duration.FromHours(1)), null, url, false);
 
-        var result = await NewService().CreateMeetingAsync(group.Id, group.Members.Single().UserId, save, Ct);
+        var result = await NewService().CreateMeetingAsync(group.Id, group.Members.Single().UserId, save);
 
         result.Refusal!.Key.Should().Be(WorkgroupErrorKeys.LocationUrlInvalid);
     }

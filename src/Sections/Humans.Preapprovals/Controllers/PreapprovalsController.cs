@@ -27,45 +27,42 @@ internal sealed class PreapprovalsController(
     private LocalDate Today => clock.TodayIn(orgTimeZone.Zone);
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var today = Today;
         var canManage = (await authorization.AuthorizeAsync(User, PreapprovalsPolicies.Manage)).Succeeded;
         return View(new MemberIndexViewModel
         {
             Today = today,
-            Grants = (await preapprovals.GetGrantsForUserAsync(user.Id, ct))
+            Grants = (await preapprovals.GetGrantsForUserAsync(userId))
                 .OrderBy(g => g.ClaimBy).ThenBy(g => g.CreatedAt).ToList(),
-            OpenPrograms = (await preapprovals.GetProgramsAsync(ct))
+            OpenPrograms = (await preapprovals.GetProgramsAsync())
                 .Where(p => p.IsAcceptingApplications(today)).OrderBy(p => p.ClaimBy).ToList(),
             CanManage = canManage
         });
     }
 
     [HttpGet("{programId:guid}")]
-    public async Task<IActionResult> Program(Guid programId, CancellationToken ct)
+    public async Task<IActionResult> Program(Guid programId)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
-        var program = await preapprovals.GetProgramAsync(programId, ct);
+        if (GetCurrentUserId() is not { } userId) return Challenge();
+        var program = await preapprovals.GetProgramAsync(programId);
         if (program is null) return NotFound();
-        return View(await BuildProgramAsync(program, user.Id, new ApplyFormViewModel(), ct));
+        return View(await BuildProgramAsync(program, userId, new ApplyFormViewModel()));
     }
 
     [HttpPost("{programId:guid}/Apply")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Apply(Guid programId, ApplyFormViewModel form, CancellationToken ct)
+    public async Task<IActionResult> Apply(Guid programId, ApplyFormViewModel form)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
-        var program = await preapprovals.GetProgramAsync(programId, ct);
+        if (GetCurrentUserId() is not { } userId) return Challenge();
+        var program = await preapprovals.GetProgramAsync(programId);
         if (program is null) return NotFound();
-        if (!ModelState.IsValid) return View(nameof(Program), await BuildProgramAsync(program, user.Id, form, ct));
+        if (!ModelState.IsValid) return View(nameof(Program), await BuildProgramAsync(program, userId, form));
 
-        var result = await preapprovals.ApplyAsync(programId, user.Id, form.Note, form.RequestedAmount, ct);
+        var result = await preapprovals.ApplyAsync(programId, userId, form.Note, form.RequestedAmount);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Preapprovals Apply: rule {Rule}", refusal.Key);
@@ -81,12 +78,12 @@ internal sealed class PreapprovalsController(
     }
 
     private async Task<MemberProgramViewModel> BuildProgramAsync(
-        ProgramInfo program, Guid userId, ApplyFormViewModel form, CancellationToken ct) =>
+        ProgramInfo program, Guid userId, ApplyFormViewModel form) =>
         new()
         {
             Program = program,
             Today = Today,
-            MyGrants = (await preapprovals.GetGrantsForUserAsync(userId, ct))
+            MyGrants = (await preapprovals.GetGrantsForUserAsync(userId))
                 .Where(g => g.ProgramId == program.Id).OrderBy(g => g.CreatedAt).ToList(),
             Form = form
         };

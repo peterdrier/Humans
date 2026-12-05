@@ -231,7 +231,7 @@ internal sealed class RoleService(
         if (!await CanTouchAsync(owner, role.IsCoordinator, actorUserId, ct))
             return Refuse(localizer["Roles_Refusal_NotAllowed"]);
         var person = await users.GetUserInfoAsync(userId, ct);
-        if (person is null || person.IsTombstone)
+        if (person is null)
             return Refuse(localizer["Roles_Refusal_NoPerson"]);
         userId = person.Id;
         if (role.Assignments.Any(a => a.UserId == userId))

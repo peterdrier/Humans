@@ -15,7 +15,7 @@ public sealed class PendingConsentsAlertViewComponent(
             return Content(string.Empty);
         }
 
-        var progress = await consentService.GetConsentProgressAsync(userId, HttpContext.RequestAborted);
+        var progress = await consentService.GetConsentProgressAsync(userId);
         return progress.PendingCount > 0 ? View(progress.PendingCount) : Content(string.Empty);
     }
 }

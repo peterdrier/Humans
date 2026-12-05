@@ -22,9 +22,9 @@ internal sealed class AdminAgentController(
     public IActionResult Index() => RedirectToAction(nameof(Status));
 
     [HttpGet("Status")]
-    public async Task<IActionResult> Status(CancellationToken ct)
+    public async Task<IActionResult> Status()
     {
-        var report = await status.GetStatusAsync(ct);
+        var report = await status.GetStatusAsync();
         var vm = new AdminAgentStatusViewModel(report, settings.Current);
         return View("~/Views/Admin/Agent/Status.cshtml", vm);
     }
@@ -32,16 +32,15 @@ internal sealed class AdminAgentController(
     [HttpPost("Settings")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Settings(AdminAgentSettingsViewModel vm, CancellationToken ct)
+    public async Task<IActionResult> Settings(AdminAgentSettingsViewModel vm)
     {
         if (!ModelState.IsValid)
         {
-            vm.ModelOptions = await settings.GetModelOptionsAsync(ct);
+            vm.ModelOptions = await settings.GetModelOptionsAsync();
             return View("~/Views/Admin/Agent/Settings.cshtml", vm);
         }
 
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
 
         await settings.UpdateAsync(s =>
         {
@@ -51,7 +50,7 @@ internal sealed class AdminAgentController(
             s.HourlyMessageCap = vm.HourlyMessageCap;
             s.DailyTokenCap = vm.DailyTokenCap;
             s.RetentionDays = vm.RetentionDays;
-        }, actor.Id, ct);
+        }, actorId);
         SetSuccess("Settings saved.");
         return Redirect("/Settings#agent");
     }
@@ -59,9 +58,9 @@ internal sealed class AdminAgentController(
     [HttpPost("ReloadCommunityFaq")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ReloadCommunityFaq(CancellationToken ct)
+    public async Task<IActionResult> ReloadCommunityFaq()
     {
-        if (await preload.ReloadAllAsync(ct))
+        if (await preload.ReloadAllAsync())
             SetSuccess("Community FAQ reloaded from GitHub.");
         else
             SetError("Community FAQ reload failed. The previous cached preload corpus was kept.");
@@ -69,9 +68,9 @@ internal sealed class AdminAgentController(
     }
 
     [HttpGet("Conversations/{id:guid}/Prompt")]
-    public async Task<IActionResult> ConversationPrompt(Guid id, CancellationToken ct)
+    public async Task<IActionResult> ConversationPrompt(Guid id)
     {
-        var preview = await agent.GetPromptPreviewForAdminAsync(id, ct);
+        var preview = await agent.GetPromptPreviewForAdminAsync(id);
         if (preview is null) return NotFound();
         return View("~/Views/Admin/Agent/ConversationPrompt.cshtml", preview);
     }

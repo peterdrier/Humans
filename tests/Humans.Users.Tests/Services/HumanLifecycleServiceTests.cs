@@ -92,8 +92,7 @@ public class HumanLifecycleServiceTests
         _userService.SetSuspensionAsync(userId, Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
-        (await BuildSut().SuspendAsync(userId, Guid.NewGuid(), notes,
-            Xunit.TestContext.Current.CancellationToken)).Success.Should().BeTrue();
+        (await BuildSut().SuspendAsync(userId, Guid.NewGuid(), notes)).Success.Should().BeTrue();
 
         var args = _notificationService.ReceivedCalls().Single().GetArguments();
         args[3].Should().Be("Tu cuenta ha sido suspendida");
@@ -115,8 +114,7 @@ public class HumanLifecycleServiceTests
         _userService.SetSuspensionAsync(userId, Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
-        var result = await BuildSut().SuspendAsync(userId, adminId, notes,
-            Xunit.TestContext.Current.CancellationToken);
+        var result = await BuildSut().SuspendAsync(userId, adminId, notes);
 
         result.Success.Should().BeTrue();
         var body = (string)_notificationService.ReceivedCalls().Single().GetArguments()[5]!;
@@ -140,7 +138,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.SuspendAsync(userId, adminId, notes, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.SuspendAsync(userId, adminId, notes);
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).SetSuspensionAsync(userId, true, true, Arg.Any<CancellationToken>());
@@ -175,7 +173,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        await sut.SuspendAsync(userId, adminId, notes: null, ct: Xunit.TestContext.Current.CancellationToken);
+        await sut.SuspendAsync(userId, adminId, notes: null);
 
         await _notificationService.Received(1).SendAsync(
             UsersNotificationSources.AccessSuspended,
@@ -202,7 +200,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.SuspendAsync(userId, adminId, notes: null, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.SuspendAsync(userId, adminId, notes: null);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -223,7 +221,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.UnsuspendAsync(userId, adminId, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.UnsuspendAsync(userId, adminId);
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).SetSuspensionAsync(userId, false, false, Arg.Any<CancellationToken>());
@@ -248,7 +246,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.UnsuspendAsync(userId, adminId, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.UnsuspendAsync(userId, adminId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -282,7 +280,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.SuspendAsync(userId, adminId, notes: null, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.SuspendAsync(userId, adminId, notes: null);
 
         result.Success.Should().BeTrue();
     }
@@ -303,7 +301,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.UnsuspendAsync(userId, adminId, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.UnsuspendAsync(userId, adminId);
 
         result.Success.Should().BeTrue();
     }
@@ -317,7 +315,7 @@ public class HumanLifecycleServiceTests
         _userService.SetSuspensionAsync(userId, false, false, Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
-        var result = await BuildSut().RestoreConsentSuspensionAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await BuildSut().RestoreConsentSuspensionAsync(userId);
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).SetSuspensionAsync(userId, false, false, Arg.Any<CancellationToken>());
@@ -338,7 +336,7 @@ public class HumanLifecycleServiceTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(userId, UserState.AdminSuspended)));
 
-        var result = await BuildSut().RestoreConsentSuspensionAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await BuildSut().RestoreConsentSuspensionAsync(userId);
 
         result.Success.Should().BeTrue();
         await _userService.DidNotReceiveWithAnyArgs().SetSuspensionAsync(default, default, default, Arg.Any<CancellationToken>());

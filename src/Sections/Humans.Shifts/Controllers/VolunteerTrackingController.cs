@@ -31,10 +31,9 @@ internal sealed class VolunteerTrackingController(
     public async Task<IActionResult> Index(
         bool hideNoGaps = false,
         bool hideCampSetup = false,
-        bool hideUnbookedSection = false,
-        CancellationToken ct = default)
+        bool hideUnbookedSection = false)
     {
-        var data = await service.GetTrackingDataAsync(ct);
+        var data = await service.GetTrackingDataAsync();
         if (!data.HasActiveEvent)
         {
             return View(VolunteerTrackingPageViewModel.Empty);
@@ -47,7 +46,7 @@ internal sealed class VolunteerTrackingController(
             .ToArray();
         IReadOnlyDictionary<Guid, UserInfo> infos = displayUserIds.Length == 0
             ? new Dictionary<Guid, UserInfo>()
-            : await _userService.GetUserInfosAsync(displayUserIds, ct);
+            : await _userService.GetUserInfosAsync(displayUserIds);
         var nameByUserId = displayUserIds.ToDictionary(uid => uid, uid => infos.GetValueOrDefault(uid)?.BurnerName ?? "");
 
         var mainSorted = data.MainCohort
@@ -67,10 +66,10 @@ internal sealed class VolunteerTrackingController(
                 .ToList();
 
         // The page is gated on an active event; the null fallback covers a race between the two reads.
-        var activeEvent = await burnSettings.GetActiveAsync(ct);
+        var activeEvent = await burnSettings.GetActiveAsync();
         var departments = activeEvent is null
             ? []
-            : await shiftManagementService.GetDepartmentsWithRotasAsync(activeEvent.Id, ct);
+            : await shiftManagementService.GetDepartmentsWithRotasAsync(activeEvent.Id);
 
         var model = new VolunteerTrackingPageViewModel
         {
@@ -104,10 +103,9 @@ internal sealed class VolunteerTrackingController(
         string? startDate,
         string? endDate,
         ShiftPeriod? period,
-        BuildSubPeriod? subPeriod = null,
-        CancellationToken ct = default)
+        BuildSubPeriod? subPeriod = null)
     {
-        var eventSettings = await burnSettings.GetActiveAsync(ct);
+        var eventSettings = await burnSettings.GetActiveAsync();
         if (eventSettings is null)
         {
             SetError(localizer["Shifts_VolTrack_NoActiveEvent"]);
@@ -128,7 +126,7 @@ internal sealed class VolunteerTrackingController(
         }
         var (rangeStart, rangeEnd) = range.Value;
 
-        var actorInfo = await GetCurrentUserInfoAsync(ct);
+        var actorInfo = await GetCurrentUserInfoAsync();
         if (actorInfo is null) return Unauthorized();
         var actor = actorInfo.BurnerName;
 
@@ -142,7 +140,7 @@ internal sealed class VolunteerTrackingController(
             ActorPlayaName: actor,
             GeneratedAtUtc: SystemClock.Instance.GetCurrentInstant());
 
-        var model = await exportService.BuildAsync(request, ct);
+        var model = await exportService.BuildAsync(request);
         var result = xlsxBuilder.Build(model);
         return File(result.Content, result.ContentType, result.FileName);
     }
@@ -150,7 +148,7 @@ internal sealed class VolunteerTrackingController(
     [HttpPost("SetCampSetup")]
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetCampSetup(SetCampSetupForm form, string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> SetCampSetup(SetCampSetupForm form, string? returnUrl)
     {
         if (!ModelState.IsValid)
         {
@@ -166,16 +164,15 @@ internal sealed class VolunteerTrackingController(
         }
         var parsed = parseResult.Value;
 
-        var current = await GetCurrentUserInfoAsync(ct);
-        if (current is null) return Forbid();
+        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
 
         if (form.UserId == Guid.Empty)
         {
-            logger.LogWarning("Rejected camp setup form without a member ID from coordinator {CoordinatorId}", current.Id);
+            logger.LogWarning("Rejected camp setup form without a member ID from coordinator {CoordinatorId}", coordinatorId);
             return BadRequest();
         }
 
-        var result = await service.SetCampSetupAsync(form.UserId, parsed, form.Notes, current.Id, ct);
+        var result = await service.SetCampSetupAsync(form.UserId, parsed, form.Notes, coordinatorId);
         if (!result.Ok)
         {
             SetError(localizer[result.ErrorMessageKey ?? "Shifts_VolTrack_Err_Unknown"]);
@@ -189,7 +186,7 @@ internal sealed class VolunteerTrackingController(
     [HttpPost("ClearCampSetup")]
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ClearCampSetup(Guid userId, string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> ClearCampSetup(Guid userId, string? returnUrl)
     {
         if (userId == Guid.Empty)
         {
@@ -197,10 +194,9 @@ internal sealed class VolunteerTrackingController(
             return RedirectBack(returnUrl);
         }
 
-        var current = await GetCurrentUserInfoAsync(ct);
-        if (current is null) return Forbid();
+        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
 
-        await service.ClearCampSetupAsync(userId, current.Id, ct);
+        await service.ClearCampSetupAsync(userId, coordinatorId);
 
         SetSuccess(localizer["Shifts_VolTrack_Msg_CampSetupCleared"]);
         return RedirectBack(returnUrl);
@@ -209,7 +205,7 @@ internal sealed class VolunteerTrackingController(
     [HttpPost("SetDayOff")]
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetDayOff(SetDayOffForm form, string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> SetDayOff(SetDayOffForm form, string? returnUrl)
     {
         if (!ModelState.IsValid)
         {
@@ -217,12 +213,11 @@ internal sealed class VolunteerTrackingController(
             return RedirectBack(returnUrl);
         }
 
-        var current = await GetCurrentUserInfoAsync(ct);
-        if (current is null) return Forbid();
+        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
 
         if (form.UserId == Guid.Empty)
         {
-            logger.LogWarning("Rejected day off form without a member ID from coordinator {CoordinatorId}", current.Id);
+            logger.LogWarning("Rejected day off form without a member ID from coordinator {CoordinatorId}", coordinatorId);
             return BadRequest();
         }
 
@@ -230,8 +225,7 @@ internal sealed class VolunteerTrackingController(
             form.UserId,
             form.DayOffset,
             form.Reason,
-            current.Id,
-            ct);
+            coordinatorId);
         if (!result.Ok)
         {
             SetError(localizer[result.ErrorMessageKey ?? "Shifts_VolTrack_Err_Unknown"]);
@@ -245,7 +239,7 @@ internal sealed class VolunteerTrackingController(
     [HttpPost("ClearDayOff")]
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ClearDayOff(ClearDayOffForm form, string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> ClearDayOff(ClearDayOffForm form, string? returnUrl)
     {
         if (!ModelState.IsValid)
         {
@@ -253,14 +247,12 @@ internal sealed class VolunteerTrackingController(
             return RedirectBack(returnUrl);
         }
 
-        var current = await GetCurrentUserInfoAsync(ct);
-        if (current is null) return Forbid();
+        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
 
         var result = await service.ClearDayOffAsync(
             form.UserId,
             form.DayOffset,
-            current.Id,
-            ct);
+            coordinatorId);
         if (result.Removed)
         {
             SetSuccess(localizer["Shifts_VolTrack_Msg_DayOffCleared"]);
@@ -277,24 +269,23 @@ internal sealed class VolunteerTrackingController(
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> SetAvailabilityDay(
-        Guid? userId, int? dayOffset, string? returnUrl, CancellationToken ct)
-        => UpdateAvailabilityDayAsync(userId, dayOffset, returnUrl, available: true, ct);
+        Guid? userId, int? dayOffset, string? returnUrl)
+        => UpdateAvailabilityDayAsync(userId, dayOffset, returnUrl, available: true);
 
     [HttpPost("ClearAvailabilityDay")]
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> ClearAvailabilityDay(
-        Guid? userId, int? dayOffset, string? returnUrl, CancellationToken ct)
-        => UpdateAvailabilityDayAsync(userId, dayOffset, returnUrl, available: false, ct);
+        Guid? userId, int? dayOffset, string? returnUrl)
+        => UpdateAvailabilityDayAsync(userId, dayOffset, returnUrl, available: false);
 
     private async Task<IActionResult> UpdateAvailabilityDayAsync(
-        Guid? userId, int? dayOffset, string? returnUrl, bool available, CancellationToken ct)
+        Guid? userId, int? dayOffset, string? returnUrl, bool available)
     {
-        var es = await burnSettings.GetActiveAsync(ct);
+        var es = await burnSettings.GetActiveAsync();
         if (es is null) { SetError(localizer["Shifts_VolTrack_Err_BadRequest"]); return RedirectBack(returnUrl); }
 
-        var current = await GetCurrentUserInfoAsync(ct);
-        if (current is null) return Forbid();
+        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
 
         if (!ModelState.IsValid || userId is not { } targetUserId || dayOffset is not { } offset
             || targetUserId == Guid.Empty)
@@ -309,8 +300,7 @@ internal sealed class VolunteerTrackingController(
             es.Id,
             offset,
             available,
-            current.Id,
-            ct);
+            coordinatorId);
         if (changed)
         {
             SetSuccess(localizer[available ? "Shifts_VolTrack_Msg_AvailabilitySet" : "Shifts_VolTrack_Msg_AvailabilityCleared"]);

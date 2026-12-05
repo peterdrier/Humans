@@ -105,7 +105,7 @@ public class DriveActivityMonitorServiceTests
         _teamResources.GetActiveDriveFoldersAsync(Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(0);
         _client.DidNotReceiveWithAnyArgs().QueryActivityAsync(null!, null!, Arg.Any<CancellationToken>());
@@ -131,7 +131,7 @@ public class DriveActivityMonitorServiceTests
 
         SeedActivity(resource.GoogleId, emailEvent, clientIdEvent);
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(0);
         // Marker still advances because no failures occurred.
@@ -155,7 +155,7 @@ public class DriveActivityMonitorServiceTests
             targetUser: "intruder@example.com");
         SeedActivity(resource.GoogleId, anomalousEvent);
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(1);
         await _settingsStore.Received(1).SetValueAsync(
@@ -200,7 +200,7 @@ public class DriveActivityMonitorServiceTests
         _client.TryResolvePersonEmailAsync("people/9999", Arg.Any<CancellationToken>())
             .Returns("resolved@example.com");
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(1);
         await _auditLog.Received(1).LogAsync(
@@ -216,7 +216,7 @@ public class DriveActivityMonitorServiceTests
 
         _client.TryResolvePersonEmailAsync("people/9999", Arg.Any<CancellationToken>())
             .Returns("next@example.com");
-        (await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await _service.CheckForAnomalousActivityAsync()).Should().Be(1);
 
         await _client.Received(2).TryResolvePersonEmailAsync("people/9999", Arg.Any<CancellationToken>());
         await _auditLog.Received(1).LogAsync(
@@ -248,7 +248,7 @@ public class DriveActivityMonitorServiceTests
         _client.TryResolvePersonEmailAsync("people/222", Arg.Any<CancellationToken>())
             .Returns("actor-b@example.com");
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(2);
         await _userService.DidNotReceive().GetAllUserInfosAsync(Arg.Any<CancellationToken>());
@@ -273,7 +273,7 @@ public class DriveActivityMonitorServiceTests
                 BuildUserInfoWithNullEmail(new UserExternalLoginInfo("Google", "99"))
             ]);
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(1);
         await _auditLog.Received(1).LogAsync(
@@ -307,7 +307,7 @@ public class DriveActivityMonitorServiceTests
                     new UserExternalLoginInfo("Google", "42"))
             ]);
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(1);
         await _auditLog.Received(1).LogAsync(
@@ -336,7 +336,7 @@ public class DriveActivityMonitorServiceTests
             .Returns(_ => Task.FromException<IReadOnlyCollection<UserInfo>>(
                 new InvalidOperationException("user cache failed")));
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(1);
         await _settingsStore.Received(1).SetValueAsync(
@@ -375,7 +375,7 @@ public class DriveActivityMonitorServiceTests
                     new UserExternalLoginInfo("Google", "42"))
             ]);
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(1);
         await _auditLog.Received(1).LogAsync(
@@ -471,7 +471,7 @@ public class DriveActivityMonitorServiceTests
         _client.QueryActivityAsync(broken.GoogleId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ => ThrowingEnumerableAsync());
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(1);
         // Partial failure → marker not advanced, but the anomaly is still audited.
@@ -497,7 +497,7 @@ public class DriveActivityMonitorServiceTests
             .Returns(_ => ThrowingEnumerableAsync());
 
         var act = async () => await _service.CheckForAnomalousActivityAsync(
-            TestContext.Current.CancellationToken);
+);
 
         (await act.Should().ThrowAsync<InvalidOperationException>())
             .WithInnerException<InvalidOperationException>().WithMessage("boom");
@@ -520,7 +520,7 @@ public class DriveActivityMonitorServiceTests
             .Returns(_ => YieldThenThrowEnumerableAsync(streamed));
 
         var act = async () => await _service.CheckForAnomalousActivityAsync(
-            TestContext.Current.CancellationToken);
+);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         await _auditLog.Received(1).LogAsync(
@@ -541,7 +541,7 @@ public class DriveActivityMonitorServiceTests
         _client.QueryActivityAsync(missing.GoogleId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ => ThrowNotFoundEnumerableAsync(missing.GoogleId));
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(0);
         // 404 is expected and does NOT count as a failure — marker advances.
@@ -566,7 +566,7 @@ public class DriveActivityMonitorServiceTests
         SeedResources(resource);
         SeedActivity(resource.GoogleId /* no events */);
 
-        var count = await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        var count = await _service.CheckForAnomalousActivityAsync();
 
         count.Should().Be(0);
         await _settingsStore.DidNotReceiveWithAnyArgs().SetValueAsync(null!, null!, Arg.Any<CancellationToken>());
@@ -586,7 +586,7 @@ public class DriveActivityMonitorServiceTests
 
         SeedActivity(resource.GoogleId /* no events */);
 
-        await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        await _service.CheckForAnomalousActivityAsync();
 
         // The filter should be 24h before "now" on first run.
         var expectedLookback = _clock.GetCurrentInstant().Minus(Duration.FromHours(24));
@@ -607,7 +607,7 @@ public class DriveActivityMonitorServiceTests
 
         SeedActivity(resource.GoogleId /* no events */);
 
-        await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        await _service.CheckForAnomalousActivityAsync();
 
         _client.Received(1).QueryActivityAsync(
             resource.GoogleId,
@@ -627,7 +627,7 @@ public class DriveActivityMonitorServiceTests
 
         SeedActivity(resource.GoogleId /* no events */);
 
-        await _service.CheckForAnomalousActivityAsync(TestContext.Current.CancellationToken);
+        await _service.CheckForAnomalousActivityAsync();
 
         var expectedLookback = _clock.GetCurrentInstant().Minus(Duration.FromHours(24));
         _client.Received(1).QueryActivityAsync(

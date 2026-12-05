@@ -24,7 +24,6 @@ public class AuditLogViewComponentTests
     private AuditLogViewComponent BuildSut()
     {
         var component = new AuditLogViewComponent(_viewer, NullLogger<AuditLogViewComponent>.Instance);
-        // Minimal ViewComponentContext so HttpContext.RequestAborted resolves.
         var viewContext = new ViewContext
         {
             HttpContext = new DefaultHttpContext(),

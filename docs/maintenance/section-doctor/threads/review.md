@@ -1,7 +1,9 @@
 # Review
 
-Runs as a subagent: `doctor-reviewer-critical` (fable high), `doctor-reviewer` (opus high) or
-`doctor-reviewer-light` (opus medium) — `doctor.py review-pack` names which, from the section.
+Runs as a subagent: `doctor-reviewer` (opus high) by default (including all critical sections)
+or `doctor-reviewer-light` (opus medium) for small low-stakes sections — `doctor.py review-pack`
+names which, from the section. Escalate a light-section strike to `doctor-reviewer` when it
+touches auth, money, or cross-section contracts.
 
 The gate on a non-mechanical strike. The pack is the evidence: `diff.patch` is the uncommitted
 change as it stood when you were dispatched (nothing moves in the tree while you judge);

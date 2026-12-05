@@ -70,7 +70,7 @@ public class TeamControllerPageContentTests
             Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting(), Substitute.For<IAuthorizationService>(),
             NullLogger<TeamController>.Instance);
 
-        var result = await controller.Summary(TestContext.Current.CancellationToken);
+        var result = await controller.Summary();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<AdminTeamListViewModel>().Which;
         model.Departments.Select(t => t.Name).Should().Equal("Alpha", "Zulu", "alpha child", "Zulu child");
@@ -110,7 +110,7 @@ public class TeamControllerPageContentTests
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-        var result = await controller.Roster("Important", "Open", "Event", TestContext.Current.CancellationToken);
+        var result = await controller.Roster("Important", "Open", "Event");
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<RosterSummaryViewModel>().Which;
         model.Slots.Select(slot => (slot.TeamName, slot.RoleName, slot.SlotNumber)).Should().Equal(
@@ -122,23 +122,22 @@ public class TeamControllerPageContentTests
     }
 
     [HumansTheory]
-    [InlineData("create", false, false)]
-    [InlineData("create-group", false, false)]
-    [InlineData("edit", false, false)]
-    [InlineData("delete", false, false)]
-    [InlineData("create", true, false)]
-    [InlineData("create-database", true, false)]
-    [InlineData("create-dependency", true, false)]
-    [InlineData("edit", true, false)]
-    [InlineData("edit-database", true, false)]
-    [InlineData("edit-dependency", true, false)]
-    [InlineData("edit-slug", false, false)]
-    [InlineData("edit-custom", false, false)]
-    [InlineData("edit-group", false, false)]
-    [InlineData("delete", true, false)]
-    [InlineData("delete", false, true)]
+    [InlineData("create", false)]
+    [InlineData("create-group", false)]
+    [InlineData("edit", false)]
+    [InlineData("delete", false)]
+    [InlineData("create", true)]
+    [InlineData("create-database", true)]
+    [InlineData("create-dependency", true)]
+    [InlineData("edit", true)]
+    [InlineData("edit-database", true)]
+    [InlineData("edit-dependency", true)]
+    [InlineData("edit-slug", false)]
+    [InlineData("edit-custom", false)]
+    [InlineData("edit-group", false)]
+    [InlineData("delete", true)]
     public async Task TeamMutation_RejectionsKeepReasonWithoutStack_AndUnexpectedHandling(
-        string action, bool unexpected, bool actorMissing)
+        string action, bool unexpected)
     {
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var teams = Substitute.For<ITeamManagementService>();
@@ -177,9 +176,8 @@ public class TeamControllerPageContentTests
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         var actor = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
-        if (!actorMissing)
-            users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
-                .Returns(UserInfo.Create(new User { Id = actor, DisplayName = "Admin" }, [], [], null));
+        users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
+            .Returns(UserInfo.Create(new User { Id = actor, DisplayName = "Admin" }, [], [], null));
         var http = new DefaultHttpContext
         {
             RequestServices = services,
@@ -203,13 +201,6 @@ public class TeamControllerPageContentTests
             "edit" => controller.EditTeam(teamId, (EditTeamViewModel)model),
             _ => controller.DeleteTeam(teamId)
         };
-
-        if (actorMissing)
-        {
-            (await controller.DeleteTeam(teamId)).Should().BeOfType<UnauthorizedResult>();
-            await teams.DidNotReceiveWithAnyArgs().DeleteTeamAsync(default, default);
-            return;
-        }
 
         if (unexpected)
         {
@@ -282,7 +273,6 @@ public class TeamControllerPageContentTests
     [InlineData(RosterViewer.Member, AccountScenario.Merged)]
     public async Task Roster_PrivateRoles_RequireTeamManagementAccess(RosterViewer viewerKind, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
         var viewer = Guid.NewGuid();
         var role = viewerKind switch
         {
@@ -335,11 +325,11 @@ public class TeamControllerPageContentTests
         {
             ControllerContext = new ControllerContext
             {
-                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")), RequestAborted = request.Token }
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) }
             }
         };
 
-        var result = await controller.Roster(null, null, null, request.Token);
+        var result = await controller.Roster(null, null, null);
 
         var slots = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<RosterSummaryViewModel>().Which.Slots;
         var expected = role is RoleNames.Admin or RoleNames.Board or TeamsRoles.TeamsAdmin
@@ -401,12 +391,12 @@ public class TeamControllerPageContentTests
             }
         };
 
-        var result = await controller.MyTeams(TestContext.Current.CancellationToken);
+        var result = await controller.MyTeams();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MyTeamsViewModel>().Which;
         model.PendingRequests.Select(request => request.Id).Should().Equal(role is null
             ? new[] { visibleRequest.Id } : new[] { hiddenRequest.Id, visibleRequest.Id });
-        var rosterResult = await controller.Roster(null, null, null, TestContext.Current.CancellationToken);
+        var rosterResult = await controller.Roster(null, null, null);
         var roster = rosterResult.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<RosterSummaryViewModel>().Which;
         roster.Slots.Select(slot => slot.TeamSlug).Should().Equal(role is null
             ? new[] { visible.Slug } : new[] { hidden.Slug, visible.Slug });
@@ -420,7 +410,6 @@ public class TeamControllerPageContentTests
     public async Task Mutations_AccountResolved_DetachWrites(MutationAction action)
     {
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
-        using var request = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         var teams = Substitute.For<ITeamManagementService>();
@@ -450,7 +439,6 @@ public class TeamControllerPageContentTests
         var http = new DefaultHttpContext
         {
             RequestServices = services,
-            RequestAborted = request.Token,
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
         };
@@ -772,7 +760,7 @@ public class TeamControllerPageContentTests
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-        var result = await controller.Details("test", TestContext.Current.CancellationToken);
+        var result = await controller.Details("test");
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<TeamDetailViewModel>().Subject;
@@ -808,7 +796,7 @@ public class TeamControllerPageContentTests
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-        var result = await controller.Details("test", TestContext.Current.CancellationToken);
+        var result = await controller.Details("test");
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<TeamDetailViewModel>().Subject;

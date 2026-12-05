@@ -32,7 +32,7 @@ internal sealed class CampController(
 
     [AllowAnonymous]
     [HttpGet("")]
-    public async Task<IActionResult> Index(CampFilterViewModel? filters, CancellationToken ct = default)
+    public async Task<IActionResult> Index(CampFilterViewModel? filters)
     {
         // Scanners stuff garbage into the bool filter params; rendering with the failed values still in ModelState
         // makes the checkbox tag helper throw. Drop them so stale shared links degrade gracefully.
@@ -48,96 +48,95 @@ internal sealed class CampController(
             filters.ShowLeadPositions = false;
         }
 
-        var user = await GetCurrentUserInfoAsync(ct);
-        var (viewModel, pendingCount) = await _directoryPageBuilder.BuildAsync(user, filters, ct);
+        var (viewModel, pendingCount) = await _directoryPageBuilder.BuildAsync(GetCurrentUserId(), filters);
         ViewBag.PendingCount = pendingCount;
 
         return View(viewModel);
     }
 
     /// <summary>New camps register for the open event with the latest gate opening; null when none is open.</summary>
-    private async Task<CampEventRegistration?> PopulateRegisterSeasonAsync(CancellationToken ct)
+    private async Task<CampEventRegistration?> PopulateRegisterSeasonAsync()
     {
-        var registrationEvent = (await _campService.GetSettingsAsync(ct)).OpenEvents.MaxBy(e => e.GateOpeningDate);
+        var registrationEvent = (await _campService.GetSettingsAsync()).OpenEvents.MaxBy(e => e.GateOpeningDate);
         ViewData["SeasonYear"] = registrationEvent?.Year ?? 0;
         ViewData["RegistrationInfo"] = registrationEvent is null
             ? null
             // Null is never set (empty is cleared). The fallback goes in the retirement PR of
             // camps.registration-info-from-city-planning.
             : registrationEvent.RegistrationInfo
-              ?? await cityPlanningService.GetLegacyRegistrationInfoAsync(registrationEvent.Year, ct);
+              ?? await cityPlanningService.GetLegacyRegistrationInfoAsync(registrationEvent.EventSettingsId);
         return registrationEvent;
     }
 
     [AllowAnonymous]
     [HttpGet("{slug}")]
-    public async Task<IActionResult> Details(string slug, CancellationToken ct)
+    public async Task<IActionResult> Details(string slug)
     {
-        var camp = await GetCampBySlugAsync(slug, ct);
+        var camp = await GetCampBySlugAsync(slug);
         if (camp is null)
             return NotFound();
 
-        var settings = await _campService.GetSettingsAsync(ct);
+        var settings = await _campService.GetSettingsAsync();
         var season = ResolveDisplaySeason(camp, settings.ActiveEventSettingsId);
         if (season is null)
             return NotFound();
 
-        var currentUser = await GetCurrentUserInfoAsync(ct);
-        var (isLead, isCampAdmin) = await ResolveCampViewerStateAsync(camp, currentUser);
+        var currentUserId = GetCurrentUserId();
+        var (isLead, isCampAdmin) = await ResolveCampViewerStateAsync(camp, currentUserId);
 
         // A season outside Active/Full is non-public everywhere else, so the page refuses it too: 404, not 403, so
         // the slug leaks nothing. Leads and CampAdmin keep access to their own non-public camp.
         if (season.Status is not (CampSeasonStatus.Active or CampSeasonStatus.Full) && !isLead && !isCampAdmin)
             return NotFound();
 
-        var membership = ResolveCurrentUserMembershipState(camp, currentUser, settings.ActiveEventSettingsId);
+        var membership = ResolveCurrentUserMembershipState(camp, currentUserId, settings.ActiveEventSettingsId);
 
         var vm = MapCampDetailViewModel(
             camp, season, isLead, isCampAdmin, membership, settings.ActiveEventSettingsId);
-        await PopulateDetailCardsAsync(vm, season, currentUser, isCampAdmin, ct);
+        await PopulateDetailCardsAsync(vm, season, currentUserId, isCampAdmin);
         return View(vm);
     }
 
     [AllowAnonymous]
     [HttpGet("{slug}/Season/{eventSettingsId:guid}")]
-    public async Task<IActionResult> SeasonDetails(string slug, Guid eventSettingsId, CancellationToken ct)
+    public async Task<IActionResult> SeasonDetails(string slug, Guid eventSettingsId)
     {
-        var camp = (await _campService.GetCampsForEventAsync(eventSettingsId, ct))
+        var camp = (await _campService.GetCampsForEventAsync(eventSettingsId))
             .FirstOrDefault(c => string.Equals(c.Slug, slug, StringComparison.OrdinalIgnoreCase));
         if (camp is null)
             return NotFound();
 
         var season = camp.Seasons.Single();
 
-        var settings = await _campService.GetSettingsAsync(ct);
-        var currentUser = await GetCurrentUserInfoAsync(ct);
+        var settings = await _campService.GetSettingsAsync();
+        var currentUserId = GetCurrentUserId();
         // Authorize against the slug-loaded camp, not the event projection above: the
         // projection carries only the requested event's season, and an opted-in renewal
         // season starts with no lead assignments — the camp's leads are only visible
         // on its earlier seasons.
-        var fullCamp = await GetCampBySlugAsync(slug, ct) ?? camp;
-        var (isLead, isCampAdmin) = await ResolveCampViewerStateAsync(fullCamp, currentUser);
+        var fullCamp = await GetCampBySlugAsync(slug) ?? camp;
+        var (isLead, isCampAdmin) = await ResolveCampViewerStateAsync(fullCamp, currentUserId);
 
         // Same non-public-season gate as Details, for any event's season.
         if (season.Status is not (CampSeasonStatus.Active or CampSeasonStatus.Full) && !isLead && !isCampAdmin)
             return NotFound();
-        var membership = ResolveCurrentUserMembershipState(camp, currentUser, settings.ActiveEventSettingsId);
+        var membership = ResolveCurrentUserMembershipState(camp, currentUserId, settings.ActiveEventSettingsId);
 
         var vm = MapCampDetailViewModel(
             camp, season, isLead, isCampAdmin, membership, settings.ActiveEventSettingsId);
-        await PopulateDetailCardsAsync(vm, season, currentUser, isCampAdmin, ct);
+        await PopulateDetailCardsAsync(vm, season, currentUserId, isCampAdmin);
         return View(nameof(Details), vm);
     }
 
     private static CampMembershipStateViewModel ResolveCurrentUserMembershipState(
-        CampInfo camp, UserInfo? currentUser, Guid? activeEventSettingsId)
+        CampInfo camp, Guid? currentUserId, Guid? activeEventSettingsId)
     {
-        if (currentUser is null || activeEventSettingsId is null)
+        if (currentUserId is not { } userId || activeEventSettingsId is null)
         {
             return new CampMembershipStateViewModel { Status = CampMemberStatusSummaryView.NoOpenSeason };
         }
 
-        var state = camp.GetMembershipState(currentUser.Id, activeEventSettingsId.Value);
+        var state = camp.GetMembershipState(userId, activeEventSettingsId.Value);
         var status = state.Status switch
         {
             CampMemberStatusSummary.Active => CampMemberStatusSummaryView.Active,
@@ -157,12 +156,11 @@ internal sealed class CampController(
     [HttpGet("{slug}/Contact")]
     public async Task<IActionResult> Contact(string slug)
     {
-        var camp = await GetCampBySlugAsync(slug, HttpContext.RequestAborted);
+        var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null) return Unauthorized();
-        var season = await ResolveContactSeasonAsync(camp, user, HttpContext.RequestAborted);
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        var season = await ResolveContactSeasonAsync(camp, userId);
         if (season is null) return NotFound();
         var model = new CampContactViewModel
         {
@@ -177,13 +175,13 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Contact(string slug, CampContactViewModel model)
     {
-        var camp = await GetCampBySlugAsync(slug, HttpContext.RequestAborted);
+        var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var currentUser = await GetCurrentUserInfoAsync();
         if (currentUser is null) return Unauthorized();
 
-        var season = await ResolveContactSeasonAsync(camp, currentUser, HttpContext.RequestAborted);
+        var season = await ResolveContactSeasonAsync(camp, currentUser.Id);
         if (season is null) return NotFound();
         var campDisplayName = season.Name;
         if (!ModelState.IsValid)
@@ -233,13 +231,13 @@ internal sealed class CampController(
             ? camp.GetSeasonForEvent(eventId, fallbackToLatestSeason: true)
             : camp.Active;
 
-    private async Task<CampSeasonInfo?> ResolveContactSeasonAsync(CampInfo camp, UserInfo user, CancellationToken ct)
+    private async Task<CampSeasonInfo?> ResolveContactSeasonAsync(CampInfo camp, Guid userId)
     {
-        var settings = await _campService.GetSettingsAsync(ct);
+        var settings = await _campService.GetSettingsAsync();
         var season = ResolveDisplaySeason(camp, settings.ActiveEventSettingsId);
         if (season is null || season.IsPublic) return season;
 
-        var (isLead, isCampAdmin) = await ResolveCampViewerStateAsync(camp, user);
+        var (isLead, isCampAdmin) = await ResolveCampViewerStateAsync(camp, userId);
         return isLead || isCampAdmin ? season : null;
     }
 
@@ -247,7 +245,7 @@ internal sealed class CampController(
     [HttpGet("Register")]
     public async Task<IActionResult> Register()
     {
-        if (await PopulateRegisterSeasonAsync(HttpContext.RequestAborted) is null)
+        if (await PopulateRegisterSeasonAsync() is null)
         {
             SetError(campsLocalizer["Camps_Flash_RegistrationClosed"].Value);
             return RedirectToAction(nameof(Index));
@@ -260,23 +258,21 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(CampRegisterViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
         ValidatePhoneE164(model.ContactPhone, nameof(model.ContactPhone));
 
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed camp registration");
-            await PopulateRegisterSeasonAsync(ct);
+            await PopulateRegisterSeasonAsync();
             return View(model);
         }
 
-        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync(ct);
-        if (currentUserError is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return currentUserError;
+            return Unauthorized();
         }
 
-        var registrationEvent = (await _campService.GetSettingsAsync(ct)).OpenEvents.MaxBy(e => e.GateOpeningDate);
+        var registrationEvent = (await _campService.GetSettingsAsync()).OpenEvents.MaxBy(e => e.GateOpeningDate);
         if (registrationEvent is null)
         {
             SetError(campsLocalizer["Camps_Flash_RegistrationClosed"].Value);
@@ -294,7 +290,7 @@ internal sealed class CampController(
             var campLinks = ParseCampLinks(model.Links);
 
             var camp = await _campService.CreateCampAsync(
-                user.Id,
+                userId,
                 model.Name,
                 model.ContactEmail,
                 model.ContactPhone,
@@ -309,9 +305,9 @@ internal sealed class CampController(
             if (camp.ErrorKey is { } key)
             {
                 logger.LogWarning("Camp registration refused for user {UserId}, event {EventSettingsId}: {ErrorKey}",
-                    user.Id, registrationEvent.EventSettingsId, key);
+                    userId, registrationEvent.EventSettingsId, key);
                 ModelState.AddModelError(string.Empty, campsLocalizer[key, model.Name].Value);
-                await PopulateRegisterSeasonAsync(ct);
+                await PopulateRegisterSeasonAsync();
                 return View(model);
             }
             SetSuccess(campsLocalizer["Camps_Flash_RegistrationPendingReview"].Value);
@@ -320,16 +316,16 @@ internal sealed class CampController(
         catch (DbUpdateException ex)
         {
             logger.LogError(ex, "Camp registration failed with DB error for user {UserId} in event {EventSettingsId}",
-                user.Id, registrationEvent.EventSettingsId);
+                userId, registrationEvent.EventSettingsId);
             ModelState.AddModelError(string.Empty, campsLocalizer["Camps_Flash_RegistrationFailed"].Value);
-            await PopulateRegisterSeasonAsync(ct);
+            await PopulateRegisterSeasonAsync();
             return View(model);
         }
     }
 
     [Authorize]
     [HttpGet("{slug}/Edit")]
-    public async Task<IActionResult> Edit(string slug, Guid? eventSettingsId, CancellationToken ct)
+    public async Task<IActionResult> Edit(string slug, Guid? eventSettingsId)
     {
         var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
@@ -337,7 +333,7 @@ internal sealed class CampController(
             return errorResult;
         }
 
-        var editData = await _campService.GetCampEditDataAsync(camp.Id, eventSettingsId, ct);
+        var editData = await _campService.GetCampEditDataAsync(camp.Id, eventSettingsId);
         if (editData is null)
         {
             SetError(campsLocalizer["Camps_Flash_NoSeason"].Value);
@@ -351,7 +347,7 @@ internal sealed class CampController(
 
     [Authorize]
     [HttpGet("{slug}/Edit/Members")]
-    public async Task<IActionResult> Members(string slug, Guid? eventSettingsId, CancellationToken ct)
+    public async Task<IActionResult> Members(string slug, Guid? eventSettingsId)
     {
         var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
@@ -359,7 +355,7 @@ internal sealed class CampController(
             return errorResult;
         }
 
-        var editData = await _campService.GetCampEditDataAsync(camp.Id, eventSettingsId, ct);
+        var editData = await _campService.GetCampEditDataAsync(camp.Id, eventSettingsId);
         if (editData is null)
         {
             SetError(campsLocalizer["Camps_Flash_NoSeason"].Value);
@@ -377,13 +373,13 @@ internal sealed class CampController(
         if (memberUserIds.Count > 0)
         {
             var shiftViews = await shiftView.GetUsersAsync(
-                viewModel.ActiveMembers.Select(m => m.UserId), ct);
+                viewModel.ActiveMembers.Select(m => m.UserId));
             foreach (var member in viewModel.ActiveMembers)
             {
                 member.EventShiftSignupCount = shiftViews[member.UserId].ActiveSignupCount;
             }
 
-            var memberUsers = await _userService.GetUserInfosAsync(memberUserIds, ct);
+            var memberUsers = await _userService.GetUserInfosAsync(memberUserIds);
             string MemberName(CampMemberRowViewModel m) =>
                 memberUsers.TryGetValue(m.UserId, out var u) ? u.BurnerName : "";
             viewModel.PendingMembers = viewModel.PendingMembers
@@ -394,16 +390,16 @@ internal sealed class CampController(
 
         // Full is informational only: it must not disable camp management, so role management stays available.
         viewModel.RolesPanel = editSeason is { IsPublic: true }
-            ? await BuildRolesPanelAsync(editSeason, canManage: true, ct)
+            ? await BuildRolesPanelAsync(editSeason, canManage: true)
             : null;
 
         return View(viewModel);
     }
 
     private async Task<CampRolesPanelViewModel> BuildRolesPanelAsync(
-        CampSeasonInfo season, bool canManage, CancellationToken ct)
+        CampSeasonInfo season, bool canManage)
     {
-        var panelData = await campRoleService.BuildPanelAsync(season.Id, ct);
+        var panelData = await campRoleService.BuildPanelAsync(season.Id);
         var rows = panelData.Rows
             .OrderBy(r => r.Definition.SortOrder).ThenBy(r => r.Definition.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r => r with
@@ -451,7 +447,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(string slug, CampEditViewModel model)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
@@ -461,8 +457,8 @@ internal sealed class CampController(
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed camp update for camp {CampId} by user {UserId}", camp.Id, user.Id);
-            await PopulateEditReadOnlyFieldsAsync(model, camp, HttpContext.RequestAborted);
+            logger.LogWarning("Rejected malformed camp update for camp {CampId} by user {UserId}", camp.Id, userId);
+            await PopulateEditReadOnlyFieldsAsync(model, camp);
             return View(model);
         }
 
@@ -477,14 +473,14 @@ internal sealed class CampController(
             model.HideHistoricalNames,
             model.SeasonId,
             model.Name,
-            MapToSeasonData(model)), actorUserId: user.Id);
+            MapToSeasonData(model)), actorUserId: userId);
 
         if (!result.Succeeded)
         {
             logger.LogWarning("Camp update refused for {CampId}, slug {Slug}, season {SeasonId}: {ErrorKey}",
                 camp.Id, slug, model.SeasonId, result.ErrorKey);
             ModelState.AddModelError(string.Empty, campsLocalizer[result.ErrorKey ?? "Camps_Flash_UpdateFailed"].Value);
-            await PopulateEditReadOnlyFieldsAsync(model, camp, HttpContext.RequestAborted);
+            await PopulateEditReadOnlyFieldsAsync(model, camp);
             return View(model);
         }
 
@@ -501,15 +497,15 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OptIn(string slug, Guid eventSettingsId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
         }
 
-        var eventName = (await _campService.GetSettingsAsync(HttpContext.RequestAborted)).Events
+        var eventName = (await _campService.GetSettingsAsync()).Events
             .FirstOrDefault(e => e.EventSettingsId == eventSettingsId)?.EventName ?? string.Empty;
-        var result = await _campService.OptInToSeasonAsync(camp.Id, eventSettingsId, actorUserId: user.Id);
+        var result = await _campService.OptInToSeasonAsync(camp.Id, eventSettingsId, actorUserId: userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Camp opt-in failed for camp {CampId}, slug {Slug}, and event {EventSettingsId}: {ErrorKey}",
@@ -529,13 +525,13 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(string slug, Guid seasonId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
         }
 
-        var result = await _campService.WithdrawSeasonAsync(camp.Id, seasonId, actorUserId: user.Id);
+        var result = await _campService.WithdrawSeasonAsync(camp.Id, seasonId, actorUserId: userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Camp season withdrawal failed for camp {CampId}, slug {Slug}, and season {SeasonId}: {ErrorKey}", camp.Id, slug, seasonId, key);
@@ -554,13 +550,13 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkFull(string slug, Guid seasonId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
         }
 
-        var result = await _campService.MarkSeasonFullAsync(camp.Id, seasonId, actorUserId: user.Id);
+        var result = await _campService.MarkSeasonFullAsync(camp.Id, seasonId, actorUserId: userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Marking camp season full failed for camp {CampId}, slug {Slug}, and season {SeasonId}: {ErrorKey}", camp.Id, slug, seasonId, key);
@@ -579,11 +575,11 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddHistoricalName(string slug, string name)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
             return errorResult;
 
-        var result = await _campService.AddHistoricalNameAsync(camp.Id, name, actorUserId: user.Id);
+        var result = await _campService.AddHistoricalNameAsync(camp.Id, name, actorUserId: userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Adding a historical name failed for camp {CampId}: {Reason}", camp.Id, key);
@@ -602,11 +598,11 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveHistoricalName(string slug, Guid nameId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
             return errorResult;
 
-        var result = await _campService.RemoveHistoricalNameAsync(camp.Id, nameId, actorUserId: user.Id);
+        var result = await _campService.RemoveHistoricalNameAsync(camp.Id, nameId, actorUserId: userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Removing historical name {NameId} failed for camp {CampId}: {Reason}", nameId, camp.Id, key);
@@ -626,7 +622,7 @@ internal sealed class CampController(
     [RequestSizeLimit(11 * 1024 * 1024)] // One 10 MB image plus multipart overhead; service enforces the image cap.
     public async Task<IActionResult> UploadImage(string slug, IFormFile? file)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
@@ -643,7 +639,7 @@ internal sealed class CampController(
             file.OpenReadStream(),
             file.FileName,
             file.ContentType,
-            file.Length, actorUserId: user.Id);
+            file.Length, actorUserId: userId);
 
         if (result.Succeeded)
         {
@@ -662,13 +658,13 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteImage(string slug, Guid imageId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
         }
 
-        var result = await _campService.DeleteImageAsync(camp.Id, imageId, actorUserId: user.Id);
+        var result = await _campService.DeleteImageAsync(camp.Id, imageId, actorUserId: userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Deleting image {ImageId} failed for camp {CampId} and slug {Slug}: {Reason}", imageId, camp.Id, slug, key);
@@ -687,13 +683,13 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ReorderImages(string slug, List<Guid> imageIds)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
         }
 
-        await _campService.ReorderImagesAsync(camp.Id, imageIds, actorUserId: user.Id);
+        await _campService.ReorderImagesAsync(camp.Id, imageIds, actorUserId: userId);
         SetSuccess(campsLocalizer["Camps_Flash_ImageOrderUpdated"].Value);
 
         return RedirectToAction(nameof(Edit), new { slug });
@@ -704,13 +700,12 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestMembership(string slug)
     {
-        var camp = await GetCampBySlugAsync(slug, HttpContext.RequestAborted);
+        var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
-        if (currentUserError is not null) return currentUserError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await _campService.RequestCampMembershipAsync(camp.Id, user.Id);
+        var result = await _campService.RequestCampMembershipAsync(camp.Id, userId);
         if (result.NoticeLevel == CampMemberRequestNoticeLevel.Success)
         {
             SetSuccess(campsLocalizer[result.MessageKey].Value);
@@ -732,16 +727,15 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> WithdrawMembershipRequest(string slug, Guid campMemberId)
     {
-        var camp = await GetCampBySlugAsync(slug, HttpContext.RequestAborted);
+        var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
-        if (currentUserError is not null) return currentUserError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await _campService.WithdrawCampMembershipRequestAsync(campMemberId, user.Id);
+        var result = await _campService.WithdrawCampMembershipRequestAsync(campMemberId, userId);
         if (result.ErrorMessage is { } key)
         {
-            logger.LogWarning("Withdraw camp membership request failed for member {MemberId} and user {UserId}: {Reason}", campMemberId, user.Id, key);
+            logger.LogWarning("Withdraw camp membership request failed for member {MemberId} and user {UserId}: {Reason}", campMemberId, userId, key);
             SetError(campsLocalizer[key].Value);
         }
         else
@@ -757,13 +751,12 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> LeaveMembership(string slug, Guid campMemberId)
     {
-        var camp = await GetCampBySlugAsync(slug, HttpContext.RequestAborted);
+        var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync(HttpContext.RequestAborted);
-        if (currentUserError is not null) return currentUserError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await _campService.LeaveCampAsync(campMemberId, user.Id);
+        var result = await _campService.LeaveCampAsync(campMemberId, userId);
         if (result.Succeeded)
         {
             SetSuccess(campsLocalizer["Camps_Flash_MembershipLeft"].Value);
@@ -781,11 +774,11 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApproveMembership(string slug, Guid campMemberId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         // Cross-camp guard: ApproveCampMemberAsync rejects member ids outside camp.Id.
-        var result = await _campService.ApproveCampMemberAsync(camp.Id, campMemberId, user.Id);
+        var result = await _campService.ApproveCampMemberAsync(camp.Id, campMemberId, userId);
         if (result.ErrorMessage is { } key)
         {
             logger.LogWarning("Approve camp membership failed for member {MemberId} and camp {CampId}: {Reason}", campMemberId, camp.Id, key);
@@ -804,10 +797,10 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RejectMembership(string slug, Guid campMemberId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
-        var result = await _campService.RejectCampMemberAsync(camp.Id, campMemberId, user.Id);
+        var result = await _campService.RejectCampMemberAsync(camp.Id, campMemberId, userId);
         if (result.ErrorMessage is { } key)
         {
             logger.LogWarning("Reject camp membership failed for member {MemberId} and camp {CampId}: {Reason}", campMemberId, camp.Id, key);
@@ -826,10 +819,10 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveMembership(string slug, Guid campMemberId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
-        var result = await _campService.RemoveCampMemberAsync(camp.Id, campMemberId, user.Id);
+        var result = await _campService.RemoveCampMemberAsync(camp.Id, campMemberId, userId);
         if (result.ErrorMessage is { } key)
         {
             logger.LogWarning("Remove camp member failed for member {MemberId} and camp {CampId}: {Reason}", campMemberId, camp.Id, key);
@@ -847,19 +840,19 @@ internal sealed class CampController(
     [HttpPost("{slug}/Members/{campMemberId:guid}/EarlyEntry")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetMemberEarlyEntry(
-        string slug, Guid campMemberId, bool? granted, CancellationToken cancellationToken)
+        string slug, Guid campMemberId, bool? granted)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid || granted is not { } requestedGrant)
         {
-            logger.LogWarning("Rejected malformed Early Entry change for member {CampMemberId} in camp {CampId} by user {UserId}", campMemberId, camp.Id, user.Id);
+            logger.LogWarning("Rejected malformed Early Entry change for member {CampMemberId} in camp {CampId} by user {UserId}", campMemberId, camp.Id, userId);
             return BadRequest(ModelState);
         }
 
         var outcome = await _campService.SetEarlyEntryAsync(
-            camp.Id, campMemberId, requestedGrant, user.Id, cancellationToken);
+            camp.Id, campMemberId, requestedGrant, userId);
 
         if (outcome == SetEarlyEntryOutcome.MemberNotFound) return NotFound();
         if (outcome == SetEarlyEntryOutcome.Success)
@@ -888,20 +881,20 @@ internal sealed class CampController(
     [Authorize]
     [HttpPost("{slug}/Members/Add")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddMember(string slug, Guid userId, CancellationToken ct, Guid? eventSettingsId = null)
+    public async Task<IActionResult> AddMember(string slug, Guid userId, Guid? eventSettingsId = null)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, actorId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed member-add form for camp {CampId} by user {UserId}", camp.Id, user.Id);
+            logger.LogWarning("Rejected malformed member-add form for camp {CampId} by user {UserId}", camp.Id, actorId);
             return BadRequest(ModelState);
         }
 
         try
         {
-            var outcome = await _campService.AddCampMemberToActiveSeasonAsync(camp.Id, userId, user.Id, ct, eventSettingsId);
+            var outcome = await _campService.AddCampMemberToActiveSeasonAsync(camp.Id, userId, actorId, eventSettingsId: eventSettingsId);
             if (outcome == AddCampMemberOutcome.InvalidUser)
                 SetError(campsLocalizer["Camps_Flash_HumanRequired"].Value);
             else if (outcome == AddCampMemberOutcome.NoActiveSeason)
@@ -909,7 +902,7 @@ internal sealed class CampController(
             else
                 SetSuccess(campsLocalizer["Camps_Flash_HumanAdded"].Value);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "AddMember failed for camp {CampSlug}, user {UserId}.", slug, userId);
             SetError(campsLocalizer["Camps_Flash_HumanAddFailed"].Value);
@@ -921,16 +914,16 @@ internal sealed class CampController(
     [Authorize]
     [HttpPost("{slug}/Roles/Assign")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AssignRole(string slug, Guid roleDefinitionId, Guid campMemberId, CancellationToken ct)
+    public async Task<IActionResult> AssignRole(string slug, Guid roleDefinitionId, Guid campMemberId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         var openSeason = camp.Seasons.FirstOrDefault(s => s.Members.Any(member => member.Id == campMemberId)
             && s.IsPublic);
         var outcome = openSeason is null
             ? AssignCampRoleOutcome.SeasonNotFound
-            : await campRoleService.AssignAsync(openSeason.Id, roleDefinitionId, campMemberId, user.Id, ct);
+            : await campRoleService.AssignAsync(openSeason.Id, roleDefinitionId, campMemberId, userId);
 
         ApplyAssignRoleOutcomeFlash(outcome);
 
@@ -941,14 +934,14 @@ internal sealed class CampController(
     [Authorize]
     [HttpPost("{slug}/Roles/AssignByUser")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AssignRoleByUser(string slug, Guid roleDefinitionId, Guid userId, CancellationToken ct, Guid? eventSettingsId = null)
+    public async Task<IActionResult> AssignRoleByUser(string slug, Guid roleDefinitionId, Guid userId, Guid? eventSettingsId = null)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, actorId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed role-assignment form for camp {CampId} by user {UserId}", camp.Id, user.Id);
+            logger.LogWarning("Rejected malformed role-assignment form for camp {CampId} by user {UserId}", camp.Id, actorId);
             return BadRequest(ModelState);
         }
 
@@ -962,9 +955,9 @@ internal sealed class CampController(
         try
         {
             outcome = await _campService.AddMemberWithRoleAsync(
-                camp.Id, roleDefinitionId, userId, user.Id, ct, eventSettingsId);
+                camp.Id, roleDefinitionId, userId, actorId, eventSettingsId: eventSettingsId);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "AssignRoleByUser failed for camp {CampSlug}, user {UserId}.", slug, userId);
             SetError(campsLocalizer["Camps_Flash_RoleAssignFailed"].Value);
@@ -1001,23 +994,23 @@ internal sealed class CampController(
     [Authorize]
     [HttpPost("{slug}/Roles/{assignmentId:guid}/Unassign")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UnassignRole(string slug, Guid assignmentId, CancellationToken ct)
+    public async Task<IActionResult> UnassignRole(string slug, Guid assignmentId)
     {
-        var (errorResult, user, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         // Verify the assignment belongs to a season of THIS camp before delegating to the service.
-        var assignment = await campRoleService.GetAssignmentByIdAsync(assignmentId, ct);
+        var assignment = await campRoleService.GetAssignmentByIdAsync(assignmentId);
         var seasonIds = camp.Seasons.Select(s => s.Id).ToHashSet();
         if (assignment is null || !seasonIds.Contains(assignment.CampSeasonId))
         {
             logger.LogWarning(
                 "Cross-camp UnassignRole blocked: actor {ActorId} attempted assignment {AssignmentId} from camp {CampSlug}.",
-                user.Id, assignmentId, slug);
+                userId, assignmentId, slug);
             return Forbid();
         }
 
-        var ok = await campRoleService.UnassignAsync(assignmentId, user.Id, ct);
+        var ok = await campRoleService.UnassignAsync(assignmentId, userId);
         if (ok)
         {
             SetSuccess(campsLocalizer["Camps_Flash_RoleUnassigned"].Value);
@@ -1054,12 +1047,12 @@ internal sealed class CampController(
             ElectricalGrid: model.ElectricalGrid);
     }
 
-    private async Task PopulateEditReadOnlyFieldsAsync(CampEditViewModel model, CampInfo camp, CancellationToken ct)
+    private async Task PopulateEditReadOnlyFieldsAsync(CampEditViewModel model, CampInfo camp)
     {
         var season = camp.Seasons.FirstOrDefault(s => s.Id == model.SeasonId);
         var editData = season is null
             ? null
-            : await _campService.GetCampEditDataAsync(camp.Id, season.EventSettingsId, ct);
+            : await _campService.GetCampEditDataAsync(camp.Id, season.EventSettingsId);
         if (editData is null)
         {
             model.Images = [];
@@ -1160,22 +1153,21 @@ internal sealed class CampController(
     /// roles panel.
     /// </summary>
     private async Task PopulateDetailCardsAsync(
-        CampDetailViewModel vm, CampSeasonInfo season, UserInfo? currentUser, bool isCampAdmin,
-        CancellationToken ct)
+        CampDetailViewModel vm, CampSeasonInfo season, Guid? currentUserId, bool isCampAdmin)
     {
-        if (currentUser is null)
+        if (currentUserId is not { } userId)
         {
             return;
         }
 
         vm.RolesPanel = await BuildRolesPanelAsync(
-            season, canManage: false, ct);
+            season, canManage: false);
 
         // Full-camp access is decided by membership in the *displayed* season, not the
         // open-season membership VM — that VM is NoOpenSeason for Pending/closed seasons,
         // which would wrongly hide the roster from real members (e.g. the camp creator).
         var activeMembers = season.ActiveMembers;
-        vm.CanSeeFullCamp = isCampAdmin || activeMembers.Any(m => m.UserId == currentUser.Id);
+        vm.CanSeeFullCamp = isCampAdmin || activeMembers.Any(m => m.UserId == userId);
 
         if (vm.CanSeeFullCamp)
         {

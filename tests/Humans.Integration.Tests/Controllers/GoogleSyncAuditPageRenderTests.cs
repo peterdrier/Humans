@@ -19,14 +19,13 @@ public class GoogleSyncAuditPageRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 120000)]
     public async Task SyncAudit_Human_AppliesTagHelpers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         var url = $"/Google/Human/{adminId}";
-        var response = await Client.GetAsync(url, ct);
+        var response = await Client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("Google Sync Audit", $"GET {url} must render its own copy");
 
         // English-only page, so the probe is <page-header>: unbound, it survives as its own start tag.
@@ -38,7 +37,6 @@ public class GoogleSyncAuditPageRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 120000)]
     public async Task SyncAudit_Rows_UseSyncLogComponent()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         var marker = $"sync-log-probe-{Guid.NewGuid():N}";
@@ -54,15 +52,14 @@ public class GoogleSyncAuditPageRenderTests(HumansTestDatabase database) : Integ
                 role: "reader",
                 source: GoogleSyncSource.ManualSync,
                 success: true,
-                userId: adminId,
-                ct: ct);
+                userId: adminId);
         }
 
         var url = $"/Google/Human/{adminId}";
-        var response = await Client.GetAsync(url, ct);
+        var response = await Client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain(marker,
             $"GET {url}: the seeded sync row must reach the page — an unbound <vc:google-sync-log> renders nothing");
         html.Should().Contain("reader", $"GET {url} must render the sync log's Role column");
@@ -73,10 +70,9 @@ public class GoogleSyncAuditPageRenderTests(HumansTestDatabase database) : Integ
     {
         // An unregistered dependency is a 500 from the action; a section missing from Shell's graph is a 404 from the
         // router.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync($"/Google/Resource/{Guid.NewGuid()}", ct);
+        var response = await Client.GetAsync($"/Google/Resource/{Guid.NewGuid()}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound,
             "the action must run and report the resource missing");
@@ -85,10 +81,9 @@ public class GoogleSyncAuditPageRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 120000)]
     public async Task SyncAudit_Unprivileged_IsDenied()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var volunteerId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var response = await Client.GetAsync($"/Google/Human/{volunteerId}", ct);
+        var response = await Client.GetAsync($"/Google/Human/{volunteerId}");
 
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         response.StatusCode.Should().Be(HttpStatusCode.Redirect,

@@ -303,15 +303,13 @@ public sealed class IssuesControllerTests
     }
 
     [HumansTheory]
-    [InlineData(false, null, true)]
-    [InlineData(true, null, true)]
-    [InlineData(false, "0", true)]
-    [InlineData(true, "0", true)]
-    [InlineData(false, "Feature", true)]
-    [InlineData(true, "Feature", true)]
-    [InlineData(false, null, false)]
-    [InlineData(true, null, false)]
-    public async Task Submission_NoCategory_CreatesNothing(bool ajax, string? category, bool viewerExists)
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, "0")]
+    [InlineData(true, "0")]
+    [InlineData(false, "Feature")]
+    [InlineData(true, "Feature")]
+    public async Task Submission_NoCategory_CreatesNothing(bool ajax, string? category)
     {
         var actor = Guid.NewGuid();
         var issueId = Guid.NewGuid();
@@ -319,9 +317,8 @@ public sealed class IssuesControllerTests
         issues.SubmitIssueAsync(default, default, default!, default!, default, default, default, default, default)
             .ReturnsForAnyArgs(new IssueSubmissionResult(new Issue { Id = issueId }));
         var users = Substitute.For<IUserService>();
-        if (viewerExists)
-            users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(
-                UserInfo.Create(new User { Id = actor }, [], [], null));
+        users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(
+            UserInfo.Create(new User { Id = actor }, [], [], null));
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
         using var services = registrations.BuildServiceProvider();
@@ -361,12 +358,7 @@ public sealed class IssuesControllerTests
 
         var result = await controller.Submit(model);
 
-        if (!viewerExists)
-        {
-            if (ajax) result.Should().BeOfType<UnauthorizedResult>();
-            else result.Should().BeOfType<NotFoundResult>();
-        }
-        else if (category is null)
+        if (category is null)
         {
             if (ajax) result.Should().BeOfType<BadRequestObjectResult>();
             else result.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("New");
@@ -379,7 +371,7 @@ public sealed class IssuesControllerTests
             await issues.Received(1).SubmitIssueAsync(actor, Enum.Parse<IssueCategory>(category), "Title", "Description",
                 null, null, null, null, null, null, Arg.Any<IReadOnlyList<string>?>(), CancellationToken.None);
         }
-        if (!viewerExists || category is null) issues.ReceivedCalls().Should().BeEmpty();
+        if (category is null) issues.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

@@ -19,20 +19,19 @@ public sealed class IssuedTicketsViewComponent(ISettingsService settings) : View
         // Resolved per call: the checkout service is internal, and a public view component cannot name it in its
         // constructor.
         var checkout = HttpContext.RequestServices.GetRequiredService<Services.Checkout.ITicketCheckoutService>();
-        var ct = HttpContext.RequestAborted;
-        var held = await checkout.GetTicketsForHolderAsync(userId, ct);
+        var held = await checkout.GetTicketsForHolderAsync(userId);
         // An unaddressed dependent belongs on its adult's profile even when issued on a separate order.
         var tickets = held.ToList();
         var heldIds = held.Select(t => t.Id).ToHashSet();
         foreach (var settingsId in held.Select(t => t.TicketingSettingsId).Distinct())
-            tickets.AddRange((await checkout.GetTicketsForSettingsAsync(settingsId, ct))
+            tickets.AddRange((await checkout.GetTicketsForSettingsAsync(settingsId))
                 .Where(c => c.HolderUserId is null && c.ParentTicketId is { } parentId && heldIds.Contains(parentId))
                 .OrderBy(ticket => ticket.Kind).ThenBy(ticket => ticket.IssuedAt));
         if (tickets.Count == 0)
             return Content(string.Empty);
 
-        var events = (await settings.GetAllEventSettingsAsync(ct)).ToDictionary(e => e.Id, e => e.EventName);
-        var eventNames = (await checkout.ListTicketingSettingsAsync(ct))
+        var events = (await settings.GetAllEventSettingsAsync()).ToDictionary(e => e.Id, e => e.EventName);
+        var eventNames = (await checkout.ListTicketingSettingsAsync())
             .ToDictionary(s => s.Id, s => events.GetValueOrDefault(s.EventSettingsId, string.Empty));
         var rows = tickets
             .OrderByDescending(t => t.IssuedAt).ThenBy(t => t.ParentTicketId is not null)

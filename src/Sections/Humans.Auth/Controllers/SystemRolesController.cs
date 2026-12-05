@@ -38,7 +38,7 @@ internal sealed class SystemRolesController(
         var now = clock.GetCurrentInstant();
 
         var (assignments, totalCount) = await systemRoleService.GetFilteredAsync(
-            role, activeOnly: !showInactive, page, pageSize, now, HttpContext.RequestAborted);
+            role, activeOnly: !showInactive, page, pageSize, now);
 
         var viewModel = new AdminSystemRoleListViewModel
         {
@@ -57,7 +57,7 @@ internal sealed class SystemRolesController(
     [Authorize(Policy = UsersPolicies.Manage)]
     public async Task<IActionResult> AddRole(Guid id)
     {
-        if (await UserService.GetRawUserInfoAsync(id, HttpContext.RequestAborted) is null)
+        if (await UserService.GetRawUserInfoAsync(id) is null)
             return NotFound();
 
         var viewModel = new CreateSystemRoleViewModel
@@ -74,7 +74,7 @@ internal sealed class SystemRolesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddRole(Guid id, CreateSystemRoleViewModel model)
     {
-        if (await UserService.GetRawUserInfoAsync(id, HttpContext.RequestAborted) is null)
+        if (await UserService.GetRawUserInfoAsync(id) is null)
             return NotFound();
 
         if (string.IsNullOrWhiteSpace(model.RoleName))
@@ -91,8 +91,7 @@ internal sealed class SystemRolesController(
             return RedirectToAction("AdminDetail", "UsersAdmin", new { id });
         }
 
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
         {
             return Unauthorized();
         }
@@ -108,7 +107,7 @@ internal sealed class SystemRolesController(
         }
 
         var result = await systemRoleManagement.AssignRoleAsync(
-            id, model.RoleName, currentUser.Id, model.Notes);
+            id, model.RoleName, currentUserId, model.Notes);
 
         if (string.Equals(result.ErrorKey, "UserUnavailable", StringComparison.Ordinal))
             return NotFound();
@@ -131,7 +130,7 @@ internal sealed class SystemRolesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevokeRole(Guid id, Guid roleId, string? notes)
     {
-        var systemRole = await systemRoleManagement.GetByIdAsync(roleId, HttpContext.RequestAborted);
+        var systemRole = await systemRoleManagement.GetByIdAsync(roleId);
 
         if (systemRole is null)
         {
@@ -145,8 +144,7 @@ internal sealed class SystemRolesController(
             return RedirectToAction("AdminDetail", "UsersAdmin", new { id = systemRole.UserId });
         }
 
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
         {
             return Unauthorized();
         }
@@ -162,7 +160,7 @@ internal sealed class SystemRolesController(
         }
 
         var result = await systemRoleManagement.RevokeRoleAsync(
-            roleId, currentUser.Id, notes);
+            roleId, currentUserId, notes);
 
         if (result.Success)
             SetSuccess(localizer["Admin_RoleRevoked", systemRole.RoleName,

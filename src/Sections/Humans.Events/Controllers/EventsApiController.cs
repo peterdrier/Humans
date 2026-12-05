@@ -36,17 +36,16 @@ internal sealed class EventsApiController(
         [FromQuery] Guid? barrioId,
         [FromQuery] string? q)
     {
-        var ct = HttpContext.RequestAborted;
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
+        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
         var tz = eventSettings?.TimeZone;
         var gateOpeningDate = eventSettings?.GateOpeningDate;
 
-        var excludedSlugs = await GetExcludedSlugsAsync(ct);
-        var events = await guide.GetApprovedEventsAsync(barrioId, null, null, q, excludedSlugs, ct);
-        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id, ct);
+        var excludedSlugs = await GetExcludedSlugsAsync();
+        var events = await guide.GetApprovedEventsAsync(barrioId, null, null, q, excludedSlugs);
+        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
         var submitterInfoById = await EventsLookupHelpers.LoadSubmittersAsync(
-            UserService, events.Where(e => e.CampId == null).Select(e => e.SubmitterUserId).Distinct(), ct);
+            UserService, events.Where(e => e.CampId == null).Select(e => e.SubmitterUserId).Distinct());
 
         var results = new List<GuideEventApiDto>();
         foreach (var e in events.OrderBy(e => e.StartAt))
@@ -72,19 +71,18 @@ internal sealed class EventsApiController(
     [HttpGet("events/{id:guid}")]
     public async Task<IActionResult> GetEvent(Guid id)
     {
-        var ct = HttpContext.RequestAborted;
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
+        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
         var tz = eventSettings?.TimeZone;
 
-        var e = await guide.GetApprovedEventByIdAsync(id, ct);
+        var e = await guide.GetApprovedEventByIdAsync(id);
         if (e == null) return NotFound();
 
         var gateOpeningDate = eventSettings?.GateOpeningDate;
-        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id, ct);
+        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
         var campName = ResolveCampNameById(e.CampId, campsById);
         var submitterName = e.CampId == null
-            ? (await UserService.GetUserInfoAsync(e.SubmitterUserId, ct))?.BurnerName
+            ? (await UserService.GetUserInfoAsync(e.SubmitterUserId))?.BurnerName
             : null;
 
         return Ok(BuildEventDto(e, e.StartAt, ComputeDayOffset(e.StartAt, gateOpeningDate, tz), campName, submitterName));
@@ -94,12 +92,11 @@ internal sealed class EventsApiController(
     [HttpGet("barrios")]
     public async Task<IActionResult> GetBarrios()
     {
-        var ct = HttpContext.RequestAborted;
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct);
-        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id, ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
+        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
+        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
 
-        var events = await guide.GetApprovedEventsAsync(null, null, null, null, [], ct);
+        var events = await guide.GetApprovedEventsAsync(null, null, null, null, []);
         var barrioGroups = events
             .Where(e => e.CampId.HasValue)
             .OrderBy(e => e.StartAt)
@@ -121,16 +118,15 @@ internal sealed class EventsApiController(
     [HttpGet("barrios/{id:guid}")]
     public async Task<IActionResult> GetBarrio(Guid id)
     {
-        var ct = HttpContext.RequestAborted;
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
+        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
         var tz = eventSettings?.TimeZone;
         var gateOpeningDate = eventSettings?.GateOpeningDate;
 
-        var events = await guide.GetApprovedEventsAsync(id, null, null, null, [], ct);
+        var events = await guide.GetApprovedEventsAsync(id, null, null, null, []);
         if (!events.Any()) return NotFound();
 
-        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id, ct);
+        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
         var camp = campsById.GetValueOrDefault(id);
         var campName = ResolveCampName(camp);
 
@@ -150,8 +146,7 @@ internal sealed class EventsApiController(
     [HttpGet("categories")]
     public async Task<IActionResult> GetCategories()
     {
-        var ct = HttpContext.RequestAborted;
-        var categories = await guide.GetActiveCategoriesAsync(ct);
+        var categories = await guide.GetActiveCategoriesAsync();
         return Ok(categories.OrderBy(c => c.DisplayOrder).Select(c => new GuideCategoryApiDto(
             c.Id,
             c.Name,
@@ -165,11 +160,9 @@ internal sealed class EventsApiController(
     [HttpGet("preferences")]
     public async Task<IActionResult> GetPreferences()
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var slugs = await guide.GetExcludedCategorySlugsAsync(user.Id, ct);
+        var slugs = await guide.GetExcludedCategorySlugsAsync(userId);
         return Ok(new { excludedCategorySlugs = slugs });
     }
 
@@ -178,10 +171,9 @@ internal sealed class EventsApiController(
     [HttpPut("preferences")]
     public async Task<IActionResult> UpdatePreferences([FromBody] UpdatePreferencesRequest request)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var activeCategories = await guide.GetActiveCategoriesAsync(HttpContext.RequestAborted);
+        var activeCategories = await guide.GetActiveCategoriesAsync();
         var activeSlugs = activeCategories.Select(c => c.Slug).ToList();
         var invalidSlugs = request.ExcludedCategorySlugs
             .Where(s => !activeSlugs.Contains(s, StringComparer.OrdinalIgnoreCase))
@@ -190,7 +182,7 @@ internal sealed class EventsApiController(
         if (invalidSlugs.Count > 0)
             return BadRequest(new { error = $"Invalid category slugs: {string.Join(", ", invalidSlugs)}" });
 
-        await guide.SavePreferenceAsync(user.Id, request.ExcludedCategorySlugs);
+        await guide.SavePreferenceAsync(userId, request.ExcludedCategorySlugs);
         return Ok(new { excludedCategorySlugs = request.ExcludedCategorySlugs });
     }
 
@@ -204,19 +196,17 @@ internal sealed class EventsApiController(
     [HttpGet("favourites")]
     public async Task<IActionResult> GetFavourites()
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
+        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
         var tz = eventSettings?.TimeZone;
         var gateOpeningDate = eventSettings?.GateOpeningDate;
 
-        var favourites = await guide.GetFavouritesWithEventsAsync(user.Id, ct);
-        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id, ct);
+        var favourites = await guide.GetFavouritesWithEventsAsync(userId);
+        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
         var submitterInfoById = await EventsLookupHelpers.LoadSubmittersAsync(
-            UserService, favourites.Where(f => f.Event.CampId == null).Select(f => f.Event.SubmitterUserId).Distinct(), ct);
+            UserService, favourites.Where(f => f.Event.CampId == null).Select(f => f.Event.SubmitterUserId).Distinct());
         var results = favourites.SelectMany(f =>
         {
             var e = f.Event;
@@ -240,10 +230,9 @@ internal sealed class EventsApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddFavourite(Guid eventId, int? day)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var outcome = await guide.AddFavouriteAsync(user.Id, eventId, day);
+        var outcome = await guide.AddFavouriteAsync(userId, eventId, day);
         switch (outcome)
         {
             case AddFavouriteOutcome.Added:
@@ -251,10 +240,10 @@ internal sealed class EventsApiController(
             case AddFavouriteOutcome.AlreadyExists:
                 return Conflict(new { error = "Already favourited" });
             case AddFavouriteOutcome.EventUnavailable:
-                logger.LogWarning("Rejected favourite for user {UserId}: event {EventId} is unavailable", user.Id, eventId);
+                logger.LogWarning("Rejected favourite for user {UserId}: event {EventId} is unavailable", userId, eventId);
                 return NotFound();
             case AddFavouriteOutcome.InvalidDay:
-                logger.LogWarning("Rejected favourite for user {UserId} event {EventId}: day {Day} is not an occurrence", user.Id, eventId, day);
+                logger.LogWarning("Rejected favourite for user {UserId} event {EventId}: day {Day} is not an occurrence", userId, eventId, day);
                 return BadRequest();
             default:
                 throw new InvalidOperationException($"Unexpected favourite outcome {outcome}.");
@@ -267,19 +256,17 @@ internal sealed class EventsApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveFavourite(Guid eventId, int? day)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var removed = await guide.RemoveFavouriteAsync(user.Id, eventId, day);
+        var removed = await guide.RemoveFavouriteAsync(userId, eventId, day);
         if (!removed) return NotFound();
         return Ok(new { unfavourited = true });
     }
 
-    private async Task<List<string>> GetExcludedSlugsAsync(CancellationToken ct)
+    private async Task<List<string>> GetExcludedSlugsAsync()
     {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null) return [];
-        return await guide.GetExcludedCategorySlugsAsync(user.Id, ct);
+        if (GetCurrentUserId() is not { } userId) return [];
+        return await guide.GetExcludedCategorySlugsAsync(userId);
     }
 
     private static string? ResolveCampNameById(Guid? campId, IReadOnlyDictionary<Guid, CampInfo> campsById)

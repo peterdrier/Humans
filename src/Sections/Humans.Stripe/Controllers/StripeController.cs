@@ -5,7 +5,6 @@ using Humans.Stripe.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 
 namespace Humans.Stripe.Controllers;
 
@@ -13,43 +12,34 @@ namespace Humans.Stripe.Controllers;
 [Route("Stripe")]
 internal sealed class StripeController(
     IUserService userService,
-    IStripeMirrorAdminService stripe,
-    ILogger<StripeController> logger) : HumansControllerBase(userService)
+    IStripeMirrorAdminService stripe) : HumansControllerBase(userService)
 {
     /// <summary>The list page renders at most this many rows, newest first; the count above it says when more matched.</summary>
     internal const int TransactionDisplayCap = 1000;
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct) => View(await stripe.GetSummaryAsync(ct));
+    public async Task<IActionResult> Index() => View(await stripe.GetSummaryAsync());
 
     [HttpPost("SyncNow")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SyncNow(CancellationToken ct)
+    public async Task<IActionResult> SyncNow()
     {
-        try
+        switch (await stripe.SyncAsync())
         {
-            switch (await stripe.SyncAsync(ct))
-            {
-                case StripeSyncOutcome.Synced: SetSuccess("Stripe mirror refreshed."); break;
-                case StripeSyncOutcome.SomeFailed: SetError("Some accounts failed to sync; the error is on their card."); break;
-                case StripeSyncOutcome.Busy: SetInfo("A sweep was already running, so this one was skipped."); break;
-                default: SetError("No Stripe mirror key is configured."); break;
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            logger.LogError(ex, "Stripe sweep failed");
-            SetError("Sync failed.");
+            case StripeSyncOutcome.Synced: SetSuccess("Stripe mirror refreshed."); break;
+            case StripeSyncOutcome.SomeFailed: SetError("Some accounts failed to sync; the error is on their card."); break;
+            case StripeSyncOutcome.Busy: SetInfo("A sweep was already running, so this one was skipped."); break;
+            default: SetError("No Stripe mirror key is configured."); break;
         }
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("Transactions")]
     public async Task<IActionResult> Transactions(
-        string? account, string? type, string? q, string? payout, CancellationToken ct = default)
+        string? account, string? type, string? q, string? payout)
     {
-        var page = await stripe.GetTransactionsPageAsync(new StripeTransactionsFilter(account, type, q, payout), ct);
+        var page = await stripe.GetTransactionsPageAsync(new StripeTransactionsFilter(account, type, q, payout));
         ViewData["MatchCount"] = page.Rows.Count;
         return View(page with
         {
@@ -60,19 +50,19 @@ internal sealed class StripeController(
     }
 
     [HttpGet("Transactions/{id}")]
-    public async Task<IActionResult> Transaction(string id, CancellationToken ct)
+    public async Task<IActionResult> Transaction(string id)
     {
-        var view = await stripe.GetTransactionViewAsync(id, ct);
+        var view = await stripe.GetTransactionViewAsync(id);
         return view is null ? NotFound() : View(view);
     }
 
     [HttpGet("Payouts")]
-    public async Task<IActionResult> Payouts(string? account, CancellationToken ct = default)
+    public async Task<IActionResult> Payouts(string? account)
     {
-        var page = await stripe.GetPayoutsPageAsync(account, ct);
+        var page = await stripe.GetPayoutsPageAsync(account);
         return View(page with { Rows = page.Rows.OrderByDescending(r => r.Created).ToList() });
     }
 
     [HttpGet("Reserves")]
-    public async Task<IActionResult> Reserves(CancellationToken ct) => View(await stripe.GetReservesPageAsync(ct));
+    public async Task<IActionResult> Reserves() => View(await stripe.GetReservesPageAsync());
 }

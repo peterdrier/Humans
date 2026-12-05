@@ -44,7 +44,7 @@ internal static class AnalyzerTestHarness
         var references = BaseReferences;
         if (referencedSource is not null)
         {
-            var referencedTree = CSharpSyntaxTree.ParseText(referencedSource, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            var referencedTree = CSharpSyntaxTree.ParseText(referencedSource);
             var referencedCompilation = CSharpCompilation.Create(
                 assemblyName: assemblyName + ".Stubs",
                 syntaxTrees: [referencedTree],
@@ -55,16 +55,16 @@ internal static class AnalyzerTestHarness
             references = references.Add(referencedCompilation.ToMetadataReference());
         }
 
-        var syntaxTree = CSharpSyntaxTree.ParseText(source, path: sourcePath, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var syntaxTree = CSharpSyntaxTree.ParseText(source, path: sourcePath);
         var compilation = CSharpCompilation.Create(
             assemblyName: assemblyName,
-            syntaxTrees: [syntaxTree, .. (extraSources ?? []).Select(s => CSharpSyntaxTree.ParseText(s.Text, path: s.Path, cancellationToken: Xunit.TestContext.Current.CancellationToken))],
+            syntaxTrees: [syntaxTree, .. (extraSources ?? []).Select(s => CSharpSyntaxTree.ParseText(s.Text, path: s.Path))],
             references: references,
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        var compileDiagnostics = compilation.GetDiagnostics(Xunit.TestContext.Current.CancellationToken)
+        var compileDiagnostics = compilation.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error)
             .ToImmutableArray();
         if (compileDiagnostics.Length > 0)
@@ -78,7 +78,7 @@ internal static class AnalyzerTestHarness
             ? new AnalyzerOptions([new InMemoryAdditionalText(file.Path, file.Text)])
             : null;
         var withAnalyzers = compilation.WithAnalyzers([analyzer], options);
-        return await withAnalyzers.GetAnalyzerDiagnosticsAsync(Xunit.TestContext.Current.CancellationToken).ConfigureAwait(false);
+        return await withAnalyzers.GetAnalyzerDiagnosticsAsync().ConfigureAwait(false);
     }
 
     /// <summary>

@@ -30,7 +30,7 @@ public sealed class AdminAuthorizationServiceTests
     {
         _currentUser.UserId.Returns((Guid?)null);
 
-        var act = () => _service.RequireCurrentUserIsAdminAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.RequireCurrentUserIsAdminAsync();
 
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
         await _roleAssignments.DidNotReceiveWithAnyArgs()
@@ -46,7 +46,7 @@ public sealed class AdminAuthorizationServiceTests
             .HasActiveRoleAsync(currentUserId, Arg.Is<IReadOnlyList<string>>(r => r.SequenceEqual(new[] { RoleNames.Admin })), TestNow, Arg.Any<CancellationToken>())
             .Returns(false);
 
-        var act = () => _service.RequireCurrentUserIsAdminAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.RequireCurrentUserIsAdminAsync();
 
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
     }
@@ -60,7 +60,7 @@ public sealed class AdminAuthorizationServiceTests
             .HasActiveRoleAsync(currentUserId, Arg.Is<IReadOnlyList<string>>(r => r.SequenceEqual(new[] { RoleNames.Admin })), TestNow, Arg.Any<CancellationToken>())
             .Returns(true);
 
-        await _service.RequireCurrentUserIsAdminAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.RequireCurrentUserIsAdminAsync();
 
         await _roleAssignments.Received(1)
             .HasActiveRoleAsync(currentUserId, Arg.Is<IReadOnlyList<string>>(r => r.SequenceEqual(new[] { RoleNames.Admin })), TestNow, Arg.Any<CancellationToken>());

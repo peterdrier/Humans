@@ -7,14 +7,13 @@ namespace Humans.TicketTailor.Tests.Services;
 /// <summary>The stub dataset is deterministic and shaped like a real event.</summary>
 public class StubTicketVendorServiceTests
 {
-    private static readonly CancellationToken Ct = Xunit.TestContext.Current.CancellationToken;
 
     [HumansFact]
     public async Task FirstOrder_IsTheRecognizableTestUser()
     {
         var stub = new StubTicketVendorService();
-        var orders = await stub.GetOrdersAsync(null, "stub-event", Ct);
-        var tickets = await stub.GetIssuedTicketsAsync(null, "stub-event", Ct);
+        var orders = await stub.GetOrdersAsync(null, "stub-event");
+        var tickets = await stub.GetIssuedTicketsAsync(null, "stub-event");
 
         orders[0].BuyerEmail.Should().Be("peter@nobodies.team");
         tickets.Where(t => string.Equals(t.VendorOrderId, orders[0].VendorOrderId, StringComparison.Ordinal))
@@ -26,8 +25,8 @@ public class StubTicketVendorServiceTests
     public async Task Dataset_HasExpectedOrderCounts()
     {
         var stub = new StubTicketVendorService();
-        var orders = await stub.GetOrdersAsync(null, "stub-event", Ct);
-        var tickets = await stub.GetIssuedTicketsAsync(null, "stub-event", Ct);
+        var orders = await stub.GetOrdersAsync(null, "stub-event");
+        var tickets = await stub.GetIssuedTicketsAsync(null, "stub-event");
 
         orders.Count(o => string.Equals(o.PaymentStatus, "completed", StringComparison.Ordinal)).Should().Be(450);
         orders.Count(o => !string.Equals(o.PaymentStatus, "completed", StringComparison.Ordinal)).Should().Be(4);
@@ -40,8 +39,8 @@ public class StubTicketVendorServiceTests
     public async Task CheckIns_FallOnGateDay()
     {
         var stub = new StubTicketVendorService();
-        var tickets = await stub.GetIssuedTicketsAsync(null, "stub-event", Ct);
-        var checkIns = await stub.GetCheckInsAsync(null, "stub-event", Ct);
+        var tickets = await stub.GetIssuedTicketsAsync(null, "stub-event");
+        var checkIns = await stub.GetCheckInsAsync(null, "stub-event");
 
         var validIds = tickets.Where(t => string.Equals(t.Status, "valid", StringComparison.Ordinal)).Select(t => t.VendorTicketId).ToHashSet(StringComparer.Ordinal);
         checkIns.Should().NotBeEmpty();
@@ -55,7 +54,7 @@ public class StubTicketVendorServiceTests
         var stub = new StubTicketVendorService();
         var since = Instant.FromUtc(2026, 1, 1, 0, 0);
 
-        (await stub.GetIssuedTicketsAsync(since, "stub-event", Ct)).Should().BeEmpty();
-        (await stub.GetCheckInsAsync(since, "stub-event", Ct)).Should().BeEmpty();
+        (await stub.GetIssuedTicketsAsync(since, "stub-event")).Should().BeEmpty();
+        (await stub.GetCheckInsAsync(since, "stub-event")).Should().BeEmpty();
     }
 }

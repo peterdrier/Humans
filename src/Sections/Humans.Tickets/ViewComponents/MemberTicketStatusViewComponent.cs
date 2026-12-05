@@ -24,24 +24,23 @@ public sealed class MemberTicketStatusViewComponent(
             return Content(string.Empty);
         }
 
-        var ct = HttpContext.RequestAborted;
         var activeEvent = settingsService.GetActiveEventSettings();
         // Resolved per call: the checkout service is internal, and a public view component cannot name it in its
         // constructor.
         var checkout = HttpContext.RequestServices.GetRequiredService<Services.Checkout.ITicketCheckoutService>();
-        var allSettings = await checkout.ListTicketingSettingsAsync(ct);
+        var allSettings = await checkout.ListTicketingSettingsAsync();
         var sellsInHumans = allSettings.Any(e => e.Mode is Domain.Checkout.TicketSalesMode.Open or Domain.Checkout.TicketSalesMode.ResaleOnly)
             || (allSettings.Any(e => e.Mode == Domain.Checkout.TicketSalesMode.InvitedOnly)
-                && (await checkout.GetBuyPagesAsync(userId, ct)).Any(p => p.Ticketing.Mode == Domain.Checkout.TicketSalesMode.InvitedOnly));
+                && (await checkout.GetBuyPagesAsync(userId)).Any(p => p.Ticketing.Mode == Domain.Checkout.TicketSalesMode.InvitedOnly));
         // An open sale wins over off season: this card is the members' way to the buy page.
         if (activeEvent?.IsOffSeason == true && !sellsInHumans)
         {
             return Content(string.Empty);
         }
 
-        var humansTickets = await checkout.GetHeldTicketCountAsync(userId, ct);
+        var humansTickets = await checkout.GetHeldTicketCountAsync(userId);
         var configured = ticketSettings.Value.IsConfigured;
-        var ticketCount = configured ? await TicketCountAsync(userId, ct) : 0;
+        var ticketCount = configured ? await TicketCountAsync(userId) : 0;
         if (ticketCount is null)
         {
             return View(new MemberTicketStatusViewModel(userId, configured, 0, null, null, HoldingsUnavailable: true)
@@ -57,7 +56,7 @@ public sealed class MemberTicketStatusViewComponent(
             configured,
             ticketCount.Value,
             eventYear,
-            eventYear is null ? null : await ParticipationStatusAsync(userId, eventYear.Value, ct))
+            eventYear is null ? null : await ParticipationStatusAsync(userId, eventYear.Value))
         {
             SellsInHumans = sellsInHumans,
             HumansTicketCount = humansTickets,
@@ -65,27 +64,27 @@ public sealed class MemberTicketStatusViewComponent(
     }
 
     /// <summary>Null when the holdings read failed.</summary>
-    private async Task<int?> TicketCountAsync(Guid userId, CancellationToken ct)
+    private async Task<int?> TicketCountAsync(Guid userId)
     {
         try
         {
-            return (await ticketService.GetUserTicketHoldingsAsync(userId, ct)).TicketCount;
+            return (await ticketService.GetUserTicketHoldingsAsync(userId)).TicketCount;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load ticket status for user {UserId}", userId);
             return null;
         }
     }
 
-    private async Task<ParticipationStatus?> ParticipationStatusAsync(Guid userId, int year, CancellationToken ct)
+    private async Task<ParticipationStatus?> ParticipationStatusAsync(Guid userId, int year)
     {
         try
         {
-            return (await ticketService.GetParticipationsAsync(userId, ct))
+            return (await ticketService.GetParticipationsAsync(userId))
                 .FirstOrDefault(p => p.Year == year)?.Status;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load participation status for user {UserId}", userId);
             return null;

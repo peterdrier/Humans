@@ -104,10 +104,10 @@ public class UsersAdminControllerPurgeTests
             .Returns(new Dictionary<Guid, string> { [userId] = "member@example.org" });
 
         var controller = BuildController();
-        var cleanResult = await controller.AdminList(search.Trim(), null, ct: TestContext.Current.CancellationToken);
+        var cleanResult = await controller.AdminList(search.Trim(), null);
         cleanResult.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminHumanListViewModel>()
             .Subject.Humans.Should().ContainSingle().Which.UserId.Should().Be(userId);
-        var result = await controller.AdminList(search, null, ct: TestContext.Current.CancellationToken);
+        var result = await controller.AdminList(search, null);
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminHumanListViewModel>().Subject;
         model.Humans.Should().ContainSingle().Which.UserId.Should().Be(userId);
@@ -201,7 +201,7 @@ public class UsersAdminControllerPurgeTests
         var segmentation = new AudienceSegmentation(10, 6, 8, 5, 1, [2025, 2026], 2026);
         _audience.GetAudienceSegmentationAsync(2026, Arg.Any<CancellationToken>()).Returns(segmentation);
 
-        var result = await BuildController().Audience(2026, CancellationToken.None);
+        var result = await BuildController().Audience(2026);
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         var model = view.Model.Should().BeOfType<AudienceSegmentationViewModel>().Subject;

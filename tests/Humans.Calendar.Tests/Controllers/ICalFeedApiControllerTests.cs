@@ -23,27 +23,9 @@ public class ICalFeedApiControllerTests
     [HumansFact]
     public async Task GetFeed_ServiceReturnsNull_Returns404()
     {
-        var result = await CreateController().GetFeed(Guid.NewGuid(), Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateController().GetFeed(Guid.NewGuid(), Guid.NewGuid());
 
         result.Should().BeOfType<NotFoundResult>();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(UserState.Deleted)]
-    [Xunit.InlineData(UserState.Merged)]
-    public async Task GetFeed_TombstoneUser_Returns404BeforeTokenLookup(UserState state)
-    {
-        var userId = Guid.NewGuid();
-        var token = Guid.NewGuid();
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = userId, State = state }, [], [], null));
-        var tokens = Substitute.For<ICalendarFeedTokenService>();
-        tokens.GetAsync(userId, Arg.Any<CancellationToken>()).Returns(token);
-
-        var result = await CreateController(tokens).GetFeed(userId, token, Xunit.TestContext.Current.CancellationToken);
-
-        result.Should().BeOfType<NotFoundResult>();
-        tokens.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -56,7 +38,7 @@ public class ICalFeedApiControllerTests
             .Returns(new ValueTask<UserInfo?>(user));
         var tokens = Substitute.For<ICalendarFeedTokenService>();
         tokens.GetAsync(userId, Arg.Any<CancellationToken>()).Returns(token);
-        var result = await CreateController(tokens).GetFeed(userId, token, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateController(tokens).GetFeed(userId, token);
 
         var file = result.Should().BeOfType<FileContentResult>().Subject;
         file.ContentType.Should().Be("text/calendar");
@@ -69,7 +51,7 @@ public class ICalFeedApiControllerTests
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(_ => ValueTask.FromException<UserInfo?>(new InvalidOperationException("boom")));
 
-        var result = await CreateController().GetFeed(Guid.NewGuid(), Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateController().GetFeed(Guid.NewGuid(), Guid.NewGuid());
 
         result.Should().BeOfType<StatusCodeResult>()
             .Which.StatusCode.Should().Be(500);

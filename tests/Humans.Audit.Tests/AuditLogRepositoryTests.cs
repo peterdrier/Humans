@@ -43,7 +43,7 @@ public class AuditLogRepositoryTests
             TransactionScopeAsyncFlowOption.Enabled))
         {
             transaction = Transaction.Current!.Clone();
-            await repository.AddAsync(entry, TestContext.Current.CancellationToken);
+            await repository.AddAsync(entry);
             Transaction.Current.Should().NotBeNull();
             Transaction.Current.TransactionInformation.LocalIdentifier.Should().Be(transaction.TransactionInformation.LocalIdentifier);
             if (callerCommits) scope.Complete();
@@ -53,18 +53,18 @@ public class AuditLogRepositoryTests
             auditTransactionId.Should().BeNull("audit saves must commit independently of the caller's business transaction");
             transaction.TransactionInformation.Status.Should().Be(callerCommits ? TransactionStatus.Committed : TransactionStatus.Aborted);
         }
-        await factory.Received(1).CreateDbContextAsync(TestContext.Current.CancellationToken);
-        await using var context = await _factory.CreateDbContextAsync(TestContext.Current.CancellationToken);
-        (await context.AuditLogEntries.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken)).Id.Should().Be(entry.Id);
+        await factory.Received(1).CreateDbContextAsync();
+        await using var context = await _factory.CreateDbContextAsync();
+        (await context.AuditLogEntries.AsNoTracking().SingleAsync()).Id.Should().Be(entry.Id);
     }
 
     [HumansFact]
     public async Task GetFilteredAsync_LargePageDoesNotWrapToEarlierEntries()
     {
-        await _sut.AddAsync(MakeEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid()), TestContext.Current.CancellationToken);
-        var first = await _sut.GetFilteredAsync(null, [], 1, 50, TestContext.Current.CancellationToken);
+        await _sut.AddAsync(MakeEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid()));
+        var first = await _sut.GetFilteredAsync(null, [], 1, 50);
         first.Items.Should().ContainSingle();
-        var result = await _sut.GetFilteredAsync(null, [], int.MaxValue, 50, TestContext.Current.CancellationToken);
+        var result = await _sut.GetFilteredAsync(null, [], int.MaxValue, 50);
         result.Items.Should().BeEmpty();
         result.TotalCount.Should().Be(1);
         result.AlertCounts.Should().BeEmpty();
@@ -73,15 +73,14 @@ public class AuditLogRepositoryTests
     [HumansFact]
     public async Task GetFilteredAsync_CountsEveryAlertActionOverTheWholeLog()
     {
-        var ct = TestContext.Current.CancellationToken;
-        await _sut.AddAsync(MakeEntry(TestActions.AnomalousPermissionDetected, "GoogleResource", Guid.NewGuid()), ct);
-        await _sut.AddAsync(MakeEntry(TestActions.AnomalousPermissionDetected, "GoogleResource", Guid.NewGuid()), ct);
-        await _sut.AddAsync(MakeEntry(TestActions.MemberSuspended, "User", Guid.NewGuid()), ct);
+        await _sut.AddAsync(MakeEntry(TestActions.AnomalousPermissionDetected, "GoogleResource", Guid.NewGuid()));
+        await _sut.AddAsync(MakeEntry(TestActions.AnomalousPermissionDetected, "GoogleResource", Guid.NewGuid()));
+        await _sut.AddAsync(MakeEntry(TestActions.MemberSuspended, "User", Guid.NewGuid()));
 
         var result = await _sut.GetFilteredAsync(
             TestActions.MemberSuspended.Name,
             [TestActions.AnomalousPermissionDetected.Name, TestActions.MemberSuspended.Name],
-            1, 50, ct);
+            1, 50);
 
         result.Items.Should().ContainSingle();
         result.AlertCounts.Should().BeEquivalentTo(new Dictionary<string, int>(StringComparer.Ordinal)
@@ -96,11 +95,11 @@ public class AuditLogRepositoryTests
     {
         var entry = MakeEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid());
 
-        await _sut.AddAsync(entry, TestContext.Current.CancellationToken);
+        await _sut.AddAsync(entry);
 
-        await using var ctx = await _factory.CreateDbContextAsync(TestContext.Current.CancellationToken);
+        await using var ctx = await _factory.CreateDbContextAsync();
         var stored = await ctx.AuditLogEntries.AsNoTracking()
-            .FirstOrDefaultAsync(e => e.Id == entry.Id, TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(e => e.Id == entry.Id);
 
         stored.Should().NotBeNull(
             because: "AddAsync is the sole write path — it must persist immediately without a caller SaveChanges");
@@ -112,28 +111,26 @@ public class AuditLogRepositoryTests
     [HumansFact]
     public async Task AddAsync_RetentionAction_StoresOnTemporaryTable()
     {
-        var ct = TestContext.Current.CancellationToken;
         var entry = MakeEntry(TestActions.BudgetLineChanged, "BudgetLine", Guid.NewGuid());
 
-        await _sut.AddAsync(entry, ct);
+        await _sut.AddAsync(entry);
 
-        await using var ctx = await _factory.CreateDbContextAsync(ct);
-        (await ctx.TemporaryAuditLogEntries.AsNoTracking().SingleAsync(ct)).Id.Should().Be(entry.Id);
-        (await ctx.AuditLogEntries.AnyAsync(ct)).Should().BeFalse();
+        await using var ctx = await _factory.CreateDbContextAsync();
+        (await ctx.TemporaryAuditLogEntries.AsNoTracking().SingleAsync()).Id.Should().Be(entry.Id);
+        (await ctx.AuditLogEntries.AnyAsync()).Should().BeFalse();
     }
 
     [HumansFact]
     public async Task GetFilteredEntriesAsync_BothSides_MergedNewestFirst()
     {
-        var ct = TestContext.Current.CancellationToken;
         var lineId = Guid.NewGuid();
         var day = Instant.FromUtc(2026, 5, 12, 0, 0);
         var permanent = MakeEntry(TestActions.VolunteerApproved, "BudgetLine", lineId, day);
         var temporary = MakeEntry(TestActions.BudgetLineChanged, "BudgetLine", lineId, day + Duration.FromHours(1));
-        await _sut.AddAsync(permanent, ct);
-        await _sut.AddAsync(temporary, ct);
+        await _sut.AddAsync(permanent);
+        await _sut.AddAsync(temporary);
 
-        var result = await _sut.GetFilteredEntriesAsync("BudgetLine", lineId, null, null, 10, ct: ct);
+        var result = await _sut.GetFilteredEntriesAsync("BudgetLine", lineId, null, null, 10);
 
         result.Select(e => (e.Id, e.Kept)).Should().Equal(
             (temporary.Id, AuditKept.RetentionPeriod), (permanent.Id, AuditKept.Forever));
@@ -144,15 +141,14 @@ public class AuditLogRepositoryTests
     [InlineData("WorkspaceAccount")]
     public async Task UserHistory_PersonSubject_IncludesEntry(string subjectType)
     {
-        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var entry = MakeEntry(TestActions.VolunteerApproved, subjectType, userId);
         var unrelated = MakeEntry(TestActions.VolunteerApproved, subjectType, Guid.NewGuid());
-        await _sut.AddAsync(entry, ct);
-        await _sut.AddAsync(unrelated, ct);
+        await _sut.AddAsync(entry);
+        await _sut.AddAsync(unrelated);
 
-        var history = await _sut.GetByUserIdsAsync([userId], 10, ct);
-        var filtered = await _sut.GetFilteredEntriesAsync(null, null, [userId], null, 10, ct: ct);
+        var history = await _sut.GetByUserIdsAsync([userId], 10);
+        var filtered = await _sut.GetFilteredEntriesAsync(null, null, [userId], null, 10);
 
         history.Select(e => e.Id).Should().Equal(entry.Id);
         filtered.Select(e => e.Id).Should().Equal(entry.Id);
@@ -161,36 +157,34 @@ public class AuditLogRepositoryTests
     [HumansFact]
     public async Task DeleteTemporaryBeforeAsync_OldPermanentRow_Kept()
     {
-        var ct = TestContext.Current.CancellationToken;
         var cutoff = Instant.FromUtc(2026, 5, 12, 0, 0);
         var oldPermanent = MakeEntry(TestActions.VolunteerApproved, "User", Guid.NewGuid(), cutoff - Duration.FromDays(1));
         var oldTemporary = MakeEntry(TestActions.BudgetLineChanged, "BudgetLine", Guid.NewGuid(), cutoff - Duration.FromDays(1));
         var newTemporary = MakeEntry(TestActions.BudgetLineChanged, "BudgetLine", Guid.NewGuid(), cutoff);
         foreach (var e in new[] { oldPermanent, oldTemporary, newTemporary })
-            await _sut.AddAsync(e, ct);
+            await _sut.AddAsync(e);
 
-        var deleted = await _sut.DeleteTemporaryBeforeAsync(cutoff, ct);
+        var deleted = await _sut.DeleteTemporaryBeforeAsync(cutoff);
 
         deleted.Should().Be(1);
-        var left = await _sut.GetFilteredEntriesAsync(null, null, null, null, 10, ct: ct);
+        var left = await _sut.GetFilteredEntriesAsync(null, null, null, null, 10);
         left.Select(e => e.Id).Should().BeEquivalentTo([oldPermanent.Id, newTemporary.Id]);
     }
 
     [HumansFact]
     public async Task DeleteTemporaryForUserAsync_OnlyThatUsersTemporaryRows()
     {
-        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var mine = MakeEntry(TestActions.BudgetLineChanged, "BudgetLine", Guid.NewGuid(), actorId: userId);
         var others = MakeEntry(TestActions.BudgetLineChanged, "BudgetLine", Guid.NewGuid(), actorId: Guid.NewGuid());
         var minePermanent = MakeEntry(TestActions.VolunteerApproved, "User", userId);
         foreach (var e in new[] { mine, others, minePermanent })
-            await _sut.AddAsync(e, ct);
+            await _sut.AddAsync(e);
 
-        var deleted = await _sut.DeleteTemporaryForUserAsync(userId, ct);
+        var deleted = await _sut.DeleteTemporaryForUserAsync(userId);
 
         deleted.Should().Be(1);
-        var left = await _sut.GetFilteredEntriesAsync(null, null, null, null, 10, ct: ct);
+        var left = await _sut.GetFilteredEntriesAsync(null, null, null, null, 10);
         left.Select(e => e.Id).Should().BeEquivalentTo([others.Id, minePermanent.Id]);
     }
 

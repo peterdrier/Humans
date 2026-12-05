@@ -28,13 +28,12 @@ internal sealed class MemberDataController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> RequestDeletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(user.Id));
+            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(userId));
             if (flash.Success)
                 SetSuccess(flash.Format(localizer));
             else
@@ -42,7 +41,7 @@ internal sealed class MemberDataController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to process deletion request for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to process deletion request for user {UserId}", userId);
             SetError(localizer["Gdpr_Deletion_RequestFailed"].Value);
         }
 
@@ -52,24 +51,23 @@ internal sealed class MemberDataController(
     [HttpGet("Gdpr/DownloadData")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     [AllowBeforeActiveMembership]
-    public async Task<IActionResult> DownloadData(CancellationToken ct)
+    public async Task<IActionResult> DownloadData()
     {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var export = await gdprService.ExportForUserAsync(user.Id, ct);
+            var export = await gdprService.ExportForUserAsync(userId);
 
             var bytes = GdprExportSerializer.Serialize(export);
             var fileName = $"nobodies-data-export-{clock.GetCurrentInstant().ToDateTimeUtc().ToInvariantDate()}.json";
 
             return File(bytes, "application/json", fileName);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to export data for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to export data for user {UserId}", userId);
             SetError(sharedLocalizer["Error_TryAgainLater"].Value);
             return RedirectToAction("Index", "MyData");
         }

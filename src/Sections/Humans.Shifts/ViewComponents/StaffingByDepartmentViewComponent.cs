@@ -11,7 +11,7 @@ internal sealed class StaffingByDepartmentViewComponent(IShiftManagement shifts)
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var (filled, total, _) = await shifts.GetOverallCoverageAsync(HttpContext.RequestAborted);
+        var (filled, total, _) = await shifts.GetOverallCoverageAsync();
         return View(new StaffingByDepartmentViewModel(
             Filled: total > 0 ? filled : null,
             Total: total > 0 ? total : null));

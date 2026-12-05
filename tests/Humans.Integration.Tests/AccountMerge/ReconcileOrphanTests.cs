@@ -29,12 +29,12 @@ public class ReconcileOrphanTests(HumansTestDatabase database)
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var sut = scope.ServiceProvider.GetRequiredService<IAccountMergeService>();
-            await sut.MergeAsync(targetId, sourceId, adminId, ct: TestContext.Current.CancellationToken);
+            await sut.MergeAsync(targetId, sourceId, adminId);
         }
 
         await using var assertScope = Factory.Services.CreateAsyncScope();
         var db = assertScope.ServiceProvider.GetRequiredService<UsersDbContext>();
-        (await db.AccountMergeRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == requestId, TestContext.Current.CancellationToken))!.Status
+        (await db.AccountMergeRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == requestId))!.Status
             .Should().Be(AccountMergeRequestStatus.Accepted,
                 "merging the pair must auto-close its pending request — no orphan is left behind");
     }
@@ -73,7 +73,7 @@ public class ReconcileOrphanTests(HumansTestDatabase database)
             CreatedAt = now,
             CreatedByUserId = adminId,
         });
-        await authDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await authDb.SaveChangesAsync();
         return adminId;
     }
 }
