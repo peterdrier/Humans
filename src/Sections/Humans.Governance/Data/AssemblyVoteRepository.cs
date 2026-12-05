@@ -29,8 +29,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         Instant? expectedUpdatedAt = null,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(vote);
-
         await using var ctx = await CreateDbContextAsync(ct);
         await using var tx = await BeginLockedWriteAsync(ctx, vote.Id, ct);
 
@@ -104,8 +102,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
     public async Task<bool> ReplaceOptionsAsync(
         AssemblyVote vote, IReadOnlyList<AssemblyVoteOption> options, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(vote);
-
         await using var ctx = await CreateDbContextAsync(ct);
         await using var tx = await BeginLockedWriteAsync(ctx, vote.Id, ct);
 
@@ -172,8 +168,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
     public async Task<bool> OpenWithRosterAsync(
         AssemblyVote vote, IReadOnlyList<AssemblyVoteRoster> roster, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(vote);
-
         await using var ctx = await CreateDbContextAsync(ct);
         await using var tx = await BeginLockedWriteAsync(ctx, vote.Id, ct);
 
@@ -394,8 +388,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
 
     public async Task<bool> AddPeekAsync(AssemblyVotePeek peek, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(peek);
-
         await using var ctx = await CreateDbContextAsync(ct);
         await using var tx = await BeginLockedWriteAsync(ctx, peek.VoteId, ct);
 
@@ -559,8 +551,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
     public async Task<bool> UpdateAssemblyAsync(
         GeneralAssembly assembly, LocalDate assemblyDate, Instant itemClosesAt, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(assembly);
-
         await using var ctx = await CreateDbContextAsync(ct);
         if (!await ctx.GeneralAssemblies.AnyAsync(a => a.Id == assembly.Id, ct)) return false;
 

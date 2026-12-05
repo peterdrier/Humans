@@ -150,5 +150,47 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
         System.Text.Json.JsonSerializer.Serialize(slices.Single().Data).Should().Contain("false");
     }
 
+    [HumansFact]
+    public async Task Export_EventsAcrossChain_ListsOwnOnly()
+    {
+        var archived = Guid.NewGuid();
+        var series = AddEvent("Weekly sync", archived);
+        series.Exceptions.Add(new CalendarEventException
+        {
+            Id = Guid.NewGuid(),
+            EventId = series.Id,
+            OriginalOccurrenceStartUtc = Instant.FromUtc(2026, 6, 1, 18, 0),
+            IsCancelled = true,
+            CreatedByUserId = _user,
+            CreatedAt = Instant.FromUtc(2026, 5, 30, 0, 0),
+        });
+        AddEvent("Old meetup", _user).DeletedAt = Instant.FromUtc(2026, 5, 2, 0, 0);
+        AddEvent("Someone else's", Guid.NewGuid());
+        await _db.SaveChangesAsync(Ct);
+
+        var slices = await _sut.ContributeForIdentityChainAsync(_user, [_user, archived], Ct);
+
+        var json = System.Text.Json.JsonSerializer.Serialize(slices.Should().ContainSingle().Subject.Data);
+        slices[0].SectionName.Should().Be(CalendarFeedTokenService.CalendarEventsCreated);
+        json.Should().Contain("Weekly sync").And.Contain("Old meetup").And.Contain("2026-06-01T18:00:00Z")
+            .And.NotContain("Someone else");
+    }
+
+    private CalendarEvent AddEvent(string title, Guid createdBy)
+    {
+        var ev = new CalendarEvent
+        {
+            Id = Guid.NewGuid(),
+            Title = title,
+            OwningTeamId = Guid.NewGuid(),
+            StartUtc = Instant.FromUtc(2026, 5, 1, 18, 0),
+            EndUtc = Instant.FromUtc(2026, 5, 1, 19, 0),
+            CreatedByUserId = createdBy,
+            CreatedAt = Instant.FromUtc(2026, 4, 1, 0, 0),
+        };
+        _db.CalendarEvents.Add(ev);
+        return ev;
+    }
+
     public void Dispose() => _db.Dispose();
 }

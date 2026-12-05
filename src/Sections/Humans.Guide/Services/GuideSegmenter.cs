@@ -26,8 +26,6 @@ internal sealed class GuideSegmenter(GuideRolePrivilegeMap privileges)
 
     public GuideDocument Segment(string markdown)
     {
-        ArgumentNullException.ThrowIfNull(markdown);
-
         var lines = markdown.Split('\n');
         var segments = new List<GuideSegment>();
         // Use the renderer's block grammar: sample headings inside code/HTML cannot end a restricted block.

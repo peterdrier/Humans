@@ -733,14 +733,14 @@ internal sealed partial class PretixPlatform(
             var line = request.Lines[i];
             var position = positions[i];
             if (ToMinor(position.Price) != line.AmountMinor)
-                return $"line {i + 1} costs {position.Price}, not {FormatMoney(line.AmountMinor)}";
+                return string.Create(CultureInfo.InvariantCulture, $"line {i + 1} costs {position.Price}, not {FormatMoney(line.AmountMinor)}");
             if (position.TaxRate != line.VatRate * 100m)
-                return $"line {i + 1} is taxed at {position.TaxRate}%, not {line.VatRate * 100m}%";
+                return string.Create(CultureInfo.InvariantCulture, $"line {i + 1} is taxed at {position.TaxRate}%, not {line.VatRate * 100m}%");
         }
 
         var expected = request.Lines.Sum(l => l.AmountMinor);
         return fresh && ToMinor(order.Total) != expected
-            ? $"total {order.Total}, not {FormatMoney(expected)}"
+            ? string.Create(CultureInfo.InvariantCulture, $"total {order.Total}, not {FormatMoney(expected)}")
             : null;
     }
 
@@ -939,7 +939,7 @@ internal sealed partial class PretixPlatform(
 
     private sealed record PretixShredder(string Identifier);
 
-    private sealed record PretixShredExport(string Download, string Shred);
+    private sealed record PretixShredExport(string Shred);
 
     private sealed record PretixShredStarted(string Status);
 

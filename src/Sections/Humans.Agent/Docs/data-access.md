@@ -3,7 +3,7 @@
 ## Agent
 
 Project: `src/Sections/Humans.Agent` — services live under `Services/`
-(with `Services/Anthropic/`, `Services/Preload/`, `Services/Stores/`
+(with `Services/Preload/`, `Services/Stores/`
 subfolders), repository under `Data/`. **DbContext:** `AgentDbContext`.
 `AgentRepository` injects `AgentDbContext` directly (Scoped, not via
 `IDbContextFactory` — mirrors `AgentService` being Scoped rather than
@@ -22,9 +22,9 @@ static-content formatting — its only injected dependencies are `IEnumerable<IS
 and `IEnumerable<ISectionHelp>`, no DB access, no cache.
 `AgentPreloadWarmupHostedService` and `AgentSettingsStoreWarmupHostedService`
 run startup warmup, no DB access — fan out over the readers /
-`IAgentSettingsService` via `IServiceScopeFactory`. `AgentRateLimitStore`,
-`AgentRetentionRunStore`, `AgentSettingsStore` are in-memory stores backing
-the rate-limit / retention / settings caches — no DB access of their own.
+`IAgentSettingsService` via `IServiceScopeFactory`. `AgentRateLimitStore` and
+`AgentSettingsStore` are in-memory stores backing
+the rate-limit / settings caches — no DB access of their own.
 
 The preload readers and the corpus builder cache their file-content reads in `IMemoryCache`
 (no DB, `HoldForever`; the admin reload clears only `CommunityFaqReader`
@@ -49,11 +49,12 @@ Repository: `IAgentRepository`.
 | AgentSettings | R (via `IAgentSettingsService`) |
 
 Section-internal collaborators: `IAgentSettingsService`, `IAgentRateLimitStore`,
-`IAgentDistressCheck`, `IAgentRetentionRunStore`, `IAgentUserContextProvider`,
+`IAgentDistressCheck`, `IAgentUserContextProvider`,
 `IAgentPreloadCorpusBuilder`, `IAgentPromptAssembler`, `IAgentToolDispatcher`,
-`IAnthropicClient`. Cross-section calls via `IUserService` (GDPR export display name).
+Cross-section calls via `IUserService` (GDPR export display name) and the LLMs section's
+`ILLMsService` (every model call, as caller `Agent`).
 Implements internal `IAgentService` (including retention and `IUserDataContributor`) and public `IAgentTranscriptRead`
-(Backdoor's machine-API transcript surface). Uses `AnthropicOptions` and `IClock`. No
+(Backdoor's machine-API transcript surface). Uses `IClock`. No
 `IMemoryCache`.
 
 ### AgentAdminStatusService (Scoped, `Humans.Agent.Services`)
@@ -66,8 +67,7 @@ status report).
 | AgentConversations | R |
 | AgentMessages | R |
 
-Uses `IAgentSettingsService`, `IAgentRateLimitStore`, `IAgentRetentionRunStore`
-and the section's `AnthropicOptions`. Read-only
+Uses `IAgentSettingsService` and `IAgentRateLimitStore`. Read-only
 assembler for `/Agent/Admin/Status` — one 30-day projection, all
 sub-windows computed in memory. No cache.
 
@@ -89,17 +89,12 @@ adapters or fan-out over public service interfaces (`ITeamService`,
 `ISettingsService`, `IAuditViewerService`, etc.) for the agent's
 tool-dispatch and user-context surfaces. No `IMemoryCache`.
 
-### AnthropicClient (`Services/Anthropic/`)
+### AgentDocsHealthCheck (`Health/`)
 
-Outbound API client over `AnthropicOptions`. No DB access, no cache.
-
-### AgentDocsHealthCheck / AnthropicHealthCheck (`Health/`)
-
-No repository, no DB access. `AgentDocsHealthCheck` probes GitHub doc
-canaries directly through `IGuideContentSource` (deliberately bypassing the
-readers' caches); `AnthropicHealthCheck` is a DNS-reachability probe for
-`api.anthropic.com`. Both skip (Healthy) when the agent is disabled;
-registered by `ISectionHealthChecks`.
+No repository, no DB access. Probes GitHub doc canaries directly through
+`IGuideContentSource` (deliberately bypassing the readers' caches). Skips
+(Healthy) when the agent is disabled; registered by `ISectionHealthChecks`.
+The Anthropic health check lives in the LLMs section.
 
 ---
 

@@ -47,7 +47,7 @@ internal static class ShiftStaffingAggregation
                     var sAgg = AggregateShifts(sg.ToList(), es);
                     subgroups.Add(new SubgroupStaffingRow(
                         NameOf(sTeamId), SlugOf(sTeamId), IsDirect: false,
-                        sAgg.Total, sAgg.Filled, sAgg.TotalSlots, sAgg.FilledSlots, sAgg.Remaining,
+                        sAgg.TotalSlots, sAgg.FilledSlots, sAgg.Remaining,
                         sAgg.Build, sAgg.Event, sAgg.Strike));
                 }
 
@@ -57,14 +57,14 @@ internal static class ShiftStaffingAggregation
                     var dAgg = AggregateShifts(directShifts, es);
                     subgroups.Insert(0, new SubgroupStaffingRow(
                         "Direct", SlugOf(deptId), IsDirect: true,
-                        dAgg.Total, dAgg.Filled, dAgg.TotalSlots, dAgg.FilledSlots, dAgg.Remaining,
+                        dAgg.TotalSlots, dAgg.FilledSlots, dAgg.Remaining,
                         dAgg.Build, dAgg.Event, dAgg.Strike));
                 }
             }
 
             rows.Add(new DepartmentStaffingRow(
                 deptId, deptName, SlugOf(deptId),
-                agg.Total, agg.Filled, agg.TotalSlots, agg.FilledSlots, agg.Remaining,
+                agg.TotalSlots, agg.FilledSlots, agg.Remaining,
                 agg.Build, agg.Event, agg.Strike,
                 subgroups));
         }
@@ -72,28 +72,24 @@ internal static class ShiftStaffingAggregation
         return rows;
     }
 
-    internal static (int Total, int Filled, int TotalSlots, int FilledSlots, int Remaining, PeriodStaffing Build, PeriodStaffing Event, PeriodStaffing Strike)
+    internal static (int TotalSlots, int FilledSlots, int Remaining, PeriodStaffing Build, PeriodStaffing Event, PeriodStaffing Strike)
         AggregateShifts(IReadOnlyList<EventShift> shifts, BurnSettingsInfo es)
     {
-        int total = shifts.Count;
-        int filled = 0;
         int totalSlots = 0;
         int filledSlots = 0;
         int remaining = 0;
-        var periodAgg = new Dictionary<ShiftPeriod, (int Total, int Filled, int TotalSlots, int FilledSlots, int Remaining)>
+        var periodAgg = new Dictionary<ShiftPeriod, (int TotalSlots, int FilledSlots, int Remaining)>
         {
-            [ShiftPeriod.Build] = (0, 0, 0, 0, 0),
-            [ShiftPeriod.Event] = (0, 0, 0, 0, 0),
-            [ShiftPeriod.Strike] = (0, 0, 0, 0, 0),
+            [ShiftPeriod.Build] = (0, 0, 0),
+            [ShiftPeriod.Event] = (0, 0, 0),
+            [ShiftPeriod.Strike] = (0, 0, 0),
         };
 
         foreach (var (s, confirmed) in shifts.Select(e => (e.Shift, e.ConfirmedCount)))
         {
-            var isFilled = confirmed >= s.MinVolunteers;
             var filledSlotsHere = Math.Min(confirmed, s.MaxVolunteers);
             var slotsLeft = Math.Max(0, s.MaxVolunteers - confirmed);
 
-            if (isFilled) filled++;
             totalSlots = checked(totalSlots + s.MaxVolunteers);
             filledSlots = checked(filledSlots + filledSlotsHere);
             remaining += slotsLeft;
@@ -101,8 +97,6 @@ internal static class ShiftStaffingAggregation
             var p = s.GetShiftPeriod(es);
             var cur = periodAgg[p];
             periodAgg[p] = (
-                cur.Total + 1,
-                cur.Filled + (isFilled ? 1 : 0),
                 cur.TotalSlots + s.MaxVolunteers,
                 cur.FilledSlots + filledSlotsHere,
                 cur.Remaining + slotsLeft);
@@ -111,10 +105,10 @@ internal static class ShiftStaffingAggregation
         PeriodStaffing ToStaffing(ShiftPeriod p)
         {
             var v = periodAgg[p];
-            return new PeriodStaffing(v.Total, v.Filled, v.TotalSlots, v.FilledSlots, v.Remaining);
+            return new PeriodStaffing(v.TotalSlots, v.FilledSlots, v.Remaining);
         }
 
-        return (total, filled, totalSlots, filledSlots, remaining, ToStaffing(ShiftPeriod.Build), ToStaffing(ShiftPeriod.Event), ToStaffing(ShiftPeriod.Strike));
+        return (totalSlots, filledSlots, remaining, ToStaffing(ShiftPeriod.Build), ToStaffing(ShiftPeriod.Event), ToStaffing(ShiftPeriod.Strike));
     }
 
     internal static IReadOnlyCollection<Guid> ResolveDepartmentTeamIds(

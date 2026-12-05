@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Email/**
-  src/Sections/Humans.Email.Contracts/**
 -->
 <!-- freshness:flag-on-change
   Outbox queue/retry semantics, pause flag ownership, SDK-free composer/processor split, communication-preference rules (cleared rows, merge fold) and unsubscribe token rules — review when Email service/repository/entity change.
@@ -28,7 +27,7 @@
 <!-- wheat: docs/plans/2026-09-16-production-readiness.md §Promotion rehearsal and recovery record -->
 - Transport selection keys on the raw `Email:SmtpHost` setting (`Section.Register`), and `appsettings.json` defaults it to `smtp-relay.gmail.com`, so any host binds the real `SmtpEmailTransport` unless `Email:SmtpHost` is explicitly cleared. Removing SMTP credentials alone does not select `StubEmailTransport`.
 - A persisted `EmailMessage.DeliveryId` reuses that logical delivery's outbox primary key: retries are no-ops while the row exists, even if their payload changes. Only the first enqueue records queue metrics or triggers immediate processing. Ordinary sends without a delivery id receive a new id each time. Retention/erasure removes this deduplication history; `DoNotPersist` bypasses it, and SMTP delivery retains its existing retry semantics.
-- Personal facilitated-message GET and POST refuse tombstoned senders or recipients as not found before composing or queueing. POST validates both participants from its bulk lookup; the request builder also refuses tombstones. Merged aliases still resolve to available survivors under the existing self-message and opt-out rules.
+- Personal facilitated-message GET and POST refuse tombstoned senders or recipients as not found before composing or queueing. POST validates both participants from its bulk lookup before passing them to the request builder. Merged aliases still resolve to available survivors under the existing self-message and opt-out rules.
 - The personal message composer (`/Email/SendMessage/{id}`) links back to the recipient’s profile in its breadcrumb and Cancel action.
 - **Communication Preferences** are a human's per-category email opt-out and in-app inbox switch (`MessageCategory`; [feature spec](features/communication-preferences.md)). System and CampaignCodes are always on. `ICommunicationPreferenceService` is the cross-section read; `ICommunicationPreferenceWrite` carries the two writes MailerLite's import makes; everything else (the recorded-row list used by Email’s own preference screens and panel, channel-aware updates, tokens, the copy) is the internal `ICommunicationPreferenceManagement`. The panel is internal and Email’s views invoke it by type; other sections use the enclosing user-part card.
 - **Unsubscribe** is the no-login opt-out surface: `/Email/Unsubscribe/{token}` and the RFC 8058 `/Email/Unsubscribe/OneClick` POST. Category-aware tokens (Data Protection purpose `CommunicationPreference`, payload `{userId}|{Category}`, 90-day lifetime) redirect to `/Email/Guest/CommunicationPreferences`; legacy campaign tokens (`CampaignUnsubscribe` purpose) show the confirmation page and act on `Marketing`. Purposes and payload are unchanged from when Users served them, so tokens minted before the move still validate. Guest preferences and unsubscribe actions share `IUnsubscribeService.ValidateTokenAsync` for token validation, merge resolution and erased-account refusal. Guest preferences accept only category-aware tokens; legacy campaign tokens remain limited to Marketing unsubscribe.
@@ -136,6 +135,8 @@ Stored as **string** (`HasConversion<string>()`, `HasMaxLength(20)`). The `Faile
 
 Per the Settings section's contract (`Settings.md`), each `settings_system_values` key is owned by its consuming section. Email owns this key (its semantics and the only reads/writes); persistence routes through `ISettingsService`. Do not touch this key from any other section.
 
+Outbox configuration lives under `Email`: `OutboxBatchSize` and `OutboxMaxRetries` default to 10, and `OutboxRetentionDays` defaults to 120. The processor updates the `humans.email_outbox_pending` meter from the pending count after each completed batch.
+
 ## Routing
 
 | Route | Auth | Controller action |
@@ -187,6 +188,9 @@ The communication-preference routes moved from Users in decomposition commit 14 
 - Preference labels and descriptions come from the localized Email resources; `ActiveCategories` is the UI roster. Retired enum names remain for stored preference and token compatibility, without separate unused display or deprecation helpers.
 
 - Guest and shared-panel preference rows use one section-internal projection for category defaults, channel values and editability. The panel adds update attribution; guest token highlighting and authorization remain controller-owned.
+- Member preference panels expose only the email toggle and preserve the stored inbox channel. Save requests reject redirects: an expired session restores the previous checkbox value and displays failure feedback.
+- Guest saves disable both editable channels in that row and its matching one-click unsubscribe button until completion; failures restore the edited value. Other rows remain independent.
+- Preference labels, descriptions, the clock-derived Ticketing year heading and lock note are localized on member and guest pages. Legacy Marketing pages and guest banners reuse translated category names; every checkbox, including locked/read-only ones, has an accessible channel-and-category name.
 - Guest preference toggles and the highlighted unsubscribe button share one request encoder and HTTP-status check. Both include antiforgery and, when present, the unsubscribe token; each retains its own success and failure feedback.
 - Preference reads and merges do not sort effective rows. The shared UI projection chooses active-category display order; the GDPR export projection retains ascending category order.
 
@@ -253,13 +257,13 @@ The communication-preference routes moved from Users in decomposition commit 14 
 - **On admin resume:** `IsEmailSendingPaused = "false"`. The service records the acting admin after the setting save.
 - **On admin retry of failed message:** row reset to `Status = Queued`, `RetryCount = 0`, `LastError = null`, `NextRetryAt = null`, `PickedUpAt = null`. After the save, `EmailOutboxService` records `EmailOutboxRetried` with the acting admin and message ID.
 - **On admin discard:** row is deleted from `email_outbox_messages`, then audited as `EmailOutboxDiscarded`.
-- **`CleanupEmailOutboxJob` (Hangfire recurring, weekly Sunday 03:00 UTC — `0 3 * * 0`):** deletes `Status = Sent` rows whose `SentAt` is older than `OutboxRetentionDays`. Shutdown cancellation propagates with a Warning without exception details and no completed-run metric. Other exceptions retain their failure metric, Error log and rethrow.
+- **`CleanupEmailOutboxJob` (Cron, weekly Sunday 03:00 UTC — `0 3 * * 0`):** deletes `Status = Sent` rows whose `SentAt` is older than `OutboxRetentionDays` (120 by default). Failures show on its Cron run history.
 
 - Admin retry, discard, pause and resume require a parseable actor ID before mutation. The service audits successful writes as `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused` or `EmailSendingResumed`; missing messages and failed saves emit no success entry. Audit descriptions contain no recipient address or message content.
 
 ## Cross-Section Dependencies
 
-- **Audit actions:** declared on `EmailAuditActions` (`src/Sections/Humans.Email.Contracts/EmailAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `FacilitatedMessageSent`, `CommunicationPreferenceChanged`, `EmailDailySendCountsBackfilled`, `EmailComposerSelfTestSent`, `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused`, `EmailSendingResumed`. The class is public in `Humans.Email.Contracts` because Camps and Teams audit the facilitated messages they send with `FacilitatedMessageSent`.
+- **Audit actions:** declared on `EmailAuditActions` (`src/Sections/Humans.Email/Contracts/EmailAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `FacilitatedMessageSent`, `CommunicationPreferenceChanged`, `EmailDailySendCountsBackfilled`, `EmailComposerSelfTestSent`, `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused`, `EmailSendingResumed`. The class is public in `Humans.Email.Contracts` because Camps and Teams audit the facilitated messages they send with `FacilitatedMessageSent`.
 - **Users:** no address lookup — every sender names the recipient's `UserId` on `EmailMessage` (nobodies-collective/Humans#1245). `IUserService.GetUserInfoAsync` resolves a merged-away preference read to its survivor. Users' merge orchestrator fans out to Email's two `IUserMerge` implementations; Email only mutates its own rows.
 - **Tickets:** implements `ICommunicationPreferenceLock` (`TicketingPreferenceLock`), locking Ticketing for a matched ticket holder; the preference pages and `CommunicationPreferenceService`'s toggle write read every registered lock. Email names no Tickets type.
 - **Consumers of `ICommunicationPreferenceService`:** Notifications (inbox switch), MailerLite (audience opt-outs and the import's `ICommunicationPreferenceWrite`), Debug (marketing set), Users (profile card's facilitated-message button), Teams (send as team: its profile buttons and composer refuse an opted-out recipient), and the views that name `MessageCategory`.
@@ -276,7 +280,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 **Owned SystemSetting keys:** `IsEmailSendingPaused`
 **Status:** (A) Migrated.
 
-- The section lives at `src/Sections/Humans.Email` with its cross-section surface on the `Humans.Email.Contracts` leaf project (nobodies-collective/Humans#866, G5). Everything else — the entity, the repository, the body composer, the SMTP transport, the outbox admin surface — is `internal`.
+- The section lives at `src/Sections/Humans.Email` with its cross-section surface in `Contracts/` (namespace `Humans.Email.Contracts`). Everything else — the entity, the repository, the body composer, the SMTP transport, the outbox admin surface — is `internal`.
 - `IEmailOutboxRepository` (impl `src/Sections/Humans.Email/Data/EmailOutboxRepository.cs`) is the only file that touches `DbContext.EmailOutboxMessages`. The repository orders its batch off the row's `Urgent` column, and `OutboxEmailService` keys its immediate drain off the same message flag. The `IsEmailSendingPaused` row in `settings_system_values` is no longer read or written here — `EmailOutboxService` reaches it through `ISettingsService` (Settings section owns the table). Registered Singleton via `IDbContextFactory<EmailDbContext>` so it can be injected into services and the recurring job alike.
 - **Decorator decision — no caching decorator.** Outbox is a sequential queue drain, not a hot-path read shape.
 - **Cross-domain navs stripped:** `EmailOutboxMessage` carries no navigation properties at all — `UserId` and the retained shadow property `CampaignGrantId` are bare Guid columns in `EmailOutboxMessageConfiguration` with no FK constraint and no nav. A stale id is an accepted orphan on this append-only send log, pruned on age by `DeleteSentOlderThanAsync`. User display data resolves via `IUserService`.

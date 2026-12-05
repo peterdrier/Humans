@@ -21,15 +21,13 @@
   <ItemGroup>
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
-    <ProjectReference Include="..\Humans.Email.Contracts\Humans.Email.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
     <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
     <!-- AuditLog: IAuditViewerService, to interleave audit rows into the issue thread. -->
     <ProjectReference Include="..\Humans.Audit\Humans.Audit.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Hangfire.Core only: CleanupIssuesJob's [DisableConcurrentExecution]. Hosting stays in Shell. -->
-    <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
     <PackageReference Include="NodaTime" />

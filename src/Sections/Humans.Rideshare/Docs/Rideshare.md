@@ -23,6 +23,8 @@
 Members organizing rides to and from the burn: drivers post offers, riders post requests, and
 a map board lets people spot each other by eye. No booking, no payment, no automated matching.
 
+Mutation results carry access failures or untranslated refusals. Controllers return members to Mine after successful saves; created rows are read through the snapshot.
+
 ## Concepts
 
 - A **Ride offer** (`RideshareTrip`) is one driver's leg — a route between their city and the
@@ -256,7 +258,7 @@ a map board lets people spot each other by eye. No booking, no payment, no autom
 - **Declines are private.** No reason is required or stored; the declined party sees neutral language only, never a score or a broadcast reason.
 - **Driver discretion is absolute.** Accept/decline is the posting owner's call; the app never prompts for or records a justification.
 - **Coarse locations only.** Only city-level points are geocoded and sent to the routing provider; profile location is a pre-fill the user can always override. Offer and request labels accept the full 256-character profile city in forms and storage, without shortening it.
-- **Rosters are admin-and-driver only.** A trip's accepted riders are visible to that trip's driver (via `Mine`) and to RideshareAdmin/Admin (Day roster); never on the public board. The rider on a roster row is the request's owner when the driver answered a pin, else the interest's `FromUserId`.
+- **Roster visibility.** A trip's accepted riders are visible to that trip's driver (via `Mine`) and to RideshareAdmin/Board/Admin (Day roster); never on the public board. The rider on a roster row is the request's owner when the driver answered a pin, else the interest's `FromUserId`.
 - **Rule failures are localized.** Mutation services return a refusal carrying a `RideshareResource` key and format arguments; member and admin controllers localize it and preserve the form or toast flow. Dependency faults propagate without becoming refusal feedback. Not-found and unauthorized exceptions retain their separate 404/403 paths. Offer/request form annotations use the shared required, maximum-length and numeric-range translations in all supported cultures.
 - **Ownership gates edits.** Only `trip.UserId` may update or cancel that trip; only `request.UserId` may update or cancel that request. A cancelled trip or request cannot be edited.
 - **Admin settings require posted destination coordinates.** Missing latitude or longitude returns the form with field errors before any settings save or audit; an explicitly posted zero is valid. Existing coordinate bounds still apply.

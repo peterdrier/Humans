@@ -248,7 +248,7 @@ Every section ships in every build. If you do not set an optional one up, it sim
 
 **Cantina and Rideshare.** Cantina is a weekly on-site meal roster that takes dietary needs into account. Rideshare is a map of ride offers and requests. Give it an `ORS_API_KEY` (OpenRouteService) to draw routes. Compose does not forward that one, so add it under `environment:` yourself. Without the key the board still works, just without routes.
 
-**Communication and help.** Surveys (first-party, GDPR-friendly), Campaigns (handing out codes in bulk, being replaced by Grants), MailerLite (audience sync, needs a MailerLite key), Issues (an in-app issue tracker routed by section), Agent (an AI help agent, which needs `Anthropic__ApiKey` and an Admin to switch it on in the Agent tab of `/Settings`), and Guide (shows the end-user guide from `docs/guide` inside the app at `/Guide`, see step 7 for where it reads from).
+**Communication and help.** Surveys (first-party, GDPR-friendly), Campaigns (handing out codes in bulk, being replaced by Grants), MailerLite (audience sync, needs a MailerLite key), Issues (an in-app issue tracker routed by section), Agent (an AI help agent, which needs `Anthropic__ApiKey`, read by the LLMs section, and an Admin to switch it on in the Agent tab of `/Settings`), and Guide (shows the end-user guide from `docs/guide` inside the app at `/Guide`, see step 7 for where it reads from).
 
 There are a few smaller ones too, such as Tasks (pieces of work on a team that have an end), Search (the search page linked from the header) and Tour (a public "what is Humans" page). `ls src/Sections` shows everything, and each section's doc says what it does.
 

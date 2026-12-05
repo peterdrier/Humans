@@ -63,6 +63,8 @@ Unknown stems return 404 (`NotFound.cshtml`). GitHub unavailability on cold cach
 
 ## Invariants
 
+- The authored handbook is English-only by decision; page titles, navigation and fallback furniture remain localized.
+
 - Public page titles, sidebar headings and links, and navigation accessibility labels follow the current UI culture in all supported languages. They use Guide resources and existing shared section labels. Authored Markdown and canonical route/cache stems remain unchanged; refresh controls remain admin-only.
 - All content above the first `## As a …` heading in a file is always visible regardless of role.
 - All content at or below a non-`As a …` `##` heading (e.g. `## Related sections`) is always visible.

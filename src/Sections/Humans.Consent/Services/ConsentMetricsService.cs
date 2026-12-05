@@ -11,6 +11,10 @@ internal sealed class ConsentMetricsService : PolledGaugeService
 {
     private static readonly Meter HumansMeter = new("Humans.Metrics");
 
+    internal static readonly Counter<long> ConsentsGiven = HumansMeter.CreateCounter<long>(
+        "humans.consents_given_total",
+        description: "Total consent records created");
+
     private volatile GaugeSnapshot _snapshot = GaugeSnapshot.Empty;
 
     public ConsentMetricsService(IServiceScopeFactory scopeFactory, ILogger<ConsentMetricsService> logger)

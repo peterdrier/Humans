@@ -10,156 +10,32 @@
   budget fields, Finance's managed-account registry, or Expenses' spend-target model change.
 -->
 
-# Workgroup budgets — a Holded account per budgeted workgroup
+# Workgroup Budgets
 
-Some workgroups (~10%) are allocated money. The allocation is not part of the event budget
-(no `BudgetYear` / `BudgetCategory`); it is a number on the register plus a dedicated Holded
-P&L expense account the group's spending is booked to. Recurring subjects are a new workgroup
-per year ("ALM 2027"), so each year gets its own account.
+Some workgroups receive an allocation outside the event budget. Recurring subjects use a new workgroup for each year, such as “ALM 2027”, with its own expense account. The allocation belongs on the Workgroups register; Finance owns the Holded account registry and Expenses owns the resulting reports.
 
-Design settled with Peter, 2026-09-25.
+Design settled with Peter, 2026-09-25; the implementation is shipped.
 
-## Ownership
+## Board and admin journey
 
-| Fact | Owner | Why |
-|------|-------|-----|
-| Budget amount | Workgroups | A register attribute shown to people browsing the group. Finance and Expenses never read it. |
-| Which Holded account the group books to | Workgroups (`HoldedAccountNumber` / `HoldedAccountId` on the row) | Same posture as `DriveFolderId`: an opaque external id, no FK. |
-| Holded account creation, naming, numbering, dedup | Finance | Finance already provisions expense accounts for budget categories; the collision rules live once. |
-| Registry of expense accounts Finance created outside the budget map | Finance (`finance_holded_managed_accounts`) | Finance's own concern: the doc sync must not dump those accounts' docs on the Unmatched queue, and Expenses needs an "active" flag. Finance stores no workgroup id. |
-| Expense report → Holded account | Expenses | A report knows which account it goes to, not which budget it belongs to. |
+1. On a workgroup page or Register Existing, enable its budget and enter the allocation.
+2. Create an account named `Workgroups / {Name}` or choose an existing expense account. Creating by a name that already exists links it instead.
+3. Review the saved allocation and account number on the group page. Budget cards and budget history are Board/Admin-only, including when a viewer is a Colaborador or Asociado.
+4. Change the allocation without rebinding the account, explicitly choose another account, or clear the allocation while keeping the account and its ledger history.
+5. Close, mark done or withdraw the group to retire its managed account from new-booking choices; reactivate to restore it. A Finance failure does not undo the group's lifecycle decision.
 
-Nobody outside Workgroups learns what a workgroup is. The later "ledger for this account" view on
-the group page is a pull by Workgroups through `IHoldedService.GetLedgerLinesAsync(accountNum)`.
+## Expense filing journey
 
-## Workgroups and Finance
+A report selects an active Finance expense account. An ordinary report booked outside the budget-category map has no coordinator endorsement stage and goes to Finance review. Finance can override its account at approval; pre-approved reports have their separate account-lock rules.
 
-### Finance
+## Functional contract
 
-**`finance_holded_managed_accounts`** (new table, `FinanceDbContext`)
+- [Workgroups](../../../src/Sections/Humans.Workgroups/Docs/Workgroups.md) owns the allocation, opaque account binding, allowed statuses, amount validation, authorization, form choices, system log and lifecycle hooks.
+- [Finance](../../../src/Sections/Humans.Finance/Docs/Finance.md) owns account creation/linking, normalized-name deduplication, numbering, active choices and managed-account attribution. It stores no workgroup ID and does not read the allocation.
+- [Expenses](../../../src/Sections/Humans.Expenses/Docs/Expenses.md) owns report account/category mapping, review, account overrides and Holded booking. It does not read the workgroup allocation.
 
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| HoldedAccountNumber | int | Unique |
-| HoldedAccountId | string(64) | Holded's id; unique |
-| Label | string(200) | The name the account was created or linked with |
-| IsActive | bool | Retired accounts drop out of `ListExpenseAccountsAsync(activeOnly: true)` |
-| CreatedAt / UpdatedAt | Instant | |
+Clearing or rebinding a budget never deletes a Holded account. Documents booked to managed accounts stay out of Finance's Unmatched queue without becoming event-budget actuals.
 
-**Public surface** (`Humans.Finance.Contracts`) — new members, approved by Peter. The two writes sit on `IFinanceWrite`, the list on `IFinanceService`:
+## Not implemented
 
-- `IFinanceWrite.CreateOrLinkExpenseAccountAsync(string name, int? existingAccountNum, CancellationToken)`
-  → `ExpenseAccountRef(int AccountNum, string AccountId, string Name, bool Created)`.
-  1. `existingAccountNum` given: the account must exist in the chart mirror, synced first
-     (`IHoldedService.SyncChartAsync` then `GetChartAsync`); returns it, `Created = false`. Unknown number → throws.
-  2. Otherwise match `name` against that chart by normalized name (trim, collapse whitespace,
-     case-insensitive, accents folded). A hit is returned, `Created = false`. This is the
-     dup guard: two clicks, or a name typed twice, never produce twin accounts.
-  3. Otherwise allocate the next free number in the `62900100` block against the local
-     category map, the local managed registry and the chart (same loop as
-     `GetProvisioningPlanAsync`), create the account, return it with `Created = true`.
-  Every path upserts a `finance_holded_managed_accounts` row unless the account is already in
-  `finance_holded_category_maps` (a budget-category account linked on purpose stays Finance's category
-  account and is not re-registered). Audited (`HoldedExpenseAccountCreated` / `…Linked`).
-- `IFinanceWrite.SetExpenseAccountActiveAsync(int accountNum, bool isActive, CancellationToken)`
-  — flips the registry row. No-op when the number is a category account or unknown.
-- `IFinanceService.ListExpenseAccountsAsync(bool activeOnly, CancellationToken)`
-  → `IReadOnlyList<ExpenseAccountOption(int AccountNum, string AccountId, string Label, bool IsBudgetCategory, bool IsActive)>`.
-  Union of the category map (label `Group / Category` from the active budget year; inactive when the category is not in that year)
-  and the managed registry (its `Label`). Cache reads only — no Holded call. This is what the
-  Workgroups picker and the Expenses dropdown consume; the "link existing" picker in
-  Workgroups shows the full chart mirror via `IHoldedService.GetChartAsync` so an account
-  created by hand in Holded can be linked too.
-
-**Attribution.** `HoldedMatcher.Match` gets the managed registry's account ids alongside the
-category map entries. A doc booked to a managed account is matched with no category. It stays off
-`/Finance/HoldedUnmatched` and off the budget-year actuals (`GetActualsForYearAsync` already filters
-on a non-null category). `/Finance/HoldedAccounts` lists the managed registry below the category map.
-
-### Workgroups
-
-**Columns on `workgroups`** (one migration, `WorkgroupsDbContext`):
-
-| Property | Type | Notes |
-|----------|------|-------|
-| BudgetAmount | decimal(18,2)? | Null = no budget. The UI checkbox reveals the field; there is no separate flag. |
-| HoldedAccountNumber | int? | Set together with the id; null until an account is bound |
-| HoldedAccountId | string(64)? | |
-
-**Service.** `IWorkgroupService.SetBudgetAsync(Guid workgroupId, Guid actorUserId, WorkgroupBudgetSave save, CancellationToken)`
-with `WorkgroupBudgetSave(decimal? Amount, int? ExistingAccountNum)` — a non-null `ExistingAccountNum` means "link that account".
-
-- Amount null clears the budget; the account binding is kept (Holded accounts are never
-  deleted, and a group that had money once keeps its ledger).
-- Amount set and no account bound yet: call `CreateOrLinkExpenseAccountAsync` with
-  `"Workgroups / {Name}"`, passing `ExistingAccountNum` when given. Store number and id.
-- Amount set and an account already bound: amount-only change unless `ExistingAccountNum` names a
-  different number, which rebinds. Rebinding never touches the old account.
-- Amount must be ≥ 0 when set.
-- Writes a system log entry (`WorkgroupLogKind.BudgetSet`, title carries the amount and
-  account number) and an audit entry (`WorkgroupsAuditActions.WorkgroupBudgetSet`, `relatedEntityId` = the
-  workgroup). When Finance reports `Created = false` for a create request, the success message
-  says the group was linked to the existing account of that name.
-- Allowed on any status except Refused / Withdrawn.
-
-**Lifecycle hooks.** `CloseAsync`, `MarkDoneAsync` (both → Dormant) and `WithdrawAsync` call
-`SetExpenseAccountActiveAsync(number, false)` when an account is bound; `ReactivateAsync` calls
-it with `true`. Finance failure on these calls is logged, not fatal — the lifecycle transition
-is the Board's decision and must not hang on Holded.
-
-**Authorization.** `BoardOrAdmin` only, on `WorkgroupsAdminController`
-(`POST /Workgroups/Admin/{id}/Budget`). Members, including coordinators, cannot set or change
-it. No `WorkgroupAdmin` role exists; adding one is a separate change.
-
-**UI.**
-- Group page: a "Budget" block showing the amount and the Holded account number/name. Rendered
-  for Board/Admin and for viewers whose `MembershipTier` is Colaborador or Asociado; hidden from
-  Volunteers. (Tier via `IGovernanceService.GetMembershipTiersAsync`, the same read the roster's tier badges use.)
-- Admin form (Board/Admin, on the group page beside the other admin controls): checkbox "This
-  workgroup has a budget" → amount field → radio "Create `Workgroups / {Name}` in Holded"
-  (default) / "Link an existing account" with a select of the live chart (number — name).
-  The proposed name is shown before submit. When an account is already bound the form shows it
-  and the radio defaults to keeping it.
-- Register-existing bootstrap form (`/Workgroups/Admin/RegisterExisting`) gets the same fields.
-- Localization: the member-visible budget block gets keys in all supported cultures. The admin form
-  under `/Workgroups/Admin/*` is localization-exempt.
-
-**Docs.** `Workgroups.md` (data model, invariants, triggers, cross-section dependencies gain
-`IFinanceWrite` and `IHoldedService`), `authorization.md`, `data-access.md`; Finance's
-`Finance.md` (new table, new surface, sync rule). Dependency graph edge Workgroups → Finance.
-
-**GDPR.** No personal data added. Nothing to export or erase.
-
-**Tests.**
-- `Humans.Finance.Tests`: create path allocates past used numbers from map, registry and live
-  chart; link-by-name normalization (case, whitespace, accents) returns the existing account and
-  registers it; explicit number unknown → throws; category account linked → not re-registered;
-  `SetExpenseAccountActiveAsync` no-op on category/unknown; sync marks a managed-account doc
-  Matched with null category and keeps it out of Unmatched; `ListExpenseAccountsAsync(activeOnly)`.
-- `Humans.Workgroups.Tests`: set budget creates the account with the `Workgroups / {Name}`
-  label; second set is amount-only; clear keeps the binding; link-existing rebinds; negative
-  amount rejected; Refused/Withdrawn rejected; log + audit written; Close/Done/Withdraw retire
-  the account and Reactivate restores it; Finance failure on lifecycle is swallowed; member
-  cannot call the admin route; Volunteer does not see the budget block, Colaborador does.
-
-## Expenses
-
-An expense report names the Holded account it goes to, not a budget category
-([`Expenses.md`](../../../src/Sections/Humans.Expenses/Docs/Expenses.md) holds the field-level detail).
-
-- `ExpenseReport.HoldedAccountNumber` is the account; `BudgetCategoryId` and `BudgetYearId` are
-  nullable and derived from the account through Finance's category map, so endorsement routing
-  and year pinning keep working for department reports.
-- The New/Edit dropdown lists Finance's active expense accounts, budget categories first.
-- A report on an account with no budget category has no coordinator to endorse it: it goes from
-  Submitted straight to Finance review. Peter's decision; the Finance admin is the gate.
-- The Holded push books each line to the report's `HoldedAccountId`.
-- At approval the Finance admin can override the account (audited as `ExpenseCategoryOverride`).
-
-## Out of scope
-
-- Spent-vs-budget and the account ledger on the group page (a later Workgroups pull through
-  `IHoldedService`).
-- Archiving the Holded account when a group ends (`IHoldedClient` has no archive call).
-- A `WorkgroupAdmin` role.
+The group page has no spent-versus-budget or account-ledger view, and ending a group does not archive the remote Holded account. A future ledger display would be Workgroups reading through Holded's existing interface. No WorkgroupAdmin role is introduced by this feature.

@@ -130,6 +130,8 @@ The calendar is intentionally open: no resource-based authorization gates edit/d
 
 ## Invariants
 
+- Reopening an occurrence override preloads its stored changes, so editing one field preserves the others. Timed overrides display in the form's recurrence zone; all-day overrides display floating dates with an inclusive end. Null overrides stay blank to inherit the series, and clearing a field restores that inheritance.
+
 - The internal `CalendarRecurrenceRules` owns RRULE parsing, validation, legacy all-day cutoff conversion and finite-series bounds. Event writes and the public recurrence validator share it; occurrence-window expansion, override decisions and persistence remain in their existing owners.
 
 - Member event history supplies localized empty text to the shared audit component in all supported cultures; its event predicate and history entries are unchanged.
@@ -188,6 +190,7 @@ The calendar is intentionally open: no resource-based authorization gates edit/d
 - Timed recurrence expansion uses a conservative local upper bound, then checks instant overlap. The earlier occurrence in a repeated clock hour remains visible when the window ends during its later repetition.
 - First creation and every successful rotation of a personal feed token audit the member as actor after persistence. Reusing or adopting an existing token emits no creation audit; audit entries never contain token values.
 - A member has at most one `CalendarFeedToken`, keyed by their user id, and none until they press the feed card's create button (`POST /Calendar/Ical/Create`, anti-forgery checked; GET Index only reads the token). Minting is idempotent, and never replaces a token already there: two create requests racing each other both try to insert the same primary key, and the loser adopts the winner's token rather than failing or revoking a live subscription. Rotation is the one path that replaces the row, and is last-write-wins by design. GDPR erasure deletes it, and an account merge deletes the eliminated account's row rather than moving it — the survivor keeps their own feed and the dead account's URL stops working.
+- A member's GDPR export lists the calendar entries and occurrence edits they created, across their merged accounts and including soft-deleted entries. Erasure leaves those rows alone: a calendar entry is a team's schedule, not the creator's personal data (Peter, 2026-09-20), so after erasure its creator shows as a deleted user. Not a bug to design around.
 
 - A failed mutation result or exception clears the calendar snapshot because a save may have committed before acknowledgement failed. The next read reloads all events and exceptions; the original failure result or exception is preserved.
 - A failed or cancelled post-write cache reload evicts the affected event and marks the event cache cold; the next window read reloads from source, including newly created events. The reload failure still propagates.

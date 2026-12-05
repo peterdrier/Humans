@@ -32,5 +32,4 @@ internal sealed record CrossTabColumn(
 internal sealed record CrossTabRow(
     OrderCounterpartyType CounterpartyType,
     string CounterpartyName,
-    long TotalQty,
     IReadOnlyDictionary<Guid, long> QtyByProduct);

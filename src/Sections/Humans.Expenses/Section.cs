@@ -88,13 +88,14 @@ public sealed class Section :
         var reports = await sp.GetRequiredService<IExpenseReportManagement>().GetAllAsync(ct);
         return new AdminTileValue(
             reports.Count.ToString("N0", CultureInfo.CurrentCulture),
-            Detail: $"€{reports.Sum(r => r.Total):N0} total, all statuses");
+            Detail: string.Create(CultureInfo.CurrentCulture, $"€{reports.Sum(r => r.Total):N0} total, all statuses"));
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "expenses-holded-outbox", typeof(HoldedExpenseOutboxJob), "*/5 * * * *");
+            "expenses-holded-outbox", typeof(HoldedExpenseOutboxJob), "*/5 * * * *",
+            "Pushes approved expense reports to Holded as purchase documents.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

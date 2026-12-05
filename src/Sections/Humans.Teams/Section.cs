@@ -174,7 +174,8 @@ public sealed class Section :
     {
         // ISystemTeamSync returns a report, so it can't implement IRecurringJob. Disable it without a redeploy by setting
         // its service mode to "None" in Admin/SyncSettings.
-        yield return new RecurringJobDescriptor("teams-system-sync", typeof(ISystemTeamSync), "0 * * * *");
+        yield return new RecurringJobDescriptor("teams-system-sync", typeof(ISystemTeamSync), "0 * * * *",
+            "Puts the right people in the system teams (Volunteers, leads and so on) and their Google groups and drives.");
     }
 
     IEnumerable<MemberNavItem> ISectionNav.Items() =>

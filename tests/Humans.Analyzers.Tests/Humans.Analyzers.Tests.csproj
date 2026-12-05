@@ -46,8 +46,6 @@
     attributes move, this is a build error, not a quietly-skipped test.
   -->
   <ItemGroup>
-    <EmbeddedResource Include="..\..\src\Humans.Base\Attributes\GrandfatheredAttribute.cs"
-                      LogicalName="ProductionAttributes.GrandfatheredAttribute.cs" />
     <EmbeddedResource Include="..\..\src\Humans.Base\Attributes\SurfaceBudgetAttribute.cs"
                       LogicalName="ProductionAttributes.SurfaceBudgetAttribute.cs" />
     <EmbeddedResource Include="..\..\src\Humans.Base\Attributes\ExternalWriteAttribute.cs"

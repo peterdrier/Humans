@@ -14,4 +14,6 @@ Row identity and uniqueness are **Id columns only, 100% of the time**. Never put
 - Duplicate display names are at most a domain-level nicety (soft check in the service), never a DB constraint.
 - Seed/system code that must find a well-known row references its Id.
 
+**Exceptions:** A verified sign-in email (`UserEmail.Email`) keeps its unique index. It is how a person logs in, so it is an identifier, not display data; two accounts with one verified address would break sign-in (Peter, 2026-12-02). One of very few exceptions; don't add another without his word.
+
 **Related:** [`db-enforcement-minimal`](db-enforcement-minimal.md), [`slug-routes-fallback-to-guid`](slug-routes-fallback-to-guid.md) (slugs are fine as *routes*, just never as identity).

@@ -15,10 +15,7 @@ using NodaTime;
 
 namespace Humans.TicketTailor.Services;
 
-/// <summary>
-/// Void and issue throw <see cref="TicketVendorWriteException"/>; every other method throws
-/// <see cref="HttpRequestException"/>.
-/// </summary>
+/// <summary>Every method throws <see cref="HttpRequestException"/>.</summary>
 internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
 {
     private const string BaseUrl = "https://api.tickettailor.com/v1";
@@ -39,7 +36,6 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
     {
         _logger = logger;
 
-        // A default header, not Authorize: the writes send through Http directly.
         var apiKey = settings.Value.ApiKey;
         if (!string.IsNullOrEmpty(apiKey))
         {
@@ -220,13 +216,11 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
         var totalCapacity = evt.TicketGroups?.Sum(g => g.MaxQuantity ?? 0) ?? 0;
         if (totalCapacity == 0)
             totalCapacity = evt.TicketTypes?.Sum(tt => tt.QuantityTotal ?? 0) ?? 0;
-        var summary = new VendorEventSummaryDto(
+        return new VendorEventSummaryDto(
             EventName: evt.Name,
             TotalCapacity: totalCapacity,
             TicketsSold: ticketsSold,
             TicketsRemaining: totalCapacity - ticketsSold);
-
-        return summary;
     }
 
     public async Task<IReadOnlyList<string>> GenerateDiscountCodesAsync(
@@ -249,9 +243,11 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
             if (spec.ExpiresAt is { } expires)
                 fields["expires"] = expires.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
 
-            using var form = new FormUrlEncodedContent(fields);
-            using var response = await Http.PostAsync($"{BaseUrl}/discounts", form, ct);
-            response.EnsureSuccessStatusCode();
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/discounts")
+            {
+                Content = new FormUrlEncodedContent(fields),
+            };
+            using var response = await SendAsync(request, ct);
 
             TtDiscountCode? result;
             try
@@ -269,124 +265,6 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
 
         _logger.LogInformation("Generated {Count} discount codes via TicketTailor", codes.Count);
         return codes;
-    }
-
-    public async Task<VoidIssuedTicketResult> VoidIssuedTicketAsync(
-        string vendorTicketId, bool voidToHold, CancellationToken ct = default)
-    {
-        using var _ = _logger.TimeOperation();
-        var url = $"{BaseUrl}/issued_tickets/{vendorTicketId}/void";
-        using var content = new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["void_to_hold"] = voidToHold ? "true" : "false",
-        });
-
-        HttpResponseMessage response;
-        try
-        {
-            response = await Http.PostAsync(url, content, ct);
-        }
-        catch (HttpRequestException ex)
-        {
-            throw new TicketVendorWriteException(
-                $"TicketTailor void transport failure: {ex.Message}",
-                TicketVendorFailureKind.Transient, ex);
-        }
-
-        using (response)
-        {
-            if (!response.IsSuccessStatusCode)
-                throw await BuildVendorWriteExceptionAsync(response, "void", vendorTicketId, ct);
-
-            TtVoidResponse? body;
-            try
-            {
-                body = await response.Content.ReadFromJsonAsync<TtVoidResponse>(JsonOptions, ct);
-            }
-            catch (JsonException ex)
-            {
-                throw new TicketVendorWriteException(
-                    "TicketTailor void response could not be read.", TicketVendorFailureKind.Transient, ex);
-            }
-            return new VoidIssuedTicketResult(
-                VendorTicketId: body?.Id ?? vendorTicketId,
-                HoldId: body?.HoldId);
-        }
-    }
-
-    public async Task<VendorTicketDto> IssueTicketAsync(
-        IssueTicketRequest request, CancellationToken ct = default)
-    {
-        using var _ = _logger.TimeOperation();
-        if (string.IsNullOrEmpty(request.HoldId) &&
-            (string.IsNullOrEmpty(request.EventId) || string.IsNullOrEmpty(request.TicketTypeId)))
-        {
-            throw new ArgumentException(
-                "IssueTicketRequest requires either HoldId or both EventId and TicketTypeId.",
-                nameof(request));
-        }
-
-        var form = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["full_name"] = request.FullName,
-            ["send_email"] = request.SendEmail ? "true" : "false",
-        };
-        if (!string.IsNullOrEmpty(request.HoldId))
-            form["hold_id"] = request.HoldId;
-        else
-        {
-            form["event_id"] = request.EventId!;
-            form["ticket_type_id"] = request.TicketTypeId!;
-        }
-        if (!string.IsNullOrEmpty(request.Email)) form["email"] = request.Email;
-        if (!string.IsNullOrEmpty(request.ExternalReference)) form["reference"] = request.ExternalReference;
-
-        using var content = new FormUrlEncodedContent(form);
-
-        HttpResponseMessage response;
-        try
-        {
-            response = await Http.PostAsync($"{BaseUrl}/issued_tickets", content, ct);
-        }
-        catch (HttpRequestException ex)
-        {
-            throw new TicketVendorWriteException(
-                $"TicketTailor issue transport failure: {ex.Message}",
-                TicketVendorFailureKind.Transient, ex);
-        }
-
-        using (response)
-        {
-            if (!response.IsSuccessStatusCode)
-                throw await BuildVendorWriteExceptionAsync(response, "issue", request.FullName, ct);
-
-            TtIssuedTicket? body;
-            try
-            {
-                body = await response.Content.ReadFromJsonAsync<TtIssuedTicket>(JsonOptions, ct);
-            }
-            catch (JsonException ex)
-            {
-                throw new TicketVendorWriteException(
-                    "TicketTailor issue response could not be read.", TicketVendorFailureKind.Transient, ex);
-            }
-            if (body is null)
-                throw new TicketVendorWriteException(
-                    "TicketTailor issue returned 2xx with empty body",
-                    TicketVendorFailureKind.Transient);
-
-            if (string.IsNullOrWhiteSpace(body.Id))
-                throw new TicketVendorWriteException(
-                    "TicketTailor issue returned 2xx without a ticket id",
-                    TicketVendorFailureKind.Transient);
-
-            if (!string.Equals(body.Status, "valid", StringComparison.Ordinal))
-                throw new TicketVendorWriteException(
-                    "TicketTailor issue returned 2xx without a valid ticket status",
-                    TicketVendorFailureKind.Transient);
-
-            return ToVendorTicket(body, body.Status!);
-        }
     }
 
     // /check_ins includes checkout/undo records (quantity -1). Report a check-in only when the net quantity per
@@ -493,22 +371,6 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
         return !string.IsNullOrEmpty(customEmail) ? customEmail : ticket.Email;
     }
 
-    private static async Task<TicketVendorWriteException> BuildVendorWriteExceptionAsync(
-        HttpResponseMessage response, string op, string subject, CancellationToken ct)
-    {
-        var body = await response.Content.ReadAsStringAsync(ct);
-        var kind = (int)response.StatusCode switch
-        {
-            400 or 422 => TicketVendorFailureKind.Validation,
-            401 or 403 => TicketVendorFailureKind.AuthFailed,
-            404 => TicketVendorFailureKind.NotFound,
-            429 => TicketVendorFailureKind.RateLimited,
-            _ => TicketVendorFailureKind.Transient,
-        };
-        return new TicketVendorWriteException(
-            $"TicketTailor {op} {subject} returned {(int)response.StatusCode}: {body}", kind);
-    }
-
     // Internal, not private, for System.Text.Json.
 
     internal sealed record TtPaginatedResponse<T>(
@@ -581,8 +443,4 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
 
     internal sealed record TtDiscountCode(
         string? Code);
-
-    internal sealed record TtVoidResponse(
-        string? Id,
-        string? HoldId);
 }

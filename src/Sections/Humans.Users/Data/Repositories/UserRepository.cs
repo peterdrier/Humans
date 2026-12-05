@@ -1,3 +1,4 @@
+using Humans.Users.Domain;
 using Humans.Base.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -310,16 +311,14 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             .Select(u => u.Id)
             .ToListAsync(ct), ct);
 
-    public async Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
+    public async Task<bool> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var user = await ctx.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
 
         if (user is null)
-            return null;
-
-        var originalBurnerName = user.BurnerName ?? string.Empty;
+            return false;
 
         user.DisplayName = UserInfo.GdprAnonymizedBurnerName;
 
@@ -358,8 +357,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
 
         await ResyncStateInContextAsync(ctx, user, ct);
         await ctx.SaveChangesAsync(ct);
-        return new ExpiredDeletionAnonymizationResult(
-            originalBurnerName);
+        return true;
     }
 
     public async Task<Profile?> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
@@ -814,18 +812,45 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             .ToListAsync(ct);
     }
 
-    public async Task RemoveUserEmailsAsync(Guid userId, CancellationToken ct = default)
+    public async Task EraseUserEmailsAsync(
+        Guid userId, IReadOnlyCollection<byte[]> fingerprints, LocalDate erasedOn, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var emails = await ctx.UserEmails
             .Where(e => e.UserId == userId)
             .ToListAsync(ct);
-
-        if (emails.Count == 0)
-            return;
-
         ctx.UserEmails.RemoveRange(emails);
+
+        var listed = (await ctx.ErasedAddresses.AsNoTracking().Select(e => e.Fingerprint).ToListAsync(ct))
+            .Select(Convert.ToHexString).ToHashSet(StringComparer.Ordinal);
+        foreach (var fingerprint in fingerprints)
+        {
+            if (listed.Add(Convert.ToHexString(fingerprint)))
+                ctx.ErasedAddresses.Add(new ErasedAddress { Fingerprint = fingerprint, ErasedOn = erasedOn });
+        }
+
         await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking().ToListAsync(ct), ct);
+
+    public async Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking()
+            .Where(e => e.Fingerprint == fingerprint)
+            .Select(e => (LocalDate?)e.ErasedOn)
+            .FirstOrDefaultAsync(ct), ct);
+
+    public async Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.ErasedAddresses.FirstOrDefaultAsync(e => e.Fingerprint == fingerprint, ct);
+        if (row is null)
+            return false;
+
+        ctx.ErasedAddresses.Remove(row);
+        await ctx.SaveChangesAsync(ct);
+        return true;
     }
 
     public async Task ReassignUserEmailsToUserAsync(

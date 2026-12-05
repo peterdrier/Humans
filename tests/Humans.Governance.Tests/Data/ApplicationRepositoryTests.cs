@@ -94,7 +94,6 @@ public sealed class ApplicationRepositoryTests : IDisposable
 
         result.Should().NotBeNull();
         result.BoardVotes.Should().HaveCount(1);
-        result.StateHistory.Should().NotBeNull();
     }
 
     [HumansFact]
@@ -277,14 +276,6 @@ public sealed class ApplicationRepositoryTests : IDisposable
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
         var app = SeedApp();
-        app.StateHistory.Add(new ApplicationStateHistory
-        {
-            ApplicationId = app.Id,
-            Status = ApplicationStatus.Submitted,
-            ChangedByUserId = app.UserId,
-            ChangedAt = app.SubmittedAt,
-            Notes = "Original submission"
-        });
         app.BoardVotes.Add(new BoardVote
         {
             ApplicationId = app.Id,
@@ -313,7 +304,6 @@ public sealed class ApplicationRepositoryTests : IDisposable
 
         var stored = (await repo.GetByIdAsync(app.Id, ct))!;
         stored.Status.Should().Be(finalize ? ApplicationStatus.Approved : ApplicationStatus.Withdrawn);
-        stored.StateHistory.Should().ContainSingle(h => h.Notes == "Original submission");
         stored.BoardVotes.Should().HaveCount(finalize ? 0 : 1);
         recorder.ModifiedChildren.Should().Be(0);
     }
@@ -383,14 +373,6 @@ public sealed class ApplicationRepositoryTests : IDisposable
         ownApplication.SignificantContribution = "private contribution";
         ownApplication.RoleUnderstanding = "private understanding";
         ownApplication.DecisionNote = "private decision";
-        ownApplication.StateHistory.Add(new ApplicationStateHistory
-        {
-            ApplicationId = ownApplication.Id,
-            Status = ApplicationStatus.Submitted,
-            ChangedByUserId = erasedUserId,
-            ChangedAt = clock.GetCurrentInstant(),
-            Notes = "private state note"
-        });
 
         var reviewedApplication = SeedApp(otherUserId);
         reviewedApplication.DecisionNote = "private reviewer decision";
@@ -409,7 +391,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
         await _repo.ScrubFreeTextForUserAsync(erasedUserId, scrubbedAt, Xunit.TestContext.Current.CancellationToken);
 
         _dbContext.ChangeTracker.Clear();
-        var own = await _dbContext.Applications.Include(application => application.StateHistory)
+        var own = await _dbContext.Applications
             .SingleAsync(application => application.Id == ownApplication.Id, Xunit.TestContext.Current.CancellationToken);
         own.Motivation.Should().BeEmpty();
         own.AdditionalInfo.Should().BeNull();
@@ -418,14 +400,12 @@ public sealed class ApplicationRepositoryTests : IDisposable
         own.DecisionNote.Should().BeNull();
         own.UpdatedAt.Should().Be(scrubbedAt);
         own.UserId.Should().Be(erasedUserId);
-        own.StateHistory.Should().AllSatisfy(history => history.Notes.Should().BeNull());
 
-        var reviewed = await _dbContext.Applications.Include(application => application.StateHistory)
+        var reviewed = await _dbContext.Applications
             .SingleAsync(application => application.Id == reviewedApplication.Id, Xunit.TestContext.Current.CancellationToken);
         reviewed.UserId.Should().Be(otherUserId);
         reviewed.Motivation.Should().Be("m");
         reviewed.DecisionNote.Should().BeNull();
-        reviewed.StateHistory.Should().AllSatisfy(history => history.Notes.Should().BeNull());
 
         var vote = await _dbContext.BoardVotes.SingleAsync(item => item.ApplicationId == reviewedApplication.Id,
             Xunit.TestContext.Current.CancellationToken);
@@ -502,7 +482,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             ModifiedChildren += eventData.Context!.ChangeTracker.Entries().Count(e =>
-                e.State == EntityState.Modified && e.Entity is ApplicationStateHistory or BoardVote);
+                e.State == EntityState.Modified && e.Entity is BoardVote);
             return ValueTask.FromResult(result);
         }
     }

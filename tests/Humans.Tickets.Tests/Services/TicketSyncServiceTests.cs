@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Audit.Contracts;
 using Humans.Tickets.Jobs;
 using System.Transactions;
@@ -609,30 +610,6 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task SyncOrdersAndAttendeesAsync_VendorTimeout_TakesTransientPath()
-    {
-        // HttpClient.Timeout surfaces as TaskCanceledException with an inner TimeoutException —
-        // must take the same transient path as a vendor 5xx.
-        _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Throws(new TaskCanceledException(
-                "The request was canceled due to the configured HttpClient.Timeout.",
-                new TimeoutException()));
-
-        TicketSyncResult? result = null;
-        Func<Task> act = async () =>
-            result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
-
-        // The no-rethrow behavior is what stops the Hangfire retry storm — assert it explicitly.
-        await act.Should().NotThrowAsync();
-
-        result!.OrdersSynced.Should().Be(0);
-        var syncState = await TicketsDb.TicketSyncStates.AsNoTracking()
-            .FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
-        syncState.SyncStatus.Should().Be(TicketSyncStatus.Idle);
-        syncState.LastError.Should().BeNull();
-    }
-
-    [HumansFact]
     public async Task SyncOrdersAndAttendeesAsync_UnrelatedCancellation_SetsErrorState()
     {
         // Cancellation without a cancelled caller token is a dependency fault, not shutdown or a vendor timeout.
@@ -863,15 +840,15 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     public async Task SyncOrdersAndAttendeesAsync_HandlesRealisticScale()
     {
         var orders = Enumerable.Range(1, 500)
-            .Select(i => MakeOrderDto($"ord_{i:D4}", $"Buyer {i}", $"buyer{i}@example.com"))
+            .Select(i => MakeOrderDto(string.Create(CultureInfo.InvariantCulture, $"ord_{i:D4}"), $"Buyer {i}", $"buyer{i}@example.com"))
             .ToList();
 
         // 700 attendees spread across the first 500 orders
         // (some orders get 2 attendees, some get 1)
         var tickets = Enumerable.Range(1, 700)
             .Select(i => MakeTicketDto(
-                $"tkt_{i:D4}",
-                $"ord_{((i - 1) % 500) + 1:D4}",
+                string.Create(CultureInfo.InvariantCulture, $"tkt_{i:D4}"),
+                string.Create(CultureInfo.InvariantCulture, $"ord_{((i - 1) % 500) + 1:D4}"),
                 $"Attendee {i}",
                 $"attendee{i}@example.com"))
             .ToList();

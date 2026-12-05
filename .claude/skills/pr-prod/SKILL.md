@@ -136,6 +136,8 @@ gh pr create --repo nobodies-collective/Humans \
   --base main --head peterdrier:main \
   --title "Promote QA → production (N commits)" \
   --body "$(cat <<'EOF'
+_Requested by **<name>** · [project thread](<link>)_
+
 ## Summary
 
 Batched promotion of QA-tested changes from `peterdrier/Humans:main` to production.

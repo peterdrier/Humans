@@ -7,7 +7,6 @@ internal sealed class GrantsEmailPreviews(GrantsEmails emails) : IEmailPreviewCo
 {
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-        ArgumentNullException.ThrowIfNull(persona);
 
         return
         [

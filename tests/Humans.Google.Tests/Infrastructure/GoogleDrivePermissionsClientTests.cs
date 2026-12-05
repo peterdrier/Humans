@@ -110,10 +110,10 @@ public sealed class GoogleDrivePermissionsClientTests
         using var drive = CreateDrive(handler);
         var permissions = Substitute.For<IGoogleDrivePermissionsClient>();
         permissions.GetFileAsync("parent-1", ct).Returns(new DriveFileMetadataResult(
-            new DriveFileMetadata("parent-1", "Administration", ["drive-1"], "drive-1", null), null));
+            new DriveFileMetadata("Administration", ["drive-1"], "drive-1", null), null));
         permissions.GetFileAsync("drive-1", ct).Returns(rootFileDenied
             ? new DriveFileMetadataResult(null, new GoogleClientError(403, "permission denied"))
-            : new DriveFileMetadataResult(new DriveFileMetadata("drive-1", "Drive", null, null, null), null));
+            : new DriveFileMetadataResult(new DriveFileMetadata("Drive", null, null, null), null));
         permissions.GetSharedDriveAsync("drive-1", ct).Returns(rootDenied
             ? new SharedDriveMetadataResult(null, new GoogleClientError(403, "permission denied"))
             : new SharedDriveMetadataResult(new SharedDriveMetadata("Nobodies"), null));

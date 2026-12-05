@@ -182,32 +182,4 @@ public sealed class CachingTicketVendorServiceTests
         result.Should().BeSameAs(codes);
         await _inner.Received(1).GenerateDiscountCodesAsync(spec, Arg.Any<CancellationToken>());
     }
-
-    [HumansFact]
-    public async Task VoidIssuedTicketAsync_ForwardsToInner()
-    {
-        var expected = new VoidIssuedTicketResult("tkt_1", null);
-        _inner.VoidIssuedTicketAsync("tkt_1", true, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(expected));
-
-        var result = await _decorator.VoidIssuedTicketAsync("tkt_1", true, Xunit.TestContext.Current.CancellationToken);
-
-        result.Should().Be(expected);
-        await _inner.Received(1).VoidIssuedTicketAsync("tkt_1", true, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task IssueTicketAsync_ForwardsToInner()
-    {
-        var request = new IssueTicketRequest("ev_1", "tt_1", null, "Jane Doe", null, false, null);
-        var expected = new VendorTicketDto("tkt_1", null, "Jane Doe", null, "Full Week", 0m, "valid");
-        _inner.IssueTicketAsync(request, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(expected));
-
-        var result = await _decorator.IssueTicketAsync(request, Xunit.TestContext.Current.CancellationToken);
-
-        result.Should().Be(expected);
-        await _inner.Received(1).IssueTicketAsync(request, Arg.Any<CancellationToken>());
-    }
-
 }

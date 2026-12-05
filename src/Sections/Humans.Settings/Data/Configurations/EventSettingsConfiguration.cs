@@ -30,7 +30,7 @@ internal sealed class EventSettingsConfiguration : IEntityTypeConfiguration<Even
                 dictComparer);
 
         var nullableDictComparer = new ValueComparer<Dictionary<int, int>?>(
-            (a, b) => NullableDictionaryEquals(a, b),
+            (a, b) => DictionaryEquals(a, b),
             v => v == null ? 0 : DictionaryHash(v),
             v => v == null ? null : new Dictionary<int, int>(v));
 
@@ -54,9 +54,6 @@ internal sealed class EventSettingsConfiguration : IEntityTypeConfiguration<Even
         }
         return true;
     }
-
-    private static bool NullableDictionaryEquals(Dictionary<int, int>? a, Dictionary<int, int>? b) =>
-        DictionaryEquals(a, b);
 
     // Dictionary equality ignores insertion order; combine entry hashes commutatively.
     private static int DictionaryHash(Dictionary<int, int> v) =>

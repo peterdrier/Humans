@@ -58,7 +58,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       },
       { label: 'Gate', items: ['Terminal', 'Arrivals'] },
       { label: 'Google', items: ['Resource sync'] },
-      { label: 'Governance', items: ['Voting', 'Applications', 'Assembly Votes'] },
+      { label: 'Governance', items: ['Voting', 'Applications', 'Assembly Votes', 'General Assemblies'] },
       { label: 'Hi.Events', items: ['Hi.Events'] },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },

@@ -104,7 +104,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
         artPie.RequestedHours.Should().Be(8m);
         lightingPie.RequestedHours.Should().Be(12m);
         lightingPie.IsSubTeam.Should().BeTrue();
-        lightingPie.ParentTeamId.Should().Be(art.Id);
+        lightingPie.ParentTeamName.Should().Be("Art");
     }
 
     [HumansFact]
@@ -163,7 +163,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     public async Task FillPercent_NoRequestedHours_ReturnsZero()
     {
         var pie = new DepartmentCoveragePie(
-            TeamId: Guid.NewGuid(), TeamName: "X", IsSubTeam: false, ParentTeamId: null, ParentTeamName: null,
+            TeamId: Guid.NewGuid(), TeamName: "X", IsSubTeam: false, ParentTeamName: null,
             RequestedHours: 0m, FilledHours: 0m);
 
         await Task.CompletedTask;

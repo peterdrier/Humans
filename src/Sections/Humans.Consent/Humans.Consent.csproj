@@ -28,7 +28,7 @@
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <!-- The section declares its notification sources and emits through the Notifications leaf. -->
     <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
-    <ProjectReference Include="..\Humans.Email.Contracts\Humans.Email.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
     <!--
       Onboarding's leaf, for the consent-check threshold ConsentController peer-calls after
       a submit. It is a leaf *project* precisely so this reference is not a cycle:

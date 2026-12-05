@@ -252,6 +252,7 @@
   <data name="Login_Cancelled" xml:space="preserve"><value>Sign-in was cancelled at the sign-in provider.</value></data>
   <data name="Login_CookieMissing" xml:space="preserve"><value>Sign-in failed: your browser did not send back its sign-in cookie when the sign-in provider returned you here. Please try again.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>This account is locked. Contact an admin if you need help signing in.</value></data>
+  <data name="Login_AddressErased" xml:space="preserve"><value>This address was deleted from our system. Contact the Board if you want to come back.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve"><value>Access Denied</value></data>
   <data name="AccessDenied_Description" xml:space="preserve"><value>You do not have permission to access this page.</value></data>
 
@@ -586,6 +587,8 @@
   <data name="SignInLinkError_AccountNotFound_Message" xml:space="preserve"><value>The account this link was sent for no longer exists.</value></data>
   <data name="SignInLinkError_SignupFailed_Title" xml:space="preserve"><value>We couldn't create your account</value></data>
   <data name="SignInLinkError_SignupFailed_Message" xml:space="preserve"><value>Nothing was saved. Open the same link again to try once more.</value></data>
+  <data name="SignInLinkError_Erased_Title" xml:space="preserve"><value>Address deleted</value></data>
+  <data name="SignInLinkError_Erased_Message" xml:space="preserve"><value>This address was deleted from our system. Contact the Board if you want to come back.</value></data>
   <data name="CompleteSignup_Title" xml:space="preserve"><value>Complete your signup</value></data>
   <data name="CompleteSignup_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="CompleteSignup_BurnerNameHelp" xml:space="preserve"><value>This is the name everyone in Humans sees. Use whatever you go by in the community.</value></data>
@@ -680,7 +683,7 @@
   <data name="Privacy_Retention_Active" xml:space="preserve"><value>Data retained while your account is active</value></data>
   <data name="Privacy_Retention_Inactive" xml:space="preserve"><value>Data retained for up to 7 years for legal compliance</value></data>
   <data name="Privacy_Retention_Consent" xml:space="preserve"><value>Retained indefinitely as required for GDPR compliance</value></data>
-  <data name="Privacy_Retention_Deleted" xml:space="preserve"><value>Anonymized after 30-day grace period</value></data>
+  <data name="Privacy_Retention_Deleted" xml:space="preserve"><value>Anonymized after {0}-day grace period</value></data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve"><value>Your Rights</value></data>
   <data name="Privacy_YourRightsIntro" xml:space="preserve"><value>Under GDPR, you have the following rights:</value></data>
   <data name="Privacy_Rights_Access" xml:space="preserve"><value>Request a copy of your personal data</value></data>
@@ -983,4 +986,10 @@
   <data name="A11y_MethodHeading" xml:space="preserve"><value>How we checked</value></data>
   <data name="A11y_Method" xml:space="preserve"><value>Humans is built with HTML, CSS, JavaScript and WAI-ARIA. We assessed it ourselves, running the axe accessibility checker on every page and testing by keyboard.</value></data>
   <data name="A11y_Reviewed" xml:space="preserve"><value>This statement was last reviewed on {0}.</value></data>
+  <data name="Validation_Format_Unreadable" xml:space="preserve"><value>“{0}” could not be read.</value></data>
+  <data name="Validation_Format_Decimal" xml:space="preserve"><value>Use a dot for decimals and no thousands separator, like 1234.50.</value></data>
+  <data name="Validation_Format_WholeNumber" xml:space="preserve"><value>Use digits only, like 12.</value></data>
+  <data name="Validation_Format_Date" xml:space="preserve"><value>Use year-month-day, like 2026-06-05.</value></data>
+  <data name="Validation_Format_DateTime" xml:space="preserve"><value>Use year-month-day and 24-hour time, like 2026-06-05T14:30.</value></data>
+  <data name="Validation_Format_Time" xml:space="preserve"><value>Use 24-hour time, like 14:30.</value></data>
 </root>

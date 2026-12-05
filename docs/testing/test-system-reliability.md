@@ -42,7 +42,7 @@ Skipping a failure with a tracking issue attached is not an alternative to fixin
 
 ### P1 — Turn integration tests on in CI — **shipped**
 
-`Humans.Integration.Tests` stays opt-in (`HUMANS_INTEGRATION_TESTS=1`) for a local `dotnet test`, and `build.yml` runs it on every code PR and nightly, split across four parallel shards from a single prebuilt artifact ([`integration-tests-are-not-ci-tests`](../../memory/process/integration-tests-are-not-ci-tests.md)).
+`Humans.Integration.Tests` stays opt-in (`HUMANS_INTEGRATION_TESTS=1`) for a local `dotnet test`, and `build.yml` runs it after each merge to main, nightly, and on request on a branch, split across four parallel shards from a single prebuilt artifact ([`integration-tests-are-not-ci-tests`](../../memory/process/integration-tests-are-not-ci-tests.md)).
 
 ### P2 — Share one Postgres container across the assembly — **shipped**
 **Value: high · Effort: medium · Risk: medium. Depends on P0. Landed via nobodies-collective/Humans#764.**

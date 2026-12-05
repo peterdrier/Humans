@@ -18,7 +18,6 @@ internal sealed class CashFlowPeriodRow
 {
     public required string Label { get; init; }
     public required LocalDate PeriodStart { get; init; }
-    public required LocalDate PeriodEnd { get; init; }
     public decimal IncomeTotal { get; init; }
     public decimal ExpenseTotal { get; init; }
     public decimal Net { get; init; }

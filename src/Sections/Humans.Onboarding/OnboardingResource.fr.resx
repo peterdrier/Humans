@@ -126,7 +126,7 @@
     <value>Tes données</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Demande la suppression de ton compte — 30 jours pour changer d'avis</value>
+    <value>Demande la suppression de ton compte — {0} jours pour changer d'avis</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Disparaître</value>

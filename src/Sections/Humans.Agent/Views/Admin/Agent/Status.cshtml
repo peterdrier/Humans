@@ -145,16 +145,6 @@
 </div>
 
 <div class="card mb-3">
-    <div class="card-header">Anthropic balance</div>
-    <div class="card-body">
-        <p class="mb-1 text-muted">Balance unavailable — @report.BalanceUnavailableReason.</p>
-        <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
-            Open Anthropic Console
-        </a>
-    </div>
-</div>
-
-<div class="card mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>Unanswered turns (last 7d)</span>
         <a asp-controller="Agent" asp-action="Conversations" asp-route-unansweredOnly="true" class="btn btn-outline-secondary btn-sm">
@@ -218,21 +208,4 @@
     </div>
 </div>
 
-<div class="card mb-3">
-    <div class="card-header">Retention job</div>
-    <div class="card-body">
-        @if (report.Retention.LastRunAt is null)
-        {
-            <p class="text-muted mb-0">Job has not run yet since process start.</p>
-        }
-        else
-        {
-            <dl class="row mb-0">
-                <dt class="col-sm-3">Last run</dt>
-                <dd class="col-sm-9">@report.Retention.LastRunAt.Value.ToInvariantTimestamp()</dd>
-                <dt class="col-sm-3">Last deleted count</dt>
-                <dd class="col-sm-9">@report.Retention.LastDeletedCount</dd>
-            </dl>
-        }
-    </div>
-</div>
+<p class="text-muted small">Every model call the app makes, and the out-of-credit warning, are on <a href="/LLMs">LLMs</a>.</p>

@@ -48,10 +48,6 @@ internal sealed class Application
 
     public Instant? RenewalReminderSentAt { get; set; }
 
-    /// <summary>Retired: no longer written. The history line renders from this row; old rows stay in the GDPR export
-    /// and erasure until the table is dropped.</summary>
-    public ICollection<ApplicationStateHistory> StateHistory { get; } = new List<ApplicationStateHistory>();
-
     public ICollection<BoardVote> BoardVotes { get; } = new List<BoardVote>();
 
     public void ValidateTier()

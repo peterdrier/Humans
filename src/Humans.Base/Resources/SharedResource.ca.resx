@@ -447,6 +447,7 @@
   <data name="Login_Cancelled" xml:space="preserve"><value>L'inici de sessió es va cancel·lar al proveïdor d'inici de sessió.</value></data>
   <data name="Login_CookieMissing" xml:space="preserve"><value>Error d'inici de sessió: el teu navegador no ha retornat la galeta d'inici de sessió en tornar del proveïdor d'inici de sessió. Si us plau, torna-ho a provar.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Aquest compte està bloquejat. Contacta amb un administrador si necessites ajuda per iniciar sessió.</value></data>
+  <data name="Login_AddressErased" xml:space="preserve"><value>Aquesta adreça es va eliminar del nostre sistema. Contacta amb la Junta si vols tornar.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
     <value>Accés denegat</value>
   </data>
@@ -960,6 +961,8 @@
   <data name="SignInLinkError_AccountNotFound_Message" xml:space="preserve"><value>El compte per al qual es va enviar aquest enllaç ja no existeix.</value></data>
   <data name="SignInLinkError_SignupFailed_Title" xml:space="preserve"><value>No hem pogut crear el teu compte</value></data>
   <data name="SignInLinkError_SignupFailed_Message" xml:space="preserve"><value>No s'ha desat res. Torna a obrir el mateix enllaç per tornar-ho a provar.</value></data>
+  <data name="SignInLinkError_Erased_Title" xml:space="preserve"><value>Adreça eliminada</value></data>
+  <data name="SignInLinkError_Erased_Message" xml:space="preserve"><value>Aquesta adreça es va eliminar del nostre sistema. Contacta amb la Junta si vols tornar.</value></data>
   <data name="CompleteSignup_Title" xml:space="preserve">
     <value>Completa el teu registre</value>
   </data>
@@ -1156,7 +1159,7 @@
     <value>Conservats indefinidament segons el RGPD</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Anonimitzats després d'un període de gràcia de 30 dies</value>
+    <value>Anonimitzats després d'un període de gràcia de {0} dies</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Els teus drets</value>
@@ -1549,4 +1552,10 @@
   <data name="A11y_MethodHeading" xml:space="preserve"><value>Com ho hem revisat</value></data>
   <data name="A11y_Method" xml:space="preserve"><value>Humans està fet amb HTML, CSS, JavaScript i WAI-ARIA. L'hem avaluat nosaltres mateixos, passant el comprovador d'accessibilitat axe per totes les pàgines i provant amb teclat.</value></data>
   <data name="A11y_Reviewed" xml:space="preserve"><value>Aquesta declaració es va revisar per última vegada el {0}.</value></data>
+  <data name="Validation_Format_Unreadable" xml:space="preserve"><value>No s'ha pogut llegir «{0}».</value></data>
+  <data name="Validation_Format_Decimal" xml:space="preserve"><value>Fes servir un punt per als decimals i cap separador de milers, per exemple 1234.50.</value></data>
+  <data name="Validation_Format_WholeNumber" xml:space="preserve"><value>Fes servir només xifres, per exemple 12.</value></data>
+  <data name="Validation_Format_Date" xml:space="preserve"><value>Fes servir any-mes-dia, per exemple 2026-06-05.</value></data>
+  <data name="Validation_Format_DateTime" xml:space="preserve"><value>Fes servir any-mes-dia i l'hora en format de 24 hores, per exemple 2026-06-05T14:30.</value></data>
+  <data name="Validation_Format_Time" xml:space="preserve"><value>Fes servir l'hora en format de 24 hores, per exemple 14:30.</value></data>
 </root>

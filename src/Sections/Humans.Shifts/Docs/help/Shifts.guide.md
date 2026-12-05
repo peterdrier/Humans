@@ -32,5 +32,4 @@ Shifts are grouped by event phase:
 
 ### What Happens Automatically
 
-- Confirmation emails are sent when your signup is approved
-- Reminder notifications are sent before your shift starts
+- You get an in-app notification when a coordinator approves or refuses your signup, with their reason if they gave one

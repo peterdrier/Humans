@@ -60,21 +60,21 @@ internal sealed class CampAdminPageBuilder(
         var rows = new List<CampSummaryRowViewModel>(campsWithLeads.Count);
         foreach (var c in campsWithLeads)
         {
-            var season = c.Seasons.FirstOrDefault();
+            var season = c.Seasons.Single();
             rows.Add(new CampSummaryRowViewModel
             {
-                Name = season?.Name ?? c.Slug,
+                Name = season.Name,
                 Slug = c.Slug,
-                SeasonId = season?.Id,
-                AcceptingMembers = season?.AcceptingMembers.ToString() ?? "—",
-                MemberCount = season?.MemberCount ?? 0,
-                Zone = season?.SoundZone?.ToString() ?? "—",
-                SpaceRequirement = season?.SpaceRequirement?.ToString() ?? "—",
+                SeasonId = season.Id,
+                AcceptingMembers = season.AcceptingMembers.ToString(),
+                MemberCount = season.MemberCount,
+                Zone = season.SoundZone?.ToString() ?? "—",
+                SpaceRequirement = season.SpaceRequirement?.ToString() ?? "—",
                 YearsParticipating = c.TimesAtNowhere,
-                EeSlotCount = season?.EeSlotCount ?? 0,
-                EeGrantedCount = season?.EeGrantedCount ?? 0,
-                JoinedMemberCount = season?.JoinedMemberCount ?? 0,
-                LeadUserIds = (season?.LeadUserIds ?? []).ToList()
+                EeSlotCount = season.EeSlotCount,
+                EeGrantedCount = season.EeGrantedCount ?? 0,
+                JoinedMemberCount = season.JoinedMemberCount ?? 0,
+                LeadUserIds = season.LeadUserIds.ToList()
             });
         }
         return rows

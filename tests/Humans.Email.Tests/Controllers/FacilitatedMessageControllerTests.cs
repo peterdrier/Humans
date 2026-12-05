@@ -133,21 +133,6 @@ public sealed class FacilitatedMessageControllerTests
     }
 
     [HumansFact]
-    public void Builder_TombstoneParticipant_RefusesRequest()
-    {
-        foreach (var participant in Enum.GetValues<Participant>())
-        {
-            var sender = Info(_viewerId, "Sender", "sender@example.org");
-            var recipient = Info(_targetId, "Recipient", "recipient@example.org");
-            if (participant == Participant.Sender) sender = sender with { State = UserState.Deleted };
-            else recipient = recipient with { State = UserState.Deleted };
-
-            FacilitatedMessageRequestBuilder.TryBuild(sender, recipient, new SendMessageViewModel { Message = "Hello" })
-                .Should().BeNull();
-        }
-    }
-
-    [HumansFact]
     public async Task Post_AuditFailsAfterQueueing_KeepsSuccess()
     {
         var failure = new InvalidOperationException("Audit unavailable");

@@ -267,20 +267,25 @@ public sealed class Section :
             registry, "TicketVendor:SyncIntervalMinutes", "Ticket Vendor", defaultValue: 15);
 
         yield return new RecurringJobDescriptor(
-            "tickets-vendor-sync", typeof(TicketSyncJob), $"*/{syncIntervalMinutes} * * * *");
+            "tickets-vendor-sync", typeof(TicketSyncJob), $"*/{syncIntervalMinutes} * * * *",
+            "Pulls ticket orders from the ticket vendor. Skipped while the scheduled sync is off on `/Settings#tickets`.");
 
         // Catches webhooks that never arrived; the webhook is only a nudge.
         yield return new RecurringJobDescriptor(
-            "tickets-checkout-reconcile", typeof(TicketCheckoutReconcileJob), "*/5 * * * *");
+            "tickets-checkout-reconcile", typeof(TicketCheckoutReconcileJob), "*/5 * * * *",
+            "Settles open checkout orders whose payment confirmation never arrived.");
 
         // The daily financial check of every platform against Humans' orders; reads only.
-        yield return new RecurringJobDescriptor("tickets-checkout-recon", typeof(TicketReconJob), "30 4 * * *");
+        yield return new RecurringJobDescriptor("tickets-checkout-recon", typeof(TicketReconJob), "30 4 * * *",
+            "Checks every ticketing platform's money against Humans' orders, read only, and mails the ticketing team what doesn't match.");
 
         // Evening in Spain (cron is UTC): pays the resale refunds whose buyer's order has held.
-        yield return new RecurringJobDescriptor("tickets-resale-refund-batch", typeof(TicketResaleRefundJob), "0 19 * * *");
+        yield return new RecurringJobDescriptor("tickets-resale-refund-batch", typeof(TicketResaleRefundJob), "0 19 * * *",
+            "Refunds holders whose ticket sold in resale, once the buyer's payment has held. One audit entry per event.");
 
         // After users-account-deletions (00:00 UTC), so held deletions erase their orders before the event's data goes.
-        yield return new RecurringJobDescriptor("tickets-event-erasure", typeof(TicketEventErasureJob), "0 5 * * *");
+        yield return new RecurringJobDescriptor("tickets-event-erasure", typeof(TicketEventErasureJob), "0 5 * * *",
+            "Erases each event's personal data at its ticketing platform once the post-event hold has passed.");
     }
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>

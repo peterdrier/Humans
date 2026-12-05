@@ -34,7 +34,7 @@ internal sealed class CampContactService(
         var rateLimitKey = CacheKeys.CampContactRateLimit(senderUserId, campId);
         if (!await cache.TryReserveAsync(rateLimitKey, TimeSpan.FromMinutes(10)))
         {
-            return new CampContactResult(Success: false, RateLimited: true);
+            return new CampContactResult(RateLimited: true);
         }
 
         try
@@ -113,6 +113,6 @@ internal sealed class CampContactService(
             }
         }
 
-        return new CampContactResult(Success: true, RateLimited: false);
+        return new CampContactResult(RateLimited: false);
     }
 }

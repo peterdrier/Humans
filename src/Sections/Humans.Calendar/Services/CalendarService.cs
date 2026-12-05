@@ -40,21 +40,6 @@ internal sealed class CalendarService(
         return ev is null ? null : CalendarOccurrenceExpander.ToInfo(ev);
     }
 
-    private async Task<CalendarEventMutationResult> CreateEventAsync(CreateCalendarEventDto dto, Guid createdByUserId, CancellationToken ct = default)
-    {
-        var prepared = PrepareEvent(dto, createdByUserId);
-        if (!prepared.Succeeded) return prepared;
-        if (await RejectOwningTeamAsync(dto.OwningTeamId, ct) is { } teamRejection) return teamRejection;
-        var ev = prepared.Event!;
-
-        await repo.AddAsync(ev, ct);
-
-        await LogCommittedMutationAsync(
-            CalendarAuditActions.CalendarEventCreated, ev.Id,
-            $"Created calendar event '{ev.Title}'", createdByUserId, ev.OwningTeamId);
-
-        return CalendarEventMutationResult.Success(ev);
-    }
 
     /// <summary>An event's owner must be an active, non-hidden team — the set the form's team picker offers.</summary>
     internal static bool CanOwnEvents(TeamInfo team) => team.IsActive && !team.IsHidden;
@@ -134,7 +119,18 @@ internal sealed class CalendarService(
     {
         try
         {
-            return await CreateEventAsync(dto, createdByUserId, ct);
+            var prepared = PrepareEvent(dto, createdByUserId);
+            if (!prepared.Succeeded) return prepared;
+            if (await RejectOwningTeamAsync(dto.OwningTeamId, ct) is { } teamRejection) return teamRejection;
+            var ev = prepared.Event!;
+
+            await repo.AddAsync(ev, ct);
+
+            await LogCommittedMutationAsync(
+                CalendarAuditActions.CalendarEventCreated, ev.Id,
+                $"Created calendar event '{ev.Title}'", createdByUserId, ev.OwningTeamId);
+
+            return CalendarEventMutationResult.Success(ev);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -143,81 +139,6 @@ internal sealed class CalendarService(
         }
     }
 
-    private async Task<CalendarEventMutationResult> UpdateEventAsync(Guid id, CreateCalendarEventDto dto, Guid updatedByUserId, CancellationToken ct = default)
-    {
-        var prepared = PrepareEvent(dto, updatedByUserId);
-        if (!prepared.Succeeded) return prepared;
-        if (await RejectOwningTeamAsync(dto.OwningTeamId, ct) is { } teamRejection) return teamRejection;
-        var candidate = prepared.Event!;
-        CalendarEvent? mutated = null;
-        CalendarEventMutationResult? rejection = null;
-
-        var found = await repo.UpdateAsync(id, ev =>
-        {
-            if (ev.IsAllDay != dto.IsAllDay && ev.Exceptions.Count > 0)
-            {
-                rejection = CalendarEventMutationResult.Failed("Calendar_CannotChangeEventType");
-                return;
-            }
-            var previous = CalendarOccurrenceExpander.ToInfo(ev);
-            var updated = CalendarOccurrenceExpander.ToInfo(candidate);
-            foreach (var exception in previous.Exceptions.Where(x => !x.IsCancelled))
-            {
-                var dtoOverride = new OverrideOccurrenceDto(exception.OverrideStartUtc, exception.OverrideEndUtc,
-                    exception.OverrideTitle, exception.OverrideDescription, exception.OverrideLocation, exception.OverrideLocationUrl,
-                    exception.OverrideStartDate, exception.OverrideEndDateExclusive);
-                if (CalendarRecurrenceRules.GetOverrideRefusal(updated, exception.OriginalOccurrenceStartUtc,
-                        exception.OriginalOccurrenceDate, dtoOverride) is not null)
-                {
-                    rejection = CalendarEventMutationResult.Failed("Calendar_InvalidOccurrenceOverride");
-                    return;
-                }
-            }
-            if (ev.IsAllDay)
-            {
-                foreach (var exception in ev.Exceptions)
-                {
-                    var dateException = previous.Exceptions.Single(x => x.Id == exception.Id);
-                    exception.OriginalOccurrenceDate = dateException.OriginalOccurrenceDate;
-                    exception.OverrideStartDate = dateException.OverrideStartDate;
-                    exception.OverrideEndDateExclusive = dateException.OverrideEndDateExclusive;
-                    exception.OriginalOccurrenceStartUtc = null;
-                    exception.OverrideStartUtc = null;
-                    exception.OverrideEndUtc = null;
-                }
-            }
-            ev.Title = candidate.Title;
-            ev.Description = candidate.Description;
-            ev.Location = candidate.Location;
-            ev.LocationUrl = candidate.LocationUrl;
-            ev.OwningTeamId = candidate.OwningTeamId;
-            ev.StartUtc = candidate.StartUtc;
-            ev.EndUtc = candidate.EndUtc;
-            ev.StartDate = candidate.StartDate;
-            ev.EndDateExclusive = candidate.EndDateExclusive;
-            ev.IsAllDay = candidate.IsAllDay;
-            ev.RecurrenceRule = candidate.RecurrenceRule;
-            ev.RecurrenceTimezone = candidate.RecurrenceTimezone;
-            ev.UpdatedAt = candidate.UpdatedAt;
-            ev.RecurrenceUntilUtc = candidate.RecurrenceUntilUtc;
-            ev.RecurrenceUntilDate = candidate.RecurrenceUntilDate;
-
-            mutated = ev;
-        }, ct);
-
-        if (rejection is not null) return rejection;
-        if (!found || mutated is null)
-        {
-            logger.LogWarning("Calendar event {EventId} not found during update", id);
-            return CalendarEventMutationResult.Missing("Calendar event not found.");
-        }
-
-        await LogCommittedMutationAsync(
-            CalendarAuditActions.CalendarEventUpdated, mutated.Id,
-            $"Updated calendar event '{mutated.Title}'", updatedByUserId, mutated.OwningTeamId);
-
-        return CalendarEventMutationResult.Success(mutated);
-    }
 
     public async Task<CalendarEventMutationResult> UpdateEventWithResultAsync(
         Guid id,
@@ -227,7 +148,78 @@ internal sealed class CalendarService(
     {
         try
         {
-            return await UpdateEventAsync(id, dto, updatedByUserId, ct);
+            var prepared = PrepareEvent(dto, updatedByUserId);
+            if (!prepared.Succeeded) return prepared;
+            if (await RejectOwningTeamAsync(dto.OwningTeamId, ct) is { } teamRejection) return teamRejection;
+            var candidate = prepared.Event!;
+            CalendarEvent? mutated = null;
+            CalendarEventMutationResult? rejection = null;
+
+            var found = await repo.UpdateAsync(id, ev =>
+            {
+                if (ev.IsAllDay != dto.IsAllDay && ev.Exceptions.Count > 0)
+                {
+                    rejection = CalendarEventMutationResult.Failed("Calendar_CannotChangeEventType");
+                    return;
+                }
+                var previous = CalendarOccurrenceExpander.ToInfo(ev);
+                var updated = CalendarOccurrenceExpander.ToInfo(candidate);
+                foreach (var exception in previous.Exceptions.Where(x => !x.IsCancelled))
+                {
+                    var dtoOverride = new OverrideOccurrenceDto(exception.OverrideStartUtc, exception.OverrideEndUtc,
+                        exception.OverrideTitle, exception.OverrideDescription, exception.OverrideLocation, exception.OverrideLocationUrl,
+                        exception.OverrideStartDate, exception.OverrideEndDateExclusive);
+                    if (CalendarRecurrenceRules.GetOverrideRefusal(updated, exception.OriginalOccurrenceStartUtc,
+                            exception.OriginalOccurrenceDate, dtoOverride) is not null)
+                    {
+                        rejection = CalendarEventMutationResult.Failed("Calendar_InvalidOccurrenceOverride");
+                        return;
+                    }
+                }
+                if (ev.IsAllDay)
+                {
+                    foreach (var exception in ev.Exceptions)
+                    {
+                        var dateException = previous.Exceptions.Single(x => x.Id == exception.Id);
+                        exception.OriginalOccurrenceDate = dateException.OriginalOccurrenceDate;
+                        exception.OverrideStartDate = dateException.OverrideStartDate;
+                        exception.OverrideEndDateExclusive = dateException.OverrideEndDateExclusive;
+                        exception.OriginalOccurrenceStartUtc = null;
+                        exception.OverrideStartUtc = null;
+                        exception.OverrideEndUtc = null;
+                    }
+                }
+                ev.Title = candidate.Title;
+                ev.Description = candidate.Description;
+                ev.Location = candidate.Location;
+                ev.LocationUrl = candidate.LocationUrl;
+                ev.OwningTeamId = candidate.OwningTeamId;
+                ev.StartUtc = candidate.StartUtc;
+                ev.EndUtc = candidate.EndUtc;
+                ev.StartDate = candidate.StartDate;
+                ev.EndDateExclusive = candidate.EndDateExclusive;
+                ev.IsAllDay = candidate.IsAllDay;
+                ev.RecurrenceRule = candidate.RecurrenceRule;
+                ev.RecurrenceTimezone = candidate.RecurrenceTimezone;
+                ev.UpdatedAt = candidate.UpdatedAt;
+                ev.RecurrenceUntilUtc = candidate.RecurrenceUntilUtc;
+                ev.RecurrenceUntilDate = candidate.RecurrenceUntilDate;
+
+                mutated = ev;
+            }, ct);
+
+            if (rejection is not null) return rejection;
+            if (!found || mutated is null)
+            {
+                logger.LogWarning("Calendar event {EventId} not found during update", id);
+                return CalendarEventMutationResult.Missing("Calendar event not found.");
+            }
+
+            await LogCommittedMutationAsync(
+                CalendarAuditActions.CalendarEventUpdated, mutated.Id,
+                $"Updated calendar event '{mutated.Title}'", updatedByUserId, mutated.OwningTeamId);
+
+            return CalendarEventMutationResult.Success(mutated);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

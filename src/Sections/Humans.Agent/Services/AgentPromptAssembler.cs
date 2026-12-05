@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using Humans.Base.Extensions;
 using Humans.Agent.Models;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 
 namespace Humans.Agent.Services;
 
@@ -112,7 +112,7 @@ internal sealed class AgentPromptAssembler : IAgentPromptAssembler
             $"  - [{entry.Key}] {startIso} — {entry.Label} ({entry.Status})");
     }
 
-    public IReadOnlyList<AnthropicToolDefinition> BuildToolDefinitions() =>
+    public IReadOnlyList<LLMToolDefinition> BuildToolDefinitions() =>
     [
         new(Name: AgentToolNames.FetchFeatureSpec,
             Description: "Fetch a feature specification by its filename stem (e.g. \"shift-management\"). A miss lists every stem you may ask for.",

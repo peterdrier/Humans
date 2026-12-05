@@ -590,8 +590,10 @@ internal sealed class CachingUserService(
         MutateAsync(async () =>
         {
             var updated = await WithInnerAsync(inner => inner.UpdateUserEmailAsync(userId, emailId, command, ct));
-            // The flag change committed; finish the read-through refresh before returning to its caller.
-            if (updated.Succeeded) await RefreshUserEmailsAsync(userId, CancellationToken.None);
+            // The flag change committed, or an erased address's pending row was removed; finish the read-through
+            // refresh before returning to its caller.
+            if (updated.Succeeded || string.Equals(updated.ErrorKey, UserService.ErasedErrorKey, StringComparison.Ordinal))
+                await RefreshUserEmailsAsync(userId, CancellationToken.None);
             return updated;
         });
 
@@ -620,12 +622,12 @@ internal sealed class CachingUserService(
             return result;
         });
 
-    public Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
+    public Task<bool> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.ApplyExpiredDeletionAnonymizationAsync(userId, ct));
-            if (result is not null) await RefreshEntryAsync(userId);
+            if (result) await RefreshEntryAsync(userId);
             return result;
         });
 

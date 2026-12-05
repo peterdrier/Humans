@@ -124,8 +124,7 @@ public class BackdoorFinanceControllerTests
         var json = Emitted(await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken));
 
         json.Should().Contain(@"""payeeName"":null").And.Contain(@"""payeeIbanMasked"":null");
-        json.Should().Contain(@"""registeredInHolded"":null");
-        await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
+        json.Should().Contain(@"""owedToMember"":null").And.Contain(@"""paid"":null");
     }
 
     [HumansFact]
@@ -291,6 +290,39 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
+    public async Task ExpenseReports_Draft_CarriesCreatedAt()
+    {
+        var userId = Guid.NewGuid();
+        SetPrincipal(userId);
+        SetFinanceAdmin(false);
+        var report = Report(submitterUserId: userId, status: ExpenseReportStatus.Draft) with { SubmittedAt = null };
+        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
+        SetReportViewer(userId, report);
+
+        var result = await _sut.ExpenseReports(null, null, Xunit.TestContext.Current.CancellationToken);
+
+        var json = Emitted(result);
+        json.Should().Contain(@"""createdAt"":""2026-04-30T09:00:00Z""");
+        json.Should().Contain(@"""submittedAt"":null");
+    }
+
+    [HumansFact]
+    public async Task ExpenseReport_Draft_CarriesCreatedAt()
+    {
+        var userId = Guid.NewGuid();
+        SetPrincipal(userId);
+        SetFinanceAdmin(false);
+        var report = Report(submitterUserId: userId, status: ExpenseReportStatus.Draft) with { SubmittedAt = null };
+        _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
+        SetReportViewer(userId, report);
+        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
+
+        var result = await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken);
+
+        Emitted(result).Should().Contain(@"""createdAt"":""2026-04-30T09:00:00Z""");
+    }
+
+    [HumansFact]
     public async Task ExpenseReports_FinanceAdmin_MasksIban()
     {
         var userId = Guid.NewGuid();
@@ -447,13 +479,13 @@ public class BackdoorFinanceControllerTests
         var json = Emitted(result);
         json.Should().Contain(@"""syncState"":""Pushed""");
         json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""registeredInHolded"":null");
+        json.Should().Contain(@"""registeredInHolded"":true").And.Contain(@"""paid"":false");
         json.Should().Contain(@"""owedToMember"":null");
     }
 
     /// <summary>A category coordinator's <c>View</c> succeeds on a different
-    /// ground, but they are neither the submitter nor a finance admin — so they get none of the
-    /// payee name, IBAN, or Holded ids.</summary>
+    /// ground, but they are neither the submitter nor a finance admin — so, as on
+    /// <c>/Expenses/{id}</c>, they learn only that the report reached Holded.</summary>
     [HumansFact]
     public async Task ExpenseReport_OtherCoordinator_SeesNoPayeeIban()
     {
@@ -462,6 +494,7 @@ public class BackdoorFinanceControllerTests
         var report = Report();
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         SetCanView(true, report);
+        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
 
         var result = await _sut.ExpenseReport(report.Id, Xunit.TestContext.Current.CancellationToken);
 
@@ -470,9 +503,8 @@ public class BackdoorFinanceControllerTests
         json.Should().Contain(@"""payeeIbanMasked"":null");
         json.Should().Contain(@"""holdedContactId"":null");
         json.Should().Contain(@"""syncState"":null");
-        json.Should().Contain(@"""registeredInHolded"":null");
-        // Nothing to show either half, so the report/timeline call is skipped outright.
-        await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
+        json.Should().Contain(@"""registeredInHolded"":true");
+        json.Should().Contain(@"""owedToMember"":null").And.Contain(@"""paid"":null");
     }
 
     /// <summary>The submitter half: they see the payee name (it is their own reimbursement)

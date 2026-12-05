@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Governance/**
-  src/Sections/Humans.Governance.Contracts/**
 -->
 
 # Governance — target shape
@@ -76,8 +75,8 @@ Load-bearing consequences of the grouping:
 
 Written fresh from the shapes, not from today's folders.
 
-- **`applications` aggregate**: `Application` (+ `ApplicationStateHistory`, `BoardVote` as
-  aggregate-local children) and the per-member tier row it grants, one repository as the sole
+- **`applications` aggregate**: `Application` (+ `BoardVote` as
+  an aggregate-local child) and the per-member tier row it grants, one repository as the sole
   reader/writer of those tables, one service holding the state-machine rules and the fan-out to
   email / notifications / audit / system teams. S1–S5 are this. The tier register is a second
   table in the same repository because an approval writes both in one save.
@@ -121,10 +120,7 @@ Each cites the line that enforces it.
 - A tier lapses only when no Approved application for it is still in term; the member drops to
   their other in-term tier, or to Volunteer, and each drop is audited
   (`Services/MembershipTierService.cs:47`).
-- `application_state_history` is retired: nothing writes it, and the history line renders from
-  the application row. GDPR erasure still nulls `Notes` on the rows of the
-  person's own applications and on the rows they authored as a Board member
-  (`Data/ApplicationRepository.cs:317`, `:337`).
+- The history line renders from the application row; the old state-history table is dropped.
 - Casting a Board vote is Board-only and finalizing is Admin-only
   (`Controllers/GovernanceBoardVotingController.cs:113`, `:156`).
 

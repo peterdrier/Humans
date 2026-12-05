@@ -119,7 +119,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     private readonly GovernanceEmails _emailMessages = TestGovernanceEmails.Create();
     private readonly INotificationEmitter _notificationService = Substitute.For<INotificationEmitter>();
     private readonly IGoogleGroupSync _groupSync = Substitute.For<IGoogleGroupSync>();
-    private readonly IHumansMetrics _metrics = Substitute.For<IHumansMetrics>();
     private readonly ISystemRoleService _systemRoleService = Substitute.For<ISystemRoleService>();
     private readonly CachingGovernanceManagement _badgeCache = new(
         Substitute.For<IServiceScopeFactory>(), NullLogger<CachingGovernanceManagement>.Instance);
@@ -154,7 +153,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         _emailMessages,
         _notificationService,
         new GovernanceBodySync(new GovernanceBodyRepository(_governanceDbFactory), _groupSync, Substitute.For<IGoogleSyncWrite>()),
-        _metrics,
         _tierCache,
         _badgeCache,
         _clock,
@@ -460,7 +458,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         updated.Status.Should().Be(ApplicationStatus.Withdrawn);
         await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierApplicationWithdrawn,
             Arg.Any<string>(), app.Id, Arg.Any<string>(), userId);
-        _metrics.Received().RecordApplicationProcessed("withdrawn");
         VotingBadgeCached(boardMemberId).Should().BeFalse();
     }
 
@@ -651,11 +648,10 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         await approve.Should().ThrowAsync<InvalidOperationException>().WithMessage("Tier grant save failed");
         await using var verify = await factory.CreateDbContextAsync(ct);
-        var saved = await verify.Applications.Include(a => a.StateHistory).SingleAsync(ct);
+        var saved = await verify.Applications.SingleAsync(ct);
         saved.Status.Should().Be(ApplicationStatus.Submitted);
         saved.ResolvedAt.Should().BeNull();
         saved.TermExpiresAt.Should().BeNull();
-        saved.StateHistory.Should().BeEmpty();
         (await verify.BoardVotes.SingleAsync(ct)).BoardMemberUserId.Should().Be(voterId);
         var tier = await verify.MembershipTiers.SingleOrDefaultAsync(ct);
         if (existingTier)
@@ -1357,13 +1353,13 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     {
         var userA = Guid.NewGuid();
         var userB = Guid.NewGuid();
-        await SeedSubmittedApplicationAsync(userA);
+        var application = await SeedSubmittedApplicationAsync(userA);
         await SeedSubmittedApplicationAsync(userB);
 
         var result = await _service.GetUserApplicationsAsync(userA, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
-        result[0].UserId.Should().Be(userA);
+        result[0].Id.Should().Be(application.Id);
     }
 
     [HumansFact]

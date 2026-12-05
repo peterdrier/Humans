@@ -133,11 +133,13 @@ public sealed class Section :
         // The Sabadell line lands 6-50 h after a file is generated, so hourly buys nothing; :17 avoids the on-the-hour
         // stampede.
         yield return new RecurringJobDescriptor(
-            "sepa-bank-booking", typeof(SepaBankBookingJob), "17 */2 * * *");
+            "sepa-bank-booking", typeof(SepaBankBookingJob), "17 */2 * * *",
+            "Books the SEPA transfers whose bank line has arrived from Sabadell, and retries reconciliations still pending.");
 
         // After Holded's nightly sync (03:00: purchase documents, then the ledger), so both mirrors it reads are fresh.
         yield return new RecurringJobDescriptor(
-            "expense-recon", typeof(ExpenseReconJob), "30 3 * * *");
+            "expense-recon", typeof(ExpenseReconJob), "30 3 * * *",
+            "Recomputes the check of expense reports against Holded (shown at `/Finance/ExpenseRecon`) and logs its totals.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

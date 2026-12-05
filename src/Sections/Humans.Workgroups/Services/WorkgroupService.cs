@@ -47,7 +47,6 @@ internal sealed class WorkgroupService(
         Guid actorUserId, WorkgroupApplication application, CancellationToken ct = default)
     {
         ct = CancellationToken.None;
-        ArgumentNullException.ThrowIfNull(application);
         var validation = await ValidateApplicationAsync(application, ct);
         if (validation.Refusal is { } applicationRefusal) return new(Refusal: applicationRefusal);
         application = validation.Value!;
@@ -120,7 +119,6 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult> EditRegisterAsync(
         Guid workgroupId, Guid actorUserId, WorkgroupRegisterEdit edit, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(edit);
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
@@ -266,7 +264,6 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult<Guid>> CreateMeetingAsync(
         Guid workgroupId, Guid actorUserId, WorkgroupMeetingSave save, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
@@ -290,7 +287,6 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult> UpdateMeetingAsync(
         Guid meetingId, Guid actorUserId, WorkgroupMeetingSave save, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         var meetingResult = await RequireLiveMeetingAsync(meetingId, ct);
         if (meetingResult.Refusal is { } meetingRefusal) return new(Refusal: meetingRefusal);
         var meeting = meetingResult.Value!;
@@ -333,7 +329,6 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult<Guid>> AddLogEntryAsync(
         Guid workgroupId, Guid actorUserId, WorkgroupLogEntrySave save, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
@@ -367,7 +362,6 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult> UpdateLogEntryAsync(
         Guid entryId, Guid actorUserId, WorkgroupLogEntrySave save, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         var entry = await repository.GetLogEntryAsync(entryId, ct);
         if (entry is null) return new(Refusal: new(WorkgroupErrorKeys.NotFound));
         var workgroupResult = await RequireActiveAsync(entry.WorkgroupId, ct);
@@ -523,7 +517,6 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult<ExpenseAccountRef?>> SetBudgetAsync(
         Guid workgroupId, Guid actorUserId, WorkgroupBudgetSave save, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         if (ValidateBudgetAmount(save.Amount) is { } budgetRefusal)
             return new(Refusal: budgetRefusal);
 
@@ -605,11 +598,11 @@ internal sealed class WorkgroupService(
 
     // Read in all supported cultures under the localized "Budget set" badge, so it carries figures only, never English prose.
     internal static string BudgetLogBody(Workgroup w) => w.BudgetAmount is { } amount
-        ? $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR · {w.HoldedAccountNumber}"
+        ? string.Create(CultureInfo.InvariantCulture, $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR · {w.HoldedAccountNumber}")
         : "—";
 
     internal static string BudgetAuditSummary(Workgroup w) => w.BudgetAmount is { } amount
-        ? $"Budget set to {amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR, account {w.HoldedAccountNumber}"
+        ? string.Create(CultureInfo.InvariantCulture, $"Budget set to {amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR, account {w.HoldedAccountNumber}")
         : "Budget cleared";
 
     /// <summary>
@@ -742,7 +735,6 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult<Guid>> CreateDocumentAsync(
         Guid workgroupId, Guid actorUserId, WorkgroupDocumentSave save, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
@@ -770,7 +762,6 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult> UpdateDocumentAsync(
         Guid documentId, Guid actorUserId, WorkgroupDocumentSave save, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         var documentResult = await RequireDocumentAsync(documentId, ct);
         if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
         var (_, document) = documentResult.Value;
@@ -817,7 +808,6 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult> OpenCommentsAsync(
         Guid documentId, Guid actorUserId, WorkgroupCommentWindow window, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(window);
         var documentResult = await RequireDocumentAsync(documentId, ct);
         if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
         var (workgroup, document) = documentResult.Value;
@@ -1351,7 +1341,6 @@ internal sealed class WorkgroupService(
         IReadOnlyList<Guid> coordinatorUserIds,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(coordinatorUserIds);
         var result = await RequireActiveAsync(workgroupId, ct);
         return result.Refusal is { } refusal ? new(Refusal: refusal)
             : await ApplyCoordinatorsAsync(result.Value!, actorUserId, coordinatorUserIds, actorUserId, ct);
@@ -1363,7 +1352,6 @@ internal sealed class WorkgroupService(
         IReadOnlyList<Guid> coordinatorUserIds,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(coordinatorUserIds);
         var result = await RequireAsync(workgroupId, ct);
         return result.Refusal is { } refusal ? new(Refusal: refusal)
             : await ApplyCoordinatorsAsync(result.Value!, actorUserId, coordinatorUserIds, null, ct);
@@ -1904,7 +1892,6 @@ internal sealed class WorkgroupService(
         Guid actorUserId, WorkgroupBootstrap bootstrap, CancellationToken ct = default)
     {
         ct = CancellationToken.None;
-        ArgumentNullException.ThrowIfNull(bootstrap);
         var validation = await ValidateApplicationAsync(bootstrap.Application, ct);
         if (validation.Refusal is { } applicationRefusal) return new(Refusal: applicationRefusal);
         var application = validation.Value!;

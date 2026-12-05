@@ -8,5 +8,4 @@ internal sealed record AudienceStats(
     int Candidates,
     int ExcludedUnsubscribed,
     int CurrentlyInGroup,
-    Instant? LastSyncAt,
-    string? LastSyncSummary);
+    Instant? LastSyncAt);

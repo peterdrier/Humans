@@ -177,15 +177,6 @@ internal sealed class TicketSyncService(
 
             return await DeferSyncAsync(syncState);
         }
-        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
-        {
-            // The caller token is still active: an inner TimeoutException is HttpClient's own timeout signal.
-            logger.LogWarning(
-                "Ticket sync: TicketTailor request timed out for event {EventId}, will retry next run",
-                eventId);
-
-            return await DeferSyncAsync(syncState);
-        }
         catch (Exception ex)
         {
             logger.LogError(ex, "Ticket sync failed for event {EventId}", eventId);

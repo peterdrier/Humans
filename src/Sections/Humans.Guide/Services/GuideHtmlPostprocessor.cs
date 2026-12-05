@@ -19,9 +19,6 @@ internal sealed class GuideHtmlPostprocessor
 
     public string Rewrite(string html, GuideSettings settings)
     {
-        ArgumentNullException.ThrowIfNull(html);
-        ArgumentNullException.ThrowIfNull(settings);
-
         var githubRepoBlobBase =
             $"https://github.com/{settings.Owner}/{settings.Repository}/blob/{settings.Branch}/";
         var rawBase = settings.RawContentBaseUrl;

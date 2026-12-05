@@ -44,7 +44,7 @@ Core entity: contact info, slug, flags.
 
 ### CampSeason
 
-Per-event season data (name, blurbs, community info, placement), retaining `Year` for year-based consumers. `EeSlotCount` (int, default 0) tracks the Early Entry slot cap for the season; managed by CampsAdmin. `EventSettingsId` (Guid?, bare id of Settings' `settings_events` row) is stamped from the explicitly selected event on creation. Season reads key on that stored id: one season per camp per event (unique `(CampId, EventSettingsId)`), and a year can hold several events. Unassigned legacy seasons retain null in `CampSeasonInfo` and are excluded from event-specific membership, duplicate-season checks and name-lock updates. They remain available to historical and GDPR reads. New camps register for the selected open event.
+Per-event season data (name, blurbs, community info, placement), retaining `Year` for year-based consumers. `EeSlotCount` (int, default 0) tracks the Early Entry slot cap for the season; managed by CampsAdmin. `EventSettingsId` (Guid?, bare id of Settings' `settings_events` row) is stamped from the explicitly selected event on creation. Season reads key on that stored id: one season per camp per event (unique `(CampId, EventSettingsId)`), and a year can hold several events. `GetCampsForEventAsync` returns only camps carrying that single season; directory, admin summary, export, season details and request meters consume that projection directly. Unassigned legacy seasons retain null in `CampSeasonInfo` and are excluded from event-specific membership, duplicate-season checks and name-lock updates. They remain available to historical and GDPR reads. New camps register for the selected open event.
 
 **Table:** `camp_seasons`
 
@@ -209,6 +209,8 @@ Admin pages live under `/Camps/Admin/*` — never `/Admin/Camps/*` (per `docs/ar
 | Admin | Delete camps |
 
 ## Invariants
+
+- Roster shift-count badges distinguish two, three, four and five-or-more signups with 25%, 50%, 75% and solid green backgrounds; their explicit text-color utilities retain readable labels.
 
 - Camp management, event submission and coordinator-based compliance access resolve the cookie identity through `IUserService` before checking the surviving account's roles. Missing accounts and roles held only by a stale alias grant no membership-based access. Reads retain request cancellation; existing administrator and Board bypasses are unchanged.
 

@@ -136,14 +136,14 @@
   <data name="Expenses_Flash_EndorseFailed" xml:space="preserve"><value>No se pudo avalar el informe.</value></data>
   <data name="Expenses_Flash_ReportRejected" xml:space="preserve"><value>Informe rechazado.</value></data>
   <data name="Expenses_Flash_RejectFailed" xml:space="preserve"><value>No se pudo rechazar el informe.</value></data>
-  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Datos de línea no válidos.</value></data>
+  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Revisa la línea: necesita una descripción y un importe de 0.01 a 1000000, con punto para los decimales, por ejemplo 12.50.</value></data>
   <data name="Expenses_Flash_ReceiptAdded" xml:space="preserve"><value>Recibo añadido.</value></data>
   <data name="Expenses_Flash_InvoiceAdded" xml:space="preserve"><value>Factura añadida. Ahora añade los recibos que la respaldan.</value></data>
   <data name="Expenses_Flash_LineAdded" xml:space="preserve"><value>Línea añadida.</value></data>
   <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Selecciona un archivo.</value></data>
   <data name="Expenses_Flash_AttachmentRemoved" xml:space="preserve"><value>Adjunto eliminado.</value></data>
   <data name="Expenses_Flash_LoadIbanFailed" xml:space="preserve"><value>No se pudo cargar el formulario de IBAN.</value></data>
-  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Importe máximo no válido.</value></data>
+  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Introduce el máximo como un importe de 0.01 a 1000000, con punto para los decimales, por ejemplo 250.00.</value></data>
   <data name="Expenses_Flash_RejectionReasonRequired" xml:space="preserve"><value>Se requiere un motivo de rechazo.</value></data>
   <data name="Expenses_Flash_LoadReviewQueueFailed" xml:space="preserve"><value>No se pudo cargar la cola de revisión.</value></data>
   <data name="Expenses_Flash_InvalidApprovalInput" xml:space="preserve"><value>Datos de aprobación no válidos.</value></data>
@@ -223,7 +223,7 @@
   <data name="Expenses_Save" xml:space="preserve"><value>Guardar</value></data>
   <data name="Expenses_ReceiptBehindInvoice" xml:space="preserve"><value>Recibo de la factura</value></data>
   <data name="Expenses_Iban_ReportNotFound" xml:space="preserve"><value>Informe no encontrado.</value></data>
-  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>Formato de IBAN no válido.</value></data>
+  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>No se ha podido leer ese IBAN. Introduce el código de país y después los dígitos, por ejemplo ES91 2100 0418 4502 0005 1332.</value></data>
   <data name="Expenses_Iban_RequiredForPendingReport" xml:space="preserve"><value>Este informe está pendiente de pago y necesita un IBAN. Sustitúyelo en lugar de eliminarlo.</value></data>
   <data name="Expenses_Iban_SaveFailed" xml:space="preserve"><value>No se pudo guardar el IBAN.</value></data>
   <data name="Expenses_Iban_Removed" xml:space="preserve"><value>IBAN eliminado.</value></data>

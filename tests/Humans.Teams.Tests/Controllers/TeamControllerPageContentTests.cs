@@ -746,7 +746,7 @@ public class TeamControllerPageContentTests
     public async Task Details_OrdersMembersAndChildLinksBeforeMapping()
     {
         var team = new TeamPageTeamSummary(
-            Guid.NewGuid(), "Test", "Test", null, "test", true, false, false,
+            Guid.NewGuid(), "Test", null, "test", true, false, false,
             SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), false,
             null, [], null, null, null);
         var coordinator = new TeamPageMemberSummary(Guid.NewGuid(), "Coordinator", TeamMemberRole.Coordinator);
@@ -791,7 +791,7 @@ public class TeamControllerPageContentTests
             - [x] Complete
             """;
         var team = new TeamPageTeamSummary(
-            Guid.NewGuid(), "Test", "Test", null, "test", true, false, false,
+            Guid.NewGuid(), "Test", null, "test", true, false, false,
             SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), false,
             markdown, [], Instant.FromUtc(2026, 1, 1, 0, 0), Guid.NewGuid(), null);
         var page = new TeamPageDetailResult(

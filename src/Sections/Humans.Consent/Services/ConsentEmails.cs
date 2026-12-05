@@ -21,7 +21,6 @@ internal sealed class ConsentEmails(
     public EmailMessage ReConsentsRequired(Guid userId, string userEmail, string userName, IReadOnlyList<string> documentNames, string? culture = null)
         => Localized(culture, () =>
         {
-            ArgumentNullException.ThrowIfNull(documentNames);
             var subject = documentNames.Count == 1
                 ? localizer["Consent_Email_ReConsentRequired_Subject_Single", documentNames[0]]
                 : L("Consent_Email_ReConsentRequired_Subject_Multiple");
@@ -35,7 +34,6 @@ internal sealed class ConsentEmails(
     public EmailMessage ReConsentReminder(Guid userId, string userEmail, string userName, IReadOnlyList<string> documentNames, int daysRemaining, string? culture = null)
         => Localized(culture, () =>
         {
-            ArgumentNullException.ThrowIfNull(documentNames);
             var docsHtml = string.Join("\n", documentNames.Select(d => $"<li>{Encode(d)}</li>"));
             return new EmailMessage(userEmail, userName, userId,
                 localizer["Consent_Email_ReConsentReminder_Subject", daysRemaining],

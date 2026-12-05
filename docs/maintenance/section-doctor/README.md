@@ -211,7 +211,8 @@ earlier target was wrong.
 file it claims. Tool runs — reforge `surface-score --format compact --group <Section>`, the
 `section-conformance.yml` detectors, InspectCode — execute as background commands on the main
 thread; their output is written under `$RUNDIR/assessment/` and handed to the thread that
-classifies it, never re-run inside a subagent. The same for the extractors: `doctor.py comments`
+classifies it, never re-run inside a subagent. Run `surface-score` only after a real `dotnet build`: on an
+unbuilt tree it under-reports with no diagnostic, so never compare a built and an unbuilt score. The same for the extractors: `doctor.py comments`
 and `doctor.py history` write the Comments and History threads' whole input there, so those
 threads read a few hundred lines instead of every source file. Reading threads dispatch (small main-thread context
 is worth more than any model swap); Shape and Behavior & bugs stay on main.
@@ -427,7 +428,9 @@ test run, `doctor.py push`, and the PR against `peterdrier/Humans` `main`:
 - Body: header paragraph (run, section, run-file link, target link) ending with the `UPCOMING:`
   forecast from `$RUNDIR/selection.txt` (omitted under `--section`); assessment summary;
   worked/skipped bullets; `## Needs Peter`, numbered, citing findings by number, answerable in a
-  word or two. The PR body is the authoritative queue while the PR is open.
+  word or two. The PR body is the authoritative queue while the PR is open. When the block has
+  an unanswered item, add the `question` label to the PR
+  (`memory/process/questions-for-peter.md`) so the morning thread asks it.
 - Cost: `python docs/maintenance/section-doctor/cost-report.py`, posted as one PR comment right
   after creation (`gh pr comment --body-file`, or the MCP comment tool), never into the body or the
   run file, never compared to another run. On failure it prints `Cost: unmeasured (<error>)`;

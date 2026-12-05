@@ -48,6 +48,18 @@
   (`AccountDeletionService`, driven by `ProcessAccountDeletionsJob`); its own
   doc owns the detail.
 
+## Deletion grace period
+
+A requested account deletion waits **21 days** before the erasure runs, so the member can cancel. The number lives in
+one place, `DeletionGracePeriod.Days` (`src/Humans.Base/Gdpr/DeletionGracePeriod.cs`); code, translated copy and docs
+refer to it and never repeat it. 21 days plus the daily job keeps the erasure inside GDPR's one-month limit for acting
+on a request (Article 12(3)). A ticket for an event that hasn't finished can push the date later, to its post-event
+hold date; the Users deletion lifecycle owns that rule.
+
+After the erasure, Users keeps one-way fingerprints of the person's confirmed addresses (the erased list) so
+imports and sign-ups never bring them back. See ErasedAddress in [Users.md](../../Humans.Users/Docs/Users.md).
+An Admin can start a deletion on a member's behalf (for a request made by email); it waits the same 21 days.
+
 ## Routing
 
 Controllers and views (`Views/User/Status`, `Views/User/Deletion`), so the project is
@@ -123,6 +135,7 @@ calls `EraseForUserAsync` per merge-chain id from the deletion paths.
   id as it completes — so Gdpr keeps no dependency on the Users merge primitive
   or its caches, and a mid-chain failure still leaves the already-erased ids'
   caches dropped.
+- Contributor slice constants, payload fields and retention wording stay with the owning implementation; no central schema or contributor roster is maintained in the global feature spec. Erasure-only keys are valid even when a contributor exports no slices. ErasureDeclaration must be state-independent (no context, clock or instance reads), because the existing coverage check reads it from an uninitialized instance. EraseForUserAsync is idempotent so the whole cascade can retry after a partial failure.
 - **Non-null section names are unique across contributors and both calls.** A
   duplicate among non-null slices is a programming error and throws `InvalidOperationException` naming the section —
   it is not last-writer-wins.
@@ -209,7 +222,7 @@ sealed`) behind the public `IGdprService` in `Contracts/`, exposing both
 - `GdprResource` (section root, all supported cultures) holds the section's page copy and
   flash messages; its controllers take `IStringLocalizer<GdprResource>`.
 - The contributor forwarding factories deliberately do **not** live in
-  `Section.Register`: each
+  Gdpr's `Section.Register`: each
   `AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<X>())` belongs to
   the section that owns `X` and is registered beside it.
 - **Decorator decision:** no caching decorator. An export is a one-off download

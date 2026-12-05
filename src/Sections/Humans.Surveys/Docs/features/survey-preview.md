@@ -1,71 +1,36 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Surveys/Controllers/SurveyAdminController.cs
+  src/Sections/Humans.Surveys/Authorization/SurveyAuthorizationHandler.cs
+  src/Sections/Humans.Surveys/Services/SurveyPreviewEmailService.cs
+  src/Sections/Humans.Surveys/Services/SurveyPreviewTokenProvider.cs
+  src/Sections/Humans.Surveys/Views/SurveyAdmin/_SurveyPreviewMenu.cshtml
+  src/Sections/Humans.Surveys/Views/Shared/_PreviewNotice.cshtml
+-->
+<!-- freshness:flag-on-change
+  Protected preview access, read-only rendering, signed links or preview email side effects changed.
+-->
+
 # Survey preview and preview email
 
-## Business context
+Authors rehearse the respondent experience and initial invitation without sending to a real audience or creating misleading participation data. Requested in nobodies-collective/Humans#1108.
 
-Board and Admin survey authors need to verify the respondent experience and invitation email before
-opening a survey or selecting and sending to an audience. Requiring a real audience send for testing
-risks creating misleading invitation/funnel data and makes authoring unnecessarily slow.
-
-## User stories and acceptance criteria
+## Author Journeys
 
 ### Preview a survey
-
-- A Surveys Admin, Board or Admin can open Preview from the survey list, builder, or Send page.
-- Preview opens in a new browser tab from those entry points.
-- Draft, Open, and Closed surveys can all be previewed.
-- The preview reuses the respondent intro, question-page, grid, and thank-you views.
-- The preview displays all authored questions, including conditional questions, so every question can
-  be inspected without manufacturing branch answers.
-- Page navigation is read-only. The final Submit button is disabled and every preview page states that
-  answers and activity are not saved.
+Open Preview from the list, builder or Send page in a new tab. Inspect the intro, all authored questions (including conditional ones) and thank-you screen without recording answers. The survey's author may preview it, as may Surveys Admin, Board and Admin; this is not limited to Board/Admin authors.
 
 ### Preview the invitation email
-
-- The survey list, builder, and Send page use a shared Preview dropdown with **Preview survey** and
-  **Preview email** choices; both open in a new browser tab.
-- The email preview is side-effect-free and shows the subject and rendered invitation body for the
-  currently authenticated user's notification email and preferred culture.
-- It uses the same typed message factory, signed preview link, and Email-owned branded body composer
-  as `Send preview email to me`, including the real header, footer, and environment banner, but does
-  not enqueue an outbox message.
+Choose Preview email to inspect the saved survey's invitation subject and complete branded body for your notification address and resolved culture. This rendering creates no outbox message.
 
 ### Send a preview email to myself
+Queue the invitation to your own notification address and follow its protected preview link. It uses the real invitation template and Email transport while leaving Surveys' invitation, response and participation ledgers untouched.
 
-- A Surveys Admin, Board or Admin can queue a preview email from the Send page or from the preview notice shown on
-  the intro, question, and thank-you pages.
-- The recipient is the currently authenticated user's canonical notification email.
-- The message uses the same localized survey-invitation template, authored custom subject/message
-  (or standard-copy fallbacks), routing category, branded wrapping, and outbox transport as a regular
-  invitation.
-- Its signed link preserves the recipient's resolved culture and opens the protected preview instead of
-  the answering flow.
-- Sending or following a preview email creates no invitation, response, draft, reminder, completion,
-  or funnel activity.
+## Functional Contract
 
-## Authorization and routes
+[Surveys invariants](../Surveys.md#invariants) owns status-independent preview access, conditional-question inspection, disabled submission, culture resolution, signed-token lifetime and side effects. [Routing](../Surveys.md#routing) lists the Preview GETs and email POST; signed links still require ordinary Preview authorization after redirect.
 
-All preview rendering and send actions are under `SurveyOperation.Preview` (the author, or Surveys Admin, Board and Admin) on
-`SurveyAdminController`:
+## Related Features
 
-- `GET /Survey/Admin/Preview/{id}`
-- `GET /Survey/Admin/Preview/{id}/Page`
-- `GET /Survey/Admin/Preview/{id}/ThankYou`
-- `GET /Survey/Admin/Preview/{id}/Email`
-- `POST /Survey/Admin/Preview/{id}/Email`
-
-The regular `/Survey/Answer?t=...` entry route recognizes a distinct, seven-day Data Protection
-preview token and redirects to the protected preview route. The redirect does not grant access:
-unauthenticated or unauthorized visitors must still pass the normal Preview authorization.
-
-## Data model and side effects
-
-No schema or entity changes are introduced. Preview tokens carry the survey id and resolved recipient
-culture, and use a Data Protection purpose distinct from invitation tokens. Preview rendering is GET-only
-and reads the saved survey definition. Preview email sends through the email outbox but does not write to
-any Surveys table.
-
-## Related features
-
-- [nobodies-collective/Humans#1108](https://github.com/nobodies-collective/Humans/issues/1108)
-- [Survey section invariants](../Surveys.md)
-- [Grid questions](grid-questions.md)
+- [Invitation Email Copy](survey-invitation-email-copy.md)
+- [Information Blocks](survey-information-blocks.md)
+- [Grid Questions](grid-questions.md)

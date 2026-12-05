@@ -426,7 +426,7 @@ internal sealed class CampRoleService(
                 .ToList();
 
             var filled = defAssignments.Select(a =>
-                new CampRolesPanelSlot(a.Id, a.CampMemberId, a.CampMember.UserId)
+                new CampRolesPanelSlot(a.Id, a.CampMember.UserId)
                 { AssignedAt = a.AssignedAt }).ToList();
 
             var current = filled.Count;

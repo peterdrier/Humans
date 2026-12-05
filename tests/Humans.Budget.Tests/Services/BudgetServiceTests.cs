@@ -567,7 +567,7 @@ public sealed class BudgetServiceTests
         };
         var controller = new BudgetAdminController(budgetOverride ?? budget, _teamService,
             new TicketingBudgetService(tickets, budgetOverride ?? budget, _clock, NullLogger<TicketingBudgetService>.Instance),
-            _clock, users, Substitute.For<IFinanceService>(),
+            users, Substitute.For<IFinanceService>(),
             NullLogger<BudgetAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
@@ -1540,6 +1540,40 @@ public sealed class BudgetServiceTests
 
         var projection = await ctx.TicketingProjections.SingleAsync(p => p.Id == projectionId, TestContext.Current.CancellationToken);
         projection.AverageTicketPrice.Should().Be(50m); // 500 / 10
+    }
+
+    [HumansFact]
+    public async Task SyncTicketingActuals_FixedStripeFee_ChargedOnce()
+    {
+        var (groupId, projectionId, _, feesCatId) = await SeedTicketingYearAsync();
+        var ct = TestContext.Current.CancellationToken;
+        await ConfigureProjectionAsync(groupId, new LocalDate(2026, 4, 6),
+            new LocalDate(2026, 4, 12), 50m, 5m);
+        await using (var ctx = await _budgetDbFactory.CreateDbContextAsync(ct))
+        {
+            var projection = await ctx.TicketingProjections.SingleAsync(p => p.Id == projectionId, ct);
+            projection.StripeFeeFixed = 0.25m;
+            await ctx.SaveChangesAsync(ct);
+        }
+
+        // 20 tickets: 1.5% of 1000 plus 20 fixed fees of 0.25, including fee VAT.
+        var week = new TicketingWeeklyActualsInput(
+            "Mar 16–Mar 22", new LocalDate(2026, 3, 16), 20, 1000m,
+            StripeFees: 18m, PlatformFees: 0m, StripeFeeTax: 2m,
+            StripeFeesTaxUnknown: 0m, StripeFeesUntaxed: 0m);
+
+        await _service.SyncTicketingActualsAsync(_yearId, [week], actorUserId: null, ct);
+
+        await using var stored = await _budgetDbFactory.CreateDbContextAsync(ct);
+        var saved = await stored.TicketingProjections.SingleAsync(p => p.Id == projectionId, ct);
+        saved.StripeFeePercent.Should().Be(1.5m);
+        saved.StripeFeeFixed.Should().Be(0.25m);
+        var preview = saved.CalculateWeeks(_clock.GetCurrentInstant().InUtc().Date)
+            .Should().ContainSingle().Which;
+        preview.StripeFees.Should().Be(35m);
+        var projectedFee = await stored.BudgetLineItems.SingleAsync(li =>
+            li.BudgetCategoryId == feesCatId && li.Description.StartsWith("Projected: Stripe fees:"), ct);
+        projectedFee.Amount.Should().Be(-35m);
     }
 
     [HumansFact]

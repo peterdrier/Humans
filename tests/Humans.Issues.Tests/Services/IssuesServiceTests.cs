@@ -181,63 +181,6 @@ public sealed class IssuesServiceTests
         }
     }
 
-    [HumansTheory]
-    [InlineData(RetentionFailureKind.Shutdown)]
-    [InlineData(RetentionFailureKind.DependencyCancellation)]
-    [InlineData(RetentionFailureKind.Fault)]
-    public async Task RetentionJob_DistinguishesShutdownFromFaults(RetentionFailureKind kind)
-    {
-        using var shutdown = new CancellationTokenSource();
-        var failure = kind == RetentionFailureKind.Fault
-            ? (Exception)new IOException("Retention unavailable")
-            : new OperationCanceledException(kind == RetentionFailureKind.Shutdown
-                ? shutdown.Token : new CancellationToken(true));
-        var retention = Substitute.For<IIssuesService>();
-        retention.PurgeExpiredAsync(shutdown.Token).Returns(async Task<int> (_) =>
-        {
-            if (kind == RetentionFailureKind.Shutdown) await shutdown.CancelAsync();
-            throw failure;
-        });
-        var metrics = Substitute.For<IHumansMetrics>();
-        var logger = new CapturingLogger<CleanupIssuesJob>();
-        var job = new CleanupIssuesJob(retention, metrics, logger);
-
-        var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
-
-        error.Should().BeSameAs(failure);
-        await retention.Received(1).PurgeExpiredAsync(shutdown.Token);
-        metrics.DidNotReceive().RecordJobRun("cleanup_issues", "success");
-        if (kind == RetentionFailureKind.Shutdown)
-        {
-            metrics.DidNotReceive().RecordJobRun("cleanup_issues", "failure");
-            logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
-            logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
-        }
-        else
-        {
-            metrics.Received(1).RecordJobRun("cleanup_issues", "failure");
-            logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
-        }
-    }
-
-    [HumansFact]
-    public async Task RetentionJob_RecordsSuccessAfterThePurgeCompletes()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var retention = Substitute.For<IIssuesService>();
-        retention.PurgeExpiredAsync(ct).Returns(2);
-        var metrics = Substitute.For<IHumansMetrics>();
-        var logger = new CapturingLogger<CleanupIssuesJob>();
-        var job = new CleanupIssuesJob(retention, metrics, logger);
-
-        await job.ExecuteAsync(ct);
-
-        await retention.Received(1).PurgeExpiredAsync(ct);
-        metrics.Received(1).RecordJobRun("cleanup_issues", "success");
-        metrics.DidNotReceive().RecordJobRun("cleanup_issues", "failure");
-        logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
-    }
-
     [HumansFact]
     public async Task UpdateSection_IssueGoneAfterPreflight_ReturnsNotFound()
     {
@@ -2962,4 +2905,3 @@ public sealed class IssuesServiceTests
     }
 }
 
-public enum RetentionFailureKind { Shutdown, DependencyCancellation, Fault }

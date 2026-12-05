@@ -82,9 +82,19 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 
 ## Triggers
 
-The telemetry trackers are fed passively by `ClientStatsMiddleware` (page views; error responses for the `/Debug/HttpErrors` buffer) and a `MeterListener` over the ASP.NET Core hosting meter (status codes). 429s are recorded via the rate limiter's `OnRejected` callback in `Program.cs` rather than `ClientStatsMiddleware` (the limiter rejects before the middleware runs). The write triggers are `ClearHangfireLocks`, an explicit maintenance POST, and `/Debug/DataMigrations/Apply`, which runs one section's migration.
+Telemetry collection is described below. Write triggers are `ClearHangfireLocks` and `/Debug/DataMigrations/Apply`, which runs one section's migration.
 
-The HTTP-error buffer caps URLs at 200 UTF-16 units and user-agent strings at 150, without splitting Unicode surrogate pairs.
+## Telemetry
+
+Client demographics count successful HTML GET responses (2xx/3xx), not assets, JSON or failed form submissions. Shell's `ClientStatsMiddleware` feeds `IClientStatsTracker`; Debug reads its snapshots. User-agent classification supplies operating-system, browser, device and crawler labels. Device classes are Mobile, Desktop and Bot; crawler names have a separate breakdown.
+
+The anonymous `/api/client-metrics` beacon records only screen width and height, with no user, IP or user-agent correlation. `client-metrics.js` uses `sendBeacon` and a sessionStorage guard. Accepted dimensions are 1..16384; resolution buckets have a soft cap of 200, with new values then grouped as Other. Concurrent first sightings may slightly exceed that cap. All telemetry resets on process restart; none is persisted.
+
+`IHttpStatusTracker` passively observes ASP.NET Core's `http.server.request.duration` through a `MeterListener`, counting all response types by status code without resetting or interfering with the OpenTelemetry export.
+
+The HTTP-error buffer retains the latest 1000 entries, newest first. URLs are capped at 200 UTF-16 units and user agents at 150, without splitting surrogate pairs. Lifetime per-code counts survive buffer eviction and support the page's status filters. Entries include time, code, method, URL, IP, authenticated user and classified client label; raw user-agent text is available as a tooltip. These request details are separate from the anonymous resolution tallies.
+
+Aborted requests record as 499, except authenticated `/Profile/Picture` aborts caused by routine navigation. Status-code-page re-executions are skipped to avoid duplicates; exception-handler re-executions retain the original failing path. The rate limiter records 429s through its rejection callback before the middleware runs. Requests rejected by Kestrel before the pipeline do not reach this buffer, so its counts can differ from the status-code meter. These entries do not become Serilog warnings: bot floods must not evict real warnings from the log buffer.
 
 ## Data migrations
 

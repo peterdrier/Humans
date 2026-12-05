@@ -9,7 +9,6 @@
   src/Sections/Humans.Governance/Services/**
   src/Sections/Humans.Auth/Services/SystemRoleService.cs
   src/Sections/Humans.Governance/Domain/Application.cs
-  src/Sections/Humans.Governance/Domain/ApplicationStateHistory.cs
   src/Sections/Humans.Governance/Domain/BoardVote.cs
   src/Sections/Humans.Governance/Domain/AssemblyVote.cs
   src/Sections/Humans.Governance/Domain/AssemblyBallot.cs

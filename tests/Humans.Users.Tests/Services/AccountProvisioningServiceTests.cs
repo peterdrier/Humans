@@ -75,7 +75,7 @@ public class AccountProvisioningServiceTests
             throw new NotSupportedException();
         public Task<IReadOnlyList<Guid>> GetAccountsDueForAnonymizationAsync(Instant now, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(Guid userId, CancellationToken ct = default) =>
+        public Task<bool> ApplyExpiredDeletionAnonymizationAsync(Guid userId, CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<IReadOnlyList<Guid>> GetUserIdsWithExternalLoginsAsync(CancellationToken ct = default) =>
             throw new NotSupportedException();
@@ -150,8 +150,17 @@ public class AccountProvisioningServiceTests
         public Task<IReadOnlyList<Guid>> GetUserIdsWithEmailsAsync(
             IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task RemoveUserEmailsAsync(Guid userId, CancellationToken ct = default) =>
+        public Task EraseUserEmailsAsync(
+            Guid userId, IReadOnlyCollection<byte[]> fingerprints, LocalDate erasedOn, CancellationToken ct = default) =>
             throw new NotSupportedException();
+        public Task<IReadOnlyList<Humans.Users.Domain.ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public List<byte[]> Erased { get; } = [];
+        public Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
+            Task.FromResult(Erased.Any(f => f.AsSpan().SequenceEqual(fingerprint)) ? new LocalDate(2026, 12, 20) : (LocalDate?)null);
         public Task<bool> MarkUserEmailVerifiedAsync(
             Guid emailId, Instant now, CancellationToken ct = default) =>
             throw new NotSupportedException();
@@ -351,6 +360,7 @@ public class AccountProvisioningServiceTests
             _userService,
             _userInfoRefresher,
             _userManager,
+            new ErasedAddressService(_userRepo, _audit),
             _audit,
             _clock,
             NullLogger<AccountProvisioningService>.Instance);
@@ -414,12 +424,12 @@ public class AccountProvisioningServiceTests
         result.Created.Should().BeTrue();
         result.UserId.Should().NotBe(row.UserId);
         await _audit.Received(1).LogAsync(UsersAuditActions.UserEmailDeleted, nameof(UserEmail), row.Id,
-            Arg.Is<string>(description => description.Contains(result.UserId.ToString(), StringComparison.Ordinal)),
+            Arg.Is<string>(description => description.Contains(result.UserId!.Value.ToString(), StringComparison.Ordinal)),
             nameof(AccountProvisioningService), row.UserId, nameof(User));
-        _userEmailFake.All.Should().ContainSingle().Which.UserId.Should().Be(result.UserId);
+        _userEmailFake.All.Should().ContainSingle().Which.UserId.Should().Be(result.UserId!.Value);
         _userEmailFake.All.Single().IsVerified.Should().BeTrue();
         await _userInfoRefresher.Received(1).RefreshAsync(row.UserId, CancellationToken.None, Arg.Any<string>(), Arg.Any<string>());
-        await _userInfoRefresher.Received(1).RefreshAsync(result.UserId, CancellationToken.None, Arg.Any<string>(), Arg.Any<string>());
+        await _userInfoRefresher.Received(1).RefreshAsync(result.UserId!.Value, CancellationToken.None, Arg.Any<string>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -504,9 +514,9 @@ public class AccountProvisioningServiceTests
 
         result.Created.Should().BeTrue();
         // User.Email is not the identity: the verified row is.
-        StoredUser(result.UserId).Email.Should().BeNull();
-        StoredUser(result.UserId).BurnerName.Should().Be("Alice Smith");
-        StoredUser(result.UserId).ContactSource.Should().Be(ContactSource.TicketTailor);
+        StoredUser(result.UserId!.Value).Email.Should().BeNull();
+        StoredUser(result.UserId!.Value).BurnerName.Should().Be("Alice Smith");
+        StoredUser(result.UserId!.Value).ContactSource.Should().Be(ContactSource.TicketTailor);
 
         var userEmail = _userEmailFake.All.FirstOrDefault(ue => ue.UserId == result.UserId);
         userEmail.Should().NotBeNull();
@@ -614,7 +624,7 @@ public class AccountProvisioningServiceTests
             "emma@example.com", "Emma", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
 
         result1.Created.Should().BeTrue();
-        StoredUser(result1.UserId).ContactSource.Should().Be(ContactSource.TicketTailor);
+        StoredUser(result1.UserId!.Value).ContactSource.Should().Be(ContactSource.TicketTailor);
 
         // Second call from MailerLite — should find existing, not re-create
         var result2 = await _service.FindOrCreateUserByEmailAsync(
@@ -623,7 +633,7 @@ public class AccountProvisioningServiceTests
         result2.Created.Should().BeFalse();
         result2.UserId.Should().Be(result1.UserId);
         // ContactSource remains the original (first source wins)
-        StoredUser(result2.UserId).ContactSource.Should().Be(ContactSource.TicketTailor);
+        StoredUser(result2.UserId!.Value).ContactSource.Should().Be(ContactSource.TicketTailor);
     }
 
     [HumansFact]
@@ -658,7 +668,7 @@ public class AccountProvisioningServiceTests
 
         result.Created.Should().BeFalse();
         result.UserId.Should().Be(existingUser.Id);
-        StoredUser(result.UserId).ContactSource.Should().Be(ContactSource.TicketTailor);
+        StoredUser(result.UserId!.Value).ContactSource.Should().Be(ContactSource.TicketTailor);
     }
 
     [HumansFact]
@@ -668,7 +678,7 @@ public class AccountProvisioningServiceTests
             "grace@example.com", null, ContactSource.MailerLite, Xunit.TestContext.Current.CancellationToken);
 
         result.Created.Should().BeTrue();
-        StoredUser(result.UserId).BurnerName.Should().Be("grace");
+        StoredUser(result.UserId!.Value).BurnerName.Should().Be("grace");
     }
 
     [HumansFact]
@@ -723,7 +733,7 @@ public class AccountProvisioningServiceTests
         await _userEmailService.Received(1)
             .FindByAddressAsync("jane@example.com", true, false, Arg.Any<CancellationToken>());
         await _userEmailService.Received(1)
-            .AddProvisionedEmailAsync(result.UserId, "jane@example.com", Arg.Any<CancellationToken>());
+            .AddProvisionedEmailAsync(result.UserId!.Value, "jane@example.com", Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -764,8 +774,8 @@ public class AccountProvisioningServiceTests
         var retry = await _service.FindOrCreateUserByEmailAsync("atomic@example.org", "Imported", ContactSource.MailerLite, ct);
 
         retry.Created.Should().BeTrue();
-        _userRepo.All.Should().ContainSingle().Which.Id.Should().Be(retry.UserId);
-        _userEmailFake.All.Should().ContainSingle().Which.UserId.Should().Be(retry.UserId);
+        _userRepo.All.Should().ContainSingle().Which.Id.Should().Be(retry.UserId!.Value);
+        _userEmailFake.All.Should().ContainSingle().Which.UserId.Should().Be(retry.UserId!.Value);
     }
 
     [HumansTheory]
@@ -930,4 +940,43 @@ public class AccountProvisioningServiceTests
     }
 
     private User StoredUser(Guid userId) => _userRepo.All.Single(u => u.Id == userId);
+
+    [HumansFact]
+    public async Task FindOrCreate_ErasedAddress_CreatesNothing()
+    {
+        _userRepo.Erased.Add(Humans.Users.Helpers.ErasedAddressFingerprint.Compute("gone@example.com"));
+
+        var result = await _service.FindOrCreateUserByEmailAsync(
+            " Gone@Example.com", "Gone", ContactSource.MailerLite, Xunit.TestContext.Current.CancellationToken);
+
+        result.UserId.Should().BeNull();
+        _userRepo.Count.Should().Be(0);
+        await _userManager.DidNotReceive().CreateAsync(Arg.Any<User>());
+    }
+
+    [HumansFact]
+    public async Task ReplaceUnverified_ErasedAddress_KeepsRow()
+    {
+        var row = SeedPendingReplacement();
+        _userRepo.Erased.Add(Humans.Users.Helpers.ErasedAddressFingerprint.Compute(row.Email));
+
+        var result = await _service.ReplaceUnverifiedEmailAsync(
+            row.UserId, row.Id, row.Email, "Victim", ContactSource.TicketTailor, Xunit.TestContext.Current.CancellationToken);
+
+        result.UserId.Should().BeNull();
+        _userEmailFake.All.Should().ContainSingle().Which.Id.Should().Be(row.Id);
+        await _userManager.DidNotReceive().CreateAsync(Arg.Any<User>());
+    }
+
+    [HumansFact]
+    public async Task CompleteSignInLinkSignup_ErasedAddress_CreatesNothing()
+    {
+        _userRepo.Erased.Add(Humans.Users.Helpers.ErasedAddressFingerprint.Compute("gone@example.com"));
+
+        var result = await _service.CompleteSignInLinkSignupAsync(
+            "gone@example.com", "Gone", "First", "Last", Xunit.TestContext.Current.CancellationToken);
+
+        result.Outcome.Should().Be(SignInLinkSignupOutcome.ErasedAddress);
+        await _userManager.DidNotReceive().CreateAsync(Arg.Any<User>());
+    }
 }

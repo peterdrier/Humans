@@ -110,6 +110,16 @@ follow docs/maintenance/drift-radar.md
 node scripts/drift-metrics.mjs --days 30
 ```
 
+## Questions for Peter
+
+**When:** Started by the [maintenance dispatcher](docs/maintenance/dispatcher.md) each morning when anything carries the `question` label, or on demand.
+
+**What it does:** The one place Peter is asked things. Gathers the cards runs left on issues and PRs, drops the ones that are no longer questions, asks the rest one at a time, and writes each answer back where it was asked. Procedure: [`docs/maintenance/questions-for-peter.md`](docs/maintenance/questions-for-peter.md).
+
+```
+follow docs/maintenance/questions-for-peter.md
+```
+
 ## Debt: `/debt-sweep` and debt review
 
 **When:** Daily debt burndown.
@@ -171,7 +181,6 @@ follow docs/maintenance/freshness-sweep/README.md with --full
 | Skill | When to use |
 |-------|-------------|
 | `/reforge` | Roslyn-powered queries for references, callers and implementations |
-| `/refactor-swarm` | Parallel Reforge-guided refactors across several sections, one draft PR each |
 
 ## Agents (not invoked directly)
 

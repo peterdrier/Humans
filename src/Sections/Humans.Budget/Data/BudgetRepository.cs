@@ -527,7 +527,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         ctx.BudgetCategories.Add(category);
 
         AddDescriptionAudit(changes, group.BudgetYearId, nameof(BudgetCategory), category.Id,
-            $"Created budget category '{name}' with allocation {allocatedAmount:N2}");
+            string.Create(CultureInfo.InvariantCulture, $"Created budget category '{name}' with allocation {allocatedAmount:N2}"));
 
         await ctx.SaveChangesAsync(ct);
         return category;
@@ -656,7 +656,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         ctx.BudgetLineItems.Add(lineItem);
 
         AddDescriptionAudit(changes, budgetYearId, nameof(BudgetLineItem), lineItem.Id,
-            $"Created line item '{draft.Description}' ({draft.Amount:N2})");
+            string.Create(CultureInfo.InvariantCulture, $"Created line item '{draft.Description}' ({draft.Amount:N2})"));
 
         await ctx.SaveChangesAsync(ct);
     }
@@ -1010,7 +1010,9 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         if (totalRevenue > 0)
         {
-            projection.StripeFeePercent = Math.Round(totalStripeFees / totalRevenue * 100m, 2);
+            // Projections add the configured fixed fee separately.
+            var variableStripeFees = totalStripeFees - totalTickets * projection.StripeFeeFixed;
+            projection.StripeFeePercent = Math.Round(variableStripeFees / totalRevenue * 100m, 2);
             projection.PlatformFeePercent = Math.Round(totalPlatformFees / totalRevenue * 100m, 2);
         }
 

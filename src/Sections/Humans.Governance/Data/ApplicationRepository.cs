@@ -13,12 +13,10 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
     public async Task<MemberApplication?> GetByIdAsync(Guid applicationId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.Applications
             .Include(a => a.BoardVotes)
-            .Include(a => a.StateHistory)
             .FirstOrDefaultAsync(a => a.Id == applicationId, ct), ct);
 
     public async Task<IReadOnlyList<MemberApplication>> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
         await WithContextAsync(async ctx => await ctx.Applications
-            .Include(a => a.StateHistory)
             .Where(a => a.UserId == userId)
             .ToListAsync(ct), ct);
 
@@ -269,15 +267,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
             application.UpdatedAt = updatedAt;
         }
 
-        var applicationIds = applications.Select(a => a.Id).ToList();
-        var history = await ctx.ApplicationStateHistories
-            .Where(h => applicationIds.Contains(h.ApplicationId))
-            .ToListAsync(ct);
-        foreach (var row in history)
-        {
-            ctx.Entry(row).Property(nameof(ApplicationStateHistory.Notes)).CurrentValue = null;
-        }
-
         // Notes the user wrote as a reviewer on somebody else's application are
         // their words too — same reason as the Board votes below.
         var reviewed = await ctx.Applications
@@ -287,14 +276,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         {
             application.DecisionNote = null;
             application.UpdatedAt = updatedAt;
-        }
-
-        var authoredHistory = await ctx.ApplicationStateHistories
-            .Where(h => h.ChangedByUserId == userId)
-            .ToListAsync(ct);
-        foreach (var row in authoredHistory)
-        {
-            ctx.Entry(row).Property(nameof(ApplicationStateHistory.Notes)).CurrentValue = null;
         }
 
         // Notes the user wrote as a voting Board member are their words too.

@@ -136,7 +136,7 @@ Paths are relative to `src/Sections/Humans.Backdoor/`.
 ## 5. Seams
 
 - **Per-key scope.** A key is all-or-nothing across every surface its owner's scopes open. Nothing
-  asks for a read-only or single-surface key yet (MCP spec, "Not in v0.1").
+  asks for a read-only or single-surface key yet.
 - **Role scoping on the unscoped reads.** Agent, logs, surveys and store lines and payments serve
   every admitted key the same rows; nothing narrows them by the owner's roles, and no spec asks.
 - **MCP tools beyond `hello`.** Each later tool comes with its scope, its page's own rule and a test
