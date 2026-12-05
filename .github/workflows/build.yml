@@ -24,13 +24,13 @@ on:
     - cron: '0 3 * * *'
   workflow_dispatch:
 
-# Cancel superseded runs on the same PR — agent-driven PRs push in bursts and
-# the stale runs just burn runner time and queue depth. Pushes to main and
-# nightly runs are never cancelled: each gets a unique group via run_id. The
-# one exception is the main-branch integration shards, cancelled at job level.
+# Cancel superseded runs: agent-driven PRs push in bursts, and merges to main
+# come in batches. A newer push to the same PR, or a newer merge to main, cancels
+# the older run; main's newest merge holds every older one, and deploy never moves
+# QA back to an older commit. Nightly and manual runs are never cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 env:
   DOTNET_VERSION: '10.0.x'
@@ -52,15 +52,33 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     outputs:
       contexts: ${{ steps.affected.outputs.contexts }}
       image: ${{ steps.filter.outputs.image }}
       code: ${{ steps.code.outputs.code }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Find the last main run that finished
+        # A newer merge cancels an older merge's run (see concurrency), so on main
+        # the changes since the last run that was not cancelled are what this run
+        # must build, test and deploy, not only this push's own. Empty on PRs,
+        # where paths-filter diffs against the PR base.
+        id: base
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=main&event=push&status=completed&per_page=30" \
+            --jq '[.workflow_runs[] | select(.conclusion != "cancelled" and .head_sha != env.GITHUB_SHA)][0].head_sha // empty')
+          echo "Changes counted since ${sha:-the previous push}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - uses: dorny/paths-filter@v4
         id: filter
         with:
+          base: ${{ steps.base.outputs.sha }}
           list-files: shell
           filters: |
             migrations:
@@ -108,6 +126,7 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: changed
         with:
+          base: ${{ steps.base.outputs.sha }}
           list-files: json
           filters: |
             any:
@@ -240,6 +259,7 @@ jobs:
         printf '%s' "$GITHUB_WORKSPACE" > tests/Humans.Integration.Tests/bin/Release/net10.0/build-workspace.txt
 
     - name: Upload integration test binaries
+      if: github.event_name != 'pull_request'
       # Include src/**/obj/Release/net10.0/compressed: ASP.NET Core MapStaticAssets()
       # reads those pre-compressed static web asset roots listed in
       # Humans.Web.staticwebassets.runtime.json at app startup.
@@ -357,7 +377,9 @@ jobs:
     # produced by app-build (zero per-shard NuGet cache download or compile).
     # Runs on GitHub-hosted ubuntu-latest where Docker is available for
     # Testcontainers Postgres; boots the app in-process so it never waits on QA
-    # or a preview.
+    # or a preview. Never on PR pushes (they are most of the Actions minutes):
+    # after each merge to main, nightly, and on request via workflow_dispatch
+    # on a branch.
     name: integration (${{ matrix.shard }}/4)
     needs: app-build
     # Explicit !cancelled() + needs.app-build.result check: on schedule/workflow_dispatch,
@@ -366,12 +388,7 @@ jobs:
     # On a push to main the shards run beside unit tests and code-quality; deploy
     # does not wait for them, so they never delay QA.
     if: >-
-      !cancelled() && needs.app-build.result == 'success'
-    # A newer merge to main cancels the shard still running for an older one, so a
-    # burst of merges holds at most four runners. Other events never share a group.
-    concurrency:
-      group: ${{ github.event_name == 'push' && format('integration-main-{0}', matrix.shard) || format('integration-{0}-{1}', github.run_id, matrix.shard) }}
-      cancel-in-progress: ${{ github.event_name == 'push' }}
+      !cancelled() && needs.app-build.result == 'success' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

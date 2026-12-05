@@ -2,7 +2,7 @@ name: Label PRs with EF migrations
 
 on:
   pull_request_target:
-    types: [opened, synchronize]
+    types: [opened, reopened, synchronize]
 
 permissions:
   pull-requests: write
@@ -51,3 +51,47 @@ jobs:
             } else {
               core.info(`No change needed (migrations: ${hasMigration}, label: ${hasLabel})`);
             }
+
+  # At most one real EF migration per chain per PR. Runs on every push (the
+  # surface report that used to hold this gate now runs once per PR). Safe under
+  # pull_request_target: it checks out the base branch and only reads the PR
+  # head's file list with git; no PR code runs. Promotion PRs (peterdrier:main →
+  # nobodies-collective:main) batch fork PRs whose migrations each passed this
+  # gate individually, so one chain may advance twice; matched by repo identity
+  # so another fork's `main` stays gated.
+  migration-count:
+    if: >-
+      !(github.head_ref == 'main' &&
+        github.event.pull_request.head.repo.full_name == 'peterdrier/Humans' &&
+        github.event.pull_request.base.repo.full_name == 'nobodies-collective/Humans')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Enforce migration count
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "pull/$PR_NUMBER/head:pr-head"
+          base="$(git merge-base "$BASE_SHA" pr-head)"
+          count="$(python3 - "$base" <<'PY'
+          import importlib.util, sys
+          spec = importlib.util.spec_from_file_location("report", "scripts/pr-surface-report.py")
+          report = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(report)
+          _, _, migrations = report.parse_name_status(sys.argv[1], "pr-head")
+          print(report.max_migrations_per_context(migrations))
+          PY
+          )"
+          if [ "$count" -gt 1 ]; then
+            echo "::error::PR changes $count real EF migration files. Keep at most 1 migration per PR."
+            exit 1
+          fi
