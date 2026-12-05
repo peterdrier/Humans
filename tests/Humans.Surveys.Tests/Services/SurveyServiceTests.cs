@@ -1521,7 +1521,6 @@ public class SurveyServiceTests
             BurnerName: "Voter",
             IsGdprAnonymized: false,
             PreferredLanguage: "en",
-            FallbackPictureUrl: null,
             CreatedAt: Instant.MinValue,
             LastSignInAt: null,
             DeletionRequestedAt: null,
@@ -2692,7 +2691,7 @@ public class SurveyServiceTests
     }
 
     private static UserInfo UserInfoWithName(Guid id, string burnerName, string culture = "en") => new(
-        id, burnerName, false, culture, null, Instant.MinValue, null, null, null, null,
+        id, burnerName, false, culture, Instant.MinValue, null, null, null, null,
         null, null, null, null, null,
         [], [], null);
 

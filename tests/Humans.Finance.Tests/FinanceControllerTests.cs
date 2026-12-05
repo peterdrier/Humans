@@ -1284,7 +1284,6 @@ public class FinanceControllerTests
         BurnerName: burnerName,
         IsGdprAnonymized: false,
         PreferredLanguage: "en",
-        FallbackPictureUrl: null,
         CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
         LastSignInAt: null,
         DeletionRequestedAt: null,

@@ -525,7 +525,7 @@ public sealed class RideshareControllerTests
     }
 
     private static UserInfo User(Guid id) => new(
-        id, "Ada", false, "en", null, Now,
+        id, "Ada", false, "en", Now,
         null, null, null, null, null, null,
         null, null, null, [], [], null);
 }
