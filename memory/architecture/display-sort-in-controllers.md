@@ -1,6 +1,6 @@
 ---
 name: Display sort belongs at the presentation layer, not in services or repositories
-description: Display ordering belongs in controllers/views, not services or repos. Repo-layer `OrderBy` is allowed only for tie-breakers/top-N/chronological streams, marked `// arch:db-sort-ok`.
+description: "Display ordering belongs in controllers/views. Repo-layer `OrderBy` only for tie-breakers, top-N or chronological streams, marked `// arch:db-sort-ok`."
 ---
 
 Display ordering is presentation. Anything **above** the service boundary may sort: controllers, views (`.cshtml`), view-model assembly, partials, tag helpers — all fine. Anything **at or below** the service boundary should not: a section's repository or service calling `.OrderBy(...)` / `.OrderByDescending(...)` for display ordering is a layer leak.

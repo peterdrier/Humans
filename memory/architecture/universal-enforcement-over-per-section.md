@@ -1,6 +1,6 @@
 ---
 name: universal-enforcement-over-per-section
-description: When adding/reviewing an architecture analyzer or arch test, it must be universal (derived from a hard rule), never per-section — a per-section enforcer or workaround is itself a smell.
+description: "Adding or reviewing an architecture analyzer or arch test: it must be universal (from a hard rule), never per-section. A per-section enforcer is itself a smell."
 ---
 
 Architecture enforcement is **universal**: derived from a hard rule and applied to every section the

@@ -1,6 +1,6 @@
 ---
 name: Localization — admin and operator-only pages do not require it
-description: Admin/operator-only pages (`/Admin/*`, `/TeamAdmin/*`, `/Shifts/Dashboard`, `/Monitor/*`) don't need new resx keys; `/About/Logos` is the one named public exception — any other page without that gate is never exempt.
+description: "Admin/operator-only pages (`/Admin/*`, `/TeamAdmin/*`, `/Shifts/Dashboard`, `/Monitor/*`) need no new resx keys; `/About/Logos` is the only public exception."
 ---
 
 **A page only admin or operator roles can reach does not require localization.** Existing localized strings there can stay, but do not add new `@Localizer[...]` calls or resource keys for them until further notice.
