@@ -46,12 +46,12 @@ As an **Admin** I want to **disable the agent globally with one setting change**
 - Setting `Enabled = false` hides the Assistant menu item and returns 503 from `/Agent/Ask` within the next request (store refreshes on write).
 
 ### US-40.5 — Admin sees operational status
-As an **Admin** I want to **see usage, spend, unanswered turns, and Anthropic balance on one page** so that **I can run the agent safely without drilling into individual conversations**.
+As an **Admin** I want to **see usage, spend and unanswered turns on one page** so that **I can run the agent safely without drilling into individual conversations**.
 
 **Acceptance:**
-- `/Agent/Admin/Status` (Board or Admin, read-only) renders read-only panels: system state, usage (24h / 7d / 30d — conversations, messages, unique users, prompt/output/cached tokens, cache-hit ratio, avg + P95 turn duration), spend (24h / 7d / 30d / MTD, broken into input / output / cache-read USD), Anthropic balance, unanswered turns (last 7d count + per-outcome breakdown linking to `/Agent/Conversations?unansweredOnly=true`), top-fetched-docs (last 7d), top-users (last 7d, with daily/hourly remaining capacity), retention-job last-run + delete count.
+- `/Agent/Admin/Status` (Board or Admin, read-only) renders read-only panels: system state, usage (24h / 7d / 30d — conversations, messages, unique users, prompt/output/cached tokens, cache-hit ratio, avg + P95 turn duration), spend (24h / 7d / 30d / MTD, broken into input / output / cache-read USD), unanswered turns (last 7d count + per-outcome breakdown linking to `/Agent/Conversations?unansweredOnly=true`), top-fetched-docs (last 7d), top-users (last 7d, with daily/hourly remaining capacity), retention-job last-run + delete count.
 - Spend USD is estimated from `AgentMessage` token counts × hard-coded per-model rates (Anthropic published; one model at a time). Cache-write folds into Input at the standard input rate — called out in the panel footer.
-- The Anthropic balance panel always shows "balance unavailable" with a link to the Anthropic Console, never an error: Anthropic publishes no balance endpoint. The optional `Anthropic__AdminApiKey` only selects the stated reason (key not configured, or no endpoint).
+- No balance panel: Anthropic publishes no balance endpoint. Every model call, and the out-of-credit warning raised when one is refused for billing, are on `/LLMs` (LLMs section), linked at the bottom of the page.
 - No form posts on the page. Settings stays the actions surface.
 
 ## Data Model
