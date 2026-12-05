@@ -189,16 +189,18 @@ internal sealed class GovernanceAssemblyAdminController(
     [HttpPost("{assemblyId:guid}/OpenVoting")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.AdminOnly)]
-    public async Task<IActionResult> OpenVoting(Guid assemblyId)
+    public async Task<IActionResult> OpenVoting(Guid assemblyId, bool boardOnly)
     {
         var actor = await GetCurrentUserInfoAsync();
         if (actor is null) return Challenge();
 
-        var (result, refusedItem, earlierItem, opened) = await voteService.OpenAgendaAsync(assemblyId, actor.Id);
+        var (result, refusedItem, earlierItem, opened) = await voteService.OpenAgendaAsync(assemblyId, boardOnly, actor.Id);
         switch (result)
         {
             case AssemblyVoteActionResult.Ok:
-                SetSuccess(opened == 0 ? "No draft items to open." : $"Opened {opened} item(s) and emailed their electorate.");
+                SetSuccess(opened == 0 ? "No draft items to open."
+                    : boardOnly ? $"Opened {opened} item(s) and emailed the Board only. Voting is open for everyone; nobody else has been told."
+                    : $"Opened {opened} item(s) and emailed their electorate.");
                 break;
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
@@ -208,6 +210,31 @@ internal sealed class GovernanceAssemblyAdminController(
             default:
                 SetError($"Opened {opened} item(s), then stopped at “{refusedItem}”: "
                          + GovernanceVotesAdminController.OpenRefusal(result, earlierItem));
+                break;
+        }
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
+    /// <summary>Tells the whole electorate that voting is open, after an opening that mailed the Board only.</summary>
+    [HttpPost("{assemblyId:guid}/MailVotingOpened")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> MailVotingOpened(Guid assemblyId)
+    {
+        var actor = await GetCurrentUserInfoAsync();
+        if (actor is null) return Challenge();
+
+        var (result, recipients) = await voteService.MailAgendaOpenedAsync(assemblyId, actor.Id);
+        switch (result)
+        {
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess($"Emailed the electorate of the open items: {recipients} member(s); those already sent this exact text are not mailed again.");
+                break;
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            default:
+                SetError("No item is open, so there is nothing to tell the electorate.");
                 break;
         }
 

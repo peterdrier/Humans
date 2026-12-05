@@ -130,6 +130,10 @@ namespace Humans.Store.Data.Migrations
                     b.Property<int>("State")
                         .HasColumnType("integer");
 
+                    b.Property<string>("StateName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<Guid?>("TeamId")
                         .HasColumnType("uuid");
 

@@ -240,6 +240,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         ctx.Orders.Attach(order);
         var orderEntry = ctx.Entry(order);
         orderEntry.Property(o => o.State).IsModified = true;
+        orderEntry.Property(o => o.StateName).IsModified = true;
         orderEntry.Property(o => o.IssuedInvoiceId).IsModified = true;
         orderEntry.Property(o => o.UpdatedAt).IsModified = true;
         foreach (var line in order.Lines)

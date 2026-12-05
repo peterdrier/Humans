@@ -21,6 +21,12 @@ internal sealed class Order
 
     public OrderState State { get; set; } = OrderState.Open;
 
+    /// <summary>
+    /// String-stored twin of <see cref="State"/>. Every state write sets both; older rows stay null until their next
+    /// state change, and <see cref="State"/> stays the one read until every row has it.
+    /// </summary>
+    public OrderState? StateName { get; set; }
+
     public string? CounterpartyName { get; set; }
     public string? CounterpartyVatId { get; set; }
     public string? CounterpartyAddress { get; set; }

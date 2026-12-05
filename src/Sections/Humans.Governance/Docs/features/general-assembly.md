@@ -110,7 +110,11 @@ cancelling returns to it. A vote not on an agenda keeps the full form.
 
 ## Voting (AdminOnly)
 
-The agenda card carries two buttons, each behind a confirmation:
+The agenda card carries its buttons, each behind a confirmation. Opening comes in two forms: **Open
+voting, email everyone**, and **Open voting, email Board only**, which opens the same way (voting is open
+for the whole electorate) but sends the opening email only to the Board members on the rosters, so the
+Board can try it first. While any item is Open, **Email everyone that voting is open** sends that email to
+the whole electorate of the open items; those already sent the same text are not mailed again.
 
 - **Open voting** (shown while any item is Draft) opens every Draft item in agenda order through the
   per-vote Open, so every Open guard applies. At the first refusal it stops and shows that item and the
