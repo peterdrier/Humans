@@ -24,12 +24,12 @@ public class MailerLiteImportServiceSameHumanTests
 
     private static readonly MailerLiteSubscriber Active = new(
         "ml-a", ActiveEmail, "active",
-        Instant.FromUtc(2026, 6, 1, 0, 0), null, null, null, [WebsiteGroupId]);
+        Instant.FromUtc(2026, 6, 1, 0, 0), null, [WebsiteGroupId]);
 
     private static readonly MailerLiteSubscriber Unsubscribed = new(
         "ml-u", UnsubEmail, "unsubscribed",
         Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2026, 2, 1, 0, 0),
-        null, null, [WebsiteGroupId]);
+        [WebsiteGroupId]);
 
     [HumansTheory]
     [Xunit.InlineData(true)]

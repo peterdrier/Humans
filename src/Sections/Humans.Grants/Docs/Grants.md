@@ -97,6 +97,8 @@ Admin pages live at `/Grants/Admin` (`GrantsAdminController`), in the Admin side
 - A failed email or in-app notice is logged and never fails the write; the two channels fail independently (an in-app outage still sends the email, and vice versa); a manager can resend. A successful recipient lookup supplies the email address too; if that lookup fails, the email step looks the person up again and uses that result's id, burner name, language and address.
 - Admin pages and program-level refusals are English text, including for the program managers who reach them (`memory/code/localization-admin-exempt.md`; Peter, 2026-11-08). Member-facing copy (notice, email, My grants card) is in all supported cultures.
 
+The own-profile My grants card includes active grants and grants whose revocation year, or otherwise expiry year, is the current year or later. It is omitted when that selection is empty; it is never shown on another person's profile. The admin detail card retains every state.
+
 ## Negative Access Rules
 
 - A program manager **cannot** create programs, edit a program, or change its managers.

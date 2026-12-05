@@ -336,7 +336,7 @@ public class ServiceTeamOrdersTests
         result.CrossTab.Counterparties.Should().ContainSingle(r =>
             r.CounterpartyType == OrderCounterpartyType.Team
             && r.CounterpartyName == "Kitchen"
-            && r.TotalQty == 7);
+            && r.QtyByProduct[productId] == 7);
     }
 
     private static TeamInfo MakeDepartment(

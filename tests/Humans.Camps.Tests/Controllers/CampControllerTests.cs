@@ -65,7 +65,7 @@ public class CampControllerTests
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         _contacts.SendFacilitatedMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
-            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(true, false));
+            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(false));
         var controller = BuildController(senderId);
         controller.HttpContext.RequestServices = services;
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal) { ["Message"] = "Hello" };
@@ -118,7 +118,7 @@ public class CampControllerTests
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         _contacts.SendFacilitatedMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
-            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(true, false));
+            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(false));
         var controller = BuildController(senderId);
         var model = new CampContactViewModel { Message = "Hello", CampName = "Posted name", IncludeContactInfo = false };
         if (surface == ContactSurface.Redisplay) controller.ModelState.AddModelError("Message", "Required");
@@ -164,7 +164,7 @@ public class CampControllerTests
             .Returns(viewer == ContactViewer.Other ? AuthorizationResult.Failed() : AuthorizationResult.Success());
         _contacts.SendFacilitatedMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
-            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(true, false));
+            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(false));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var controller = BuildController(userId);
         if (viewer is ContactViewer.Admin or ContactViewer.CampsAdmin)
@@ -330,7 +330,7 @@ public class CampControllerTests
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
         _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actorId));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.RequestCampMembershipAsync(camp.Id, actorId, Arg.Any<CancellationToken>()).Returns(new CampMemberRequestResult(Guid.NewGuid(), default, "Requested", CampMemberRequestNoticeLevel.Success));
+        _camps.RequestCampMembershipAsync(camp.Id, actorId, Arg.Any<CancellationToken>()).Returns(new CampMemberRequestResult("Requested", CampMemberRequestNoticeLevel.Success));
         var controller = BuildController(actorId);
 
         Assert.IsType<RedirectToActionResult>(await controller.RequestMembership(camp.Slug));
@@ -883,19 +883,19 @@ public class CampControllerTests
     }
 
     [HumansTheory]
-    [InlineData(nameof(CampMemberRequestOutcome.Created), nameof(CampMemberRequestNoticeLevel.Success), "Camps_Flash_RequestCreated", TempDataKeys.SuccessMessage)]
-    [InlineData(nameof(CampMemberRequestOutcome.AlreadyActive), nameof(CampMemberRequestNoticeLevel.Info), "Camps_Flash_RequestAlreadyActive", TempDataKeys.InfoMessage)]
-    [InlineData(nameof(CampMemberRequestOutcome.AlreadyPending), nameof(CampMemberRequestNoticeLevel.Info), "Camps_Flash_RequestAlreadyPending", TempDataKeys.InfoMessage)]
-    [InlineData(nameof(CampMemberRequestOutcome.NoOpenSeason), nameof(CampMemberRequestNoticeLevel.Error), "Camps_Flash_RequestNoOpenSeason", TempDataKeys.ErrorMessage)]
+    [InlineData(nameof(CampMemberRequestNoticeLevel.Success), "Camps_Flash_RequestCreated", TempDataKeys.SuccessMessage)]
+    [InlineData(nameof(CampMemberRequestNoticeLevel.Info), "Camps_Flash_RequestAlreadyActive", TempDataKeys.InfoMessage)]
+    [InlineData(nameof(CampMemberRequestNoticeLevel.Info), "Camps_Flash_RequestAlreadyPending", TempDataKeys.InfoMessage)]
+    [InlineData(nameof(CampMemberRequestNoticeLevel.Error), "Camps_Flash_RequestNoOpenSeason", TempDataKeys.ErrorMessage)]
     public async Task RequestMembership_RendersLocalizedOutcome(
-        string outcome, string noticeLevel, string messageKey, string tempDataKey)
+        string noticeLevel, string messageKey, string tempDataKey)
     {
         var userId = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Active);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(MakeUserInfo(userId)));
         _camps.RequestCampMembershipAsync(camp.Id, userId, Arg.Any<CancellationToken>())
-            .Returns(new CampMemberRequestResult(Guid.NewGuid(), Enum.Parse<CampMemberRequestOutcome>(outcome), messageKey, Enum.Parse<CampMemberRequestNoticeLevel>(noticeLevel)));
+            .Returns(new CampMemberRequestResult(messageKey, Enum.Parse<CampMemberRequestNoticeLevel>(noticeLevel)));
         const string translated = "Solicitud de incorporación traducida";
         _campsLocalizer[messageKey].Returns(new LocalizedString(messageKey, translated));
         var controller = BuildController(userId);
@@ -1293,9 +1293,9 @@ public class CampControllerTests
         _roles.BuildPanelAsync(season.Id, Arg.Any<CancellationToken>())
             .Returns(new CampRolesPanelData([
                 new(new CampRoleDefinition { Id = Guid.NewGuid(), Name = "Zebra", SortOrder = 1 }, [
-                    new CampRolesPanelSlot(Guid.NewGuid(), members[0].Id, zeroShiftMemberId)
+                    new CampRolesPanelSlot(Guid.NewGuid(), zeroShiftMemberId)
                     { AssignedAt = earliest.Plus(Duration.FromDays(1)) },
-                    new CampRolesPanelSlot(Guid.NewGuid(), members[1].Id, oneShiftMemberId)
+                    new CampRolesPanelSlot(Guid.NewGuid(), oneShiftMemberId)
                     { AssignedAt = earliest },
                 ], 0, false, 2),
                 new(new CampRoleDefinition { Id = Guid.NewGuid(), Name = "Alpha", SortOrder = 1 }, [], 1, false, 0),

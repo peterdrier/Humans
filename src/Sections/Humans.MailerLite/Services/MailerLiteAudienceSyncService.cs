@@ -71,7 +71,6 @@ internal sealed class MailerLiteAudienceSyncService(
                 stats = stats with
                 {
                     LastSyncAt = state.LastSyncAt,
-                    LastSyncSummary = state.Summary,
                 };
             rows.Add(stats);
         }
@@ -276,8 +275,7 @@ internal sealed class MailerLiteAudienceSyncService(
             Candidates: userEmailMap.Count,
             ExcludedUnsubscribed: excluded,
             CurrentlyInGroup: inGroup,
-            LastSyncAt: null,
-            LastSyncSummary: null);
+            LastSyncAt: null);
     }
 
     private sealed record MlSnapshot(

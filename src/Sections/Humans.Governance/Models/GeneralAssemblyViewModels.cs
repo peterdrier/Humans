@@ -30,8 +30,6 @@ internal sealed class GeneralAssemblyFormViewModel
 
     public static GeneralAssemblyFormViewModel FromDraft(Guid assemblyId, GeneralAssemblyDraft draft, DateTimeZone orgZone)
     {
-        ArgumentNullException.ThrowIfNull(draft);
-
         return new GeneralAssemblyFormViewModel
         {
             AssemblyId = assemblyId,

@@ -545,8 +545,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         if (season is null)
         {
             return new CampMemberRequestResult(
-                Guid.Empty,
-                CampMemberRequestOutcome.NoOpenSeason,
                 "Camps_Flash_RequestNoOpenSeason",
                 CampMemberRequestNoticeLevel.Error);
         }
@@ -567,20 +565,14 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         {
             CampMemberInsertOutcome.Created =>
                 new CampMemberRequestResult(
-                    insert.MemberId,
-                    CampMemberRequestOutcome.Created,
                     "Camps_Flash_RequestCreated",
                     CampMemberRequestNoticeLevel.Success),
             CampMemberInsertOutcome.AlreadyActive =>
                 new CampMemberRequestResult(
-                    insert.MemberId,
-                    CampMemberRequestOutcome.AlreadyActive,
                     "Camps_Flash_RequestAlreadyActive",
                     CampMemberRequestNoticeLevel.Info),
             _ =>
                 new CampMemberRequestResult(
-                    insert.MemberId,
-                    CampMemberRequestOutcome.AlreadyPending,
                     "Camps_Flash_RequestAlreadyPending",
                     CampMemberRequestNoticeLevel.Info)
         };

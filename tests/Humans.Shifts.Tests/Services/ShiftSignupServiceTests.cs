@@ -2510,40 +2510,39 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             ]);
 
     [HumansFact]
-    public async Task SignUp_DashboardShowsNewlyFilledShiftImmediately()
+    public async Task SignUp_DashboardShowsNewSlotImmediately()
     {
-        // Min=2, Max=5 (SeedShiftScenario default). One Confirmed signup exists — below min.
         var (es, _, shift) = SeedShiftScenario(SignupPolicy.Public);
         SeedSignup(Guid.NewGuid(), shift.Id, SignupStatus.Confirmed);
         await SaveAllAsync();
 
         var before = await _shiftMgmt.GetDashboardOverviewAsync(es.Id);
-        before.FilledShifts.Should().Be(0);
+        before.FilledSlots.Should().Be(1);
 
         var result = await _service.SignUpAsync(Guid.NewGuid(), shift.Id);
         result.Success.Should().BeTrue();
 
         var after = await _shiftMgmt.GetDashboardOverviewAsync(es.Id);
-        after.FilledShifts.Should().Be(1);
+        after.FilledSlots.Should().Be(2);
     }
 
     [HumansFact]
-    public async Task Bail_DashboardShowsDropBelowMinImmediately()
+    public async Task Bail_DashboardShowsFreedSlotImmediately()
     {
         var (es, _, shift) = SeedShiftScenario(SignupPolicy.Public);
         var userId = Guid.NewGuid();
         var signup = SeedSignup(userId, shift.Id, SignupStatus.Confirmed);
-        SeedSignup(Guid.NewGuid(), shift.Id, SignupStatus.Confirmed); // 2 of Min=2 — filled
-        await SaveAllAsync();
+        SeedSignup(Guid.NewGuid(), shift.Id, SignupStatus.Confirmed);
+        await SaveAllAsync(TestContext.Current.CancellationToken);
 
         var before = await _shiftMgmt.GetDashboardOverviewAsync(es.Id);
-        before.FilledShifts.Should().Be(1);
+        before.FilledSlots.Should().Be(2);
 
         var result = await _service.BailAsync(signup.Id, userId, null);
         result.Success.Should().BeTrue();
 
         var after = await _shiftMgmt.GetDashboardOverviewAsync(es.Id);
-        after.FilledShifts.Should().Be(0);
+        after.FilledSlots.Should().Be(1);
     }
 
     [HumansTheory]

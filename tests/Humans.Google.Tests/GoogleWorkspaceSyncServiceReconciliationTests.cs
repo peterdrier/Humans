@@ -35,7 +35,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     private readonly IGoogleRemovalNotificationService _removalNotifications = Substitute.For<IGoogleRemovalNotificationService>();
     private readonly ITeamResourceGoogleClient _teamResourceClient = Substitute.For<ITeamResourceGoogleClient>();
     private readonly IGoogleSyncLogService _syncLog = Substitute.For<IGoogleSyncLogService>();
-    private readonly IGoogleGroupSync _googleGroupSync = Substitute.For<IGoogleGroupSync>();
+    private readonly IGoogleGroupSyncManagement _googleGroupSync = Substitute.For<IGoogleGroupSyncManagement>();
 
     private readonly GoogleWorkspaceSyncService _syncService;
     private readonly GoogleDriveAccessSyncService _driveSync;

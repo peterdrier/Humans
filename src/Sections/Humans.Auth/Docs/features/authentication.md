@@ -1,161 +1,27 @@
 <!-- freshness:triggers
   src/Sections/Humans.Auth/**
-  src/Sections/Humans.Users/Services/**
-  src/Humans.Web/Authorization/**
-  src/Humans.Base/Authorization/**
+  src/Sections/Humans.Users/Services/ExternalLoginService.cs
   src/Humans.Web/Controllers/AccountController.cs
-  src/Sections/Humans.Development/Controllers/DevLoginController.cs
-  src/Humans.Base/Users/User.cs
-  src/Sections/Humans.Auth/Domain/SystemRole.cs
-  src/Humans.Base/Constants/RoleNames.cs
-  src/Humans.Base/Interfaces/ISectionRoles.cs
-  src/Humans.Web/Program.cs
+  src/Humans.Web/Extensions/SignInProviderExtensions.cs
 -->
 <!-- freshness:flag-on-change
-  Authentication flow, role-claims transformation, role catalog, MembershipRequiredFilter, and policy names — review when auth/identity surfaces change.
+  Authentication use cases: Google sign-in, first-sign-in account setup and temporal role assignments. Functional rules live in Auth.md.
 -->
 
-# User Authentication & Accounts
+# Authentication and account access use cases
 
-## Business Context
+Humans need to sign in without an organizational Google account or another password to manage. Google sign-in and emailed sign-in links provide alternative ways into the same account.
 
-Nobodies Collective requires a secure, streamlined authentication system that integrates with Google Workspace, as all active members have organizational Google accounts. The system must support temporal role tracking for governance compliance.
+[Auth.md](../Auth.md) owns provider configuration, sign-in routes, token rules, session and access behavior, role storage and authorization. [Users.md](../../../Humans.Users/Docs/Users.md) owns accounts and profiles. [Sign-in link use cases](sign-in-link-auth.md) cover the email-based journeys.
 
-## User Stories
+## US-1.1 — Google sign-in
 
-### US-1.1: Google Sign-In
-**As a** prospective or existing member
-**I want to** sign in using my Google account
-**So that** I don't need to manage another set of credentials
+As a prospective or existing human, I want to sign in using my Google account so I do not need to manage another set of credentials.
 
-**Acceptance Criteria:**
-- User clicks "Sign in with Google" button
-- Redirected to Google OAuth consent screen
-- Upon approval, user is authenticated
-- If first-time user, account is automatically created
-- User's Google profile picture and display name are imported
+## US-1.2 — First-sign-in setup
 
-### US-1.2: Automatic Profile Creation
-**As a** new user signing in for the first time
-**I want to** have my account automatically created
-**So that** I can immediately start using the platform
+As a new human signing in for the first time, I want my account created and to be guided through setup so I can start participating.
 
-**Acceptance Criteria:**
-- New users are created with Google profile data
-- Display name defaults to Google display name
-- Profile picture URL is captured
-- Preferred language defaults to English
-- CreatedAt timestamp is recorded
+## US-1.3 — System role tracking
 
-### US-1.3: System Role Tracking
-**As an** administrator
-**I want to** assign roles with validity periods
-**So that** I can track historical role memberships (e.g., annual board terms)
-
-**Acceptance Criteria:**
-- Roles have ValidFrom and ValidTo dates
-- Expired roles are retained for historical audit
-- Active roles are computed based on current date
-- Notes field for documenting assignment reason
-
-## Data Model
-
-### User Entity
-```
-User (extends IdentityUser<Guid>)
-├── DisplayName: string (256)
-├── PreferredLanguage: string (10) [default: "en"]
-├── ProfilePictureUrl: string? (2048)
-├── CreatedAt: Instant
-├── LastSignInAt: Instant?
-└── Navigation: UserEmails (internal to Base/Users; required for the Email override)
-```
-
-### SystemRole Entity
-```
-SystemRole
-├── Id: Guid
-├── UserId: Guid              (bare user id — no FK, no nav property)
-├── RoleName: string (256) ["Admin", "Board", etc.]
-├── ValidFrom: Instant
-├── ValidTo: Instant?
-├── Notes: string? (2000)
-├── CreatedAt: Instant
-└── CreatedByUserId: Guid     (bare user id — no FK, no nav property)
-```
-
-`auth_role_assignments` lives in `AuthDbContext`, `users` in Users' context, so
-neither id carries a database FK and neither has a navigation property to
-`.Include()`. Display names are stitched in memory via
-`IUserService.GetUserInfosAsync`.
-
-## Authentication Flow
-
-```
-┌──────────┐     ┌─────────────┐     ┌────────────┐
-│  User    │────▶│ Login Page  │────▶│   Google   │
-└──────────┘     └─────────────┘     │   OAuth    │
-                                     └─────┬──────┘
-                                           │
-                 ┌─────────────┐           │
-                 │  Callback   │◀──────────┘
-                 │  Handler    │
-                 └──────┬──────┘
-                        │
-          ┌─────────────┴─────────────┐
-          │                           │
-    ┌─────▼─────┐              ┌──────▼──────┐
-    │ Existing  │              │  New User   │
-    │   User    │              │  Creation   │
-    └─────┬─────┘              └──────┬──────┘
-          │                           │
-          └───────────┬───────────────┘
-                      │
-               ┌──────▼──────┐
-               │  Update     │
-               │ LastSignInAt │
-               └──────┬──────┘
-                      │
-               ┌──────▼──────┐
-               │  Dashboard  │
-               └─────────────┘
-```
-
-## Authorization Roles
-
-All roles are stored as temporal `SystemRole` records. Role claims are added to the user's identity via `SystemRoleClaimsTransformation` on each request.
-
-The role catalog is the `ISectionRoles` contributions in code: each section declares its own roles with their descriptions, shown on the Roles admin page.
-
-### UserState Access Claim
-
-In addition to governance roles, `SystemRoleClaimsTransformation` stamps the user's stored `UserState` as a claim. `UserState == Active` — the user has entered their legal name — is the single source of truth for app access. It does **not** derive from Volunteers-team membership.
-
-- **Granted when**: `UserState == Active` (legal name entered)
-- **Checked by**: `MembershipRequiredFilter` (global action filter, routes non-Active users by state) and the `AppAccess` policy used for `_Layout.cshtml` nav visibility
-- **Escape**: none — roles do not bypass the stored `UserState` access gate. Only `[AllowAnonymous]` endpoints (except `Home/Index`) skip it, which is how Backdoor-API-key requests reach their controllers; see `src/Sections/Humans.Backdoor/Docs/Backdoor.md`.
-- **Effect**: non-Active users are routed by state (Bare → name entry, DeletePending → cancel-deletion, Suspended/AdminSuspended/Rejected/Deleted/Merged → account-status page)
-
-### Authorization Policies
-
-The app registers named authorization policies (`PolicyNames` constants in `Humans.Base.Authorization`) backed by custom `IAuthorizationHandler` implementations. These are used in views and tag helpers (`authorize-policy` attribute) alongside role-based `[Authorize(Roles = "...")]` on controllers.
-
-### Onboarding Name Gate
-
-A second global action filter, `NameRequiredFilter`, runs strictly after authentication. Any authenticated user whose profile has no real `BurnerName` (a Stub profile, or an Active profile with blank required names) is redirected to the burner + legal-name form at `OnboardingWidget/Names` before they can reach the rest of the app. It is the single gate covering OAuth/Google first sign-in, imported contacts hitting the sign-in-link `ExistingUser` branch, and legacy blank-`BurnerName` accounts. It only ever redirects — it **never blocks sign-in** — and keys on the cache-backed `UserInfo.HasRequiredNameFields`, so the gate opens on the next request once names are saved. The `Account` and `Language` controllers, plus `OnboardingWidget/Names`, `Home/Error`, and `Home/Privacy`, are exempt, as are `[AllowAnonymous]` endpoints other than `Home/Index` (Backdoor-API-key requests pass only because their controllers are `[AllowAnonymous]`) and `Deleted`/`Merged` accounts, which `MembershipRequiredFilter` sends to their status wall.
-
-See [Volunteer Status](../../../Humans.Onboarding/Docs/features/volunteer-status.md) for the full onboarding pipeline and gating details.
-
-## Security Considerations
-
-1. **OAuth Security**: No passwords stored; relies on Google's security
-2. **Session Management**: Every sign-in path (Google OAuth, sign-in link, gate terminal, dev login) signs in with `isPersistent: true`; the Identity application cookie carries a 14-day sliding lifetime (`ExpireTimeSpan` + `SlidingExpiration` in `Program.cs`) — any visit inside the window extends it, 14 days away requires re-login
-3. **Role Validation**: Temporal roles checked against current timestamp
-4. **Access Gating**: Global action filter routes non-Active users by `UserState`
-5. **Audit Trail**: SystemRole tracks who assigned roles and when
-
-## Related Features
-
-- [Profiles](../../../Humans.Users/Docs/features/profiles.md) - Created after authentication
-- [Volunteer Status](../../../Humans.Onboarding/Docs/features/volunteer-status.md) - UserState access and Volunteers-team provisioning
-- [Teams](../../../Humans.Teams/Docs/features/Teams-feature.md) - Board role enables team management
+As an Admin, I want to assign roles with validity periods and a reason so I can manage temporary responsibilities and retain their history.

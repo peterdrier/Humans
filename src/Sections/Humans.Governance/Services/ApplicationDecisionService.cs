@@ -569,7 +569,6 @@ internal sealed class ApplicationDecisionService(
         return applications
             .Select(application => new UserApplicationSnapshot(
                 application.Id,
-                application.UserId,
                 application.Status,
                 application.MembershipTier,
                 application.SubmittedAt,

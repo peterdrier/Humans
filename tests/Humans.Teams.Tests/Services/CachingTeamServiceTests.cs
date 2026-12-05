@@ -513,12 +513,12 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         var result = await _pages.GetMyTeamMembershipsAsync(user.Id);
 
         var privileged = role is not null;
-        result.Select(row => row.TeamId).Should().BeEquivalentTo(privileged
-            ? new[] { hiddenParent.Id, publicChild.Id, publicParent.Id, hiddenChild.Id }
-            : new[] { publicChild.Id, publicParent.Id });
-        result.Single(row => row.TeamId == publicChild.Id).TeamName.Should().Be(privileged
+        result.Select(row => row.TeamSlug).Should().BeEquivalentTo(privileged
+            ? new[] { hiddenParent.Slug, publicChild.Slug, publicParent.Slug, hiddenChild.Slug }
+            : new[] { publicChild.Slug, publicParent.Slug });
+        result.Single(row => string.Equals(row.TeamSlug, publicChild.Slug, StringComparison.Ordinal)).TeamName.Should().Be(privileged
             ? "Private parent - Visible child" : "Visible child");
-        result.Single(row => row.TeamId == publicParent.Id).PendingRequestCount.Should().Be(privileged ? 2 : 1);
+        result.Single(row => string.Equals(row.TeamSlug, publicParent.Slug, StringComparison.Ordinal)).PendingRequestCount.Should().Be(privileged ? 2 : 1);
     }
 
     [HumansFact]
@@ -537,10 +537,10 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         var result = await _pages.GetMyTeamMembershipsAsync(user.Id);
 
         result.Should().HaveCount(2);
-        result.Single(m => m.TeamId == managedTeam.Id).PendingRequestCount.Should().Be(1);
-        result.Single(m => m.TeamId == managedTeam.Id).CanLeave.Should().BeTrue();
-        result.Single(m => m.TeamId == systemTeam.Id).PendingRequestCount.Should().Be(0);
-        result.Single(m => m.TeamId == systemTeam.Id).CanLeave.Should().BeFalse();
+        result.Single(m => string.Equals(m.TeamSlug, managedTeam.Slug, StringComparison.Ordinal)).PendingRequestCount.Should().Be(1);
+        result.Single(m => string.Equals(m.TeamSlug, managedTeam.Slug, StringComparison.Ordinal)).CanLeave.Should().BeTrue();
+        result.Single(m => string.Equals(m.TeamSlug, systemTeam.Slug, StringComparison.Ordinal)).PendingRequestCount.Should().Be(0);
+        result.Single(m => string.Equals(m.TeamSlug, systemTeam.Slug, StringComparison.Ordinal)).CanLeave.Should().BeFalse();
     }
 
     [HumansFact]
@@ -577,7 +577,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var result = await _pages.GetMyTeamMembershipsAsync(user.Id);
 
-        var deptRow = result.Should().ContainSingle(m => m.TeamId == department.Id).Subject;
+        var deptRow = result.Should().ContainSingle(m => string.Equals(m.TeamSlug, department.Slug, StringComparison.Ordinal)).Subject;
         deptRow.PendingRequestCount.Should().Be(3);
         deptRow.TeamName.Should().Be("Department");
     }
@@ -600,7 +600,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var result = await _pages.GetMyTeamMembershipsAsync(user.Id);
 
-        var childRow = result.Should().ContainSingle(m => m.TeamId == child.Id).Subject;
+        var childRow = result.Should().ContainSingle(m => string.Equals(m.TeamSlug, child.Slug, StringComparison.Ordinal)).Subject;
         childRow.Role.Should().Be(TeamMemberRole.Member);
         childRow.PendingRequestCount.Should().Be(1);
     }
@@ -896,7 +896,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
             hidden.Slug, admin.Id);
 
         detail.Should().NotBeNull();
-        detail.Team.Name.Should().Be("Kitchenette");
+        detail.Team.DisplayName.Should().Be("Kitchenette");
     }
 
     private void SeedJoinRequest(Guid teamId, Guid userId)

@@ -15,4 +15,4 @@ internal interface ICampContactService : IApplicationService
         string campDetailsUrl);
 }
 
-internal sealed record CampContactResult(bool Success, bool RateLimited);
+internal sealed record CampContactResult(bool RateLimited);

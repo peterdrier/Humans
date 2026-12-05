@@ -112,7 +112,6 @@ internal sealed record WorkspaceRecoveryCredentialsResult(
     string? ErrorMessage = null);
 
 internal sealed record GroupLinkActionResult(
-    bool Success,
     string? Message = null,
     string? InfoMessage = null,
     string? ErrorMessage = null);

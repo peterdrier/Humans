@@ -138,7 +138,6 @@ public class SummaryAggregateTests
         result.CrossTab.Products[0].TotalQty.Should().Be(3);
         result.CrossTab.Counterparties.Should().HaveCount(1);
         result.CrossTab.Counterparties[0].CounterpartyName.Should().Be("Camp Alpha");
-        result.CrossTab.Counterparties[0].TotalQty.Should().Be(3);
         result.CrossTab.Counterparties[0].QtyByProduct[productId].Should().Be(3);
     }
 
@@ -199,13 +198,12 @@ public class SummaryAggregateTests
         colY.TotalQty.Should().Be(1);
 
         // Cross-tab row totals
-        result.CrossTab.Counterparties.Single(r => string.Equals(r.CounterpartyName, "Camp Alpha", StringComparison.Ordinal)).TotalQty.Should().Be(3);
-        result.CrossTab.Counterparties.Single(r => string.Equals(r.CounterpartyName, "Camp Bravo", StringComparison.Ordinal)).TotalQty.Should().Be(4);
+        result.CrossTab.Counterparties.Single(r => string.Equals(r.CounterpartyName, "Camp Alpha", StringComparison.Ordinal)).QtyByProduct.Values.Sum().Should().Be(3);
+        result.CrossTab.Counterparties.Single(r => string.Equals(r.CounterpartyName, "Camp Bravo", StringComparison.Ordinal)).QtyByProduct.Values.Sum().Should().Be(4);
 
-        // Sum of all cells == sum of column totals == sum of row totals
+        // Sum of all cells == sum of column totals
         var cellSum = result.CrossTab.Counterparties.Sum(r => r.QtyByProduct.Values.Sum());
         cellSum.Should().Be(result.CrossTab.Products.Sum(c => c.TotalQty));
-        cellSum.Should().Be(result.CrossTab.Counterparties.Sum(r => r.TotalQty));
     }
 
     [HumansFact]
@@ -423,7 +421,7 @@ public class SummaryAggregateTests
         result.ByItem.Sum(item => item.TotalQty).Should().Be(expected);
         result.CrossTab.Products.Sum(column => column.TotalQty).Should().Be(expected);
         var row = result.CrossTab.Counterparties.Should().ContainSingle().Subject;
-        row.TotalQty.Should().Be(expected);
+        row.QtyByProduct.Values.Sum().Should().Be(expected);
         foreach (var product in products)
         {
             var quantity = sameProduct ? expected : int.MaxValue;

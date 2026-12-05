@@ -14,8 +14,7 @@ namespace Humans.Analyzers.Internal.Rules;
 /// Ownership is emergent: the single repository that references a DbSet owns it. Reads count as well as writes: a
 /// foreign read bypasses the owner's cache and sees stale state. Only direct references are detected:
 /// <c>ctx.&lt;DbSet&gt;</c> (including DbSets inherited from <c>IdentityDbContext</c>, e.g. <c>Users</c>) and
-/// <c>ctx.Set&lt;TEntity&gt;()</c>. <c>[Grandfathered("HUM0025", …, scope: "&lt;DbSet&gt;")]</c> downgrades one
-/// (repository, table) pair, so a new repository sharing a grandfathered table still errors. Framework stores such as
+/// <c>ctx.Set&lt;TEntity&gt;()</c>. Framework stores such as
 /// <c>UserStore</c> are not repositories; HUM0009 governs them.
 /// </remarks>
 internal static class TableOwnershipRule
@@ -42,10 +41,7 @@ internal static class TableOwnershipRule
             "Each section owns its tables and a table must exist in exactly one repository (peters-hard-rules.md). " +
             "When more than one repository references an application DbContext's DbSet — read or write — the table is shared " +
             "across the repository (and usually the section) boundary, bypassing the owning section's service and its " +
-            "cache (design-rules.md, *Section caching pattern*). Route foreign access through the owning section's IRepository / application service. Existing " +
-            "shared tables carry [Grandfathered(\"HUM0025\", …, scope: \"<DbSet>\")] on each participating repository, " +
-            "which downgrades the diagnostic to a warning for that (repository, table) pair only — the attribute is a " +
-            "TODO for migration, not a permanent exemption.",
+            "cache (design-rules.md, *Section caching pattern*). Route foreign access through the owning section's application service.",
         // Reported from a CompilationEndAction: the N>1 count is only known once
         // every repository's DbSet references across the compilation are collected.
         customTags: [WellKnownDiagnosticTags.CompilationEnd]);
@@ -84,9 +80,7 @@ internal static class TableOwnershipRule
             ctx => CollectSetInvocation(ctx, efDbContext, repositoryMarker, dbSetNameByEntity, accesses),
             OperationKind.Invocation);
 
-        var grandfatheredAttr = GrandfatheredCheck.Resolve(context.Compilation);
-
-        context.RegisterCompilationEndAction(ctx => Report(ctx, accesses, grandfatheredAttr));
+        context.RegisterCompilationEndAction(ctx => Report(ctx, accesses));
     }
 
     private static void CollectPropertyReference(
@@ -151,8 +145,7 @@ internal static class TableOwnershipRule
 
     private static void Report(
         CompilationAnalysisContext context,
-        ConcurrentBag<TableAccess> accesses,
-        INamedTypeSymbol? grandfatheredAttr)
+        ConcurrentBag<TableAccess> accesses)
     {
         var byTable = new Dictionary<string, List<TableAccess>>(StringComparer.Ordinal);
         foreach (var access in accesses)
@@ -180,13 +173,10 @@ internal static class TableOwnershipRule
 
             foreach (var site in sites)
             {
-                var severity = GrandfatheredCheck.EffectiveSeverityForScope(
-                    site.Repository, grandfatheredAttr, DiagnosticId, table);
-
                 context.ReportDiagnostic(Diagnostic.Create(
                     descriptor: Rule,
                     location: site.Location,
-                    effectiveSeverity: severity,
+                    effectiveSeverity: DiagnosticSeverity.Error,
                     additionalLocations: null,
                     properties: null,
                     messageArgs: [site.Repository.Name, table, repositories.Count, repositoryList]));

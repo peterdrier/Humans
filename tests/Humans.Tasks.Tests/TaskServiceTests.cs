@@ -23,7 +23,7 @@ public sealed class TaskServiceTests
             due: new(IsRelative: true, SpringGate.PlusDays(2))));
 
         task.Start!.DayOffset.Should().Be(-4);
-        task.Start.Fixed.Should().BeNull();
+        (await _kit.Repository.GetAllAsync(CancellationToken.None)).Single(t => t.Id == task.Id).StartDate.Should().BeNull();
         task.Start.Resolved.Should().Be(SpringGate.PlusDays(-4));
         task.Due!.DayOffset.Should().Be(2);
         task.Status.Should().Be(TaskItemStatus.Todo);
@@ -36,8 +36,8 @@ public sealed class TaskServiceTests
 
         var task = await _kit.CreateAsync(Input(due: new(IsRelative: false, date)));
 
-        task.Due!.Fixed.Should().Be(date);
-        task.Due.DayOffset.Should().BeNull();
+        (await _kit.Repository.GetAllAsync(CancellationToken.None)).Single(t => t.Id == task.Id).DueDate.Should().Be(date);
+        task.Due!.DayOffset.Should().BeNull();
         task.Due.IsRelative.Should().BeFalse();
         task.Start.Should().BeNull();
     }
@@ -269,9 +269,9 @@ public sealed class TaskServiceTests
 
         var result = await _kit.Service.DeleteAsync(b.Id, _kit.Actor);
 
-        result.Removed!.Title.Should().Be("B");
-        (await _kit.Service.GetTaskAsync(b.Id)).Should().BeNull();
-        (await _kit.Service.GetTaskAsync(a.Id))!.WaitingOn.Should().BeEmpty();
+        result.Succeeded.Should().BeTrue();
+        (await _kit.Service.GetTaskAsync(b.Id, CancellationToken.None)).Should().BeNull();
+        (await _kit.Service.GetTaskAsync(a.Id, CancellationToken.None))!.WaitingOn.Should().BeEmpty();
     }
 
     [HumansFact]

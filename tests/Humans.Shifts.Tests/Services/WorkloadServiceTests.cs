@@ -53,12 +53,11 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     [HumansFact]
     public async Task GetForActiveEvent_EmptyEvent_ReturnsEmptyReport()
     {
-        var es = await SeedEventAsync();
+        await SeedEventAsync();
 
         var report = await _service.GetForActiveEventAsync();
 
         report.Should().NotBeNull();
-        report.EventSettingsId.Should().Be(es.Id);
         report.EventYear.Should().Be(2026);
         report.ByPerson.Should().BeEmpty();
         report.ByRota.Should().BeEmpty();
@@ -244,7 +243,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
-        var dept = report.ByDepartment.Single(d => d.TeamId == team.Id);
+        var dept = report.ByDepartment.Single(d => string.Equals(d.TeamName, team.Name, StringComparison.Ordinal));
         dept.PlannedHours.Should().Be(32m); // 12 shift + 20 role
         dept.FilledHours.Should().Be(10m); // 0 shift + 10 role
         dept.PlannedSlots.Should().Be(3); // slots remain shift-only
@@ -272,7 +271,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
-        var dept = report.ByDepartment.Single(d => d.TeamId == board.Id);
+        var dept = report.ByDepartment.Single(d => string.Equals(d.TeamName, board.Name, StringComparison.Ordinal));
         dept.TeamName.Should().Be("Board");
         dept.TeamSlug.Should().Be("board");
         dept.RotaCount.Should().Be(0);
@@ -326,7 +325,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         report.ByPerson.Should().NotContain(p => p.UserId == alice.Id);
-        report.ByDepartment.Should().NotContain(d => d.TeamId == oldTeam.Id);
+        report.ByDepartment.Should().NotContain(d => string.Equals(d.TeamName, oldTeam.Name, StringComparison.Ordinal));
     }
 
     [HumansFact]
@@ -338,13 +337,15 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var team = await SeedWorkloadTeamAsync("Gate");
         var hiddenRota = await SeedRotaAsync(team, es, isVisible: false);
         var visibleRota = await SeedRotaAsync(team, es);
+        hiddenRota.Name = "Hidden rota";
+        visibleRota.Name = "Visible rota";
         await SeedShiftAsync(visibleRota, dayOffset: 1, hours: 4, adminOnly: true);
         await SeedShiftAsync(hiddenRota, dayOffset: 2, hours: 4);
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
         report.ByRota.Should().HaveCount(2);
-        report.ByRota.Select(r => r.RotaId).Should().BeEquivalentTo([visibleRota.Id, hiddenRota.Id]);
+        report.ByRota.Select(r => r.RotaName).Should().BeEquivalentTo([visibleRota.Name, hiddenRota.Name]);
     }
 
     [HumansFact]
@@ -358,7 +359,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
-        var row = report.ByRota.Single(r => r.RotaId == rota.Id);
+        var row = report.ByRota.Single(r => string.Equals(r.RotaName, rota.Name, StringComparison.Ordinal));
         row.ShiftCount.Should().Be(2);
         row.PlannedSlots.Should().Be(5);
         row.PlannedHours.Should().Be(4m * 2 + 6m * 3);

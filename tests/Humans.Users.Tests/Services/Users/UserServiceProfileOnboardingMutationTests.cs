@@ -394,7 +394,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var result = await _service.ApplyExpiredDeletionAnonymizationAsync(
             user.Id);
 
-        result!.OriginalBurnerName.Should().Be("Purge Me");
+        result.Should().BeTrue();
         var remaining = await Db.UserEmails.AsNoTracking()
             .Where(e => e.UserId == user.Id)
             .ToListAsync();

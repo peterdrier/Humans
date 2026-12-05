@@ -155,7 +155,6 @@ internal sealed record DepartmentCoveragePie(
     Guid TeamId,
     string TeamName,
     bool IsSubTeam,
-    Guid? ParentTeamId,
     string? ParentTeamName,
     decimal RequestedHours,
     decimal FilledHours)

@@ -24,8 +24,8 @@ public sealed class GoogleWorkspaceSyncServiceTests
     private readonly IGoogleGroupProvisioningClient _groupProvisioning =
         Substitute.For<IGoogleGroupProvisioningClient>();
 
-    private readonly IGoogleGroupSync _googleGroupSync =
-        Substitute.For<IGoogleGroupSync>();
+    private readonly IGoogleGroupSyncManagement _googleGroupSync =
+        Substitute.For<IGoogleGroupSyncManagement>();
 
     private readonly IGoogleDrivePermissionsClient _drivePermissions =
         Substitute.For<IGoogleDrivePermissionsClient>();
@@ -445,7 +445,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     {
         _drivePermissions.GetFileAsync("root-1", Arg.Any<CancellationToken>())
             .Returns(found
-                ? new DriveFileMetadataResult(new DriveFileMetadata("root-1", "Root", null, null, null), null)
+                ? new DriveFileMetadataResult(new DriveFileMetadata("Root", null, null, null), null)
                 : new DriveFileMetadataResult(null, new GoogleClientError(404, "File not found")));
 
         (await _syncService.IsFolderReachableAsync("root-1"))
@@ -1347,7 +1347,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         await _syncService.SyncSingleResourceAsync(resource.Id, SyncAction.Execute);
 
         var dispatch = _googleGroupSync.ReceivedCalls().Single(call =>
-            string.Equals(call.GetMethodInfo().Name, nameof(IGoogleGroupSync.ReconcileOneAsync), StringComparison.Ordinal));
+            string.Equals(call.GetMethodInfo().Name, nameof(IGoogleGroupSyncManagement.ReconcileOneAsync), StringComparison.Ordinal));
         dispatch.GetArguments().OfType<GoogleSyncSource>().Should().ContainSingle()
             .Which.Should().Be(GoogleSyncSource.ManualSync);
     }
@@ -1361,15 +1361,15 @@ public sealed class GoogleWorkspaceSyncServiceTests
     public async Task UpdateDriveFolderPathsAsync_OnlyCompleteWalksReplaceStoredNames(string scenario)
     {
         var resource = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, "folder-0");
-        _resourceRepository.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder).Returns([resource]);
-        _teamService.GetTeamsAsync().Returns(ExpectedMemberTeam());
-        _drivePermissions.GetFileAsync("folder-0").Returns(new DriveFileMetadataResult(
-            new DriveFileMetadata("folder-0", "Child", ["folder-1"], null, null), null));
+        _resourceRepository.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, CancellationToken.None).Returns([resource]);
+        _teamService.GetTeamsAsync(CancellationToken.None).Returns(ExpectedMemberTeam());
+        _drivePermissions.GetFileAsync("folder-0", CancellationToken.None).Returns(new DriveFileMetadataResult(
+            new DriveFileMetadata("Child", ["folder-1"], null, null), null));
         if (string.Equals(scenario, "depth", StringComparison.Ordinal))
         {
             for (var depth = 1; depth <= 20; depth++)
-                _drivePermissions.GetFileAsync($"folder-{depth}").Returns(new DriveFileMetadataResult(
-                    new DriveFileMetadata($"folder-{depth}", $"Parent {depth}",
+                _drivePermissions.GetFileAsync($"folder-{depth}", CancellationToken.None).Returns(new DriveFileMetadataResult(
+                    new DriveFileMetadata($"Parent {depth}",
                         depth == 20 ? [] : [$"folder-{depth + 1}"], null, null), null));
         }
         else if (scenario.StartsWith("parent", StringComparison.Ordinal))
@@ -1379,9 +1379,9 @@ public sealed class GoogleWorkspaceSyncServiceTests
         }
         else
         {
-            _drivePermissions.GetFileAsync("folder-1").Returns(new DriveFileMetadataResult(
-                new DriveFileMetadata("folder-1", null, [], "folder-1", null), null));
-            _drivePermissions.GetSharedDriveAsync("folder-1").Returns(string.Equals(scenario, "complete", StringComparison.Ordinal)
+            _drivePermissions.GetFileAsync("folder-1", CancellationToken.None).Returns(new DriveFileMetadataResult(
+                new DriveFileMetadata(null, [], "folder-1", null), null));
+            _drivePermissions.GetSharedDriveAsync("folder-1", CancellationToken.None).Returns(string.Equals(scenario, "complete", StringComparison.Ordinal)
                 ? new SharedDriveMetadataResult(new SharedDriveMetadata("Shared Drive"), null)
                 : new SharedDriveMetadataResult(null, new GoogleClientError(503, "Drive unavailable")));
         }
@@ -1408,7 +1408,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         _drivePermissions.GetFileAsync("first", Arg.Any<CancellationToken>())
             .Returns(Task.FromException<DriveFileMetadataResult>(new OperationCanceledException(ct)));
         _drivePermissions.GetFileAsync("next", Arg.Any<CancellationToken>()).Returns(new DriveFileMetadataResult(
-            new DriveFileMetadata("next", "Next", [], null, null), null));
+            new DriveFileMetadata("Next", [], null, null), null));
 
         var updated = await _syncService.UpdateDriveFolderPathsAsync(ct);
 
@@ -1431,7 +1431,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         _drivePermissions.GetFileAsync("first", Arg.Any<CancellationToken>())
             .Returns(Task.FromException<DriveFileMetadataResult>(new OperationCanceledException(ct)));
         _drivePermissions.GetFileAsync("next", Arg.Any<CancellationToken>()).Returns(new DriveFileMetadataResult(
-            new DriveFileMetadata("next", "Next", [], null, true), null));
+            new DriveFileMetadata("Next", [], null, true), null));
 
         var corrected = await _syncService.EnforceInheritedAccessRestrictionsAsync(ct);
 
@@ -1452,7 +1452,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         _resourceRepository.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, ct).Returns([first, next]);
         _teamService.GetTeamsAsync(ct).Returns(ExpectedMemberTeam());
         _drivePermissions.GetFileAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new DriveFileMetadataResult(
-            new DriveFileMetadata("file", "Folder", [], null, false), null));
+            new DriveFileMetadata("Folder", [], null, false), null));
         _drivePermissions.SetInheritedPermissionsDisabledAsync("first", true, Arg.Any<CancellationToken>())
             .Returns(async _ =>
             {

@@ -248,7 +248,7 @@ public sealed class TaskBulkLoadTests
 
         var task = (await StoredAsync()).Single();
         task.Start!.DayOffset.Should().Be(-4);
-        task.Start.Fixed.Should().BeNull();
+        (await _kit.Repository.GetAllAsync(CancellationToken.None)).Single().StartDate.Should().BeNull();
         task.Due!.DayOffset.Should().Be(0);
     }
 
@@ -267,7 +267,7 @@ public sealed class TaskBulkLoadTests
 
         await LoadAsync(Item("a", due: new(Fixed: date)), Item("b", eventId: Spring, due: new(Fixed: date)));
 
-        (await StoredAsync()).Should().OnlyContain(t => t.Due!.Fixed == date && t.Due.DayOffset == null);
+        (await _kit.Repository.GetAllAsync(CancellationToken.None)).Should().OnlyContain(t => t.DueDate == date && t.DueDayOffset == null);
     }
 
     [HumansTheory]

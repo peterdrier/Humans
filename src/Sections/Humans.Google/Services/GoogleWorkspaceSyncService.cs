@@ -22,7 +22,7 @@ internal sealed class GoogleWorkspaceSyncService(
     ITeamService teamService,
     IUserService userService,
     IWorkspaceIdentityManagement workspaceIdentities,
-    IGoogleGroupSync googleGroupSync,
+    IGoogleGroupSyncManagement googleGroupSync,
     IGoogleDriveSync googleDriveSync,
     IEnumerable<IGoogleDriveAccessSource> driveAccessSources,
     IAuditLogService auditLogService,

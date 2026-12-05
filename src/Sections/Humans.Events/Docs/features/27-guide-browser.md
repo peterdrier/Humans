@@ -7,109 +7,26 @@
 
 # In-App Guide Browser
 
-## Business Context
-
-The published event guide is currently only consumable through the standalone PWA via the `/api/events` endpoints. Humans members have no way to browse approved events from within the Humans app itself. Adding a simple, read-only guide browser inside Humans lets members discover events, filter by day/category/barrio, and access their favourites and personal schedule without leaving the platform. This complements the PWA (which targets anonymous attendees on-site) by providing a first-class experience for logged-in humans.
+Active members discover published activities inside Humans without switching to an external guide client. [Events.md](../Events.md) owns access, filtering, recurrence, favourites and category-preference rules; [Event Guide Management](Events-feature.md) covers authoring and moderation.
 
 ## User Stories
 
-### US-27.1: Browse Approved Events
-**As a** logged-in human
-**I want to** browse all approved events within the Humans app
-**So that** I can discover what's happening without switching to the PWA
+### US-27.1: Browse approved activities
 
-**Acceptance Criteria:**
-- Page at `/Events/Browse` showing all approved events
-- Events displayed as cards with: title, category badge, date/time, duration, venue (camp name or shared venue name)
-- Sorted by day then start time by default
-- Recurring events shown as separate entries per occurrence
-- Empty state when no approved events exist yet
-- Gated by the `Features:Events` toggle
+As an active member, I open the guide browser to see approved activities grouped by day and start time, including separate recurring occurrences. An empty result tells me no activities match.
 
-### US-27.2: Filter and Search Events
-**As a** logged-in human
-**I want to** filter events by day, category, and barrio, and search by keyword
-**So that** I can quickly find events I'm interested in
+### US-27.2: Narrow the programme
 
-**Acceptance Criteria:**
-- Day filter: toggle buttons for each event day (multi-select, derived from the linked burn settings' gate-opening date, end offset, and timezone)
-- Category filter: dropdown listing active categories
-- Venue filter: dropdown listing active `EventVenue` records (replaces barrio filter; individual events use shared venues)
-- Keyword search: matches against title and description (case-insensitive)
-- Filters are combinable (AND logic)
-- Filters update results without full page reload (use partial views or minimal JS)
-- Active filters are visible and clearable
+As a member planning a day, I combine day, category, shared-venue and keyword filters, see the current selection, and clear it when I want to start again.
 
-### US-27.3: View Event Detail
-**As a** logged-in human
-**I want to** see full details of an event
-**So that** I can decide whether to attend
+### US-27.3: Read activity details
 
-**Acceptance Criteria:**
-- Clicking an event card expands it inline or navigates to a detail section
-- Detail shows: title, full description, category, date/time, duration, location (camp or venue name + location note), submitter display name
-- If the event is recurring, show all occurrence dates
-- Back/close returns to the filtered list preserving filter state
+As a member deciding what to attend, I read the description, category, time, duration, host and camp or shared-venue location directly in the activity's list entry.
 
-### US-27.4: Favourite Events from the Browser
-**As a** logged-in human
-**I want to** favourite/unfavourite events directly from the guide browser
-**So that** I can build my personal schedule while browsing
+### US-27.4: Save activities while browsing
 
-**Acceptance Criteria:**
-- Each event card shows a favourite toggle (heart icon or similar)
-- Toggle calls the existing `/api/events/favourites/{eventId}` POST/DELETE endpoints
-- Favourite state is reflected immediately without full page reload
-- A "Show favourites only" filter option to see only favourited events
-- Favourites persist via existing `EventFavourite` records
+As a member, I toggle favourites from the list, filter to my favourites, and open My Schedule to review my plan.
 
-### US-27.5: Respect Category Opt-Out Preferences
-**As a** logged-in human
-**I want** my category opt-out preferences to apply in the guide browser
-**So that** I don't see events in categories I've excluded
+### US-27.5: Apply category preferences
 
-**Acceptance Criteria:**
-- Events in categories the user has opted out of are hidden by default
-- A toggle or notice allows the user to temporarily show all categories
-- Opt-out preferences are read from existing `EventPreference` records
-
-## Data Model
-
-No new entities required. The browser reads from existing tables:
-
-| Entity | Usage |
-|--------|-------|
-| `Event` | Source of all approved events |
-| `EventCategory` | Category names, slugs, sensitive flag |
-| `Camp` | Camp names for camp-anchored events |
-| `EventVenue` | Venue names for individual events |
-| `EventFavourite` | Current user's favourited events |
-| `EventPreference` | Current user's excluded categories |
-| `EventGuideSettings` + Settings' `settings_events` (edition dates and timezone) | Date range and timezone for day derivation |
-
-## Routes
-
-| Route | Purpose |
-|-------|---------|
-| `/Events/Browse` | Main guide browser page |
-
-## UI Notes
-
-- Keep the design simple and consistent with the existing Humans UI (Bootstrap cards, same nav patterns)
-- Day tabs at the top, filter bar below, event cards in the main area
-- Mobile-friendly: cards stack vertically, filters collapse into a dropdown on small screens
-- No JavaScript framework required — server-rendered partials with minimal JS for favourites and filter toggling
-
-## Authorization
-
-| Role | Access |
-|------|--------|
-| Any authenticated human | Full read access to the guide browser |
-| Anonymous | No access (redirect to login) |
-
-## Related Features
-
-- **Event Guide Management** (26): Source of all event data and the moderation workflow
-- **Favourites and Schedule** (US-26.8): Reuses `EventFavourite` and the `/Events/Schedule` page
-- **Category Opt-Out** (US-26.7): Reuses `EventPreference`
-- **Feature Toggle**: Gated by `Features:Events` in appsettings, same as all other guide UI
+As a member, I want my saved category exclusions applied while browsing so the results respect my choices.

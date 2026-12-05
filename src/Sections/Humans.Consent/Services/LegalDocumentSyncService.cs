@@ -574,7 +574,6 @@ internal sealed partial class LegalDocumentSyncService(
                     d.IsRequired,
                     d.IsActive,
                     d.GracePeriodDays,
-                    d.GitHubFolderPath,
                     currentVersion?.VersionNumber,
                     lastSyncedAt);
             })

@@ -6,10 +6,6 @@ using NodaTime;
 
 namespace Humans.MailerLite.Services.MailerLite;
 
-/// <summary>
-/// v2 nests the names under <c>fields.name</c> and <c>fields.last_name</c>, so positional binding alone leaves
-/// them null.
-/// </summary>
 internal sealed class MailerLiteSubscriberConverter : JsonConverter<MailerLiteSubscriber>
 {
     public override MailerLiteSubscriber Read(
@@ -28,14 +24,6 @@ internal sealed class MailerLiteSubscriberConverter : JsonConverter<MailerLiteSu
 
         Instant? subscribedAt = ParseDate(root, "subscribed_at");
         Instant? unsubscribedAt = ParseDate(root, "unsubscribed_at");
-
-        string? firstName = null;
-        string? lastName = null;
-        if (root.TryGetProperty("fields", out var fields) && fields.ValueKind == JsonValueKind.Object)
-        {
-            firstName = ReadString(fields, "name");
-            lastName = ReadString(fields, "last_name");
-        }
 
         var groupIds = new List<string>();
         if (root.TryGetProperty("groups", out var groupsEl))
@@ -60,7 +48,7 @@ internal sealed class MailerLiteSubscriberConverter : JsonConverter<MailerLiteSu
         return new MailerLiteSubscriber(
             id, email, status,
             subscribedAt, unsubscribedAt,
-            firstName, lastName, groupIds);
+            groupIds);
     }
 
     public override void Write(Utf8JsonWriter writer, MailerLiteSubscriber value, JsonSerializerOptions options) =>
