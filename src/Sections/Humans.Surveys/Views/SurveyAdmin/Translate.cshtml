@@ -52,6 +52,7 @@
 
 <div class="row">
     <div class="col-lg-9">
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert" style="@(ViewData.ModelState.IsValid ? "display:none" : "")"></div>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
             <nav class="nav nav-pills flex-wrap gap-1" aria-label="@Localizer["Surveys_Translate_Languages"]">
                 @foreach (var (culture, missing) in Model.Cultures)

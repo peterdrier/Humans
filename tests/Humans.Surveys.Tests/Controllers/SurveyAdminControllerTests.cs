@@ -349,6 +349,24 @@ public sealed class SurveyAdminControllerTests
         sut.TempData[TempDataKeys.ErrorMessage].Should().Be(localizer["Surveys_Translate_FillFailed"].Value);
     }
 
+    [HumansFact]
+    public async Task SaveTranslations_Refused_KeepsPostedText()
+    {
+        var (id, actor) = (Guid.NewGuid(), Guid.NewGuid());
+        var surveys = Substitute.For<ISurveyService>();
+        surveys.GetForEditAsync(id, Arg.Any<CancellationToken>())
+            .Returns(new SurveyDetail(id, SurveyStatus.Draft, Editable("Mine"), actor));
+        surveys.SaveTranslationsAsync(id, "es", Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<SurveyViewer>())
+            .Returns(new SurveySaveResult(Error: new("Surveys_Validation_SubjectLength", "Too long", 200, "es")));
+        var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actor);
+
+        var result = await sut.SaveTranslations(id, "es", new(StringComparer.Ordinal) { ["title"] = "Mío, a mano" });
+
+        var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<SurveyTranslateViewModel>().Which;
+        model.Fields.Single(field => string.Equals(field.Key, "title", StringComparison.Ordinal)).Translation.Should().Be("Mío, a mano");
+        sut.ModelState.IsValid.Should().BeFalse();
+    }
+
     [HumansTheory]
     [Xunit.InlineData(null, false, SurveyStatus.Draft)]
     [Xunit.InlineData(RoleNames.Admin, false, SurveyStatus.Open)]

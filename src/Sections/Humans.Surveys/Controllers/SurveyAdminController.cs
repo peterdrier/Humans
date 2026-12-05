@@ -483,7 +483,14 @@ internal sealed class SurveyAdminController(
         var access = await RequireTranslateAsync(id);
         if (access.Error is not null) return access.Error;
 
-        var survey = access.Detail!.Editable;
+        return View(TranslateModel(access.Detail!, culture, posted: null));
+    }
+
+    /// <summary><paramref name="posted"/> refills the form after a refused save, so no typed translation is lost.</summary>
+    private static SurveyTranslateViewModel TranslateModel(
+        SurveyDetail detail, string? culture, IReadOnlyDictionary<string, string>? posted)
+    {
+        var survey = detail.Editable;
         var source = survey.DefaultCulture;
         var others = CultureCatalog.SupportedCultureCodes
             .Where(c => !string.Equals(c, source, StringComparison.OrdinalIgnoreCase))
@@ -494,21 +501,22 @@ internal sealed class SurveyAdminController(
             .Where(text => SurveyTexts.Text(text.Text, source).Length > 0)
             .ToList();
 
-        return View(new SurveyTranslateViewModel
+        return new SurveyTranslateViewModel
         {
-            Id = id,
+            Id = detail.Id,
             Title = survey.Title.Resolve(source, source),
             DefaultCulture = source,
             Culture = target,
-            CanCheck = access.Detail.Status is SurveyStatus.Draft or SurveyStatus.PendingApproval,
+            CanCheck = detail.Status is SurveyStatus.Draft or SurveyStatus.PendingApproval,
             Cultures = others
                 .Select(c => (c, texts.Count(text => SurveyTexts.Text(text.Text, c).Length == 0)))
                 .ToList(),
             Fields = texts
                 .Select(text => new SurveyTranslateField(text.Key, text.Kind, text.QuestionNumber,
-                    SurveyTexts.Text(text.Text, source), SurveyTexts.Text(text.Text, target)))
+                    SurveyTexts.Text(text.Text, source),
+                    posted?.GetValueOrDefault(text.Key) ?? SurveyTexts.Text(text.Text, target)))
                 .ToList(),
-        });
+        };
     }
 
     [HttpPost("Translate/{id:guid}")]
@@ -520,15 +528,16 @@ internal sealed class SurveyAdminController(
 
         var result = await surveyService.SaveTranslationsAsync(id, culture, texts, CurrentViewer(access.ActorId));
         if (result.Succeeded)
-            SetSuccess(localizer["Surveys_Translate_Saved"]);
-        else
         {
-            logger.LogWarning("Survey translations rejected for {SurveyId}: {Reason}", id, result.Error?.DiagnosticMessage);
-            SetError(result.Error?.Key is { } key
-                ? localizer[key, result.Error.Args].Value
-                : localizer["Surveys_Validation_SaveFailed"].Value);
+            SetSuccess(localizer["Surveys_Translate_Saved"]);
+            return RedirectToAction(nameof(Translate), new { id, culture });
         }
-        return RedirectToAction(nameof(Translate), new { id, culture });
+
+        logger.LogWarning("Survey translations rejected for {SurveyId}: {Reason}", id, result.Error?.DiagnosticMessage);
+        ModelState.AddModelError(string.Empty, result.Error?.Key is { } key
+            ? localizer[key, result.Error.Args].Value
+            : localizer["Surveys_Validation_SaveFailed"].Value);
+        return View(nameof(Translate), TranslateModel(access.Detail!, culture, texts));
     }
 
     [HttpPost("Translate/{id:guid}/Fill")]
