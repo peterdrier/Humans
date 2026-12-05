@@ -197,8 +197,6 @@ internal sealed class AssemblyVoteDraftFormViewModel
     /// <summary>Rehydrates the form from a stored draft, for the Edit GET.</summary>
     public static AssemblyVoteDraftFormViewModel FromDraft(Guid voteId, AssemblyVoteDraft draft, DateTimeZone orgZone)
     {
-        ArgumentNullException.ThrowIfNull(draft);
-
         return new AssemblyVoteDraftFormViewModel
         {
             VoteId = voteId,

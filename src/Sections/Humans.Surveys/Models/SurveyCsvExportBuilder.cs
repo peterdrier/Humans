@@ -14,8 +14,6 @@ internal static class SurveyCsvExportBuilder
 {
     public static byte[] Build(SurveyResponseExport export)
     {
-        ArgumentNullException.ThrowIfNull(export);
-
         return HumansCsv.WriteBytes(csv =>
         {
             var header = new List<object?> { "response_id", "anonymity", "input_method", "submitted_at", "user_id", "user_name" };

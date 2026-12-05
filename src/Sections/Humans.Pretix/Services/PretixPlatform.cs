@@ -939,7 +939,7 @@ internal sealed partial class PretixPlatform(
 
     private sealed record PretixShredder(string Identifier);
 
-    private sealed record PretixShredExport(string Download, string Shred);
+    private sealed record PretixShredExport(string Shred);
 
     private sealed record PretixShredStarted(string Status);
 

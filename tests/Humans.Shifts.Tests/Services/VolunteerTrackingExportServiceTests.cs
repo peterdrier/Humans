@@ -160,7 +160,6 @@ public sealed class VolunteerTrackingExportServiceTests
             Arg.Is<string>(text => text.Contains("1 people rows", StringComparison.Ordinal)), ActorId);
         model.Groups.Should().HaveCount(1);
         var group = model.Groups[0];
-        group.TeamId.Should().Be(TeamA);
         group.TeamName.Should().Be("TeamA");
         group.Humans.Should().HaveCount(1);
 
@@ -173,7 +172,7 @@ public sealed class VolunteerTrackingExportServiceTests
         row.Cells[1].Kind.Should().Be(CellKind.Arrival);
         // Day 2 (index 2 = Day3) — first shift — worked TeamA.
         row.Cells[2].Kind.Should().Be(CellKind.Worked);
-        row.Cells[2].TeamId.Should().Be(TeamA);
+        row.Cells[2].TeamColorHex.Should().Be(TeamPalette.ColorFor(TeamA));
         row.Cells[3].Kind.Should().Be(CellKind.Worked);
         row.Cells[4].Kind.Should().Be(CellKind.Worked);
         row.Cells[5].Kind.Should().Be(CellKind.Empty); // no shift Day6
@@ -278,7 +277,7 @@ public sealed class VolunteerTrackingExportServiceTests
 
         var cellsDay3 = model.Groups.SelectMany(g => g.Humans).First().Cells[2];
         cellsDay3.Kind.Should().Be(CellKind.Worked);
-        cellsDay3.TeamId.Should().Be(TeamB);
+        cellsDay3.TeamColorHex.Should().Be(TeamPalette.ColorFor(TeamB));
     }
 
     [HumansFact]
@@ -296,9 +295,9 @@ public sealed class VolunteerTrackingExportServiceTests
         var model = await sut.BuildAsync(BuildRequest(start: day, end: day), Xunit.TestContext.Current.CancellationToken);
 
         var group = model.Groups.Should().ContainSingle().Subject;
-        group.TeamId.Should().Be(TeamA);
+        group.TeamName.Should().Be("TeamA");
         var person = group.Humans.Should().ContainSingle().Subject;
-        person.UserId.Should().Be(Alice);
+        person.PlayaName.Should().Be("Alice");
         person.Cells.Should().ContainSingle().Which.Kind.Should().Be(CellKind.Worked);
         model.TotalsPerDay.Should().Equal(1);
     }
@@ -325,8 +324,8 @@ public sealed class VolunteerTrackingExportServiceTests
 
         var group = model.Groups.Should().ContainSingle().Subject;
         var expectedTeam = expectTeamB ? TeamB : TeamA;
-        group.TeamId.Should().Be(expectedTeam);
-        group.Humans.Should().ContainSingle().Which.Cells.Should().ContainSingle().Which.TeamId.Should().Be(expectedTeam);
+        group.TeamName.Should().Be(expectTeamB ? "TeamB" : "TeamA");
+        group.Humans.Should().ContainSingle().Which.Cells.Should().ContainSingle().Which.TeamColorHex.Should().Be(TeamPalette.ColorFor(expectedTeam));
     }
 
     [HumansFact]
@@ -379,13 +378,11 @@ public sealed class VolunteerTrackingExportServiceTests
         var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
 
         model.Groups.Should().HaveCount(2);
-        var groups = model.Groups.ToDictionary(group => group.TeamId);
-        groups[TeamA].TeamName.Should().Be("TeamA");
-        groups[TeamB].TeamName.Should().Be("TeamB");
-        groups[TeamA].TotalHours.Should().Be(24);
-        groups[TeamB].TotalHours.Should().Be(24);
-        groups[TeamA].Humans.Select(h => h.PlayaName).Should().BeEquivalentTo("Alice", "Bob");
-        groups[TeamB].Humans.Select(h => h.PlayaName).Should().Equal("Carol");
+        var groups = model.Groups.ToDictionary(group => group.TeamName, StringComparer.Ordinal);
+        groups["TeamA"].TotalHours.Should().Be(24);
+        groups["TeamB"].TotalHours.Should().Be(24);
+        groups["TeamA"].Humans.Select(h => h.PlayaName).Should().BeEquivalentTo("Alice", "Bob");
+        groups["TeamB"].Humans.Select(h => h.PlayaName).Should().Equal("Carol");
     }
 
     private static readonly Guid Zara = Guid.Parse("d0000000-0000-0000-0000-000000000004");
@@ -413,12 +410,10 @@ public sealed class VolunteerTrackingExportServiceTests
         var model = await sut.BuildAsync(BuildRequest(), ct: Xunit.TestContext.Current.CancellationToken);
 
         model.Groups.Should().HaveCount(1);
-        var humans = model.Groups[0].Humans.ToDictionary(human => human.UserId);
+        var humans = model.Groups[0].Humans.ToDictionary(human => human.PlayaName, StringComparer.Ordinal);
         humans.Should().HaveCount(2);
-        humans[Zara].PlayaName.Should().Be("Zara");
-        humans[Alice].PlayaName.Should().Be("Alice");
-        humans[Zara].FirstShiftDay.Should().Be(Day1.PlusDays(1));
-        humans[Alice].FirstShiftDay.Should().Be(Day1.PlusDays(3));
+        humans["Zara"].FirstShiftDay.Should().Be(Day1.PlusDays(1));
+        humans["Alice"].FirstShiftDay.Should().Be(Day1.PlusDays(3));
     }
 
     /// <summary>Start and end are event-local hours on <paramref name="localDate"/>.</summary>

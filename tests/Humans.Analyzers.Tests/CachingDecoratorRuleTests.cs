@@ -14,15 +14,6 @@ public class CachingDecoratorRuleTests
                 string GetTeam();
             }
         }
-
-        namespace Humans.Base.Attributes
-        {
-            [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
-            public sealed class GrandfatheredAttribute : System.Attribute
-            {
-                public GrandfatheredAttribute(string ruleId, string justification, string since, string issueRef) { }
-            }
-        }
         """;
 
     // What makes a compilation a section to AssemblyScope.IsSection: the
@@ -259,34 +250,5 @@ public class CachingDecoratorRuleTests
         var hits = diagnostics.Where(IsHum0020).ToList();
         hits.Should().ContainSingle();
         hits[0].Severity.Should().Be(DiagnosticSeverity.Error);
-    }
-
-    [HumansFact]
-    public async Task Analyze_GrandfatheredDecorator_Warns()
-    {
-        var source = Stubs + """
-
-            namespace Humans.Infrastructure.Services.Teams
-            {
-                [Humans.Base.Attributes.Grandfathered(
-                    ruleId: "HUM0020",
-                    justification: "Existing repository-backed warm path.",
-                    since: "2026-05-24",
-                    issueRef: "docs/architecture/roslyn-analysis.md#hum0020")]
-                public sealed class CachingTeamService(
-                    Humans.Base.Interfaces.Repositories.ITeamRepository repository)
-                {
-                }
-            }
-            """;
-
-        var diagnostics = await AnalyzerTestHarness.RunAsync(
-            new SectionRulesAnalyzer(),
-            "Humans.Infrastructure",
-            source);
-
-        var hits = diagnostics.Where(IsHum0020).ToList();
-        hits.Should().ContainSingle();
-        hits[0].Severity.Should().Be(DiagnosticSeverity.Warning);
     }
 }

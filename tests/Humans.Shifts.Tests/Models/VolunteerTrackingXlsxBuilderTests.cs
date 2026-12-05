@@ -70,14 +70,12 @@ public sealed class VolunteerTrackingXlsxBuilderTests
     public void DepartmentBanner_RenderedAsMergedColoredRow()
     {
         var days = new[] { new LocalDate(2026, 7, 7), new LocalDate(2026, 7, 8) };
-        var teamA = Guid.Parse("11111111-0000-0000-0000-000000000000");
         var group = new DepartmentGroup(
-            TeamId: teamA,
             TeamName: "Cantina",
             TeamColorHex: "#1F77B4",
             Humans:
             [
-                new HumanRow(Guid.NewGuid(), "Alice", [CellState.Empty, CellState.Empty]),
+                new HumanRow("Alice", [CellState.Empty, CellState.Empty]),
             ]);
         var model = NewEmptyModel(days) with { Groups = [group], TotalsPerDay = [0, 0] };
 
@@ -101,18 +99,16 @@ public sealed class VolunteerTrackingXlsxBuilderTests
     public void HumanRow_Workbook_HasNameWithColoredCells()
     {
         var days = new[] { new LocalDate(2026, 7, 7), new LocalDate(2026, 7, 8), new LocalDate(2026, 7, 9) };
-        var teamA = Guid.Parse("11111111-0000-0000-0000-000000000000");
         var aliceCells = new[]
         {
             CellState.Arrival,
-            CellState.Worked(teamA, "#1F77B4"),
+            CellState.Worked("#1F77B4"),
             CellState.Empty,
         };
         var group = new DepartmentGroup(
-            TeamId: teamA,
             TeamName: "Cantina",
             TeamColorHex: "#1F77B4",
-            Humans: [new HumanRow(Guid.NewGuid(), "Alice", aliceCells)]);
+            Humans: [new HumanRow("Alice", aliceCells)]);
         var model = NewEmptyModel(days) with { Groups = [group], TotalsPerDay = [0, 1, 0] };
 
         var sut = new VolunteerTrackingXlsxBuilder();
@@ -136,13 +132,12 @@ public sealed class VolunteerTrackingXlsxBuilderTests
     public void TotalsRow_Workbook_RendersUnderLastGroup()
     {
         var days = new[] { new LocalDate(2026, 7, 7), new LocalDate(2026, 7, 8) };
-        var teamA = Guid.Parse("11111111-0000-0000-0000-000000000000");
         var humans = new[]
         {
-            new HumanRow(Guid.NewGuid(), "Alice", [CellState.Worked(teamA, "#1F77B4"), CellState.Empty]),
-            new HumanRow(Guid.NewGuid(), "Bob",   [CellState.Worked(teamA, "#1F77B4"), CellState.Worked(teamA, "#1F77B4")]),
+            new HumanRow("Alice", [CellState.Worked("#1F77B4"), CellState.Empty]),
+            new HumanRow("Bob",   [CellState.Worked("#1F77B4"), CellState.Worked("#1F77B4")]),
         };
-        var group = new DepartmentGroup(teamA, "Cantina", "#1F77B4", humans);
+        var group = new DepartmentGroup("Cantina", "#1F77B4", humans);
         var model = NewEmptyModel(days) with { Groups = [group], TotalsPerDay = [2, 1] };
 
         var sut = new VolunteerTrackingXlsxBuilder();
@@ -176,18 +171,17 @@ public sealed class VolunteerTrackingXlsxBuilderTests
     public void Workbook_Departments_OrderedByHoursThenName()
     {
         var day = new LocalDate(2026, 7, 7);
-        var team = Guid.NewGuid();
         var color = "#1F77B4";
-        var bob = new HumanRow(Guid.NewGuid(), "Bob", [CellState.Worked(team, color)]) { FirstShiftDay = day };
-        var zara = new HumanRow(Guid.NewGuid(), "Zara", [CellState.Worked(team, color)]) { FirstShiftDay = day.PlusDays(-1) };
-        var alice = new HumanRow(Guid.NewGuid(), "Alice", [CellState.Worked(team, color)]) { FirstShiftDay = day.PlusDays(-1) };
+        var bob = new HumanRow("Bob", [CellState.Worked(color)]) { FirstShiftDay = day };
+        var zara = new HumanRow("Zara", [CellState.Worked(color)]) { FirstShiftDay = day.PlusDays(-1) };
+        var alice = new HumanRow("Alice", [CellState.Worked(color)]) { FirstShiftDay = day.PlusDays(-1) };
         var model = NewEmptyModel([day]) with
         {
             Groups =
             [
-                new DepartmentGroup(Guid.NewGuid(), "Aardvark", color, [bob with { UserId = Guid.NewGuid() }]) { TotalHours = 10 },
-                new DepartmentGroup(team, "Zulu", color, [bob, zara, alice]) { TotalHours = 20 },
-                new DepartmentGroup(Guid.NewGuid(), "alpha", color, [alice with { UserId = Guid.NewGuid() }]) { TotalHours = 20 }
+                new DepartmentGroup("Aardvark", color, [bob]) { TotalHours = 10 },
+                new DepartmentGroup("Zulu", color, [bob, zara, alice]) { TotalHours = 20 },
+                new DepartmentGroup("alpha", color, [alice]) { TotalHours = 20 }
             ],
             TotalsPerDay = [5]
         };

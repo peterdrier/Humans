@@ -112,7 +112,7 @@ public sealed class GovernanceIndexServiceTests
         var approved = Instant.FromUtc(2026, 9, 12, 0, 0);
         var seated = Instant.FromUtc(2024, 3, 1, 0, 0);
         _applications.GetUserApplicationsAsync(viewer, Arg.Any<CancellationToken>()).Returns([
-            new UserApplicationSnapshot(Guid.NewGuid(), viewer, ApplicationStatus.Approved, MembershipTier.Asociado,
+            new UserApplicationSnapshot(Guid.NewGuid(), ApplicationStatus.Approved, MembershipTier.Asociado,
                 approved, approved, new LocalDate(2027, 12, 31))]);
         _tierApplications.GetActiveApprovedTierUserIdsAsync(MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns([viewer]);
@@ -202,8 +202,8 @@ public sealed class GovernanceIndexServiceTests
         data.BoardMemberIds.Should().HaveCount(onBoard ? 2 : 1);
     }
 
-    private static UserApplicationSnapshot Approved(Guid userId, LocalDate? termExpiresAt) =>
-        new(Guid.NewGuid(), userId, ApplicationStatus.Approved, MembershipTier.Colaborador,
+    private static UserApplicationSnapshot Approved(LocalDate? termExpiresAt) =>
+        new(Guid.NewGuid(), ApplicationStatus.Approved, MembershipTier.Colaborador,
             Instant.FromUtc(2026, 3, 1, 12, 0), Instant.FromUtc(2026, 3, 8, 12, 0),
             termExpiresAt);
 
@@ -213,7 +213,7 @@ public sealed class GovernanceIndexServiceTests
         var userId = Guid.NewGuid();
         var stored = new LocalDate(2029, 12, 31);
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([Approved(userId, stored)]);
+            .Returns([Approved(stored)]);
 
         var data = await CreateService().GetIndexDataAsync(userId);
 
@@ -225,7 +225,7 @@ public sealed class GovernanceIndexServiceTests
     {
         var userId = Guid.NewGuid();
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([Approved(userId, null)]);
+            .Returns([Approved(null)]);
 
         var data = await CreateService().GetIndexDataAsync(userId);
 

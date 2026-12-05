@@ -1284,11 +1284,11 @@ public sealed class GoogleDriveAccessSyncServiceTests
         _drivePermissions.DeletePermissionAsync("sub-folder", "perm-1", Arg.Any<CancellationToken>())
             .Returns(new DrivePermissionDeleteResult(DrivePermissionDeleteOutcome.Deleted, null));
         _drivePermissions.GetFileAsync("sub-folder", Arg.Any<CancellationToken>())
-            .Returns(new DriveFileMetadataResult(new DriveFileMetadata("sub-folder", "Finance 2026", ["wg-root"], "drive-1", null), null));
+            .Returns(new DriveFileMetadataResult(new DriveFileMetadata("Finance 2026", ["wg-root"], "drive-1", null), null));
         _drivePermissions.GetFileAsync("wg-root", Arg.Any<CancellationToken>())
-            .Returns(new DriveFileMetadataResult(new DriveFileMetadata("wg-root", "Workgroups", ["drive-1"], "drive-1", null), null));
+            .Returns(new DriveFileMetadataResult(new DriveFileMetadata("Workgroups", ["drive-1"], "drive-1", null), null));
         _drivePermissions.GetFileAsync("drive-1", Arg.Any<CancellationToken>())
-            .Returns(new DriveFileMetadataResult(new DriveFileMetadata("drive-1", null, null, "drive-1", null), null));
+            .Returns(new DriveFileMetadataResult(new DriveFileMetadata(null, null, "drive-1", null), null));
         _drivePermissions.GetSharedDriveAsync("drive-1", Arg.Any<CancellationToken>())
             .Returns(new SharedDriveMetadataResult(new SharedDriveMetadata("Nobodies"), null));
 
@@ -1316,7 +1316,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             .Returns(new DrivePermissionDeleteResult(DrivePermissionDeleteOutcome.Deleted, null));
         // Drive reads a Shared Drive root as an anonymous folder called "Drive" with no parents.
         _drivePermissions.GetFileAsync("drive-1", Arg.Any<CancellationToken>())
-            .Returns(new DriveFileMetadataResult(new DriveFileMetadata("drive-1", "Drive", null, "drive-1", null), null));
+            .Returns(new DriveFileMetadataResult(new DriveFileMetadata("Drive", null, "drive-1", null), null));
         _drivePermissions.GetSharedDriveAsync("drive-1", Arg.Any<CancellationToken>())
             .Returns(driveNameKnown
                 ? new SharedDriveMetadataResult(new SharedDriveMetadata("Nobodies"), null)

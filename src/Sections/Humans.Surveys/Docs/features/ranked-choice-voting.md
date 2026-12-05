@@ -1,42 +1,30 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Surveys/Services/RankedChoiceCounter.cs
+  src/Sections/Humans.Surveys/Services/SurveyDefinitionValidation.cs
+  src/Sections/Humans.Surveys/Services/SurveyAnswerNormalization.cs
+  src/Sections/Humans.Surveys/Services/SurveyService.cs
+  src/Sections/Humans.Surveys/Services/SurveyResponseService.cs
+  src/Sections/Humans.Surveys/Services/SurveyResultsService.cs
+  src/Sections/Humans.Surveys/Views/SurveyAdmin/Results.cshtml
+  src/Sections/Humans.Surveys/Domain/RankedQuestionSettings.cs
+-->
+<!-- freshness:flag-on-change
+  Ranked counting precommitment, authoring locks, availability recounts or ballot privacy changed.
+-->
+
 # Ranked-choice voting
 
-## Business context
+The 2027 event-date decision needs one authenticated ballot per eligible Asociado, with tied preferences, optional rejection and recounts when dates become unavailable. RankedChoice also works in ordinary surveys and may coexist with other question types. This is Surveys' ballot, separate from [Governance's assembly votes](../../../Humans.Governance/Docs/features/assembly-votes.md).
 
-The 2027 event-date decision needs one authenticated ballot per eligible
-Asociado. Similar dates should be allowed to tie, dates may be explicitly
-unacceptable, and dates that later prove unavailable must be removable from the
-count without rewriting ballots.
+## Voter and Operator Journeys
 
-This feature belongs to Surveys. It is not the formal bylaw/quorum voting system
-tracked by nobodies-collective/Humans#86.
+- An eligible Asociado ranks dates, tying them when allowed and optionally marking unacceptable choices. Reject means unacceptable, not a veto.
+- Operators inspect participation while an Asociado vote is open, then inspect unlinkable ballots and results after close.
+- After close, an authorized operator excludes an unavailable option or restores it, comparing the original and available-only outcomes without altering ballots.
 
-## V1 decisions
+## Counting Precommitment
 
-- RankedChoice is available in ordinary surveys as well as surveys marked
-  **Asociado vote**.
-- An Asociado vote may contain mixed question types. Humans identifies the
-  participant to enforce eligibility and one completed vote per Asociado, then
-  stores the submitted ballot as CompletionTracked with no `UserId` or
-  `InvitationId`.
-- An Asociado vote always targets the current active Asociados audience; current
-  eligibility is still rechecked when each invitee answers and submits.
-- Equal ranks are enabled by default.
-- Reject is optional and means unacceptable, not vetoed.
-- Wizard and direct service submission reject repeated options, disallowed equal
-  ranks, and disallowed rejection before writing a response.
-- Preference tiers are ranked > unranked > rejected.
-- Ranked Pairs (Tideman) is the precommitted official method.
-- Condorcet check and Borda are post-close sensitivity analysis.
-- IRV, Baldwin, and Coombs are deferred.
-- Authored option order is the disclosed final exact tie-break.
-- Every question's answer-derived results are embargoed until an Asociado vote
-  closes; ordinary surveys retain live results.
-- A closed Asociado vote cannot reopen.
-- The entire Asociado-vote definition and audience are locked once the survey
-  opens; post-close ranked-option availability remains the only mutable recount
-  input.
-- Eligibility is checked against current active, approved Asociado status at
-  entry, while answering, and again at final submission.
+Ranked Pairs (Tideman) is the official method; Condorcet check and Borda are sensitivity analysis. Authored option order is the disclosed final exact tie-break. IRV, Baldwin and Coombs remain deferred.
 
 ## Counting
 
@@ -57,67 +45,17 @@ visible cycle. Borda assigns `m-1` through `0` points and averages the occupied
 positions for every tied tier, including distinct unranked and rejected tiers.
 Exact Borda totals use rational arithmetic.
 
-## Availability
+## Availability and Preference Cycles
 
-Authored candidates, cast ballots, and post-vote availability are separate
-state. Excluding an unavailable option removes it from each ballot for the
-recount and compresses remaining ranks. The stored ballot is unchanged.
-Availability changes are reversible and audited. Closed results preserve both
-the all-options outcome and the current available-only outcome.
+Excluding an unavailable option removes it for the recount and compresses the remaining ranks; the stored ballot is unchanged. The results page names a head-to-head preference cycle and explains why removing an unavailable option can change the winner even when the previous winner remains available. It links to the [published voting-method note](https://nobodies.team/event-dates-2027-voting-method.html#preference-cycles-and-availability).
 
-When a head-to-head preference cycle is present, the results page names the
-cycle and explains that removing an unavailable option can break it and change
-the winner even when the previous winner remains available. The explanation
-links to the public voting-method note at
-`https://nobodies.team/event-dates-2027-voting-method.html#preference-cycles-and-availability`.
+## Functional Contract
 
-## Result embargo
+[Surveys invariants](../Surveys.md#invariants) owns active-Asociado eligibility, completion-tracked storage, whole-definition locks, embargoes, no-reopen behavior, post-close availability changes and identity-free result disclosure. The counting contract above is canonical for the algorithm; the invariant doc links here rather than repeating it.
 
-Ordinary surveys keep the existing default: anyone authorized to use Surveys
-results may see them while Open.
-
-While an Asociado vote is Open, Surveys Admin, Board and Admin may see participation only:
-eligible, started, completed, outstanding, response rate, and reminder status.
-No answer-derived data from any question type is available through results
-pages, exports, Backdoor endpoints, raw-response views, or respondent
-drill-down.
-
-The builder presents Asociado-vote mode as a separate binding-vote section and
-explains the eligibility, unlinkable-ballot storage, whole-definition lock,
-embargo, and no-reopen consequences before opening. Respondents see a
-binding-vote notice on the intro and question pages. RankedChoice remains
-available in ordinary surveys too.
-
-After close, admins may inspect individual ballots, but the drill-down labels
-them only as Ballot 1, Ballot 2, and so on: no voter name, user id,
-participation id, response id, or submission timestamp is exposed. Result
-exports and the Backdoor API likewise suppress identity and submission timestamps
-for every Asociado ballot, including any legacy Identified row. Export rows order
-by response id rather than submission time.
-
-## Data model
-
-Question settings (`RankedQuestionSettings`, plus `RankedUnavailableOptionValues`):
-
-- allow equal ranks;
-- allow Reject;
-- official method;
-- unavailable option values.
-
-Survey setting (`IsAsociadoVote`):
-
-- whether the survey is an Asociado vote.
-
-Answer data (`RankedAnswer`):
-
-- ordered rank groups of stable option values;
-- a distinct rejected-option set.
-
-Counting-affecting authoring state freezes after the first saved answer,
-including a draft/autosave. The builder visibly disables the ranked settings
-at that point instead of allowing an edit that the server will reject.
+[The data model](../Surveys.md#data-model) owns ranked settings, unavailable options and rank-group/rejected-set answer storage.
 
 ## Related
 
-- [Survey section invariants](../Surveys.md)
 - nobodies-collective/Humans#1151
+- [Grid Questions](grid-questions.md)

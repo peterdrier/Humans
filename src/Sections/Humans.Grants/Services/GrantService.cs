@@ -212,7 +212,6 @@ internal sealed class GrantService(
     public async Task<GrantMutationResult<Guid>> CreateProgramAsync(
         ProgramSave save, Guid actorUserId, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         if (Validate(save) is { } invalid) return new(Refusal: invalid);
         var events = await settingsService.GetAllEventSettingsAsync(ct);
         if (ChosenEvent(save, events) is not { } evt) return new(Refusal: NoEvent);
@@ -257,7 +256,6 @@ internal sealed class GrantService(
     public async Task<GrantMutationResult> UpdateProgramAsync(
         Guid programId, ProgramSave save, Guid actorUserId, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new("Program not found.");
         if (Validate(save) is { } invalid) return new(invalid);
@@ -373,7 +371,6 @@ internal sealed class GrantService(
         Guid programId, IReadOnlyList<Guid> userIds, LocalDate? expiresOn, Guid actorUserId,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(userIds);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(Refusal: "Program not found.");
         if (program.Status == GrantProgramStatus.Closed) return new(Refusal: "The program is closed.");

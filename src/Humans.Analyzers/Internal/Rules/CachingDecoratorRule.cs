@@ -33,8 +33,7 @@ internal static class CachingDecoratorRule
             "Caching decorators are transparent infrastructure wrappers around an application service. " +
             "They may cache, invalidate, and delegate to the keyed inner service, but must not receive or " +
             "hold repositories directly; doing so bypasses the inner service's authorization, section " +
-            "boundaries, orchestration, and cache-invalidation behavior. Existing violators carry " +
-            "[Grandfathered(\"HUM0020\", ...)] until their warm paths are migrated.");
+            "boundaries, orchestration, and cache-invalidation behavior.");
 
     public static void Register(CompilationStartAnalysisContext context)
     {
@@ -42,17 +41,14 @@ internal static class CachingDecoratorRule
         if (repositoryMarker is null)
             return;
 
-        var grandfatheredAttr = GrandfatheredCheck.Resolve(context.Compilation);
-
         context.RegisterSymbolAction(
-            c => AnalyzeNamedType(c, repositoryMarker, grandfatheredAttr),
+            c => AnalyzeNamedType(c, repositoryMarker),
             SymbolKind.NamedType);
     }
 
     private static void AnalyzeNamedType(
         SymbolAnalysisContext context,
-        INamedTypeSymbol repositoryMarker,
-        INamedTypeSymbol? grandfatheredAttr)
+        INamedTypeSymbol repositoryMarker)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.TypeKind != TypeKind.Class)
@@ -64,7 +60,7 @@ internal static class CachingDecoratorRule
 
         foreach (var reference in FindRepositoryReferences(type, repositoryMarker))
         {
-            Report(context, decorator, grandfatheredAttr, reference.Location, reference.RepositoryName);
+            Report(context, decorator, reference.Location, reference.RepositoryName);
         }
     }
 
@@ -181,15 +177,13 @@ internal static class CachingDecoratorRule
     private static void Report(
         SymbolAnalysisContext context,
         INamedTypeSymbol decorator,
-        INamedTypeSymbol? grandfatheredAttr,
         Location location,
         string repositoryName)
     {
-        var severity = GrandfatheredCheck.EffectiveSeverity(decorator, grandfatheredAttr, DiagnosticId);
         context.ReportDiagnostic(Diagnostic.Create(
             descriptor: Rule,
             location: location,
-            effectiveSeverity: severity,
+            effectiveSeverity: DiagnosticSeverity.Error,
             additionalLocations: null,
             properties: null,
             messageArgs: [decorator.Name, repositoryName]));

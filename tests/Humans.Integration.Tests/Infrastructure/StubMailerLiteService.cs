@@ -30,8 +30,6 @@ internal sealed class StubMailerLiteService : IMailerLiteService
             Status: "active",
             SubscribedAt: Instant.FromUtc(2026, 2, 1, 0, 0),
             UnsubscribedAt: null,
-            FirstName: null,
-            LastName: null,
             GroupIds: [WebsiteGroupId]));
 
     public Task<MailerLiteAccountSummary> GetAccountSummaryAsync(CancellationToken ct = default)

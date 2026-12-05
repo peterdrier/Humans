@@ -59,6 +59,8 @@ Users' decorator; the table is one row per member).
 
 ### GoogleGroupSyncService (Scoped)
 
+Implements internal `IGoogleGroupSyncManagement`, extending the public `IGoogleGroupSync` with single-group reconciliation. Both interfaces resolve to the same scoped instance.
+
 No repository directly — operates over external clients and the
 in-process `IEnumerable<IGoogleGroupMembershipSource>` (`TeamService`,
 Camps' `CampRoleService` and Workgroups' `WorkgroupGoogleGroupSource`). Cross-section calls via `IGoogleGroupMembershipClient`,

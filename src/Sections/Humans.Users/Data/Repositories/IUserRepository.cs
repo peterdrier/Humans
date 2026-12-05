@@ -79,10 +79,10 @@ internal interface IUserRepository : IRepository
 
     /// <summary>
     /// The identity half of the GDPR expiry anonymization, in one save: sentinel name and email,
-    /// external logins removed, PII and deletion fields cleared, permanent lockout. Returns the
-    /// prior email, name and language, or null when the user does not exist.
+    /// external logins removed, PII and deletion fields cleared, permanent lockout. Returns
+    /// whether the user existed.
     /// </summary>
-    Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
+    Task<bool> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default);
 
     /// <summary>Tracked; does not load aggregate-local collections.</summary>

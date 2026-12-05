@@ -17,7 +17,7 @@ internal interface IRideshareService : IApplicationService
     Task<RideshareSnapshot> GetSnapshotAsync(Guid? eventSettingsId, CancellationToken ct = default);
 
     /// <summary>
-    /// Creates the offer and seeds its inverse leg; returns the original's id. A null event refuses as not set up.
+    /// Creates the offer and seeds its inverse leg. A null event refuses as not set up.
     /// </summary>
     Task<RideshareMutationResult> CreateOfferAsync(Guid userId, Guid? eventSettingsId, TripSave save, CancellationToken ct = default);
     Task<RideshareMutationResult> UpdateOfferAsync(Guid tripId, Guid actorUserId, TripSave save, CancellationToken ct = default);
@@ -44,9 +44,9 @@ internal interface IRideshareService : IApplicationService
     Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct);
 }
 
-/// <summary>A mutation success (optionally with a created id), access failure, or untranslated rule refusal.</summary>
+/// <summary>A mutation success, access failure, or untranslated rule refusal.</summary>
 internal sealed record RideshareMutationResult(
-    Guid? Id = null, RideshareRefusal? Refusal = null, RideshareAccessFailure? AccessFailure = null);
+    RideshareRefusal? Refusal = null, RideshareAccessFailure? AccessFailure = null);
 
 internal enum RideshareAccessFailure
 {

@@ -9,52 +9,17 @@
 
 # Grants
 
-## Business Context
+An individual grant records what a person is entitled to; the delivering section decides how they receive it. [Grants.md](../Grants.md) owns program configuration, issuance authority, grant states, eligibility, expiry, audit and delivery rules.
 
-The association hands individual people entitlements: a cheaper ticket, early entry for build, staying late for strike. Campaigns did this with imported codes and email waves; from 2027 a grant records the entitlement itself, and the delivering section decides how the thing is delivered (Tickets prices a ticket from a person's active grants) (nobodies-collective/Humans#2099). Some programs are filled by people (a team lead picks who stays for strike); others follow from another section's decision (Low Income decides who qualifies).
+## Use Cases
 
-## User Stories
-
-**As Grants Admin or Admin, I create a program** (name, what it entitles, event, optional default expiry, issuer) and name its managers.
-- The issuer is either its managers by hand, or a source section by source key.
-- At most one open program per source key; a second is refused.
-- A closed program takes no new grants; its existing grants stay.
-
-**As a program manager, I issue grants by hand** to one or more people, optionally with an expiry that overrides the program's.
-- People already holding a live grant in the program are skipped.
-- A batch containing anyone missing or erased is refused in full.
-- I see and act only on the programs I manage; I cannot issue under a source program.
-
-**As a source section (Low Income), I issue and revoke** through `IGrantWrite`, passing only my source key.
-- Grants resolves the open program for the key; none open is refused (`GrantWriteRefusal.NoOpenProgram`).
-- Issuing to a current holder returns the existing grant.
-- A missing or erased recipient is refused (`GrantWriteRefusal.RecipientUnavailable`).
-
-**As a manager, I revoke a grant** with an optional reason, or **resend its notice**.
-- The revoked row stays (who, when, why); it cannot be resent or revoked again.
-
-**As a grant holder, I am told and can look it up.**
-- Resending to a known missing or tombstoned holder is refused without changing the notification timestamp or audit. Issue and revoke emails skip tombstones while retaining the grant change; live merge survivors still receive notices.
-- On issue, resend and revoke I get an email in my language and an in-app notice; a failure in one channel does not stop the other or the write.
-- My profile's "My grants" card lists my active grants and those that ended this year or later. Nobody else sees it.
-
-**As UsersAdmin, Board or Admin, I see a person's grants** on their admin detail page, in every state.
-
-## Data Model
-
-`GrantProgram`, `GrantProgramManager`, `Grant`: see [Grants.md](../Grants.md#data-model). One live grant per person per program is a filtered unique index.
-
-## Grant State
-
-```
-Active → Expired   (computed: the day after ExpiresOn ?? program.GrantsExpireOn, Europe/Madrid)
-Active → Revoked   (manager, Grants Admin, Admin, or the source section)
-```
-
-Nothing stores or flips the state; it is read against today. Revoked wins over expired.
+- A Grants Admin or Admin creates an event's program, explains the entitlement, chooses manual or source issuance, and assigns its managers.
+- A program manager selects people for a manually managed entitlement and can choose a grant-specific expiry before issuing the batch.
+- A deciding section such as [Low Income](../../../Humans.LowIncome/Docs/LowIncome.md) records or revokes the entitlement through its source program, without making its operators issue the same grant by hand.
+- A manager reviews a program's holders, revokes an entitlement with an optional reason, or resends a missed notice when permitted.
+- A holder receives email and in-app notices and checks their own My grants card to understand what they hold and when it ends.
+- A UsersAdmin, Board member or Admin reviews a person's grants in all states on their admin detail page.
 
 ## Related
 
-- Invariants, access rules, triggers: [Grants.md](../Grants.md)
-- The first source: [LowIncome.md](../../../Humans.LowIncome/Docs/LowIncome.md)
-- What it replaces: [Campaigns](../../../Humans.Campaigns/Docs/features/Campaigns-feature.md)
+[Campaigns](../../../Humans.Campaigns/Docs/features/Campaigns-feature.md) describes the older code-distribution workflow; entitlement delivery belongs to its consuming section.

@@ -18,7 +18,6 @@ internal sealed class UsersEmailPreviews(UsersEmails emails, IOptions<EmailSetti
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-        ArgumentNullException.ThrowIfNull(persona);
         var (culture, name, email) = (persona.Culture, persona.Name, persona.Email);
         var verificationUrl = $"{_settings.BaseUrl}/Users/Emails/Confirm?token=sample-token";
 

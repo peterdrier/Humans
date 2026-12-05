@@ -27,11 +27,11 @@ internal interface IUserManagement : IUserService, IUserWrite, IUserMerge
         Instant now, CancellationToken ct = default);
 
     /// <summary>
-    /// The identity half of the GDPR expiry anonymization; returns the prior identity, or null when
+    /// The identity half of the GDPR expiry anonymization; returns false when
     /// the user does not exist. The cross-section cascade is
     /// <see cref="Humans.Users.Services.AccountDeletionService.AnonymizeExpiredAccountAsync"/>'s.
     /// </summary>
-    Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
+    Task<bool> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default);
 
     /// <summary>

@@ -64,7 +64,7 @@ internal sealed class IdempotencyHarness
     private static readonly MailerLiteSubscriber ActiveSubscriber =
         new("ml-id", Email, "active",
             Instant.FromUtc(2026, 1, 1, 0, 0), null,
-            null, null, [WebsiteGroupId]);
+            [WebsiteGroupId]);
 
     private readonly Guid _userId = Guid.NewGuid();
 

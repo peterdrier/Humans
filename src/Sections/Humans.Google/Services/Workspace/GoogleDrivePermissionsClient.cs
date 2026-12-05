@@ -18,7 +18,7 @@ internal sealed class GoogleDrivePermissionsClient(
 {
     private const string PermissionListFields =
         "nextPageToken, permissions(id, emailAddress, role, type, permissionDetails)";
-    private const string FileFields = "id, name, parents, driveId, inheritedPermissionsDisabled";
+    private const string FileFields = "name, parents, driveId, inheritedPermissionsDisabled";
 
     private readonly GoogleWorkspaceSettings _settings = settings.Value;
 
@@ -224,7 +224,6 @@ internal sealed class GoogleDrivePermissionsClient(
             var file = await request.ExecuteAsync(ct);
             return new DriveFileMetadataResult(
                 new DriveFileMetadata(
-                    Id: file.Id,
                     Name: file.Name,
                     Parents: file.Parents as IReadOnlyList<string>,
                     DriveId: file.DriveId,

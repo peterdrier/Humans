@@ -7,7 +7,6 @@ namespace Humans.Analyzers.Internal.Rules;
 /// <summary>
 /// HUM0009 — only repository classes (transitive implementers of
 /// <c>Humans.Base.Interfaces.Repositories.IRepository</c>) may use a section DbContext.
-/// <c>[Grandfathered("HUM0009", …)]</c> downgrades to a Warning; new violators are an Error.
 /// </summary>
 internal static class DbContextOwnershipRule
 {
@@ -29,9 +28,7 @@ internal static class DbContextOwnershipRule
         description:
             "An application DbContext (any section context) is the persistence " +
             "boundary; only repositories may touch it. Classes outside the repository layer that need " +
-            "persisted state must call a service or repository. Existing violators may carry " +
-            "[Grandfathered(\"HUM0009\", …)] which downgrades this diagnostic to a warning for the tagged " +
-            "class only — the attribute is a TODO for migration, not a permanent exemption.");
+            "persisted state must call a service or repository.");
 
     private const string RepositoryInterfaceFullName = "Humans.Base.Interfaces.Repositories.IRepository";
     private const string DesignTimeDbContextFactoryFullName =
@@ -54,7 +51,6 @@ internal static class DbContextOwnershipRule
 
         var designTimeDbContextFactory = context.Compilation.GetTypeByMetadataName(DesignTimeDbContextFactoryFullName);
         var hostedLifecycleService = context.Compilation.GetTypeByMetadataName(HostedLifecycleServiceFullName);
-        var grandfatheredAttr = GrandfatheredCheck.Resolve(context.Compilation);
 
         context.RegisterSymbolAction(
             ctx => AnalyzeNamedType(
@@ -62,8 +58,7 @@ internal static class DbContextOwnershipRule
                 efDbContext,
                 repositoryMarker,
                 designTimeDbContextFactory,
-                hostedLifecycleService,
-                grandfatheredAttr),
+                hostedLifecycleService),
             SymbolKind.NamedType);
     }
 
@@ -72,8 +67,7 @@ internal static class DbContextOwnershipRule
         INamedTypeSymbol efDbContext,
         INamedTypeSymbol repositoryMarker,
         INamedTypeSymbol? designTimeDbContextFactory,
-        INamedTypeSymbol? hostedLifecycleService,
-        INamedTypeSymbol? grandfatheredAttr)
+        INamedTypeSymbol? hostedLifecycleService)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.TypeKind != TypeKind.Class)
@@ -102,12 +96,10 @@ internal static class DbContextOwnershipRule
         if (reference is not { } found)
             return;
 
-        var severity = GrandfatheredCheck.EffectiveSeverity(type, grandfatheredAttr, DiagnosticId);
-
         context.ReportDiagnostic(Diagnostic.Create(
             descriptor: Rule,
             location: found.Location,
-            effectiveSeverity: severity,
+            effectiveSeverity: DiagnosticSeverity.Error,
             additionalLocations: null,
             properties: null,
             messageArgs: [type.Name, found.ContextType.Name]));

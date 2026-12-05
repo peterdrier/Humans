@@ -86,7 +86,6 @@ internal sealed record CampaignImportResult(
     string? ErrorKey = null);
 
 internal sealed record CampaignSendWaveResult(
-    bool Success,
     string? ErrorKey = null,
     int SentCount = 0,
     int CodesNeeded = 0,

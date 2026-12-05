@@ -21,7 +21,7 @@ Repository: `IBudgetRepository`.
 | BudgetChanges | R (retired; data migration and GDPR export) |
 | TicketingProjections | R/W |
 
-Cross-section calls via `ITeamService`, `IUserService`, `ISettingsService`, `IAuditLogService`, `ITemporaryAuditImport`, plus `IClock`. Summary math lives in the static `BudgetSummaryCalculator`.
+Cross-section calls via `ITeamService`, `IUserService`, `ISettingsService`, `IAuditLogService`, `ITemporaryAuditImport`, plus `IClock`. Summary math lives in `BudgetService`.
 Team labels are stitched at the service layer via `ITeamService`.
 Implements `IUserDataContributor`. No `IMemoryCache`.
 Cash flow (`/Finance/CashFlow`) is not Budget's: Finance's `CashFlowService`

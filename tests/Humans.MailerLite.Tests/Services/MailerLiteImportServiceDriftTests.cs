@@ -17,7 +17,7 @@ public class MailerLiteImportServiceDriftTests
 
         static MailerLiteSubscriber Active(string id, string email) => new(
             id, email, "active",
-            Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, [ApplyHarness.WebsiteGroupId]);
+            Instant.FromUtc(2026, 1, 1, 0, 0), null, [ApplyHarness.WebsiteGroupId]);
 
         var subscribers = new List<MailerLiteSubscriber>
         {

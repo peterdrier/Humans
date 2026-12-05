@@ -33,7 +33,6 @@ namespace Humans.Analyzers;
 /// <c>[AcceptVerbs]</c> listing GET or HEAD, or carries no verb attribute at all (MVC then routes every verb to it).
 /// Only direct calls in the action body count, lambdas and local functions
 /// included; a write laundered through a private controller helper is missed.
-/// No <c>[Grandfathered]</c> downgrade: the rule shipped with zero violations.
 /// </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]

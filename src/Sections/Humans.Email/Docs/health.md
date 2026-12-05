@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Email/**
-  src/Sections/Humans.Email.Contracts/**
 -->
 
 # Email — target shape

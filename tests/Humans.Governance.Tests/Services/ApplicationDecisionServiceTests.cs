@@ -1353,13 +1353,13 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     {
         var userA = Guid.NewGuid();
         var userB = Guid.NewGuid();
-        await SeedSubmittedApplicationAsync(userA);
+        var application = await SeedSubmittedApplicationAsync(userA);
         await SeedSubmittedApplicationAsync(userB);
 
         var result = await _service.GetUserApplicationsAsync(userA, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
-        result[0].UserId.Should().Be(userA);
+        result[0].Id.Should().Be(application.Id);
     }
 
     [HumansFact]

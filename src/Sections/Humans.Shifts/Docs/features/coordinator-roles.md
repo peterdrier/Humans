@@ -1,186 +1,39 @@
 <!-- freshness:triggers
-  src/Sections/Humans.Auth/Services/SystemRoleService.cs
-  src/Sections/Humans.Onboarding/Services/**
-  src/Sections/Humans.Consent/Services/**
+  src/Sections/Humans.Auth/Authorization/SystemRoleRules.cs
+  src/Sections/Humans.Auth/Controllers/SystemRolesController.cs
   src/Sections/Humans.Consent/Controllers/ConsentReviewQueueController.cs
-  src/Sections/Humans.Users/Controllers/UsersAdminController.cs
-  src/Sections/Humans.Users/Controllers/ProfileController.cs
-  src/Humans.Web/Authorization/MembershipRequiredFilter.cs
-  src/Humans.Web/Authorization/SystemRoleClaimsTransformation.cs
-  src/Sections/Humans.Consent/Views/ConsentReviewQueue/**
-  src/Humans.Base/Constants/RoleNames.cs
+  src/Sections/Humans.Consent/Section.cs
+  src/Sections/Humans.Onboarding/Section.cs
   src/Sections/Humans.Shifts/Contracts/ShiftsRoles.cs
+  src/Humans.Web/Authorization/MembershipRequiredFilter.cs
 -->
 <!-- freshness:flag-on-change
-  ConsentAdmin/ShiftsAdmin capabilities, review queue authorization, and role-management permissions — review when role names, ConsentReviewQueueController, or membership filter change.
+  Role assignment, consent-review access, onboarding queue ownership or the account-state gate changed.
 -->
 
 # Coordinator Roles
 
-## Business Context
-
-New coordinator roles add structured safety and facilitation gates to the onboarding pipeline. The **Consent Admin** performs safety checks on new humans; the review is an audit annotation and does not gate Volunteer access. The **Shifts Admin** serves as a facilitation contact for onboarding humans; it has no access to the consent review queue. Both roles authorize the onboarding-review tools after the user has passed the `UserState == Active` access gate.
-
-The consent check is purely a **Volunteer-level safety gate**. It is independent of tier applications — it does not evaluate whether someone should be a Colaborador or Asociado.
-
-These roles complement the existing Board and Admin roles. Coordinators handle day-to-day onboarding operations, freeing the Board to focus on tier application decisions.
-
-## Roles
-
-| Role | Purpose | Key Responsibility |
-|------|---------|-------------------|
-| **ConsentAdmin** | Safety gate | Reviews consent check submissions, clears or flags new humans |
-| **ShiftsAdmin** | Facilitation | Assists with onboarding, serves as point of contact for new humans |
-
-### Role Comparison
-
-| Capability | Board | Admin | ConsentAdmin | ShiftsAdmin |
-|------------|-------|-------|-------------------|---------------------|
-| Requires `UserState == Active` access gate | Yes | Yes | Yes | Yes |
-| Access Admin area | Yes | Yes | No | No |
-| Access Consent review queue | Yes | Yes | Yes | No |
-| Clear/Flag consent checks | Yes | Yes | Yes | No |
-| Vote on tier applications | Yes | No | No | No |
-| Assign roles | No | Yes | No | No |
-| Access Hangfire | No | Yes | No | No |
+Consent Admin and Shifts Admin delegate review and operational work without making consent review a condition of Volunteer admission. They are separate roles with different capabilities.
 
 ## User Stories
 
 ### US-17.1: Assign Coordinator Roles
-
-**As an** Admin or Users Admin
-**I want to** assign Consent Admin or Shifts Admin roles to humans
-**So that** onboarding responsibilities are delegated appropriately
-
-**Acceptance Criteria:**
-- Admin and Users Admin can assign/end ConsentAdmin and ShiftsAdmin roles; Board cannot
-- Assignment uses existing RoleAssignment entity with temporal validity
-- Coordinator roles appear in the available roles dropdown on HumanDetail
-- Audit log records role assignment
+An Admin or Users Admin assigns or ends Consent Admin and Shifts Admin roles from a human's admin detail page, with temporal assignments and an audit trail. Board membership alone does not grant role-management access.
 
 ### US-17.2: Consent Admin Reviews New Humans
-
-**As a** Consent Admin
-**I want to** review new humans who have completed their profile and consents
-**So that** I can perform safety checks on them (an audit annotation; Volunteer admission does not wait on it)
-
-**Acceptance Criteria:**
-- See queue of humans with `ConsentCheckStatus = Pending`
-- View their profile (including Board-visible fields)
-- Clear: sets `ConsentCheckStatus = Cleared`; Volunteers-team provisioning follows name + consents
-- Flag: sets `ConsentCheckStatus = Flagged` with required notes
-- Flagged humans can be cleared later or escalated
-- This check is about Volunteer safety — it does NOT evaluate tier applications
+A Consent Admin opens pending or flagged consent reviews, inspects the review details, and clears, flags or rejects a signup under Consent's rules. Clear/flag are annotations; they do not decide tier applications or gate Volunteer admission.
 
 ### US-17.3: Shifts Admin Assists Onboarding
+A Shifts Admin helps humans find and manage volunteer work as a facilitation contact. Holding this role alone grants neither consent-review actions nor access to the Onboarding issue queue.
 
-**As a** Shifts Admin
-**I want to** be a contact for new humans
-**So that** I can help them with onboarding questions
+## Functional Contracts
 
-**Acceptance Criteria:**
-- Cannot open the consent review queue (`ReviewQueueAccess` is ConsentAdmin, Board and Admin)
-- Cannot clear or flag consent checks
-- Handles issues filed against the Onboarding queue, beside ConsentAdmin and UsersAdmin
-
-## Data Model
-
-### Role name constants
-`RoleNames` (Base) carries only `Admin` and `Board`. Each section owns its roles: `ConsentRoles.ConsentAdmin` (Consent) and `ShiftsRoles.ShiftsAdmin` (Shifts).
-
-### Role Assignment
-Uses existing `RoleAssignment` entity — no new tables needed:
-```
-RoleAssignment
-├── UserId → coordinator user
-├── Role → "ConsentAdmin" or "ShiftsAdmin"
-├── ValidFrom → start date
-├── ValidTo → end date (null = indefinite)
-├── AssignedByUserId → admin/board who assigned
-```
-
-## Authorization Changes
-
-### MembershipRequiredFilter
-Coordinator roles do not bypass the global access filter. A coordinator must have `UserState == Active`; after that, the role authorizes coordinator pages such as `/Consent/ReviewQueue`.
-
-### ConsentReviewQueue Controller Authorization
-```
-[Authorize(Policy = PolicyNames.ReviewQueueAccess)]
-```
-
-With action-level restrictions:
-- **View queue/details**: `ReviewQueueAccess` = ConsentAdmin, Board, Admin. ShiftsAdmin has no access.
-- **Clear/Flag consent check, reject signup**: Board, Admin, ConsentAdmin only (`PolicyNames.ConsentAdminBoardOrAdmin`)
-- **Vote on tier applications**: Board only (separate Board Voting dashboard)
-
-### Role Assignment Authorization
-Role management lives on `SystemRolesController.AddRole`/`RevokeRole` (`Humans.Auth`) and is enforced by the resource-based `SystemRoleAuthorizationHandler` (`SystemRoleOperationRequirement.Manage`), not a `CanManageRole()` method:
-- **Admin** can assign any role
-- **UsersAdmin** can assign every role except Admin, including ConsentAdmin and ShiftsAdmin; Board assigns no roles
-
-## Consent Review Queue
-
-### Access: `/Consent/ReviewQueue`
-
-The review queue is the primary workspace for Consent Admins:
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│ Consent Review Queue                                         │
-├──────────────────────────────────────────────────────────────┤
-│ [Pending (5)]  [Flagged (1)]  [Cleared (12)]  [All]         │
-├──────────────────────────────────────────────────────────────┤
-│ Photo │ Name          │ Status  │ Since    │ →               │
-│ ───── │ ──────────── │ ─────── │ ──────── │                 │
-│ [img] │ New Human 1  │ Pending │ Feb 15   │ →               │
-│ [img] │ New Human 2  │ Pending │ Feb 14   │ →               │
-│ [img] │ Flagged One  │ Flagged │ Feb 10   │ →               │
-└──────────────────────────────────────────────────────────────┘
-```
-
-### Detail View
-
-Shows the human's profile, consent status, and action buttons:
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│ ← Back to Queue                                              │
-├──────────────────────────────────────────────────────────────┤
-│ [Photo]  New Human 1                                         │
-│          newhuman1@email.com                                 │
-│          Profile completed: Feb 14 │ Consents signed: Feb 15 │
-├──────────────────────────────────────────────────────────────┤
-│ PROFILE SUMMARY                                              │
-│ Legal Name: ...                                              │
-│ Location: ...                                                │
-│ Bio: ...                                                     │
-├──────────────────────────────────────────────────────────────┤
-│ CONSENT STATUS                                               │
-│ ✓ Privacy Policy (v2.1) — signed Feb 15                     │
-│ ✓ Code of Conduct (v1.3) — signed Feb 15                    │
-├──────────────────────────────────────────────────────────────┤
-│ ACTIONS                                                      │
-│ Notes: [____________________________________]                │
-│ [Clear ✓]  [Flag ⚠]                                        │
-└──────────────────────────────────────────────────────────────┘
-```
-
-Note: The review queue does NOT show tier application information. Consent check is a Volunteer safety gate only.
-
-## Business Rules
-
-1. **Consent check = Volunteer safety gate** — does not evaluate tier applications
-2. **ConsentAdmin is the primary reviewer** — Board and Admin can also clear/flag as backup
-3. **ShiftsAdmin is outside the review** — no queue access, cannot clear or flag; assists humans directly
-4. **Clearing is an audit annotation** — sets `ConsentCheckStatus = Cleared` (and `IsApproved = true`) for the CC record only; it triggers no team provisioning and no access change. Volunteers admission (name + consents) is reconciled separately by `SystemTeamSyncJob`.
-5. **Flagging is annotation-only** — sets `ConsentCheckStatus = Flagged`; it does NOT block Volunteer admission or app access. Reject (sets `RejectedAt`) is the kick-out lever, not Flag.
-6. **Coordinators do not bypass MembershipRequiredFilter** — like everyone else, they need `UserState == Active`; the role authorizes coordinator pages only after that gate passes.
-7. **Coordinator roles follow existing RoleAssignment model** — temporal, audited
+- [Auth — role catalog and assignment](../../../Humans.Auth/Docs/Auth.md#roles-the-catalog) owns role declarations, temporal assignments, management authorization and audit behavior.
+- [Consent — actors and roles](../../../Humans.Consent/Docs/Consent.md#actors--roles) and [invariants](../../../Humans.Consent/Docs/Consent.md#invariants) own review access, annotation effects, required feedback and rejection semantics.
+- [Onboarding — issue queue](../../../Humans.Onboarding/Docs/Onboarding.md#issue-queue) owns its handler roles. Its [invariants](../../../Humans.Onboarding/Docs/Onboarding.md#invariants) own account access and Volunteer admission.
+- [Shifts — actors and roles](../Shifts.md#actors--roles) owns Shifts Admin's shift-management capabilities and their distinction from department coordination.
 
 ## Related Features
 
-- [Onboarding Pipeline](../../../Humans.Onboarding/Docs/features/onboarding-pipeline.md) — Where coordinator roles fit in the pipeline
-- [Board Voting](../../../Humans.Governance/Docs/features/board-voting.md) — Board-only voting on tier applications (separate from consent check)
-- [Administration](../../../../../docs/features/global/administration.md) — Admin area and role management
-- [Volunteer Status](../../../Humans.Onboarding/Docs/features/volunteer-status.md) — MembershipRequiredFilter and access gating
+- [Shift Management](shift-management.md)
+- [Onboarding Pipeline](../../../Humans.Onboarding/Docs/features/onboarding-pipeline.md)

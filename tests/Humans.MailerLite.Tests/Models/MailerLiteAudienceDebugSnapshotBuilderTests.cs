@@ -33,7 +33,6 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
                 new MailerLiteSubscriber("sub-1", "frank@gmail.com", "active",
                     SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
                     UnsubscribedAt: null,
-                    FirstName: "Frank", LastName: null,
                     GroupIds: ["g1"]),
             ]);
         var users = StubUsers([frank]);
@@ -143,7 +142,6 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
             new(id, email, status,
                 SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
                 UnsubscribedAt: null,
-                FirstName: null, LastName: null,
                 GroupIds: groups);
 
         // Expected: Alice (active member), Carol (bounced member), Dario (junk, not a member).

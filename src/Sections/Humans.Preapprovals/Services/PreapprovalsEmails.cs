@@ -17,8 +17,6 @@ internal sealed class PreapprovalsEmails(
 
     public EmailMessage Notice(PreapprovalNoticeRequest request)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         using (new CultureScope(request.Culture, logger))
         {
             var greeting = string.IsNullOrEmpty(request.RecipientName)

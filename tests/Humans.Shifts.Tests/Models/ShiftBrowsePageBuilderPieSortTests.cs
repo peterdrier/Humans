@@ -16,13 +16,13 @@ public class ShiftBrowsePageBuilderPieSortTests
         var pies = new List<DepartmentCoveragePie>
         {
             new(Guid.NewGuid(), "Apple Slice",
-                IsSubTeam: true, ParentTeamId: mangoId, ParentTeamName: "Mango",
+                IsSubTeam: true, ParentTeamName: "Mango",
                 RequestedHours: 4m, FilledHours: 0m),
             new(Guid.NewGuid(), "Banana",
-                IsSubTeam: false, ParentTeamId: null, ParentTeamName: null,
+                IsSubTeam: false, ParentTeamName: null,
                 RequestedHours: 4m, FilledHours: 0m),
             new(mangoId, "Mango",
-                IsSubTeam: false, ParentTeamId: null, ParentTeamName: null,
+                IsSubTeam: false, ParentTeamName: null,
                 RequestedHours: 4m, FilledHours: 0m),
         };
 
@@ -39,13 +39,13 @@ public class ShiftBrowsePageBuilderPieSortTests
         var pies = new List<DepartmentCoveragePie>
         {
             new(Guid.NewGuid(), "Charlie",
-                IsSubTeam: false, ParentTeamId: null, ParentTeamName: null,
+                IsSubTeam: false, ParentTeamName: null,
                 RequestedHours: 1m, FilledHours: 0m),
             new(Guid.NewGuid(), "Alpha",
-                IsSubTeam: false, ParentTeamId: null, ParentTeamName: null,
+                IsSubTeam: false, ParentTeamName: null,
                 RequestedHours: 1m, FilledHours: 0m),
             new(Guid.NewGuid(), "Bravo",
-                IsSubTeam: false, ParentTeamId: null, ParentTeamName: null,
+                IsSubTeam: false, ParentTeamName: null,
                 RequestedHours: 1m, FilledHours: 0m),
         };
 
@@ -61,13 +61,13 @@ public class ShiftBrowsePageBuilderPieSortTests
         var pies = new List<DepartmentCoveragePie>
         {
             new(Guid.NewGuid(), "Zeta",
-                IsSubTeam: true, ParentTeamId: parentId, ParentTeamName: "Mango",
+                IsSubTeam: true, ParentTeamName: "Mango",
                 RequestedHours: 1m, FilledHours: 0m),
             new(parentId, "Mango",
-                IsSubTeam: false, ParentTeamId: null, ParentTeamName: null,
+                IsSubTeam: false, ParentTeamName: null,
                 RequestedHours: 1m, FilledHours: 0m),
             new(Guid.NewGuid(), "Alpha",
-                IsSubTeam: true, ParentTeamId: parentId, ParentTeamName: "Mango",
+                IsSubTeam: true, ParentTeamName: "Mango",
                 RequestedHours: 1m, FilledHours: 0m),
         };
 

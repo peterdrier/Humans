@@ -10,8 +10,8 @@ namespace Humans.Analyzers;
 /// <summary>
 /// HUM0031 — controllers don't carry business logic. Every method in a <c>ControllerBase</c>-derived type, helpers
 /// too (so extracting one doesn't dodge the rule), is measured for statement count and cyclomatic complexity.
-/// <c>[Grandfathered("HUM0031", …)]</c> on the method downgrades to a Warning. The 40/15 thresholds are a fixed
-/// backstop and never ratchet down: whether a smaller method carries business logic is judged by section-doctor.
+/// The 40/15 thresholds are a fixed backstop and never ratchet down: whether a smaller method carries
+/// business logic is judged by section-doctor.
 /// </summary>
 /// <remarks>
 /// Complexity counts real branch nodes in the syntax tree, so strings, comments and nullable annotations can't
@@ -47,8 +47,7 @@ public sealed class ControllerBusinessLogicAnalyzer : DiagnosticAnalyzer
         description:
             "Controllers are the display layer: parse, delegate, format. A method this large or this " +
             "branchy is making decisions that belong in an application service. Thresholds are " +
-            "hardcoded and fixed at 40/15 as a backstop, never ratcheted; a grandfathered method carries " +
-            "[Grandfathered(\"HUM0031\", …)] which downgrades to Warning. Below the thresholds, " +
+            "hardcoded and fixed at 40/15 as a backstop, never ratcheted. Below the thresholds, " +
             "controller intent is judged by section-doctor, not by this analyzer.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
@@ -62,14 +61,12 @@ public sealed class ControllerBusinessLogicAnalyzer : DiagnosticAnalyzer
 
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
     {
-        var grandfatheredAttr = GrandfatheredCheck.Resolve(context.Compilation);
-
         context.RegisterSyntaxNodeAction(
-            ctx => AnalyzeMethod(ctx, grandfatheredAttr),
+            AnalyzeMethod,
             SyntaxKind.MethodDeclaration);
     }
 
-    private static void AnalyzeMethod(SyntaxNodeAnalysisContext context, INamedTypeSymbol? grandfatheredAttr)
+    private static void AnalyzeMethod(SyntaxNodeAnalysisContext context)
     {
         var method = (MethodDeclarationSyntax)context.Node;
         SyntaxNode? body = (SyntaxNode?)method.Body ?? method.ExpressionBody;
@@ -88,12 +85,10 @@ public sealed class ControllerBusinessLogicAnalyzer : DiagnosticAnalyzer
         if (statements <= MaxStatements && complexity <= MaxCyclomaticComplexity)
             return;
 
-        var severity = GrandfatheredCheck.EffectiveSeverity(methodSymbol, grandfatheredAttr, DiagnosticId);
-
         context.ReportDiagnostic(Diagnostic.Create(
             descriptor: Rule,
             location: method.Identifier.GetLocation(),
-            effectiveSeverity: severity,
+            effectiveSeverity: DiagnosticSeverity.Error,
             additionalLocations: null,
             properties: null,
             messageArgs:

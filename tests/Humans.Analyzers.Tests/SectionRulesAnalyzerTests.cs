@@ -11,7 +11,6 @@ public class SectionRulesAnalyzerTests
         {
             public sealed class Section : Humans.Base.Interfaces.ISection { }
         }
-
         """;
 
     // Marker/base types the analyzer carves out live in other assemblies in production, so
@@ -48,15 +47,6 @@ public class SectionRulesAnalyzerTests
         namespace Microsoft.AspNetCore.Razor.TagHelpers
         {
             public interface ITagHelper { }
-        }
-
-        namespace Humans.Base.Attributes
-        {
-            [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
-            public sealed class GrandfatheredAttribute : System.Attribute
-            {
-                public GrandfatheredAttribute(string ruleId, string justification, string since, string issueRef) { }
-            }
         }
         """;
 
@@ -477,29 +467,6 @@ public class SectionRulesAnalyzerTests
             ReferencedStubs);
 
         diagnostics.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task Analyze_GrandfatheredViolator_Warns()
-    {
-        var source = SectionEntryPoint + """
-
-            namespace Humans.Test
-            {
-                [Humans.Base.Attributes.Grandfathered("HUM0034", "test", "2026-08-10", "test")]
-                public sealed class LeakedType { }
-            }
-            """;
-
-        var diagnostics = await AnalyzerTestHarness.RunAsync(
-            new SectionRulesAnalyzer(),
-            "Humans.Test",
-            source,
-            ReferencedStubs);
-
-        var hum0034 = diagnostics.Where(IsHum0034).ToList();
-        hum0034.Should().ContainSingle();
-        hum0034[0].Severity.Should().Be(Microsoft.CodeAnalysis.DiagnosticSeverity.Warning);
     }
 
     private static bool IsHum0035(Microsoft.CodeAnalysis.Diagnostic d) =>

@@ -66,7 +66,6 @@ public class CampContactServiceTests : IDisposable
             [Guid.NewGuid()],
             "/Barrios/cool-camp");
 
-        result.Success.Should().BeTrue();
         result.RateLimited.Should().BeFalse();
 
         _emailMessages.Received(1).FacilitatedMessage(
@@ -127,7 +126,7 @@ public class CampContactServiceTests : IDisposable
             _campId, "camp@example.com", "Camp", _senderId, "Alice", "alice@example.com",
             "Hello", false, [archivedLead, liveLead, archivedLead], "/Barrios/camp");
 
-        result.Success.Should().BeTrue();
+        result.RateLimited.Should().BeFalse();
         var notice = _notificationEmitter.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         notice[0].Should().Be(CampsNotificationSources.FacilitatedMessageReceived);
         ((IReadOnlyList<Guid>)notice[4]!).Should().ContainSingle().Which.Should().Be(liveLead);
@@ -175,7 +174,7 @@ public class CampContactServiceTests : IDisposable
             _campId, "camp@example.com", "Camp", _senderId, "Alice", "alice@example.com",
             "Hello", false, [spanishLead, englishLead], "/Barrios/camp");
 
-        result.Success.Should().BeTrue();
+        result.RateLimited.Should().BeFalse();
         await _notificationEmitter.Received(1).SendAsync(
             CampsNotificationSources.FacilitatedMessageReceived, NotificationClass.Informational,
             NotificationPriority.Normal, "New message for Camp - check your email",
@@ -198,21 +197,20 @@ public class CampContactServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SendFacilitatedMessageAsync_RateLimited_ReturnsFalse()
+    public async Task SendFacilitatedMessageAsync_TooSoon_ReturnsRateLimited()
     {
         // First call succeeds
         var result1 = await _service.SendFacilitatedMessageAsync(
             _campId, "camp@example.com", "Camp", _senderId,
             "Alice", "alice@example.com", "Hello", false, [], "/Barrios/camp");
 
-        result1.Success.Should().BeTrue();
+        result1.RateLimited.Should().BeFalse();
 
         // Second call within rate limit window is rejected
         var result2 = await _service.SendFacilitatedMessageAsync(
             _campId, "camp@example.com", "Camp", _senderId,
             "Alice", "alice@example.com", "Hello again", false, [], "/Barrios/camp");
 
-        result2.Success.Should().BeFalse();
         result2.RateLimited.Should().BeTrue();
 
         // Email only sent once
@@ -235,8 +233,8 @@ public class CampContactServiceTests : IDisposable
             otherCampId, "camp2@example.com", "Camp 2", _senderId,
             "Alice", "alice@example.com", "Hello 2", false, [], "/Barrios/camp-2");
 
-        result1.Success.Should().BeTrue();
-        result2.Success.Should().BeTrue();
+        result1.RateLimited.Should().BeFalse();
+        result2.RateLimited.Should().BeFalse();
     }
 
     [HumansFact]
@@ -253,7 +251,7 @@ public class CampContactServiceTests : IDisposable
         var result = await send();
         var retry = await send();
 
-        result.Success.Should().BeTrue();
+        result.RateLimited.Should().BeFalse();
         retry.RateLimited.Should().BeTrue();
         await _emailService.Received(1).SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
         _notificationEmitter.ReceivedCalls().Should().ContainSingle();
@@ -285,7 +283,7 @@ public class CampContactServiceTests : IDisposable
             _campId, "camp@example.com", "Camp", _senderId,
             "Alice", "alice@example.com", "Hello", false, [], "/Barrios/camp");
 
-        retryResult.Success.Should().BeTrue();
+        retryResult.RateLimited.Should().BeFalse();
     }
 
     [HumansFact]

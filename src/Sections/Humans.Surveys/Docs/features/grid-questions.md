@@ -1,105 +1,38 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Surveys/Services/SurveyDefinitionValidation.cs
+  src/Sections/Humans.Surveys/Services/SurveyAnswerNormalization.cs
+  src/Sections/Humans.Surveys/Services/SurveyQuestionResults.cs
+  src/Sections/Humans.Surveys/Services/SurveyAnswerProjection.cs
+  src/Sections/Humans.Surveys/Views/Shared/_SurveyQuestions.cshtml
+  src/Sections/Humans.Surveys/Views/SurveyAdmin/Builder.cshtml
+-->
+<!-- freshness:flag-on-change
+  Grid authoring, normalization, row-level requiredness, result counts or export projection changed.
+-->
+
 # Grid Survey Questions
 
-## Business context
+Authors ask the same compact question across labelled rows, such as possible date ranges, with shared columns. Requested in nobodies-collective/Humans#1093.
 
-Survey authors need to ask the same compact question across a series of labelled
-rows, such as date ranges, while offering a small shared set of labelled
-columns. A Grid avoids repeating one question per row and supports both rating-
-like single selections and attendance-like multiple selections.
-
-Requested by Daniel Tenner after discussion with Peter Drier and tracked in
-`nobodies-collective/Humans#1093`.
-
-## User stories and acceptance criteria
+## Author and Respondent Journeys
 
 ### Author a Grid
-
-As a survey author, I can add a **Grid** question with:
-
-- the existing localized prompt and help text;
-- ordered localized rows, each with a stable machine value;
-- one to five ordered localized columns, using the existing question-option
-  shape and stable option values;
-- a mode of either **one choice per row** or **multiple choices per row**.
-
-Rows and columns use the builder's non-sequential collection binding so they can
-be added, removed, and reordered without renumbering posted keys. Save rejects a
-Grid with no mode, no rows, no columns, more than five columns, blank stable
-values, or duplicate row/column values.
-
-Translation pre-fill includes Grid row and column labels and never overwrites
-authored translations.
+Add localized rows and columns, choose one or multiple selections per row, and reorder the matrix in the builder. Stable values let translations change labels without changing stored selections.
 
 ### Answer a Grid
-
-As a respondent, I see the rows and columns as an accessible table:
-
-- one-choice mode renders one radio group per row;
-- multiple-choice mode renders checkboxes per cell;
-- the table scrolls horizontally on narrow screens without losing its row
-  labels.
-
-When the question is required, every visible row must contain exactly one
-selection in one-choice mode or at least one selection in multiple-choice mode.
-Optional Grids may be partially answered. Server-side capture discards unknown
-rows/columns, de-duplicates selections, and limits one-choice rows to one value.
-If an author changes a Grid while a respondent has a wizard session open, the
-stored answer is normalized against the current rows/columns and all visible
-required questions are revalidated immediately before final submission.
-
-Identified draft autosave/resume and all anonymity tiers preserve the same
-structured Grid answer.
+Use the row/column table to make selections. Required matrices need an answer on every visible row; optional matrices may be partial. The table scrolls on narrow screens. Identified respondents can resume the same structured answer through draft autosave.
 
 ### Branching
-
-A Grid may carry an existing `ShowIf` condition and therefore be hidden by an
-earlier choice question. Grid answers are not valid branching sources in this
-version; author-save rejects a condition targeting a Grid.
+Show a Grid conditionally after an earlier choice question. A Grid cannot itself supply the choice value for a later branch.
 
 ### Results and exports
+Inspect row/column counts and row-local percentages. Download raw stable selections and resolved labels; historical values remain available even when the current definition no longer names them.
 
-Admin results show a row/column matrix of per-cell counts and percentages. A
-cell's percentage is based on respondents who answered that row.
+## Functional Contract
 
-The JSON API carries both raw stable row-to-column selections and best-effort
-resolved row/column labels, matching choice exports' raw-value plus label
-pattern. CSV and Markdown keep one column per survey question and encode the raw
-Grid answer as JSON keyed by stable row value, with stable column values in each
-array. Export and GDPR paths never discard stored keys when a live survey's
-current row or column definition no longer contains them; missing labels fall
-back to the raw key. Identified drill-down uses the same best-effort labels.
+[Surveys invariants](../Surveys.md#invariants) owns matrix bounds, stable-value validation, normalization, branching, requiredness, result denominators and historical export behavior. Its [data model](../Surveys.md#data-model) owns question rows, reused option columns and structured answer storage. The existing anonymity and GDPR rules apply to Grid answers too.
 
-## Data model
+## Related Features
 
-### SurveyQuestion additions
-
-- `Type = Grid`
-- nullable `GridSelectionMode` (`Single` / `Multiple`)
-- nullable `GridRows` jsonb array of `{ Value, Label }`
-
-Existing `SurveyQuestionOption` rows are the Grid columns. The option table,
-builder reconciliation, translation path, and stable-value semantics are reused.
-
-### SurveyAnswer addition
-
-- nullable `GridSelections` jsonb object mapping stable row value to a list of
-  stable column values
-
-The new columns are nullable for existing records and populated only for Grid
-questions. Existing choice, text, and rating answer fields remain unchanged.
-
-## Reuse decisions
-
-- Reused `SurveyQuestionOption` for columns instead of adding a parallel column
-  entity/table.
-- Stored bounded row definitions as question-owned jsonb instead of adding a
-  separately queried row table.
-- Stored structured selections instead of delimiter-encoding row/column pairs
-  into `SelectedOptionValues`.
-- Extended existing internal DTOs/view models and routes; no public/interface
-  surface, service/repository method, package, or DI registration is added.
-
-## Related features
-
-- [`../Surveys.md`](../Surveys.md) — section invariants and complete data model
-- `nobodies-collective/Humans#1093` — product request and acceptance criteria
+- [Information Blocks](survey-information-blocks.md)
+- [Survey Preview](survey-preview.md)

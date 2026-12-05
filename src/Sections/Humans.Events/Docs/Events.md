@@ -282,6 +282,37 @@ Member create, edit, withdrawal and bulk-import preflight reads retain browser c
 - Favourites and preferences endpoints **cannot** be accessed cross-origin (enforced by `[DisableCors]` on all `[Authorize]` API actions).
 - Barrio events **cannot** be submitted by a user who is not a Camp Lead, Workshop Lead, CampsAdmin, or Admin for that camp.
 
+## Barrio CSV format
+
+The template download contains non-withdrawn camp events and format comments. Uploads accept UTF-8 comma- or semicolon-separated files, quoted multiline cells, `#` comments, reordered headers and extra columns. `Id`, `Barrio`, `Status`, `LocationNote`, `Host` and `RecurrenceDays` headers are optional; the remaining headers below are required. Empty `Id` creates an event; a supplied ID must belong to this camp and occur only once. Unchanged rows preserve status, changed rows re-enter moderation, and omitted rows remain untouched. Bulk creation sends no per-row submission email.
+
+```text
+Id,Barrio,Status,Title,Description,Category,Date,StartTime,DurationMinutes,LocationNote,Host,IsRecurring,RecurrenceDays,PriorityRank
+```
+
+| Column | Rules |
+| --- | --- |
+| `Id` | Guid or empty. **Empty** → new event. **Non-empty** → update existing event. Keep an existing Id to edit that event; clearing it creates a new event. |
+| `Barrio` | Read-only. Pre-filled with the camp name. Ignored on upload — for reference only. |
+| `Status` | Read-only. Pre-filled with the current event status. Ignored on upload — for reference only. Helps leads know which events are live before editing. |
+| `Title` | Required. Max 80 chars. |
+| `Description` | Required. Max 450 chars. |
+| `Category` | Required. Category name, case-insensitive (e.g. `Food and drink`). |
+| `Date` | Required. `yyyy-MM-dd`. Event start and end must fit years 0001–9999 in UTC and the event timezone. |
+| `StartTime` | Required. `HH:mm`. |
+| `DurationMinutes` | Required. Integer, 15–480, in 15-minute increments. |
+| `LocationNote` | Optional. Max 120 chars. |
+| `Host` | Optional. Max 40 chars. |
+| `IsRecurring` | `true` or `false`; blank is read as false. |
+| `RecurrenceDays` | Only used when `IsRecurring` is true. Space-separated day names: `Mon Tue Wed Thu Fri Sat Sun`. Converted to day offsets from gate-opening date for new or changed recurrence selections. An existing event retains its authored offsets when the weekday selection is unchanged, including during edits to other fields. |
+| `PriorityRank` | Optional. Integer 1–100 when present; blank = unranked (sorted last in the print guide) and round-trips as blank. |
+
+## Guide presentation
+
+The member browser combines day, active-category, shared-venue, keyword and favourites-only filters, applying the member's saved category exclusions. Its GET form reloads the filtered list; it has no temporary show-excluded override. Each entry displays details inline rather than opening a separate detail screen. Occurrences are grouped by day and ordered by local start time.
+
+The print guide is an HTML view, not a generated PDF. When a positive maximum slot count is configured, it selects occurrences by priority rank (unranked last), then start time, before grouping the selected entries chronologically by day. Board may read this view; only EventsAdmin/Admin may download the approved-guide CSV.
+
 ## Triggers
 
 - Submission and moderation lifecycle emails skip missing or tombstoned submitters even when an address remains readable. The event change and moderation history stay committed; live merge survivors remain deliverable.
