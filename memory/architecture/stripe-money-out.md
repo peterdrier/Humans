@@ -1,6 +1,6 @@
 ---
 name: Stripe money-out — never through the API; refunds are issued on stripe.com and read back
-description: "HARD RULE. Humans never calls a Stripe API that moves money out (payouts, transfers, chargebacks; Store refunds are done on stripe.com). One exception: ticketing platforms may refund a specific ticket payment, capped at what its tickets cost."
+description: "HARD RULE. Humans never calls a Stripe API that moves money out. Only exception: a ticketing platform refunding one paid ticket order, capped at its tickets' cost."
 ---
 
 Money that leaves a Stripe account cannot be taken back. Refunds, payouts and chargeback responses are done by a person on stripe.com, except the ticket refunds below; Humans never calls those APIs (Peter, 2026-11-19, nobodies-collective/Humans#1254, replacing the 2026-10-27 guarded API refund path).

@@ -1,6 +1,6 @@
 ---
 name: Governance is tier applications, board voting, and assembly votes
-description: "Governance owns only Colaborador/Asociado applications, Board voting on them, and binding assembly votes. Don't file a feature under Governance because the Board uses it — audience isn't ownership."
+description: "Governance owns only Colaborador/Asociado applications, Board votes on them, and assembly votes. A feature the Board uses isn't Governance's for that reason."
 ---
 
 The Governance section is exactly: **tier applications** (Colaborador/Asociado, the `Application` entity), **Board voting** on them, and **assembly votes** (binding, recorded votes of the Asociados on motions — spec `src/Sections/Humans.Governance/Docs/features/assembly-votes.md`, decided by Peter 2026-09-10). Its tables are `governance_applications`, `governance_board_votes`, and the `assembly_*` tables (`governance_assembly_votes`, `governance_assembly_vote_options`, `governance_assembly_vote_roster_entries`, `governance_assembly_ballots`, `governance_assembly_vote_peeks`, `governance_assembly_ballot_history`).

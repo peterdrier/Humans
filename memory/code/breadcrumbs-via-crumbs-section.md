@@ -1,6 +1,6 @@
 ---
 name: Breadcrumbs — pages supply crumbs via @section Crumbs
-description: A member-layout page gives its breadcrumb as `@section Crumbs { <a>…</a> <span>current</span> }` — never hand-rolled `<nav><ol class="breadcrumb">` markup; admin-shell pages have none.
+description: "A member-layout page gives its breadcrumb as `@section Crumbs { ... }`, never hand-rolled `<ol class=\"breadcrumb\">` markup; admin-shell pages have none."
 ---
 
 The member layout renders the page's `Crumbs` section as the Bootstrap breadcrumb (`<vc:breadcrumb>`, one shared `Common_Breadcrumb` aria-label). The admin shell has no breadcrumb: its top bar names the section and its tabs name the page, and it ignores the section.
