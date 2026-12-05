@@ -37,17 +37,11 @@ public sealed class PleoSyncJobTests
     }
 
     [HumansFact]
-    public async Task Run_PermanentFailure_Completes()
+    public async Task Run_PermanentFailure_Propagates()
     {
         _pleo.SyncAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new PleoPermanentException("403"));
 
-        var logger = new CapturingLogger<PleoSyncJob>();
-        await new PleoSyncJob(_pleo, logger).ExecuteAsync();
-
-        var entry = logger.Entries.Should().ContainSingle().Subject;
-        entry.Level.Should().Be(Microsoft.Extensions.Logging.LogLevel.Warning);
-        entry.Exception.Should().BeNull();
-        entry.Message.Should().Contain("403");
+        await FluentActions.Awaiting(RunAsync).Should().ThrowAsync<PleoPermanentException>();
     }
 
     [HumansFact]

@@ -127,7 +127,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 | Holder of `Google.ManageResources` on a department (today: its coordinators) | Link and unlink Google resources for that department (via `TeamResourcesController`). Trigger per-resource sync for it. Only while `AllowCoordinatorsToManageResources` is on; holdings on a sub-team grant nothing |
 | Board, Admin | View Drive activity anomaly check results (running the check is Admin only). View sync audit logs |
 | UsersAdmin, Board, Admin | View per-human Google sync audit |
-| Background jobs | Automated sync: system team sync (hourly), resource reconciliation (daily at 03:00), sync outbox processing, resource provisioning |
+| Background jobs | Automated sync: system team sync (hourly), resource reconciliation (daily at 02:30 UTC), sync outbox processing, resource provisioning |
 
 ## Invariants
 
@@ -310,7 +310,7 @@ The shared Drive link form accepts folder URLs (`/drive/folders/`, `/drive/u/0/f
 - A group claim with nobody in it never provisions a group, and a missing group counts as already empty.
 - The system team sync job runs hourly, reconciling system team membership.
 - After the hourly system team sync completes, all Google Group memberships are reconciled through `IGoogleGroupSync.ReconcileAllAsync` so membership changes are reflected in Google Groups.
-- The reconciliation job runs daily at 03:00, detecting drift between expected and actual Google resource state.
+- The reconciliation job runs daily at 02:30 UTC, detecting drift between expected and actual Google resource state.
 - On every applied or failed Drive/Group permission grant or revocation, `GoogleWorkspaceSyncService` / `GoogleGroupSyncService` / `GoogleDriveAccessSyncService` append a `google_sync_log_entries` row via `IGoogleSyncLogService.LogAsync`, carrying `success: false` + the API error on failure. Group recipient failures record the resource error, failed sync log and applicable scoped retry without changing Workspace identity status.
 - Source-claimed groups without a linked resource row still log applied and failed membership writes with `ResourceId = Guid.Empty`, the group key in the description and the known member ID. Auto-provisioning a missing claimed group writes `GoogleResourceProvisioned` to the audit trail. Existing sync-log export and erasure cover these rows.
 - The daily reconciliation job runs `IGoogleDriveSync.ReconcileAllAsync` once for all registered source claims, including linked team files/folders and Workgroups folders. Retired teams' resources are deactivated only in `AddAndRemove` after every linked resource of the selected type reconciles without error; API failures remain visible and block deactivation. Per-resource errors in the returned result count as a failed Drive phase: the job sends a SyncError alert. Source-only claims (no linked resource row, e.g. Workgroup folders) show the folder id read-only on the sync dashboard, with no per-resource Audit or Execute controls.

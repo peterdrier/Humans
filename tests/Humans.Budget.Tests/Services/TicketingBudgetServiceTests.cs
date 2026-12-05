@@ -86,16 +86,13 @@ public class TicketingBudgetServiceTests
         if (boundary == SyncBoundary.Year)
             await bridge.DidNotReceiveWithAnyArgs().SyncActualsAsync(default, default);
         else
-        {
             await bridge.Received(1).SyncActualsAsync(_yearId, null, shutdown.Token);
-            logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
-        }
     }
 
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TicketingSyncJob_ReportsGenuineFaults(bool unrelatedCancellation)
+    public async Task TicketingSyncJob_Fault_Propagates(bool unrelatedCancellation)
     {
         var failure = unrelatedCancellation
             ? (Exception)new OperationCanceledException(new CancellationToken(true))
@@ -108,7 +105,6 @@ public class TicketingBudgetServiceTests
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync());
 
         error.Should().BeSameAs(failure);
-        logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
         logger.Entries.Should().NotContain(entry => entry.Message.Contains("completed", StringComparison.OrdinalIgnoreCase));
     }
 

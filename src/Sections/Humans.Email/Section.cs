@@ -166,7 +166,7 @@ public sealed class Section :
             "Sends the emails waiting in the outbox.");
 
         yield return new RecurringJobDescriptor(
-            "email-outbox-cleanup", typeof(CleanupEmailOutboxJob), "0 3 * * 0",
+            "email-outbox-cleanup", typeof(CleanupEmailOutboxJob), "15 2 * * 0",
             "Deletes stored copies of sent emails older than 120 days.");
     }
 

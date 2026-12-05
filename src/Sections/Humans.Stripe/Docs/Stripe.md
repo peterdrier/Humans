@@ -196,7 +196,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 
 ## Triggers
 
-- `stripe-mirror-sync`, nightly at 03:30 (Hangfire, `StripeMirrorSyncJob`): the full sweep of
+- `stripe-mirror-sync`, nightly at 03:35 UTC (Cron, `StripeMirrorSyncJob`): the full sweep of
   every configured account. No key: logs and skips. A failed account fails the job run.
 - At boot, the smoke probe lists one PaymentIntent (Tickets key) and one Checkout Session
   (Store key), logging a warning per unconfigured or under-scoped key. It never blocks or
