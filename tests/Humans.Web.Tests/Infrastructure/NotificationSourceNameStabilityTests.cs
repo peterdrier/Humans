@@ -23,7 +23,7 @@ public sealed class NotificationSourceNameStabilityTests
         "WorkgroupRegistrationPending", "WorkgroupRegistrationDecided", "WorkgroupReportingDue",
         "WorkgroupDocumentActivity", "WorkgroupDispositionRecorded", "WorkgroupMembershipRequested",
         "WorkgroupMembershipDecided", "PreapprovalFileBy", "PreapprovalApplicationReceived",
-        "PreapprovalGrantDecided", "GrantReceived", "GrantRevoked",
+        "PreapprovalGrantDecided", "GrantReceived", "GrantRevoked", "ShiftSignupReviewed",
     ];
 
     [HumansFact]
