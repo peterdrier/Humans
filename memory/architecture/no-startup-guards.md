@@ -1,6 +1,6 @@
 ---
 name: No startup guards — ever
-description: HARD RULE. The app must always boot — no startup checks that throw or refuse to register services. Fix at runtime, via an admin button, or an idempotent migration.
+description: HARD RULE. The app must always boot — no startup checks that throw or refuse to register services. Fix at runtime, via an admin button, or an idempotent migration. One exception: the database update chain stops when going on would break data.
 ---
 
 The application MUST always start. Never add a startup guard / pre-flight check / boot-time invariant that throws or aborts if data or environment is wrong.
@@ -16,4 +16,5 @@ The application MUST always start. Never add a startup guard / pre-flight check 
   3. Idempotent migration step that runs once
 - Idempotent `INSERT ... WHERE NOT EXISTS` (or equivalent) inside a migration is fine — that's runtime-during-migration, not boot-time.
 - If a spec or earlier-draft document mentions a startup guard, **strip it out** even if previously approved. This rule supersedes.
+- **The one exception** (Peter, 2026-11-29): updating the database at start-up is a chain that has to work every time. When a migration or a retired SQL copy fails, or the chain cannot move, start-up stops there and the app serves only a page saying what is wrong (`StartupHaltException`, `StartupHaltPage`; `/health/live` stays 200). Going on would drop data that was never copied. No retry in the background, ever. Nothing else may halt start-up this way.
 - Architecture test failures at build time are fine (those don't run in production); runtime boot guards are not.

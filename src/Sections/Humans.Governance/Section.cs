@@ -46,6 +46,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionAdminNav,
     ISectionChrome,
+    ISectionSqlCopies,
     ISectionHelp,
     ISectionJobs,
     ISectionMemberDashboard,
@@ -196,6 +197,7 @@ public sealed class Section :
             new(ChromeSlots.WidgetGallery, typeof(GovernanceGalleryViewComponent)),
         ];
 
+    IEnumerable<SqlCopy> ISectionSqlCopies.SqlCopies() => [GovernanceBodyLinksCopy.FromTeams];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 
