@@ -15,9 +15,9 @@ using Humans.Teams.Contracts;
 namespace Humans.Google.Tests;
 
 /// <summary>
-/// A dependency's cancellation on a Google admin page is a failure: logged at Error, shown as a redirect.
+/// The Workspace accounts page lists accounts by primary email.
 /// </summary>
-public class GoogleControllerSyncCancellationTests
+public class GoogleControllerAccountsTests
 {
     private readonly ILogger<GoogleController> _logger = Substitute.For<ILogger<GoogleController>>();
     private readonly IUserService _users = Substitute.For<IUserService>();
@@ -27,53 +27,6 @@ public class GoogleControllerSyncCancellationTests
     private readonly IGoogleDriveSync _driveSync = Substitute.For<IGoogleDriveSync>();
     private readonly IGoogleGroupSync _groupSync = Substitute.For<IGoogleGroupSync>();
     private readonly IEmailProvisioningService _provisioning = Substitute.For<IEmailProvisioningService>();
-
-    [HumansFact]
-    public async Task CheckGroupSettings_DependencyCancellation_Redirects()
-    {
-        var controller = BuildSut();
-        var failure = new OperationCanceledException();
-        _syncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<GroupSettingsDriftResult>(failure));
-
-        (await controller.CheckGroupSettings()).Should().BeOfType<RedirectToActionResult>()
-            .Which.ActionName.Should().Be(nameof(GoogleController.Index));
-        controller.TempData.ContainsKey(Base.Constants.TempDataKeys.GroupSettingsResult).Should().BeFalse();
-        var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        args[0].Should().Be(LogLevel.Error);
-        args[3].Should().BeSameAs(failure);
-    }
-
-    [HumansFact]
-    public async Task CheckEmailRenames_DependencyCancellation_Redirects()
-    {
-        var controller = BuildSut();
-        var failure = new OperationCanceledException();
-        _admin.DetectEmailRenamesAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<EmailRenameDetectionResult>(failure));
-
-        (await controller.CheckEmailRenames()).Should().BeOfType<RedirectToActionResult>()
-            .Which.ActionName.Should().Be(nameof(GoogleController.Index));
-        controller.TempData.ContainsKey(Base.Constants.TempDataKeys.EmailRenameResult).Should().BeFalse();
-        var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        args[0].Should().Be(LogLevel.Error);
-        args[3].Should().BeSameAs(failure);
-    }
-
-    [HumansFact]
-    public async Task AllGroups_DependencyCancellation_Redirects()
-    {
-        var controller = BuildSut();
-        var failure = new OperationCanceledException();
-        _syncService.GetAllDomainGroupsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<AllGroupsResult>(failure));
-
-        (await controller.AllGroups()).Should().BeOfType<RedirectToActionResult>()
-            .Which.ActionName.Should().Be(nameof(GoogleController.Index));
-        var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        args[0].Should().Be(LogLevel.Error);
-        args[3].Should().BeSameAs(failure);
-    }
 
     [HumansFact]
     public async Task Accounts_UnorderedAccounts_SortsEmails()

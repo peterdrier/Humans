@@ -8,7 +8,8 @@ namespace Humans.Users.Contracts;
 public interface IUserService
 {
     /// <summary>
-    /// A GDPR-erased id returns its own <see cref="UserState.Deleted"/> row. Null only when no row exists. A controller
+    /// A merged-away id returns the survivor's record. Null when no row exists or the row is erased
+    /// (<see cref="UserInfo.IsTombstone"/>); only <see cref="GetRawUserInfoAsync"/> returns an erased row. A controller
     /// needing only the signed-in user's id reads <c>GetCurrentUserId()</c> instead of calling this.
     /// </summary>
     ValueTask<UserInfo?> GetUserInfoAsync(Guid userId, CancellationToken ct = default);
@@ -21,7 +22,9 @@ public interface IUserService
 
     /// <summary>
     /// Keyed by the requested id, valued by the resolved record: all three ids of an A→B→C chain map to C. Ids with
-    /// no user are absent. Duplicates in <paramref name="userIds"/> are fine; callers need not de-duplicate.
+    /// no user are absent. An erased id keeps its own <see cref="UserState.Deleted"/> row, so name displays still read
+    /// "Deleted User"; callers that act on people check <see cref="UserInfo.IsTombstone"/>. Duplicates in
+    /// <paramref name="userIds"/> are fine; callers need not de-duplicate.
     /// </summary>
     ValueTask<IReadOnlyDictionary<Guid, UserInfo>> GetUserInfosAsync(
         IEnumerable<Guid> userIds,
@@ -40,8 +43,9 @@ public interface IUserService
 
     /// <summary>
     /// No merge redirect: a tombstone comes back as itself. Only for Users' merge, deletion and admin code, Auth's
-    /// token-bound identity checks, and the claims transformation, which must stamp a tombstone's
-    /// <see cref="UserState.Merged"/>. Null when no row exists.
+    /// token-bound identity checks, the claims transformation, which must stamp a tombstone's
+    /// <see cref="UserState.Merged"/>, the shared person display (an erased author still reads "Deleted User"), and
+    /// Teams' refusal that names why an account can't join. Null when no row exists.
     /// </summary>
     ValueTask<UserInfo?> GetRawUserInfoAsync(Guid userId, CancellationToken ct = default);
 

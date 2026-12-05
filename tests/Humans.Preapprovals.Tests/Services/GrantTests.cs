@@ -22,26 +22,17 @@ namespace Humans.Preapprovals.Tests.Services;
 public sealed class GrantTests : PreapprovalsTestHarness
 {
     [HumansTheory]
-    [InlineData("issue", null)]
-    [InlineData("issue", UserState.Deleted)]
-    [InlineData("issue", UserState.Merged)]
-    [InlineData("batch", null)]
-    [InlineData("batch", UserState.Deleted)]
-    [InlineData("batch", UserState.Merged)]
-    [InlineData("apply", null)]
-    [InlineData("apply", UserState.Deleted)]
-    [InlineData("apply", UserState.Merged)]
-    [InlineData("edit", null)]
-    [InlineData("edit", UserState.Deleted)]
-    [InlineData("edit", UserState.Merged)]
-    public async Task GrantWrites_RefuseUnavailablePeopleWithoutSavingOrDispatching(string operation, UserState? state)
+    [InlineData("issue")]
+    [InlineData("batch")]
+    [InlineData("apply")]
+    [InlineData("edit")]
+    public async Task GrantWrites_RefuseUnavailablePeopleWithoutSavingOrDispatching(string operation)
     {
         var actor = SeedUser();
         var valid = SeedUser();
         var unavailable = SeedUser();
-        var person = Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable));
         Users.GetUserInfoAsync(unavailable, Arg.Any<CancellationToken>())
-            .Returns(state is { } value ? person with { State = value } : null);
+            .Returns((UserInfo?)null);
         var program = await SeedProgramAsync();
         var pending = string.Equals(operation, "edit", StringComparison.Ordinal)
             ? await SeedGrantAsync(program, beneficiary: unavailable, status: GrantStatus.Applied)

@@ -14,8 +14,7 @@ namespace Humans.Holded.Controllers;
 internal sealed class HoldedController(
     IUserService userService,
     IHoldedAdminService admin,
-    IHoldedService holded,
-    ILogger<HoldedController> logger) : HumansControllerBase(userService)
+    IHoldedService holded) : HumansControllerBase(userService)
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -107,18 +106,10 @@ internal sealed class HoldedController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> FullSync()
     {
-        try
-        {
-            if (await holded.SyncLedgerAsync(full: true))
-                SetSuccess("Full ledger resync complete — the mirror was rebuilt from inception.");
-            else
-                SetInfo("A ledger sweep was already running, so the full resync was skipped.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Holded full ledger resync failed");
-            SetError("Full resync failed.");
-        }
+        if (await holded.SyncLedgerAsync(full: true))
+            SetSuccess("Full ledger resync complete — the mirror was rebuilt from inception.");
+        else
+            SetInfo("A ledger sweep was already running, so the full resync was skipped.");
         return RedirectToAction(nameof(Index));
     }
 }

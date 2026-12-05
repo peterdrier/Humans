@@ -106,17 +106,9 @@ internal sealed class FinanceController(
     [HttpGet("CashFlow")]
     public async Task<IActionResult> CashFlow(string period = "monthly")
     {
-        try
-        {
-            var model = await cashFlow.GetActiveYearCashFlowAsync(period);
-            if (model is not null) return View(model);
-            SetInfo("No active budget year.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error loading cash flow view");
-            SetError("Failed to load cash flow data.");
-        }
+        var model = await cashFlow.GetActiveYearCashFlowAsync(period);
+        if (model is not null) return View(model);
+        SetInfo("No active budget year.");
         return RedirectToAction("Index", "BudgetAdmin");
     }
 
@@ -141,16 +133,8 @@ internal sealed class FinanceController(
             logger.LogWarning("Rejected malformed Holded provisioning form for actor {ActorUserId}", actorUserId);
             return BadRequest(ModelState);
         }
-        try
-        {
-            var n = await holdedConnector.ProvisionAsync(blockStart, addAll, actorUserId);
-            SetSuccess($"Provisioned {n} Holded account(s).");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Holded provisioning failed");
-            SetError("Provisioning failed.");
-        }
+        var n = await holdedConnector.ProvisionAsync(blockStart, addAll, actorUserId);
+        SetSuccess($"Provisioned {n} Holded account(s).");
         return RedirectToAction(nameof(HoldedAccounts), new { blockStart });
     }
 
@@ -529,19 +513,11 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
-        try
-        {
-            var result = await holdedConnector.SetCreditorContactAsync(userId, supplierAccountNum, actorUserId);
-            if (result.Succeeded)
-                SetSuccess($"Bound member to creditor account {supplierAccountNum}.");
-            else
-                SetError(result.ErrorMessage ?? $"Could not bind account {supplierAccountNum}.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to bind user {UserId} to creditor account {AccountNum}", userId, supplierAccountNum);
-            SetError("Failed to bind creditor account.");
-        }
+        var result = await holdedConnector.SetCreditorContactAsync(userId, supplierAccountNum, actorUserId);
+        if (result.Succeeded)
+            SetSuccess($"Bound member to creditor account {supplierAccountNum}.");
+        else
+            SetError(result.ErrorMessage ?? $"Could not bind account {supplierAccountNum}.");
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
@@ -555,18 +531,10 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
-        try
-        {
-            if (await holdedConnector.ClearCreditorContactAsync(userId, actorUserId))
-                SetSuccess("Cleared the member's creditor account binding.");
-            else
-                SetError("That member has no creditor account binding to clear.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to clear the creditor binding for user {UserId}", userId);
-            SetError("Failed to clear the creditor account binding.");
-        }
+        if (await holdedConnector.ClearCreditorContactAsync(userId, actorUserId))
+            SetSuccess("Cleared the member's creditor account binding.");
+        else
+            SetError("That member has no creditor account binding to clear.");
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
@@ -578,18 +546,10 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RunHoldedSync()
     {
-        try
-        {
-            if (await holded.SyncPurchaseDocumentsAsync())
-                SetSuccess("Synced the purchase documents from Holded.");
-            else
-                SetInfo("A purchase-document sync was already running, so this one was skipped.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Holded sync failed");
-            SetError("Sync failed.");
-        }
+        if (await holded.SyncPurchaseDocumentsAsync())
+            SetSuccess("Synced the purchase documents from Holded.");
+        else
+            SetInfo("A purchase-document sync was already running, so this one was skipped.");
         return RedirectToAction(nameof(HoldedUnmatched));
     }
 }

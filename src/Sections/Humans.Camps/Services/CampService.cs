@@ -652,7 +652,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
     private async Task<Guid?> EnsureActiveCampMemberAsync(Guid campSeasonId, Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var user = await _userService.GetUserInfoAsync(userId, cancellationToken);
-        if (user is null || user.IsTombstone)
+        if (user is null)
             return null;
         // Merge aliases identify the survivor; never create a new footprint on the archived account.
         userId = user.Id;
@@ -710,7 +710,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             return AssignCampRoleOutcome.SeasonNotFound;
 
         var user = await _userService.GetUserInfoAsync(userId, cancellationToken);
-        if (user is null || user.IsTombstone)
+        if (user is null)
             return AssignCampRoleOutcome.MemberNotFound;
         return await _campRoleService.Value.AssignAsync(
             openSeason.Id, roleDefinitionId, Guid.Empty, actorUserId, cancellationToken, addUserId: userId);

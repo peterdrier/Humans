@@ -713,8 +713,6 @@ public class CalendarControllerICalTests
             Arg.Any<OverrideOccurrenceDto>(), _viewer, Arg.Any<CancellationToken>());
     }
 
-    public enum PersonalFeedAction { View, Create, Rotate }
-
     [HumansFact]
     public async Task Index_ExistingToken_RendersFeedUrl()
     {

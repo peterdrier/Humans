@@ -137,8 +137,8 @@ internal sealed class BackdoorController(
         var eligibleIds = await keys.GetOwnerCandidatesAsync();
         var infos = await UserService.GetUserInfosAsync(eligibleIds);
 
-        return [.. eligibleIds
-            .Select(id => new BackdoorKeyCandidate(id, infos[id].BurnerName))
+        return [.. infos
+            .Select(kv => new BackdoorKeyCandidate(kv.Key, kv.Value.BurnerName))
             .OrderBy(c => c.DisplayName, StringComparer.CurrentCulture)];
     }
 }

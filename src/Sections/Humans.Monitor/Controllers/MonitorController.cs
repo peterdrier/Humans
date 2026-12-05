@@ -21,21 +21,13 @@ internal sealed class MonitorController(
     {
         var currentUserId = GetCurrentUserId();
 
-        try
-        {
-            var count = await monitorService.CheckForAnomalousActivityAsync();
-            logger.LogInformation("Admin {UserId} triggered manual Drive activity check: {Count} anomalies",
-                currentUserId, count);
+        var count = await monitorService.CheckForAnomalousActivityAsync();
+        logger.LogInformation("Admin {UserId} triggered manual Drive activity check: {Count} anomalies",
+            currentUserId, count);
 
-            SetSuccess(count > 0
-                ? $"Drive activity check completed: {count} anomalous change(s) detected."
-                : "Drive activity check completed: no anomalies detected.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Manual Drive activity check failed");
-            SetError("Drive activity check failed. Check logs for details.");
-        }
+        SetSuccess(count > 0
+            ? $"Drive activity check completed: {count} anomalous change(s) detected."
+            : "Drive activity check completed: no anomalies detected.");
 
         return RedirectToAction("Index", "Audit", new { filter = GoogleAuditActions.AnomalousPermissionDetected.Name });
     }
