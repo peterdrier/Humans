@@ -1,3 +1,6 @@
+<!-- Made by an AI session? Keep the next line, linking the Claude project thread, or the session URL (`https://claude.ai/code/session_…`) when there is none. Otherwise delete it. -->
+_Requested by **<name>** · [project thread](<link>)_
+
 <!--
 Thanks for the PR! The checklist below mirrors the durable rules in `memory/INDEX.md`.
 Tick items as you go, or strike through (`~~item~~`) with a reason if a row genuinely does not apply.
