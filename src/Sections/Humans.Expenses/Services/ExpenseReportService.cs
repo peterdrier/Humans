@@ -37,7 +37,7 @@ internal sealed class ExpenseReportService(
     IClock clock,
     ILogger<ExpenseReportService> logger,
     IOptions<TravelReimbursementConfig> travelConfig) : IExpenseReportManagement,
-        IUserDataContributor
+        IUserDataContributor, IUserMerge
 {
     private static readonly ExpenseReportStatus[] DraftEditStatuses = [ExpenseReportStatus.Draft];
     private static readonly ExpenseReportStatus[] FinanceCorrectionStatuses =
@@ -265,6 +265,30 @@ internal sealed class ExpenseReportService(
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
     public Task EraseForUserAsync(Guid userId, CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>
+    /// The merged-away account's reports are the survivor's from now on. Payee snapshots stay as submitted: they
+    /// record who Holded paid.
+    /// </summary>
+    public async Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct)
+    {
+        var moved = await repo.ReassignSubmitterAsync(mergedFromUserId, mergedToUserId, now, ct);
+        if (moved > 0)
+            logger.LogInformation("Account merge moved {Count} expense report(s) to the surviving account.", moved);
+    }
+
+    /// <summary>
+    /// Merges done before <see cref="ReassignAsync"/> existed left reports on the merged-away id: one entry per such
+    /// account, with the survivor it moves to and how many reports it still holds.
+    /// </summary>
+    internal async Task<IReadOnlyList<(Guid From, Guid To, int Reports)>> PendingMergeMovesAsync(CancellationToken ct)
+    {
+        var survivorByMergedId = (await userService.GetAllUserInfosAsync(ct))
+            .SelectMany(u => u.MergedUserIds.Select(m => (Merged: m, Survivor: u.Id)))
+            .ToDictionary(p => p.Merged, p => p.Survivor);
+        var counts = await repo.CountBySubmitterAsync(survivorByMergedId.Keys, ct);
+        return [.. counts.Select(c => (c.Key, survivorByMergedId[c.Key], c.Value))];
+    }
 
     internal static string AttachmentKey(Guid id, string extension) =>
         $"uploads/expense-attachments/{id}{extension}";

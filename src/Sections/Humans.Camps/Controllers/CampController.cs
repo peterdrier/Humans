@@ -64,7 +64,7 @@ internal sealed class CampController(
             // Null is never set (empty is cleared). The fallback goes in the retirement PR of
             // camps.registration-info-from-city-planning.
             : registrationEvent.RegistrationInfo
-              ?? await cityPlanningService.GetLegacyRegistrationInfoAsync(registrationEvent.Year);
+              ?? await cityPlanningService.GetLegacyRegistrationInfoAsync(registrationEvent.EventSettingsId);
         return registrationEvent;
     }
 

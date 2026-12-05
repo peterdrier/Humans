@@ -50,6 +50,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     private CityPlanningService _service;
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Guid _campSeasonId = Guid.NewGuid();
+    private static readonly Guid Event2026 = EventIdOf(2026);
 
     public CityPlanningApiControllerTests()
     {
@@ -58,7 +59,8 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         _campService.GetCampSeasonByIdAsync(_campSeasonId, Arg.Any<CancellationToken>())
             .Returns(new CampSeasonInfo(_campSeasonId, Guid.NewGuid(), 2026, null, "Camp", "", "",
                 [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-                0, null, null, null, 0, null, null));
+                0, null, null, null, 0, null, null)
+            { EventSettingsId = Event2026 });
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new CampSettingsInfo(2026, []));
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
@@ -139,26 +141,26 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
             var season = new CampSeasonInfo(Guid.NewGuid(), campId, index == 3 ? 2025 : 2026,
                 null, "Camp", "", "", [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No,
                 AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
-            { LeadUserIds = isLead && index != 2 ? [_userId] : [] };
+            { LeadUserIds = isLead && index != 2 ? [_userId] : [], EventSettingsId = index == 3 ? EventIdOf(2025) : Event2026 };
             return new CampInfo(campId, $"camp-{index}", "", "", false, 0, [season]);
         }).ToArray();
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(camps);
+        _campService.GetCampsForEventAsync(Event2026, Arg.Any<CancellationToken>()).Returns(camps);
         var containers = camps.Select(camp => new ContainerDto(Guid.NewGuid(), camp.Id, camp.Slug,
             null, [])).ToArray();
         _containers.GetAllAsync(Arg.Any<CancellationToken>()).Returns(containers);
-        _containers.GetPlacementsByYearAsync(2026, Arg.Any<CancellationToken>()).Returns(
-            containers.Select(container => new ContainerPlacementDto(container.Id, 2026,
+        _containers.GetPlacementsForEventAsync(Event2026, Arg.Any<CancellationToken>()).Returns(
+            containers.Select(container => new ContainerPlacementDto(container.Id, Event2026,
                 "{\"type\":\"Feature\",\"geometry\":null,\"properties\":{}}", null, null, null,
                 Instant.MinValue)).ToArray());
 
         var result = await CreateController(isAdmin ? [CampsRoles.CampsAdmin] : [])
-            .ExportContainersGeoJson(2026);
+            .ExportContainersGeoJson(Event2026);
 
         if (!isAdmin && !isLead)
         {
             result.Should().BeOfType<ForbidResult>();
             await _containers.DidNotReceiveWithAnyArgs().GetAllAsync();
-            await _containers.DidNotReceiveWithAnyArgs().GetPlacementsByYearAsync(default);
+            await _containers.DidNotReceiveWithAnyArgs().GetPlacementsForEventAsync(default);
             return;
         }
 
@@ -181,11 +183,11 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var id = Guid.NewGuid();
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
             new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
-        _containers.SavePlacementAsync(id, 2026, "{}", _userId, Arg.Any<CancellationToken>())
+        _containers.SavePlacementAsync(id, Event2026, "{}", _userId, Arg.Any<CancellationToken>())
             .Returns(new ContainerMutationResult<ContainerPlacementDto>(null, "Containers_Error_InvalidPlacementGeoJson"));
 
         var result = await CreateController().SaveContainerPlacement(
-            id, 2026, new SaveContainerPlacementRequest("{}"));
+            id, Event2026, new SaveContainerPlacementRequest("{}"));
 
         result.Should().BeOfType<UnprocessableEntityObjectResult>().Which.Value.Should().Be("Invalid container placement GeoJSON.");
     }
@@ -201,11 +203,11 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var id = Guid.NewGuid();
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
             new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
-        _containers.SavePlacementAsync(id, 2026, "{}", _userId, Arg.Any<CancellationToken>())
+        _containers.SavePlacementAsync(id, Event2026, "{}", _userId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException(diagnostic));
 
         var act = () => CreateController().SaveContainerPlacement(
-            id, 2026, new SaveContainerPlacementRequest("{}"));
+            id, Event2026, new SaveContainerPlacementRequest("{}"));
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage(diagnostic);
     }
@@ -227,14 +229,14 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var notes = overlongNotes ? new string('x', 5001) : null;
         var key = overlongNotes ? "Containers_Error_PlacementNotesLength" : "Containers_Error_PlacementNotFound";
         object[] args = overlongNotes ? [5000] : [];
-        var operation = _containers.UpdatePlacementNotesAsync(id, 2026, notes, null, false, _userId, Arg.Any<CancellationToken>());
+        var operation = _containers.UpdatePlacementNotesAsync(id, Event2026, notes, null, false, _userId, Arg.Any<CancellationToken>());
         if (dependencyFailure)
             operation.ThrowsAsync(new InvalidOperationException("Private database diagnostic"));
         else
             operation.Returns(new ContainerMutationResult<ContainerPlacementDto>(null, key, args));
 
         var act = () => CreateController().UpdateContainerPlacementNotes(
-            id, 2026, new UpdateContainerPlacementNotesRequest { PlacementNotes = notes });
+            id, Event2026, new UpdateContainerPlacementNotesRequest { PlacementNotes = notes });
 
         if (dependencyFailure)
             await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Private database diagnostic");
@@ -250,20 +252,20 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     public async Task ContainerPlacementMutations_Denied_WriteNothing(int operation)
     {
         var id = Guid.NewGuid();
-        const int year = 2025;
+        var eventId = EventIdOf(2025);
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
             new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
         _authorization = Substitute.For<IAuthorizationService>();
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(call => call.ArgAt<object>(1) is ContainerAuthorizationTarget { Year: year }
+            .Returns(call => call.ArgAt<object>(1) is ContainerAuthorizationTarget t && t.EventSettingsId == eventId
                 ? AuthorizationResult.Failed() : AuthorizationResult.Success());
         var controller = CreateController();
 
         var result = operation switch
         {
-            0 => await controller.SaveContainerPlacement(id, year, new SaveContainerPlacementRequest("{}")),
-            1 => await controller.UpdateContainerPlacementNotes(id, year, new UpdateContainerPlacementNotesRequest()),
-            _ => await controller.ClearContainerPlacement(id, year),
+            0 => await controller.SaveContainerPlacement(id, eventId, new SaveContainerPlacementRequest("{}")),
+            1 => await controller.UpdateContainerPlacementNotes(id, eventId, new UpdateContainerPlacementNotesRequest()),
+            _ => await controller.ClearContainerPlacement(id, eventId),
         };
 
         result.Should().BeOfType<ForbidResult>();
@@ -273,21 +275,21 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [HumansFact]
     public async Task GetContainers_CanEdit_FollowsPlaceRequirement()
     {
-        const int year = 2025;
+        var eventId = EventIdOf(2025);
         var editableCampId = Guid.NewGuid();
         var editable = new ContainerDto(Guid.NewGuid(), editableCampId, "Mine", null, []);
         var other = new ContainerDto(Guid.NewGuid(), Guid.NewGuid(), "Theirs", null, []);
         _containers.GetAllAsync(Arg.Any<CancellationToken>()).Returns([editable, other]);
-        _containers.GetPlacementsByYearAsync(year, Arg.Any<CancellationToken>()).Returns([]);
-        _campService.GetCampsForYearAsync(year, Arg.Any<CancellationToken>()).Returns([]);
+        _containers.GetPlacementsForEventAsync(eventId, Arg.Any<CancellationToken>()).Returns([]);
+        _campService.GetCampsForEventAsync(eventId, Arg.Any<CancellationToken>()).Returns([]);
         _authorization = Substitute.For<IAuthorizationService>();
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(call => call.ArgAt<object>(1) is ContainerAuthorizationTarget { Year: year } target
+            .Returns(call => call.ArgAt<object>(1) is ContainerAuthorizationTarget target && target.EventSettingsId == eventId
                 && target.CampId == editableCampId
                 && call.ArgAt<IEnumerable<IAuthorizationRequirement>>(2).Single() == ContainerOperationRequirement.Place
                     ? AuthorizationResult.Success() : AuthorizationResult.Failed());
 
-        var result = await CreateController().GetContainers(year);
+        var result = await CreateController().GetContainers(eventId);
 
         var rows = result.Should().BeOfType<OkObjectResult>().Which.Value
             .Should().BeAssignableTo<IEnumerable<ContainerWithPlacementApiDto>>().Subject.ToList();
@@ -357,7 +359,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [HumansFact]
     public async Task GetState_NoSettingsRow_ReturnsOk()
     {
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
+        _campService.GetCampsForEventAsync(Event2026, Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
 
         var result = await CreateController().GetState();
 

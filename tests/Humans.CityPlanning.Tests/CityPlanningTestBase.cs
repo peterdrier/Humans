@@ -32,15 +32,26 @@ public abstract class CityPlanningTestBase : IDisposable
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 3, 1, 12, 0));
     }
 
+    /// <summary>The test event of <paramref name="year"/>: one per year, with a fixed id.</summary>
+    private protected static EventSettingsInfo EventOf(int year) =>
+        BurnFixtures.Burn(id: EventIdOf(year), eventName: $"Burn {year}", year: year);
+
+    private protected static Guid EventIdOf(int year) =>
+        new(0, 0, 0, [0, 0x99, 0, 0, 0, 0, (byte)(year / 100), (byte)(year % 100)]);
+
     /// <summary>
-    /// An <see cref="ISettingsService"/> whose active event is <paramref name="year"/>'s —
-    /// city planning's current year. Null means no active event.
+    /// An <see cref="ISettingsService"/> knowing one event per year from 2024 to 2028, whose active event
+    /// is <paramref name="year"/>'s. Null means no active event.
     /// </summary>
     private protected static ISettingsService ActiveEvent(int? year = 2026)
     {
         var settings = Substitute.For<ISettingsService>();
+        var events = Enumerable.Range(2024, 5).Select(EventOf).ToList();
         settings.GetActiveEventSettings()
-            .Returns(year is { } y ? BurnFixtures.Burn(year: y) : null);
+            .Returns(year is { } y ? EventOf(y) : null);
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns(events);
+        settings.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => events.FirstOrDefault(e => e.Id == call.Arg<Guid>()));
         return settings;
     }
 

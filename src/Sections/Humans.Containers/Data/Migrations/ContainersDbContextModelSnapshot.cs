@@ -18,7 +18,7 @@ namespace Humans.Containers.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -114,6 +114,9 @@ namespace Humans.Containers.Data.Migrations
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("EventSettingsId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("LocationGeoJson")
                         .HasColumnType("text");
 
@@ -137,6 +140,8 @@ namespace Humans.Containers.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("ContainerId", "Year");
+
+                    b.HasIndex("EventSettingsId");
 
                     b.HasIndex("Year");
 

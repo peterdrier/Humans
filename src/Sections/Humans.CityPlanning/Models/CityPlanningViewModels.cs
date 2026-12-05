@@ -5,23 +5,26 @@ namespace Humans.CityPlanning.Models;
 
 internal sealed class OrgContainerIndexViewModel
 {
-    public int Year { get; set; }
+    public Guid EventId { get; set; }
+    public string EventName { get; set; } = string.Empty;
     public bool IsContainerPlacementOpen { get; set; }
+    public bool IsActiveEvent { get; set; }
     public List<ContainerCampGroup> BarrioGroups { get; set; } = [];
 }
 
 internal sealed class ContainerMapViewModel
 {
-    public int Year { get; set; }
+    public Guid EventId { get; set; }
+    public string EventName { get; set; } = string.Empty;
     public bool IsMapAdmin { get; set; }
-    public string UserCampId { get; set; } = string.Empty; // empty when the user has no lead camp for the year
+    public string UserCampId { get; set; } = string.Empty; // empty when the user has no lead camp for the event
     public string CampSlug { get; set; } = string.Empty; // empty for admins
     public string CampName { get; set; } = string.Empty; // empty for admins
 }
 
 internal sealed class CityPlanningIndexViewModel
 {
-    public int Year { get; set; }
+    public Guid EventId { get; set; }
     public bool IsMapAdmin { get; set; }
     public bool IsBarrioLead { get; set; }
     public BarrioPlacementState PlacementState { get; set; }

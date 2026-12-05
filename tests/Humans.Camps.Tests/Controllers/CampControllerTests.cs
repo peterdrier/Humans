@@ -363,10 +363,10 @@ public class CampControllerTests
     }
 
     [HumansFact]
-    public async Task Register_LegacyInfo_UsesActiveYear()
+    public async Task Register_LegacyInfo_UsesRegistrationEvent()
     {
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
-        _cityPlanning.GetLegacyRegistrationInfoAsync(2026, Arg.Any<CancellationToken>())
+        _cityPlanning.GetLegacyRegistrationInfoAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns("Registration instructions");
         var controller = BuildController(Guid.NewGuid());
 
@@ -381,7 +381,7 @@ public class CampControllerTests
     public async Task Register_InvalidPost_LoadsRegistrationInfo()
     {
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
-        _cityPlanning.GetLegacyRegistrationInfoAsync(2026, Arg.Any<CancellationToken>()).Returns("Registration instructions");
+        _cityPlanning.GetLegacyRegistrationInfoAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>()).Returns("Registration instructions");
         var controller = BuildController(Guid.NewGuid());
         controller.ModelState.AddModelError("Name", "Required");
         Func<Task<IActionResult>> load = () => controller.Register(new CampRegisterViewModel());
@@ -401,7 +401,7 @@ public class CampControllerTests
         {
             Events = [.. settings.Events.Select(e => e.Year == 2026 ? e with { RegistrationInfo = campsInfo } : e)],
         });
-        _cityPlanning.GetLegacyRegistrationInfoAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns("From City Planning");
+        _cityPlanning.GetLegacyRegistrationInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns("From City Planning");
 
         (await BuildController(Guid.NewGuid()).Register()).Should().BeOfType<ViewResult>()
             .Which.ViewData["RegistrationInfo"].Should().Be(campsInfo);

@@ -23,7 +23,7 @@ function page() {
     const saved = [], requests = [];
     let hideCount = 0;
     const context = {
-        CONFIG: { YEAR: 2026 },
+        CONFIG: { EVENT_ID: 'event-1' },
         document: { getElementById: () => modal },
         bootstrap: { Modal: { getOrCreateInstance: () => ({ show() {}, hide() { hideCount++; } }) } },
         FormData: class { constructor() { this.notes = textarea.value; } },

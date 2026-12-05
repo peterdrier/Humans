@@ -4030,6 +4030,28 @@ public sealed class ExpenseReportServiceTests
         await ctx.SaveChangesAsync();
     }
 
+    [HumansFact]
+    public async Task ReassignAsync_MergedAwayAccount_MovesItsReports()
+    {
+        var mergedAway = Guid.NewGuid();
+        var survivor = Guid.NewGuid();
+        var reportId = Guid.NewGuid();
+        await SeedReportWithStatusAsync(reportId, mergedAway, Guid.NewGuid(), Guid.NewGuid(),
+            ExpenseReportStatus.Submitted, payeeIban: "ES9121000418450200051332");
+        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
+            .Returns([UserInfo.Create(new User { Id = survivor }, [], [], null) with { MergedUserIds = [mergedAway] }]);
+
+        (await _sut.PendingMergeMovesAsync(CancellationToken.None)).Should().Equal((mergedAway, survivor, 1));
+
+        await _sut.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
+        await _sut.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
+
+        var moved = await _expenseRepo.GetByIdAsync(reportId);
+        moved!.SubmitterUserId.Should().Be(survivor);
+        moved.PayeeIban.Should().Be("ES9121000418450200051332");
+        (await _sut.PendingMergeMovesAsync(CancellationToken.None)).Should().BeEmpty();
+    }
+
     private async Task SeedReportWithStatusAsync(
         Guid reportId, Guid submitter, Guid categoryId, Guid yearId,
         ExpenseReportStatus status, string payeeIban = "", decimal total = 0m)

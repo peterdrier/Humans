@@ -23,7 +23,7 @@ internal sealed class CampPlacementPhaseViewComponent(
         if (await cityPlanning.GetSettingsAsync() is not { } settings)
             return Content(string.Empty);
 
-        if (!await CanSeeAsync(campId, settings.Year))
+        if (!await CanSeeAsync(campId, settings.EventSettingsId))
             return Content(string.Empty);
 
         return View(new CampPlacementPhaseViewModel(
@@ -31,7 +31,7 @@ internal sealed class CampPlacementPhaseViewComponent(
             (settings.PlacementOpensOn, settings.PlacementClosesOn, settings.PlacementChangeableUntilOn)));
     }
 
-    private async Task<bool> CanSeeAsync(Guid campId, int year)
+    private async Task<bool> CanSeeAsync(Guid campId, Guid eventSettingsId)
     {
         if ((await authorization.AuthorizeAsync(UserClaimsPrincipal, PolicyNames.CityPlanningMapAdmin)).Succeeded)
             return true;
@@ -40,7 +40,7 @@ internal sealed class CampPlacementPhaseViewComponent(
             || await users.GetUserInfoAsync(claimedId) is not { } viewer)
             return false;
 
-        return (await cityPlanning.GetLeadCampsAsync(viewer.Id, year))
+        return (await cityPlanning.GetLeadCampsAsync(viewer.Id, eventSettingsId))
             .Any(camp => camp.Id == campId);
     }
 }

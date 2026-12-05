@@ -72,7 +72,7 @@ async function init() {
     const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
     const containerColor = css('--container-fill') || '#8b7355';
 
-    const containersResp = await loadContainers(CONFIG.YEAR);
+    const containersResp = await loadContainers(CONFIG.EVENT_ID);
     const placedFeatures = containersResp
         .filter(c => c.locationGeoJson)
         .map(c => {
