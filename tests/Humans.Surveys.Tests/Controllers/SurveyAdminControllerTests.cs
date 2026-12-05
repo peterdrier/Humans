@@ -1419,6 +1419,24 @@ public sealed class SurveyAdminControllerTests
         await wordingCheck.ReceivedWithAnyArgs(1).RunAsync(default!, default!, default);
     }
 
+    [HumansFact]
+    public async Task CheckResult_PendingAsociadoVote_OffersNoAccept()
+    {
+        var surveyId = Guid.NewGuid();
+        var surveys = Substitute.For<ISurveyService>();
+        surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
+            .Returns(new SurveyDetail(surveyId, SurveyStatus.PendingApproval,
+                Editable("Vote") with { IsAsociadoVote = true }, Guid.NewGuid()));
+        var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), role: RoleNames.Admin,
+            wordingCheck: Substitute.For<ISurveyWordingCheck>());
+
+        var result = await sut.CheckResult(surveyId, Xunit.TestContext.Current.CancellationToken);
+
+        result.Should().BeOfType<PartialViewResult>()
+            .Which.Model.Should().BeOfType<SurveyWordingCheckResultViewModel>()
+            .Which.CanAccept.Should().BeFalse();
+    }
+
     /// <summary>
     /// A real, unmocked <see cref="IAuthorizationService"/> that runs the actual
     /// <see cref="SurveyAuthorizationHandler"/> — these tests exercise the production

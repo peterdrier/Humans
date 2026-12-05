@@ -170,8 +170,10 @@ internal sealed class SurveyAdminController(
         if (access.Error is not null) return access.Error;
 
         var result = await wordingCheck.RunAsync(access.Detail!, CultureInfo.CurrentUICulture.Name, ct);
-        var canAccept = (await authorizationService.AuthorizeAsync(
-            User, access.Detail!, new SurveyOperationRequirement(SurveyOperation.Edit))).Succeeded;
+        // An Asociado vote's definition is frozen once it leaves Draft, so the save would refuse every rewrite.
+        var definitionLocked = access.Detail!.Editable.IsAsociadoVote && access.Detail.Status != SurveyStatus.Draft;
+        var canAccept = !definitionLocked && (await authorizationService.AuthorizeAsync(
+            User, access.Detail, new SurveyOperationRequirement(SurveyOperation.Edit))).Succeeded;
         return PartialView("_WordingCheckResult", new SurveyWordingCheckResultViewModel
         {
             Id = id,
