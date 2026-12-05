@@ -186,7 +186,7 @@ Stored as **string** via `HasConversion<string>()`. The column carried a `Paid` 
 - `/Store/Order/{id}/AddLine` — POST: adds a product line (`productId`, `qty`); authorized against an `OrderLineContext` carrying the product's deadline.
 - `/Store/Order/{id}/RemoveLine` — POST: removes a line (`lineId`); gated like AddLine.
 - `/Store/Order/{id}/UpdateCounterparty` — POST: edits the billing details (`EditCounterparty` requirement).
-- `/Store/Admin/Catalog` — StoreAdmin catalog CRUD (`StoreAdminController`). The list is `StorePolicies.Read`; create, edit, save and deactivate are `StorePolicies.Manage`. Its "Accounts" column shows ✓ when a product has all three accounts, else "missing".
+- `/Store/Admin/Catalog[?eventSettingsId=]` — StoreAdmin catalog CRUD (`StoreAdminController`) for one event (default: the active one; a dropdown picks another when several exist). Save and deactivate return to the product's event. The list is `StorePolicies.Read`; create, edit, save and deactivate are `StorePolicies.Manage`. Its "Accounts" column shows ✓ when a product has all three accounts, else "missing".
 - `/Store/Admin/Settings` — POST, `StorePolicies.Manage`: saves the Store tab of `/Settings` (see *Settings* under Architecture) and redirects back to `/Settings#store`.
 - `/Store/Admin/Catalog/Edit[/{id}]` — Create / edit product. The form picks the product's event (default: the active one); the product's year follows the event.
 - `/Store/Admin/Catalog/Save` — POST save product.

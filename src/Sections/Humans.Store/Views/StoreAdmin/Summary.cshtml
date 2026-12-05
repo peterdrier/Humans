@@ -12,7 +12,14 @@
         <select name="eventSettingsId" id="eventSettingsId" class="form-select form-select-sm" style="width: auto;">
             @foreach (var evt in Model.Events)
             {
-                <option value="@evt.Id" selected="@(evt.Id == s.EventSettingsId)">@evt.EventName</option>
+                if (evt.Id == s.EventSettingsId)
+                {
+                    <option value="@evt.Id" selected>@evt.EventName</option>
+                }
+                else
+                {
+                    <option value="@evt.Id">@evt.EventName</option>
+                }
             }
         </select>
         <button type="submit" class="btn btn-sm btn-secondary">Go</button>

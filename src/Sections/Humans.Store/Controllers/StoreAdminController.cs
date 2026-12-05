@@ -23,9 +23,9 @@ internal sealed class StoreAdminController(
     private const decimal SpanishStandardVatRatePercent = 21m;
 
     [HttpGet("Catalog")]
-    public async Task<IActionResult> Catalog()
+    public async Task<IActionResult> Catalog(Guid? eventSettingsId)
     {
-        var (key, eventName) = await events.SelectAsync(null);
+        var (key, eventName) = await events.SelectAsync(eventSettingsId);
         var products = (await catalogService.GetAllProductsForEventAsync(key))
             .OrderByDescending(p => p.IsActive)
             .ThenBy(p => p.Name, StringComparer.Ordinal)
@@ -34,6 +34,7 @@ internal sealed class StoreAdminController(
         {
             EventLabel = eventName ?? key.Year.ToString(CultureInfo.InvariantCulture),
             EventSettingsId = key.EventSettingsId,
+            Events = await events.ListAsync(),
             Products = products
         });
     }
@@ -222,7 +223,7 @@ internal sealed class StoreAdminController(
         }
 
         SetSuccess(result.Created ? "Product created." : "Product updated.");
-        return RedirectToAction(nameof(Catalog));
+        return RedirectToAction(nameof(Catalog), new { eventSettingsId = input.EventSettingsId });
     }
 
     [HttpGet("Catalog/Accounts")]
@@ -293,7 +294,7 @@ internal sealed class StoreAdminController(
     [HttpPost("Catalog/Deactivate/{id:guid}")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Deactivate(Guid id)
+    public async Task<IActionResult> Deactivate(Guid id, Guid? eventSettingsId)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
@@ -302,6 +303,6 @@ internal sealed class StoreAdminController(
             SetSuccess("Product deactivated.");
         else
             SetError(result.Refusal!);
-        return RedirectToAction(nameof(Catalog));
+        return RedirectToAction(nameof(Catalog), new { eventSettingsId });
     }
 }

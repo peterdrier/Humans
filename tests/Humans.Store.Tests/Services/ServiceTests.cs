@@ -1506,7 +1506,7 @@ public class ServiceTests
         };
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            controller.Deactivate(product.Id));
+            controller.Deactivate(product.Id, eventSettingsId: null));
 
         thrown.Should().BeSameAs(failure);
         controller.TempData.Should().BeEmpty();
