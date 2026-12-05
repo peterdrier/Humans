@@ -40,7 +40,7 @@ lines with who the money moved to or from.
 | 2 | *What accounts exist to book to?* | `IHoldedService` | `GetChartAsync`, `SyncChartAsync` |
 | 3 | *What documents, contacts and bank lines does Holded hold?* | `IHoldedService` | `GetPurchaseDocumentsAsync`, `GetContactsAsync`, `GetBankMovementsAsync` |
 | 4 | *Make a copy current before I act on it.* | `IHoldedService` | `SyncLedgerAsync`, `SyncAccountLedgerAsync`, `SyncPurchaseDocumentsAsync`, `SyncPurchaseDocumentNotesAsync`, `SyncContactsAsync`, `SyncBankMovementsAsync` |
-| 5 | *Make every copy current tonight.* | `IHoldedNightlySync` + `HoldedSyncJob`, `HoldedMirrorCatchUp` | `RunAsync` |
+| 5 | *Make every copy current tonight.* | `IHoldedNightlySync` + `HoldedSyncJob` | `RunAsync` |
 | 6 | *Book a cost we owe.* | `IHoldedWrite` | `CreatePurchaseDocumentAsync`, `UploadPurchaseAttachmentAsync`, `EnsurePurchaseDocumentApprovedAsync`, `DeletePurchaseDocumentByIdAsync`, `EnsureExpenseAccountAsync` |
 | 7 | *Record that money moved.* | `IHoldedWrite` | `PayPurchaseDocumentAsync`, `ReconcileBankMovementAsync`, `PostJournalEntryAsync` |
 | 8 | *Book money we are owed.* | `IHoldedWrite` | `FindSalesDocumentsByTagAsync`, `IssueSalesDocumentAsync`, `ApproveSalesDocumentAsync`, `SendSalesDocumentAsync`, `PaySalesDocumentAsync`, `CreateTreasuryPaymentAsync` |
@@ -70,7 +70,7 @@ Services/HoldedTransport        auth, 429 policy, cursor paging, metering, timin
 Services/HoldedJson             wire-value readers and the null-omitting serializer options
 Services/HoldedCallLog          in-process call meter, drained to holded_api_calls
 Services/HoldedNightlySync      shape 5's body
-Jobs/                           the Hangfire shim and the boot catch-up
+Jobs/                           the Cron job
 Data/Repository                 the only code that touches HoldedDbContext
 Domain/                         the mirrored tables, internal
 Controllers/HoldedController    translation and display order only

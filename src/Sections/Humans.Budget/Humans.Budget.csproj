@@ -46,10 +46,7 @@
       No AspNetCore package here: those ship with no PackageVersion on purpose and would
       fail the build with NU1010 under Central Package Management. Everything ASP.NET the
       section touches arrives through the framework reference Sdk.Razor already adds.
-      Hangfire.Core is for Jobs/TicketingBudgetSyncJob's [DisableConcurrentExecution].
-      Package, not project, so no cycle is possible.
     -->
-    <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

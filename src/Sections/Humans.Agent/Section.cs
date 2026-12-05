@@ -117,7 +117,7 @@ public sealed class Section :
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "agent-conversation-retention", typeof(AgentConversationRetentionJob), "15 3 * * *",
+            "agent-conversation-retention", typeof(AgentConversationRetentionJob), "20 3 * * *",
             "Deletes help-assistant conversations older than the retention set on the Agent admin page (90 days by default).");
     }
 

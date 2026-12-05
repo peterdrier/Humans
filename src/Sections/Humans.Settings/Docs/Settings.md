@@ -40,7 +40,7 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
   Never hardcode a zone id.
 - **The retention period is global.** One `settings_system_values` key, `Retention:Days`
   (absent means 365, one event cycle), is how long temporary data is kept. The daily
-  `RetentionPeriodJob` (03:40) asks every Base `IRetentionPeriodContributor` to delete
+  `RetentionPeriodJob` (03:45) asks every Base `IRetentionPeriodContributor` to delete
   what is older and audits each deletion with its count (`RetentionPeriodDeleted`); one
   contributor failing does not stop the others, and the run then reports as failed.
   Contributors never read the period. An admin sets it on `/Settings#retention`

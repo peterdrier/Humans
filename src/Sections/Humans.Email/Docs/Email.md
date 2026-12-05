@@ -253,7 +253,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 - **On admin resume:** `IsEmailSendingPaused = "false"`. The service records the acting admin after the setting save.
 - **On admin retry of failed message:** row reset to `Status = Queued`, `RetryCount = 0`, `LastError = null`, `NextRetryAt = null`, `PickedUpAt = null`. After the save, `EmailOutboxService` records `EmailOutboxRetried` with the acting admin and message ID.
 - **On admin discard:** row is deleted from `email_outbox_messages`, then audited as `EmailOutboxDiscarded`.
-- **`CleanupEmailOutboxJob` (Cron, weekly Sunday 03:00 UTC — `0 3 * * 0`):** deletes `Status = Sent` rows whose `SentAt` is older than `OutboxRetentionDays` (120 by default). Failures show on its Cron run history.
+- **`CleanupEmailOutboxJob` (Cron, weekly Sunday 02:15 UTC — `15 2 * * 0`):** deletes `Status = Sent` rows whose `SentAt` is older than `OutboxRetentionDays` (120 by default). Failures show on its Cron run history.
 
 - Admin retry, discard, pause and resume require a parseable actor ID before mutation. The service audits successful writes as `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused` or `EmailSendingResumed`; missing messages and failed saves emit no success entry. Audit descriptions contain no recipient address or message content.
 

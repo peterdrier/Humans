@@ -207,7 +207,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
   email. A revoke on a Claimed grant links the holding expense report.
 - Deadline moved: the stale file-by prompt is resolved, a new High-priority one and an email
   go to every Open holder; reminders run again for the new date.
-- Nightly `preapprovals-reminders` (05:00): reminders to Open holders within the last 14 days (D14) or last 3 days including the deadline (D3), never after it,
+- Nightly `preapprovals-reminders` (05:05): reminders to Open holders within the last 14 days (D14) or last 3 days including the deadline (D3), never after it,
   once per `(grant, kind, deadline)`, audited under job name `PreapprovalRemindersJob`. A failed
   notification or email leaves no sent marker; the pass finishes the other grants, then fails
   so Hangfire retries. A shutdown checkpoint precedes each grant: cancellation rolls back the
