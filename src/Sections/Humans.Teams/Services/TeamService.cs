@@ -1285,7 +1285,7 @@ internal sealed class TeamService(
             if (mergeTarget is null)
             {
                 var addition = await AddMemberToTeamAsync(teamId, targetUserId, actorUserId, cancellationToken);
-                mergeTarget = addition.Succeeded ? addition.Member! : throw new InvalidOperationException(addition.Refusal);
+                mergeTarget = addition.Succeeded ? addition.Member : throw new InvalidOperationException(addition.Refusal);
             }
         }
         var wasCoordinator = member.Role == TeamMemberRole.Coordinator;

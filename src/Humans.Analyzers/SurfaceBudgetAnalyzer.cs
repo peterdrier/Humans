@@ -17,7 +17,7 @@ public sealed class SurfaceBudgetAnalyzer : DiagnosticAnalyzer
     /// would retire HUM0015/HUM0016 silently.
     /// </summary>
     private static readonly string SurfaceBudgetAttributeFullName =
-        typeof(SurfaceBudgetAttribute).FullName!;
+        typeof(SurfaceBudgetAttribute).FullName;
 
     private static readonly LocalizableString OverBudgetTitle =
         "Type surface exceeds budget";

@@ -174,7 +174,7 @@ internal sealed class EventsController(
         };
 
         // The service validates the window, recurrence and selections before the Submit transition.
-        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme)!;
+        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme);
         var result = await guide.SubmitEventAsync(guideEvent, viewUrl);
         if (result.ErrorKey is { } errorKey)
         {
@@ -463,7 +463,7 @@ internal sealed class EventsController(
         };
 
         // The service validates the window, recurrence and selections before the Submit transition.
-        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme)!;
+        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme);
         var result = await guide.SubmitEventAsync(guideEvent, viewUrl);
         if (result.ErrorKey is { } errorKey)
         {

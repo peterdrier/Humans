@@ -42,7 +42,7 @@ public sealed class ReadPathWriteAnalyzer : DiagnosticAnalyzer
 
     /// <summary>Derived from the attribute class, never a literal.</summary>
     public static readonly string ExternalWriteAttributeFullName =
-        typeof(ExternalWriteAttribute).FullName!;
+        typeof(ExternalWriteAttribute).FullName;
 
     private const string MvcNamespace = "Microsoft.AspNetCore.Mvc";
     private const string ControllerBaseFullName = "Microsoft.AspNetCore.Mvc.ControllerBase";
