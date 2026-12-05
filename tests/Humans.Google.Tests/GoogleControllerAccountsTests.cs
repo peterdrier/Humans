@@ -1,16 +1,13 @@
-using Humans.Google.Domain;
 using Humans.Google.Contracts;
 using AwesomeAssertions;
 using Humans.Users.Contracts;
 using Humans.Google.Controllers;
-using Humans.Google.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Humans.Google.Services;
-using Humans.Teams.Contracts;
 
 namespace Humans.Google.Tests;
 

@@ -2,7 +2,6 @@ using Humans.Shifts.Services.Dtos;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Shifts.Services;
-using Humans.Shifts.Contracts;
 using Humans.Base.Constants;
 using Humans.Shifts.Controllers;
 using Humans.Shifts.Models;

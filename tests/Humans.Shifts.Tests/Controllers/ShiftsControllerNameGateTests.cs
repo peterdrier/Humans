@@ -1,4 +1,3 @@
-using AwesomeAssertions;
 using System.Security.Claims;
 using Humans.Shifts.Services;
 using Humans.Teams.Contracts;

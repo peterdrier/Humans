@@ -1,9 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
 using Humans.Base.Caching;
 using Humans.Base.Extensions;
-using Humans.Finance.Controllers;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;

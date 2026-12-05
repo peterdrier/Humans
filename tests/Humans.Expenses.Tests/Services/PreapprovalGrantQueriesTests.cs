@@ -3,7 +3,6 @@ using Humans.Expenses.Services;
 using Humans.Preapprovals.Contracts;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Expenses.Tests.Services;
 

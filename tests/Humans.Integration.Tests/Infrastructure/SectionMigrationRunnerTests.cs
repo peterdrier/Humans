@@ -30,7 +30,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
-using Xunit;
 using Humans.Events.Data;
 using Humans.Surveys.Data;
 using Humans.Google.Data;

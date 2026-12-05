@@ -1,4 +1,3 @@
-using NSubstitute;
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
 using Humans.Agent.Services.Preload;

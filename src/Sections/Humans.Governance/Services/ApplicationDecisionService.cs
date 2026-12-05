@@ -6,7 +6,6 @@ using Humans.Governance.Data;
 using NodaTime;
 using Humans.Governance.Services.Dtos;
 using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Base.Constants;
 using MemberApplication = Humans.Governance.Domain.Application;

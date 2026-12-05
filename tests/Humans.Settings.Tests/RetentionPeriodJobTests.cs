@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using TestContext = Xunit.TestContext;
 
 namespace Humans.Settings.Tests;
 

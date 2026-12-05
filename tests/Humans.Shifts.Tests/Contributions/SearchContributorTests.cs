@@ -4,7 +4,6 @@ using Humans.Shifts.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
-using Xunit;
 using Humans.Shifts.ViewComponents;
 
 namespace Humans.Shifts.Tests.Contributions;

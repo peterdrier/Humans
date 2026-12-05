@@ -17,7 +17,6 @@ using System.Resources;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Tasks.Tests;
 

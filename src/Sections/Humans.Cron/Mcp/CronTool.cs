@@ -3,7 +3,6 @@ using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Cron.Domain;
-using Humans.Cron.Models;
 using Humans.Cron.Services;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;

@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using NSubstitute;
-using TestContext = Xunit.TestContext;
 
 namespace Humans.Settings.Tests;
 

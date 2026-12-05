@@ -4,7 +4,6 @@ using Humans.Stripe.Contracts;
 using Humans.Tickets.Contracts;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 using static Humans.Pretix.Tests.PretixTestHost;
 
 namespace Humans.Pretix.Tests;

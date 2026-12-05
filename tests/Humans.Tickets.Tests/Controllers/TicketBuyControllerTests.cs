@@ -13,7 +13,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Tickets.Tests.Controllers;
 

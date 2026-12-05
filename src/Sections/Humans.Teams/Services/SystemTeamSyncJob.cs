@@ -4,7 +4,6 @@ using Humans.Google.Contracts;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Teams.Contracts;

@@ -1,4 +1,3 @@
-using Humans.Testing;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using AwesomeAssertions;

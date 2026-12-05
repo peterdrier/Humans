@@ -9,7 +9,6 @@ using Humans.Budget.Contracts;
 using Humans.Base.Constants;
 using Humans.Budget.Authorization;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Xunit;
 

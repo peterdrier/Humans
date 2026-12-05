@@ -17,7 +17,6 @@ using Humans.Governance.Services.Dtos;
 using Humans.Users.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Google.Contracts;
-using Humans.Teams.Contracts;
 using NodaTime;
 using NSubstitute;
 using Xunit;

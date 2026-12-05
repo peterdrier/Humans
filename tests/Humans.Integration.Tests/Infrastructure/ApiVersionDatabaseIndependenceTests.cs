@@ -1,7 +1,6 @@
 using System.Net;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Xunit;
 
 namespace Humans.Integration.Tests.Infrastructure;
 

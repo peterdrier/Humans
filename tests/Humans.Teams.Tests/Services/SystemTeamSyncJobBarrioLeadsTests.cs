@@ -5,7 +5,6 @@ using Humans.Google.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Teams.Domain;
 using AwesomeAssertions;
-using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Teams.Contracts;

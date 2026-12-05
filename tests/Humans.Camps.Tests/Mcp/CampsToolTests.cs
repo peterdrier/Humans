@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Humans.Camps.Contracts;
 using Humans.Base.Enums;
 using Humans.Camps.Mcp;
 using NSubstitute;

@@ -4,7 +4,6 @@ using Microsoft.Extensions.Localization;
 using Humans.Base.Extensions;
 using AwesomeAssertions;
 using Humans.Base.Configuration;
-using Humans.Base.Interfaces;
 using Humans.Consent.Contracts;
 using Humans.Consent.Data;
 using Humans.Consent.Domain;
