@@ -52,15 +52,33 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     outputs:
       contexts: ${{ steps.affected.outputs.contexts }}
       image: ${{ steps.filter.outputs.image }}
       code: ${{ steps.code.outputs.code }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Find the last main run that finished
+        # A newer merge cancels an older merge's run (see concurrency), so on main
+        # the changes since the last run that was not cancelled are what this run
+        # must build, test and deploy, not only this push's own. Empty on PRs,
+        # where paths-filter diffs against the PR base.
+        id: base
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=main&event=push&status=completed&per_page=30" \
+            --jq '[.workflow_runs[] | select(.conclusion != "cancelled" and .head_sha != env.GITHUB_SHA)][0].head_sha // empty')
+          echo "Changes counted since ${sha:-the previous push}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - uses: dorny/paths-filter@v4
         id: filter
         with:
+          base: ${{ steps.base.outputs.sha }}
           list-files: shell
           filters: |
             migrations:
@@ -108,6 +126,7 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: changed
         with:
+          base: ${{ steps.base.outputs.sha }}
           list-files: json
           filters: |
             any:
