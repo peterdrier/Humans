@@ -1,0 +1,96 @@
+@model LLMsDashboard
+@inject IOrgTimeZone OrgTimeZone
+@{
+    ViewData["Title"] = "LLMs";
+    var zone = OrgTimeZone.Zone;
+    var calls = Model.Callers.Sum(c => c.Calls);
+    var callsToday = Model.Callers.Sum(c => c.CallsToday);
+    var input = Model.Callers.Sum(c => c.InputTokens);
+    var cacheRead = Model.Callers.Sum(c => c.CacheReadTokens);
+    var output = Model.Callers.Sum(c => c.OutputTokens);
+    var problems = Model.Callers.Sum(c => c.Problems);
+    static string Tokens(long n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+
+    Func<LLMsCallerRow, IHtmlContent> lastCallCell = @<text>@item.LastCallAt.ToMonthDayTime(zone)</text>;
+    Func<LLMsCallRow, IHtmlContent> whenCell = @<text>@item.StartedAt.ToMonthDayTime(zone)</text>;
+
+    var callerTable = TableModel.For(Model.Callers)
+        .Column("Caller", r => r.Caller)
+        .Column("Model", r => r.Model, o => o.Code())
+        .Column("Calls", r => r.Calls, c => c.Number().End())
+        .Column("Last 24 h", r => r.CallsToday, c => c.Number().End())
+        .Column("Input tokens", r => r.InputTokens, c => c.Number().End())
+        .Column("Cache reads", r => r.CacheReadTokens, c => c.Number().End())
+        .Column("Output tokens", r => r.OutputTokens, c => c.Number().End())
+        .Column("Not succeeded", r => r.Problems, c => c.Number().End())
+        .Template("Last call", lastCallCell, c => c.Css("text-nowrap"), sortBy: r => r.LastCallAt)
+        .Empty("No model calls in the last 30 days.")
+        .Build();
+
+    var dayTable = TableModel.For(Model.Days)
+        .Column("Day", r => r.Date, c => c.Date().Css("text-nowrap"))
+        .Column("Calls", r => r.Calls, c => c.Number().End())
+        .Column("Input tokens", r => r.InputTokens, c => c.Number().End())
+        .Column("Output tokens", r => r.OutputTokens, c => c.Number().End())
+        .Empty("No model calls in the last 30 days.")
+        .Build();
+
+    Func<LLMsCallRow, IHtmlContent> outcomeCell = @<text>
+        <status-badge value="@item.Outcome" text="@item.Outcome.ToString()" />
+        @if (item.Error is not null)
+        {
+            <code class="small ms-1">@item.Error</code>
+        }
+    </text>;
+    var problemTable = TableModel.For(Model.Problems)
+        .Template("When", whenCell, c => c.Css("text-nowrap"), sortBy: r => r.StartedAt)
+        .Column("Caller", r => r.Caller)
+        .Column("Model", r => r.Model, o => o.Code())
+        .Template("Outcome", outcomeCell, sortBy: r => r.Outcome.ToString())
+        .Empty("Every call in the last 30 days succeeded.")
+        .Build();
+}
+
+<page-header title="LLMs">
+    <page-header-subtitle>Every language-model call the app makes, by caller, over the last 30 days. Times are @zone.Id.</page-header-subtitle>
+</page-header>
+
+@if (Model.OutOfCredit)
+{
+    <div class="alert alert-danger d-flex justify-content-between align-items-center" role="alert">
+        <span><i class="fa-solid fa-triangle-exclamation me-1"></i>Anthropic refused the latest call: the account is out of credit. Calls fail until credit is added.</span>
+        <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener" class="btn btn-sm btn-light">Add credit</a>
+    </div>
+}
+else if (!Model.KeyConfigured)
+{
+    <div class="alert alert-warning" role="alert">No Anthropic API key is set on this host (<code>Anthropic__ApiKey</code>), so every model call fails.</div>
+}
+
+<div class="stats" style="--stats-cols: 4">
+    <partial name="_StatTile" model='new StatTileViewModel("Calls", calls.ToString(System.Globalization.CultureInfo.InvariantCulture), Subline: $"{callsToday} in the last 24 hours")' />
+    <partial name="_StatTile" model='new StatTileViewModel("Input tokens", Tokens(input), Subline: $"plus {Tokens(cacheRead)} read from cache")' />
+    <partial name="_StatTile" model='new StatTileViewModel("Output tokens", Tokens(output))' />
+    <partial name="_StatTile" model='new StatTileViewModel("Not succeeded", problems.ToString(System.Globalization.CultureInfo.InvariantCulture), Severity: Model.OutOfCredit ? TileSeverity.Critical : problems > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><i class="fa-solid fa-plug me-1"></i>Callers and models</div>
+    <partial name="_Table" model="callerTable" />
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><i class="fa-solid fa-triangle-exclamation me-1"></i>Calls that did not succeed (newest 20)</div>
+    <partial name="_Table" model="problemTable" />
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><i class="fa-solid fa-calendar-day me-1"></i>By day</div>
+    <partial name="_Table" model="dayTable" />
+</div>
+
+<p class="text-muted small">
+    Anthropic has no balance endpoint, so the out-of-credit warning shows only once a call is refused.
+    Spend and credit are in the <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">Anthropic Console</a>.
+    Each call row holds the caller, model, token counts and outcome, never the prompt, and is kept 90 days.
+</p>

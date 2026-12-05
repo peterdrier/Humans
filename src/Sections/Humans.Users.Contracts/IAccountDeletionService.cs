@@ -13,9 +13,10 @@ public interface IAccountDeletionService
     /// Schedules deletion after <see cref="Humans.Gdpr.Contracts.DeletionGracePeriod"/> (held past the event for a ticket holder) and revokes team memberships and
     /// role assignments at once, so access goes without waiting out the grace period. The pending marker and
     /// revocations commit together; the audit and confirmation email follow the commit.
-    /// <c>NotFound</c>, or <c>AlreadyPending</c> when a request is open.
+    /// <c>NotFound</c>, or <c>AlreadyPending</c> when a request is open. <paramref name="actorId"/> is the admin who
+    /// made the request on the person's behalf (asked by email); null when the person asked themselves.
     /// </summary>
-    Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, CancellationToken ct = default);
+    Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, Guid? actorId = null, CancellationToken ct = default);
 
     /// <summary><c>NotFound</c>, or <c>NoDeletionPending</c> when no request is open.</summary>
     Task<OnboardingResult> CancelDeletionAsync(Guid userId, CancellationToken ct = default);

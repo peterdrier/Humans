@@ -5,10 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Tour;
 
-/// <summary>
-/// <c>Register</c> is empty, but the type must stay: implementing <c>ISection</c> is what makes this assembly a
-/// section.
-/// </summary>
 public sealed class Section : SectionBase, ISectionMemberDashboard, ISectionNav
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)

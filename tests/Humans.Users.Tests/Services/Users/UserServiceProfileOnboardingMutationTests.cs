@@ -17,6 +17,8 @@ using NSubstitute;
 using Xunit;
 using Humans.Users.Contracts;
 
+using Humans.Users.Helpers;
+
 namespace Humans.Users.Tests.Services.Users;
 
 public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarness
@@ -398,6 +400,41 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             .ToListAsync();
         remaining.Should().BeEmpty();
     }
+
+    [HumansFact]
+    public async Task ApplyExpiredDeletionAnonymizationAsync_RecordsVerifiedAddressesOnly()
+    {
+        var user = SeedUser(Guid.NewGuid(), "Erase Me");
+        AddEmail(user.Id, "Erase.Me+x@googlemail.com", verified: true);
+        AddEmail(user.Id, "typed-by-anyone@example.com", verified: false);
+        AddEmail(user.Id, "erase.me@nobodies.team", verified: true);
+        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await _service.ApplyExpiredDeletionAnonymizationAsync(user.Id, TestContext.Current.CancellationToken);
+
+        // The verified Gmail row plus the legacy users.Email the seed sets.
+        var erased = await Db.ErasedAddresses.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
+        erased.Select(e => Convert.ToHexString(e.Fingerprint)).Should().BeEquivalentTo(
+            Convert.ToHexString(ErasedAddressFingerprint.Compute("eraseme@gmail.com")),
+            Convert.ToHexString(ErasedAddressFingerprint.Compute($"test-{user.Id}@test.com")));
+        erased.Should().OnlyContain(e => e.ErasedOn == Clock.GetCurrentInstant().InUtc().Date);
+    }
+
+    [HumansFact]
+    public async Task ApplyExpiredDeletionAnonymizationAsync_FakeAccount_RecordsNothing()
+    {
+        var user = SeedUser(Guid.NewGuid(), "Demo Persona");
+        user.MarkedFakeAt = Clock.GetCurrentInstant();
+        AddEmail(user.Id, "demo@example.com", verified: true);
+        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await _service.ApplyExpiredDeletionAnonymizationAsync(user.Id, TestContext.Current.CancellationToken);
+
+        (await Db.ErasedAddresses.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+    }
+
+    private void AddEmail(Guid userId, string email, bool verified) =>
+        Db.UserEmails.Add(new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = email, IsVerified = verified });
 
     [HumansFact]
     public async Task SetRejectedAsync_SetsRejectedState()

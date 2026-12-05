@@ -20,6 +20,7 @@
 | `UsersAdminController.PurgeHuman` | Action | `Admin` | `PolicyNames.AdminOnly` (override on the class-level `UsersPolicies.Read` controller) |
 | `UsersAdminController.Audience` | Action | `Admin` | `PolicyNames.AdminOnly` (override on the class-level `UsersPolicies.Read` controller) |
 | `UsersAdminAccountMergesController` | Class | `Admin` | `PolicyNames.AdminOnly` (account-merge surface at `/Users/Admin/AccountMerges`; `Index` and `Merge` inherit) |
+| `UsersAdminErasedAddressesController` | Class | `Admin` | `PolicyNames.AdminOnly` (erased list at `/Users/Admin/ErasedAddresses`; `Index`, `Check` and `Remove` inherit) |
 | `ProfileAdminController` | Class | `Admin` | `PolicyNames.AdminOnly` |
 
 ## Resource-Based Authorization Handler

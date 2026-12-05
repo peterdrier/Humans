@@ -29,18 +29,32 @@ public class TourPageRenderTests(HumansTestDatabase database) : IntegrationTestB
     }
 
     [HumansFact(Timeout = 60000)]
-    public async Task Tour_Anonymous_LinkedFromNavWelcome()
+    public async Task Welcome_Anonymous_LinksTour()
     {
+        var html = await (await Client.GetAsync("/Welcome")).Content.ReadAsStringAsync();
 
-        var welcomeHtml = await (await Client.GetAsync("/Welcome")).Content.ReadAsStringAsync();
-        welcomeHtml.Should().Contain("href=\"/Tour\"",
+        html.Should().Contain("href=\"/Tour\"",
             because: "the Welcome landing is where anonymous visitors arrive (no-orphan-pages rule)");
+    }
 
-        var tourHtml = await (await Client.GetAsync("/Tour")).Content.ReadAsStringAsync();
-        tourHtml.Should().Contain("tour-header",
+    [HumansFact(Timeout = 60000)]
+    public async Task TourPage_Anonymous_HeaderLinksHome()
+    {
+        var html = await (await Client.GetAsync("/Tour")).Content.ReadAsStringAsync();
+
+        html.Should().Contain("tour-header",
             because: "the landing page uses its own layout, whose fixed header bar is the chrome");
-        tourHtml.Should().Contain("href=\"/\"",
+        html.Should().Contain("href=\"/\"",
             because: "the header bar must offer the way back into Humans (no-orphan-pages rule)");
+    }
+
+    [HumansFact(Timeout = 60000)]
+    public async Task TourPage_InlineScript_CarriesCspNonce()
+    {
+        var html = await (await Client.GetAsync("/Tour")).Content.ReadAsStringAsync();
+
+        html.Should().MatchRegex("<script nonce=\"[^\"]+\">document\\.documentElement",
+            because: "without Humans.Base's tag helpers in the section's _ViewImports the browser blocks the script");
     }
 
     [HumansFact(Timeout = 60000)]

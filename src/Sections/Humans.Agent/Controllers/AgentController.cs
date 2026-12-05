@@ -167,7 +167,6 @@ internal sealed class AgentController(
     private async Task WriteSse(AgentTurnToken token)
     {
         string eventName = token.TextDelta is not null ? "text"
-                         : token.ToolCall is not null ? "tool"
                          : token.Handoff is not null ? "handoff"
                          : "final";
         var payload = JsonSerializer.Serialize(token, JsonOpts);

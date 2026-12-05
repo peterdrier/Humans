@@ -603,6 +603,14 @@ internal sealed class UserEmailService(
                 BlockingEmail: blocker.Email);
         }
 
+        // An erased person's address never comes back verified, not even onto an account they made since.
+        if (siblingAtClaim is not { IsVerified: true }
+            && await repository.GetErasedOnAsync(ErasedAddressFingerprint.Compute(claimEmail), cancellationToken) is not null)
+        {
+            logger.LogWarning("OAuth reconcile for user {UserId} left unchanged: the provider's address was erased", userId);
+            return new OAuthReconcileResult(ReconcileOutcome.NoChange, tagged?.Email, tagged?.Id, null, null, null);
+        }
+
         // 3. Build the signing user's mutation plan (in memory).
         ReconcileOutcome outcome;
         Guid affectedRowId;

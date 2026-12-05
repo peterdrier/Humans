@@ -100,6 +100,9 @@ public class AccountController(
         if (completion.SignInUserId is { } signInUserId)
             await signIn.SignInAsync(signInUserId);
 
+        if (LoginErrorCode(completion.Outcome) is { } error)
+            return RedirectToAction(nameof(Login), new { returnUrl, error });
+
         switch (completion.Outcome)
         {
             case ExternalLoginOutcome.SignedIn:
@@ -111,12 +114,6 @@ public class AccountController(
                 SetError(localizer["EmailGrid_LinkFailed"].Value);
                 return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "/Profile/Me/Emails");
 
-            case ExternalLoginOutcome.LockedOut:
-                return RedirectToAction(nameof(Login), new { returnUrl, error = "lockedout" });
-
-            case ExternalLoginOutcome.ProviderError:
-                return RedirectToAction(nameof(Login), new { returnUrl, error = "oauth" });
-
             case ExternalLoginOutcome.CreateFailed:
                 return LoginViewWithErrors(returnUrl, completion.Errors);
 
@@ -125,6 +122,15 @@ public class AccountController(
                 return LoginViewWithModelError(returnUrl);
         }
     }
+
+    // Outcomes the sign-in page explains itself; null for the rest.
+    private static string? LoginErrorCode(ExternalLoginOutcome outcome) => outcome switch
+    {
+        ExternalLoginOutcome.LockedOut => "lockedout",
+        ExternalLoginOutcome.ProviderError => "oauth",
+        ExternalLoginOutcome.ErasedAddress => "erased",
+        _ => null,
+    };
 
     // Projects the provider's assertion into the service's input. OIDC
     // email_verified missing/unparseable reads as false (the displacement gate
@@ -318,7 +324,7 @@ public class AccountController(
             throw;
         }
 
-        if (await SignInNewAccountAsync(result.UserId) is { } signInError)
+        if (await SignInNewAccountAsync(result) is { } signInError)
         {
             // The redemption accomplished nothing. Hand the link back rather than
             // making the person request a new email over a transient failure.
@@ -332,10 +338,12 @@ public class AccountController(
     }
 
     /// <summary>Signs in the account signup just provisioned; returns the error page's reason when that fails.</summary>
-    private async Task<string?> SignInNewAccountAsync(Guid? userId)
+    private async Task<string?> SignInNewAccountAsync(SignInLinkSignupResult result)
     {
+        if (result.Outcome == SignInLinkSignupOutcome.ErasedAddress)
+            return "erased";
         // A null id means provisioning failed and rolled itself back.
-        if (userId is not { } id)
+        if (result.UserId is not { } id)
             return "signup-failed";
         return await signIn.SignInAsync(id) ? null : "account-not-found";
     }

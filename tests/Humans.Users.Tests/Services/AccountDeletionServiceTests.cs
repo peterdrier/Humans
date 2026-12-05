@@ -275,6 +275,24 @@ public class AccountDeletionServiceTests
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
     }
 
+    [HumansFact]
+    public async Task RequestDeletionAsync_OnBehalf_AuditsAdminAsActor()
+    {
+        var userId = Guid.NewGuid();
+        var adminId = Guid.NewGuid();
+        _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(MakeUser(userId));
+        _userService.SetDeletionPendingAsync(userId, Arg.Any<Instant>(), Arg.Any<Instant>(),
+                Arg.Any<Instant?>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        var result = await _service.RequestDeletionAsync(userId, adminId, CancellationToken.None);
+
+        result.Success.Should().BeTrue();
+        result.EffectiveDeletionDate.Should().Be(_clock.GetCurrentInstant().Plus(Duration.FromDays(DeletionGracePeriod.Days)));
+        await _auditLogService.Received(1).LogAsync(UsersAuditActions.MembershipsRevokedOnDeletionRequest,
+            nameof(User), userId, Arg.Any<string>(), adminId, Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]

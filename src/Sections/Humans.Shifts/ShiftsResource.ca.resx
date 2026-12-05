@@ -1215,8 +1215,13 @@
   <data name="Shifts_Signup_RangeNothingToAdd" xml:space="preserve"><value>No hi ha res a afegir.</value></data>
   <data name="Shifts_Signup_TimeConflict" xml:space="preserve"><value>Conflicte horari amb «{0}» ({1}, {2}).</value></data>
   <data name="Shifts_Signup_UnknownTeam" xml:space="preserve"><value>Equip desconegut</value></data>
-  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>T’han assignat un torn a {0} per al dia {1}</value></data>
+  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>T’han assignat un torn a {0} el {1}</value></data>
   <data name="Shifts_Notification_AssignedRange" xml:space="preserve"><value>T’han assignat {1} torns a {0}</value></data>
+  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>S’ha aprovat la teva inscripció a {0} el {1}</value></data>
+  <data name="Shifts_Notification_ApprovedRange" xml:space="preserve"><value>S’ha aprovat la teva inscripció a {0} ({1} torns)</value></data>
+  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>No s’ha acceptat la teva inscripció a {0} el {1}</value></data>
+  <data name="Shifts_Notification_RefusedRange" xml:space="preserve"><value>No s’ha acceptat la teva inscripció a {0} ({1} torns)</value></data>
+  <data name="Shifts_Notification_RefusedFull" xml:space="preserve"><value>El torn es va omplir abans que es revisés la teva sol·licitud.</value></data>
   <data name="Shifts_Notification_AssignedRangeSingular" xml:space="preserve"><value>T’han assignat un torn a {0}</value></data>
   <data name="Shifts_ShiftInfo_Skill_Bartending" xml:space="preserve"><value>Barra</value></data>
   <data name="Shifts_ShiftInfo_Skill_FirstAid" xml:space="preserve"><value>Primers auxilis</value></data>

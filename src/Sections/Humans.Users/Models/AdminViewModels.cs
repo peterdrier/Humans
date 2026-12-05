@@ -27,6 +27,9 @@ internal sealed class AdminHumanDetailViewModel
 
     public UserState State { get; set; }
 
+    /// <summary>When a requested deletion will run; null when none is pending.</summary>
+    public DateTime? DeletionDate { get; set; }
+
     public string? AdminNotes { get; set; }
     public string? PreferredLanguage { get; set; }
     public IReadOnlyList<UserEmailRowSnapshot> UserEmails { get; set; } = [];
