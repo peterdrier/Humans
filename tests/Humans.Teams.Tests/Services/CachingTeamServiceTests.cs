@@ -26,7 +26,6 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
     private readonly ServiceProvider _serviceProvider;
     private readonly ISystemRoleService _systemRoleService;
-    private readonly ICurrentUserContext _currentUser = Substitute.For<ICurrentUserContext>();
     private readonly ITeamManagementService _innerTeamService;
     private readonly CachingTeamService _service;
     private readonly TeamPageService _pages;
@@ -60,7 +59,6 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         services.AddSingleton(userService);
         services.AddSingleton(userService);
         services.AddSingleton(_systemRoleService);
-        services.AddSingleton(_currentUser);
         services.AddKeyedScoped<ITeamManagementService>(
             CachingTeamService.InnerServiceKey,
             (_, _) => _innerTeamService);
@@ -800,14 +798,25 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task SearchAsync_HiddenTeamIdForMember_ReturnsNothing()
+    public async Task SearchAsync_HiddenTeamId_ReturnsNothing()
     {
         var hidden = SeedTeam("Kitchenette");
         hidden.IsHidden = true;
         await SaveAllAsync();
-        _currentUser.UserId.Returns(Guid.NewGuid());
 
         var results = await _service.SearchAsync(hidden.Id.ToString(), int.MaxValue);
+
+        results.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task PageSearchAsync_HiddenTeamIdForMember_ReturnsNothing()
+    {
+        var hidden = SeedTeam("Kitchenette");
+        hidden.IsHidden = true;
+        await SaveAllAsync();
+
+        var results = await _pages.SearchAsync(Guid.NewGuid(), hidden.Id.ToString());
 
         results.Should().BeEmpty();
     }
@@ -816,13 +825,12 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     [InlineData(RoleNames.Admin)]
     [InlineData(RoleNames.Board)]
     [InlineData(TeamsRoles.TeamsAdmin)]
-    public async Task SearchAsync_HiddenTeamIdForPrivilegedViewer_ResolvesTeam(string role)
+    public async Task PageSearchAsync_HiddenTeamIdForPrivilegedViewer_ResolvesTeam(string role)
     {
         var hidden = SeedTeam("Kitchenette");
         hidden.IsHidden = true;
         await SaveAllAsync();
         var viewerId = Guid.NewGuid();
-        _currentUser.UserId.Returns(viewerId);
         _systemRoleService.IsUserAdminAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
         _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
@@ -830,7 +838,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         _systemRoleService.IsUserTeamsAdminAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(string.Equals(role, TeamsRoles.TeamsAdmin, StringComparison.Ordinal));
 
-        var results = await _service.SearchAsync(hidden.Id.ToString(), int.MaxValue);
+        var results = await _pages.SearchAsync(viewerId, hidden.Id.ToString());
 
         var hit = results.Should().ContainSingle().Subject;
         hit.TeamId.Should().Be(hidden.Id);
