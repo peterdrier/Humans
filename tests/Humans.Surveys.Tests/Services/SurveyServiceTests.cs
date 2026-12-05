@@ -1,3 +1,5 @@
+using Humans.Base.Constants;
+using Humans.Auth.Contracts;
 using Humans.Governance.Contracts;
 using Humans.Google.Contracts;
 using AwesomeAssertions;
@@ -41,6 +43,7 @@ public class SurveyServiceTests
     private readonly Dictionary<Guid, MembershipTier> _tiers = [];
     private readonly ITicketService _ticketService = Substitute.For<ITicketService>();
     private readonly IShiftView _shiftView = Substitute.For<IShiftView>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     // SurveysEmails is sealed with no interface, so the assertions below read the
     // EmailMessage it built off IEmailService.SendAsync rather than mocking the builder.
@@ -88,7 +91,7 @@ public class SurveyServiceTests
     }
 
     private SurveyAudience CreateAudience(ILogger<SurveyAudience>? logger = null) =>
-        new(_teamService, _userService, _governance, _ticketService, _shiftView, logger ?? NullLogger<SurveyAudience>.Instance);
+        new(_teamService, _userService, _governance, _ticketService, _shiftView, _roles, logger ?? NullLogger<SurveyAudience>.Instance);
 
     private SurveyInvitationDelivery CreateInvitationDelivery(ISurveyRepository repository, SurveyAudience audience) =>
         new(repository, _audit, _clock, _userService, _emailService,
@@ -1535,6 +1538,33 @@ public class SurveyServiceTests
         {
             State = UserState.Active,
         };
+    }
+
+    [HumansFact]
+    public async Task DescribeAsync_ParentCoordinator_CountsSubTeamRecipients()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (departmentId, teamId) = (Guid.NewGuid(), Guid.NewGuid());
+        var (author, boardCoordinator, member) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        TeamMemberInfo Member(Guid userId, TeamMemberRole role) => new(Guid.NewGuid(), userId, "M", null, role, Instant.MinValue);
+        var department = TeamWith(departmentId) with { Members = [Member(author, TeamMemberRole.Coordinator)] };
+        var team = TeamWith(teamId) with
+        {
+            ParentTeamId = departmentId,
+            Members = [Member(boardCoordinator, TeamMemberRole.Coordinator), Member(member, TeamMemberRole.Member)],
+        };
+        _teamService.GetTeamAsync(teamId, ct).Returns(team);
+        _teamService.GetTeamsAsync(ct).Returns(new Dictionary<Guid, TeamInfo> { [departmentId] = department, [teamId] = team });
+        _roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, ct).Returns([boardCoordinator]);
+        _userService.GetAllUserInfosAsync(ct).Returns([]);
+
+        var facts = await CreateAudience().DescribeAsync(
+            Input() with { AudienceType = SurveyAudienceType.Team, AudienceTeamId = teamId }, author, ct);
+
+        facts.RecipientCount.Should().Be(2);
+        facts.RecipientsCoordinatedByAuthor.Should().Be(2);
+        facts.ReadersWhoCoordinateRecipients.Should().Be(1);
+        facts.RecipientsCoordinatedByReaders.Should().Be(2);
     }
 
     private static TeamInfo TeamWith(Guid teamId, params Guid[] memberUserIds) => new(

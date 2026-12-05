@@ -3,6 +3,7 @@ using Humans.Base.Controllers;
 using Humans.Surveys.Authorization;
 using Humans.Surveys.Contracts;
 using Humans.Surveys.Services;
+using Humans.Surveys.Services.WordingCheck;
 using Humans.Teams.Contracts;
 using Humans.Surveys.Domain;
 using Humans.Base.Authorization;
@@ -10,6 +11,7 @@ using Humans.Base.Extensions;
 using Humans.Surveys.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Globalization;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 using Humans.Users.Contracts;
@@ -28,6 +30,7 @@ internal sealed class SurveyAdminController(
     ISurveyService surveyService,
     ISurveyResults surveyResults,
     ISurveyInvitations invitations,
+    ISurveyWordingCheck wordingCheck,
     ITeamService teamService,
     IUserService userService,
     IAuthorizationService authorizationService,
@@ -144,6 +147,84 @@ internal sealed class SurveyAdminController(
         // Index, not Edit: a successful submit leaves the survey PendingApproval, which the
         // authorization handler no longer lets an ordinary author edit.
         return RedirectToAction(nameof(Index));
+    }
+
+    // Every move out of Draft (Submit, Open) and out of the queue (Approve) goes through the wording check page. The
+    // check is advice: the page's buttons post to the same actions as before and never wait for the check.
+    [HttpGet("Check/{id:guid}")]
+    public async Task<IActionResult> Check(Guid id)
+    {
+        var access = await RequireCheckAsync(id);
+        if (access.Error is not null) return access.Error;
+        return View(access.Model);
+    }
+
+    [HttpGet("Check/{id:guid}/Result")]
+    public async Task<IActionResult> CheckResult(Guid id)
+    {
+        var access = await RequireCheckAsync(id);
+        if (access.Error is not null) return access.Error;
+
+        var result = await wordingCheck.RunAsync(access.Detail!, CultureInfo.CurrentUICulture.Name);
+        // An Asociado vote's definition is frozen once it leaves Draft, so the save would refuse every rewrite.
+        var definitionLocked = access.Detail!.Editable.IsAsociadoVote && access.Detail.Status != SurveyStatus.Draft;
+        var canAccept = !definitionLocked && (await authorizationService.AuthorizeAsync(
+            User, access.Detail, new SurveyOperationRequirement(SurveyOperation.Edit))).Succeeded;
+        return PartialView("_WordingCheckResult", new SurveyWordingCheckResultViewModel
+        {
+            Id = id,
+            Result = result,
+            CanAccept = canAccept,
+        });
+    }
+
+    [HttpPost("Check/{id:guid}/Accept")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AcceptRewrite(Guid id, string target, string rewrite)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
+
+        var detail = await surveyService.GetForEditAsync(id);
+        if (detail is null) return NotFound();
+        var auth = await authorizationService.AuthorizeAsync(User, detail, new SurveyOperationRequirement(SurveyOperation.Edit));
+        if (!auth.Succeeded) return Forbid();
+
+        var result = await wordingCheck.AcceptAsync(id, target, rewrite, CurrentViewer(actorId));
+        if (result.Succeeded)
+            SetSuccess(localizer["Surveys_Check_Accepted"]);
+        else
+        {
+            logger.LogWarning("Wording check rewrite rejected for {SurveyId}: {Reason}", id, result.Error?.DiagnosticMessage);
+            SetError(result.Error?.Key is { } key
+                ? localizer[key, result.Error.Args].Value
+                : localizer["Surveys_Validation_SaveFailed"].Value);
+        }
+        return RedirectToAction(nameof(Check), new { id });
+    }
+
+    /// <summary>
+    /// The check runs only for someone who may make one of the moves it guards, so a reader who can only look (the
+    /// Board) never starts a model call.
+    /// </summary>
+    private async Task<(IActionResult? Error, SurveyDetail? Detail, SurveyWordingCheckViewModel? Model)> RequireCheckAsync(Guid id)
+    {
+        var detail = await surveyService.GetForEditAsync(id);
+        if (detail is null) return (NotFound(), null, null);
+
+        var manages = SurveysRoles.ManagesEverySurvey(User);
+        var model = new SurveyWordingCheckViewModel
+        {
+            Id = id,
+            Title = detail.Editable.Title.Resolve(detail.Editable.DefaultCulture, detail.Editable.DefaultCulture),
+            IsAsociadoVote = detail.Editable.IsAsociadoVote,
+            CanSubmit = (await authorizationService.AuthorizeAsync(
+                User, detail, new SurveyOperationRequirement(SurveyOperation.Submit))).Succeeded,
+            CanOpen = manages && detail.Status == SurveyStatus.Draft,
+            CanApprove = manages && detail.Status == SurveyStatus.PendingApproval,
+        };
+        return model.CanSubmit || model.CanOpen || model.CanApprove
+            ? (null, detail, model)
+            : (Forbid(), null, null);
     }
 
     [HttpGet("Official/{id:guid}")]
@@ -369,6 +450,12 @@ internal sealed class SurveyAdminController(
             return View("Builder", model);
         }
         var id = result.SurveyId!.Value;
+
+        if (string.Equals(submitAction, "save-check", StringComparison.Ordinal))
+        {
+            SetSuccess(localizer[model.Id is null ? "Surveys_Created" : "Surveys_Saved"]);
+            return RedirectToAction(nameof(Check), new { id });
+        }
 
         // The save is already committed: a translation failure must not re-render the builder as unsaved (a re-submit
         // would double-create), so it reports and redirects.

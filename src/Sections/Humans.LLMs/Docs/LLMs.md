@@ -19,6 +19,8 @@ The language-model connector: the one Anthropic client every section calls throu
 - **Out of credit**: Anthropic has no balance endpoint, even for admin keys, so the app knows only once a call is
   refused with HTTP 402 / `billing_error`, or with HTTP 400 whose message says the credit balance is too low. It stays
   flagged until the model next answers a call (succeeded or refused); interrupted or failed calls leave it as it is.
+- The **default model** is the model a request gets when its `Model` is null. It is the `LLMs:DefaultModel` setting,
+  set on `/LLMs`; unset, it is `claude-sonnet-5-5`. The Agent still keeps its own model setting.
 
 ## Data Model (`LLMsDbContext`, history `__EFMigrationsHistory_LLMs`)
 
@@ -36,18 +38,22 @@ The register of every caller and what it sends to Anthropic. A new caller adds i
 | Caller | Sends | Doc |
 |---|---|---|
 | `Agent` | The help assistant's system prompt and tools, the asking member's context (display name, locale, tier, account state, roles, team names, pending consents, open ticket and shift ids) and the conversation | `Humans.Agent/Docs/Agent.md` |
+| `Surveys` | One survey draft in its default language (title, introduction, every question with its type, options, scale labels, required and show-if) and the audience as counts and facts: recipient count, team count, who reads named answers as a count, how many of them coordinate recipients, recipient languages. No names, no user ids, no answers | `Humans.Surveys/Docs/Surveys.md` |
 
 ## Routing
 
 - `/LLMs` — the last 30 days: calls and tokens per caller and model, calls that did not succeed, calls per day in
   org time, an out-of-credit banner while the latest call was refused for billing, and a warning when no API key is
-  set. Admin page: English only, no localization keys. Linked from the admin nav as "LLMs".
+  set; the default model, with the models the key can use to pick from. Admin page: English only, no localization
+  keys. Linked from the admin nav as "LLMs".
+- `POST /LLMs/DefaultModel` — sets the default model; audited as `LLMsDefaultModelChanged`.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
 | Admin, Board | Read `/LLMs`. |
+| Admin | Set the default model. |
 | Any other human | Nothing. |
 
 ## Invariants
@@ -65,7 +71,7 @@ The register of every caller and what it sends to Anthropic. A new caller adds i
 
 ## Negative Access Rules
 
-- No role but Admin and Board reaches `/LLMs`.
+- No role but Admin and Board reaches `/LLMs`; Board cannot set the default model.
 
 ## Triggers
 
@@ -73,11 +79,13 @@ The register of every caller and what it sends to Anthropic. A new caller adds i
 
 ## Cross-Section Dependencies
 
-- None. Callers reference this section's `Contracts/`.
+- Settings: reads and writes `LLMs:DefaultModel` through `ISettingsService`. Audit: `IAuditLogService`.
+- Callers reference this section's `Contracts/`.
 
 ## Architecture
 
-- `ILLMsService` (public, `Contracts/`): `StreamAsync`, `CountTokensAsync`, `ListModelsAsync`.
+- `ILLMsService` (public, `Contracts/`): `StreamAsync`, `CountTokensAsync`, `ListModelsAsync`. A request may carry a
+  JSON schema (`JsonOutputSchema`), and the model's answer then follows it (Anthropic structured output).
 - `LLMsService` implements it and the internal `ILLMsCallLogService` (dashboard, out-of-credit read, prune); it is
   the only caller of `ILLMsRepository`, which owns `llm_calls`.
 - `AnthropicClient` (internal, singleton, behind `IAnthropicClient`) is the only code that touches the Anthropic SDK.

@@ -3,9 +3,11 @@ using NodaTime;
 
 namespace Humans.LLMs.Models;
 
-/// <summary>The last 30 days of model calls, for <c>/LLMs</c>.</summary>
+/// <summary>The last 30 days of model calls, for <c>/LLMs</c>, and the default model with the models the key can call.</summary>
 internal sealed record LLMsDashboard(
     bool KeyConfigured,
+    string DefaultModel,
+    IReadOnlyList<string> Models,
     bool OutOfCredit,
     LLMsCallRow? LatestCall,
     IReadOnlyList<LLMsCallerRow> Callers,

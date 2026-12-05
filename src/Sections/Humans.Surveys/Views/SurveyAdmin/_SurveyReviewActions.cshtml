@@ -3,11 +3,8 @@
 @* Approve or reject a survey pending approval. Callers render this only for a survey in
    PendingApproval; the Manage policy gate keeps it from Board, who read the queue but may not act. *@
 <div class="d-inline" authorize-policy="@Humans.Surveys.Contracts.SurveysPolicies.Manage">
-    <form asp-controller="SurveyAdmin" asp-action="Approve" asp-route-id="@Model" method="post" class="d-inline">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="returnUrl" value="@returnUrl" />
-        <button type="submit" class="btn btn-success btn-sm">@Localizer["Surveys_Admin_Queue_ApproveAndSend"]</button>
-    </form>
+    @* Approving sends, so it goes through the wording check page first. *@
+    <a asp-controller="SurveyAdmin" asp-action="Check" asp-route-id="@Model" class="btn btn-success btn-sm">@Localizer["Surveys_Admin_Queue_ApproveAndSend"]</a>
     <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectModal-@Model">
         @Localizer["Surveys_Admin_Queue_Reject"]
     </button>

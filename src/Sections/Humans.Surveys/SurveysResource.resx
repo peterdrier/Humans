@@ -426,4 +426,42 @@
   <data name="Surveys_Todo_Title" xml:space="preserve"><value>Answer a survey</value></data>
   <data name="Surveys_Todo_Pending" xml:space="preserve"><value>“{0}” is waiting for your answers.</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Answer</value></data>
+  <data name="Surveys_Check_Title" xml:space="preserve"><value>Wording check</value></data>
+  <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Untitled survey</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>This check uses an AI model (Anthropic) to look for bias and for wording people may read differently. It is advice only. Questions should not ask for personal data.</value></data>
+  <data name="Surveys_Check_Loading" xml:space="preserve"><value>Checking the wording…</value></data>
+  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>The wording check could not be loaded. You can still go ahead.</value></data>
+  <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Back to editing</value></data>
+  <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>No problems found in the wording.</value></data>
+  <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>The check said nothing about this question.</value></data>
+  <data name="Surveys_Check_Hears" xml:space="preserve"><value>What a respondent will hear</value></data>
+  <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Outside the survey's purpose</value></data>
+  <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Suggested rewrite</value></data>
+  <data name="Surveys_Check_Accept" xml:space="preserve"><value>Use this rewrite</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Rewrite saved. Its other languages were cleared, so translate the survey again.</value></data>
+  <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>The rewrite no longer fits this survey.</value></data>
+  <data name="Surveys_Check_Question" xml:space="preserve"><value>Question {0}</value></data>
+  <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Survey title</value></data>
+  <data name="Surveys_Check_SurveyIntro" xml:space="preserve"><value>Introduction</value></data>
+  <data name="Surveys_Check_Required" xml:space="preserve"><value>Required</value></data>
+  <data name="Surveys_Check_Optional" xml:space="preserve"><value>Optional</value></data>
+  <data name="Surveys_Check_Scale" xml:space="preserve"><value>Scale {0} to {1}</value></data>
+  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>The wording check could not run: the AI account is out of credit. You can still go ahead.</value></data>
+  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>The wording check could not run ({0}). You can still go ahead.</value></data>
+  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>The AI model declined to check this survey. You can still go ahead.</value></data>
+  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>The wording check was cut off before it finished. You can still go ahead.</value></data>
+  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>The wording check returned an answer that could not be read. You can still go ahead.</value></data>
+  <data name="Surveys_Check_Finding_Leading" xml:space="preserve"><value>Leading wording</value></data>
+  <data name="Surveys_Check_Finding_Assumption" xml:space="preserve"><value>Built-in assumption</value></data>
+  <data name="Surveys_Check_Finding_TwoInOne" xml:space="preserve"><value>Two questions in one</value></data>
+  <data name="Surveys_Check_Finding_VagueTerms" xml:space="preserve"><value>Vague or local terms</value></data>
+  <data name="Surveys_Check_Finding_AgreeDisagree" xml:space="preserve"><value>Agree/disagree statement</value></data>
+  <data name="Surveys_Check_Finding_Negatives" xml:space="preserve"><value>Negatives</value></data>
+  <data name="Surveys_Check_Finding_AnswersDoNotFit" xml:space="preserve"><value>Question and answers do not fit</value></data>
+  <data name="Surveys_Check_Finding_ChoiceGaps" xml:space="preserve"><value>Gaps or overlaps in the choices</value></data>
+  <data name="Surveys_Check_Finding_ForcedAnswer" xml:space="preserve"><value>Forced answer</value></data>
+  <data name="Surveys_Check_Finding_LookingGood" xml:space="preserve"><value>Wanting to look good</value></data>
+  <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Framing</value></data>
+  <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Hard to recall</value></data>
+  <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>A branching condition names an option its question no longer has. Affected question IDs: {0}.</value></data>
 </root>

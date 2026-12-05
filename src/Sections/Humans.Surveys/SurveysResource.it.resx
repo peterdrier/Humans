@@ -431,4 +431,42 @@
   <data name="Surveys_Todo_Title" xml:space="preserve"><value>Rispondi a un sondaggio</value></data>
   <data name="Surveys_Todo_Pending" xml:space="preserve"><value>«{0}» attende le tue risposte.</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Rispondi</value></data>
+  <data name="Surveys_Check_Title" xml:space="preserve"><value>Controllo della formulazione</value></data>
+  <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Sondaggio senza titolo</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Questo controllo usa un modello di IA (Anthropic) per cercare distorsioni e formulazioni che le persone possono leggere in modo diverso. È solo un consiglio. Le domande non dovrebbero chiedere dati personali.</value></data>
+  <data name="Surveys_Check_Loading" xml:space="preserve"><value>Controllo della formulazione in corso…</value></data>
+  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>Impossibile caricare il controllo della formulazione. Puoi comunque procedere.</value></data>
+  <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Torna alla modifica</value></data>
+  <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>Nessun problema trovato nella formulazione.</value></data>
+  <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>Il controllo non ha detto nulla su questa domanda.</value></data>
+  <data name="Surveys_Check_Hears" xml:space="preserve"><value>Cosa capirà chi risponde</value></data>
+  <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Fuori dallo scopo del sondaggio</value></data>
+  <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Riscrittura suggerita</value></data>
+  <data name="Surveys_Check_Accept" xml:space="preserve"><value>Usa questa riscrittura</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Riscrittura salvata. Le altre lingue sono state cancellate, quindi traduci di nuovo il sondaggio.</value></data>
+  <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>La riscrittura non è più adatta a questo sondaggio.</value></data>
+  <data name="Surveys_Check_Question" xml:space="preserve"><value>Domanda {0}</value></data>
+  <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Titolo del sondaggio</value></data>
+  <data name="Surveys_Check_SurveyIntro" xml:space="preserve"><value>Introduzione</value></data>
+  <data name="Surveys_Check_Required" xml:space="preserve"><value>Obbligatoria</value></data>
+  <data name="Surveys_Check_Optional" xml:space="preserve"><value>Facoltativa</value></data>
+  <data name="Surveys_Check_Scale" xml:space="preserve"><value>Scala da {0} a {1}</value></data>
+  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>Il controllo non è stato eseguito: l’account di IA ha esaurito il credito. Puoi comunque procedere.</value></data>
+  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>Il controllo non è stato eseguito ({0}). Puoi comunque procedere.</value></data>
+  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>Il modello di IA ha rifiutato di controllare questo sondaggio. Puoi comunque procedere.</value></data>
+  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>Il controllo si è interrotto prima di finire. Puoi comunque procedere.</value></data>
+  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>Il controllo ha restituito una risposta illeggibile. Puoi comunque procedere.</value></data>
+  <data name="Surveys_Check_Finding_Leading" xml:space="preserve"><value>Formulazione tendenziosa</value></data>
+  <data name="Surveys_Check_Finding_Assumption" xml:space="preserve"><value>Presupposto implicito</value></data>
+  <data name="Surveys_Check_Finding_TwoInOne" xml:space="preserve"><value>Due domande in una</value></data>
+  <data name="Surveys_Check_Finding_VagueTerms" xml:space="preserve"><value>Termini vaghi o locali</value></data>
+  <data name="Surveys_Check_Finding_AgreeDisagree" xml:space="preserve"><value>Affermazione d’accordo/disaccordo</value></data>
+  <data name="Surveys_Check_Finding_Negatives" xml:space="preserve"><value>Negazioni</value></data>
+  <data name="Surveys_Check_Finding_AnswersDoNotFit" xml:space="preserve"><value>Domanda e risposte non corrispondono</value></data>
+  <data name="Surveys_Check_Finding_ChoiceGaps" xml:space="preserve"><value>Lacune o sovrapposizioni nelle opzioni</value></data>
+  <data name="Surveys_Check_Finding_ForcedAnswer" xml:space="preserve"><value>Risposta forzata</value></data>
+  <data name="Surveys_Check_Finding_LookingGood" xml:space="preserve"><value>Voler fare bella figura</value></data>
+  <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Inquadramento</value></data>
+  <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Difficile da ricordare</value></data>
+  <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Una condizione di ramificazione indica un’opzione che la sua domanda non ha più. ID delle domande interessate: {0}.</value></data>
 </root>

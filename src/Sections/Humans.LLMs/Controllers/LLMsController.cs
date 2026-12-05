@@ -15,4 +15,15 @@ internal sealed class LLMsController(
 {
     [HttpGet("")]
     public async Task<IActionResult> Index() => View(await log.GetDashboardAsync());
+
+    [HttpPost("DefaultModel")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DefaultModel(string model)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
+        await log.SetDefaultModelAsync(model, actorId);
+        SetSuccess("Default model saved.");
+        return RedirectToAction(nameof(Index));
+    }
 }

@@ -490,15 +490,17 @@ internal sealed class SurveyService(
         return new(surveyId);
     }
 
-    public Task<SurveySaveResult> UpdateAsync(Guid surveyId, SurveyEditInput input, SurveyViewer viewer, CancellationToken ct = default)
-        => UpdateCoreAsync(surveyId, input, viewer, allowRankedAvailabilityChanges: false, ct);
+    public Task<SurveySaveResult> UpdateAsync(
+        Guid surveyId, SurveyEditInput input, SurveyViewer viewer, CancellationToken ct = default, string? changeSource = null)
+        => UpdateCoreAsync(surveyId, input, viewer, allowRankedAvailabilityChanges: false, ct, changeSource);
 
     internal async Task<SurveySaveResult> UpdateCoreAsync(
         Guid surveyId,
         SurveyEditInput input,
         SurveyViewer viewer,
         bool allowRankedAvailabilityChanges,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? changeSource = null)
     {
         var actorUserId = viewer.UserId;
         var error = SurveyDefinitionValidation.AudienceConfigurationError(
@@ -539,6 +541,8 @@ internal sealed class SurveyService(
 
         // Diffed against the no-tracking snapshot so the audit trail names what changed.
         var changeSummary = SurveyChangeDescription.DescribeSurveyChanges(existing, survey);
+        if (changeSource is not null)
+            changeSummary = $"{changeSource}: {changeSummary}";
         try
         {
             await repo.UpdateAsync(survey, ct);

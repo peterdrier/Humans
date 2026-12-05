@@ -35,14 +35,16 @@
             <span class="badge @(Model.Status == SurveyStatus.Open ? "bg-success" : Model.Status == SurveyStatus.Closed ? "bg-secondary" : Model.Status == SurveyStatus.PendingApproval ? "bg-info text-dark" : "bg-warning text-dark")">@Localizer.EnumDisplay(Model.Status)</span>
             @if (Model.CanSubmit)
             {
-                <form asp-controller="SurveyAdmin" asp-action="Submit" asp-route-id="@Model.Id" method="post" class="d-inline">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-outline-success btn-sm">@Localizer["Surveys_Admin_Index_SubmitForApproval"]</button>
-                </form>
+                @* Saves first, then the wording check page holds the real Submit. *@
+                <button type="submit" form="survey-builder-form" name="submitAction" value="save-check"
+                        class="btn btn-outline-success btn-sm">@Localizer["Surveys_Admin_Index_SubmitForApproval"]</button>
             }
-            @if (Model.ManagesEverySurvey
-                && Model.Status != SurveyStatus.Open && Model.Status != SurveyStatus.PendingApproval
-                && !(Model.Status == SurveyStatus.Closed && Model.IsAsociadoVote))
+            @if (Model.ManagesEverySurvey && Model.Status == SurveyStatus.Draft)
+            {
+                <button type="submit" form="survey-builder-form" name="submitAction" value="save-check"
+                        class="btn btn-success btn-sm">@Localizer["Surveys_Admin_Builder_Open"]</button>
+            }
+            else if (Model.ManagesEverySurvey && Model.Status == SurveyStatus.Closed && !Model.IsAsociadoVote)
             {
                 <form asp-controller="SurveyAdmin" asp-action="Open" asp-route-id="@Model.Id" method="post" class="d-inline">
                     @Html.AntiForgeryToken()
