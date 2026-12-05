@@ -9,6 +9,7 @@ internal sealed record AttendeeImportResult(
     int UnverifiedRowsDeletedAndUserCreated,
     int AmbiguousSkipped,
     int NoEmailSkipped,
+    int ErasedSkipped,
     int VanishedBetweenPlanAndApply,
     int Errors,
     Duration Elapsed)
@@ -16,6 +17,6 @@ internal sealed record AttendeeImportResult(
     public string FormatSummary() =>
         $"attempted={TotalAttempted}, created={UsersCreated}, attached={AttachedToExistingVerified}, " +
         $"unverified-replaced={UnverifiedRowsDeletedAndUserCreated}, ambiguous={AmbiguousSkipped}, " +
-        $"no-email={NoEmailSkipped}, vanished={VanishedBetweenPlanAndApply}, errors={Errors}, " +
+        $"no-email={NoEmailSkipped}, erased={ErasedSkipped}, vanished={VanishedBetweenPlanAndApply}, errors={Errors}, " +
         $"elapsed={(long)Elapsed.TotalMilliseconds}ms";
 }

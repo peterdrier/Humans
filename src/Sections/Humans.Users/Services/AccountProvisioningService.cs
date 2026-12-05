@@ -15,6 +15,7 @@ internal sealed class AccountProvisioningService(
     IUserManagement userService,
     IUserInfoSliceRefresher userInfoRefresher,
     UserManager<User> userManager,
+    ErasedAddressService erasedAddresses,
     IAuditLogService auditLogService,
     IClock clock,
     ILogger<AccountProvisioningService> logger) : IAccountProvisioningService
@@ -30,6 +31,9 @@ internal sealed class AccountProvisioningService(
         Guid userId, Guid emailId, string email, string? displayName, ContactSource source,
         CancellationToken ct = default)
     {
+        if (await IsErasedAsync(email, source, ct))
+            return Erased;
+
         var affectedUsers = new HashSet<Guid> { userId };
         try
         {
@@ -103,6 +107,9 @@ internal sealed class AccountProvisioningService(
             }
         }
 
+        if (await IsErasedAsync(email, source, ct))
+            return (Erased, ProfileBackfilled: false);
+
         var resolvedDisplayName = string.IsNullOrWhiteSpace(displayName)
             ? email.Split('@')[0]
             : displayName;
@@ -159,15 +166,29 @@ internal sealed class AccountProvisioningService(
         }
     }
 
+    private static readonly AccountProvisioningResult Erased = new(UserId: null, Created: false);
+
+    private async Task<bool> IsErasedAsync(string email, ContactSource source, CancellationToken ct)
+    {
+        if (!await erasedAddresses.IsErasedAsync(email, ct))
+            return false;
+
+        logger.LogInformation("Skipped provisioning from {Source}: the address belongs to an erased account", source);
+        return true;
+    }
+
     private Task AuditProvisioningAsync(
         AccountProvisioningResult result, bool profileBackfilled, string email, ContactSource source)
     {
+        if (result.UserId is not { } userId)
+            return Task.CompletedTask;
+
         if (result.Created)
-            return auditLogService.LogAsync(UsersAuditActions.ContactCreated, AuditSubjectTypes.User, result.UserId,
+            return auditLogService.LogAsync(UsersAuditActions.ContactCreated, AuditSubjectTypes.User, userId,
                 $"Account pre-created from {source} — {email}", nameof(AccountProvisioningService));
 
         return profileBackfilled
-            ? auditLogService.LogAsync(UsersAuditActions.StubProfileBackfilled, AuditSubjectTypes.User, result.UserId,
+            ? auditLogService.LogAsync(UsersAuditActions.StubProfileBackfilled, AuditSubjectTypes.User, userId,
                 $"Completed missing profile provisioning from {source}.", nameof(AccountProvisioningService))
             : Task.CompletedTask;
     }
@@ -216,6 +237,12 @@ internal sealed class AccountProvisioningService(
             return new SignInLinkSignupResult(
                 SignInLinkSignupOutcome.ExistingUser,
                 existingUser.Id);
+        }
+
+        if (await erasedAddresses.IsErasedAsync(email, ct))
+        {
+            logger.LogWarning("Magic-link signup refused: the address belongs to an erased account");
+            return new SignInLinkSignupResult(SignInLinkSignupOutcome.ErasedAddress, UserId: null);
         }
 
         var now = clock.GetCurrentInstant();
