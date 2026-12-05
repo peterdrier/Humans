@@ -221,6 +221,9 @@ internal sealed class SurveyAdminController(
                 User, detail, new SurveyOperationRequirement(SurveyOperation.Submit))).Succeeded,
             CanOpen = manages && detail.Status == SurveyStatus.Draft,
             CanApprove = manages && detail.Status == SurveyStatus.PendingApproval,
+            CanTranslate = !(detail.Editable.IsAsociadoVote && detail.Status != SurveyStatus.Draft)
+                && (await authorizationService.AuthorizeAsync(
+                    User, detail, new SurveyOperationRequirement(SurveyOperation.Edit))).Succeeded,
         };
         return model.CanSubmit || model.CanOpen || model.CanApprove
             ? (null, detail, model)
@@ -457,16 +460,7 @@ internal sealed class SurveyAdminController(
             return RedirectToAction(nameof(Check), new { id });
         }
 
-        // The save is already committed: a translation failure must not re-render the builder as unsaved (a re-submit
-        // would double-create), so it reports and redirects.
-        if (string.Equals(submitAction, "save-translate", StringComparison.Ordinal))
-        {
-            await ReportTranslationPassAsync(id, CurrentViewer(actorId));
-        }
-        else
-        {
-            SetSuccess(localizer[model.Id is null ? "Surveys_Created" : "Surveys_Saved"]);
-        }
+        SetSuccess(localizer[model.Id is null ? "Surveys_Created" : "Surveys_Saved"]);
 
         // Send is for readers of every survey: an author who posts save-review anyway lands back
         // on the builder rather than on a 403.
@@ -483,27 +477,97 @@ internal sealed class SurveyAdminController(
         _ => string.Empty,
     };
 
-    /// <summary>Runs after the save commits, so a failure reports and lets the caller redirect.</summary>
-    private async Task ReportTranslationPassAsync(Guid id, SurveyViewer viewer)
+    [HttpGet("Translate/{id:guid}")]
+    public async Task<IActionResult> Translate(Guid id, string? culture)
     {
+        var access = await RequireTranslateAsync(id);
+        if (access.Error is not null) return access.Error;
+
+        var survey = access.Detail!.Editable;
+        var source = survey.DefaultCulture;
+        var others = CultureCatalog.SupportedCultureCodes
+            .Where(c => !string.Equals(c, source, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var target = others.FirstOrDefault(c => string.Equals(c, culture, StringComparison.OrdinalIgnoreCase))
+            ?? others[0];
+        var texts = SurveyTexts.List(survey)
+            .Where(text => SurveyTexts.Text(text.Text, source).Length > 0)
+            .ToList();
+
+        return View(new SurveyTranslateViewModel
+        {
+            Id = id,
+            Title = survey.Title.Resolve(source, source),
+            DefaultCulture = source,
+            Culture = target,
+            CanCheck = access.Detail.Status is SurveyStatus.Draft or SurveyStatus.PendingApproval,
+            Cultures = others
+                .Select(c => (c, texts.Count(text => SurveyTexts.Text(text.Text, c).Length == 0)))
+                .ToList(),
+            Fields = texts
+                .Select(text => new SurveyTranslateField(text.Key, text.Kind, text.QuestionNumber,
+                    SurveyTexts.Text(text.Text, source), SurveyTexts.Text(text.Text, target)))
+                .ToList(),
+        });
+    }
+
+    [HttpPost("Translate/{id:guid}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveTranslations(Guid id, string culture, Dictionary<string, string> texts)
+    {
+        var access = await RequireTranslateAsync(id);
+        if (access.Error is not null) return access.Error;
+
+        var result = await surveyService.SaveTranslationsAsync(id, culture, texts, CurrentViewer(access.ActorId));
+        if (result.Succeeded)
+            SetSuccess(localizer["Surveys_Translate_Saved"]);
+        else
+        {
+            logger.LogWarning("Survey translations rejected for {SurveyId}: {Reason}", id, result.Error?.DiagnosticMessage);
+            SetError(result.Error?.Key is { } key
+                ? localizer[key, result.Error.Args].Value
+                : localizer["Surveys_Validation_SaveFailed"].Value);
+        }
+        return RedirectToAction(nameof(Translate), new { id, culture });
+    }
+
+    [HttpPost("Translate/{id:guid}/Fill")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> FillTranslations(Guid id, string? culture)
+    {
+        var access = await RequireTranslateAsync(id);
+        if (access.Error is not null) return access.Error;
+
         try
         {
             var filled = await surveyService.PreFillTranslationsAsync(
-                id, CultureCatalog.SupportedCultureCodes, viewer);
+                id, CultureCatalog.SupportedCultureCodes, CurrentViewer(access.ActorId));
             SetSuccess(filled > 0
-                ? localizer["Surveys_Admin_Builder_Saved_TranslationsFilled", filled]
-                : localizer["Surveys_Admin_Builder_Saved_NoTranslationsNeeded"].Value);
+                ? localizer["Surveys_Translate_Filled", filled]
+                : localizer["Surveys_Translate_NothingToFill"].Value);
         }
         catch (InvalidOperationException ex)
         {
             logger.LogWarning("Survey translation failed for {SurveyId}: {Reason}", id, ex.Message);
-            SetError(localizer["Surveys_Admin_Builder_Saved_TranslationFailed"]);
+            SetError(localizer["Surveys_Translate_FillFailed"]);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Survey translation failed after saving survey {SurveyId}", id);
-            SetError(localizer["Surveys_Admin_Builder_Saved_TranslationFailed"]);
+            logger.LogError(ex, "Survey translation failed for survey {SurveyId}", id);
+            SetError(localizer["Surveys_Translate_FillFailed"]);
         }
+        return RedirectToAction(nameof(Translate), new { id, culture });
+    }
+
+    /// <summary>Translating is editing; an Asociado vote out of Draft is frozen, so it has nothing to translate.</summary>
+    private async Task<(IActionResult? Error, SurveyDetail? Detail, Guid ActorId)> RequireTranslateAsync(Guid id)
+    {
+        if (GetCurrentUserId() is not { } actorId) return (Forbid(), null, Guid.Empty);
+        var detail = await surveyService.GetForEditAsync(id);
+        if (detail is null) return (NotFound(), null, actorId);
+        if (detail.Editable.IsAsociadoVote && detail.Status != SurveyStatus.Draft) return (Forbid(), null, actorId);
+        var auth = await authorizationService.AuthorizeAsync(User, detail, new SurveyOperationRequirement(SurveyOperation.Edit));
+        return auth.Succeeded ? (null, detail, actorId) : (Forbid(), null, actorId);
     }
 
     [HttpPost("Open/{id:guid}")]

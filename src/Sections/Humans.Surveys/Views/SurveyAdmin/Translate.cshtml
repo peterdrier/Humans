@@ -1,0 +1,121 @@
+@model SurveyTranslateViewModel
+@using Humans.Surveys.Services
+
+@{
+    ViewData["Title"] = Localizer["Surveys_Translate_Title"].Value;
+    var surveyTitle = string.IsNullOrWhiteSpace(Model.Title) ? Localizer["Surveys_Check_Untitled"].Value : Model.Title;
+    var source = Model.DefaultCulture.ToDisplayLanguageName();
+    var target = Model.Culture.ToDisplayLanguageName();
+
+    string FieldLabel(SurveyTranslateField field)
+    {
+        var name = field.Kind switch
+        {
+            SurveyTextKind.Title => Localizer["Surveys_Admin_Builder_Field_Title"].Value,
+            SurveyTextKind.Intro => Localizer["Surveys_Admin_Builder_Field_Intro"].Value,
+            SurveyTextKind.ThankYou => Localizer["Surveys_Admin_Builder_Field_ThankYou"].Value,
+            SurveyTextKind.EmailSubject => Localizer["Surveys_Admin_Builder_Field_EmailSubject"].Value,
+            SurveyTextKind.EmailMessage => Localizer["Surveys_Admin_Builder_Field_EmailMessage"].Value,
+            SurveyTextKind.HelpText => Localizer["Surveys_Admin_Builder_Field_HelpText"].Value,
+            SurveyTextKind.MinLabel => Localizer["Surveys_Admin_Builder_Field_MinLabel"].Value,
+            SurveyTextKind.MaxLabel => Localizer["Surveys_Admin_Builder_Field_MaxLabel"].Value,
+            SurveyTextKind.CommentPrompt => Localizer["Surveys_Admin_Builder_Field_CommentPrompt"].Value,
+            SurveyTextKind.Option => Localizer["Surveys_Translate_Option"].Value,
+            SurveyTextKind.GridRow => Localizer["Surveys_Admin_Builder_Field_RowLabel"].Value,
+            SurveyTextKind.ImageLabel => Localizer["Surveys_Admin_Builder_Field_TabLabel"].Value,
+            _ => Localizer["Surveys_Admin_Builder_Field_ImageAltText"].Value,
+        };
+        if (field.QuestionNumber is not { } number) return name;
+        var question = Localizer["Surveys_Translate_Question", number].Value;
+        return field.Kind == SurveyTextKind.Prompt ? question : $"{question} · {name}";
+    }
+
+    static bool IsLong(SurveyTranslateField field)
+        => field.Kind is SurveyTextKind.Intro or SurveyTextKind.ThankYou or SurveyTextKind.EmailMessage or SurveyTextKind.HelpText
+            || field.Source.Length > 60 || field.Source.Contains('\n');
+}
+
+@section Crumbs {
+    <a asp-controller="SurveyAdmin" asp-action="Index">@Localizer["Surveys_Admin_Index_Title"]</a>
+    <a asp-controller="SurveyAdmin" asp-action="Edit" asp-route-id="@Model.Id">@surveyTitle</a>
+    <span>@ViewData["Title"]</span>
+}
+
+<page-header title="@(ViewData["Title"]?.ToString())">
+    <page-header-subtitle>@surveyTitle</page-header-subtitle>
+    @if (Model.CanCheck)
+    {
+        <a asp-controller="SurveyAdmin" asp-action="Check" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">@Localizer["Surveys_Translate_BackToCheck"]</a>
+    }
+    <a asp-controller="SurveyAdmin" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">@Localizer["Surveys_Check_BackToEdit"]</a>
+</page-header>
+
+<div class="row">
+    <div class="col-lg-9">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <nav class="nav nav-pills flex-wrap gap-1" aria-label="@Localizer["Surveys_Translate_Languages"]">
+                @foreach (var (culture, missing) in Model.Cultures)
+                {
+                    var active = string.Equals(culture, Model.Culture, StringComparison.OrdinalIgnoreCase);
+                    <a asp-controller="SurveyAdmin" asp-action="Translate" asp-route-id="@Model.Id" asp-route-culture="@culture"
+                       class="nav-link py-1 px-2 @(active ? "active" : "")" aria-current="@(active ? "page" : null)">
+                        @culture.ToDisplayLanguageName()
+                        @if (missing > 0)
+                        {
+                            <span class="badge text-bg-warning ms-1">@missing<span class="visually-hidden"> @Localizer["Surveys_Translate_Missing"]</span></span>
+                        }
+                    </a>
+                }
+            </nav>
+            <form asp-controller="SurveyAdmin" asp-action="FillTranslations" asp-route-id="@Model.Id" method="post" class="ms-md-auto">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="culture" value="@Model.Culture" />
+                <button type="submit" class="btn btn-outline-primary btn-sm">
+                    <i class="fa-solid fa-language me-1" aria-hidden="true"></i>@Localizer["Surveys_Translate_Fill"]
+                </button>
+            </form>
+        </div>
+
+        @if (Model.Fields.Count == 0)
+        {
+            <p class="text-muted">@Localizer["Surveys_Translate_NothingYet"]</p>
+        }
+        else
+        {
+            <form asp-controller="SurveyAdmin" asp-action="SaveTranslations" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="culture" value="@Model.Culture" />
+                @foreach (var (field, i) in Model.Fields.Select((field, i) => (field, i)))
+                {
+                    var inputId = $"translation-{i}";
+                    var name = $"texts[{field.Key}]";
+                    <div class="border-bottom py-2">
+                        <label for="@inputId" class="form-label small fw-semibold mb-1">@FieldLabel(field)</label>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <div class="small text-muted mb-1" aria-hidden="true">@source</div>
+                                <div class="bg-body-tertiary rounded px-2 py-1 small" style="white-space:pre-wrap">@field.Source</div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="small text-muted mb-1" aria-hidden="true">@target</div>
+                                @if (IsLong(field))
+                                {
+                                    <textarea id="@inputId" name="@name" class="form-control form-control-sm" rows="@(field.Source.Length > 200 || field.Source.Contains('\n') ? 4 : 2)">@field.Translation</textarea>
+                                }
+                                else
+                                {
+                                    <input id="@inputId" name="@name" type="text" class="form-control form-control-sm" value="@field.Translation" />
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+                <div class="d-flex justify-content-end mt-3">
+                    <button type="submit" class="btn btn-primary">@Localizer["Surveys_Translate_Save", target]</button>
+                </div>
+            </form>
+        }
+
+        <p class="small text-muted mt-4">@Localizer["Surveys_Translate_Footer", source]</p>
+    </div>
+</div>
