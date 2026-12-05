@@ -34,8 +34,7 @@ internal sealed class PreapprovalsAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var (error, _) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is null) return Challenge();
 
         var programs = new List<ProgramInfo>();
         foreach (var program in await preapprovals.GetProgramsAsync())
@@ -63,11 +62,10 @@ internal sealed class PreapprovalsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ProgramFormViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await preapprovals.CreateProgramAsync(model.ToSave(), user.Id);
+        var result = await preapprovals.CreateProgramAsync(model.ToSave(), userId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Preapprovals admin New: rule {Rule}", refusal.Key);
@@ -105,15 +103,14 @@ internal sealed class PreapprovalsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid programId, ProgramFormViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Administer);
         if (forbidden is not null) return forbidden;
         model.Id = programId;
         model.KindLocked = program!.KindLocked;
         if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await preapprovals.UpdateProgramAsync(programId, model.ToSave(), user.Id);
+        var result = await preapprovals.UpdateProgramAsync(programId, model.ToSave(), userId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Preapprovals admin Edit: rule {Rule}", refusal.Key);
@@ -173,18 +170,17 @@ internal sealed class PreapprovalsAdminController(
         Guid programId, Func<Guid, Task<PreapprovalMutationResult>> act, string success,
          Guid? grantId = null)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Manage);
         if (forbidden is not null) return forbidden;
         if (grantId is { } id && program!.Grants.All(g => g.Id != id)) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, user.Id);
+            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, userId);
             return BadRequest(ModelState);
         }
 
-        var result = await act(user.Id);
+        var result = await act(userId);
         if (result.Refusal is { Key: PreapprovalErrorKeys.NotFound }) return NotFound();
         if (result.Refusal is { } refusal)
         {

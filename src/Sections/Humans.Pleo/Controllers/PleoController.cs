@@ -12,8 +12,7 @@ namespace Humans.Pleo.Controllers;
 [Route("Pleo")]
 internal sealed class PleoController(
     IUserService userService,
-    IPleoAdminService pleo,
-    ILogger<PleoController> logger) : HumansControllerBase(userService)
+    IPleoAdminService pleo) : HumansControllerBase(userService)
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -31,22 +30,14 @@ internal sealed class PleoController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncNow()
     {
-        try
+        switch (await pleo.SyncAsync())
         {
-            switch (await pleo.SyncAsync())
-            {
-                case PleoSyncOutcome.Synced: SetSuccess("Pleo mirror refreshed."); break;
-                case PleoSyncOutcome.SyncedWithoutCategories:
-                    SetError("Pleo mirror refreshed, but categories could not be fetched; the error is on the sync card.");
-                    break;
-                case PleoSyncOutcome.Busy: SetInfo("A sweep was already running, so this one was skipped."); break;
-                default: SetError("Pleo is not configured."); break;
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Pleo sweep failed");
-            SetError("Sync failed; the error is on the sync card.");
+            case PleoSyncOutcome.Synced: SetSuccess("Pleo mirror refreshed."); break;
+            case PleoSyncOutcome.SyncedWithoutCategories:
+                SetError("Pleo mirror refreshed, but categories could not be fetched; the error is on the sync card.");
+                break;
+            case PleoSyncOutcome.Busy: SetInfo("A sweep was already running, so this one was skipped."); break;
+            default: SetError("Pleo is not configured."); break;
         }
         return RedirectToAction(nameof(Index));
     }

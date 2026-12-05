@@ -46,10 +46,9 @@ internal sealed class IssuesController(
         string? search,
         Guid? selected)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var viewer = ViewerFor(user.Id);
+        var viewer = ViewerFor(userId);
         var viewMode = view ?? IssueViewMode.All;
 
         // "Open" is every non-terminal status: wider than the nav badge, which counts Open + Triage only.
@@ -62,7 +61,7 @@ internal sealed class IssuesController(
 
         // Non-admin: reporter filter forced to self (Mine button). Admin dropdown is independent.
         Guid? reporterFilter = viewMode == IssueViewMode.Mine
-            ? user.Id
+            ? userId
             : (viewer.IsAdmin ? reporter : null);
 
         var filter = new IssueListFilter(
@@ -136,10 +135,9 @@ internal sealed class IssuesController(
     {
         var isAjax = Request.Headers.XRequestedWith == "XMLHttpRequest";
 
-        var (userMissing, user) = await RequireCurrentUserAsync();
-        if (userMissing is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return isAjax ? Unauthorized() : userMissing;
+            return isAjax ? Unauthorized() : NotFound();
         }
 
         if (!ModelState.IsValid)
@@ -155,7 +153,7 @@ internal sealed class IssuesController(
         {
             var roles = ClaimsRoles();
             var submission = await issues.SubmitIssueAsync(
-                reporterUserId: user.Id,
+                reporterUserId: userId,
                 category: model.Category,
                 title: model.Title,
                 description: model.Description,
@@ -169,7 +167,7 @@ internal sealed class IssuesController(
 
             if (submission.ErrorKey is { } errorKey)
             {
-                logger.LogWarning("Rejected screenshot upload for user {UserId}: {ErrorKey}", user.Id, errorKey);
+                logger.LogWarning("Rejected screenshot upload for user {UserId}: {ErrorKey}", userId, errorKey);
                 var message = localizer[errorKey].Value;
                 if (isAjax) return BadRequest(new { error = message });
                 ModelState.AddModelError(string.Empty, message);
@@ -183,7 +181,7 @@ internal sealed class IssuesController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to submit issue for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to submit issue for user {UserId}", userId);
             if (isAjax) return StatusCode(500, new { error = localizer["Issue_Error"].Value });
             SetError(localizer["Issue_Error"].Value);
             return View("New", model);
@@ -193,8 +191,7 @@ internal sealed class IssuesController(
     [HttpGet("{id}")]
     public async Task<IActionResult> Detail(Guid id, bool partial = false)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return userMissing;
+        if (await GetCurrentUserInfoAsync() is not { } user) return NotFound();
 
         var isPartial = partial || Request.Headers.XRequestedWith == "XMLHttpRequest";
         var viewer = ViewerFor(user.Id);
@@ -231,10 +228,9 @@ internal sealed class IssuesController(
     [HttpGet("{id}/Screenshot")]
     public async Task<IActionResult> Screenshot(Guid id)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var screenshot = await issues.GetScreenshotAsync(id, ViewerFor(user.Id));
+        var screenshot = await issues.GetScreenshotAsync(id, ViewerFor(userId));
         if (screenshot is null) return NotFound();
 
         Response.Headers.CacheControl = "private, no-store";
@@ -284,10 +280,9 @@ internal sealed class IssuesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PostComment(Guid id, PostIssueCommentModel model)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var viewer = ViewerFor(user.Id);
+        var viewer = ViewerFor(userId);
         // Null for gone and for out of reach alike: only a handler or the reporter sees an issue.
         var issue = await issues.GetIssueByIdAsync(id, viewer);
         if (issue is null) return NotFound();
@@ -305,7 +300,7 @@ internal sealed class IssuesController(
             var result = await issues.PostCommentAsync(
                 id,
                 viewer,
-                user.Id,
+                userId,
                 model.Content,
                 resolveOnPost: model.ResolveOnPost && canHandle);
 
@@ -324,10 +319,9 @@ internal sealed class IssuesController(
 
     private async Task<(IActionResult? Error, IssueViewer? Viewer)> RequireTriageAsync(Guid id)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return (userMissing, null);
+        if (GetCurrentUserId() is not { } userId) return (NotFound(), null);
 
-        var viewer = ViewerFor(user.Id);
+        var viewer = ViewerFor(userId);
         var issue = await issues.GetIssueByIdAsync(id, viewer);
         if (issue is null) return (NotFound(), null);
         var auth = await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle);

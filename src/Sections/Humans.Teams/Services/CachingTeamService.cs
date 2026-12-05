@@ -169,10 +169,11 @@ internal sealed class CachingTeamService(
 
         var teamsById = await GetTeamsByIdAsync(cancellationToken);
 
-        // A pasted GUID jumps straight to that team, whatever its visibility.
+        // A pasted GUID jumps straight to that team; hidden ones are resolved by ITeamPageService for viewers who
+        // may see them.
         if (Guid.TryParse(query, out var id))
         {
-            return teamsById.TryGetValue(id, out var byId)
+            return teamsById.TryGetValue(id, out var byId) && !byId.IsHidden
                 ? [new TeamSearchHit(byId.Id, byId.Name, StringSearchExtensions.ExactNameScore)]
                 : [];
         }

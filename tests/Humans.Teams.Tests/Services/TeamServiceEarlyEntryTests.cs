@@ -299,7 +299,7 @@ public sealed class TeamServiceEarlyEntryTests
             "erased" => UserInfo.Create(new User { Id = userId }, [], [], null) with { IsGdprAnonymized = true },
             _ => null
         };
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(person);
+        _users.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(person);
 
         var result = await _service.AddEarlyEntryGrantAsync(teamId, userId, new LocalDate(2026, 7, 6),
             "Project", Guid.NewGuid(), _eventId);

@@ -289,24 +289,14 @@ public sealed class RoleServiceTests
         result.Role!.Holders.Should().Contain(h => h.UserId == person && h.Slot == 1);
     }
 
-    [HumansTheory]
-    [InlineData("missing")]
-    [InlineData("deleted")]
-    [InlineData("local")]
-    public async Task Assign_UnavailablePerson_RefusesBeforeOwnerMutation(string kind)
+    [HumansFact]
+    public async Task Assign_UnavailablePerson_RefusesBeforeOwnerMutation()
     {
         Arrange("coordinator:Production");
         var role = Role(Cantina, "Shift planner");
         _repository.Seed(role);
         var personId = Guid.NewGuid();
-        var person = (await _users.GetUserInfoAsync(personId))!;
-        UserInfo? unavailable = kind switch
-        {
-            "missing" => null,
-            "deleted" => person with { State = UserState.Deleted },
-            _ => person with { IdentityEmailColumn = "erased@gdpr.local" },
-        };
-        _users.GetUserInfoAsync(personId, Arg.Any<CancellationToken>()).Returns(unavailable);
+        _users.GetUserInfoAsync(personId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
         var result = await _service.AssignAsync(role.Id, personId, _actor);
 

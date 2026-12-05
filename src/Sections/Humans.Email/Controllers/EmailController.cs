@@ -52,10 +52,9 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BackfillDailyCounts()
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var added = await outboxService.BackfillDailySendCountsAsync(user.Id);
+        var added = await outboxService.BackfillDailySendCountsAsync(userId);
         logger.LogInformation("Admin {AdminId} backfilled {Count} daily send count row(s)", User.Identity?.Name, added);
 
         SetSuccess($"Backfilled {added} daily send count row(s) from outbox history.");
@@ -67,10 +66,9 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PauseEmailSending()
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        await outboxService.SetEmailPausedAsync(true, user.Id);
+        await outboxService.SetEmailPausedAsync(true, userId);
         logger.LogInformation("Admin {AdminId} paused email sending", User.Identity?.Name);
         SetSuccess("Email sending paused.");
         return Redirect("/Settings#email");
@@ -81,10 +79,9 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResumeEmailSending()
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        await outboxService.SetEmailPausedAsync(false, user.Id);
+        await outboxService.SetEmailPausedAsync(false, userId);
         logger.LogInformation("Admin {AdminId} resumed email sending", User.Identity?.Name);
         SetSuccess("Email sending resumed.");
         return Redirect("/Settings#email");
@@ -94,10 +91,9 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RetryEmailOutboxMessage(Guid id)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var recipient = await outboxService.RetryMessageAsync(id, user.Id);
+        var recipient = await outboxService.RetryMessageAsync(id, userId);
         if (recipient is null) return NotFound();
 
         SetSuccess($"Message to {recipient} queued for retry.");
@@ -108,10 +104,9 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DiscardEmailOutboxMessage(Guid id)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var recipient = await outboxService.DiscardMessageAsync(id, user.Id);
+        var recipient = await outboxService.DiscardMessageAsync(id, userId);
         if (recipient is null) return NotFound();
 
         SetSuccess($"Message to {recipient} discarded.");

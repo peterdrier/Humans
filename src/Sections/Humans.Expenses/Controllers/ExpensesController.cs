@@ -40,8 +40,7 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync();
-            if (errorResult is not null) return errorResult;
+            if (await GetCurrentUserInfoAsync() is not { } user) return NotFound();
 
             var model = await _pageBuilder.BuildIndexAsync(user);
             return View(model);
@@ -66,8 +65,7 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync();
-            if (errorResult is not null) return errorResult;
+            if (await GetCurrentUserInfoAsync() is not { } user) return NotFound();
 
             var accounts = await BuildAccountOptionsAsync();
             if (accounts.Count == 0)
@@ -99,8 +97,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ExpenseNewViewModel model)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (await GetCurrentUserInfoAsync() is not { } user) return NotFound();
 
         // Blank means "me": the picker renders only for finance admins, and clearing its search clears the hidden id.
         var submitterUserId = model.SubmitterUserId is { } picked && picked != Guid.Empty
@@ -584,8 +581,7 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, _) = await RequireCurrentUserAsync();
-            if (errorResult is not null) return errorResult;
+            if (GetCurrentUserId() is null) return NotFound();
 
             // NotFound for both a miss and a denial, so nothing leaks.
             var owningReport = await service.GetReportOwningAttachmentAsync(attachmentId);
@@ -692,8 +688,7 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync();
-            if (errorResult is not null) return errorResult;
+            if (await GetCurrentUserInfoAsync() is not { } user) return NotFound();
 
             var isFinanceAdmin = await IsFinanceAdminAsync();
             var reports = await service.GetReviewQueueAsync();
@@ -814,8 +809,7 @@ internal sealed class ExpensesController(
     private async Task<(IActionResult? ErrorResult, UserInfo User, ExpenseReportDto Report)>
         RequireReportAsync(Guid id, ExpenseReportOperation? operation = null)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return (errorResult, null!, null!);
+        if (await GetCurrentUserInfoAsync() is not { } user) return (NotFound(), null!, null!);
 
         var report = await service.GetAsync(id);
         if (report is null) return (NotFound(), null!, null!);

@@ -22,12 +22,11 @@ internal sealed class NotificationsController(
     public async Task<IActionResult> Index(
         string? search, string filter = "all", string tab = "unread")
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await inboxService.GetInboxAsync(user.Id, search, filter, tab);
+        var result = await inboxService.GetInboxAsync(userId, search, filter, tab);
 
-        var meters = await meterProvider.GetMetersForUserAsync(User, resolvedUserId: user.Id);
+        var meters = await meterProvider.GetMetersForUserAsync(User, resolvedUserId: userId);
 
         return View(new NotificationInboxViewModel
         {
@@ -48,12 +47,11 @@ internal sealed class NotificationsController(
     [HttpGet("Popup")]
     public async Task<IActionResult> GetPopup()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await inboxService.GetPopupAsync(user.Id);
+        var result = await inboxService.GetPopupAsync(userId);
 
-        var meters = await meterProvider.GetMetersForUserAsync(User, resolvedUserId: user.Id);
+        var meters = await meterProvider.GetMetersForUserAsync(User, resolvedUserId: userId);
 
         return PartialView("_NotificationPopup", new NotificationPopupViewModel
         {
@@ -78,10 +76,9 @@ internal sealed class NotificationsController(
     private async Task<IActionResult> DecideAsync(
         Guid id, Func<Guid, Guid, Task<NotificationMutationOutcome>> decide)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await decide(id, user.Id);
+        var result = await decide(id, userId);
         if (result.NotFound) return NotFound();
         if (result.Forbidden) return Forbid();
         return MutationResponse();
@@ -91,10 +88,9 @@ internal sealed class NotificationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkRead(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await inboxService.MarkReadAsync(id, user.Id);
+        var result = await inboxService.MarkReadAsync(id, userId);
 
         if (result.NotFound) return NotFound();
 
@@ -105,10 +101,9 @@ internal sealed class NotificationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkAllRead()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        await inboxService.MarkAllReadAsync(user.Id);
+        await inboxService.MarkAllReadAsync(userId);
 
         return MutationResponse();
     }
@@ -126,19 +121,18 @@ internal sealed class NotificationsController(
     private async Task<IActionResult> MutateSelectionAsync(
         List<Guid> selectedIds, string operation, Func<List<Guid>, Guid, Task> mutate)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed notification {Operation} selection for user {UserId}", operation, user.Id);
+            logger.LogWarning("Rejected malformed notification {Operation} selection for user {UserId}", operation, userId);
             return BadRequest(ModelState);
         }
 
         if (selectedIds.Count == 0)
             return RedirectToAction(nameof(Index));
 
-        await mutate(selectedIds, user.Id);
+        await mutate(selectedIds, userId);
         return MutationResponse();
     }
 
@@ -148,10 +142,9 @@ internal sealed class NotificationsController(
     [HttpGet("ClickThrough/{id}")]
     public async Task<IActionResult> ClickThrough(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var url = await inboxService.ClickThroughAsync(id, user.Id);
+        var url = await inboxService.ClickThroughAsync(id, userId);
 
         if (url is null) return NotFound();
 

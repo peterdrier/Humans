@@ -114,6 +114,12 @@ internal interface ITeamPageService : IApplicationService
 {
     Task<TeamDirectoryResult> GetTeamDirectoryAsync(Guid? userId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Global team search. A pasted id of a hidden team resolves only for Admin, Board and TeamsAdmin.
+    /// </summary>
+    Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
+        Guid? userId, string query, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<TeamRosterSlotSummary>> GetRosterAsync(
         string? priority,
         string? status,

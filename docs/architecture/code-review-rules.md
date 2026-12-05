@@ -49,7 +49,7 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 
 - **Every `catch` block must log the exception.** Use `_logger.LogError(ex, "Failed to {action} for {context}")` with structured logging. A catch block with no logging, no re-throw, and no explanatory comment is a reject.
 - **`catch (Exception)` without the variable is always a reject.** If you're catching, you must log — and you can't log without the exception variable.
-- **External service calls (Google API, email, HTTP) must be wrapped in try-catch with logging.** Unhandled exceptions from external services crash the request.
+- **Admin and operator actions don't catch unexpected failures.** A `catch (Exception)` that only logs, sets an error banner and redirects is a reject there: the global exception handler already logs the error and shows the error page. Catch only an exception the service throws on purpose for the admin to read. Member- and guest-facing actions keep their catch blocks.
 
 ## Joined Error Messages
 

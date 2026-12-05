@@ -40,8 +40,7 @@ internal sealed class AdminAgentController(
             return View("~/Views/Admin/Agent/Settings.cshtml", vm);
         }
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
 
         await settings.UpdateAsync(s =>
         {
@@ -51,7 +50,7 @@ internal sealed class AdminAgentController(
             s.HourlyMessageCap = vm.HourlyMessageCap;
             s.DailyTokenCap = vm.DailyTokenCap;
             s.RetentionDays = vm.RetentionDays;
-        }, actor.Id);
+        }, actorId);
         SetSuccess("Settings saved.");
         return Redirect("/Settings#agent");
     }

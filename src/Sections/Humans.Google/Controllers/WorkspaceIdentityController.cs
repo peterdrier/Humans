@@ -38,15 +38,14 @@ internal sealed class WorkspaceIdentityController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AdminSet(Guid id, Guid emailId)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Forbid();
 
         var target = await FindUserInfoByIdAsync(id);
         if (target is null || target.Id != id)
             return NotFound();
 
-        await SetAsync(target, emailId, actor.Id);
+        await SetAsync(target, emailId, actorId);
         return RedirectToAction("AdminEmails", "ProfileEmails", new { id });
     }
 

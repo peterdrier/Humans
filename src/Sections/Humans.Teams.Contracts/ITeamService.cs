@@ -65,7 +65,8 @@ public interface ITeamService : IApplicationService
 
     /// <summary>
     /// Active, non-hidden teams whose name contains <paramref name="query"/>, case-insensitive. At most
-    /// <paramref name="max"/> highest-scoring matches; the caller controls presentation order.
+    /// <paramref name="max"/> highest-scoring matches; the caller controls presentation order. A pasted team id
+    /// resolves that team unless it is hidden.
     /// </summary>
     Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
         string query, int max,

@@ -38,10 +38,9 @@ internal sealed class ProfileAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteOrphanEmail(Guid emailId)
     {
-        var (error, currentUser) = await RequireCurrentUserAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
 
-        var deleted = await userEmails.DeleteByIdAsync(emailId, actorUserId: currentUser.Id);
+        var deleted = await userEmails.DeleteByIdAsync(emailId, actorUserId: currentUserId);
         if (deleted)
         {
             SetSuccess("Orphan email row deleted.");

@@ -169,19 +169,15 @@ public class ShiftsControllerToggleDayTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, true, true)]
-    [Xunit.InlineData(true, true, true)]
-    [Xunit.InlineData(false, true, false)]
-    [Xunit.InlineData(true, true, false)]
-    [Xunit.InlineData(false, false, true)]
-    [Xunit.InlineData(true, false, true)]
+    [Xunit.InlineData(false, true)]
+    [Xunit.InlineData(true, true)]
+    [Xunit.InlineData(false, false)]
+    [Xunit.InlineData(true, false)]
     public async Task SelectionForms_RejectMalformedListsBeforeReplacingSavedSelections(
-        bool tags, bool malformed, bool viewerExists)
+        bool tags, bool malformed)
     {
         var userId = Guid.NewGuid();
         var sut = BuildSut(userId, MakeUserInfo(userId, "Alice", "Alice", "Example"));
-        if (!viewerExists)
-            _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(Event);
         if (malformed) sut.ModelState.AddModelError(tags ? "tagIds[1]" : "dayOffsets[1]", "Invalid selection.");
         var tagId = Guid.NewGuid();
@@ -190,10 +186,9 @@ public class ShiftsControllerToggleDayTests
             ? await sut.SaveTagPreferences(malformed ? [tagId] : null)
             : await sut.SaveAvailability(malformed ? [-2] : null);
 
-        if (!viewerExists) result.Should().BeOfType<ChallengeResult>();
-        else if (malformed) result.Should().BeOfType<BadRequestObjectResult>();
+        if (malformed) result.Should().BeOfType<BadRequestObjectResult>();
         else result.Should().BeOfType<RedirectToActionResult>();
-        if (malformed || !viewerExists)
+        if (malformed)
         {
             await _volunteerTrackingService.DidNotReceiveWithAnyArgs().SetAvailabilityAsync(default, default, default!);
             await _shiftMgmt.DidNotReceiveWithAnyArgs().SetVolunteerTagPreferencesAsync(default, default!);

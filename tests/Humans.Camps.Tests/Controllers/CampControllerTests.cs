@@ -190,18 +190,6 @@ public class CampControllerTests
         }
     }
 
-    [HumansFact]
-    public async Task Contact_MissingActor_CannotLoadTheForm()
-    {
-        var camp = MakeCamp("alpha", "Alpha", CampSeasonStatus.Active);
-        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
-
-        var result = await BuildController(Guid.NewGuid()).Contact(camp.Slug);
-
-        result.Should().BeOfType<UnauthorizedResult>();
-        _contacts.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansTheory]
     [InlineData(false, "IsSwissCamp")]
     [InlineData(true, "IsSwissCamp")]

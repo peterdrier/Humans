@@ -25,9 +25,8 @@ internal sealed class WidgetGalleryController(IUserService userService) : Humans
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var (error, currentUser) = await RequireCurrentUserAsync();
-        if (error is not null)
-            return error;
+        if (await GetCurrentUserInfoAsync() is not { } currentUser)
+            return NotFound();
 
         var displayName = string.IsNullOrEmpty(currentUser.BurnerName)
             ? "Current user"

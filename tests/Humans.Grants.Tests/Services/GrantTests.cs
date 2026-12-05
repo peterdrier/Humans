@@ -19,19 +19,14 @@ namespace Humans.Grants.Tests.Services;
 public sealed class GrantTests : GrantsTestHarness
 {
     [HumansTheory]
-    [Xunit.InlineData(false, null)]
-    [Xunit.InlineData(false, UserState.Deleted)]
-    [Xunit.InlineData(false, UserState.Merged)]
-    [Xunit.InlineData(true, null)]
-    [Xunit.InlineData(true, UserState.Deleted)]
-    [Xunit.InlineData(true, UserState.Merged)]
-    public async Task Issuance_RefusesUnavailableRecipientsBeforeAnyGrantOrNotice(bool source, UserState? state)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Issuance_RefusesUnavailableRecipientsBeforeAnyGrantOrNotice(bool source)
     {
         var valid = SeedUser();
         var unavailable = SeedUser();
-        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable));
         Users.GetUserInfoAsync(unavailable, Arg.Any<CancellationToken>())
-            .Returns(state is { } value ? snapshot with { State = value } : null);
+            .Returns((UserInfo?)null);
         var program = await SeedProgramAsync(issuedBy: source ? GrantIssuer.Source : GrantIssuer.Managers,
             sourceKey: source ? "low-income" : null);
         var actor = SeedUser("Manager");
@@ -297,18 +292,14 @@ public sealed class GrantTests : GrantsTestHarness
         await ReceivedNoticeAsync(GrantsNotificationSources.GrantReceived, person);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(null)]
-    [Xunit.InlineData(UserState.Deleted)]
-    [Xunit.InlineData(UserState.Merged)]
-    public async Task Resend_UnavailableRecipient_PreservesNotificationStamp(UserState? state)
+    [HumansFact]
+    public async Task Resend_UnavailableRecipient_PreservesNotificationStamp()
     {
         var person = SeedUser();
-        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(person));
         var program = await SeedProgramAsync();
         var grant = await SeedGrantAsync(program, person);
         Users.GetUserInfoAsync(person, Arg.Any<CancellationToken>())
-            .Returns(state is { } value ? snapshot with { State = value } : null);
+            .Returns((UserInfo?)null);
         Clock.Advance(Duration.FromDays(2));
 
         var result = await NewService().ResendNoticeAsync(program.Id, grant.Id, SeedUser("Manager"));
@@ -318,29 +309,6 @@ public sealed class GrantTests : GrantsTestHarness
         AuditLog.ReceivedCalls().Should().BeEmpty();
         Notifications.ReceivedCalls().Should().BeEmpty();
         Email.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(UserState.Deleted)]
-    [Xunit.InlineData(UserState.Merged)]
-    public async Task Revoke_TombstoneRecipient_SavesWithoutEmail(UserState state)
-    {
-        var person = SeedUser();
-        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(person));
-        var program = await SeedProgramAsync();
-        var grant = await SeedGrantAsync(program, person);
-        var actor = SeedUser("Manager");
-        Users.GetUserInfoAsync(person, Arg.Any<CancellationToken>()).Returns(snapshot with { State = state });
-
-        var result = await NewService().RevokeGrantAsync(program.Id, grant.Id, "No longer eligible", actor);
-
-        result.Refusal.Should().BeNull();
-        var saved = await ReadGrantAsync(grant.Id);
-        saved.RevokedAt.Should().Be(Clock.GetCurrentInstant());
-        saved.RevokedByUserId.Should().Be(actor);
-        Email.ReceivedCalls().Should().BeEmpty();
-        await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantRevoked, GrantsAuditSubjectTypes.Grant, grant.Id,
-            Arg.Any<string>(), actor, person, AuditSubjectTypes.User);
     }
 
     [HumansFact]

@@ -45,8 +45,7 @@ internal sealed class GateController(
         string barcode, bool? idConfirmed, bool childWithAdult, bool overrideEarly,
         string? supervisorPin, string? laneId)
     {
-        var scanner = await GetCurrentUserInfoAsync();
-        if (scanner is null)
+        if (GetCurrentUserId() is not { } scannerId)
             return Unauthorized();
 
         if (!ModelState.IsValid || idConfirmed is not { } confirmed)
@@ -54,14 +53,14 @@ internal sealed class GateController(
             var problem = ModelState.IsValid
                 ? "no idConfirmed value"
                 : "malformed " + string.Join(", ", ModelState.Where(e => e.Value?.Errors.Count > 0).Select(e => e.Key));
-            logger.LogWarning("Rejected gate decision from scanner {ScannerId}: {Problem}", scanner.Id, problem);
+            logger.LogWarning("Rejected gate decision from scanner {ScannerId}: {Problem}", scannerId, problem);
             return BadRequest();
         }
 
         var decision = await gate.RecordDecisionAsync(
             new GateDecisionInput(barcode, confirmed, childWithAdult, laneId,
                 ClientScanAt: null, Note: null, OverrideEarly: overrideEarly, SupervisorPin: supervisorPin),
-            scanner.Id);
+            scannerId);
 
         if (decision.InputTooLong) return BadRequest();
 
@@ -82,11 +81,10 @@ internal sealed class GateController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Undo(string barcode, string? supervisorPin)
     {
-        var scanner = await GetCurrentUserInfoAsync();
-        if (scanner is null)
+        if (GetCurrentUserId() is not { } scannerId)
             return Unauthorized();
 
-        var result = await gate.UndoAdmitAtGateAsync(barcode, supervisorPin, scanner.Id);
+        var result = await gate.UndoAdmitAtGateAsync(barcode, supervisorPin, scannerId);
         return PartialView("_VerdictCard", GateScanCardViewModel.FromUndo(result, barcode));
     }
 

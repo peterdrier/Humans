@@ -19,7 +19,7 @@ public abstract class HumansTeamControllerBase(
 {
     protected IAuthorizationService AuthorizationService => authorizationService;
 
-    protected async Task<(IActionResult? ErrorResult, UserInfo User, TeamInfo Team)> ResolveTeamManagementAsync(string slug)
+    protected async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveTeamManagementAsync(string slug)
     {
         return await ResolveTeamAccessAsync(
             slug,
@@ -33,11 +33,11 @@ public abstract class HumansTeamControllerBase(
     }
 
     /// <summary>The team's managers, or a Teams reader (Board) who sees the page with <c>CanManage</c> false.</summary>
-    protected async Task<(IActionResult? ErrorResult, UserInfo User, TeamInfo Team, bool CanManage)> ResolveTeamViewAsync(
+    protected async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team, bool CanManage)> ResolveTeamViewAsync(
         string slug)
     {
         var canManage = false;
-        var (error, user, team) = await ResolveTeamAccessAsync(
+        var (error, userId, team) = await ResolveTeamAccessAsync(
             slug,
             static _ => true,
             async (team, _) =>
@@ -46,10 +46,10 @@ public abstract class HumansTeamControllerBase(
                     User, TeamOwner.Of(team.Id), TeamPermissionRequirements.Manage)).Succeeded;
                 return canManage || (await authorizationService.AuthorizeAsync(User, TeamsPolicies.Read)).Succeeded;
             });
-        return (error, user, team, canManage);
+        return (error, userId, team, canManage);
     }
 
-    protected async Task<(IActionResult? ErrorResult, UserInfo User, TeamInfo Team)> ResolveEarlyEntryManagementAsync(string slug)
+    protected async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveEarlyEntryManagementAsync(string slug)
     {
         return await ResolveTeamAccessAsync(
             slug,
@@ -62,9 +62,9 @@ public abstract class HumansTeamControllerBase(
             });
     }
 
-    protected Task<(IActionResult? ErrorResult, UserInfo User, TeamInfo Team)> ResolveDepartmentAccessAsync(
+    protected Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentAccessAsync(
         string slug,
-        Func<TeamInfo, UserInfo, Task<bool>> canAccessAsync)
+        Func<TeamInfo, Guid, Task<bool>> canAccessAsync)
     {
         return ResolveTeamAccessAsync(
             slug,
@@ -72,28 +72,27 @@ public abstract class HumansTeamControllerBase(
             canAccessAsync);
     }
 
-    private async Task<(IActionResult? ErrorResult, UserInfo User, TeamInfo Team)> ResolveTeamAccessAsync(
+    private async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveTeamAccessAsync(
         string slug,
         Func<TeamInfo, bool> teamFilter,
-        Func<TeamInfo, UserInfo, Task<bool>> canAccessAsync)
+        Func<TeamInfo, Guid, Task<bool>> canAccessAsync)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return (errorResult, null!, null!);
+            return (NotFound(), default, null!);
         }
 
         var team = TeamSlugResolver.Find(await teamService.GetTeamsAsync(), slug);
         if (team is null || !teamFilter(team))
         {
-            return (NotFound(), user, null!);
+            return (NotFound(), userId, null!);
         }
 
-        if (!await canAccessAsync(team, user))
+        if (!await canAccessAsync(team, userId))
         {
-            return (Forbid(), user, team);
+            return (Forbid(), userId, team);
         }
 
-        return (null, user, team);
+        return (null, userId, team);
     }
 }

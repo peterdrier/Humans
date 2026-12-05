@@ -226,14 +226,13 @@ internal sealed class ProfileController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Medical()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         return View(new MedicalViewModel
         {
-            MedicalConditions = await medicalConditions.GetOwnAsync(user.Id),
-            UserId = user.Id,
+            MedicalConditions = await medicalConditions.GetOwnAsync(userId),
+            UserId = userId,
         });
     }
 
@@ -242,18 +241,17 @@ internal sealed class ProfileController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Medical([Bind(nameof(MedicalViewModel.MedicalConditions))] MedicalViewModel model)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
             // From the principal, so the reveal list on a re-rendered form is always the member's own.
-            model.UserId = user.Id;
+            model.UserId = userId;
             if (!ModelState.IsValid)
                 return View(model);
 
-            await _userService.SaveMedicalConditionsAsync(user.Id,
+            await _userService.SaveMedicalConditionsAsync(userId,
                 string.IsNullOrWhiteSpace(model.MedicalConditions) ? null : model.MedicalConditions.Trim());
             SetSuccess(localizer["Users_Medical_Saved"].Value);
             return RedirectToAction(nameof(Index));

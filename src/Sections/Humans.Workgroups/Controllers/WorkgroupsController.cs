@@ -34,18 +34,16 @@ internal sealed class WorkgroupsController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var register = await workgroups.GetRegisterAsync();
-        return View(RegisterViewModel.Build(register, user.Id, clock.GetCurrentInstant()));
+        return View(RegisterViewModel.Build(register, userId, clock.GetCurrentInstant()));
     }
 
     [HttpGet("Apply")]
     public async Task<IActionResult> Apply()
     {
-        var (error, _) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is null) return Challenge();
         return View(new WorkgroupFormViewModel());
     }
 
@@ -53,17 +51,16 @@ internal sealed class WorkgroupsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(WorkgroupFormViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected invalid Workgroup application form for user {UserId}", user.Id);
+            logger.LogWarning("Rejected invalid Workgroup application form for user {UserId}", userId);
             return View(model);
         }
 
         return await FormAsync(model, async () =>
         {
-            var mutation = await workgroups.ApplyAsync(user.Id, model.ToApplication());
+            var mutation = await workgroups.ApplyAsync(userId, model.ToApplication());
             if (mutation.Refusal is not null) return (mutation, null);
             var id = mutation.Value;
             var created = await workgroups.GetByIdAsync(id);
@@ -74,8 +71,7 @@ internal sealed class WorkgroupsController(
     [HttpGet("{slug}")]
     public async Task<IActionResult> Details(string slug)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (await ResolveAsync(slug) is not { } workgroup) return NotFound();
 
@@ -89,10 +85,10 @@ internal sealed class WorkgroupsController(
         {
             Workgroup = workgroup,
             Now = clock.GetCurrentInstant(),
-            CurrentUserId = user.Id,
+            CurrentUserId = userId,
             People = people,
-            IsMember = workgroup.IsMember(user.Id),
-            IsPendingMember = workgroup.IsPendingMember(user.Id),
+            IsMember = workgroup.IsMember(userId),
+            IsPendingMember = workgroup.IsPendingMember(userId),
             CanAdminister = canAdminister,
             CanDoMemberWork = await MayDoMemberWorkAsync(workgroup),
             CanManageMembers = (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded,
@@ -158,7 +154,7 @@ internal sealed class WorkgroupsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(string slug, WorkgroupFormViewModel model)
     {
-        var (error, user, workgroup) = await ResolveMemberWorkAsync(slug);
+        var (error, userId, workgroup) = await ResolveMemberWorkAsync(slug);
         if (error is not null) return error;
         if (!ModelState.IsValid)
         {
@@ -168,7 +164,7 @@ internal sealed class WorkgroupsController(
 
         return await FormAsync(model, async () =>
         {
-            var mutation = await workgroups.EditRegisterAsync(workgroup.Id, user.Id, model.ToEdit());
+            var mutation = await workgroups.EditRegisterAsync(workgroup.Id, userId, model.ToEdit());
             if (mutation.Refusal is not null) return (mutation, null);
             // The name may have re-slugged the group, so the redirect asks by id.
             var saved = await workgroups.GetByIdAsync(workgroup.Id);
@@ -206,13 +202,13 @@ internal sealed class WorkgroupsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveMeeting(string slug, MeetingFormViewModel model)
     {
-        var (error, user, workgroup) = await ResolveMemberWorkAsync(slug);
+        var (error, userId, workgroup) = await ResolveMemberWorkAsync(slug);
         if (error is not null) return error;
         if (model.Id is { } editing && !workgroup.Meetings.Any(m => m.Id == editing)) return NotFound();
         var times = CalendarEventForm.Resolve(model, ModelState, calendarLocalizer);
         if (times is null || !ModelState.IsValid)
         {
-            logger.LogWarning("Rejected invalid meeting form for workgroup {WorkgroupId}, user {UserId}", workgroup.Id, user.Id);
+            logger.LogWarning("Rejected invalid meeting form for workgroup {WorkgroupId}, user {UserId}", workgroup.Id, userId);
             return View(MeetingForm, model);
         }
 
@@ -220,9 +216,9 @@ internal sealed class WorkgroupsController(
         {
             WorkgroupMutationResult mutation;
             if (model.Id is { } id)
-                mutation = await workgroups.UpdateMeetingAsync(id, user.Id, model.ToSave(times));
+                mutation = await workgroups.UpdateMeetingAsync(id, userId, model.ToSave(times));
             else
-                mutation = await workgroups.CreateMeetingAsync(workgroup.Id, user.Id, model.ToSave(times));
+                mutation = await workgroups.CreateMeetingAsync(workgroup.Id, userId, model.ToSave(times));
             return (mutation, RedirectToAction(nameof(Details), new { slug = workgroup.Slug }));
         }, "Workgroups_MeetingSaved", MeetingForm);
     }
@@ -255,7 +251,7 @@ internal sealed class WorkgroupsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveLogEntry(string slug, LogEntryFormViewModel model)
     {
-        var (error, user, workgroup) = await ResolveMemberWorkAsync(slug);
+        var (error, userId, workgroup) = await ResolveMemberWorkAsync(slug);
         if (error is not null) return error;
         if (model.Id is { } editing && !workgroup.LogEntries.Any(e => e.Id == editing)) return NotFound();
         if (!ModelState.IsValid) return View(LogEntryForm, model);
@@ -264,9 +260,9 @@ internal sealed class WorkgroupsController(
         {
             WorkgroupMutationResult mutation;
             if (model.Id is { } id)
-                mutation = await workgroups.UpdateLogEntryAsync(id, user.Id, model.ToSave());
+                mutation = await workgroups.UpdateLogEntryAsync(id, userId, model.ToSave());
             else
-                mutation = await workgroups.AddLogEntryAsync(workgroup.Id, user.Id, model.ToSave());
+                mutation = await workgroups.AddLogEntryAsync(workgroup.Id, userId, model.ToSave());
             return (mutation, RedirectToAction(nameof(Details), new { slug = workgroup.Slug }));
         }, "Workgroups_LogEntrySaved", LogEntryForm);
     }
@@ -292,12 +288,11 @@ internal sealed class WorkgroupsController(
     [HttpGet("{slug}/Documents/{id:guid}")]
     public async Task<IActionResult> Document(string slug, Guid id)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (await ResolveAsync(slug) is not { } workgroup) return NotFound();
         if (workgroup.Documents.FirstOrDefault(d => d.Id == id) is not { } document) return NotFound();
 
-        var isMember = workgroup.IsMember(user.Id);
+        var isMember = workgroup.IsMember(userId);
         var canAdminister = await MayAdministerAsync(workgroup);
         // A draft isn't the register's business yet; a sensitive group's documents never are.
         if ((document.Status == WorkgroupDocumentStatus.Draft || workgroup.IsSensitive) && !isMember && !canAdminister)
@@ -308,7 +303,7 @@ internal sealed class WorkgroupsController(
             Workgroup = workgroup,
             Document = document,
             Now = clock.GetCurrentInstant(),
-            CurrentUserId = user.Id,
+            CurrentUserId = userId,
             IsMember = isMember,
             CanAdminister = canAdminister,
             CanDoMemberWork = await MayDoMemberWorkAsync(workgroup)
@@ -329,7 +324,7 @@ internal sealed class WorkgroupsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveDocument(string slug, DocumentFormViewModel model)
     {
-        var (error, user, workgroup) = await ResolveMemberWorkAsync(slug);
+        var (error, userId, workgroup) = await ResolveMemberWorkAsync(slug);
         if (error is not null) return error;
         if (model.Id is { } editing && !workgroup.Documents.Any(d => d.Id == editing)) return NotFound();
         if (!ModelState.IsValid) return View(DocumentForm, model);
@@ -339,10 +334,10 @@ internal sealed class WorkgroupsController(
             var id = model.Id;
             WorkgroupMutationResult mutation;
             if (id is { } existing)
-                mutation = await workgroups.UpdateDocumentAsync(existing, user.Id, model.ToSave());
+                mutation = await workgroups.UpdateDocumentAsync(existing, userId, model.ToSave());
             else
             {
-                var created = await workgroups.CreateDocumentAsync(workgroup.Id, user.Id, model.ToSave());
+                var created = await workgroups.CreateDocumentAsync(workgroup.Id, userId, model.ToSave());
                 mutation = created;
                 id = created.Value;
             }
@@ -419,15 +414,14 @@ internal sealed class WorkgroupsController(
             ? await workgroups.GetByIdAsync(id)
             : await workgroups.GetBySlugAsync(slug);
 
-    private async Task<(IActionResult? Error, UserInfo User, WorkgroupInfo Workgroup)> ResolveMemberWorkAsync(
+    private async Task<(IActionResult? Error, Guid UserId, WorkgroupInfo Workgroup)> ResolveMemberWorkAsync(
         string slug, bool memberOnly = true)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return (error, null!, null!);
+        if (GetCurrentUserId() is not { } userId) return (Challenge(), default, null!);
         var workgroup = await ResolveAsync(slug);
-        if (workgroup is null) return (NotFound(), null!, null!);
-        if (memberOnly && !await MayDoMemberWorkAsync(workgroup)) return (Forbid(), null!, null!);
-        return (null, user, workgroup);
+        if (workgroup is null) return (NotFound(), default, null!);
+        if (memberOnly && !await MayDoMemberWorkAsync(workgroup)) return (Forbid(), default, null!);
+        return (null, userId, workgroup);
     }
 
     private async Task<bool> MayAdministerAsync(WorkgroupInfo workgroup) =>
@@ -476,18 +470,18 @@ internal sealed class WorkgroupsController(
         bool memberOnly = true,
         Func<WorkgroupInfo, bool>? owns = null) where T : WorkgroupMutationResult
     {
-        var (error, user, workgroup) = await ResolveMemberWorkAsync(slug, memberOnly);
+        var (error, userId, workgroup) = await ResolveMemberWorkAsync(slug, memberOnly);
         if (error is not null) return error;
         if (owns is not null && !owns(workgroup)) return NotFound();
 
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed workgroup {Action} input for user {UserId}, workgroup {WorkgroupId}",
-                ActionName(), user.Id, workgroup.Id);
+                ActionName(), userId, workgroup.Id);
             return BadRequest(ModelState);
         }
 
-        Flash(await action(workgroup.Id, user.Id), successKey);
+        Flash(await action(workgroup.Id, userId), successKey);
 
         return documentId is { } id
             ? RedirectToAction(nameof(Document), new { slug = workgroup.Slug, id })
@@ -497,13 +491,12 @@ internal sealed class WorkgroupsController(
     private async Task<IActionResult> ManageMembersAsync(
         string slug, Func<Guid, Guid, Task<WorkgroupMutationResult>> action, string successKey)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (await ResolveAsync(slug) is not { } workgroup) return NotFound();
         if (!(await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded)
             return Forbid();
 
-        Flash(await action(workgroup.Id, user.Id), successKey);
+        Flash(await action(workgroup.Id, userId), successKey);
         return RedirectToAction(nameof(Details), new { slug = workgroup.Slug });
     }
 

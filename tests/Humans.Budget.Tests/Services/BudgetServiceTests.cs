@@ -83,7 +83,7 @@ public sealed class BudgetServiceTests
     [HumansFact]
     public async Task Changes_IdNotABudgetYear_IsNotFound()
     {
-        var (controller, budget, _) = CreateAdminController(true);
+        var (controller, budget, _) = CreateAdminController();
         budget.GetAllYearsAsync(true, Arg.Any<CancellationToken>()).Returns([]);
 
         var result = await controller.Changes(Guid.NewGuid());
@@ -98,7 +98,7 @@ public sealed class BudgetServiceTests
     public async Task Index_RedirectsViewersWithoutEditBudget(
         bool finance, bool editor)
     {
-        var (admin, budget, viewerId) = CreateAdminController(true);
+        var (admin, budget, viewerId) = CreateAdminController();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = viewerId }, [], [], null));
@@ -139,7 +139,7 @@ public sealed class BudgetServiceTests
     {
         var seeded = await SeedCategoryAsync();
         var category = (await _service.GetCategoryByIdAsync(seeded.Id))!;
-        var (admin, budget, viewerId) = CreateAdminController(true);
+        var (admin, budget, viewerId) = CreateAdminController();
         budget.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(found ? category : null);
         budget.GetActiveTeamsAsync(Arg.Any<CancellationToken>()).Returns([]);
         var users = Substitute.For<IUserService>();
@@ -170,45 +170,39 @@ public sealed class BudgetServiceTests
     }
 
     [HumansTheory]
-    [InlineData(false, "isRestricted", true)]
-    [InlineData(true, "isRestricted", true)]
-    [InlineData(true, "sortOrder", true)]
-    [InlineData(false, "isRestricted", false)]
-    [InlineData(true, "isRestricted", false)]
-    [InlineData(true, "sortOrder", false)]
-    [InlineData(false, null, true)]
-    [InlineData(true, null, true)]
-    public async Task GroupForm_InvalidBinding_DoesNotMutate(bool update, string? invalidField, bool viewerExists)
+    [InlineData(false, "isRestricted")]
+    [InlineData(true, "isRestricted")]
+    [InlineData(true, "sortOrder")]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    public async Task GroupForm_InvalidBinding_DoesNotMutate(bool update, string? invalidField)
     {
-        var (controller, budget, viewerId) = CreateAdminController(viewerExists);
+        var (controller, budget, viewerId) = CreateAdminController();
         if (invalidField is not null) controller.ModelState.AddModelError(invalidField, "Invalid value.");
 
         var result = update
             ? await controller.UpdateGroup(_yearId, "Existing", 0, false)
             : await controller.CreateGroup(_yearId, "New", false);
 
-        if (!viewerExists) Assert.IsType<NotFoundResult>(result);
-        else if (invalidField is not null) Assert.IsType<BadRequestObjectResult>(result);
+        if (invalidField is not null) Assert.IsType<BadRequestObjectResult>(result);
         else Assert.IsType<RedirectToActionResult>(result);
-        if (!viewerExists || invalidField is not null) Assert.Empty(budget.ReceivedCalls());
+        if (invalidField is not null) Assert.Empty(budget.ReceivedCalls());
         else if (update) await budget.Received(1).UpdateGroupAsync(_yearId, "Existing", 0, false, viewerId);
         else await budget.Received(1).CreateGroupAsync(_yearId, "New", false, viewerId);
     }
 
     [HumansTheory]
-    [InlineData(false, null, true)]
-    [InlineData(true, null, true)]
-    [InlineData(false, false, true)]
-    [InlineData(true, false, true)]
-    [InlineData(false, true, true)]
-    [InlineData(true, true, true)]
-    [InlineData(false, null, false)]
-    [InlineData(true, null, false)]
-    public async Task GroupForms_NoRestrictionChoice_AreRefused(bool update, bool? restriction, bool viewerExists)
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task GroupForms_NoRestrictionChoice_AreRefused(bool update, bool? restriction)
     {
         var category = await SeedCategoryAsync(isRestricted: true);
         var group = category.BudgetGroup!;
-        var (controller, _, _) = CreateAdminController(viewerExists, _service);
+        var (controller, _, _) = CreateAdminController(_service);
         if (restriction is null)
             await BindMissingParameterAsync(controller,
                 update ? nameof(BudgetAdminController.UpdateGroup) : nameof(BudgetAdminController.CreateGroup), "isRestricted");
@@ -217,9 +211,8 @@ public sealed class BudgetServiceTests
             ? await controller.UpdateGroup(group.Id, "Changed group", 0, restriction ?? false)
             : await controller.CreateGroup(group.BudgetYearId, "New group", restriction ?? false);
 
-        var refused = restriction is null || !viewerExists;
-        if (!viewerExists) result.Should().BeOfType<NotFoundResult>();
-        else if (refused)
+        var refused = restriction is null;
+        if (refused)
         {
             result.Should().BeOfType<BadRequestObjectResult>();
             controller.ModelState["isRestricted"]!.Errors.Should().ContainSingle();
@@ -252,26 +245,24 @@ public sealed class BudgetServiceTests
     }
 
     [HumansTheory]
-    [InlineData(false, false, true)]
-    [InlineData(true, false, true)]
-    [InlineData(false, true, true)]
-    [InlineData(false, true, false)]
-    public async Task YearStatus_InvalidBinding_KeepsActiveYear(bool malformed, bool missingStatus, bool viewerExists)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task YearStatus_InvalidBinding_KeepsActiveYear(bool malformed, bool missingStatus)
     {
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         var createdYear = await _service.CreateYearAsync("2026", "Budget 2026", Guid.NewGuid());
         var year = createdYear.Value!;
         await _service.UpdateYearStatusAsync(year.Id, BudgetYearStatus.Active, Guid.NewGuid());
-        var (controller, _, _) = CreateAdminController(viewerExists, _service);
+        var (controller, _, _) = CreateAdminController(_service);
         if (malformed) controller.ModelState.AddModelError("status", "Invalid value.");
         if (missingStatus)
             await BindMissingParameterAsync(controller, nameof(BudgetAdminController.UpdateYearStatus), "status");
 
         var result = await controller.UpdateYearStatus(year.Id, BudgetYearStatus.Draft);
-        var refused = malformed || missingStatus || !viewerExists;
+        var refused = malformed || missingStatus;
 
-        if (!viewerExists) result.Should().BeOfType<NotFoundResult>();
-        else if (refused) result.Should().BeOfType<BadRequestObjectResult>();
+        if (refused) result.Should().BeOfType<BadRequestObjectResult>();
         else result.Should().BeOfType<RedirectToActionResult>();
         await using var db = await _budgetDbFactory.CreateDbContextAsync();
         (await db.BudgetYears.SingleAsync(y => y.Id == year.Id))
@@ -280,24 +271,22 @@ public sealed class BudgetServiceTests
     }
 
     [HumansTheory]
-    [InlineData("DailySalesRate", true)]
-    [InlineData("VatRate", true)]
-    [InlineData("StartDate", true)]
-    [InlineData("DailySalesRate", false)]
-    [InlineData(null, true)]
-    public async Task ProjectionForm_InvalidBinding_DoesNotSaveOrRegenerate(string? invalidField, bool viewerExists)
+    [InlineData("DailySalesRate")]
+    [InlineData("VatRate")]
+    [InlineData("StartDate")]
+    [InlineData(null)]
+    public async Task ProjectionForm_InvalidBinding_DoesNotSaveOrRegenerate(string? invalidField)
     {
-        var (controller, budget, viewerId) = CreateAdminController(viewerExists);
+        var (controller, budget, viewerId) = CreateAdminController();
         if (invalidField is not null)
             controller.ModelState.AddModelError(invalidField, "Invalid value.");
 
         var result = await controller.UpdateTicketingProjection(_yearId,
             new TicketingProjectionUpdateForm { BudgetYearId = _yearId });
 
-        if (!viewerExists) Assert.IsType<NotFoundResult>(result);
-        else if (invalidField is not null) Assert.IsType<BadRequestObjectResult>(result);
+        if (invalidField is not null) Assert.IsType<BadRequestObjectResult>(result);
         else Assert.IsType<RedirectToActionResult>(result);
-        if (!viewerExists || invalidField is not null) Assert.Empty(budget.ReceivedCalls());
+        if (invalidField is not null) Assert.Empty(budget.ReceivedCalls());
         else
         {
             await budget.Received(1).UpdateTicketingProjectionAsync(_yearId, null, null,
@@ -306,19 +295,18 @@ public sealed class BudgetServiceTests
     }
 
     [HumansTheory]
-    [InlineData("InitialSalesCount", false, true)]
-    [InlineData("DailySalesRate", false, true)]
-    [InlineData("AverageTicketPrice", false, true)]
-    [InlineData("VatRate", false, true)]
-    [InlineData("StripeFeePercent", false, true)]
-    [InlineData("StripeFeeFixed", false, true)]
-    [InlineData("PlatformFeePercent", false, true)]
-    [InlineData("", false, true)]
-    [InlineData("", true, true)]
-    [InlineData("VatRate", false, false)]
-    public async Task ProjectionForm_MissingAssumptions_IsRefused(string omitted, bool zero, bool viewerExists)
+    [InlineData("InitialSalesCount", false)]
+    [InlineData("DailySalesRate", false)]
+    [InlineData("AverageTicketPrice", false)]
+    [InlineData("VatRate", false)]
+    [InlineData("StripeFeePercent", false)]
+    [InlineData("StripeFeeFixed", false)]
+    [InlineData("PlatformFeePercent", false)]
+    [InlineData("", false)]
+    [InlineData("", true)]
+    public async Task ProjectionForm_MissingAssumptions_IsRefused(string omitted, bool zero)
     {
-        var (controller, budget, viewerId) = CreateAdminController(viewerExists);
+        var (controller, budget, viewerId) = CreateAdminController();
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
         using var services = registrations.BuildServiceProvider();
@@ -350,8 +338,7 @@ public sealed class BudgetServiceTests
 
         var result = await controller.UpdateTicketingProjection(_yearId, model);
 
-        if (!viewerExists) result.Should().BeOfType<NotFoundResult>();
-        else if (omitted.Length > 0)
+        if (omitted.Length > 0)
         {
             result.Should().BeOfType<BadRequestObjectResult>();
             controller.ModelState[omitted]!.Errors.Should().ContainSingle();
@@ -363,7 +350,7 @@ public sealed class BudgetServiceTests
                 zero ? 0 : 123, zero ? 0m : 5m, zero ? 0m : 120m, zero ? 0 : 21,
                 zero ? 0m : 1.5m, zero ? 0m : 0.3m, zero ? 0m : 0.5m, viewerId, refreshProjections: true, Arg.Any<CancellationToken>());
         }
-        if (!viewerExists || omitted.Length > 0) budget.ReceivedCalls().Should().BeEmpty();
+        if (omitted.Length > 0) budget.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -380,7 +367,7 @@ public sealed class BudgetServiceTests
         var yearId = string.Equals(scenario, "missingYear", StringComparison.Ordinal) ? Guid.Empty
             : string.Equals(scenario, "foreignYear", StringComparison.Ordinal) ? other.BudgetGroup!.BudgetYearId : _yearId;
         var groupId = string.Equals(scenario, "missingGroup", StringComparison.Ordinal) ? Guid.NewGuid() : seeded.GroupId;
-        var (controller, _, _) = CreateAdminController(true, _service);
+        var (controller, _, _) = CreateAdminController(_service);
 
         var result = await controller.UpdateTicketingProjection(groupId, new TicketingProjectionUpdateForm
         {
@@ -517,7 +504,7 @@ public sealed class BudgetServiceTests
     [InlineData("archive", true)]
     public async Task YearMutations_DependencyFails_Propagate(string action, bool refused)
     {
-        var (controller, budget, actor) = CreateAdminController(true);
+        var (controller, budget, actor) = CreateAdminController();
         var failure = new InvalidOperationException("Private persistence diagnostic");
         Task<BudgetYearMutationResult> OutcomeAsync() => refused
             ? Task.FromResult(new BudgetYearMutationResult("Budget year not found"))
@@ -546,7 +533,7 @@ public sealed class BudgetServiceTests
         }
     }
 
-    private (BudgetAdminController Controller, IBudgetManagement Budget, Guid ViewerId) CreateAdminController(bool viewerExists, IBudgetManagement? budgetOverride = null)
+    private (BudgetAdminController Controller, IBudgetManagement Budget, Guid ViewerId) CreateAdminController(IBudgetManagement? budgetOverride = null)
     {
         var viewerId = Guid.NewGuid();
         var budget = Substitute.For<IBudgetManagement>();
@@ -554,9 +541,6 @@ public sealed class BudgetServiceTests
             new BudgetYearDetail(_yearId, "2026", "Budget", BudgetYearStatus.Active, false,
                 [new BudgetGroupDetail(_yearId, _yearId, "Ticketing", 0, false, false, true, null, [])]));
         var users = Substitute.For<IUserService>();
-        if (viewerExists)
-            users.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(
-                UserInfo.Create(new User { Id = viewerId }, [], [], null));
         var tickets = Substitute.For<ITicketService>();
         var http = new DefaultHttpContext
         {
@@ -576,37 +560,25 @@ public sealed class BudgetServiceTests
     }
 
     [HumansTheory]
-    [InlineData(0, "amount", true, false)]
-    [InlineData(0, "amount", false, false)]
-    [InlineData(0, null, true, false)]
-    [InlineData(1, "amount", true, false)]
-    [InlineData(1, "amount", false, false)]
-    [InlineData(1, null, true, false)]
-    [InlineData(2, "amount", true, false)]
-    [InlineData(2, "amount", false, false)]
-    [InlineData(2, null, true, false)]
-    [InlineData(3, "amount", true, false)]
-    [InlineData(3, "amount", false, false)]
-    [InlineData(3, null, true, false)]
-    [InlineData(0, "amount", true, true)]
-    [InlineData(0, "amount", false, true)]
-    [InlineData(1, "amount", true, true)]
-    [InlineData(1, "amount", false, true)]
-    [InlineData(2, "amount", true, true)]
-    [InlineData(2, "amount", false, true)]
-    [InlineData(3, "amount", true, true)]
-    [InlineData(3, "amount", false, true)]
-    [InlineData(0, "expenditureType", true, true)]
-    [InlineData(0, "expenditureType", false, true)]
-    [InlineData(1, "expenditureType", true, true)]
-    [InlineData(1, "expenditureType", false, true)]
-    [InlineData(2, "vatRate", true, true)]
-    [InlineData(2, "vatRate", false, true)]
-    [InlineData(3, "vatRate", true, true)]
-    [InlineData(3, "vatRate", false, true)]
-    public async Task FinancialForm_InvalidOrMissingBinding_DoesNotMutate(int action, string? invalidField, bool viewerExists, bool missingValue)
+    [InlineData(0, "amount", false)]
+    [InlineData(0, null, false)]
+    [InlineData(1, "amount", false)]
+    [InlineData(1, null, false)]
+    [InlineData(2, "amount", false)]
+    [InlineData(2, null, false)]
+    [InlineData(3, "amount", false)]
+    [InlineData(3, null, false)]
+    [InlineData(0, "amount", true)]
+    [InlineData(1, "amount", true)]
+    [InlineData(2, "amount", true)]
+    [InlineData(3, "amount", true)]
+    [InlineData(0, "expenditureType", true)]
+    [InlineData(1, "expenditureType", true)]
+    [InlineData(2, "vatRate", true)]
+    [InlineData(3, "vatRate", true)]
+    public async Task FinancialForm_InvalidOrMissingBinding_DoesNotMutate(int action, string? invalidField, bool missingValue)
     {
-        var (controller, budget, viewerId) = CreateAdminController(viewerExists);
+        var (controller, budget, viewerId) = CreateAdminController();
         if (missingValue)
         {
             var actionName = action switch
@@ -629,10 +601,9 @@ public sealed class BudgetServiceTests
             2 => await controller.CreateLineItem(_yearId, "Item", 0m, null, null, null, 0),
             _ => await controller.UpdateLineItem(_yearId, "Item", 0m, null, null, null, 0, _yearId)
         };
-        if (!viewerExists) Assert.IsType<NotFoundResult>(result);
-        else if (invalidField is not null) Assert.IsType<BadRequestObjectResult>(result);
+        if (invalidField is not null) Assert.IsType<BadRequestObjectResult>(result);
         else Assert.IsType<RedirectToActionResult>(result);
-        if (!viewerExists || invalidField is not null) Assert.Empty(budget.ReceivedCalls());
+        if (invalidField is not null) Assert.Empty(budget.ReceivedCalls());
         else
         {
             switch (action)
@@ -662,7 +633,7 @@ public sealed class BudgetServiceTests
     [InlineData(true, false, true, true, "vatRate")]
     public async Task LineForm_ValidatesAfterAuthorization(bool update, bool malformed, bool allowed, bool missingValue, string missingField)
     {
-        var (admin, budget, viewerId) = CreateAdminController(true);
+        var (admin, budget, viewerId) = CreateAdminController();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = viewerId }, [], [], null));
@@ -713,7 +684,7 @@ public sealed class BudgetServiceTests
     [InlineData("Delete", "Budget_Flash_LineDeleteFailed", true)]
     public async Task LineFailure_DisplaysGenericLocalizedMessage(string action, string errorKey, bool refused)
     {
-        var (admin, budget, viewerId) = CreateAdminController(true);
+        var (admin, budget, viewerId) = CreateAdminController();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = viewerId }, [], [], null));
@@ -782,7 +753,7 @@ public sealed class BudgetServiceTests
     public async Task MissingMutationTarget_ShowsRefusalWithoutSuccessOrWrites(string operation)
     {
         var missingId = Guid.NewGuid();
-        var (controller, _, _) = CreateAdminController(true, _service);
+        var (controller, _, _) = CreateAdminController(_service);
         var result = operation switch
         {
             "update-group" => await controller.UpdateGroup(missingId, "Group", 0, false),
@@ -859,7 +830,7 @@ public sealed class BudgetServiceTests
     [InlineData(true)]
     public async Task AdminCategoryAmountRefusal_ShowsErrorWithoutSuccess(bool update)
     {
-        var (controller, budget, viewerId) = CreateAdminController(true);
+        var (controller, budget, viewerId) = CreateAdminController();
         const string refusal = "Amount cannot be stored exactly.";
         budget.CreateCategoryAsync(_yearId, "Category", 1.005m, ExpenditureType.OpEx, null, viewerId)
             .Returns(new BudgetSaveResult<BudgetCategoryDetail>(Refusal: refusal));
@@ -931,7 +902,7 @@ public sealed class BudgetServiceTests
     [InlineData(true)]
     public async Task AdminLineAmountRefusal_ShowsErrorWithoutSuccess(bool update)
     {
-        var (controller, budget, viewerId) = CreateAdminController(true);
+        var (controller, budget, viewerId) = CreateAdminController();
         const string refusal = "Amount cannot be stored exactly.";
         budget.CreateLineItemAsync(_yearId, "Item", 1.005m, null, null, null, 0, viewerId)
             .Returns(new BudgetSaveResult(Refusal: refusal));
@@ -1204,7 +1175,7 @@ public sealed class BudgetServiceTests
     [HumansFact]
     public async Task BudgetIndex_UsesTheTeamsOwnedScope()
     {
-        var (admin, budget, userId) = CreateAdminController(true);
+        var (admin, budget, userId) = CreateAdminController();
         Guid[] expected = [Guid.NewGuid(), Guid.NewGuid()];
         _permissions.GetOwnersAsync(userId, BudgetPermissions.Edit, Arg.Any<CancellationToken>())
             .Returns([.. expected.Select(id => new Owner(TeamOwner.Kind, id))]);
@@ -2201,7 +2172,7 @@ public sealed class BudgetServiceTests
         first = first with { Categories = [.. first.Categories, smallIncome, smallExpense, largeIncome, largeExpense] };
         var year = new BudgetYearDetail(_yearId, "2026", "Budget", BudgetYearStatus.Active, false,
             [Group("Last", 2), first, Group("Middle", 1)]);
-        var (admin, budget, viewerId) = CreateAdminController(true);
+        var (admin, budget, viewerId) = CreateAdminController();
         budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(year);
         budget.GetYearByIdAsync(_yearId, Arg.Any<CancellationToken>()).Returns(year);
         budget.GetAllYearsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
@@ -2574,7 +2545,7 @@ public sealed class BudgetServiceTests
     [InlineData(true)]
     public async Task CreationForms_InvalidText_ShowRefusal(bool group)
     {
-        var (controller, budget, userId) = CreateAdminController(true);
+        var (controller, budget, userId) = CreateAdminController();
         const string reason = "Name must be at most 256 characters.";
         budget.CreateYearAsync("2026", "Too long", userId).Returns(new BudgetSaveResult<BudgetYearDetail>(Refusal: reason));
         budget.CreateGroupAsync(_yearId, "Too long", false, userId).Returns(new BudgetSaveResult<BudgetGroupDetail>(Refusal: reason));

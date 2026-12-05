@@ -60,11 +60,10 @@ internal sealed class CalendarController : HumansControllerBase
         if (model is null) return BadRequest();
 
         // An unavailable viewer gets no feed card rather than a broken calendar. GET never mints a token.
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null || user.IsTombstone) return View(model);
-        var token = await _feedTokens.GetAsync(user.Id);
+        if (GetCurrentUserId() is not { } userId) return View(model);
+        var token = await _feedTokens.GetAsync(userId);
         return View(token is { } t
-            ? model with { ICalUrl = $"{Request.Scheme}://{Request.Host}/api/ical/{user.Id}/{t}.ics" }
+            ? model with { ICalUrl = $"{Request.Scheme}://{Request.Host}/api/ical/{userId}/{t}.ics" }
             : model with { CanCreateICal = true });
     }
 
@@ -72,10 +71,9 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateIcal()
     {
-        var (errorResult, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        await _feedTokens.EnsureAsync(user.Id);
+        await _feedTokens.EnsureAsync(userId);
         return RedirectToAction(nameof(Index));
     }
 
@@ -83,10 +81,9 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegenerateIcal()
     {
-        var (errorResult, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        await _feedTokens.RotateAsync(user.Id);
+        await _feedTokens.RotateAsync(userId);
         SetSuccess(_localizer["Calendar_IcalRegenerated"].Value);
         return RedirectToAction(nameof(Index));
     }
@@ -256,8 +253,7 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CalendarEventFormViewModel form)
     {
-        var (userError, user) = await RequireCurrentUserAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var team = await _teams.GetTeamAsync(form.OwningTeamId);
         if (team is null) return NotFound();
@@ -265,13 +261,13 @@ internal sealed class CalendarController : HumansControllerBase
         var times = CalendarEventForm.Resolve(form, ModelState, _localizer);
         if (times is null || !ModelState.IsValid)
         {
-            _logger.LogWarning("Rejected invalid calendar creation form for user {UserId}", user.Id);
+            _logger.LogWarning("Rejected invalid calendar creation form for user {UserId}", userId);
             form.TeamOptions = await GetSelectableTeamsAsync();
             return View(form);
         }
 
         var result = await _calendar.CreateEventWithResultAsync(ToDto(form, times),
-            createdByUserId: user.Id);
+            createdByUserId: userId);
 
         if (result.Succeeded && result.Event is not null)
         {
@@ -320,8 +316,7 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, CalendarEventFormViewModel form)
     {
-        var (userError, user) = await RequireCurrentUserAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
@@ -330,13 +325,13 @@ internal sealed class CalendarController : HumansControllerBase
         var times = CalendarEventForm.Resolve(form, ModelState, _localizer);
         if (times is null || !ModelState.IsValid)
         {
-            _logger.LogWarning("Rejected invalid calendar edit form for user {UserId}", user.Id);
+            _logger.LogWarning("Rejected invalid calendar edit form for user {UserId}", userId);
             form.TeamOptions = await GetSelectableTeamsAsync();
             return View(form);
         }
 
         var result = await _calendar.UpdateEventWithResultAsync(id, ToDto(form, times),
-            updatedByUserId: user.Id);
+            updatedByUserId: userId);
 
         if (result.NotFound) return NotFound();
         if (result.Succeeded) return RedirectToAction(nameof(Event), new { id });
@@ -355,13 +350,12 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var (userError, user) = await RequireCurrentUserAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
 
-        await _calendar.DeleteEventAsync(id, deletedByUserId: user.Id);
+        await _calendar.DeleteEventAsync(id, deletedByUserId: userId);
         return RedirectToAction(nameof(Index));
     }
 
@@ -369,8 +363,7 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelOccurrence(Guid id, string originalStartUtc)
     {
-        var (userError, user) = await RequireCurrentUserAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
@@ -379,7 +372,7 @@ internal sealed class CalendarController : HumansControllerBase
         var originalDate = ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) : null;
         if (original is null && originalDate is null) return NotFound();
 
-        if (!await _calendar.CancelOccurrenceAsync(id, original, user.Id, originalDate: originalDate))
+        if (!await _calendar.CancelOccurrenceAsync(id, original, userId, originalDate: originalDate))
             SetError(_localizer["Calendar_InvalidOccurrenceOverride"]);
         return RedirectToAction(nameof(Event), new { id });
     }
@@ -418,8 +411,7 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditOccurrence(Guid id, string originalStartUtc, OccurrenceOverrideFormViewModel form)
     {
-        var (userError, user) = await RequireCurrentUserAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
@@ -440,7 +432,7 @@ internal sealed class CalendarController : HumansControllerBase
             return View("OccurrenceEdit", form);
         }
         if (!await _calendar.OverrideOccurrenceAsync(id, original,
-                dto, user.Id, originalDate: originalDate))
+                dto, userId, originalDate: originalDate))
         {
             _logger.LogWarning("Rejected calendar occurrence override for event {EventId}", id);
             ModelState.AddModelError(string.Empty, _localizer["Calendar_InvalidOccurrenceOverride"]);

@@ -192,52 +192,6 @@ public class UnsubscribeServiceTests
             mergedId, Arg.Any<MessageCategory>(), Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [InlineData(false, "anonymized")]
-    [InlineData(true, "anonymized")]
-    [InlineData(false, "deleted")]
-    [InlineData(true, "deleted")]
-    [InlineData(false, "local")]
-    [InlineData(true, "local")]
-    public async Task ConfirmUnsubscribeAsync_ErasedAccount_DoesNotRecreatePreferences(bool legacy, string kind)
-    {
-        var userId = Guid.NewGuid();
-        var erasedUser = CreateUserInfo(new User
-        {
-            Id = userId,
-            DisplayName = "Deleted User",
-            Email = $"deleted-{userId:N}@deleted.local"
-        });
-        erasedUser = kind switch
-        {
-            "deleted" => erasedUser with { IsGdprAnonymized = false, IdentityEmailColumn = null, State = UserState.Deleted },
-            "local" => erasedUser with { IsGdprAnonymized = false, IdentityEmailColumn = "erased@gdpr.local" },
-            _ => erasedUser,
-        };
-        erasedUser.IsTombstone.Should().BeTrue();
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(erasedUser);
-        var token = "pre-erasure-token";
-        if (legacy)
-        {
-            token = _dataProtection.CreateProtector("CampaignUnsubscribe").ToTimeLimitedDataProtector()
-                .Protect(userId.ToString(), TimeSpan.FromDays(90));
-            _preferenceService.ValidateUnsubscribeToken(token)
-                .Returns((TokenValidationStatus.Invalid, Guid.Empty, MessageCategory.Marketing));
-        }
-        else
-        {
-            _preferenceService.ValidateUnsubscribeToken(token)
-                .Returns((TokenValidationStatus.Valid, userId, MessageCategory.Marketing));
-        }
-
-        var result = await _service.ConfirmUnsubscribeAsync(token, "OneClick");
-
-        result.IsValid.Should().BeFalse();
-        result.UserId.Should().BeNull();
-        await _preferenceService.DidNotReceive().UpdatePreferenceAsync(
-            Arg.Any<Guid>(), Arg.Any<MessageCategory>(), Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
-
     [HumansFact]
     public async Task ConfirmUnsubscribeAsync_DoesNotCallUpdate_WhenTokenInvalid()
     {

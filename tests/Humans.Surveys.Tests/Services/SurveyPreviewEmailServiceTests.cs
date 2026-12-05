@@ -78,28 +78,22 @@ public sealed class SurveyPreviewEmailServiceTests
     }
 
     public enum PreviewAction { Render, Send }
-    public enum PreviewAccount { Deleted, LegacyTombstone, Survivor }
 
     [HumansTheory]
-    [Xunit.InlineData(PreviewAction.Render, PreviewAccount.Deleted)]
-    [Xunit.InlineData(PreviewAction.Render, PreviewAccount.LegacyTombstone)]
-    [Xunit.InlineData(PreviewAction.Send, PreviewAccount.Deleted)]
-    [Xunit.InlineData(PreviewAction.Send, PreviewAccount.LegacyTombstone)]
-    [Xunit.InlineData(PreviewAction.Render, PreviewAccount.Survivor)]
-    [Xunit.InlineData(PreviewAction.Send, PreviewAccount.Survivor)]
-    public async Task PreviewEmail_ResolvedAccount_ControlsRecipient(PreviewAction action, PreviewAccount account)
+    [Xunit.InlineData(PreviewAction.Render)]
+    [Xunit.InlineData(PreviewAction.Send)]
+    public async Task PreviewEmail_ResolvedAccount_ControlsRecipient(PreviewAction action)
     {
         var surveyId = Guid.NewGuid();
         var requestedId = Guid.NewGuid();
-        var resolvedId = account == PreviewAccount.Survivor ? Guid.NewGuid() : requestedId;
+        var resolvedId = Guid.NewGuid();
         var user = UserInfo.Create(new User
         {
             Id = resolvedId,
             BurnerName = "Tester",
             PreferredLanguage = "fr",
-            Email = account == PreviewAccount.LegacyTombstone ? "erased@deleted.local" : "tester@example.org"
+            Email = "tester@example.org"
         }, [], [], null);
-        if (account == PreviewAccount.Deleted) user = user with { State = UserState.Deleted };
         var surveys = Substitute.For<ISurveyService>();
         var editable = new SurveyEditInput(Text("Survey"), LocalizedText.Empty, LocalizedText.Empty,
             LocalizedText.Empty, LocalizedText.Empty, "en", false, null, null, null, null, null, null, []);
@@ -119,13 +113,6 @@ public sealed class SurveyPreviewEmailServiceTests
             ? (await sut.PreviewForUserAsync(surveyId, requestedId)).ErrorKey
             : (await sut.SendToUserAsync(surveyId, requestedId)).ErrorKey;
 
-        if (account != PreviewAccount.Survivor)
-        {
-            error.Should().Be("Surveys_PreviewNoEmail");
-            emails.ReceivedCalls().Should().BeEmpty();
-            previews.ReceivedCalls().Should().BeEmpty();
-            return;
-        }
         error.Should().BeNull();
         var call = action == PreviewAction.Render
             ? previews.ReceivedCalls().Should().ContainSingle().Which

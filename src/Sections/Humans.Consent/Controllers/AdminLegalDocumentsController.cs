@@ -60,16 +60,15 @@ internal sealed class AdminLegalDocumentsController(
             return View("~/Views/AdminLegalDocuments/CreateLegalDocument.cshtml", model);
         }
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
 
         var result = await adminLegalDocumentService.CreateLegalDocumentWithInitialSyncAsync(
-            ToUpsertRequest(model, folderPath), actor.Id);
+            ToUpsertRequest(model, folderPath), actorId);
         if (result is null) return NotFound();
         var document = result.Document;
 
         logger.LogInformation("Admin {AdminId} created legal document {DocumentId} ({Name})",
-            actor.Id, document.Id, document.Name);
+            actorId, document.Id, document.Name);
 
         if (result.InitialSyncStatus == AdminLegalDocumentInitialSyncStatus.Synced)
         {
@@ -142,19 +141,18 @@ internal sealed class AdminLegalDocumentsController(
             return View("~/Views/AdminLegalDocuments/EditLegalDocument.cshtml", model);
         }
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
 
         var document = await adminLegalDocumentService.UpdateLegalDocumentAsync(
             id,
-            ToUpsertRequest(model, folderPath), actor.Id);
+            ToUpsertRequest(model, folderPath), actorId);
 
         if (document is null)
         {
             return NotFound();
         }
 
-        logger.LogInformation("Admin {AdminId} updated legal document {DocumentId}", actor.Id, id);
+        logger.LogInformation("Admin {AdminId} updated legal document {DocumentId}", actorId, id);
 
         SetSuccess($"Legal document '{document.Name}' updated successfully.");
         return RedirectToAction(nameof(LegalDocuments));
@@ -164,16 +162,15 @@ internal sealed class AdminLegalDocumentsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ArchiveLegalDocument(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
 
-        var document = await adminLegalDocumentService.ArchiveLegalDocumentAsync(id, actor.Id);
+        var document = await adminLegalDocumentService.ArchiveLegalDocumentAsync(id, actorId);
         if (document is null)
         {
             return NotFound();
         }
 
-        logger.LogInformation("Admin {AdminId} archived legal document {DocumentId}", actor.Id, id);
+        logger.LogInformation("Admin {AdminId} archived legal document {DocumentId}", actorId, id);
 
         SetSuccess($"Legal document '{document.Name}' archived.");
         return RedirectToAction(nameof(LegalDocuments));
@@ -183,13 +180,12 @@ internal sealed class AdminLegalDocumentsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncLegalDocument(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
 
         try
         {
-            var result = await adminLegalDocumentService.SyncLegalDocumentAsync(id, actor.Id);
-            logger.LogInformation("Admin {AdminId} triggered sync for legal document {DocumentId}", actor.Id, id);
+            var result = await adminLegalDocumentService.SyncLegalDocumentAsync(id, actorId);
+            logger.LogInformation("Admin {AdminId} triggered sync for legal document {DocumentId}", actorId, id);
 
             SetSuccess(result ?? "Document is already up to date.");
         }
@@ -206,10 +202,9 @@ internal sealed class AdminLegalDocumentsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateVersionSummary(Guid id, Guid versionId, [FromForm] string? changesSummary)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
 
-        var updated = await adminLegalDocumentService.UpdateVersionSummaryAsync(id, versionId, changesSummary, actor.Id);
+        var updated = await adminLegalDocumentService.UpdateVersionSummaryAsync(id, versionId, changesSummary, actorId);
         if (updated == VersionSummaryUpdateResult.NotFound)
         {
             return NotFound();

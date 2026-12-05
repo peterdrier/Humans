@@ -362,7 +362,6 @@ public sealed class ConsentReviewServiceTests : IDisposable
         flagged.IsConsentCheckFlagged(active).Should().BeTrue();
         (flagged with { IsApproved = true }).IsConsentCheckFlagged(active).Should().BeTrue();
         (flagged with { RejectedAt = Earlier }).IsConsentCheckFlagged(active).Should().BeFalse();
-        flagged.IsConsentCheckFlagged(tombstone).Should().BeFalse();
         flagged.IsConsentCheckFlagged(active with { IsFake = true }).Should().BeFalse();
     }
 

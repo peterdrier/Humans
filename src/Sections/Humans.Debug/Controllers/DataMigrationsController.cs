@@ -27,11 +27,10 @@ internal sealed class DataMigrationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(string key)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Unauthorized();
 
-        var rows = await dataMigrations.ApplyAsync(key, actor.Id);
+        var rows = await dataMigrations.ApplyAsync(key, actorId);
         if (rows is null)
             return NotFound();
 

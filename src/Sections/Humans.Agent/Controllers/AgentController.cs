@@ -32,8 +32,7 @@ internal sealed class AgentController(
     [ValidateAntiForgeryToken]
     public async Task Ask([FromBody] AgentAskRequest body)
     {
-        var (missing, user) = await RequireCurrentUserAsync();
-        if (missing is not null)
+        if (await GetCurrentUserInfoAsync() is not { } user)
         {
             Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
@@ -98,12 +97,11 @@ internal sealed class AgentController(
         bool unansweredOnly = false, Guid? userId = null,
         int page = 0)
     {
-        var (missing, currentUser) = await RequireCurrentUserAsync();
-        if (missing is not null) return missing;
+        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
 
         var isAdmin = RoleChecks.IsAdminOrBoard(User);
         var (rows, hasNext) = await LoadConversationsAsync(
-            isAdmin, currentUser.Id, unansweredOnly, userId, page);
+            isAdmin, currentUserId, unansweredOnly, userId, page);
         return View(new AgentConversationsViewModel(
             rows, IsAdminView: isAdmin, Page: page < 0 ? 0 : page, HasNext: hasNext));
     }
@@ -111,11 +109,10 @@ internal sealed class AgentController(
     [HttpGet("Conversation/{id:guid}")]
     public async Task<IActionResult> Conversation(Guid id)
     {
-        var (missing, currentUser) = await RequireCurrentUserAsync();
-        if (missing is not null) return missing;
+        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
 
         // 404, not 403: someone else's conversation must not be inferable from the status code.
-        var view = await agent.GetMyConversationAsync(currentUser.Id, id);
+        var view = await agent.GetMyConversationAsync(currentUserId, id);
         if (view is null) return NotFound();
 
         return View(view);
@@ -124,11 +121,10 @@ internal sealed class AgentController(
     [HttpGet("Conversations/{id:guid}")]
     public async Task<IActionResult> ConversationDetail(Guid id)
     {
-        var (missing, currentUser) = await RequireCurrentUserAsync();
-        if (missing is not null) return missing;
+        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
 
         var isAdmin = RoleChecks.IsAdminOrBoard(User);
-        var conv = await LoadConversationForViewerAsync(isAdmin, currentUser.Id, id);
+        var conv = await LoadConversationForViewerAsync(isAdmin, currentUserId, id);
         if (conv is null) return NotFound();
 
         return View(new AgentConversationDetailViewModel(conv, IsAdminView: isAdmin));

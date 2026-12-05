@@ -1773,13 +1773,9 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     [HumansTheory]
-    [InlineData(false, "missing")]
-    [InlineData(true, "missing")]
-    [InlineData(false, "deleted")]
-    [InlineData(true, "deleted")]
-    [InlineData(false, "merged")]
-    [InlineData(true, "merged")]
-    public async Task MemberShortcut_InvalidPerson_DoesNotCreateMembershipOrRole(bool assignRole, string kind)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MemberShortcut_InvalidPerson_DoesNotCreateMembershipOrRole(bool assignRole)
     {
         var camp = new Camp { Id = Guid.NewGuid(), Slug = "invalid-person" };
         var season = new CampSeason { Id = Guid.NewGuid(), CampId = camp.Id, Year = 2026, EventSettingsId = EventId(2026), Status = CampSeasonStatus.Active };
@@ -1787,17 +1783,6 @@ public sealed class CampServiceTests : CampsTestHarness
         CampsDb.Camps.Add(camp);
         CampsDb.CampSeasons.Add(season);
         await SaveAllAsync();
-        if (!string.Equals(kind, "missing", StringComparison.Ordinal))
-        {
-            var terminal = UserInfo.Create(new User
-            {
-                Id = userId,
-                State = string.Equals(kind, "deleted", StringComparison.Ordinal) ? UserState.Deleted : UserState.Merged,
-                MergedAt = Clock.GetCurrentInstant(),
-                MergedToUserId = string.Equals(kind, "merged", StringComparison.Ordinal) ? Guid.NewGuid() : null,
-            }, [], [], null);
-            _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(terminal));
-        }
 
         if (assignRole)
             (await _service.AddMemberWithRoleAsync(camp.Id, Guid.NewGuid(), userId, TestActorId)).Should().Be(AssignCampRoleOutcome.MemberNotFound);

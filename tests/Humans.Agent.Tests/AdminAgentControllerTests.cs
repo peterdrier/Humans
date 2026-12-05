@@ -20,16 +20,11 @@ namespace Humans.Agent.Tests;
 
 public sealed class AdminAgentControllerTests
 {
-    [HumansTheory]
-    [Xunit.InlineData(true)]
-    [Xunit.InlineData(false)]
-    public async Task Settings_ResolvedActor_IsForwarded(bool actorExists)
+    [HumansFact]
+    public async Task Settings_SignedInUser_IsForwarded()
     {
         var actorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
-        if (actorExists)
-            users.GetUserInfoAsync(actorId).Returns(UserInfo.Create(
-                new User { Id = actorId, BurnerName = "Admin" }, [], [], null));
         var settings = Substitute.For<IAgentSettingsService>();
         var context = new DefaultHttpContext
         {
@@ -45,16 +40,8 @@ public sealed class AdminAgentControllerTests
 
         var result = await controller.Settings(new AdminAgentSettingsViewModel());
 
-        if (actorExists)
-        {
-            result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#agent");
-            await settings.Received(1).UpdateAsync(Arg.Any<Action<AgentSettings>>(), actorId);
-        }
-        else
-        {
-            result.Should().BeOfType<UnauthorizedResult>();
-            await settings.DidNotReceive().UpdateAsync(Arg.Any<Action<AgentSettings>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        }
+        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#agent");
+        await settings.Received(1).UpdateAsync(Arg.Any<Action<AgentSettings>>(), actorId);
     }
 
     [HumansTheory]

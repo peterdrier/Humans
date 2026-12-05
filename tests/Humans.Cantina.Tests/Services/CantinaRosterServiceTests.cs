@@ -295,49 +295,6 @@ public class CantinaRosterServiceTests
         controller.TempData.ContainsKey(CantinaController.HealthRevealedKey).Should().BeFalse();
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(CantinaDisclosure.RevealHealth, AccountScenario.Merged)]
-    [Xunit.InlineData(CantinaDisclosure.RevealHealth, AccountScenario.Missing)]
-    [Xunit.InlineData(CantinaDisclosure.Csv, AccountScenario.Merged)]
-    [Xunit.InlineData(CantinaDisclosure.Csv, AccountScenario.Missing)]
-    [Xunit.InlineData(CantinaDisclosure.RevealDayHealth, AccountScenario.Merged)]
-    [Xunit.InlineData(CantinaDisclosure.RevealDayHealth, AccountScenario.Missing)]
-    [Xunit.InlineData(CantinaDisclosure.DayCsv, AccountScenario.Merged)]
-    [Xunit.InlineData(CantinaDisclosure.DayCsv, AccountScenario.Missing)]
-    public async Task Disclosure_Actor_ResolvedBeforeRows(CantinaDisclosure action, AccountScenario account)
-    {
-        var archivedId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        var controller = Controller(archivedId);
-        _userRead.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(
-            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivorId }, [], [], null));
-        var burn = ActiveEvent();
-        _burnSettings.GetActiveEventSettings().Returns(burn);
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            CantinaDisclosure.RevealHealth => () => controller.RevealHealth(0),
-            CantinaDisclosure.Csv => () => controller.Csv(0),
-            CantinaDisclosure.RevealDayHealth => () => controller.RevealDayHealth(0),
-            _ => () => controller.DayCsv(0),
-        };
-
-        if (account == AccountScenario.Missing)
-            (await invoke()).Should().BeOfType<UnauthorizedResult>();
-        else
-        {
-            await invoke();
-            var auditAction = action is CantinaDisclosure.RevealHealth or CantinaDisclosure.RevealDayHealth
-                ? CantinaAuditActions.CantinaHealthDetailsRevealed
-                : CantinaAuditActions.CantinaRosterExported;
-            await _audit.Received(1).LogAsync(auditAction, "EventSettings", burn.Id,
-                Arg.Any<string>(), survivorId);
-            return;
-        }
-
-        _burnSettings.ReceivedCalls().Should().BeEmpty();
-        _audit.ReceivedCalls().Should().BeEmpty();
-    }
-
     private CantinaController Controller(Guid actorId)
     {
         _userRead.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())

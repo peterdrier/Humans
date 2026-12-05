@@ -27,8 +27,7 @@ internal sealed class GrantsAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var (error, _) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is null) return Challenge();
 
         var programs = new List<ProgramInfo>();
         foreach (var program in await grants.GetProgramsAsync())
@@ -57,11 +56,10 @@ internal sealed class GrantsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ProgramFormViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await grants.CreateProgramAsync(model.ToSave(), user.Id);
+        var result = await grants.CreateProgramAsync(model.ToSave(), userId);
         if (result.Refusal is { } refusal)
         {
             ModelState.AddModelError(string.Empty, refusal);
@@ -100,14 +98,13 @@ internal sealed class GrantsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid programId, ProgramFormViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Administer);
         if (forbidden is not null) return forbidden;
         model.Id = programId;
         if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await grants.UpdateProgramAsync(programId, model.ToSave(), user.Id);
+        var result = await grants.UpdateProgramAsync(programId, model.ToSave(), userId);
         if (result.Refusal is { } refusal)
         {
             ModelState.AddModelError(string.Empty, refusal);
@@ -155,17 +152,16 @@ internal sealed class GrantsAdminController(
     private async Task<IActionResult> ManageAsync(
         Guid programId, Func<Guid, Task<(GrantMutationResult Result, string Success)>> act)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Manage);
         if (forbidden is not null) return forbidden;
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, user.Id);
+            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, userId);
             return BadRequest(ModelState);
         }
 
-        var (result, success) = await act(user.Id);
+        var (result, success) = await act(userId);
         if (result.NotFound) return NotFound();
         if (result.Refusal is { } refusal)
             SetError(refusal);

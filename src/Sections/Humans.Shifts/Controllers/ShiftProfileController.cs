@@ -27,12 +27,11 @@ internal sealed class ShiftProfileController(
     {
         try
         {
-            var user = await GetCurrentUserInfoAsync();
-            if (user is null)
+            if (GetCurrentUserId() is not { } userId)
                 return NotFound();
-            var profile = await shiftMgmt.GetShiftProfileAsync(user.Id);
+            var profile = await shiftMgmt.GetShiftProfileAsync(userId);
             var model = ShiftInfoViewModel.FromProfile(profile);
-            await PopulateTagsAsync(model, user.Id);
+            await PopulateTagsAsync(model, userId);
             return View(model);
         }
         catch (Exception ex)
@@ -55,13 +54,12 @@ internal sealed class ShiftProfileController(
 
         try
         {
-            var user = await GetCurrentUserInfoAsync();
-            if (user is null)
+            if (GetCurrentUserId() is not { } userId)
                 return NotFound();
 
-            var existing = await shiftMgmt.GetShiftProfileAsync(user.Id);
+            var existing = await shiftMgmt.GetShiftProfileAsync(userId);
 
-            if (!await shiftProfiles.SetVolunteerTagPreferencesAsync(user.Id, model.EditableShiftTagIds))
+            if (!await shiftProfiles.SetVolunteerTagPreferencesAsync(userId, model.EditableShiftTagIds))
             {
                 SetError(shiftsLocalizer["Shifts_TagPreferencesInvalid"].Value);
                 await PopulateCatalogAsync(model);
@@ -69,7 +67,7 @@ internal sealed class ShiftProfileController(
             }
 
             await shiftMgmt.UpdateShiftProfileAsync(new ShiftVolunteerProfileInfo(
-                user.Id,
+                userId,
                 ShiftInfoViewModel.MergeSkills(
                     model.SelectedSkills, model.SkillOtherText, existing?.Skills),
                 ShiftInfoViewModel.MergePersistedQuirks(

@@ -82,17 +82,16 @@ internal sealed class WorkgroupsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegisterExisting(RegisterExistingViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected invalid Workgroup registration form for user {UserId}", user.Id);
+            logger.LogWarning("Rejected invalid Workgroup registration form for user {UserId}", userId);
             return await RegisterExistingViewAsync(model);
         }
 
         // Midnight UTC is precise enough for a backdated start.
         var registeredAt = model.RegisteredOn.AtMidnight().InUtc().ToInstant();
-        var result = await workgroups.RegisterExistingAsync(user.Id,
+        var result = await workgroups.RegisterExistingAsync(userId,
             new WorkgroupBootstrap(model.Application.ToApplication(), model.CoordinatorUserId, registeredAt,
                 model.Budget.ToSave()));
         if (result.Refusal is { } refusal)
@@ -119,8 +118,7 @@ internal sealed class WorkgroupsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Budget(Guid id, WorkgroupBudgetFormViewModel model, string slug)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (!ModelState.IsValid)
         {
@@ -129,7 +127,7 @@ internal sealed class WorkgroupsAdminController(
             return RedirectToAction("Details", "Workgroups", new { slug = id });
         }
 
-        var result = await workgroups.SetBudgetAsync(id, user.Id, model.ToSave());
+        var result = await workgroups.SetBudgetAsync(id, userId, model.ToSave());
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Workgroups admin Budget: rule {Rule}", refusal.Key);
@@ -171,11 +169,10 @@ internal sealed class WorkgroupsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Settings(WorkgroupsSettingsViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid) return View(model);
 
-        var result = await workgroups.SetRootDriveFolderIdAsync(model.RootDriveFolderId, user.Id);
+        var result = await workgroups.SetRootDriveFolderIdAsync(model.RootDriveFolderId, userId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Workgroups root Drive folder rejected: rule {Rule}", refusal.Key);
@@ -193,17 +190,16 @@ internal sealed class WorkgroupsAdminController(
     private async Task<IActionResult> ActAsync<T>(
         Func<Guid, Task<T>> action, string success, Guid? id = null, string? slug = null, string? draft = null) where T : WorkgroupMutationResult
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed workgroup admin {Action} input for user {UserId}",
-                ControllerContext.ActionDescriptor.ActionName, user.Id);
+                ControllerContext.ActionDescriptor.ActionName, userId);
             return BadRequest(ModelState);
         }
 
-        var result = await action(user.Id);
+        var result = await action(userId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Workgroups admin {Action}: rule {Rule}",

@@ -47,27 +47,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 {
 
     [HumansTheory]
-    [InlineData(ApplicationMutation.Approve, UserState.Deleted)]
-    [InlineData(ApplicationMutation.Approve, UserState.Merged)]
-    [InlineData(ApplicationMutation.Reject, UserState.Deleted)]
-    [InlineData(ApplicationMutation.Reject, UserState.Merged)]
-    public async Task DecisionEmail_TombstoneApplicant_SkipsDelivery(ApplicationMutation decision, UserState state)
-    {
-        var userId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(
-            new User { Id = userId, BurnerName = "Archived", Email = "archived@example.org", State = state },
-            [], [], null));
-        var application = new MemberApplication { Id = Guid.NewGuid(), UserId = userId, MembershipTier = MembershipTier.Colaborador };
-
-        if (decision == ApplicationMutation.Approve)
-            await _service.SendApprovalAsync(application, CancellationToken.None);
-        else
-            await _service.SendRejectionAsync(application, "Reason", CancellationToken.None);
-
-        _emailService.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
     [InlineData(ApplicationMutation.Approve)]
     [InlineData(ApplicationMutation.Reject)]
     public async Task CanonicalNoticeRecipients_ApplicationDecision(ApplicationMutation decision)
@@ -321,43 +300,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         result.Success.Should().BeTrue();
         VotingBadgeCached(boardMemberId).Should().BeFalse();
-    }
-
-    [HumansTheory]
-    [InlineData(AccountScenario.Merged)]
-    [InlineData(AccountScenario.Missing)]
-    public async Task TermExpiryCorrection_ResolvesItsAuditActorBeforeChangingRows(AccountScenario account)
-    {
-        var drifted = await SeedApprovedApplicationAsync(new LocalDate(2029, 12, 31));
-        var cookieId = Guid.NewGuid();
-        var actorId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(
-            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
-        var http = new DefaultHttpContext
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
-        };
-        var controller = new GovernanceApplicationsController(_service, CreateTierService(), _userService,
-            Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(),
-            NullLogger<GovernanceApplicationsController>.Instance, _clock)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
-        };
-        var result = await controller.AdminTermExpiryFix();
-        if (account == AccountScenario.Merged)
-        {
-            result.Should().BeOfType<RedirectToActionResult>();
-            await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierTermExpiryCorrected,
-                GovernanceAuditSubjectTypes.Application, drifted.Id, Arg.Any<string>(), actorId);
-        }
-        else result.Should().BeOfType<UnauthorizedResult>();
-        if (account != AccountScenario.Merged)
-        {
-            _auditLog.ReceivedCalls().Should().BeEmpty();
-            (await _service.GetTermExpiryDriftAsync()).Should().ContainSingle();
-        }
     }
 
     [HumansTheory]

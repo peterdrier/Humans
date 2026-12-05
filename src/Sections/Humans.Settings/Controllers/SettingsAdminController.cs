@@ -33,10 +33,9 @@ internal sealed class SettingsAdminController(
             return ShowForm(model);
         }
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var result = await settingsService.SaveEventSettingsAsync(parsed.Settings!, actor.Id);
+        var result = await settingsService.SaveEventSettingsAsync(parsed.Settings!, actorId);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.ErrorMessage!);
@@ -53,10 +52,9 @@ internal sealed class SettingsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> TimeZone(string timeZoneId)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var result = await settingsService.SaveTimeZoneAsync(timeZoneId ?? string.Empty, actor.Id);
+        var result = await settingsService.SaveTimeZoneAsync(timeZoneId ?? string.Empty, actorId);
         if (!result.Succeeded)
             return BackToTab(result.ErrorMessage!);
 
@@ -68,10 +66,9 @@ internal sealed class SettingsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Retention(int days)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var result = await settingsService.SaveRetentionDaysAsync(days, actor.Id);
+        var result = await settingsService.SaveRetentionDaysAsync(days, actorId);
         if (result.Succeeded)
             SetSuccess("Retention period saved.");
         else
@@ -83,10 +80,9 @@ internal sealed class SettingsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var result = await settingsService.ActivateEventSettingsAsync(id, actor.Id);
+        var result = await settingsService.ActivateEventSettingsAsync(id, actorId);
         if (!result.Succeeded)
             return BackToTab(result.ErrorMessage!);
 

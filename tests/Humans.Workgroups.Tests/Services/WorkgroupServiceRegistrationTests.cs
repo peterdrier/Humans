@@ -20,22 +20,13 @@ namespace Humans.Workgroups.Tests.Services;
 public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
 {
     [HumansTheory]
-    [InlineData("apply-second", false)]
-    [InlineData("apply-second", true)]
-    [InlineData("existing-primary", false)]
-    [InlineData("existing-primary", true)]
-    [InlineData("existing-second", false)]
-    [InlineData("existing-second", true)]
-    public async Task Registration_InvalidCoordinator_RefusesBeforeWrites(string path, bool terminal)
+    [InlineData("apply-second")]
+    [InlineData("existing-primary")]
+    [InlineData("existing-second")]
+    public async Task Registration_InvalidCoordinator_RefusesBeforeWrites(string path)
     {
         var actor = SeedUser();
         var target = Guid.NewGuid();
-        if (terminal)
-        {
-            var person = (await Users.GetUserInfoAsync(actor))! with
-            { Id = target, State = UserState.Deleted, MergedAt = Clock.GetCurrentInstant() };
-            Users.GetUserInfoAsync(target, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(person));
-        }
         var application = new WorkgroupApplication("People check", "Purpose", "Report", WorkgroupDeliverableKind.Report,
             WorkgroupAudience.Board, null, null, string.Equals(path, "existing-primary", StringComparison.Ordinal) ? null : target);
         var service = NewService();

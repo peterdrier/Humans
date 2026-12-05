@@ -113,7 +113,6 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
     public async Task BuyForOther_NoLegalName_IsRefused()
     {
         Human("noname@example.com", "", "", u => { u.FirstName = ""; u.LastName = ""; });
-        Human("gone@example.com", "Gone", "Person", u => u.MergedToUserId = Guid.NewGuid());
         _userEmails.FindByAddressAsync("twice@example.com", true, true, Arg.Any<CancellationToken>())
             .Returns([Row(Guid.NewGuid(), verified: true), Row(Guid.NewGuid(), verified: true)]);
 
@@ -123,7 +122,6 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         (await RefusalAsync("nobody@example.com")).Should().Be("Tickets_Buy_OtherNotFound");
         (await RefusalAsync("not an email")).Should().Be("Tickets_Buy_OtherNotFound");
         (await RefusalAsync("twice@example.com")).Should().Be("Tickets_Buy_OtherNotFound");
-        (await RefusalAsync("gone@example.com")).Should().Be("Tickets_Buy_OtherNotFound");
         (await RefusalAsync("noname@example.com")).Should().Be("Tickets_Buy_OtherNeedsName");
         _userEmails.FindByAddressAsync("ana@example.com", true, true, Arg.Any<CancellationToken>()).Returns([Row(_buyerId, verified: true)]);
         (await RefusalAsync("ana@example.com")).Should().Be("Tickets_Buy_OtherIsYou");

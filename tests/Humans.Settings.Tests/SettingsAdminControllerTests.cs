@@ -56,50 +56,6 @@ public sealed class SettingsAdminControllerTests
         return controller;
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(SettingsMutation.SaveForm, AccountScenario.Merged)]
-    [Xunit.InlineData(SettingsMutation.SaveForm, AccountScenario.Missing)]
-    [Xunit.InlineData(SettingsMutation.SetTimeZone, AccountScenario.Merged)]
-    [Xunit.InlineData(SettingsMutation.SetTimeZone, AccountScenario.Missing)]
-    [Xunit.InlineData(SettingsMutation.Activate, AccountScenario.Merged)]
-    [Xunit.InlineData(SettingsMutation.Activate, AccountScenario.Missing)]
-    public async Task Mutations_Account_ResolvedBeforeWrite(SettingsMutation action, AccountScenario account)
-    {
-        var controller = BuildSut();
-        var cookieId = Guid.Parse(controller.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var survivorId = Guid.NewGuid();
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivorId }, [], [], null));
-        });
-        _settings.SaveTimeZoneAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new EventSettingsSaveResult(true));
-        _settings.ActivateEventSettingsAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new EventSettingsSaveResult(true));
-        var eventId = Guid.NewGuid();
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            SettingsMutation.SaveForm => () => controller.Index(MakeForm(eventId, false)),
-            SettingsMutation.SetTimeZone => () => controller.TimeZone("Europe/Madrid"),
-            SettingsMutation.Activate => () => controller.Activate(eventId),
-            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
-        };
-
-        if (account == AccountScenario.Missing)
-            (await invoke()).Should().BeOfType<ChallengeResult>();
-        else
-        {
-            (await invoke()).Should().BeOfType<RedirectResult>();
-            var write = _settings.ReceivedCalls().Should().ContainSingle().Subject;
-            write.GetArguments()[1].Should().Be(survivorId);
-            return;
-        }
-
-        _settings.ReceivedCalls().Should().BeEmpty();
-        controller.TempData.Should().BeEmpty();
-    }
-
     private static EventSettingsViewModel MakeForm(Guid? id, bool isActive) => new()
     {
         Id = id,
