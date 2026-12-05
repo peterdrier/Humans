@@ -3,12 +3,12 @@
   src/Sections/Humans.Notifications.Contracts/**
 -->
 <!-- freshness:flag-on-change
-  Board contract, entry shape, audience labels, rebuild/reconcile semantics, admin view routes, or the per-source migration table may have shifted. This spec supersedes notification-inbox.md once phase 4 lands.
+  Board contract, entry shape, audience labels, rebuild/reconcile semantics, admin view routes, or the per-source migration table may have shifted. Planned replacement; current behavior remains in Notifications.md until the switch lands.
 -->
 
 # Notification Board
 
-**Status:** Approved design (Peter, 2026-09-09). Supersedes [`notification-inbox.md`](notification-inbox.md) when phase 4 lands; until then that document describes what runs.
+**Status:** Planned replacement, approved by Peter 2026-09-09. The board and publisher contracts below are not implemented in the current tree. [`Notifications.md`](../Notifications.md) documents the running stored inbox; [`notification-inbox.md`](notification-inbox.md) describes its user journeys. This design's contracts, routes and jobs are proposed until their phases land. The per-source migration tables are the design snapshot, not an inventory of today's emitters; recheck current callers before implementation.
 
 ## Business Context
 
@@ -189,7 +189,9 @@ Every source today, and what it becomes. Audience is who the entry is published 
 | Workgroup membership-requests things-to-do | Workgroups | one per workgroup you coordinate with pending members | `User` (each coordinator) | no pending members left |
 | Workgroup update-due things-to-do | Workgroups | one per workgroup you coordinate whose update is due | `User` (each coordinator) | update posted |
 | Task-requests things-to-do | Tasks | one per team where you hold the Tasks manage permission and tasks have waiting requests | `User` (each permission holder) | no waiting requests left |
-| AssemblyVoteOpened | Governance | one per open assembly vote you are on the roster for | `User` | the vote closes or is cancelled (retracting one voter's entry on cast needs a user+key resolve `INotificationAutoResolve` does not have — in the central debt ledger) |
+| AssemblyVoteOpened | Governance | one per open assembly vote you are on the roster for | `User` | the vote closes or is cancelled |
+
+The old missing-resolution note is obsolete: the running inbox supports per-user `sourceKey` resolution, and Governance already resolves a voter's prompt after casting. The board migration must preserve that completed-work behavior through its publishers; see [current auto-resolution rules](../Notifications.md#triggers).
 
 Every-active-user fan-out (`LegalDocumentSyncService.TryFanoutAsync`) is deleted; the consents entry covers it per user.
 
@@ -222,7 +224,7 @@ Every `NotificationSourceDefinition` declared at the time of writing appears in 
 - Controller routes Resolve, Dismiss, MarkRead, MarkAllRead, BulkResolve, BulkDismiss, ClickThrough, and the inbox views behind them.
 - The emitting call sites across Teams, Shifts, Issues, Camps, Auth, Governance, Feedback, Onboarding, Users, Campaigns, Google, Consent, Rideshare; the auto-resolve call sites.
 - `ISectionThingsToDo` and its implementations, `ThingsToDoViewComponent` in Base.
-- Users' `CommunicationPreference.InboxEnabled`: property override first, column drop in the same drop PR as the tables, per [`no-column-drops-for-decoupling`](../../../../../memory/architecture/no-column-drops-for-decoupling.md).
+- Email's `CommunicationPreference.InboxEnabled`: property override first, column drop in the same drop PR as the tables, per [`no-column-drops-for-decoupling`](../../../../../memory/architecture/no-column-drops-for-decoupling.md).
 
 ## Authorization
 

@@ -38,7 +38,7 @@ internal sealed class TeamResourceGoogleClient(
             var isFolder = string.Equals(file.MimeType, "application/vnd.google-apps.folder", StringComparison.Ordinal);
             var fullPath = await DriveFolderPath.ResolveAsync(
                 drivePermissions, fileId, logger, ct,
-                new DriveFileMetadata(fileId, file.Name, file.Parents as IReadOnlyList<string>, file.DriveId,
+                new DriveFileMetadata(file.Name, file.Parents as IReadOnlyList<string>, file.DriveId,
                     file.InheritedPermissionsDisabled)) ?? file.Name;
 
             return new DriveLookupResult(

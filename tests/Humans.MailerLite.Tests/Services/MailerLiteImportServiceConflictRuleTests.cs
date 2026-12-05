@@ -22,7 +22,7 @@ public class MailerLiteImportServiceConflictRuleTests
 
         var bounced = new MailerLiteSubscriber(
             "ml-id", "user@x.com", "bounced",
-            Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, [ApplyHarness.WebsiteGroupId]);
+            Instant.FromUtc(2026, 1, 1, 0, 0), null, [ApplyHarness.WebsiteGroupId]);
 
         harness.MlReturns(bounced);
         harness.SetVerifiedMatch("user@x.com", userId);
@@ -48,7 +48,7 @@ public class MailerLiteImportServiceConflictRuleTests
             "ml-id", "user@x.com", "unsubscribed",
             Instant.FromUtc(2026, 1, 1, 0, 0),
             Instant.FromUtc(2026, 4, 1, 0, 0), // UnsubscribedAt = 2026-04-01 (older than Humans)
-            null, null, [ApplyHarness.WebsiteGroupId]);
+            [ApplyHarness.WebsiteGroupId]);
 
         harness.MlReturns(unsubscribed);
         harness.SetVerifiedMatch("user@x.com", userId);
@@ -74,7 +74,7 @@ public class MailerLiteImportServiceConflictRuleTests
             "ml-id", "user@x.com", "unsubscribed",
             Instant.FromUtc(2026, 1, 1, 0, 0),
             Instant.FromUtc(2026, 4, 1, 0, 0), // UnsubscribedAt = 2026-04-01
-            null, null, [ApplyHarness.WebsiteGroupId]);
+            [ApplyHarness.WebsiteGroupId]);
 
         harness.MlReturns(unsubscribed);
         harness.SetVerifiedMatch("user@x.com", userId);

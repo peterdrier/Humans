@@ -26,9 +26,9 @@ internal sealed class CampDirectoryPageBuilder(
 
         var directoryCards = ApplyDirectoryFilters(
             camps
-                .Select(camp => new { Camp = camp, Season = camp.Seasons.FirstOrDefault() })
-                .Where(row => row.Season is { IsPublic: true })
-                .Select(row => MapCampCard(row.Camp, row.Season!, roleSummaries)),
+                .Select(camp => new { Camp = camp, Season = camp.Seasons.Single() })
+                .Where(row => row.Season.IsPublic)
+                .Select(row => MapCampCard(row.Camp, row.Season, roleSummaries)),
             filters);
 
         var cards = directoryCards
@@ -41,10 +41,9 @@ internal sealed class CampDirectoryPageBuilder(
         {
             myCamps = camps
                 .Where(camp => leadCampIds.Contains(camp.Id))
-                .Select(camp => new { Camp = camp, Season = camp.Seasons.FirstOrDefault() })
-                .Where(row => row.Season is { IsPublic: false })
-                .Select(row => MapCampCard(row.Camp, row.Season!, roleSummaries))
-                .Where(card => cards.All(publicCard => publicCard.Id != card.Id))
+                .Select(camp => new { Camp = camp, Season = camp.Seasons.Single() })
+                .Where(row => !row.Season.IsPublic)
+                .Select(row => MapCampCard(row.Camp, row.Season, roleSummaries))
                 .ToList();
         }
 

@@ -913,6 +913,51 @@ public class CalendarControllerICalTests
             .Which.Model.Should().BeOfType<CalendarMonthViewModel>().Subject;
     }
 
+    [HumansFact]
+    public async Task EditOccurrence_ExistingTimedOverride_PreservesOtherEdits()
+    {
+        var id = Guid.NewGuid();
+        var original = Instant.FromUtc(2026, 6, 2, 17, 0);
+        var moved = Instant.FromUtc(2026, 6, 3, 18, 30);
+        var exception = new CalendarEventExceptionInfo(Guid.NewGuid(), original, false,
+            moved, moved.Plus(Duration.FromHours(2)), "Special meeting", "Bring notes", "Old venue", "https://meet.test/room");
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
+            id, "Weekly meeting", null, null, null, Guid.NewGuid(), original, original.Plus(Duration.FromHours(1)),
+            false, "FREQ=WEEKLY", "Europe/Madrid", null, _now, _now, [exception]));
+        _session.SetString(DateTimeDisplayExtensions.SessionKey, "Asia/Tokyo");
+
+        var result = await CreateController().EditOccurrence(id, original.ToIso8601());
+        var form = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OccurrenceOverrideFormViewModel>().Subject;
+        form.OverrideLocation = "New venue";
+
+        form.TryBuildOverride(DateTimeZoneProviders.Tzdb[form.RecurrenceTimezone], out var saved).Should().BeTrue();
+        saved.Should().Be(new OverrideOccurrenceDto(moved, moved.Plus(Duration.FromHours(2)),
+            "Special meeting", "Bring notes", "New venue", "https://meet.test/room"));
+        form.OverrideStartLocal.Should().Be(new DateTime(2026, 6, 3, 20, 30, 0));
+    }
+
+    [HumansFact]
+    public async Task EditOccurrence_ExistingAllDayOverride_PreservesOtherEdits()
+    {
+        var id = Guid.NewGuid();
+        var original = new LocalDate(2026, 6, 2);
+        var moved = new LocalDate(2026, 6, 4);
+        var exception = new CalendarEventExceptionInfo(Guid.NewGuid(), null, false, null, null,
+            "Extended workshop", null, "Old venue", null, original, moved, moved.PlusDays(3));
+        _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
+            id, "Workshop", null, null, null, Guid.NewGuid(), null, null,
+            true, "FREQ=WEEKLY", "Europe/Madrid", null, _now, _now, [exception], original, original.PlusDays(1)));
+
+        var result = await CreateController().EditOccurrence(id, "2026-06-02");
+        var form = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OccurrenceOverrideFormViewModel>().Subject;
+        form.OverrideLocation = "New venue";
+
+        form.OverrideEndDateLocal.Should().Be(new DateTime(2026, 6, 6));
+        form.TryBuildOverride(DateTimeZone.Utc, out var saved).Should().BeTrue();
+        saved.Should().Be(new OverrideOccurrenceDto(null, null, "Extended workshop", null, "New venue", null,
+            moved, moved.PlusDays(3)));
+    }
+
     private CalendarController CreateController(ICalendarService? calendar = null)
     {
         var localizer = Substitute.For<IStringLocalizer<CalendarResource>>();

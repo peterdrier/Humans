@@ -70,40 +70,6 @@ public class WebRepositoryInjectionAnalyzerTests
     }
 
     [HumansFact]
-    public async Task Analyze_GrandfatheredViolator_Warns()
-    {
-        var source = Stubs + """
-
-            namespace Humans.Base.Attributes
-            {
-                [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
-                public sealed class GrandfatheredAttribute : System.Attribute
-                {
-                    public GrandfatheredAttribute(string ruleId, string justification, string since, string issueRef) { }
-                }
-            }
-
-            namespace Humans.Web.Controllers
-            {
-                [Humans.Base.Attributes.Grandfathered("HUM0014", "test", "2026-05-15", "test")]
-                public sealed class CampsController : Microsoft.AspNetCore.Mvc.ControllerBase
-                {
-                    public CampsController(Humans.Base.Interfaces.Repositories.ICampRepository repo) { }
-                }
-            }
-            """;
-
-        var diagnostics = await AnalyzerTestHarness.RunAsync(
-            new WebRepositoryInjectionAnalyzer(),
-            "Humans.Web",
-            source);
-
-        var hum0014 = diagnostics.Where(IsHum0014).ToList();
-        hum0014.Should().ContainSingle();
-        hum0014[0].Severity.Should().Be(Microsoft.CodeAnalysis.DiagnosticSeverity.Warning);
-    }
-
-    [HumansFact]
     public async Task Analyze_IndirectRepositoryExtension_Fires()
     {
         var source = """

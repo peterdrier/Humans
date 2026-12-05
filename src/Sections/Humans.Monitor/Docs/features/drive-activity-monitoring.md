@@ -16,164 +16,22 @@
 
 # F-13: Drive Activity Monitoring
 
-## Business Context
-
-Nobodies Collective manages Google Shared Drive folders and Groups through the system. Permission changes made outside the system (e.g., someone manually adding/removing permissions via Google Drive UI) can create security risks and data inconsistencies. The Board needs visibility into these anomalous changes to maintain control over who has access to team resources.
+Permission changes made outside Humans' service account need investigation. Monitor makes those changes visible through the audit trail; [Monitor.md](../Monitor.md) owns scan scope, checkpoints, identity resolution and failure handling. [Audit.md](../../../Humans.Audit/Docs/Audit.md) owns the log's display, filters and access.
 
 ## User Stories
 
-### US-13.1: Automatic Anomaly Detection
-**As a** system administrator
-**I want** the system to automatically check for permission changes not made by the system
-**So that** I am alerted to unauthorized access modifications
+### US-13.1: Detect external permission changes
 
-**Acceptance Criteria:**
-- Background job runs hourly via Hangfire
-- Job cancellation stops resource scanning and propagates without advancing the last-run marker; the next run re-reads the interrupted window.
-- Checks Google Drive Activity API for permission changes on all active Drive folder resources
-- Identifies changes NOT initiated by the system's service account
-- Logs each anomalous change to the audit log with `AnomalousPermissionDetected` action
-- Includes actor identity, affected resource, and specific permission changes in the log entry
+As an operator, I want the hourly scan to record permission changes on managed Drive folders that were not initiated by the service account, so I can investigate the actor, resource and access change.
 
-### US-13.2: Manual Check
-**As an** Admin (Board sees the Audit Log but not the button)
-**I want to** manually trigger a Drive activity check
-**So that** I can verify the current state on demand
+### US-13.2: Run a check on demand
 
-**Acceptance Criteria:**
-- "Check Drive Activity Now" button on the Audit Log page (`/Audit`)
-- Shows result count after completion
-- Redirects to filtered audit log view showing anomalous permission entries
-- Trigger endpoint: `POST /Monitor/CheckDriveActivity` (on `MonitorController`, `src/Sections/Humans.Monitor`)
+As an Admin, I trigger Check Drive Activity Now from the audit toolbar and see its outcome in the filtered log, so I can investigate without waiting for the scheduled scan. Board readers can inspect the log without running the check.
 
-### US-13.3: Audit Log View with Anomaly Alerts
-**As a** Board member or Admin
-**I want to** view and filter audit log entries
-**So that** I can review system activity and investigate anomalies
+### US-13.3: Review anomalous activity
 
-**Acceptance Criteria:**
-- Global audit log page at `/Audit` (on `AuditController`)
-- Filter by action type (All, Anomalous Permissions, Access Granted/Revoked, Suspensions, Roles)
-- Anomalous entries highlighted with warning styling
-- Alert banner showing total anomaly count
-- Paginated (50 per page)
-- Reached from the admin sidebar (`src/Sections/Humans.Audit/Section.cs`)
-
-## Architecture
-
-### Ownership
-
-- `GoogleAuditActions.AnomalousPermissionDetected` audit action definition (`Alert: true`, quick filter "Anomalous Permissions"; stored as a string, no migration needed) — `src/Sections/Humans.Google/Contracts/`
-- `IDriveActivityMonitorService` interface with `CheckForAnomalousActivityAsync` method, and its implementation `DriveActivityMonitorService` using Google Drive Activity API v2 — `src/Sections/Humans.Monitor/Services/`
-- `DriveActivityMonitorJob` - Hangfire background job wrapper — `src/Sections/Humans.Monitor/Jobs/`
-- `AuditController.Index` action (`/Audit`) - paginated audit log with filtering — `src/Sections/Humans.Audit/Controllers/`
-- `MonitorController.CheckDriveActivity` action (`POST /Monitor/CheckDriveActivity`) - manual trigger — `src/Sections/Humans.Monitor/Controllers/`
-- `Views/Audit/Index.cshtml` view, with `_Content.cshtml` as the partial carrying the form, filter buttons, badge and banner — `src/Sections/Humans.Audit/Views/Audit/`
-
-### Service Registration
-
-Registered unconditionally in `Humans.Monitor`'s `Section.cs`:
-`services.AddScoped<IDriveActivityMonitorService, DriveActivityMonitorService>()`.
-
-### NuGet Package
-
-`Google.Apis.DriveActivity.v2` added to `Directory.Packages.props` and referenced from `Humans.Google.csproj` — the connector implementation (`GoogleDriveActivityClient`) lives in the Google section; Monitor consumes it cross-section via `IGoogleDriveActivityClient`.
-
-## Drive Activity API Integration
-
-### API Scope
-`https://www.googleapis.com/auth/drive.activity.readonly` (read-only)
-
-### Query Pattern
-```
-POST https://driveactivity.googleapis.com/v2/activity:query
-{
-  "itemName": "items/{driveFileId}",
-  "filter": "time >= \"2025-01-01T00:00:00Z\"",
-  "pageSize": 100
-}
-```
-
-### Detection Logic
-
-For each active Drive folder resource:
-1. Query Drive Activity API for activities since the last successful run (`SettingKeys.DriveActivityMonitorLastRunAt`), falling back to 24 hours ago if no marker is stored yet
-2. Filter to permission change activities (`PrimaryActionDetail.PermissionChange != null`)
-3. Check if any actor is the system's service account by email or `people/{client_id}` identity
-4. If NOT initiated by the service account, log as anomalous
-
-### Actor Identification
-
-The Drive Activity API identifies actors as:
-- `User.KnownUser.PersonName` - email address or `people/{id}`; the per-scan resolver tries Admin Directory, then the Users external-login read model, retaining the raw id if unresolved
-- `Administrator` - Google Workspace admin
-- `System` - Google system action
-
-### Service Account Email Extraction
-
-Monitor asks `IGoogleDriveActivityClient` for the service account email and client id. The Google connector (`GoogleDriveActivityClient`) reads `client_email` and `client_id` from the service-account key itself. Monitor seeds its resolver with `people/{client_id}` so service-account actors resolve to the account email.
-
-## Data Model
-
-Uses the existing `AuditLogEntry` entity. No new tables or migrations required.
-
-### Audit Log Entry Fields for Anomalies
-
-| Field | Value |
-|-------|-------|
-| Action | `AnomalousPermissionDetected` |
-| SubjectType | `GoogleResource` |
-| SubjectId | TeamGoogleResource.Id (from DB) |
-| Description | Human-readable: "Anomalous permission change on '{name}' by {actor}: {details}" |
-| ActorUserId | `null` (system job) |
-| JobName | `DriveActivityMonitorJob` |
-
-## Background Job
-
-### Schedule
-```
-Cron: Hourly
-Job ID: monitor-drive-activity
-```
-
-### Lookback Window
-Time-window dedup: each run queries only activity since the last successful run's marker (`DriveActivityMonitor:LastRunAt`, via `ISettingsService`). The marker advances only when every resource was queried and the connector is configured; a partial or stubbed run leaves it unchanged so the next run re-covers the gap. With no marker yet, the window falls back to the 24 hours before now.
-
-## Admin UI
-
-### Route: `/Audit`
-
-| Route | Method | Action |
-|-------|--------|--------|
-| `Audit` | GET | View paginated audit log with optional `filter` |
-| `Monitor/CheckDriveActivity` | POST | Trigger manual Drive activity check |
-
-### Filter Options
-Quick filters are declared by each section's audit action definitions; the set today:
-- All (no filter)
-- Anomalous Permissions (`AnomalousPermissionDetected`)
-- Access Granted (`GoogleResourceAccessGranted`)
-- Access Revoked (`GoogleResourceAccessRevoked`)
-- Suspensions (`MemberSuspended`)
-- Roles (`RoleAssigned`)
-
-### Visual Indicators
-- Anomaly count badge on filter button
-- Warning alert banner when anomalies exist
-- Row-level warning highlight for anomalous entries
-
-## Authorization
-
-`[Authorize(Policy = PolicyNames.BoardOrAdmin)]` on the controller's actions (`AuditController` inherits `HumansControllerBase`, not `AdminController`).
-
-## Limitations
-
-- **Drive folders only:** Google Groups do not support the Drive Activity API. Group membership changes are reconciled by Google's group sync, not by this monitor.
-- **Lookback marker:** Each run covers activity since the last successful run (`DriveActivityMonitor:LastRunAt`); the 24-hour window applies only before a marker exists. Activity from before the first successful run may be missed.
-- **Actor identification:** The Drive Activity API may not always provide the actor's email (e.g., for external users). In such cases, the actor is logged as "unknown actor".
+As a Board member or Admin, I use the audit log's anomaly filter, count and highlighted entries to find external permission changes and inspect the recorded details.
 
 ## Related Features
 
-- [F-07: Google](../../../Humans.Google/Docs/features/google-integration.md) - Manages the resources being monitored
-- [F-08: Background Jobs](../../../../../docs/features/global/background-jobs.md) - Job scheduling
-- [F-12: Audit Log](../../../Humans.Audit/Docs/features/audit-log.md) - Audit log infrastructure
+[Google resource integration](../../../Humans.Google/Docs/features/google-integration.md) describes managed access and reconciliation. Group membership is reconciled there; it is outside this Drive-activity scan.

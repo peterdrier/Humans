@@ -637,7 +637,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         result!.Document.Name.Should().Be("Privacy Policy");
         documents.Should().ContainSingle();
         documents[0].TeamName.Should().Be("Volunteers");
-        documents[0].GitHubFolderPath.Should().Be("privacy/");
+        result.Document.GitHubFolderPath.Should().Be("privacy/");
     }
 
     [HumansFact]

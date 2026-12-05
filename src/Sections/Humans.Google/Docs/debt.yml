@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 10
-inbox:
-  - added: 2026-12-02
-    id: GOOGLE-9
-    what: "Contracts/IGoogleGroupSync.cs publishes ReconcileOneAsync, which nothing outside Humans.Google calls (RequestSyncAsync is used by Governance and Workgroups, ReconcileAllAsync by Teams' SystemTeamSyncJob). Take ReconcileOneAsync off the public interface and keep it internal to the section. From nobodies-collective/Humans#1180."
-    review: light
+inbox: []

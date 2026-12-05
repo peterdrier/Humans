@@ -269,12 +269,12 @@ internal sealed class WebsiteScopeHarness
     public static MailerLiteSubscriber Active(string email, bool inWebsite) =>
         new("ml-" + email, email, "active",
             Instant.FromUtc(2026, 1, 1, 0, 0), null,
-            null, null, [inWebsite ? WebsiteGroupId : OtherGroupId]);
+            [inWebsite ? WebsiteGroupId : OtherGroupId]);
 
     public static MailerLiteSubscriber Unsubscribed(string email, bool inWebsite) =>
         new("ml-" + email, email, "unsubscribed",
             Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2026, 3, 1, 0, 0),
-            null, null, [inWebsite ? WebsiteGroupId : OtherGroupId]);
+            [inWebsite ? WebsiteGroupId : OtherGroupId]);
 
     public void SetSubscribers(params MailerLiteSubscriber[] subscribers) =>
         _ml.ListSubscribersAsync(Arg.Any<CancellationToken>())

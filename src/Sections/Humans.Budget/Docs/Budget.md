@@ -197,6 +197,8 @@ Stored as string via `HasConversion<string>()`.
 
 ## Invariants
 
+- Coordinator line-item create, update and delete failures return to the category with a localized generic error. Exception messages are logged, never inserted into the banner.
+
 - Decimal number inputs render dot-decimal values and carry MVC invariant-field metadata in every supported culture: member/admin line amounts, category allocations, and ticketing projection rates, prices and fees. Display amounts remain localized; signed amounts, service precision/range checks and permission gates are unchanged.
 
 - Category authorization resolves the cookie identity through `IUserService` and checks `Budget.Edit` for the surviving account. Missing accounts and holdings only on a stale alias grant no Edit budget access. FinanceAdmin/Admin bypasses and deleted-year, restricted-group and ticketing-group exclusions are unchanged.
@@ -247,7 +249,7 @@ Stored as string via `HasConversion<string>()`.
 - "Sync Departments" creates a category for each department that does not already have one in the selected year.
 - `/Budget/Admin` index shows a consolidated accordion view: groups, categories with budget vs actual comparison, and inline line items. FinanceAdmin sees all summary data inline. Group and category headers share one column grid (Budget; Lines, the line-item sum; remaining; Holded, the booked actual) labelled once per group; only the three total cards carry the euro sign. Expanding a category shows its line items beside its Holded documents. The header carries Budget actions only; Finance pages are reached through Finance's own nav.
 - Category projections own the shared line-item total and available amount used by member/admin views and the summary. Cashflow-only rows never contribute to either amount; available is the signed allocation minus that total. These internal facts do not change the public read contract.
-- The internal `BudgetSummaryCalculator` owns regular and with-available summary calculations, generated localized labels and chart slices; `BudgetService` keeps the existing read contract, mutations and persistence. Both calculations retain Finance’s shared VAT formula.
+- `BudgetService` owns regular and with-available summary calculations, generated localized labels and chart slices alongside its existing read contract, mutations and persistence. Both calculations retain Finance’s shared VAT formula.
 - Member and admin group totals and with-available summaries share internal group allocation, line-item and available totals. Group totals retain signed category amounts and exclude cashflow-only lines; member totals still use only the groups visible on that page. Mixed-group favourable variance and Holded figures remain separate calculations.
 - Regular and with-available budget summaries share the chart-slice projection: each slice keeps its input order and amount, and its percentage uses that side’s total (zero when the total is not positive).
 - Budget summary chart/table labels for VAT credits and liabilities, cash reserves, Spanish taxes and per-group available amounts use the current UI culture in all supported languages. Authored group/category names and calculated amounts are unchanged.

@@ -7,9 +7,6 @@ internal static class GuideFilter
 {
     public static string Apply(GuideDocument document, GuideRoleContext context)
     {
-        ArgumentNullException.ThrowIfNull(document);
-        ArgumentNullException.ThrowIfNull(context);
-
         // Two-pass: pass 1 detects boardadmin visibility anywhere in the file; pass 2 promotes
         // Coordinator on the strength of it (the within-file superset rule).
         var fileSeesBoardAdmin = document.Segments.Any(s =>

@@ -389,15 +389,28 @@ internal sealed class CalendarController : HumansControllerBase
     {
         var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
-        if (ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) is null
-            : OccurrenceOverrideFormViewModel.TryParseOriginal(originalStartUtc) is null) return NotFound();
+        var original = ev.IsAllDay ? null : OccurrenceOverrideFormViewModel.TryParseOriginal(originalStartUtc);
+        var originalDate = ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) : null;
+        if (original is null && originalDate is null) return NotFound();
 
+        var exception = ev.Exceptions.FirstOrDefault(x => ev.IsAllDay
+            ? x.OriginalOccurrenceDate == originalDate
+            : x.OriginalOccurrenceStartUtc == original);
+        var zone = CalendarEventForm.TryResolveZone(ev.RecurrenceTimezone) ?? GetViewerZone();
         return View("OccurrenceEdit", new OccurrenceOverrideFormViewModel
         {
             EventId = id,
             IsAllDay = ev.IsAllDay,
             OriginalOccurrenceStartUtc = originalStartUtc,
-            RecurrenceTimezone = (CalendarEventForm.TryResolveZone(ev.RecurrenceTimezone) ?? GetViewerZone()).Id,
+            RecurrenceTimezone = zone.Id,
+            OverrideStartLocal = exception?.OverrideStartUtc?.InZone(zone).LocalDateTime.ToDateTimeUnspecified(),
+            OverrideEndLocal = exception?.OverrideEndUtc?.InZone(zone).LocalDateTime.ToDateTimeUnspecified(),
+            OverrideStartDateLocal = exception?.OverrideStartDate?.ToDateTimeUnspecified(),
+            OverrideEndDateLocal = exception?.OverrideEndDateExclusive?.PlusDays(-1).ToDateTimeUnspecified(),
+            OverrideTitle = exception?.OverrideTitle,
+            OverrideDescription = exception?.OverrideDescription,
+            OverrideLocation = exception?.OverrideLocation,
+            OverrideLocationUrl = exception?.OverrideLocationUrl,
         });
     }
 

@@ -109,7 +109,6 @@ internal sealed record DriveFileMetadataResult(DriveFileMetadata? File, GoogleCl
 
 /// <summary><see cref="Name"/> is nullable: <c>Files.Get</c> on a Shared Drive root can omit it.</summary>
 internal sealed record DriveFileMetadata(
-    string? Id,
     string? Name,
     IReadOnlyList<string>? Parents,
     string? DriveId,

@@ -12,11 +12,13 @@ namespace Humans.Tickets.Tests.Health;
 public class TicketVendorHealthCheckTests
 {
     [HumansFact]
-    public async Task CheckHealthAsync_VendorTimeout_ReportsDegraded()
+    public async Task CheckHealthAsync_VendorTimeout_ReportsUnhealthy()
     {
-        var pending = new TaskCompletionSource<VendorEventSummaryDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var timeout = new HttpRequestException("TicketTailor GetEventSummaryAsync: timed out.",
+            new TaskCanceledException("timed out"));
         var vendor = Substitute.For<ITicketVendorService>();
-        vendor.GetEventSummaryAsync("event").Returns(pending.Task);
+        vendor.GetEventSummaryAsync("event", TestContext.Current.CancellationToken)
+            .Returns(Task.FromException<VendorEventSummaryDto>(timeout));
         var logger = Substitute.For<ILogger<TicketVendorHealthCheck>>();
         var sut = new TicketVendorHealthCheck(vendor, Options.Create(new TicketVendorSettings
         {
@@ -24,9 +26,9 @@ public class TicketVendorHealthCheckTests
             ApiKey = "configured"
         }), logger);
 
-        var probe = sut.CheckHealthAsync(new HealthCheckContext());
-        pending.SetCanceled();
+        var probe = await sut.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
 
-        (await probe).Status.Should().Be(HealthStatus.Degraded);
+        probe.Status.Should().Be(HealthStatus.Unhealthy);
+        probe.Exception.Should().BeSameAs(timeout);
     }
 }

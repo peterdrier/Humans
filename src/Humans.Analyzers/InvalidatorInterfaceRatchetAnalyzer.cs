@@ -7,8 +7,7 @@ namespace Humans.Analyzers;
 
 /// <summary>
 /// HUM0028 — every interface that extends <c>Humans.Base.Interfaces.IInvalidator</c> is a new cache-invalidator
-/// concept, usually a cross-section write or flush the owning service and its decorator should absorb. Grandfathered
-/// ones are Warnings; a new one is an Error. To add one, delete another or get Peter to sign off on a grandfather.
+/// concept, usually a cross-section write or flush the owning service and its decorator should absorb. Every such interface is an Error.
 /// Fires at the declaration, not at consumers.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -22,7 +21,7 @@ public sealed class InvalidatorInterfaceRatchetAnalyzer : DiagnosticAnalyzer
         "Cache-invalidator interface count is ratcheted";
 
     private static readonly LocalizableString MessageFormat =
-        "'{0}' extends IInvalidator — a new cache-invalidator concept. The *Invalidator family is being ratcheted toward zero (existing ones carry [Grandfathered(\"HUM0028\", …)]); adding a new one usually means a cross-section write or a flush the owning section's service + caching decorator should have absorbed. Delete an existing invalidator or get Peter to sign off on a new grandfather.";
+        "'{0}' extends IInvalidator — a cross-section write or flush belongs in the owning section's service and caching decorator";
 
     public static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
@@ -34,11 +33,7 @@ public sealed class InvalidatorInterfaceRatchetAnalyzer : DiagnosticAnalyzer
         description:
             "A standalone *Invalidator existing is itself the smell — same doctrine as " +
             "crosscut-purity: the count must ratchet down. The IInvalidator marker makes " +
-            "the family countable. Existing interfaces carry " +
-            "[Grandfathered(\"HUM0028\", …)] which downgrades to Warning for visibility; " +
-            "new interfaces extending IInvalidator are an Error. The exit condition for " +
-            "the WarningsNotAsErrors entry is when the last [Grandfathered(\"HUM0028\")] " +
-            "is gone.");
+            "the family countable. Interfaces extending IInvalidator are an Error.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
@@ -55,17 +50,14 @@ public sealed class InvalidatorInterfaceRatchetAnalyzer : DiagnosticAnalyzer
         if (invalidatorMarker is null)
             return;
 
-        var grandfatheredAttr = GrandfatheredCheck.Resolve(context.Compilation);
-
         context.RegisterSymbolAction(
-            ctx => AnalyzeNamedType(ctx, invalidatorMarker, grandfatheredAttr),
+            ctx => AnalyzeNamedType(ctx, invalidatorMarker),
             SymbolKind.NamedType);
     }
 
     private static void AnalyzeNamedType(
         SymbolAnalysisContext context,
-        INamedTypeSymbol invalidatorMarker,
-        INamedTypeSymbol? grandfatheredAttr)
+        INamedTypeSymbol invalidatorMarker)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.TypeKind != TypeKind.Interface)
@@ -91,14 +83,12 @@ public sealed class InvalidatorInterfaceRatchetAnalyzer : DiagnosticAnalyzer
         if (!declaresMarker)
             return;
 
-        var severity = GrandfatheredCheck.EffectiveSeverity(type, grandfatheredAttr, DiagnosticId);
-
         var location = type.Locations.Length > 0 ? type.Locations[0] : Location.None;
 
         context.ReportDiagnostic(Diagnostic.Create(
             descriptor: Rule,
             location: location,
-            effectiveSeverity: severity,
+            effectiveSeverity: DiagnosticSeverity.Error,
             additionalLocations: null,
             properties: null,
             messageArgs: type.Name));

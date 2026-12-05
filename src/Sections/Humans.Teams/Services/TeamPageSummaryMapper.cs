@@ -29,7 +29,6 @@ internal static class TeamPageSummaryMapper
         var displayName = parentName is not null ? $"{parentName} - {name}" : name;
         return new TeamPageTeamSummary(
             id,
-            name,
             displayName,
             description,
             slug,

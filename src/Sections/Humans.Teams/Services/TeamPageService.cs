@@ -253,7 +253,6 @@ internal sealed class TeamPageService(
                 : team.Name;
 
             result.Add(new MyTeamMembershipSummary(
-                team.Id,
                 displayName,
                 team.Slug,
                 team.IsSystemTeam,

@@ -14,8 +14,6 @@ internal sealed class GuideRenderer(
 
     public string Render(string markdown)
     {
-        ArgumentNullException.ThrowIfNull(markdown);
-
         return postprocessor.Rewrite(Markdown.ToHtml(markdown, Pipeline), settings.Value);
     }
 }

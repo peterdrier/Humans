@@ -114,20 +114,20 @@ public class CampAdminControllerTests
         var resolvedActorId = mergedAlias ? Guid.NewGuid() : actorId;
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(resolvedActorId));
         var leadId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
         var camp = new CampInfo(Guid.NewGuid(), "camp", "contact@example.org", "+34600000000", false, 1, []);
         if (hasSeason)
             camp = camp with
             {
                 Seasons = [new CampSeasonInfo(Guid.NewGuid(), camp.Id, 2026, null,
                     "Camp name", "", "en", [], CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.Yes,
-                    AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { LeadUserIds = [leadId] }]
+                    AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId, LeadUserIds = [leadId] }]
             };
-        var noSeason = camp with { Id = Guid.NewGuid(), Slug = "no-season", Seasons = [] };
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, audit: audit);
-        var eventId = Guid.NewGuid();
-        camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, []) { ActiveEventSettingsId = eventId });
-        camps.GetCampsForEventAsync(eventId, Arg.Any<CancellationToken>()).Returns(new List<CampInfo> { camp, noSeason });
-        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+        var ct = controller.HttpContext.RequestAborted;
+        camps.GetSettingsAsync(ct).Returns(new CampSettingsInfo(2026, []) { ActiveEventSettingsId = eventId });
+        camps.GetCampsForEventAsync(eventId, ct).Returns(hasSeason ? [camp] : []);
+        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), ct)
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [leadId] = MakeUser(leadId) with { BurnerName = "Lead", IdentityEmailColumn = "lead@example.org" }

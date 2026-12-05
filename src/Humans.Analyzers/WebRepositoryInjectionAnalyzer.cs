@@ -55,17 +55,14 @@ public sealed class WebRepositoryInjectionAnalyzer : DiagnosticAnalyzer
         if (repositoryMarker is null)
             return;
 
-        var grandfatheredAttr = GrandfatheredCheck.Resolve(context.Compilation);
-
         context.RegisterSymbolAction(
-            c => AnalyzeNamedType(c, repositoryMarker, grandfatheredAttr),
+            c => AnalyzeNamedType(c, repositoryMarker),
             SymbolKind.NamedType);
     }
 
     private static void AnalyzeNamedType(
         SymbolAnalysisContext context,
-        INamedTypeSymbol repositoryMarker,
-        INamedTypeSymbol? grandfatheredAttr)
+        INamedTypeSymbol repositoryMarker)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.TypeKind != TypeKind.Class || type.IsAbstract)
@@ -73,10 +70,6 @@ public sealed class WebRepositoryInjectionAnalyzer : DiagnosticAnalyzer
 
         if (!type.InheritsFromOrEquals(ControllerBaseFullName))
             return;
-
-        // The grandfather decision is made on the containing class, not the
-        // parameter — the [Grandfathered] attribute can only target a type.
-        var severity = GrandfatheredCheck.EffectiveSeverity(type, grandfatheredAttr, DiagnosticId);
 
         foreach (var ctor in type.InstanceConstructors)
         {
@@ -88,7 +81,7 @@ public sealed class WebRepositoryInjectionAnalyzer : DiagnosticAnalyzer
                 context.ReportDiagnostic(Diagnostic.Create(
                     descriptor: Rule,
                     location: parameter.Locations.Length > 0 ? parameter.Locations[0] : ctor.Locations[0],
-                    effectiveSeverity: severity,
+                    effectiveSeverity: DiagnosticSeverity.Error,
                     additionalLocations: null,
                     properties: null,
                     messageArgs: [type.Name, parameter.Type.Name]));

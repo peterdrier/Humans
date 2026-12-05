@@ -923,7 +923,6 @@ public class GateServiceTests
         var after = await _svc.GetArrivalsReportAsync();
         after!.Arrived.Should().Be(0);
         after.Days.Single().Undone.Should().Be(1);
-        after.Arrivals.Single().UndoneByUserId.Should().Be(AgentId);
     }
 
     [HumansFact]

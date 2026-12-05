@@ -472,7 +472,6 @@ public class MailerLiteAudienceSyncServiceTests
 
         var after = await service.ComputeAllStatsAsync();
         after.Single().LastSyncAt.Should().Be(SyncedAt);
-        after.Single().LastSyncSummary.Should().Be("0 created, 1 newly assigned, 0 unassigned, 0 errors.");
     }
 
     [HumansFact]
@@ -544,6 +543,5 @@ public class MailerLiteAudienceSyncServiceTests
         new(id, email, status,
             SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
             UnsubscribedAt: null,
-            FirstName: null, LastName: null,
             GroupIds: inGroups ?? []);
 }

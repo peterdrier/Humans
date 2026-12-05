@@ -233,13 +233,12 @@ internal sealed class GoogleAdminService(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to link group {GroupPrefix} to team {TeamId}", groupPrefix, teamId);
-            return new GroupLinkActionResult(false,
-                ErrorMessage: $"Failed to link group: {ex.Message}");
+            return new GroupLinkActionResult(ErrorMessage: $"Failed to link group: {ex.Message}");
         }
 
         if (!setResult.updated)
         {
-            return new GroupLinkActionResult(false, ErrorMessage: "Team not found.");
+            return new GroupLinkActionResult(ErrorMessage: "Team not found.");
         }
 
         // Committed once Google confirmed the group or deferred with a warning the admin has seen. Otherwise, even on
@@ -254,25 +253,21 @@ internal sealed class GoogleAdminService(
             if (linkResult.RequiresConfirmation)
             {
                 committed = true;
-                return new GroupLinkActionResult(true,
-                    InfoMessage: $"Linked group for team \"{teamName}\". Note: {linkResult.WarningMessage}");
+                return new GroupLinkActionResult(InfoMessage: $"Linked group for team \"{teamName}\". Note: {linkResult.WarningMessage}");
             }
 
             if (linkResult.ErrorMessage is not null)
             {
-                return new GroupLinkActionResult(false,
-                    ErrorMessage: $"Could not link group: {linkResult.ErrorMessage}");
+                return new GroupLinkActionResult(ErrorMessage: $"Could not link group: {linkResult.ErrorMessage}");
             }
 
             committed = true;
-            return new GroupLinkActionResult(true,
-                Message: $"Successfully linked {normalizedPrefix}@nobodies.team to team \"{teamName}\".");
+            return new GroupLinkActionResult(Message: $"Successfully linked {normalizedPrefix}@nobodies.team to team \"{teamName}\".");
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to link group {GroupPrefix} to team {TeamId}", groupPrefix, teamId);
-            return new GroupLinkActionResult(false,
-                ErrorMessage: $"Failed to link group: {ex.Message}");
+            return new GroupLinkActionResult(ErrorMessage: $"Failed to link group: {ex.Message}");
         }
         finally
         {

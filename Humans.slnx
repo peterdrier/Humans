@@ -27,7 +27,6 @@
     <Project Path="src/Sections/Humans.Debug/Humans.Debug.csproj" />
     <Project Path="src/Sections/Humans.Development/Humans.Development.csproj" />
     <Project Path="src/Sections/Humans.Email/Humans.Email.csproj" />
-    <Project Path="src/Sections/Humans.Email.Contracts/Humans.Email.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Google/Humans.Google.csproj" />
     <Project Path="src/Sections/Humans.Events/Humans.Events.csproj" />
     <Project Path="src/Sections/Humans.Expenses/Humans.Expenses.csproj" />
@@ -36,7 +35,6 @@
     <Project Path="src/Sections/Humans.Gate/Humans.Gate.csproj" />
     <Project Path="src/Sections/Humans.Gdpr/Humans.Gdpr.csproj" />
     <Project Path="src/Sections/Humans.Governance/Humans.Governance.csproj" />
-    <Project Path="src/Sections/Humans.Governance.Contracts/Humans.Governance.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Grants/Humans.Grants.csproj" />
     <Project Path="src/Sections/Humans.Guide/Humans.Guide.csproj" />
     <Project Path="src/Sections/Humans.Holded/Humans.Holded.csproj" />

@@ -107,9 +107,7 @@ internal sealed class CampController(
         if (camp is null)
             return NotFound();
 
-        var season = camp.GetSeasonForEvent(eventSettingsId);
-        if (season is null)
-            return NotFound();
+        var season = camp.Seasons.Single();
 
         var settings = await _campService.GetSettingsAsync();
         var currentUser = await GetCurrentUserInfoAsync();

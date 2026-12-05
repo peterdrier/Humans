@@ -5,22 +5,16 @@ namespace Humans.Email.Tests.Services;
 public sealed class EmailProjectReferenceTests
 {
     /// <summary>
-    /// A crosscut may not grow new edges into sections: these assertions stop a new reference
+    /// A crosscut may not grow new edges into sections: this assertion stops a new reference
     /// arriving, not bless what is here. Asserted from the csproj's own &lt;ProjectReference&gt;
     /// items, not <c>Assembly.GetReferencedAssemblies()</c>: a const-only or unused reference
     /// emits no metadata reference and would pass that check silently.
     /// </summary>
     [HumansFact]
-    public void EmailContracts_References_AreOnlyExpected() =>
-        ProjectReferencesOf("Humans.Email.Contracts").Should().BeSubsetOf(
-            ["Humans.Audit", "Humans.Base", "Humans.Users.Contracts"],
-            because: "Email is a crosscut: its contracts leaf may lose section references, never gain one (AuditLog is there for the audit action definitions it publishes)");
-
-    [HumansFact]
     public void Email_ReferencesOnlyItsCurrentSectionContracts() =>
         ProjectReferencesOf("Humans.Email").Should().BeSubsetOf(
             [
-                "Humans.Audit", "Humans.Base", "Humans.Email.Contracts",
+                "Humans.Audit", "Humans.Base",
                 "Humans.Gdpr", "Humans.Settings", "Humans.Users.Contracts"
             ],
             because: "Email is a crosscut: it may lose section references, never gain one");

@@ -75,14 +75,14 @@ graph LR
     Agent --> Audit
     Agent --> Auth
     Agent --> Consent
+    Agent --> Governance
     Agent --> Issues
     Agent --> LLMs
     Agent --> Settings
     Agent --> Shifts
-    Agent -.-> Governance
     Agent -.-> Teams
     Agent -.-> Tickets
-    Auth -.-> Email
+    Auth --> Email
     Auth -.-> Notifications
     Auth -.-> Teams
     Auth -.-> Users
@@ -110,17 +110,17 @@ graph LR
     Budget -.-> Tickets
     Calendar --> Audit
     Calendar -.-> Teams
-    Campaigns -.-> Email
+    Campaigns --> Email
     Campaigns -.-> Notifications
     Campaigns -.-> Teams
     Campaigns -.-> Tickets
     Campaigns -.-> Users
     Camps --> EarlyEntry
+    Camps --> Email
     Camps --> Google
     Camps --> Settings
     Camps --> Shifts
     Camps -.-> CityPlanning
-    Camps -.-> Email
     Camps -.-> Notifications
     Camps -.-> Teams
     Camps -.-> Tickets
@@ -131,7 +131,7 @@ graph LR
     CityPlanning -.-> Camps
     CityPlanning -.-> Teams
     Consent --> Auth
-    Consent -.-> Email
+    Consent --> Email
     Consent -.-> Notifications
     Consent -.-> Onboarding
     Consent -.-> Teams
@@ -140,9 +140,9 @@ graph LR
     Containers -.-> Camps
     Containers -.-> CityPlanning
     Debug --> Consent
+    Debug --> Email
     Debug --> Settings
     Debug --> Shifts
-    Debug -.-> Email
     Debug -.-> Tickets
     Development --> Auth
     Development --> Budget
@@ -155,45 +155,45 @@ graph LR
     Email -.-> Users
     Events --> Calendar
     Events --> Camps
+    Events --> Email
     Events --> Settings
-    Events -.-> Email
     Expenses --> Audit
     Expenses --> Auth
     Expenses --> Budget
+    Expenses --> Email
     Expenses --> Holded
     Expenses --> Permissions
     Expenses --> Preapprovals
-    Expenses -.-> Email
     Expenses -.-> Finance
     Expenses -.-> Teams
     Finance --> Budget
+    Finance --> Email
     Finance --> Expenses
     Finance --> Holded
     Finance --> Pleo
     Finance --> Settings
     Finance --> Stripe
-    Finance -.-> Email
     Finance -.-> Tickets
     Gate --> EarlyEntry
     Gate --> Settings
     Gate -.-> Tickets
     Gdpr -.-> Users
     Google --> Auth
+    Google --> Email
     Google --> Permissions
     Google --> Settings
-    Google -.-> Email
     Google -.-> Notifications
     Google -.-> Teams
     Google -.-> Users
     Governance --> Auth
     Governance --> Calendar
     Governance --> Consent
+    Governance --> Email
     Governance --> Google
-    Governance -.-> Email
     Governance -.-> Notifications
     Governance -.-> Teams
+    Grants --> Email
     Grants --> Settings
-    Grants -.-> Email
     Grants -.-> Notifications
     Grants -.-> Users
     Guide --> Auth
@@ -205,28 +205,28 @@ graph LR
     Holded -.-> Finance
     Issues --> Audit
     Issues --> Auth
-    Issues -.-> Email
+    Issues --> Email
     Issues -.-> Notifications
     LowIncome --> Grants
+    MailerLite --> Email
     MailerLite --> Shifts
-    MailerLite -.-> Email
     MailerLite -.-> Tickets
     MailerLite -.-> Users
     Monitor --> Google
     Monitor --> Settings
     Notifications --> Auth
-    Notifications -.-> Email
+    Notifications --> Email
     Onboarding --> Consent
+    Onboarding --> Email
+    Onboarding --> Governance
     Onboarding --> Settings
     Onboarding --> Shifts
-    Onboarding -.-> Email
-    Onboarding -.-> Governance
     Onboarding -.-> Notifications
     Onboarding -.-> Teams
     Onboarding -.-> Users
     Permissions --> Auth
     Pleo -.-> Finance
-    Preapprovals -.-> Email
+    Preapprovals --> Email
     Preapprovals -.-> Finance
     Preapprovals -.-> Notifications
     Pretix --> Stripe
@@ -246,12 +246,12 @@ graph LR
     Shifts --> Calendar
     Shifts --> Consent
     Shifts --> EarlyEntry
+    Shifts --> Email
     Shifts --> Google
     Shifts --> Permissions
     Shifts --> Settings
     Shifts --> Teams
     Shifts -.-> Camps
-    Shifts -.-> Email
     Shifts -.-> Notifications
     Shifts -.-> Onboarding
     Shifts -.-> Tickets
@@ -265,26 +265,26 @@ graph LR
     Store -.-> Finance
     Store -.-> Teams
     Stripe -.-> Finance
+    Surveys --> Email
     Surveys --> Google
+    Surveys --> Governance
     Surveys --> Shifts
-    Surveys -.-> Email
-    Surveys -.-> Governance
     Surveys -.-> Teams
     Surveys -.-> Tickets
+    Tasks --> Email
     Tasks --> Permissions
     Tasks --> Settings
-    Tasks -.-> Email
     Tasks -.-> Teams
     Teams --> Audit
     Teams --> Auth
     Teams --> Consent
     Teams --> EarlyEntry
+    Teams --> Email
     Teams --> Google
     Teams --> Permissions
     Teams --> Roles
     Teams --> Settings
     Teams -.-> Camps
-    Teams -.-> Email
     Teams -.-> Notifications
     Teams -.-> Tickets
     TicketTailor --> Tickets
@@ -293,14 +293,14 @@ graph LR
     Tickets --> Budget
     Tickets --> Campaigns
     Tickets --> EarlyEntry
+    Tickets --> Email
     Tickets --> Gate
+    Tickets --> Governance
     Tickets --> Grants
     Tickets --> Settings
     Tickets --> Stripe
     Tickets -.-> Camps
-    Tickets -.-> Email
     Tickets -.-> Finance
-    Tickets -.-> Governance
     Tickets -.-> Notifications
     Tickets -.-> Teams
     Tickets -.-> Users
@@ -308,22 +308,22 @@ graph LR
     Users --> Auth
     Users --> Cantina
     Users --> Consent
+    Users --> Email
     Users --> Gdpr
     Users --> Google
     Users --> Shifts
     Users -.-> Camps
-    Users -.-> Email
     Users -.-> Notifications
     Users -.-> Onboarding
     Users -.-> Teams
     Users -.-> Tickets
     Workgroups --> Auth
     Workgroups --> Calendar
+    Workgroups --> Email
     Workgroups --> Google
     Workgroups --> Holded
     Workgroups --> Settings
     Workgroups --> Surveys
-    Workgroups -.-> Email
     Workgroups -.-> Finance
     Workgroups -.-> Notifications
 ```

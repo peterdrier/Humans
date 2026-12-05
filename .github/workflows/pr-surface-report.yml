@@ -9,9 +9,12 @@ name: PR Surface Report
 # poison (no commenting here). The privileged comment is posted by the separate
 # pr-surface-report-comment.yml workflow, triggered via workflow_run, which
 # never runs PR code.
+# Once per PR, when it opens ready or is marked ready, not on every push: each
+# run costs several minutes of reforge scoring. The one-migration gate runs on
+# every push in label-db.yml.
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -183,18 +186,3 @@ jobs:
           path: pr-surface-report.md
           if-no-files-found: error
 
-      # Promotion PRs (peterdrier:main → nobodies-collective:main) batch fork PRs
-      # whose migrations each passed this gate individually, so one chain may advance
-      # twice. Matched by repo identity so another fork's `main` stays gated.
-      - name: Enforce migration count
-        if: >
-          always() &&
-          !(github.head_ref == 'main' &&
-            github.event.pull_request.head.repo.full_name == 'peterdrier/Humans' &&
-            github.event.pull_request.base.repo.full_name == 'nobodies-collective/Humans')
-        run: |
-          count="$(jq -r '.migration_count' pr-surface-report.json)"
-          if [ "$count" -gt 1 ]; then
-            echo "::error::PR changes $count real EF migration files. Keep at most 1 migration per PR."
-            exit 1
-          fi

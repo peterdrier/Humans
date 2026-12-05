@@ -36,9 +36,8 @@
     <ProjectReference Include="..\Humans.Shifts\Humans.Shifts.csproj" />
     <ProjectReference Include="..\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />
     <!-- ICommunicationPreferenceService/Write (Users decomposition commit 14): the Marketing opt-in the
-         audiences, dashboard and import read and write. Acyclic: Email.Contracts references only Base and
-         Users.Contracts. -->
-    <ProjectReference Include="..\Humans.Email.Contracts\Humans.Email.Contracts.csproj" />
+         audiences, dashboard and import read and write. Email has no reference back to MailerLite. -->
+    <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -85,8 +85,7 @@ internal static class PublicSurfaceRule
 
     public static void Analyze(
         SymbolAnalysisContext context,
-        Context types,
-        INamedTypeSymbol? grandfatheredAttr)
+        Context types)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.DeclaredAccessibility != Accessibility.Public || type.IsImplicitlyDeclared)
@@ -104,25 +103,25 @@ internal static class PublicSurfaceRule
             return;
         }
 
-        Report(context, type, grandfatheredAttr);
+        Report(context, type);
     }
 
     /// <summary>
     /// A <c>.Contracts</c> leaf is all surface, so the one check left there is the
     /// <c>I*Management</c> one.
     /// </summary>
-    public static void AnalyzeContractsLeaf(SymbolAnalysisContext context, INamedTypeSymbol? grandfatheredAttr)
+    public static void AnalyzeContractsLeaf(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.DeclaredAccessibility == Accessibility.Public && IsManagementInterface(type))
-            Report(context, type, grandfatheredAttr);
+            Report(context, type);
     }
 
-    private static void Report(SymbolAnalysisContext context, INamedTypeSymbol type, INamedTypeSymbol? grandfatheredAttr) =>
+    private static void Report(SymbolAnalysisContext context, INamedTypeSymbol type) =>
         context.ReportDiagnostic(Diagnostic.Create(
             descriptor: Rule,
             location: type.Locations.Length > 0 ? type.Locations[0] : Location.None,
-            effectiveSeverity: GrandfatheredCheck.EffectiveSeverity(type, grandfatheredAttr, DiagnosticId),
+            effectiveSeverity: DiagnosticSeverity.Error,
             additionalLocations: null,
             properties: null,
             messageArgs: [type.Name, type.ContainingAssembly.Name]));

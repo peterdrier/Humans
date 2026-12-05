@@ -129,8 +129,7 @@ public class StubGoogleDrivePermissionsClientTests
 
         fetched.Error.Should().BeNull();
         fetched.File.Should().NotBeNull();
-        fetched.File!.Id.Should().Be(folderId);
-        fetched.File.Name.Should().Be("Team A");
+        fetched.File!.Name.Should().Be("Team A");
     }
 
     [HumansFact]

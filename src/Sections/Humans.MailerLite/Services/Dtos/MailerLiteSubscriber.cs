@@ -9,8 +9,6 @@ internal sealed record MailerLiteSubscriber(
     string Status,            // "active" | "unsubscribed" | "unconfirmed" | "bounced" | "junk"
     Instant? SubscribedAt,    // UTC; null for unconfirmed
     Instant? UnsubscribedAt,  // UTC; null when not unsubscribed
-    string? FirstName,
-    string? LastName,
     IReadOnlyList<string> GroupIds) // IDs of groups this subscriber currently belongs to
 {
     private static readonly HashSet<string> SuppressedStatuses =

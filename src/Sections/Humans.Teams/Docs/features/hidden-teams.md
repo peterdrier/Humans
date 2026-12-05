@@ -1,46 +1,30 @@
 <!-- freshness:triggers
-  src/Sections/Humans.Teams/**
-  src/Sections/Humans.Campaigns/Services/CampaignService.cs
+  src/Sections/Humans.Teams/Services/TeamPageService.cs
+  src/Sections/Humans.Teams/Services/TeamDirectoryBuilder.cs
+  src/Sections/Humans.Teams/Controllers/TeamController.cs
   src/Sections/Humans.Users/ViewComponents/ProfileCardViewComponent.cs
   src/Sections/Humans.Users/Controllers/UsersController.cs
-  src/Sections/Humans.Users/Controllers/ProfileViewController.cs
 -->
 <!-- freshness:flag-on-change
-  IsHidden visibility filtering touchpoints (directory/detail/profile card/birthday/My Teams/join/admin badge) may have shifted.
+  Hidden-team discovery, detail access or self/public profile presentation changed.
 -->
 
 # Hidden Teams
 
-## Business Context
+Some programs, such as low-income ticket-code distribution, need a team for targeting without exposing membership through ordinary team discovery.
 
-Campaigns (code distribution) target teams to determine who receives codes. Some use cases -- like low-income ticket programs -- require grouping users into a team for targeting, but exposing that membership would violate privacy. Hidden teams allow admins to create privacy-sensitive groups without revealing membership to other users.
+## Member and Operator Journeys
 
-## Data Model
+- An administrator creates or edits a team with Hidden selected and uses its ID as a Campaigns target.
+- Other members do not discover that team through directory, detail, My Teams, roster or public-profile links.
+- A human can still see their own hidden memberships on their own profile card.
+- Admin, Board and TeamsAdmin inspect hidden teams through their privileged read access; hiding a team does not prevent Campaigns from using its membership.
 
-- `Team.IsHidden` (bool, default `false`) -- when true, the team is invisible to non-admin users.
+## Functional Contract
 
-## Visibility Rules
-
-| Viewer | Can see hidden teams? |
-|--------|----------------------|
-| Anonymous | No |
-| Regular authenticated human | No on **another** human's profile card, team listings, public pages, birthday calendars, or "My Teams". **Yes on their own profile card** — `ProfileCardViewComponent` filters `IsHidden` only when `viewMode == Public`, and a human viewing themselves gets `Self`, so their own hidden-team memberships are listed back to them (see nobodies-collective/Humans#1071) |
-| Admin / Board / TeamsAdmin | Yes -- full visibility in team directory, detail pages, admin summary, and "My Teams" |
-| Campaigns | Yes -- campaigns target by team ID, unaffected by visibility |
-
-## Touchpoints
-
-- **Team directory** (`GetTeamDirectoryAsync`): hidden teams and hidden parent metadata excluded for non-admin users
-- **Team detail page** (`TeamPageService.GetTeamDetailAsync`): returns null for hidden teams when viewer is not Admin/Board/TeamsAdmin; hidden parent metadata and hidden child links/rollups are excluded for those viewers too
-- **Profile card** (`ProfileCardViewComponent`): public cards hide hidden teams and hidden parent-name prefixes; self/admin cards retain them alongside the existing Volunteers filter
-- **Roster** (`TeamController.Roster`): hidden teams’ role slots require Admin/Board/TeamsAdmin
-- **Birthday team names** (Users' `UsersController.Birthdays`): hidden teams excluded via inline filter on `GetTeamsAsync`
-- **My Teams** (`TeamPageService.GetMyTeamMembershipsAsync`): hidden teams excluded for non-admin users; hidden parent names, hidden child-request totals and pending requests for hidden teams are excluded too
-- **Join flow**: hidden teams return 404 for non-admin users
-- **Admin summary**: shows "Hidden" badge on hidden teams
-- **Create/Edit team forms**: checkbox toggle for IsHidden
+[Teams invariants](../Teams.md#invariants) owns hidden-team filtering, including parent/child metadata, pending requests and the self-profile exception. [Actors and roles](../Teams.md#actors--roles) owns privileged visibility; [Users](../../../Humans.Users/Docs/Users.md#part-2--profiles) owns profile rendering. The flag is not an alternative to those authorization rules.
 
 ## Related Features
 
-- [Teams](Teams-feature.md) -- base team management
-- [Campaigns](../../../Humans.Campaigns/Docs/features/Campaigns-feature.md) -- code distribution targeting
+- [Teams](Teams-feature.md)
+- [Campaigns](../../../Humans.Campaigns/Docs/features/Campaigns-feature.md)

@@ -21,7 +21,6 @@ internal sealed class TasksEmails(
 
     public EmailMessage RequestApproved(TaskAnswerEmail request)
     {
-        ArgumentNullException.ThrowIfNull(request);
         return Localized(request.Culture, () => new EmailMessage(
             request.RecipientEmail, request.RecipientName, request.RecipientUserId,
             Lf("Tasks_Email_RequestApproved_Subject", request.TaskTitle),
@@ -32,7 +31,6 @@ internal sealed class TasksEmails(
 
     public EmailMessage RequestDeclined(TaskAnswerEmail request)
     {
-        ArgumentNullException.ThrowIfNull(request);
         return Localized(request.Culture, () => new EmailMessage(
             request.RecipientEmail, request.RecipientName, request.RecipientUserId,
             Lf("Tasks_Email_RequestDeclined_Subject", request.TaskTitle),

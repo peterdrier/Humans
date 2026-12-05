@@ -34,7 +34,7 @@ public sealed class MemberTermStatusViewComponentTests
         var governance = Substitute.For<IGovernanceManagement>();
         var tierReads = Substitute.For<IGovernanceService>();
         tierReads.GetMembershipTierAsync(userId, Arg.Any<CancellationToken>()).Returns(MembershipTier.Colaborador);
-        var application = new UserApplicationSnapshot(Guid.NewGuid(), userId, ApplicationStatus.Approved,
+        var application = new UserApplicationSnapshot(Guid.NewGuid(), ApplicationStatus.Approved,
             MembershipTier.Colaborador, now, now, expiry);
         governance.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns(
         [
