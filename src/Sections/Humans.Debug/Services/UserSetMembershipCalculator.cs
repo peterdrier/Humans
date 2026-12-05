@@ -28,10 +28,9 @@ internal static class UserSetMembershipCalculator
         CancellationToken ct = default)
     {
         var activeEvent = settingsService.GetActiveEventSettings();
-        var activeYear = activeEvent?.Year ?? 0;
-        var ticketHolders = activeYear > 0
+        var ticketHolders = activeEvent is not null
             ? (await tickets.GetAllParticipationsAsync(ct))
-                .Where(p => p.Year == activeYear && p.HasTicket).Select(p => p.UserId).ToHashSet()
+                .Where(p => p.EventSettingsId == activeEvent.Id && p.HasTicket).Select(p => p.UserId).ToHashSet()
             : [];
         var shiftViews = await shiftView.GetUsersAsync(snapshot.Select(u => u.Id), ct);
         var marketing = await preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, ct);

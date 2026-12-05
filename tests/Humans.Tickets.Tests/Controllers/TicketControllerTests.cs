@@ -186,11 +186,12 @@ public class TicketControllerTests
     public async Task ParticipationImport_Review_WritesNothing(bool hasActor, bool confirmed)
     {
         var actorId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var backfill = Substitute.For<IUserParticipationBackfillService>();
-        backfill.BackfillFromCsvAsync(2026, "input", actorId, default, confirmed)
+        backfill.BackfillFromCsvAsync(eventId, "input", actorId, default, confirmed)
             .Returns(new ParticipationBackfillResult(true, "Processed", 1, confirmed ? null : "parsed rows"));
         var queries = Substitute.For<ITicketManagement>();
         var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
@@ -209,7 +210,7 @@ public class TicketControllerTests
         controller.ModelState.SetModelValue(nameof(ParticipationBackfillViewModel.CsvData), "input", "input");
         controller.ModelState[nameof(ParticipationBackfillViewModel.CsvData)]!.ValidationState =
             Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Valid;
-        var model = new ParticipationBackfillViewModel { Year = 2026, CsvData = "input", Confirmed = confirmed };
+        var model = new ParticipationBackfillViewModel { EventSettingsId = eventId, CsvData = "input", Confirmed = confirmed };
 
         var result = await controller.ParticipationBackfill(model);
 
@@ -219,7 +220,7 @@ public class TicketControllerTests
             backfill.ReceivedCalls().Should().BeEmpty();
             return;
         }
-        await backfill.Received(1).BackfillFromCsvAsync(2026, "input", actorId, default, confirmed);
+        await backfill.Received(1).BackfillFromCsvAsync(eventId, "input", actorId, default, confirmed);
         if (confirmed)
             result.Should().BeOfType<RedirectToActionResult>();
         else

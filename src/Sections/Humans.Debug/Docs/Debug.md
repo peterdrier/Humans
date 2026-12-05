@@ -115,7 +115,7 @@ Debug consumes in-memory telemetry trackers (`IClientStatsTracker`, `IHttpStatus
 
 `/Debug/DataMigrations` and `/api/data-migrations` compose every section's `ISectionDataMigrations` contribution and audit through `IAuditLogService`; they name no section.
 
-The all-users grid reads `IUserService.GetAllRawUserInfosAsync` and the `UserInfo` projection, plus Consent's `IConsentService.GetConsentReviewsAsync` for its consent column and Tickets' `ITicketService.GetAllParticipationsAsync` for its has-a-ticket column (any year).
+The all-users grid reads `IUserService.GetAllRawUserInfosAsync` and the `UserInfo` projection, plus Consent's `IConsentService.GetConsentReviewsAsync` for its consent column and Tickets' `ITicketService.GetAllParticipationsAsync` for its has-a-ticket column (any event).
 
 The dashboard card reads other sections through their contracts: `IUserService`, `ITicketService` (the membership card's ticket bit), `ICommunicationPreferenceService` (Email; its marketing bit and the users debug page's opt-out column) and `IShiftView`. The widget gallery reads no section at all: it catalogs Base and Shell widgets itself, and every section-owned widget arrives through the `ChromeSlots.WidgetGallery` chrome slot, contributed by the owning section's `Section` (`ISectionChrome`). `MemberTermStatus` (Governance) and `NotificationBell` (Notifications) get no gallery card at all — they already render on the page through the member-dashboard and header-right chrome-slot demos, and a `WidgetGallery` contribution would only duplicate them.
 

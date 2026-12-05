@@ -148,6 +148,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
             Id = Guid.NewGuid(),
             CampId = camp.Id,
             Year = 2026,
+            EventSettingsId = Guid.NewGuid(),
             Status = CampSeasonStatus.Active,
             Name = "Test Camp",
             EeSlotCount = initialEeSlotCount,
@@ -366,9 +367,10 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
     // A grant is consumed once its holder is through the gate: it can no longer be revoked
     // or freed by removal/leave.
 
-    private void SetUserParticipation(Guid userId, int year, ParticipationStatus status) =>
+    private void SetUserParticipation(Guid userId, Guid? eventSettingsId, ParticipationStatus status) =>
         _tickets.GetParticipationsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([new EventParticipationInfo(userId, year, status, ParticipationSource.TicketSync, null, null)]);
+            .Returns([new EventParticipationInfo(
+                userId, eventSettingsId, 2026, status, ParticipationSource.TicketSync, null, null)]);
 
     [HumansFact]
     public async Task SetEarlyEntryAsync_RevokeAfterAttending_ReturnsAlreadyEntered()
@@ -376,7 +378,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await SeedSettingsAsync();
         var (camp, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
-        SetUserParticipation(member.UserId, season.Year, ParticipationStatus.Attended);
+        SetUserParticipation(member.UserId, season.EventSettingsId, ParticipationStatus.Attended);
 
         var outcome = await _service.SetEarlyEntryAsync(
             camp.Id, member.Id, granted: false, Guid.NewGuid());
@@ -399,7 +401,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await SeedSettingsAsync();
         var (camp, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
-        SetUserParticipation(member.UserId, season.Year, ParticipationStatus.Ticketed);
+        SetUserParticipation(member.UserId, season.EventSettingsId, ParticipationStatus.Ticketed);
 
         var outcome = await _service.SetEarlyEntryAsync(
             camp.Id, member.Id, granted: false, Guid.NewGuid());
@@ -411,12 +413,12 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task SetEarlyEntryAsync_RevokeOtherYearAttendee_Succeeds()
+    public async Task SetEarlyEntryAsync_RevokeOtherEventAttendee_Succeeds()
     {
         await SeedSettingsAsync();
         var (camp, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
-        SetUserParticipation(member.UserId, season.Year - 1, ParticipationStatus.Attended);
+        SetUserParticipation(member.UserId, Guid.NewGuid(), ParticipationStatus.Attended);
 
         var outcome = await _service.SetEarlyEntryAsync(
             camp.Id, member.Id, granted: false, Guid.NewGuid());
@@ -430,7 +432,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await SeedSettingsAsync();
         var (camp, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
-        SetUserParticipation(member.UserId, season.Year, ParticipationStatus.Attended);
+        SetUserParticipation(member.UserId, season.EventSettingsId, ParticipationStatus.Attended);
 
         await _service.RemoveCampMemberAsync(camp.Id, member.Id, Guid.NewGuid());
 
@@ -445,7 +447,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await SeedSettingsAsync();
         var (_, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
-        SetUserParticipation(member.UserId, season.Year, ParticipationStatus.Attended);
+        SetUserParticipation(member.UserId, season.EventSettingsId, ParticipationStatus.Attended);
 
         var result = await _service.LeaveCampAsync(member.Id, member.UserId);
 
@@ -464,7 +466,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await SeedSettingsAsync();
         var (camp, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: slots);
         var entered = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
-        SetUserParticipation(entered.UserId, season.Year, ParticipationStatus.Attended);
+        SetUserParticipation(entered.UserId, season.EventSettingsId, ParticipationStatus.Attended);
 
         // The cheat: remove the member who already entered, then try to hand
         // the freed slot to someone else.

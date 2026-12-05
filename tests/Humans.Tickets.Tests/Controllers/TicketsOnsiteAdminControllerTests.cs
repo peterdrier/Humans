@@ -17,6 +17,8 @@ namespace Humans.Tickets.Tests.Controllers;
 
 public class TicketsOnsiteAdminControllerTests
 {
+    private static readonly Guid EventId = Guid.NewGuid();
+
     private static TicketsOnsiteAdminController NewController(
         IUserService users,
         ISettingsService shifts,
@@ -38,15 +40,13 @@ public class TicketsOnsiteAdminControllerTests
     }
 
     [HumansFact]
-    public async Task Index_NoActiveEvent_ReturnsEmpty()
+    public async Task Index_NoActiveEvent_ReadsNothing()
     {
         var users = Substitute.For<IUserService>();
         var shifts = Substitute.For<ISettingsService>();
         shifts.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
 
         var roster = Substitute.For<IOnsiteRosterService>();
-        roster.GetRosterAsync(0, null, null, null, Arg.Any<CancellationToken>())
-            .Returns(new OnsiteRosterResult([], [], [], []));
 
         var ctrl = NewController(users, shifts, roster);
 
@@ -54,10 +54,10 @@ public class TicketsOnsiteAdminControllerTests
 
         var vm = result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<OnsiteRosterViewModel>().Subject;
-        vm.Year.Should().Be(0);
+        vm.EventName.Should().BeNull();
         vm.Rows.Should().BeEmpty();
 
-        await roster.Received(1).GetRosterAsync(0, null, null, null, Arg.Any<CancellationToken>());
+        roster.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -70,11 +70,11 @@ public class TicketsOnsiteAdminControllerTests
 
         var users = Substitute.For<IUserService>();
         var shifts = Substitute.For<ISettingsService>();
-        shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026));
+        shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: EventId, year: 2026));
 
         var names = new[] { "Zulu", "alpha" };
         var roster = Substitute.For<IOnsiteRosterService>();
-        roster.GetRosterAsync(2026, null, null, null, Arg.Any<CancellationToken>())
+        roster.GetRosterAsync(EventId, null, null, null, Arg.Any<CancellationToken>())
             .Returns(new OnsiteRosterResult(
                 Rows: new List<OnsiteRosterRow>
                 {
@@ -111,10 +111,10 @@ public class TicketsOnsiteAdminControllerTests
     {
         var users = Substitute.For<IUserService>();
         var shifts = Substitute.For<ISettingsService>();
-        shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026));
+        shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: EventId, year: 2026));
 
         var roster = Substitute.For<IOnsiteRosterService>();
-        roster.GetRosterAsync(2026, "Cosmic Camp", "Gate", "Board", Arg.Any<CancellationToken>())
+        roster.GetRosterAsync(EventId, "Cosmic Camp", "Gate", "Board", Arg.Any<CancellationToken>())
             .Returns(new OnsiteRosterResult([], [], [], []));
 
         var ctrl = NewController(users, shifts, roster);
@@ -122,6 +122,6 @@ public class TicketsOnsiteAdminControllerTests
         await ctrl.Index(camp: "Cosmic Camp", team: "Gate", role: "Board");
 
         await roster.Received(1).GetRosterAsync(
-            2026, "Cosmic Camp", "Gate", "Board", Arg.Any<CancellationToken>());
+            EventId, "Cosmic Camp", "Gate", "Board", Arg.Any<CancellationToken>());
     }
 }

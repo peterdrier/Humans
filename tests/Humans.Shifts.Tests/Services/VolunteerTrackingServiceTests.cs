@@ -168,7 +168,7 @@ public class VolunteerTrackingServiceTests
             new(userId, -2, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -1, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
@@ -201,7 +201,7 @@ public class VolunteerTrackingServiceTests
             new(userId, -2, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -1, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
@@ -225,7 +225,7 @@ public class VolunteerTrackingServiceTests
         {
             new(userId, -5, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.NotAttending, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.NotAttending, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
@@ -247,7 +247,7 @@ public class VolunteerTrackingServiceTests
             new(userId, -2, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -1, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
@@ -268,7 +268,7 @@ public class VolunteerTrackingServiceTests
             new(userId, -5, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -4, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
         var bs = new VolunteerBuildStatus
         {
             Id = Guid.NewGuid(),
@@ -302,7 +302,7 @@ public class VolunteerTrackingServiceTests
         {
             new(userId, -5, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
@@ -319,7 +319,7 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
         var availability = new[] { Availability(userId, es.Id, [-5, -4, -3]) };
 
         var sut = BuildSut(es, participations: participations, availabilities: availability);
@@ -345,7 +345,7 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
         var availability = new[] { Availability(userId, es.Id, [-5, -4, -3]) };
         var signups = new List<EligibleBuildSignup>
         {
@@ -366,7 +366,7 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
-        var participations = new[] { Participation(userId, ParticipationStatus.NotAttending, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.NotAttending, es.Id) };
         var availability = new[] { Availability(userId, es.Id, [-5, -4, -3]) };
 
         var sut = BuildSut(es, participations: participations, availabilities: availability);
@@ -669,7 +669,7 @@ public class VolunteerTrackingServiceTests
         var userId = Guid.NewGuid();
         // Harness default: GateOpening 2026-06-16, clock 2026-06-15 → todayOffset = -1.
         var sut = BuildSut(es,
-            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) },
+            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) },
             availabilities: new[] { Availability(userId, es.Id, [-2, -1]) });
 
         var strip = await sut.GetUserBuildStripAsync(userId);
@@ -690,7 +690,7 @@ public class VolunteerTrackingServiceTests
         var userId = Guid.NewGuid();
         var sut = BuildSut(es,
             signups: new[] { new EligibleBuildSignup(userId, -3, SignupStatus.Confirmed, "Cleanup") },
-            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) });
+            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) });
 
         var strip = await sut.GetUserBuildStripAsync(userId);
 
@@ -702,7 +702,7 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -2);
         var userId = Guid.NewGuid();
-        var sut = BuildSut(es, participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) });
+        var sut = BuildSut(es, participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) });
 
         var strip = await sut.GetUserBuildStripAsync(userId);
 
@@ -720,7 +720,7 @@ public class VolunteerTrackingServiceTests
             new(userId, -5, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -1, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
         var bs = new VolunteerBuildStatus
         {
             Id = Guid.NewGuid(),
@@ -929,8 +929,8 @@ public class VolunteerTrackingServiceTests
             UpdatedAt = TestNow,
         };
 
-    private static EventParticipationInfo Participation(Guid userId, ParticipationStatus status, int year)
-        => new(userId, year, status, ParticipationSource.UserDeclared, null, null);
+    private static EventParticipationInfo Participation(Guid userId, ParticipationStatus status, Guid eventSettingsId)
+        => new(userId, eventSettingsId, 2026, status, ParticipationSource.UserDeclared, null, null);
 
     private static VolunteerTrackingService BuildSut(
         TestEventCalendar? activeEvent,

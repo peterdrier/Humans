@@ -508,7 +508,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         // flag on the Removed row so the slot-cap count still includes it —
         // otherwise removing the member frees the slot for a second entry.
         var retainConsumedEeGrant = member.HasEarlyEntry
-            && await HasEnteredEventAsync(member.UserId, member.CampSeason.Year, cancellationToken);
+            && await HasEnteredEventAsync(member.UserId, member.CampSeason.EventSettingsId, cancellationToken);
 
         var now = _clock.GetCurrentInstant();
         member.Status = CampMemberStatus.Removed;
@@ -778,7 +778,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             if (current >= member.CampSeason.EeSlotCount)
                 return SetEarlyEntryOutcome.SlotCapExceeded;
         }
-        else if (await HasEnteredEventAsync(member.UserId, member.CampSeason.Year, cancellationToken))
+        else if (await HasEnteredEventAsync(member.UserId, member.CampSeason.EventSettingsId, cancellationToken))
         {
             // The grant is consumed once the holder is through the gate —
             // revoking it would free the slot for someone else, yielding
@@ -801,10 +801,10 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         return SetEarlyEntryOutcome.Success;
     }
 
-    /// <summary>An Attended participation row for the season's year (gate check-in via ticket sync).</summary>
-    private async ValueTask<bool> HasEnteredEventAsync(Guid userId, int year, CancellationToken ct) =>
-        (await _tickets.GetParticipationsAsync(userId, ct)).Any(p =>
-            p.Year == year && p.Status == ParticipationStatus.Attended);
+    /// <summary>An Attended participation row for the season's event (gate check-in via ticket sync).</summary>
+    private async ValueTask<bool> HasEnteredEventAsync(Guid userId, Guid? eventSettingsId, CancellationToken ct) =>
+        eventSettingsId is not null && (await _tickets.GetParticipationsAsync(userId, ct)).Any(p =>
+            p.EventSettingsId == eventSettingsId && p.Status == ParticipationStatus.Attended);
 
     /// <summary>
     /// Special-role user-id lists (Lead/Workshop) keyed by season+role, plus the full

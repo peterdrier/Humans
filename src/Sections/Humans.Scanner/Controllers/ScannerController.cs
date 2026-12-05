@@ -62,7 +62,7 @@ internal sealed class ScannerController(
             if (burn is not null)
             {
                 checkedInAt = (await tickets.GetParticipationsAsync(userId))
-                    .FirstOrDefault(p => p.Year == burn.Year)?.CheckedInAt;
+                    .FirstOrDefault(p => p.EventSettingsId == burn.Id)?.CheckedInAt;
             }
 
             provideItems = await GetProvideItemsAsync(userId, burn, burnTz);
