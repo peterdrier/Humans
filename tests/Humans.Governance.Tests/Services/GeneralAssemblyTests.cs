@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Base.Constants;
 using Humans.Email.Contracts;
 using Humans.Governance.Contracts;
 using Humans.Governance.Domain;
@@ -459,7 +460,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         var item = await AddItemAsync(assemblyId, "Budget", 1);
 
-        var (result, _, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, _actorId);
+        var (result, _, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId);
 
         result.Should().Be(AssemblyVoteActionResult.NotAnnounced);
         opened.Should().Be(0);
@@ -476,7 +477,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, 2), _actorId);
         await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
 
-        var (result, refused, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, _actorId);
+        var (result, refused, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId);
 
         result.Should().Be(AssemblyVoteActionResult.Invalid);
         refused.Should().Be("Treasurer");
@@ -497,13 +498,60 @@ public sealed class GeneralAssemblyTests : IDisposable
             _actorId);
         await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
 
-        await _fx.Service.OpenAgendaAsync(assemblyId, _actorId);
+        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId);
 
         var message = SentMessages().Should()
             .ContainSingle(m => m.TemplateName == "general_assembly_voting_opened").Subject;
         message.UserId.Should().Be(asociado);
         message.TemplateName.Should().Be("general_assembly_voting_opened");
         message.HtmlBody.Should().Contain("Budget").And.Contain("Treasurer").And.Contain("Candidates: ana, ben");
+    }
+
+    [HumansFact]
+    public async Task OpenAgendaAsync_BoardOnly_MailsBoardMembersOnly()
+    {
+        var (assemblyId, boardMember, _) = await AnnounceWithBoardMemberAsync();
+
+        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId);
+
+        SentMessages().Where(m => string.Equals(m.TemplateName, "general_assembly_voting_opened", StringComparison.Ordinal))
+            .Select(m => m.UserId).Should().Equal(boardMember);
+    }
+
+    [HumansFact]
+    public async Task MailAgendaOpenedAsync_AfterBoardOnly_MailsTheRest()
+    {
+        var (assemblyId, _, asociado) = await AnnounceWithBoardMemberAsync();
+        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId);
+
+        var (result, _) = await _fx.Service.MailAgendaOpenedAsync(assemblyId, _actorId);
+
+        result.Should().Be(AssemblyVoteActionResult.Ok);
+        SentMessages().Where(m => string.Equals(m.TemplateName, "general_assembly_voting_opened", StringComparison.Ordinal))
+            .Select(m => m.UserId).Should().Contain(asociado);
+    }
+
+    [HumansFact]
+    public async Task MailAgendaOpenedAsync_NothingOpen_MailsNobody()
+    {
+        var (assemblyId, _, _) = await AnnounceWithBoardMemberAsync();
+
+        var (result, _) = await _fx.Service.MailAgendaOpenedAsync(assemblyId, _actorId);
+
+        result.Should().Be(AssemblyVoteActionResult.WrongState);
+        SentMessages().Should().NotContain(m => string.Equals(m.TemplateName, "general_assembly_voting_opened", StringComparison.Ordinal));
+    }
+
+    private async Task<(Guid AssemblyId, Guid BoardMember, Guid Asociado)> AnnounceWithBoardMemberAsync()
+    {
+        var (asociado, colaborador) = StubTwoTiers();
+        var boardMember = Guid.NewGuid();
+        _fx.StubActiveUsers(asociado, colaborador, boardMember);
+        _fx.SystemRoles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>()).Returns([boardMember]);
+        var assemblyId = await CreateAssemblyAsync();
+        await AddItemAsync(assemblyId, "Budget", 1);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
+        return (assemblyId, boardMember, asociado);
     }
 
     [HumansFact]
