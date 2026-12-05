@@ -303,43 +303,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansTheory]
-    [InlineData(AccountScenario.Merged)]
-    [InlineData(AccountScenario.Missing)]
-    public async Task TermExpiryCorrection_ResolvesItsAuditActorBeforeChangingRows(AccountScenario account)
-    {
-        var drifted = await SeedApprovedApplicationAsync(new LocalDate(2029, 12, 31));
-        var cookieId = Guid.NewGuid();
-        var actorId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(
-            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
-        var http = new DefaultHttpContext
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
-        };
-        var controller = new GovernanceApplicationsController(_service, CreateTierService(), _userService,
-            Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(),
-            NullLogger<GovernanceApplicationsController>.Instance, _clock)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
-        };
-        var result = await controller.AdminTermExpiryFix();
-        if (account == AccountScenario.Merged)
-        {
-            result.Should().BeOfType<RedirectToActionResult>();
-            await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierTermExpiryCorrected,
-                GovernanceAuditSubjectTypes.Application, drifted.Id, Arg.Any<string>(), actorId);
-        }
-        else result.Should().BeOfType<UnauthorizedResult>();
-        if (account != AccountScenario.Merged)
-        {
-            _auditLog.ReceivedCalls().Should().BeEmpty();
-            (await _service.GetTermExpiryDriftAsync()).Should().ContainSingle();
-        }
-    }
-
-    [HumansTheory]
     [InlineData(49, 1000, 2000, 2000, "MotivationLength")]
     [InlineData(50, 1000, 2000, 2000, null)]
     [InlineData(2000, 1000, 2000, 2000, null)]

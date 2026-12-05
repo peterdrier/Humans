@@ -26,61 +26,6 @@ public sealed class AdminLegalDocumentsControllerTests
     }
 
     [HumansTheory]
-    [InlineData(LegalDocumentMutation.Create, AccountScenario.Merged)]
-    [InlineData(LegalDocumentMutation.Create, AccountScenario.Missing)]
-    [InlineData(LegalDocumentMutation.Edit, AccountScenario.Merged)]
-    [InlineData(LegalDocumentMutation.Edit, AccountScenario.Missing)]
-    [InlineData(LegalDocumentMutation.Archive, AccountScenario.Merged)]
-    [InlineData(LegalDocumentMutation.Archive, AccountScenario.Missing)]
-    [InlineData(LegalDocumentMutation.Sync, AccountScenario.Merged)]
-    [InlineData(LegalDocumentMutation.Sync, AccountScenario.Missing)]
-    [InlineData(LegalDocumentMutation.UpdateVersionSummary, AccountScenario.Merged)]
-    [InlineData(LegalDocumentMutation.UpdateVersionSummary, AccountScenario.Missing)]
-    public async Task DocumentMutations_ResolveTheActorBeforeCallingTheService(LegalDocumentMutation action, AccountScenario account)
-    {
-        var cookieId = Guid.NewGuid();
-        var actorId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(
-            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
-        var documents = Substitute.For<IAdminLegalDocumentService>();
-        documents.NormalizeGitHubFolderPath(Arg.Any<string?>())
-            .Returns(new GitHubFolderPathNormalizationResult(true, null, null));
-        var http = new DefaultHttpContext
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
-        };
-        var controller = new AdminLegalDocumentsController(users, documents, Substitute.For<ITeamService>(),
-            NullLogger<AdminLegalDocumentsController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
-        };
-        var documentId = Guid.NewGuid();
-        var model = new Models.LegalDocumentEditViewModel { Id = documentId, Name = "Conduct" };
-        Func<Task<IActionResult>> run = () => action switch
-        {
-            LegalDocumentMutation.Create => controller.CreateLegalDocument(model),
-            LegalDocumentMutation.Edit => controller.EditLegalDocument(documentId, model),
-            LegalDocumentMutation.Archive => controller.ArchiveLegalDocument(documentId),
-            LegalDocumentMutation.Sync => controller.SyncLegalDocument(documentId),
-            _ => controller.UpdateVersionSummary(documentId, Guid.NewGuid(), "Summary")
-        };
-        var result = await run();
-        if (account == AccountScenario.Missing) result.Should().BeOfType<UnauthorizedResult>();
-        var writes = documents.ReceivedCalls().Where(call =>
-            !string.Equals(call.GetMethodInfo().Name, nameof(IAdminLegalDocumentService.NormalizeGitHubFolderPath), StringComparison.Ordinal));
-        if (account == AccountScenario.Merged)
-        {
-            var arguments = writes.Should().ContainSingle().Which.GetArguments();
-            arguments.OfType<Guid>().Last().Should().Be(actorId);
-            arguments.OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
-        }
-        else writes.Should().BeEmpty();
-    }
-
-    [HumansTheory]
     [InlineData((int)VersionSummaryUpdateResult.NotFound, true)]
     [InlineData((int)VersionSummaryUpdateResult.Updated, true)]
     [InlineData((int)VersionSummaryUpdateResult.TooLong, true)]

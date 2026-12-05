@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Constants;
 using Humans.Base.Controllers;
@@ -25,71 +24,8 @@ public sealed class HumansControllerBaseTests
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be("Failed.");
     }
 
-    public enum CurrentUserGuard { MvcNotFound, MvcChallenge, MvcUnauthorized, ApiUnauthorized }
-    public enum CurrentAccount { Missing, LiveAlias }
-
-    [HumansTheory]
-    [Xunit.InlineData(CurrentUserGuard.MvcNotFound, CurrentAccount.Missing)]
-    [Xunit.InlineData(CurrentUserGuard.MvcNotFound, CurrentAccount.LiveAlias)]
-    [Xunit.InlineData(CurrentUserGuard.MvcChallenge, CurrentAccount.Missing)]
-    [Xunit.InlineData(CurrentUserGuard.MvcUnauthorized, CurrentAccount.Missing)]
-    [Xunit.InlineData(CurrentUserGuard.ApiUnauthorized, CurrentAccount.Missing)]
-    [Xunit.InlineData(CurrentUserGuard.ApiUnauthorized, CurrentAccount.LiveAlias)]
-    public async Task ResolveCurrentUser_MissingAccount_ReturnsRefusal(CurrentUserGuard guard, CurrentAccount account)
-    {
-        var requestedId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        UserInfo? person = account == CurrentAccount.Missing ? null
-            : UserInfo.Create(new User { Id = account == CurrentAccount.LiveAlias ? survivorId : requestedId, Email = "member@example.org" }, [], [], null);
-        users.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(person));
-        ControllerBase controller = guard == CurrentUserGuard.ApiUnauthorized ? new ApiTestController(users) : new TestController(users);
-        controller.ControllerContext = new ControllerContext
-        {
-            HttpContext = new DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, requestedId.ToString())], "Test"))
-            }
-        };
-
-        var (error, resolved) = controller is TestController mvc
-            ? await mvc.ResolveAsync(guard)
-            : await ((ApiTestController)controller).ResolveAsync();
-
-        if (account == CurrentAccount.LiveAlias)
-        {
-            error.Should().BeNull();
-            resolved.Should().BeSameAs(person);
-            resolved.Id.Should().Be(survivorId);
-        }
-        else
-        {
-            switch (guard)
-            {
-                case CurrentUserGuard.MvcNotFound: error.Should().BeOfType<NotFoundResult>(); break;
-                case CurrentUserGuard.MvcChallenge: error.Should().BeOfType<ChallengeResult>(); break;
-                default: error.Should().BeOfType<UnauthorizedResult>(); break;
-            }
-            resolved.Should().BeNull();
-        }
-        await users.Received(1).GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>());
-    }
-
-    private sealed class ApiTestController(IUserService users) : ApiControllerBase(users)
-    {
-        public Task<(IActionResult? ErrorResult, UserInfo User)> ResolveAsync() =>
-            ResolveCurrentUserOrUnauthorizedAsync();
-    }
-
     private sealed class TestController(IUserService users) : HumansControllerBase(users)
     {
         public void Error(string message) => SetError(message);
-
-        public Task<(IActionResult? ErrorResult, UserInfo User)> ResolveAsync(CurrentUserGuard guard) => guard switch
-        {
-            CurrentUserGuard.MvcNotFound => RequireCurrentUserAsync(),
-            CurrentUserGuard.MvcChallenge => ResolveCurrentUserOrChallengeAsync(),
-            _ => ResolveCurrentUserOrUnauthorizedAsync()
-        };
     }
 }

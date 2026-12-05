@@ -163,34 +163,6 @@ public class DataMigrationsTests
             .Single(e => string.Equals(e.RoutePattern.RawText, "/api/data-migrations", StringComparison.Ordinal));
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(AccountScenario.Merged)]
-    [Xunit.InlineData(AccountScenario.Missing)]
-    public async Task Apply_ResolvesAccountBeforeMigration(AccountScenario account)
-    {
-        var users = Substitute.For<IUserService>();
-        var survivor = Guid.NewGuid();
-        users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(
-            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivor }, [], [], null));
-        var controller = Controller(_actorId, users);
-        var apply = () => controller.Apply(Key);
-
-        if (account == AccountScenario.Missing)
-            (await apply()).Should().BeOfType<UnauthorizedResult>();
-        else
-        {
-            (await apply()).Should().BeOfType<RedirectToActionResult>();
-            _migrations.LastActor.Should().Be(survivor);
-            await _audit.Received(1).LogAsync(DebugAuditActions.DataMigrationApplied,
-                "DataMigration", Guid.Empty, Arg.Any<string>(), survivor);
-            return;
-        }
-
-        _migrations.ApplyCalls.Should().Be(0);
-        _audit.ReceivedCalls().Should().BeEmpty();
-        _pending.Should().HaveCount(2);
-    }
-
     private DataMigrationsController Controller(Guid? actorId, IUserService? users = null)
     {
         var claims = actorId is { } id ? [new Claim(ClaimTypes.NameIdentifier, id.ToString())] : Array.Empty<Claim>();

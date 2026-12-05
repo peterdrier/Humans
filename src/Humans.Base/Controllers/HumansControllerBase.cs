@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using Humans.Base.Extensions;
 using Humans.Base.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -13,6 +12,10 @@ public abstract class HumansControllerBase(IUserService userService) : Controlle
 {
     protected IUserService UserService => userService;
 
+    /// <summary>
+    /// The signed-in user's id, read from the auth cookie. A merged or deleted account never reaches an ordinary
+    /// action (the membership filter walls it), so this id needs no lookup; null only on an anonymous request.
+    /// </summary>
     protected Guid? GetCurrentUserId() => User.GetUserId();
 
     protected bool IsAuthenticated()
@@ -20,6 +23,7 @@ public abstract class HumansControllerBase(IUserService userService) : Controlle
         return User.Identity?.IsAuthenticated == true;
     }
 
+    /// <summary>The signed-in user's record, for an action that needs more than <see cref="GetCurrentUserId"/>.</summary>
     protected async ValueTask<UserInfo?> GetCurrentUserInfoAsync()
     {
         var id = GetCurrentUserId();
@@ -29,27 +33,6 @@ public abstract class HumansControllerBase(IUserService userService) : Controlle
     protected async ValueTask<UserInfo?> FindUserInfoByIdAsync(Guid userId)
     {
         return await userService.GetUserInfoAsync(userId);
-    }
-
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> RequireCurrentUserAsync()
-    {
-        return await ResolveCurrentUserAsync(NotFound);
-    }
-
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrChallengeAsync()
-    {
-        return await ResolveCurrentUserAsync(Challenge);
-    }
-
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrUnauthorizedAsync()
-    {
-        return await ResolveCurrentUserAsync(Unauthorized);
-    }
-
-    private async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserAsync(Func<IActionResult> onMissing)
-    {
-        var user = await GetCurrentUserInfoAsync();
-        return user is null ? (onMissing(), null!) : (null, user);
     }
 
     protected void SetSuccess(string message)

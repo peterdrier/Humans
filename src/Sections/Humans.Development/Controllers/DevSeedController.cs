@@ -51,10 +51,9 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return errorResult;
+            return NotFound();
         }
 
         if (!serviceProvider.GetRequiredService<DemoRunStatus>().TryStart())
@@ -63,7 +62,7 @@ internal sealed class DevSeedController(
         }
         else
         {
-            var actorId = user.Id;
+            var actorId = userId;
             backgroundJobs.Enqueue<DemoWorldJob>(job => job.ExecuteAsync(reset, actorId, CancellationToken.None));
             SetSuccess(reset ? "Demo reset started." : "Demo build started.");
         }
@@ -81,14 +80,13 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return errorResult;
+            return NotFound();
         }
 
         var seeder = serviceProvider.GetRequiredService<IBudgetDemoSeeder>();
-        SetSuccess(await seeder.SeedAsync(user.Id));
+        SetSuccess(await seeder.SeedAsync(userId));
 
         return RedirectToAction("Index", "Admin");
     }
@@ -103,14 +101,13 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return errorResult;
+            return NotFound();
         }
 
         var seeder = serviceProvider.GetRequiredService<DevelopmentCampRoleSeeder>();
-        SetSuccess(await seeder.SeedAsync(user.Id));
+        SetSuccess(await seeder.SeedAsync(userId));
 
         return RedirectToAction("Index", "Admin");
     }

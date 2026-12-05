@@ -71,8 +71,7 @@ internal sealed class EventsModerationController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(ModerationActionFormModel model)
     {
-        var moderator = await GetCurrentUserInfoAsync();
-        if (moderator == null) return Challenge();
+        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var guideEvent = await guide.GetEventForModerationAsync(model.EventId);
@@ -82,14 +81,14 @@ internal sealed class EventsModerationController(
             return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
         }
 
-        if (!await guide.ModeratorWithdrawAsync(guideEvent.Id, moderator.Id))
+        if (!await guide.ModeratorWithdrawAsync(guideEvent.Id, moderatorId))
         {
             SetError("This event cannot be withdrawn in its current state.");
             return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
         }
 
         logger.LogInformation("Moderator {UserId} withdrew event '{Title}' ({EventId})",
-            moderator.Id, guideEvent.Title, model.EventId);
+            moderatorId, guideEvent.Title, model.EventId);
 
         SetSuccess($"Event \"{guideEvent.Title}\" withdrawn.");
         return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
@@ -148,8 +147,7 @@ internal sealed class EventsModerationController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(Guid eventId, AdminEventFormViewModel model)
     {
-        var moderator = await GetCurrentUserInfoAsync();
-        if (moderator == null) return Challenge();
+        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
 
         var guideEvent = await guide.GetEventForModerationAsync(eventId);
         if (guideEvent == null) return NotFound();
@@ -206,11 +204,11 @@ internal sealed class EventsModerationController(
             return View("AdminEventForm", model);
         }
 
-        await guide.AdminUpdateAsync(eventId, BuildEdit(model, isCampEvent, tz), moderator.Id, model.Note);
+        await guide.AdminUpdateAsync(eventId, BuildEdit(model, isCampEvent, tz), moderatorId, model.Note);
 
         logger.LogInformation(
             "Moderator {UserId} edited event '{Title}' ({EventId}) in place; {Status} status preserved",
-            moderator.Id, model.Title, eventId, guideEvent.Status);
+            moderatorId, model.Title, eventId, guideEvent.Status);
 
         SetSuccess($"Event \"{model.Title}\" updated.");
         return RedirectToAction(nameof(Index), new { tab = guideEvent.Status });
@@ -277,8 +275,7 @@ Guid? eventSettingsId = null)
 
     private async Task<IActionResult> ProcessActionAsync(Guid eventId, EventModerationActionType actionType, string? reason)
     {
-        var moderator = await GetCurrentUserInfoAsync();
-        if (moderator == null) return Challenge();
+        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var guideEvent = await guide.GetEventForModerationAsync(eventId);
@@ -301,7 +298,7 @@ Guid? eventSettingsId = null)
             : Url.Action("Edit", "Events", new { eventId }, Request.Scheme)!;
 
         // ApplyModerationAsync owns the reason-required and pending-only rules.
-        var outcome = await guide.ApplyModerationAsync(eventId, moderator.Id, actionType, reason, editUrl);
+        var outcome = await guide.ApplyModerationAsync(eventId, moderatorId, actionType, reason, editUrl);
         if (outcome is ModerationOutcome.ReasonRequired)
         {
             SetError(actionType == EventModerationActionType.Rejected
@@ -324,7 +321,7 @@ Guid? eventSettingsId = null)
         };
 
         logger.LogInformation("Moderator {UserId} {Action} event '{Title}' ({EventId})",
-            moderator.Id, actionLabel, guideEvent.Title, eventId);
+            moderatorId, actionLabel, guideEvent.Title, eventId);
 
         SetSuccess($"Event \"{guideEvent.Title}\" {actionLabel}.");
         return RedirectToAction(nameof(Index));

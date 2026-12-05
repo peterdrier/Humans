@@ -160,10 +160,9 @@ internal sealed class EventsApiController(
     [HttpGet("preferences")]
     public async Task<IActionResult> GetPreferences()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var slugs = await guide.GetExcludedCategorySlugsAsync(user.Id);
+        var slugs = await guide.GetExcludedCategorySlugsAsync(userId);
         return Ok(new { excludedCategorySlugs = slugs });
     }
 
@@ -172,8 +171,7 @@ internal sealed class EventsApiController(
     [HttpPut("preferences")]
     public async Task<IActionResult> UpdatePreferences([FromBody] UpdatePreferencesRequest request)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         var activeCategories = await guide.GetActiveCategoriesAsync();
         var activeSlugs = activeCategories.Select(c => c.Slug).ToList();
@@ -184,7 +182,7 @@ internal sealed class EventsApiController(
         if (invalidSlugs.Count > 0)
             return BadRequest(new { error = $"Invalid category slugs: {string.Join(", ", invalidSlugs)}" });
 
-        await guide.SavePreferenceAsync(user.Id, request.ExcludedCategorySlugs);
+        await guide.SavePreferenceAsync(userId, request.ExcludedCategorySlugs);
         return Ok(new { excludedCategorySlugs = request.ExcludedCategorySlugs });
     }
 
@@ -198,15 +196,14 @@ internal sealed class EventsApiController(
     [HttpGet("favourites")]
     public async Task<IActionResult> GetFavourites()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         var guideSettings = await guide.GetGuideSettingsAsync();
         var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
         var tz = eventSettings?.TimeZone;
         var gateOpeningDate = eventSettings?.GateOpeningDate;
 
-        var favourites = await guide.GetFavouritesWithEventsAsync(user.Id);
+        var favourites = await guide.GetFavouritesWithEventsAsync(userId);
         var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
         var submitterInfoById = await EventsLookupHelpers.LoadSubmittersAsync(
             UserService, favourites.Where(f => f.Event.CampId == null).Select(f => f.Event.SubmitterUserId).Distinct());
@@ -233,10 +230,9 @@ internal sealed class EventsApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddFavourite(Guid eventId, int? day)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var outcome = await guide.AddFavouriteAsync(user.Id, eventId, day);
+        var outcome = await guide.AddFavouriteAsync(userId, eventId, day);
         switch (outcome)
         {
             case AddFavouriteOutcome.Added:
@@ -244,10 +240,10 @@ internal sealed class EventsApiController(
             case AddFavouriteOutcome.AlreadyExists:
                 return Conflict(new { error = "Already favourited" });
             case AddFavouriteOutcome.EventUnavailable:
-                logger.LogWarning("Rejected favourite for user {UserId}: event {EventId} is unavailable", user.Id, eventId);
+                logger.LogWarning("Rejected favourite for user {UserId}: event {EventId} is unavailable", userId, eventId);
                 return NotFound();
             case AddFavouriteOutcome.InvalidDay:
-                logger.LogWarning("Rejected favourite for user {UserId} event {EventId}: day {Day} is not an occurrence", user.Id, eventId, day);
+                logger.LogWarning("Rejected favourite for user {UserId} event {EventId}: day {Day} is not an occurrence", userId, eventId, day);
                 return BadRequest();
             default:
                 throw new InvalidOperationException($"Unexpected favourite outcome {outcome}.");
@@ -260,19 +256,17 @@ internal sealed class EventsApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveFavourite(Guid eventId, int? day)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var removed = await guide.RemoveFavouriteAsync(user.Id, eventId, day);
+        var removed = await guide.RemoveFavouriteAsync(userId, eventId, day);
         if (!removed) return NotFound();
         return Ok(new { unfavourited = true });
     }
 
     private async Task<List<string>> GetExcludedSlugsAsync()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return [];
-        return await guide.GetExcludedCategorySlugsAsync(user.Id);
+        if (GetCurrentUserId() is not { } userId) return [];
+        return await guide.GetExcludedCategorySlugsAsync(userId);
     }
 
     private static string? ResolveCampNameById(Guid? campId, IReadOnlyDictionary<Guid, CampInfo> campsById)

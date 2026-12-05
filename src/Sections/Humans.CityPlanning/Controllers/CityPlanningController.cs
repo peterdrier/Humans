@@ -25,24 +25,22 @@ internal sealed class CityPlanningController(
     private async Task<bool> IsMapAdminAsync() =>
         (await authorizationService.AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)).Succeeded;
 
-    private async Task<(IActionResult? Error, UserInfo? User)> RequireMapAdminAsync()
+    private async Task<(IActionResult? Error, Guid UserId)> RequireMapAdminAsync()
     {
-        var (userError, user) = await RequireCurrentUserAsync();
-        if (userError is not null) return (userError, null);
-        if (!await IsMapAdminAsync()) return (Forbid(), null);
-        return (null, user);
+        if (GetCurrentUserId() is not { } userId) return (NotFound(), default);
+        if (!await IsMapAdminAsync()) return (Forbid(), default);
+        return (null, userId);
     }
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var (error, user) = await RequireCurrentUserAsync();
-        if (error != null) return error;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
         var isMapAdmin = await IsMapAdminAsync();
-        var leadCamps = await cityPlanningService.GetLeadCampsAsync(user.Id, settings.Year);
+        var leadCamps = await cityPlanningService.GetLeadCampsAsync(userId, settings.Year);
 
         return View(new CityPlanningIndexViewModel
         {
@@ -57,14 +55,13 @@ internal sealed class CityPlanningController(
     [HttpGet("BarrioMap")]
     public async Task<IActionResult> BarrioMap()
     {
-        var (error, user) = await RequireCurrentUserAsync();
-        if (error != null) return error;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
         var isMapAdmin = await IsMapAdminAsync();
-        var leadCamps = await cityPlanningService.GetLeadCampsAsync(user.Id, settings.Year);
-        var userSeasonId = leadCamps.FirstOrDefault()?.GetLeadSeasonIdForYear(user.Id, settings.Year);
+        var leadCamps = await cityPlanningService.GetLeadCampsAsync(userId, settings.Year);
+        var userSeasonId = leadCamps.FirstOrDefault()?.GetLeadSeasonIdForYear(userId, settings.Year);
         var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.Year);
 
         return View(new CityPlanningBarrioMapViewModel
@@ -93,10 +90,10 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OpenPlacement()
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
-        await cityPlanningService.OpenPlacementAsync(user!.Id);
+        await cityPlanningService.OpenPlacementAsync(userId);
         SetSuccess("Placement forced open — the schedule is overridden until you follow it again.");
         return Redirect("/Settings#city-planning");
     }
@@ -105,10 +102,10 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ClosePlacement()
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
-        await cityPlanningService.ClosePlacementAsync(user!.Id);
+        await cityPlanningService.ClosePlacementAsync(userId);
         SetSuccess("Placement forced closed — the schedule is overridden until you follow it again.");
         return Redirect("/Settings#city-planning");
     }
@@ -118,10 +115,10 @@ internal sealed class CityPlanningController(
     [Authorize(Policy = PolicyNames.CityPlanningMapAdmin)]
     public async Task<IActionResult> FollowPlacementSchedule()
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
-        await cityPlanningService.ClearPlacementOverrideAsync(user!.Id);
+        await cityPlanningService.ClearPlacementOverrideAsync(userId);
         SetSuccess("Placement now follows the schedule.");
         return Redirect("/Settings#city-planning");
     }
@@ -130,12 +127,12 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OpenContainerPlacement()
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
-        await cityPlanningService.OpenContainerPlacementAsync(user!.Id);
+        await cityPlanningService.OpenContainerPlacementAsync(userId);
         SetSuccess("Container placement phase opened.");
         return RedirectToAction(nameof(Containers), new { year = settings.Year });
     }
@@ -144,12 +141,12 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CloseContainerPlacement()
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
-        await cityPlanningService.CloseContainerPlacementAsync(user!.Id);
+        await cityPlanningService.CloseContainerPlacementAsync(userId);
         SetSuccess("Container placement phase closed.");
         return RedirectToAction(nameof(Containers), new { year = settings.Year });
     }
@@ -190,7 +187,7 @@ internal sealed class CityPlanningController(
     public async Task<IActionResult> UpdatePlacementSchedule(
         int? opensOffset, int? closesOffset, int? changeableUntilOffset)
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         // A non-numeric field binds as null; refuse it rather than silently clearing that day.
@@ -201,7 +198,7 @@ internal sealed class CityPlanningController(
         }
 
         var result = await cityPlanningService.UpdatePlacementScheduleAsync(
-            opensOffset, closesOffset, changeableUntilOffset, user!.Id);
+            opensOffset, closesOffset, changeableUntilOffset, userId);
         if (!result.Success)
         {
             SetError(PlacementScheduleErrorMessage(result.ErrorKey));
@@ -227,10 +224,10 @@ internal sealed class CityPlanningController(
         string namePretty,
         Func<IFormFile?, Guid, Task<GeoJsonUploadResult>> updateFromUploadAsync)
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
-        var result = await updateFromUploadAsync(file, user!.Id);
+        var result = await updateFromUploadAsync(file, userId);
         if (!result.Success)
         {
             SetError(UploadErrorMessage(result.ErrorKey));
@@ -268,10 +265,10 @@ internal sealed class CityPlanningController(
         string namePretty,
         Func<Guid, Task> deleteAsync)
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
-        await deleteAsync(user!.Id);
+        await deleteAsync(userId);
         SetSuccess($"{namePretty} deleted.");
         return RedirectToAction(nameof(Admin));
     }
@@ -279,14 +276,13 @@ internal sealed class CityPlanningController(
     [HttpGet("ContainerMap/{year:int}")]
     public async Task<IActionResult> ContainerMap(int year)
     {
-        var (error, user) = await RequireCurrentUserAsync();
-        if (error != null) return error;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         // The map's base layers come from the state API, which is keyed to the active event.
         if (await cityPlanningService.GetSettingsAsync() is null) return NotFound(); // no active event
 
         var isMapAdmin = await IsMapAdminAsync();
-        var userCamp = (await cityPlanningService.GetLeadCampsAsync(user.Id, year)).FirstOrDefault();
+        var userCamp = (await cityPlanningService.GetLeadCampsAsync(userId, year)).FirstOrDefault();
 
         // A lead may open the map for their camp under the same Place rule the placement writes enforce.
         if (!isMapAdmin &&
@@ -347,7 +343,7 @@ internal sealed class CityPlanningController(
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
     public async Task<IActionResult> CreateBarrioContainer(int year, Guid campId, ContainerFormModel model)
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         if (!ModelState.IsValid)
@@ -356,7 +352,7 @@ internal sealed class CityPlanningController(
             return RedirectToAction(nameof(Containers), new { year });
         }
 
-        var result = await containerService.CreateAsync(model.ToContainerData(campId), user!.Id);
+        var result = await containerService.CreateAsync(model.ToContainerData(campId), userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container create refused for camp {CampId}, year {Year}: {ErrorKey}", campId, year, key);
@@ -373,7 +369,7 @@ internal sealed class CityPlanningController(
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
     public async Task<IActionResult> EditContainer(int year, Guid id, ContainerFormModel model)
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         var container = await containerService.GetByIdAsync(id);
@@ -385,7 +381,7 @@ internal sealed class CityPlanningController(
             return RedirectToAction(nameof(Containers), new { year });
         }
 
-        var result = await containerService.UpdateAsync(id, model.ToContainerData(container.CampId), user!.Id);
+        var result = await containerService.UpdateAsync(id, model.ToContainerData(container.CampId), userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container update refused for camp {CampId}, year {Year}: {ErrorKey}", container.CampId, year, key);
@@ -401,13 +397,13 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteContainer(int year, Guid id)
     {
-        var (error, user) = await RequireMapAdminAsync();
+        var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         var container = await containerService.GetByIdAsync(id);
         if (container is null) return NotFound();
 
-        await containerService.DeleteAsync(id, user!.Id);
+        await containerService.DeleteAsync(id, userId);
         SetSuccess("Container deleted.");
         return RedirectToAction(nameof(Containers), new { year });
     }

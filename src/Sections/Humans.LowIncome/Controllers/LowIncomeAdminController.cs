@@ -57,21 +57,20 @@ internal sealed class LowIncomeAdminController(
     private async Task<IActionResult> ActAsync(
         string action, Guid? userId, Func<Guid, Guid, Task<(bool Ok, string Message)>> act)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
         if (userId is not { } person)
         {
             SetError("Pick a person first.");
             return RedirectToAction(nameof(Index));
         }
 
-        var (ok, message) = await act(person, user.Id);
+        var (ok, message) = await act(person, actorId);
         if (ok)
             SetSuccess(message);
         else
         {
             logger.LogWarning("Low Income {Action} refused for person {UserId}, actor {ActorId}: {Reason}",
-                action, person, user.Id, message);
+                action, person, actorId, message);
             SetError(message);
         }
         return RedirectToAction(nameof(Index));

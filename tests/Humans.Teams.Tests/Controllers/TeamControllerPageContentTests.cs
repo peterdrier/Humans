@@ -122,23 +122,22 @@ public class TeamControllerPageContentTests
     }
 
     [HumansTheory]
-    [InlineData("create", false, false)]
-    [InlineData("create-group", false, false)]
-    [InlineData("edit", false, false)]
-    [InlineData("delete", false, false)]
-    [InlineData("create", true, false)]
-    [InlineData("create-database", true, false)]
-    [InlineData("create-dependency", true, false)]
-    [InlineData("edit", true, false)]
-    [InlineData("edit-database", true, false)]
-    [InlineData("edit-dependency", true, false)]
-    [InlineData("edit-slug", false, false)]
-    [InlineData("edit-custom", false, false)]
-    [InlineData("edit-group", false, false)]
-    [InlineData("delete", true, false)]
-    [InlineData("delete", false, true)]
+    [InlineData("create", false)]
+    [InlineData("create-group", false)]
+    [InlineData("edit", false)]
+    [InlineData("delete", false)]
+    [InlineData("create", true)]
+    [InlineData("create-database", true)]
+    [InlineData("create-dependency", true)]
+    [InlineData("edit", true)]
+    [InlineData("edit-database", true)]
+    [InlineData("edit-dependency", true)]
+    [InlineData("edit-slug", false)]
+    [InlineData("edit-custom", false)]
+    [InlineData("edit-group", false)]
+    [InlineData("delete", true)]
     public async Task TeamMutation_RejectionsKeepReasonWithoutStack_AndUnexpectedHandling(
-        string action, bool unexpected, bool actorMissing)
+        string action, bool unexpected)
     {
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var teams = Substitute.For<ITeamManagementService>();
@@ -177,9 +176,8 @@ public class TeamControllerPageContentTests
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         var actor = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
-        if (!actorMissing)
-            users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
-                .Returns(UserInfo.Create(new User { Id = actor, DisplayName = "Admin" }, [], [], null));
+        users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
+            .Returns(UserInfo.Create(new User { Id = actor, DisplayName = "Admin" }, [], [], null));
         var http = new DefaultHttpContext
         {
             RequestServices = services,
@@ -203,13 +201,6 @@ public class TeamControllerPageContentTests
             "edit" => controller.EditTeam(teamId, (EditTeamViewModel)model),
             _ => controller.DeleteTeam(teamId)
         };
-
-        if (actorMissing)
-        {
-            (await controller.DeleteTeam(teamId)).Should().BeOfType<UnauthorizedResult>();
-            await teams.DidNotReceiveWithAnyArgs().DeleteTeamAsync(default, default);
-            return;
-        }
 
         if (unexpected)
         {

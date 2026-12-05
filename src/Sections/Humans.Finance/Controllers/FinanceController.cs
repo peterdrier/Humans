@@ -127,9 +127,7 @@ internal sealed class FinanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ProvisionHoldedAccounts([BindRequired] int blockStart, [BindRequired] bool addAll)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed Holded provisioning form for actor {ActorUserId}", actorUserId);
@@ -238,9 +236,7 @@ internal sealed class FinanceController(
     public async Task<IActionResult> GenerateSepa(
         int[] selected, Dictionary<int, string> amounts, string maxPerTransfer)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", actorUserId);
@@ -328,9 +324,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         [BindRequired] Guid transferId, [BindRequired] string bankMovementId,
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         StartSepaBooking("Booking one transfer",
@@ -345,9 +339,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> WithdrawSepaTransfer(
         [BindRequired] Guid transferId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         var result = await holdedConnector.WithdrawSepaTransferAsync(transferId, actorUserId);
@@ -363,9 +355,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> CancelSepaFile(
         [BindRequired] Guid fileId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         var result = await holdedConnector.CancelSepaFileAsync(fileId, actorUserId);
@@ -387,9 +377,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApplyHoldedDuplicates()
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
 
         var result = await holdedConnector.RemoveHoldedDuplicatesAsync(actorUserId);
         return View("HoldedDuplicatesApplied", result);
@@ -403,9 +391,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         [BindRequired] Guid fileId, [BindRequired] string bankMovementId,
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         StartSepaBooking("Booking a file against its one Sabadell line",
@@ -420,9 +406,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> BookSepaFileMatches(
         [BindRequired] Guid fileId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         StartSepaBooking("Booking a file's matched transfers",
@@ -527,9 +511,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BindCreditor([BindRequired] Guid userId, [BindRequired] int supplierAccountNum, string? returnUrl)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
         var result = await holdedConnector.SetCreditorContactAsync(userId, supplierAccountNum, actorUserId);
         if (result.Succeeded)
@@ -547,9 +529,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnbindCreditor([BindRequired] Guid userId, string? returnUrl)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
-        var actorUserId = actor.Id;
+        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
         if (await holdedConnector.ClearCreditorContactAsync(userId, actorUserId))
             SetSuccess("Cleared the member's creditor account binding.");

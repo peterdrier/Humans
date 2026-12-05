@@ -59,19 +59,18 @@ internal sealed class TicketsSalesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid? id, SalesEditForm form)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed ticketing settings form for {SettingsId} by {UserId}", id, user.Id);
+            logger.LogWarning("Rejected malformed ticketing settings form for {SettingsId} by {UserId}", id, userId);
             return BadRequest(ModelState);
         }
 
         var (save, parseError) = form.ToSave(id, orgTimeZone.Zone);
         if (parseError is not null)
-            logger.LogWarning("Rejected ticketing settings form for {SettingsId} by {UserId}: {Refusal}", id, user.Id, parseError);
-        var result = save is null ? new CheckoutMutationResult(parseError) : await checkout.SaveTicketingSettingsAsync(save, user.Id);
+            logger.LogWarning("Rejected ticketing settings form for {SettingsId} by {UserId}: {Refusal}", id, userId, parseError);
+        var result = save is null ? new CheckoutMutationResult(parseError) : await checkout.SaveTicketingSettingsAsync(save, userId);
         if (!result.Succeeded)
             return View("~/Views/Tickets/Admin/Sales/Edit.cshtml", await EditModelAsync(form, result.Refusal));
 
@@ -113,22 +112,21 @@ internal sealed class TicketsSalesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Refund(Guid id, [BindRequired] string? amount, string? reason)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed refund form for order {OrderId} by {UserId}", id, user.Id);
+            logger.LogWarning("Rejected malformed refund form for order {OrderId} by {UserId}", id, userId);
             return BadRequest(ModelState);
         }
         if (!SalesEditForm.TryMinor(amount, out var amountMinor) || amountMinor <= 0)
         {
-            logger.LogWarning("Rejected refund amount for order {OrderId} by {UserId}", id, user.Id);
+            logger.LogWarning("Rejected refund amount for order {OrderId} by {UserId}", id, userId);
             SetError("Enter a valid positive refund amount. Nothing was refunded.");
             return RedirectToAction(nameof(Order), new { id });
         }
 
-        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty, user.Id);
+        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty, userId);
         if (result.Succeeded)
             SetSuccess("Refund sent.");
         else
@@ -142,10 +140,9 @@ internal sealed class TicketsSalesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Resend(Guid id)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await delivery.ResendAsync(id, user.Id);
+        var result = await delivery.ResendAsync(id, userId);
         if (result.Succeeded)
             SetSuccess("Ticket emails and the receipt are queued again.");
         else

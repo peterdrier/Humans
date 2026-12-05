@@ -117,11 +117,10 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SuspendHuman(Guid id, string? notes)
     {
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
 
-        var result = await humanLifecycleService.SuspendAsync(id, currentUser.Id, notes);
+        var result = await humanLifecycleService.SuspendAsync(id, currentUserId, notes);
         if (!result.Success)
             return NotFound();
 
@@ -134,11 +133,10 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnsuspendHuman(Guid id)
     {
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
 
-        var result = await humanLifecycleService.UnsuspendAsync(id, currentUser.Id);
+        var result = await humanLifecycleService.UnsuspendAsync(id, currentUserId);
         if (!result.Success)
             return NotFound();
 
@@ -151,11 +149,10 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RejectSignup(Guid id, string? reason)
     {
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return Unauthorized();
 
-        var result = await onboardingService.RejectSignupAsync(id, currentUser.Id, reason);
+        var result = await onboardingService.RejectSignupAsync(id, currentUserId, reason);
         if (!result.Success)
         {
             if (string.Equals(result.ErrorKey, "ReviewTextTooLong", StringComparison.Ordinal))
@@ -202,11 +199,10 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestDeletionOnBehalf(Guid id)
     {
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return Unauthorized();
 
-        var result = await accountDeletionService.RequestDeletionAsync(id, currentUser.Id);
+        var result = await accountDeletionService.RequestDeletionAsync(id, currentUserId);
         if (string.Equals(result.ErrorKey, "AlreadyPending", StringComparison.Ordinal))
         {
             SetError("A deletion is already pending for this human.");
@@ -228,10 +224,10 @@ internal sealed class UsersAdminController(
     {
         // Before the purge collapses the identity.
         var displayName = (await _userService.GetRawUserInfoAsync(id))?.BurnerName;
-        var currentUser = await GetCurrentUserInfoAsync();
+        var currentUserId = GetCurrentUserId();
 
         // AccountDeletionService.PurgeAsync owns the production and self-purge refusals.
-        var result = await accountDeletionService.PurgeAsync(id, currentUser?.Id);
+        var result = await accountDeletionService.PurgeAsync(id, currentUserId);
         if (string.Equals(result.ErrorKey, AccountDeletionService.PurgeRefusedSelf, StringComparison.Ordinal))
         {
             SetError("You cannot purge your own account.");
@@ -243,7 +239,7 @@ internal sealed class UsersAdminController(
 
         logger.LogWarning(
             "Admin {AdminId} purged human {HumanId} ({DisplayName}) in {Environment}",
-            currentUser?.Id, id, displayName, environment.EnvironmentName);
+            currentUserId, id, displayName, environment.EnvironmentName);
 
         SetSuccess($"Purged {displayName}. They will get a fresh account on next login.");
         return RedirectToAction(nameof(AdminList));

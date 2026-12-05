@@ -81,10 +81,9 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> WithdrawOffer(Guid id, Guid offerId, string? reason)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await checkout.WithdrawOfferForHolderAsync(offerId, reason ?? string.Empty, user.Id);
+        var result = await checkout.WithdrawOfferForHolderAsync(offerId, reason ?? string.Empty, userId);
         if (result.Succeeded)
             SetSuccess("Taken out of the queue: the holder keeps the ticket.");
         else
@@ -109,15 +108,14 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(Guid id, string? reason, string? confirmName)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
         var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
 
         if (!string.Equals(confirmName?.Trim(), await EventNameAsync(ticketing), StringComparison.Ordinal))
             SetError("Type the event's name exactly to confirm. Nothing was cancelled.");
-        else if (await checkout.CancelEventAsync(id, reason ?? string.Empty, user.Id) is { Succeeded: false } refused)
+        else if (await checkout.CancelEventAsync(id, reason ?? string.Empty, userId) is { Succeeded: false } refused)
             SetError(refused.Refusal!);
         else
             SetSuccess("Event cancelled. Sales are closed; tickets are voided and orders refunded over the next runs, every five minutes.");
@@ -129,15 +127,14 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetResaleOpen(Guid id, [BindRequired] bool open)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed resale control for sale {SaleId} by {ActorUserId}", id, user.Id);
+            logger.LogWarning("Rejected malformed resale control for sale {SaleId} by {ActorUserId}", id, userId);
             return BadRequest(ModelState);
         }
 
-        var result = await checkout.SetResaleOpenAsync(id, open, user.Id);
+        var result = await checkout.SetResaleOpenAsync(id, open, userId);
         if (result.Succeeded)
             SetSuccess(open ? "Resale is open." : "Resale is paused.");
         else
@@ -163,15 +160,14 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DecideCompanion(Guid id, Guid requestId, [BindRequired] bool approve, string? note)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed companion decision for request {RequestId} by {ActorUserId}", requestId, user.Id);
+            logger.LogWarning("Rejected malformed companion decision for request {RequestId} by {ActorUserId}", requestId, userId);
             return BadRequest(ModelState);
         }
 
-        var result = await checkout.DecideCompanionRequestAsync(requestId, approve, note, user.Id);
+        var result = await checkout.DecideCompanionRequestAsync(requestId, approve, note, userId);
         if (result.Succeeded)
             SetSuccess(approve ? "Approved: the companion ticket is issued and emailed." : "Declined: the holder sees your note.");
         else
@@ -291,10 +287,9 @@ internal sealed class TicketsSupportAdminController(
     private async Task<IActionResult> ActAsync(
         Guid orderId, Guid ticketId, string success, Func<Guid, Task<CheckoutMutationResult>> act)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await act(user.Id);
+        var result = await act(userId);
         if (result.Succeeded)
             SetSuccess(success);
         else

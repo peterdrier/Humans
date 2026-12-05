@@ -67,35 +67,6 @@ public sealed class ShiftsControllerSettingsTests
         _builder = new ShiftBrowsePageBuilder(_shiftMgmt, _burnSettings, _teamService);
     }
 
-    [HumansTheory]
-    [InlineData(AccountScenario.Merged)]
-    [InlineData(AccountScenario.Missing)]
-    public async Task Settings_ResolvesItsAuditActorBeforeReadingOrSaving(AccountScenario account)
-    {
-        var controller = BuildSut();
-        var cookieId = Guid.Parse(controller.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var actorId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing
-                ? null : UserFixtures.MakeUserInfo(actorId));
-        });
-        _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(ActiveEvent);
-        var result = await controller.Settings(new EventSettingsViewModel());
-        if (account == AccountScenario.Merged)
-        {
-            result.Should().BeOfType<RedirectResult>();
-            await _shiftMgmt.Received(1).SaveKnobsAsync(ActiveEvent.Id, Arg.Any<bool>(),
-                Arg.Any<BuildSubPeriodStarts>(), actorId);
-        }
-        else result.Should().BeOfType<ChallengeResult>();
-        if (account != AccountScenario.Merged)
-        {
-            _burnSettings.ReceivedCalls().Should().BeEmpty();
-            _shiftMgmt.ReceivedCalls().Should().BeEmpty();
-        }
-    }
-
     private ShiftsController BuildSut()
     {
         var ctrl = new ShiftsController(

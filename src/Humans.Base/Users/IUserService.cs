@@ -8,9 +8,9 @@ namespace Humans.Users.Contracts;
 public interface IUserService
 {
     /// <summary>
-    /// A merged-away id returns the survivor's record, so <c>.Id</c> may differ from <paramref name="userId"/>. Null
-    /// when no row exists or the row is erased (<see cref="UserInfo.IsTombstone"/>); only
-    /// <see cref="GetRawUserInfoAsync"/> returns an erased row.
+    /// A merged-away id returns the survivor's record. Null when no row exists or the row is erased
+    /// (<see cref="UserInfo.IsTombstone"/>); only <see cref="GetRawUserInfoAsync"/> returns an erased row. A controller
+    /// needing only the signed-in user's id reads <c>GetCurrentUserId()</c> instead of calling this.
     /// </summary>
     ValueTask<UserInfo?> GetUserInfoAsync(Guid userId, CancellationToken ct = default);
 

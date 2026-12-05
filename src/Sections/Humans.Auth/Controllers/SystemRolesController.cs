@@ -91,8 +91,7 @@ internal sealed class SystemRolesController(
             return RedirectToAction("AdminDetail", "UsersAdmin", new { id });
         }
 
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
         {
             return Unauthorized();
         }
@@ -108,7 +107,7 @@ internal sealed class SystemRolesController(
         }
 
         var result = await systemRoleManagement.AssignRoleAsync(
-            id, model.RoleName, currentUser.Id, model.Notes);
+            id, model.RoleName, currentUserId, model.Notes);
 
         if (string.Equals(result.ErrorKey, "UserUnavailable", StringComparison.Ordinal))
             return NotFound();
@@ -145,8 +144,7 @@ internal sealed class SystemRolesController(
             return RedirectToAction("AdminDetail", "UsersAdmin", new { id = systemRole.UserId });
         }
 
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
         {
             return Unauthorized();
         }
@@ -162,7 +160,7 @@ internal sealed class SystemRolesController(
         }
 
         var result = await systemRoleManagement.RevokeRoleAsync(
-            roleId, currentUser.Id, notes);
+            roleId, currentUserId, notes);
 
         if (result.Success)
             SetSuccess(localizer["Admin_RoleRevoked", systemRole.RoleName,

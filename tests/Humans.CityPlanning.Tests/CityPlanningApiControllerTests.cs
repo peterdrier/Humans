@@ -120,97 +120,11 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         }
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task PolygonWrites_UseResolvedAccountForHistory(bool restore)
-    {
-        var survivorId = Guid.NewGuid();
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = survivorId }, [], [], profile: null));
-        Guid historyId = default;
-        if (restore)
-        {
-            await _service.SaveCampPolygonAsync(_campSeasonId, Square, 10, Guid.NewGuid());
-            historyId = (await CityPlanningDb.CampPolygonHistories.SingleAsync()).Id;
-        }
-        var controller = CreateController(RoleNames.Admin);
-
-        var result = restore
-            ? await controller.RestoreCampPolygon(_campSeasonId, historyId)
-            : await controller.SaveCampPolygon(_campSeasonId, new SaveCampPolygonRequest(Square, 10));
-
-        result.Should().BeOfType<OkObjectResult>();
-        (await CityPlanningDb.CampPolygonHistories.Where(h => h.Id != historyId).SingleAsync())
-            .ModifiedByUserId.Should().Be(survivorId);
-        await _users.Received().GetUserInfoAsync(_userId);
-    }
-
     public enum ContainerPlacementWrite
     {
         SavePlacement,
         UpdatePlacementNotes,
         ClearPlacement
-    }
-
-    [HumansTheory]
-    [InlineData(ContainerPlacementWrite.SavePlacement)]
-    [InlineData(ContainerPlacementWrite.UpdatePlacementNotes)]
-    [InlineData(ContainerPlacementWrite.ClearPlacement)]
-    public async Task ContainerWrites_UseResolvedAccountForActor(ContainerPlacementWrite operation)
-    {
-        var survivorId = Guid.NewGuid();
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = survivorId }, [], [], profile: null));
-        var id = Guid.NewGuid();
-        _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
-            new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
-        _authorization = Substitute.For<IAuthorizationService>();
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        _containers.SavePlacementAsync(id, 2026, "{}", Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new ContainerMutationResult<ContainerPlacementDto>(null, "invalid"));
-        _containers.UpdatePlacementNotesAsync(id, 2026, null, null, false, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new ContainerMutationResult<ContainerPlacementDto>(null, "invalid"));
-        _containersLocalizer["invalid", Arg.Any<object[]>()].Returns(new LocalizedString("invalid", "invalid"));
-        var controller = CreateController();
-
-        if (operation == ContainerPlacementWrite.SavePlacement)
-        {
-            await controller.SaveContainerPlacement(id, 2026, new SaveContainerPlacementRequest("{}"));
-            await _containers.Received(1).SavePlacementAsync(id, 2026, "{}", survivorId);
-        }
-        else if (operation == ContainerPlacementWrite.UpdatePlacementNotes)
-        {
-            await controller.UpdateContainerPlacementNotes(id, 2026, new UpdateContainerPlacementNotesRequest());
-            await _containers.Received(1).UpdatePlacementNotesAsync(id, 2026, null, null, false, survivorId);
-        }
-        else
-        {
-            await controller.ClearContainerPlacement(id, 2026);
-            await _containers.Received(1).ClearPlacementAsync(id, 2026, survivorId);
-        }
-    }
-
-    [HumansFact]
-    public async Task ContainerExport_UsesResolvedAccountForCampLeadership()
-    {
-        var survivorId = Guid.NewGuid();
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = survivorId }, [], [], profile: null));
-        var campId = Guid.NewGuid();
-        var season = new CampSeasonInfo(_campSeasonId, campId, 2026, null, "Camp", "", "",
-            [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-            0, null, null, null, 0, null, null)
-        { LeadUserIds = [survivorId] };
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
-            .Returns([new CampInfo(campId, "camp", "", "", false, 0, [season])]);
-        _containers.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _containers.GetPlacementsByYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
-
-        var result = await CreateController().ExportContainersGeoJson(2026);
-
-        result.Should().BeOfType<FileContentResult>();
     }
 
     [HumansTheory]

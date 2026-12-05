@@ -63,49 +63,6 @@ public class CalendarControllerICalTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(true)]
-    [Xunit.InlineData(false)]
-    public async Task Create_ResolvedAccount_GatesAuditActor(bool accountExists)
-    {
-        var survivor = Guid.NewGuid();
-        _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>())
-            .Returns(accountExists ? UserInfo.Create(new User { Id = survivor }, [], [], profile: null) : null);
-        var id = Guid.NewGuid();
-        var teamId = Guid.NewGuid();
-        _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(
-            new TeamInfo(teamId, "Team", null, "team", true, false, SystemTeamType.None,
-                false, false, false, false, _now, []));
-        _calendar.CreateEventWithResultAsync(Arg.Any<CreateCalendarEventDto>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(CalendarEventMutationResult.Success(new CalendarEvent { Id = id }));
-        var form = new CalendarEventFormViewModel
-        {
-            Title = "Changed",
-            OwningTeamId = teamId,
-            StartDate = new LocalDate(2026, 6, 2),
-            StartTime = new LocalTime(10, 0),
-            EndDate = new LocalDate(2026, 6, 2),
-            EndTime = new LocalTime(11, 0),
-            TimeZoneId = "UTC",
-        };
-        var controller = CreateController();
-
-        var result = await controller.Create(form);
-
-        if (!accountExists)
-        {
-            result.Should().BeOfType<NotFoundResult>();
-            _calendar.ReceivedCalls().Should().BeEmpty();
-        }
-        else
-        {
-            result.Should().BeOfType<RedirectToActionResult>();
-            await _calendar.Received(1).CreateEventWithResultAsync(Arg.Any<CreateCalendarEventDto>(), survivor);
-        }
-
-        await _users.Received(1).GetUserInfoAsync(_viewer);
-    }
-
-    [HumansTheory]
     [Xunit.InlineData("IsRecurring", null)]
     [Xunit.InlineData("IsRecurring", "not-a-bool")]
     [Xunit.InlineData("IsRecurring", "false")]
@@ -796,18 +753,6 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task CreateIcal_NoUserRow_IsChallenged()
-    {
-        _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>((UserInfo?)null));
-
-        var result = await CreateController().CreateIcal();
-
-        result.Should().BeOfType<ChallengeResult>();
-        await _feedTokens.DidNotReceive().EnsureAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task Index_ExistingToken_IsNotRotated()
     {
         StubViewer();
@@ -816,20 +761,6 @@ public class CalendarControllerICalTests
         await IndexModelAsync();
 
         await _feedTokens.DidNotReceive().RotateAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task Index_NoUserRow_HasNoFeedCard()
-    {
-        _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>((UserInfo?)null));
-
-        var model = await IndexModelAsync();
-
-        model.ICalUrl.Should().BeNull();
-        model.CanCreateICal.Should().BeFalse();
-        await _feedTokens.DidNotReceive().GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _feedTokens.DidNotReceive().EnsureAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -853,18 +784,6 @@ public class CalendarControllerICalTests
         await _feedTokens.Received(1).RotateAsync(_viewer, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(CalendarController.Index));
-    }
-
-    [HumansFact]
-    public async Task RegenerateIcal_NoUserRow_IsChallenged()
-    {
-        _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>((UserInfo?)null));
-
-        var result = await CreateController().RegenerateIcal();
-
-        result.Should().BeOfType<ChallengeResult>();
-        await _feedTokens.DidNotReceive().RotateAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     private void StubViewer() =>

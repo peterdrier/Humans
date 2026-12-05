@@ -325,14 +325,14 @@ internal sealed class ShiftAdminController(
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     public async Task<IActionResult> MoveRota(string slug, Guid rotaId, MoveRotaModel model)
     {
-        var (teamError, user, team) = await ResolveDepartmentManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var result = await shiftMgmt.MoveRotaToTeamAsync(new MoveRotaInput(
             rotaId,
             team.Id,
             model.TargetTeamId,
-            user.Id));
+            userId));
         if (result.Succeeded)
         {
             SetSuccess(result.Message);
@@ -371,7 +371,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EmailRota(string slug, Guid rotaId, EmailRotaViewModel model)
     {
-        var (teamError, user, team) = await ResolveDepartmentManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var rota = await GetRotaForTeamAsync(rotaId, team.Id);
@@ -389,7 +389,7 @@ internal sealed class ShiftAdminController(
             return View(model);
 
         var result = await rotaMessenger.SendRotaMessageAsync(
-            rota.Id, user.Id, model.Message, model.IncludeShifts);
+            rota.Id, userId, model.Message, model.IncludeShifts);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Failed to queue rota emails.");
@@ -449,7 +449,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EmailTeamRotas(string slug, EmailTeamRotasViewModel model, string? intent = null)
     {
-        var (teamError, user, team) = await ResolveDepartmentManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         // Before any error return, against the audience currently selected, so the re-rendered form shows its list.
@@ -486,7 +486,7 @@ internal sealed class ShiftAdminController(
             return View(model);
 
         var result = await rotaMessenger.SendTeamRotasMessageAsync(
-            team.Id, user.Id, model.Message, model.IncludeShifts, model.Filter);
+            team.Id, userId, model.Message, model.IncludeShifts, model.Filter);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Failed to queue team rota emails.");
@@ -501,13 +501,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteRota(string slug, Guid rotaId)
     {
-        var (teamError, user, team) = await ResolveDepartmentManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var rota = await GetRotaForTeamAsync(rotaId, team.Id);
         if (rota is null) return NotFound();
 
-        var result = await shiftMgmt.DeleteRotaAsync(rotaId, user.Id);
+        var result = await shiftMgmt.DeleteRotaAsync(rotaId, userId);
         if (result.ErrorKey is { } errorKey)
         {
             logger.LogWarning("Rejected deletion of {rotaId} in team {Slug}: {ErrorKey}", rotaId, slug, errorKey);
@@ -523,13 +523,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteShift(string slug, Guid shiftId)
     {
-        var (teamError, user, team) = await ResolveDepartmentManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var shift = await GetShiftForTeamAsync(shiftId, team.Id);
         if (shift is null) return NotFound();
 
-        var result = await shiftMgmt.DeleteShiftAsync(shiftId, user.Id);
+        var result = await shiftMgmt.DeleteShiftAsync(shiftId, userId);
         if (result.ErrorKey is { } errorKey)
         {
             logger.LogWarning("Rejected deletion of {shiftId} in team {Slug}: {ErrorKey}", shiftId, slug, errorKey);
@@ -545,13 +545,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BailRange(string slug, Guid signupBlockId, string? reason)
     {
-        var (teamError, user, _) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, _) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
-        var result = await signupService.BailRangeAsync(signupBlockId, user.Id, reason);
+        var result = await signupService.BailRangeAsync(signupBlockId, userId, reason);
         if (result.ErrorKey is { } errorKey)
         {
-            logger.LogWarning("Rejected signup block bail {SignupBlockId} in team {Slug} for user {UserId}: {Reason}", signupBlockId, slug, user.Id, errorKey);
+            logger.LogWarning("Rejected signup block bail {SignupBlockId} in team {Slug} for user {UserId}: {Reason}", signupBlockId, slug, userId, errorKey);
             SetError(localizer[errorKey].Value);
         }
         else
@@ -566,13 +566,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApproveRange(string slug, Guid signupBlockId)
     {
-        var (teamError, user, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
         var probe = await GetSignupBlockForTeamAsync(signupBlockId, team.Id);
         if (probe is null) return NotFound();
 
-        var result = await signupService.ApproveRangeAsync(signupBlockId, user.Id);
+        var result = await signupService.ApproveRangeAsync(signupBlockId, userId);
         if (result.Success)
             SetSuccess(result.Warning ?? "Range approved.");
         else
@@ -585,13 +585,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RefuseRange(string slug, Guid signupBlockId, string? reason)
     {
-        var (teamError, user, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
         var probe = await GetSignupBlockForTeamAsync(signupBlockId, team.Id);
         if (probe is null) return NotFound();
 
-        var result = await signupService.RefuseRangeAsync(signupBlockId, user.Id, reason);
+        var result = await signupService.RefuseRangeAsync(signupBlockId, userId, reason);
         if (result.Success)
             SetSuccess("Range refused.");
         else
@@ -604,13 +604,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApproveSignup(string slug, Guid signupId)
     {
-        var (teamError, user, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
         var signup = await GetSignupForTeamAsync(signupId, team.Id);
         if (signup is null) return NotFound();
 
-        var result = await signupService.ApproveAsync(signupId, user.Id);
+        var result = await signupService.ApproveAsync(signupId, userId);
         if (result.Success)
         {
             SetSuccess(result.Warning ?? "Signup approved.");
@@ -627,13 +627,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RefuseSignup(string slug, Guid signupId, string? reason)
     {
-        var (teamError, user, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
         var signup = await GetSignupForTeamAsync(signupId, team.Id);
         if (signup is null) return NotFound();
 
-        var result = await signupService.RefuseAsync(signupId, user.Id, reason);
+        var result = await signupService.RefuseAsync(signupId, userId, reason);
         if (result.Success)
         {
             SetSuccess("Signup refused.");
@@ -650,13 +650,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkNoShow(string slug, Guid signupId)
     {
-        var (teamError, user, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
         var signupCheck = await GetSignupForTeamAsync(signupId, team.Id);
         if (signupCheck is null) return NotFound();
 
-        var result = await signupService.MarkNoShowAsync(signupId, user.Id);
+        var result = await signupService.MarkNoShowAsync(signupId, userId);
         if (result.Success)
         {
             SetSuccess("Marked as no-show.");
@@ -673,13 +673,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveSignup(string slug, Guid signupId, string? reason)
     {
-        var (teamError, user, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
         var signupCheck = await GetSignupForTeamAsync(signupId, team.Id);
         if (signupCheck is null) return NotFound();
 
-        var result = await signupService.RemoveSignupAsync(signupId, user.Id, reason);
+        var result = await signupService.RemoveSignupAsync(signupId, userId, reason);
         if (result.Success)
             SetSuccess("Signup removed.");
         else
@@ -718,13 +718,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Voluntell(string slug, Guid shiftId, Guid userId)
     {
-        var (teamError, currentUser, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, currentUserId, team) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
         var shift = await GetShiftForTeamAsync(shiftId, team.Id);
         if (shift is null) return NotFound();
 
-        var result = await signupService.VoluntellAsync(userId, shiftId, currentUser.Id);
+        var result = await signupService.VoluntellAsync(userId, shiftId, currentUserId);
         if (result.Success)
         {
             SetSuccess("Volunteer assigned to shift.");
@@ -741,7 +741,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> VoluntellRange(string slug, Guid rotaId, [BindRequired] int startDayOffset, [BindRequired] int endDayOffset, Guid userId)
     {
-        var (teamError, currentUser, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, currentUserId, team) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
         var rota = await GetRotaForTeamAsync(rotaId, team.Id);
@@ -749,12 +749,12 @@ internal sealed class ShiftAdminController(
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed range assignment on {RotaId} by {UserId}", rotaId, currentUser.Id);
+            logger.LogWarning("Rejected malformed range assignment on {RotaId} by {UserId}", rotaId, currentUserId);
             return BadRequest(ModelState);
         }
 
         var result = await signupService.VoluntellRangeAsync(
-            userId, rotaId, startDayOffset, endDayOffset, currentUser.Id);
+            userId, rotaId, startDayOffset, endDayOffset, currentUserId);
         if (result.Success)
         {
             SetSuccess(result.Warning is not null
@@ -769,11 +769,11 @@ internal sealed class ShiftAdminController(
         return RedirectToAction(nameof(Index), new { slug });
     }
 
-    private async Task<(IActionResult? ErrorResult, UserInfo User, TeamInfo Team)> ResolveDepartmentManagementAsync(string slug)
+    private async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentManagementAsync(string slug)
     {
         return await ResolveDepartmentAccessAsync(
             slug,
-            (team, user) => CanManageDepartmentAsync(user, team));
+            (team, userId) => CanManageDepartmentAsync(userId, team));
     }
 
     [HttpGet("Tags/Search")]
@@ -803,11 +803,11 @@ internal sealed class ShiftAdminController(
         return Json(new { tag.Id, tag.Name });
     }
 
-    private async Task<(IActionResult? ErrorResult, UserInfo User, TeamInfo Team)> ResolveDepartmentApprovalAsync(string slug)
+    private async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentApprovalAsync(string slug)
     {
         return await ResolveDepartmentAccessAsync(
             slug,
-            (team, user) => CanApproveDepartmentAsync(user, team));
+            (team, userId) => CanApproveDepartmentAsync(userId, team));
     }
 
     private async Task<RotaInfo?> GetRotaForTeamAsync(Guid rotaId, Guid teamId)
@@ -846,11 +846,11 @@ internal sealed class ShiftAdminController(
             .ToList();
     }
 
-    private Task<bool> CanManageDepartmentAsync(UserInfo user, TeamInfo team) =>
-        permissions.HasAsync(user.Id, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, team.Id));
+    private Task<bool> CanManageDepartmentAsync(Guid userId, TeamInfo team) =>
+        permissions.HasAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, team.Id));
 
-    private Task<bool> CanApproveDepartmentAsync(UserInfo user, TeamInfo team) =>
-        permissions.HasAsync(user.Id, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, team.Id));
+    private Task<bool> CanApproveDepartmentAsync(Guid userId, TeamInfo team) =>
+        permissions.HasAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, team.Id));
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
