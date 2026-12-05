@@ -41,6 +41,11 @@ personal data, so no GDPR contributor. Sentinel table: `cron_runs`.
   day, weekly jobs by day then time, often jobs with how often they run.
 - `/Cron/{id}` — one job and its last 100 runs.
 - `POST /Cron/{id}/RunNow` — starts the job now, unless it is already running.
+- MCP `cron` (`Mcp/CronTool.cs`) — every job in one compact row: state, cron, when it runs in org time ("daily
+  04:50", "Mon,Thu 06:15", "every 10 minutes"), last run, its result and seconds taken, and failed runs in the last 7
+  days. No descriptions.
+- MCP `cron_job` — one job with its description, next run and up to 100 runs newest first, or only its failed runs
+  from the 90 days kept.
 
 Admin page: English only, no localization keys. Linked from the admin nav as "Cron".
 
@@ -48,8 +53,8 @@ Admin page: English only, no localization keys. Linked from the admin nav as "Cr
 
 | Actor | Capabilities |
 |-------|--------------|
-| Admin | Read both pages; Run now. |
-| Board | Read both pages. |
+| Admin | Read both pages and the MCP tools; Run now. |
+| Board | Read both pages and the MCP tools. |
 | Any other human | Nothing. |
 
 ## Invariants
@@ -73,7 +78,8 @@ Admin page: English only, no localization keys. Linked from the admin nav as "Cr
 ## Negative Access Rules
 
 - Board cannot press Run now (`AdminOnly` on the POST; the button is hidden).
-- No other role reaches either page.
+- No other role reaches either page or sees the MCP tools (`BoardOrAdmin` on `CronTool`).
+- The MCP tools only read: Run now stays on the page.
 
 ## Triggers
 
