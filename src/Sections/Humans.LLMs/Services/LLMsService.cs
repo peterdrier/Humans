@@ -1,10 +1,12 @@
 using System.Runtime.CompilerServices;
+using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.LLMs.Contracts;
 using Humans.LLMs.Data;
 using Humans.LLMs.Domain;
 using Humans.LLMs.Models;
 using Humans.LLMs.Services.Anthropic;
+using Humans.Settings.Contracts;
 using Microsoft.Extensions.Options;
 using NodaTime;
 
@@ -16,14 +18,21 @@ internal sealed class LLMsService(
     IOptions<AnthropicOptions> options,
     IClock clock,
     IOrgTimeZone orgTimeZone,
+    ISettingsService settings,
+    IAuditLogService auditLog,
     ILogger<LLMsService> logger) : ILLMsService, ILLMsCallLogService
 {
     private static readonly Duration Retention = Duration.FromDays(90);
     private static readonly Duration DashboardWindow = Duration.FromDays(30);
 
+    /// <summary>Used until an admin picks a model on <c>/LLMs</c>.</summary>
+    internal const string FallbackModel = "claude-sonnet-5-5";
+
     public async IAsyncEnumerable<LLMStreamEvent> StreamAsync(
         LLMRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        if (request.Model is null)
+            request = request with { Model = await GetDefaultModelAsync(cancellationToken) };
         var startedAt = clock.GetCurrentInstant();
         LLMUsage? latest = null;
         LLMStreamEvent? final = null;
@@ -55,6 +64,9 @@ internal sealed class LLMsService(
         var now = clock.GetCurrentInstant();
         var calls = await repo.GetSinceAsync(now - DashboardWindow, ct);
         var latest = await repo.GetLatestAsync(ct: ct);
+        var defaultModel = await GetDefaultModelAsync(ct);
+        var keyConfigured = !string.IsNullOrWhiteSpace(options.Value.ApiKey);
+        var models = keyConfigured ? await ListModelIdsAsync(ct) : [];
 
         var callers = calls
             .GroupBy(c => (c.Caller, c.Model))
@@ -87,7 +99,9 @@ internal sealed class LLMsService(
             .ToList();
 
         return new LLMsDashboard(
-            KeyConfigured: !string.IsNullOrWhiteSpace(options.Value.ApiKey),
+            KeyConfigured: keyConfigured,
+            DefaultModel: defaultModel,
+            Models: models,
             OutOfCredit: await IsOutOfCreditAsync(ct),
             LatestCall: latest is null ? null : ToRow(latest),
             Callers: callers,
@@ -102,6 +116,36 @@ internal sealed class LLMsService(
     private static readonly LLMCallOutcome[] CreditOutcomes =
         [LLMCallOutcome.Succeeded, LLMCallOutcome.Refused, LLMCallOutcome.OutOfCredit];
 
+    public async Task<string> GetDefaultModelAsync(CancellationToken ct = default) =>
+        await settings.GetValueAsync(SettingKeys.LLMsDefaultModel, ct) is { Length: > 0 } model ? model : FallbackModel;
+
+    public async Task SetDefaultModelAsync(string model, Guid actorUserId, CancellationToken ct = default)
+    {
+        var previous = await GetDefaultModelAsync(ct);
+        var trimmed = model.Trim();
+        if (trimmed.Length == 0 || string.Equals(trimmed, previous, StringComparison.Ordinal))
+            return;
+        await settings.SetValueAsync(SettingKeys.LLMsDefaultModel, trimmed, ct);
+        await auditLog.LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, AuditSubjectType, Guid.Empty,
+            $"Default model changed from {previous} to {trimmed}", actorUserId);
+    }
+
+    private async Task<IReadOnlyList<string>> ListModelIdsAsync(CancellationToken ct)
+    {
+        try
+        {
+            return (await client.ListModelsAsync(ct)).Select(m => m.Id).ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            // The picker falls back to typing a model id; the page itself must still render.
+            logger.LogWarning(ex, "Could not list Anthropic models for /LLMs");
+            return [];
+        }
+    }
+
+    private const string AuditSubjectType = "LLMsSettings";
+
     public Task<int> PruneAsync(CancellationToken ct = default) =>
         repo.DeleteStartedBeforeAsync(clock.GetCurrentInstant() - Retention, ct);
 
@@ -112,7 +156,7 @@ internal sealed class LLMsService(
         {
             Id = Guid.NewGuid(),
             Caller = request.Caller,
-            Model = request.Model,
+            Model = request.Model ?? "",
             StartedAt = startedAt,
             DurationMs = (int)Math.Min(int.MaxValue, (clock.GetCurrentInstant() - startedAt).TotalMilliseconds),
             InputTokens = usage?.InputTokens ?? 0,

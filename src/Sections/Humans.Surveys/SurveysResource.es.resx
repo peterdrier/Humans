@@ -445,4 +445,42 @@
   <data name="Surveys_Todo_Title" xml:space="preserve"><value>Responde a una encuesta</value></data>
   <data name="Surveys_Todo_Pending" xml:space="preserve"><value>«{0}» espera tus respuestas.</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Responder</value></data>
+  <data name="Surveys_Check_Title" xml:space="preserve"><value>Revisión de redacción</value></data>
+  <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Encuesta sin título</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Esta revisión usa un modelo de IA (Anthropic) para buscar sesgos y redacciones que la gente puede entender de forma distinta. Es solo un consejo. Las preguntas no deben pedir datos personales.</value></data>
+  <data name="Surveys_Check_Loading" xml:space="preserve"><value>Revisando la redacción…</value></data>
+  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>No se pudo cargar la revisión de redacción. Puedes continuar igualmente.</value></data>
+  <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Volver a editar</value></data>
+  <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>No se encontraron problemas en la redacción.</value></data>
+  <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>La revisión no dijo nada sobre esta pregunta.</value></data>
+  <data name="Surveys_Check_Hears" xml:space="preserve"><value>Lo que entenderá quien responda</value></data>
+  <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Fuera del propósito de la encuesta</value></data>
+  <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Reescritura sugerida</value></data>
+  <data name="Surveys_Check_Accept" xml:space="preserve"><value>Usar esta reescritura</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Reescritura guardada. Se borraron sus otros idiomas, así que vuelve a traducir la encuesta.</value></data>
+  <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>La reescritura ya no encaja en esta encuesta.</value></data>
+  <data name="Surveys_Check_Question" xml:space="preserve"><value>Pregunta {0}</value></data>
+  <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Título de la encuesta</value></data>
+  <data name="Surveys_Check_SurveyIntro" xml:space="preserve"><value>Introducción</value></data>
+  <data name="Surveys_Check_Required" xml:space="preserve"><value>Obligatoria</value></data>
+  <data name="Surveys_Check_Optional" xml:space="preserve"><value>Opcional</value></data>
+  <data name="Surveys_Check_Scale" xml:space="preserve"><value>Escala de {0} a {1}</value></data>
+  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>La revisión no pudo ejecutarse: la cuenta de IA no tiene saldo. Puedes continuar igualmente.</value></data>
+  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>La revisión no pudo ejecutarse ({0}). Puedes continuar igualmente.</value></data>
+  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>El modelo de IA se negó a revisar esta encuesta. Puedes continuar igualmente.</value></data>
+  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>La revisión se cortó antes de terminar. Puedes continuar igualmente.</value></data>
+  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>La revisión devolvió una respuesta ilegible. Puedes continuar igualmente.</value></data>
+  <data name="Surveys_Check_Finding_Leading" xml:space="preserve"><value>Redacción que induce</value></data>
+  <data name="Surveys_Check_Finding_Assumption" xml:space="preserve"><value>Supuesto implícito</value></data>
+  <data name="Surveys_Check_Finding_TwoInOne" xml:space="preserve"><value>Dos preguntas en una</value></data>
+  <data name="Surveys_Check_Finding_VagueTerms" xml:space="preserve"><value>Términos vagos o locales</value></data>
+  <data name="Surveys_Check_Finding_AgreeDisagree" xml:space="preserve"><value>Afirmación de acuerdo/desacuerdo</value></data>
+  <data name="Surveys_Check_Finding_Negatives" xml:space="preserve"><value>Negaciones</value></data>
+  <data name="Surveys_Check_Finding_AnswersDoNotFit" xml:space="preserve"><value>La pregunta y las respuestas no encajan</value></data>
+  <data name="Surveys_Check_Finding_ChoiceGaps" xml:space="preserve"><value>Huecos o solapes en las opciones</value></data>
+  <data name="Surveys_Check_Finding_ForcedAnswer" xml:space="preserve"><value>Respuesta forzada</value></data>
+  <data name="Surveys_Check_Finding_LookingGood" xml:space="preserve"><value>Querer quedar bien</value></data>
+  <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Encuadre</value></data>
+  <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Difícil de recordar</value></data>
+  <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Una condición de ramificación nombra una opción que su pregunta ya no tiene. IDs de las preguntas afectadas: {0}.</value></data>
 </root>

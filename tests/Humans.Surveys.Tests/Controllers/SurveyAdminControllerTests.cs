@@ -12,6 +12,7 @@ using Humans.Surveys.Controllers;
 using Humans.Surveys.Domain;
 using Humans.Surveys.Models;
 using Humans.Surveys.Services;
+using Humans.Surveys.Services.WordingCheck;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -755,6 +756,7 @@ public sealed class SurveyAdminControllerTests
             FixedOrgTimeZone.Madrid, surveys,
             Substitute.For<ISurveyResults>(),
             Substitute.For<ISurveyInvitations>(),
+            Substitute.For<ISurveyWordingCheck>(),
             Substitute.For<ITeamService>(),
             users,
             Substitute.For<IAuthorizationService>(),
@@ -866,7 +868,8 @@ public sealed class SurveyAdminControllerTests
         IAuthorizationService? authorizationService = null,
         Guid? userId = null,
         string? role = null,
-        IStringLocalizer<SurveysResource>? localizer = null)
+        IStringLocalizer<SurveysResource>? localizer = null,
+        ISurveyWordingCheck? wordingCheck = null)
     {
         var actorId = userId ?? Guid.NewGuid();
         var users = Substitute.For<IUserService>();
@@ -880,6 +883,7 @@ public sealed class SurveyAdminControllerTests
             surveys,
             results ?? Substitute.For<ISurveyResults>(),
             invitations ?? Substitute.For<ISurveyInvitations>(),
+            wordingCheck ?? Substitute.For<ISurveyWordingCheck>(),
             teams ?? Substitute.For<ITeamService>(),
             users,
             authorizationService ?? Substitute.For<IAuthorizationService>(),
@@ -1246,6 +1250,61 @@ public sealed class SurveyAdminControllerTests
         (await sut.Results(surveyId)).Should().BeOfType<NotFoundResult>("Board passes the results gate");
         (await sut.ExportCsv(surveyId)).Should().BeOfType<ForbidResult>();
         (await sut.ExportJson(surveyId)).Should().BeOfType<ForbidResult>();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(RoleNames.Board, false, SurveyStatus.Draft)]
+    [Xunit.InlineData(null, false, SurveyStatus.Draft)]
+    [Xunit.InlineData(null, true, SurveyStatus.Open)]
+    public async Task CheckResult_NothingToSend_Forbids(string? role, bool owner, SurveyStatus status)
+    {
+        var (surveyId, actorId) = (Guid.NewGuid(), Guid.NewGuid());
+        var surveys = Substitute.For<ISurveyService>();
+        surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
+            .Returns(new SurveyDetail(surveyId, status, Editable("Mine"), owner ? actorId : Guid.NewGuid()));
+        var wordingCheck = Substitute.For<ISurveyWordingCheck>();
+        var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actorId,
+            role: role, wordingCheck: wordingCheck);
+
+        var result = await sut.CheckResult(surveyId);
+
+        result.Should().BeOfType<ForbidResult>();
+        await wordingCheck.DidNotReceiveWithAnyArgs().RunAsync(default!, default!, default);
+    }
+
+    [HumansFact]
+    public async Task CheckResult_OwnerDraft_RunsCheck()
+    {
+        var (surveyId, actorId) = (Guid.NewGuid(), Guid.NewGuid());
+        var surveys = Substitute.For<ISurveyService>();
+        surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
+            .Returns(new SurveyDetail(surveyId, SurveyStatus.Draft, Editable("Mine"), actorId));
+        var wordingCheck = Substitute.For<ISurveyWordingCheck>();
+        var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actorId,
+            wordingCheck: wordingCheck);
+
+        var result = await sut.CheckResult(surveyId);
+
+        result.Should().BeOfType<PartialViewResult>();
+        await wordingCheck.ReceivedWithAnyArgs(1).RunAsync(default!, default!, default);
+    }
+
+    [HumansFact]
+    public async Task CheckResult_PendingAsociadoVote_OffersNoAccept()
+    {
+        var surveyId = Guid.NewGuid();
+        var surveys = Substitute.For<ISurveyService>();
+        surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
+            .Returns(new SurveyDetail(surveyId, SurveyStatus.PendingApproval,
+                Editable("Vote") with { IsAsociadoVote = true }, Guid.NewGuid()));
+        var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), role: RoleNames.Admin,
+            wordingCheck: Substitute.For<ISurveyWordingCheck>());
+
+        var result = await sut.CheckResult(surveyId);
+
+        result.Should().BeOfType<PartialViewResult>()
+            .Which.Model.Should().BeOfType<SurveyWordingCheckResultViewModel>()
+            .Which.CanAccept.Should().BeFalse();
     }
 
     /// <summary>

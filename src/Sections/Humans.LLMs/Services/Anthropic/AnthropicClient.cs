@@ -41,7 +41,7 @@ internal sealed class AnthropicClient : IAnthropicClient
         using var timer = _logger.TimeOperation();
         var sdkRequest = new MessageCreateParams
         {
-            Model = request.Model,
+            Model = request.Model ?? throw new ArgumentException("LLMsService sets the model before the call.", nameof(request)),
             MaxTokens = request.MaxOutputTokens,
             System = new List<TextBlockParam>
             {
@@ -56,12 +56,13 @@ internal sealed class AnthropicClient : IAnthropicClient
                 {
                     Name = t.Name,
                     Description = t.Description,
-                    InputSchema = InputSchema.FromRawUnchecked(
-                        JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(t.JsonSchema)
-                        ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal)),
+                    InputSchema = InputSchema.FromRawUnchecked(ParseObject(t.JsonSchema)),
                 })
                 .ToList(),
             ToolChoice = request.DisallowToolUse ? new ToolChoice(new ToolChoiceNone()) : null,
+            OutputConfig = request.JsonOutputSchema is { } schema
+                ? new OutputConfig { Format = new JsonOutputFormat { Schema = ParseObject(schema) } }
+                : null,
         };
 
         long inputTokens = 0;
@@ -290,6 +291,10 @@ internal sealed class AnthropicClient : IAnthropicClient
             return new LLMFailure(OutOfCredit: string.Equals(raw, BillingError, StringComparison.Ordinal), raw);
         return new LLMFailure(OutOfCredit: false, ex.GetType().Name);
     }
+
+    private static Dictionary<string, JsonElement> ParseObject(string json) =>
+        JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)
+        ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal);
 
     private const string BillingError = "billing_error";
 

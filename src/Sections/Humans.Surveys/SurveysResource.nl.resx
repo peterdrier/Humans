@@ -445,4 +445,42 @@
   <data name="Surveys_Todo_Title" xml:space="preserve"><value>Vul een enquête in</value></data>
   <data name="Surveys_Todo_Pending" xml:space="preserve"><value>“{0}” wacht op je antwoorden.</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Invullen</value></data>
+  <data name="Surveys_Check_Title" xml:space="preserve"><value>Formuleringscontrole</value></data>
+  <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Enquête zonder titel</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Deze controle gebruikt een AI-model (Anthropic) om vooringenomenheid en formuleringen te vinden die mensen verschillend kunnen lezen. Het is alleen advies. Vragen mogen niet om persoonsgegevens vragen.</value></data>
+  <data name="Surveys_Check_Loading" xml:space="preserve"><value>Formulering wordt gecontroleerd…</value></data>
+  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>De formuleringscontrole kon niet worden geladen. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Terug naar bewerken</value></data>
+  <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>Geen problemen gevonden in de formulering.</value></data>
+  <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>De controle zei niets over deze vraag.</value></data>
+  <data name="Surveys_Check_Hears" xml:space="preserve"><value>Wat een respondent zal horen</value></data>
+  <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Buiten het doel van de enquête</value></data>
+  <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Voorgestelde herformulering</value></data>
+  <data name="Surveys_Check_Accept" xml:space="preserve"><value>Deze herformulering gebruiken</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Herformulering opgeslagen. De andere talen zijn gewist, dus vertaal de enquête opnieuw.</value></data>
+  <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>De herformulering past niet meer bij deze enquête.</value></data>
+  <data name="Surveys_Check_Question" xml:space="preserve"><value>Vraag {0}</value></data>
+  <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Titel van de enquête</value></data>
+  <data name="Surveys_Check_SurveyIntro" xml:space="preserve"><value>Inleiding</value></data>
+  <data name="Surveys_Check_Required" xml:space="preserve"><value>Verplicht</value></data>
+  <data name="Surveys_Check_Optional" xml:space="preserve"><value>Optioneel</value></data>
+  <data name="Surveys_Check_Scale" xml:space="preserve"><value>Schaal {0} tot {1}</value></data>
+  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>De controle kon niet draaien: het AI-account heeft geen tegoed. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>De controle kon niet draaien ({0}). Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>Het AI-model weigerde deze enquête te controleren. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>De controle werd afgebroken voordat hij klaar was. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>De controle gaf een onleesbaar antwoord. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Finding_Leading" xml:space="preserve"><value>Sturende formulering</value></data>
+  <data name="Surveys_Check_Finding_Assumption" xml:space="preserve"><value>Ingebouwde aanname</value></data>
+  <data name="Surveys_Check_Finding_TwoInOne" xml:space="preserve"><value>Twee vragen in één</value></data>
+  <data name="Surveys_Check_Finding_VagueTerms" xml:space="preserve"><value>Vage of lokale termen</value></data>
+  <data name="Surveys_Check_Finding_AgreeDisagree" xml:space="preserve"><value>Eens/oneens-stelling</value></data>
+  <data name="Surveys_Check_Finding_Negatives" xml:space="preserve"><value>Ontkenningen</value></data>
+  <data name="Surveys_Check_Finding_AnswersDoNotFit" xml:space="preserve"><value>Vraag en antwoorden passen niet</value></data>
+  <data name="Surveys_Check_Finding_ChoiceGaps" xml:space="preserve"><value>Gaten of overlap in de keuzes</value></data>
+  <data name="Surveys_Check_Finding_ForcedAnswer" xml:space="preserve"><value>Gedwongen antwoord</value></data>
+  <data name="Surveys_Check_Finding_LookingGood" xml:space="preserve"><value>Goed willen overkomen</value></data>
+  <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Framing</value></data>
+  <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Moeilijk te herinneren</value></data>
+  <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Een vertakkingsvoorwaarde noemt een optie die de vraag niet meer heeft. Betrokken vraag-ID's: {0}.</value></data>
 </root>

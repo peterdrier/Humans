@@ -207,6 +207,7 @@ graph LR
     Issues --> Auth
     Issues --> Email
     Issues -.-> Notifications
+    LLMs --> Settings
     LowIncome --> Grants
     MailerLite --> Email
     MailerLite --> Shifts
@@ -265,9 +266,11 @@ graph LR
     Store -.-> Finance
     Store -.-> Teams
     Stripe -.-> Finance
+    Surveys --> Auth
     Surveys --> Email
     Surveys --> Google
     Surveys --> Governance
+    Surveys --> LLMs
     Surveys --> Shifts
     Surveys -.-> Teams
     Surveys -.-> Tickets

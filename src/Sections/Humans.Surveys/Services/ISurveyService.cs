@@ -19,9 +19,11 @@ internal interface ISurveyService : IApplicationService
 
     /// <summary>
     /// Replaces a survey's editable graph (questions/options reconciled by id), or returns an expected refusal. Validates branching.
-    /// Surveys Admin/Admin may edit any survey; anyone else may edit only one they authored.
+    /// Surveys Admin/Admin may edit any survey; anyone else may edit only one they authored. <paramref name="changeSource"/>,
+    /// when set, opens the audit entry, e.g. to say the change came from the wording check.
     /// </summary>
-    Task<SurveySaveResult> UpdateAsync(Guid surveyId, SurveyEditInput input, SurveyViewer viewer, CancellationToken ct = default);
+    Task<SurveySaveResult> UpdateAsync(
+        Guid surveyId, SurveyEditInput input, SurveyViewer viewer, CancellationToken ct = default, string? changeSource = null);
 
     /// <summary>
     /// Machine-translates the survey's authored content (title, intro, thank-you, invitation copy,

@@ -431,4 +431,42 @@
   <data name="Surveys_Todo_Title" xml:space="preserve"><value>Respon una enquesta</value></data>
   <data name="Surveys_Todo_Pending" xml:space="preserve"><value>«{0}» espera les teves respostes.</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Respon</value></data>
+  <data name="Surveys_Check_Title" xml:space="preserve"><value>Revisió de la redacció</value></data>
+  <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Enquesta sense títol</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Aquesta revisió fa servir un model d’IA (Anthropic) per buscar biaixos i redaccions que la gent pot entendre de manera diferent. És només un consell. Les preguntes no han de demanar dades personals.</value></data>
+  <data name="Surveys_Check_Loading" xml:space="preserve"><value>S’està revisant la redacció…</value></data>
+  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>No s’ha pogut carregar la revisió de la redacció. Pots continuar igualment.</value></data>
+  <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Torna a editar</value></data>
+  <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>No s’han trobat problemes en la redacció.</value></data>
+  <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>La revisió no ha dit res sobre aquesta pregunta.</value></data>
+  <data name="Surveys_Check_Hears" xml:space="preserve"><value>El que entendrà qui respongui</value></data>
+  <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Fora del propòsit de l’enquesta</value></data>
+  <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Reescriptura suggerida</value></data>
+  <data name="Surveys_Check_Accept" xml:space="preserve"><value>Fes servir aquesta reescriptura</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Reescriptura desada. S’han esborrat els altres idiomes, així que torna a traduir l’enquesta.</value></data>
+  <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>La reescriptura ja no encaixa en aquesta enquesta.</value></data>
+  <data name="Surveys_Check_Question" xml:space="preserve"><value>Pregunta {0}</value></data>
+  <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Títol de l’enquesta</value></data>
+  <data name="Surveys_Check_SurveyIntro" xml:space="preserve"><value>Introducció</value></data>
+  <data name="Surveys_Check_Required" xml:space="preserve"><value>Obligatòria</value></data>
+  <data name="Surveys_Check_Optional" xml:space="preserve"><value>Opcional</value></data>
+  <data name="Surveys_Check_Scale" xml:space="preserve"><value>Escala de {0} a {1}</value></data>
+  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>La revisió no s’ha pogut executar: el compte d’IA no té saldo. Pots continuar igualment.</value></data>
+  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>La revisió no s’ha pogut executar ({0}). Pots continuar igualment.</value></data>
+  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>El model d’IA s’ha negat a revisar aquesta enquesta. Pots continuar igualment.</value></data>
+  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>La revisió s’ha tallat abans d’acabar. Pots continuar igualment.</value></data>
+  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>La revisió ha retornat una resposta il·legible. Pots continuar igualment.</value></data>
+  <data name="Surveys_Check_Finding_Leading" xml:space="preserve"><value>Redacció que indueix</value></data>
+  <data name="Surveys_Check_Finding_Assumption" xml:space="preserve"><value>Suposició implícita</value></data>
+  <data name="Surveys_Check_Finding_TwoInOne" xml:space="preserve"><value>Dues preguntes en una</value></data>
+  <data name="Surveys_Check_Finding_VagueTerms" xml:space="preserve"><value>Termes vagues o locals</value></data>
+  <data name="Surveys_Check_Finding_AgreeDisagree" xml:space="preserve"><value>Afirmació d’acord/desacord</value></data>
+  <data name="Surveys_Check_Finding_Negatives" xml:space="preserve"><value>Negacions</value></data>
+  <data name="Surveys_Check_Finding_AnswersDoNotFit" xml:space="preserve"><value>La pregunta i les respostes no encaixen</value></data>
+  <data name="Surveys_Check_Finding_ChoiceGaps" xml:space="preserve"><value>Buits o solapaments en les opcions</value></data>
+  <data name="Surveys_Check_Finding_ForcedAnswer" xml:space="preserve"><value>Resposta forçada</value></data>
+  <data name="Surveys_Check_Finding_LookingGood" xml:space="preserve"><value>Voler quedar bé</value></data>
+  <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Enquadrament</value></data>
+  <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Difícil de recordar</value></data>
+  <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Una condició de ramificació esmenta una opció que la seva pregunta ja no té. IDs de les preguntes afectades: {0}.</value></data>
 </root>

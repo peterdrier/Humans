@@ -1,0 +1,75 @@
+@model SurveyWordingCheckViewModel
+
+@{
+    ViewData["Title"] = Localizer["Surveys_Check_Title"].Value;
+    var surveyTitle = string.IsNullOrWhiteSpace(Model.Title) ? Localizer["Surveys_Check_Untitled"].Value : Model.Title;
+}
+
+@section Crumbs {
+    <a asp-controller="SurveyAdmin" asp-action="Index">@Localizer["Surveys_Admin_Index_Title"]</a>
+    <a asp-controller="SurveyAdmin" asp-action="Edit" asp-route-id="@Model.Id">@surveyTitle</a>
+    <span>@ViewData["Title"]</span>
+}
+
+<page-header title="@(ViewData["Title"]?.ToString())">
+    <page-header-subtitle>@surveyTitle</page-header-subtitle>
+    <a asp-controller="SurveyAdmin" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">@Localizer["Surveys_Check_BackToEdit"]</a>
+</page-header>
+
+<div class="row">
+    <div class="col-lg-8">
+        <p class="text-muted"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>@Localizer["Surveys_Check_Notice"]</p>
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            @if (Model.CanSubmit)
+            {
+                <form asp-controller="SurveyAdmin" asp-action="Submit" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary">@Localizer["Surveys_Admin_Index_SubmitForApproval"]</button>
+                </form>
+            }
+            @if (Model.CanOpen)
+            {
+                <form asp-controller="SurveyAdmin" asp-action="Open" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="continueToSend" value="true" />
+                    <button type="submit" class="@(Model.CanSubmit ? "btn btn-outline-success" : "btn btn-primary")"
+                            data-confirm="@(Model.IsAsociadoVote
+                                ? Localizer["Surveys_Admin_Builder_ConfirmOpenVote"].Value
+                                : Localizer["Surveys_Admin_Builder_ConfirmOpenSurvey"].Value)">@Localizer["Surveys_Admin_Builder_Open"]</button>
+                </form>
+            }
+            @if (Model.CanApprove)
+            {
+                <form asp-controller="SurveyAdmin" asp-action="Approve" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary">@Localizer["Surveys_Admin_Queue_ApproveAndSend"]</button>
+                </form>
+            }
+        </div>
+
+        <div id="wording-check" aria-live="polite"
+             data-url="@Url.Action("CheckResult", "SurveyAdmin", new { id = Model.Id })"
+             data-failed="@Localizer["Surveys_Check_LoadFailed"]">
+            <p class="text-muted"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>@Localizer["Surveys_Check_Loading"]</p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            // Loaded after the page so a slow or failed model call never holds up the buttons above.
+            const box = document.getElementById('wording-check');
+            fetch(box.dataset.url, { credentials: 'same-origin' })
+                .then(response => response.ok ? response.text() : Promise.reject(response.status))
+                .then(html => { box.innerHTML = html; })
+                .catch(() => {
+                    const p = document.createElement('div');
+                    p.className = 'alert alert-warning';
+                    p.textContent = box.dataset.failed;
+                    box.replaceChildren(p);
+                });
+        })();
+    </script>
+}

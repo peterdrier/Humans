@@ -4,7 +4,9 @@ using Humans.LLMs.Contracts;
 using Humans.LLMs.Data;
 using Humans.LLMs.Domain;
 using Humans.LLMs.Services;
+using Humans.Audit.Contracts;
 using Humans.LLMs.Services.Anthropic;
+using Humans.Settings.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -19,6 +21,7 @@ public sealed class LLMsServiceTests
     private static readonly LLMRequest Request = new("Agent", "claude-test", "System", [], [], 100);
 
     private readonly ILLMsRepository _repo = Substitute.For<ILLMsRepository>();
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private LLMCall? _logged;
 
     public LLMsServiceTests() =>
@@ -26,7 +29,8 @@ public sealed class LLMsServiceTests
 
     private LLMsService CreateService(params LLMStreamEvent[] events) => new(
         new ScriptedClient(events), _repo, Options.Create(new AnthropicOptions { ApiKey = "key" }),
-        new FakeClock(Now), FixedOrgTimeZone.Madrid, NullLogger<LLMsService>.Instance);
+        new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, Substitute.For<IAuditLogService>(),
+        NullLogger<LLMsService>.Instance);
 
     private static LLMStreamEvent Final(string stopReason, LLMFailure? failure = null) =>
         new(null, null, new LLMUsage(100, 20, 5, 3, stopReason), Failure: failure);
@@ -70,6 +74,21 @@ public sealed class LLMsServiceTests
 
         _logged!.Outcome.Should().Be(LLMCallOutcome.Interrupted);
         _logged.InputTokens.Should().Be(100);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("claude-picked", "claude-picked")]
+    [Xunit.InlineData(null, LLMsService.FallbackModel)]
+    public async Task StreamAsync_NoModel_UsesDefaultModel(string? setting, string expected)
+    {
+        _settings.GetValueAsync(SettingKeys.LLMsDefaultModel, Arg.Any<CancellationToken>()).Returns(setting);
+
+        await foreach (var _ in CreateService(Final("end_turn"))
+                           .StreamAsync(Request with { Model = null }, Xunit.TestContext.Current.CancellationToken))
+        {
+        }
+
+        _logged!.Model.Should().Be(expected);
     }
 
     [HumansTheory]

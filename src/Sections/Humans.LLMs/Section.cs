@@ -1,3 +1,4 @@
+using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Constants;
@@ -36,6 +37,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         services.AddScoped<ILLMsCallLogService>(sp => sp.GetRequiredService<LLMsService>());
 
         services.AddScoped<LLMCallsPruneJob>();
+        services.AddSingleton<IAuditActionContributor, LLMsAuditActions>();
 
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {

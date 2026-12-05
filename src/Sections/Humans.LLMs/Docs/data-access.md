@@ -14,7 +14,7 @@ Repository: `ILLMsRepository`, called only by `LLMsService`.
 |-------|-----|
 | LLMCalls | R/W (a row per streamed call; read for the dashboard and health check; pruned after 90 days) |
 
-No cross-section service calls.
+Cross-section calls: `ISettingsService` (the `LLMs:DefaultModel` setting), `IAuditLogService` (default model changes).
 
 ### AnthropicClient (`Services/Anthropic/`, Singleton, implements internal `IAnthropicClient`)
 
