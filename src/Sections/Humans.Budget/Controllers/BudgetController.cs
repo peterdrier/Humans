@@ -29,11 +29,10 @@ internal sealed class BudgetController(
     {
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync();
-            if (errorResult is not null) return errorResult;
+            if (GetCurrentUserId() is not { } userId) return NotFound();
 
             var isFinanceAdmin = (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
-            var editableTeamIds = (await permissions.GetOwnersAsync(user.Id, BudgetPermissions.Edit))
+            var editableTeamIds = (await permissions.GetOwnersAsync(userId, BudgetPermissions.Edit))
                 .Select(o => o.Id).ToHashSet();
             if (!isFinanceAdmin && editableTeamIds.Count == 0)
                 return RedirectToAction(nameof(Summary));
@@ -66,8 +65,7 @@ internal sealed class BudgetController(
     {
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync();
-            if (errorResult is not null) return errorResult;
+            if (GetCurrentUserId() is not { } userId) return NotFound();
 
             var activeYear = await budgetService.GetActiveYearAsync();
             if (activeYear is null)
@@ -79,7 +77,7 @@ internal sealed class BudgetController(
             var visibleGroups = activeYear.Groups.OrderBy(group => group.SortOrder).ToList();
             var summary = budgetService.ComputeBudgetSummaryWithAvailable(visibleGroups);
 
-            var canEditSomewhere = (await permissions.GetOwnersAsync(user.Id, BudgetPermissions.Edit)).Count > 0;
+            var canEditSomewhere = (await permissions.GetOwnersAsync(userId, BudgetPermissions.Edit)).Count > 0;
 
             var model = new BudgetSummaryViewModel
             {
@@ -108,8 +106,7 @@ internal sealed class BudgetController(
     {
         try
         {
-            var (errorResult, _) = await RequireCurrentUserAsync();
-            if (errorResult is not null) return errorResult;
+            if (GetCurrentUserId() is null) return NotFound();
 
             var category = await budgetService.GetCategoryByIdAsync(id);
             if (category is null) return NotFound();
@@ -141,8 +138,7 @@ internal sealed class BudgetController(
     public async Task<IActionResult> CreateLineItem(Guid budgetCategoryId, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var authResult = await AuthorizeCategoryEditAsync(budgetCategoryId);
         if (authResult is not null) return authResult;
@@ -158,10 +154,10 @@ internal sealed class BudgetController(
         try
         {
             var result = await budgetService.CreateLineItemAsync(
-                budgetCategoryId, description, amount, responsibleTeamId, notes, nodaDate, vatRate, user.Id);
+                budgetCategoryId, description, amount, responsibleTeamId, notes, nodaDate, vatRate, userId);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Rejected budget line item input for actor {ActorId}", user.Id);
+                logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
                 SetError(localizer["Budget_Flash_LineCreateFailed"].Value);
                 return RedirectToAction(nameof(CategoryDetail), new { id = budgetCategoryId });
             }
@@ -181,8 +177,7 @@ internal sealed class BudgetController(
     public async Task<IActionResult> UpdateLineItem(Guid id, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var categoryId = await budgetService.GetLineItemCategoryIdAsync(id);
         if (categoryId is null) return NotFound();
@@ -201,10 +196,10 @@ internal sealed class BudgetController(
         try
         {
             var result = await budgetService.UpdateLineItemAsync(
-                id, description, amount, responsibleTeamId, notes, nodaDate, vatRate, user.Id);
+                id, description, amount, responsibleTeamId, notes, nodaDate, vatRate, userId);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Rejected budget line item input for actor {ActorId}", user.Id);
+                logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
                 SetError(localizer["Budget_Flash_LineUpdateFailed"].Value);
                 return RedirectToAction(nameof(CategoryDetail), new { id = categoryId.Value });
             }
@@ -223,8 +218,7 @@ internal sealed class BudgetController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteLineItem(Guid id)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var categoryId = await budgetService.GetLineItemCategoryIdAsync(id);
         if (categoryId is null) return NotFound();
@@ -234,10 +228,10 @@ internal sealed class BudgetController(
 
         try
         {
-            var result = await budgetService.DeleteLineItemAsync(id, user.Id);
+            var result = await budgetService.DeleteLineItemAsync(id, userId);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Budget line item deletion refused for {LineItemId}, actor {ActorId}", id, user.Id);
+                logger.LogWarning("Budget line item deletion refused for {LineItemId}, actor {ActorId}", id, userId);
                 SetError(localizer["Budget_Flash_LineDeleteFailed"].Value);
             }
             else

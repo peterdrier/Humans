@@ -37,10 +37,8 @@ internal sealed class ProfileApiController(
             : PersonSearchFields.PublicAll;
 
         // A deleted user with a still-valid session fails closed with 401.
-        var (authError, viewer) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (authError is not null)
-            return authError;
-        var viewerUserId = viewer.Id;
+        if (GetCurrentUserId() is not { } viewerUserId)
+            return Unauthorized();
 
         // An exact verified-email match resolves at most one person: no enumeration or substring leak, so it is safe on
         // this non-admin endpoint.
@@ -91,22 +89,19 @@ internal sealed class ProfileApiController(
             return Ok(new BurnerNameCountResult(0));
 
         // The session identity, never a caller-supplied id, so the self-exclusion can't be spoofed.
-        var (authError, viewer) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (authError is not null)
-            return authError;
+        if (GetCurrentUserId() is not { } viewerId)
+            return Unauthorized();
 
         var matches = await _userService.SearchUsersAsync(name, PersonSearchFields.ExactName, int.MaxValue);
-        var count = matches.Count(r => r.UserId != viewer.Id);
+        var count = matches.Count(r => r.UserId != viewerId);
         return Ok(new BurnerNameCountResult(count));
     }
 
     [HttpGet("by-userid/{userId:guid}")]
     public async Task<IActionResult> GetByUserId(Guid userId)
     {
-        var (authError, viewer) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (authError is not null)
-            return authError;
-        var viewerUserId = viewer.Id;
+        if (GetCurrentUserId() is not { } viewerUserId)
+            return Unauthorized();
 
         var info = await _userService.GetUserInfoAsync(userId);
         if (info is not { IsSearchable: true })

@@ -30,12 +30,11 @@ internal sealed class BackdoorController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var (userMissing, me) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } meId) return NotFound();
 
-        if (!await SeesEveryKeyAsync() && !await keys.MayConnectAsync(me.Id)) return Forbid();
+        if (!await SeesEveryKeyAsync() && !await keys.MayConnectAsync(meId)) return Forbid();
 
-        return View(await BuildViewModelAsync(me.Id, TempData[NewKeyTempDataKey] as string));
+        return View(await BuildViewModelAsync(meId, TempData[NewKeyTempDataKey] as string));
     }
 
     /// <summary>No owner means the caller's own key; naming someone else is Admin-only.</summary>
@@ -43,10 +42,9 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Guid? ownerUserId, string label)
     {
-        var (userMissing, actor) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } actorId) return NotFound();
 
-        var owner = ownerUserId ?? actor.Id;
+        var owner = ownerUserId ?? actorId;
         var result = await keys.CreateAsync(owner, label ?? string.Empty, User);
         return RedirectAfter(result);
     }
@@ -55,8 +53,7 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Rotate(Guid id)
     {
-        var (userMissing, _) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is null) return NotFound();
 
         var result = await keys.RotateAsync(id, User);
         return RedirectAfter(result);
@@ -66,8 +63,7 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Revoke(Guid id)
     {
-        var (userMissing, _) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is null) return NotFound();
 
         if (await keys.RevokeAsync(id, User) is { } error)
             SetError(localizer[$"Backdoor_Error_{error}"]);
@@ -82,8 +78,7 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevokeConnection(Guid id)
     {
-        var (userMissing, _) = await RequireCurrentUserAsync();
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is null) return NotFound();
 
         if (await connections.RevokeAsync(id, User))
             SetSuccess(localizer["Backdoor_Connections_Revoked"]);

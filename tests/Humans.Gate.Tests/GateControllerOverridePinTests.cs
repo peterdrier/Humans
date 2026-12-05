@@ -34,31 +34,6 @@ public class GateControllerOverridePinTests
             .Returns(new GateDecisionResult(GateVerdict.AdmittedEarlyOverride, "Guest", IsEarly: true));
     }
 
-    [HumansTheory]
-    [InlineData(AccountScenario.Merged)]
-    [InlineData(AccountScenario.Missing)]
-    public async Task Decision_Actor_ResolvesToSurvivingAccount(AccountScenario account)
-    {
-        var controller = BuildController();
-        var survivor = Guid.NewGuid();
-        _users.GetUserInfoAsync(_gateAccount, Arg.Any<CancellationToken>()).Returns(
-            account == AccountScenario.Missing ? null : UserInfo.Create(new User { Id = survivor }, [], [], null));
-        Func<Task<IActionResult>> invoke = () => controller.Decision(Barcode, true, false, false, null, null);
-
-        if (account == AccountScenario.Missing)
-            (await invoke()).Should().BeOfType<UnauthorizedResult>();
-        else
-        {
-            await invoke();
-            var call = _gate.ReceivedCalls().Should().ContainSingle().Subject;
-            call.GetArguments()[1].Should().Be(survivor);
-            return;
-        }
-
-        _gate.ReceivedCalls().Should().BeEmpty();
-        controller.TempData.Should().BeEmpty();
-    }
-
     private GateController BuildController()
     {
         var controller = new GateController(_gate, _users, _clock, NullLogger<GateController>.Instance);

@@ -30,14 +30,13 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var applications = await applicationDecisionService.GetUserApplicationsAsync(user.Id);
+        var applications = await applicationDecisionService.GetUserApplicationsAsync(userId);
 
         var isApprovedColaborador = await membershipTiers.HasActiveApprovedTierAsync(
-            user.Id, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date);
+            userId, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date);
 
         var viewModel = new ApplicationIndexViewModel
         {
@@ -54,11 +53,10 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("Create")]
     public async Task<IActionResult> Create()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var applications = await applicationDecisionService.GetUserApplicationsAsync(user.Id);
+        var applications = await applicationDecisionService.GetUserApplicationsAsync(userId);
         var hasPending = applications.Any(a => a.Status == ApplicationStatus.Submitted);
 
         if (hasPending)
@@ -69,7 +67,7 @@ internal sealed class GovernanceApplicationsController(
 
         // Radio default only: Submit accepts either tier.
         var isApprovedColaborador = await membershipTiers.HasActiveApprovedTierAsync(
-            user.Id, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date);
+            userId, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date);
 
         return View("~/Views/Governance/Applications/Create.cshtml", new ApplicationCreateViewModel
         {
@@ -91,14 +89,13 @@ internal sealed class GovernanceApplicationsController(
             return View("~/Views/Governance/Applications/Create.cshtml", model);
         }
 
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
             var result = await applicationDecisionService.SubmitAsync(
-                user.Id, model.MembershipTier, model.Motivation ?? string.Empty,
+                userId, model.MembershipTier, model.Motivation ?? string.Empty,
                 model.AdditionalInfo, model.SignificantContribution, model.RoleUnderstanding,
                 CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 
@@ -117,7 +114,7 @@ internal sealed class GovernanceApplicationsController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to submit application for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to submit application for user {UserId}", userId);
             SetError(localizer["Governance_Application_SubmitError"].Value);
             return RedirectToAction(nameof(Index));
         }
@@ -150,11 +147,10 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("Details/{id:guid}")]
     public async Task<IActionResult> Details(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var application = await applicationDecisionService.GetUserApplicationDetailAsync(id, user.Id);
+        var application = await applicationDecisionService.GetUserApplicationDetailAsync(id, userId);
         if (application is null)
             return NotFound();
 
@@ -184,13 +180,12 @@ internal sealed class GovernanceApplicationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var result = await applicationDecisionService.WithdrawAsync(id, user.Id);
+            var result = await applicationDecisionService.WithdrawAsync(id, userId);
 
             if (!result.Success)
             {
@@ -258,11 +253,10 @@ internal sealed class GovernanceApplicationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AdminTermExpiryFix()
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Unauthorized();
 
-        var count = await applicationDecisionService.FixTermExpiryDriftAsync(actor.Id);
+        var count = await applicationDecisionService.FixTermExpiryDriftAsync(actorId);
         SetSuccess($"Corrected {count} term expir{(count == 1 ? "y" : "ies")}.");
         return RedirectToAction(nameof(AdminTermExpiry));
     }

@@ -16,7 +16,7 @@ public abstract class HumansCampControllerBase(
         return campService.GetCampBySlugAsync(slug);
     }
 
-    protected async Task<(bool IsLead, bool IsCampAdmin)> ResolveCampViewerStateAsync(CampInfo camp, UserInfo? user)
+    protected async Task<(bool IsLead, bool IsCampAdmin)> ResolveCampViewerStateAsync(CampInfo camp, Guid? userId)
     {
         // Authorize against the loaded camp, not its id: the id path re-resolves the camp
         // through the active event's projection, which cannot see a camp whose only season is
@@ -27,45 +27,44 @@ public abstract class HumansCampControllerBase(
             return (false, false);
         }
 
-        if (user is null)
+        if (userId is not { } viewerId)
         {
             return (false, false);
         }
 
-        return (camp.IsLead(user.Id), CampsRoles.IsCampsAdmin(User));
+        return (camp.IsLead(viewerId), CampsRoles.IsCampsAdmin(User));
     }
 
-    protected Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampManagementAsync(string slug) =>
+    protected Task<(IActionResult? ErrorResult, Guid UserId, CampInfo Camp)> ResolveCampManagementAsync(string slug) =>
         ResolveCampAccessAsync(slug, CampOperationRequirement.Manage);
 
     /// <summary>
     /// Authorizes via <see cref="CampOperationRequirement.SubmitEvent"/>, so Workshop Leads can submit camp events
     /// without inheriting the broader Camp Lead authority.
     /// </summary>
-    protected Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampEventManagementAsync(string slug) =>
+    protected Task<(IActionResult? ErrorResult, Guid UserId, CampInfo Camp)> ResolveCampEventManagementAsync(string slug) =>
         ResolveCampAccessAsync(slug, CampOperationRequirement.SubmitEvent);
 
-    private async Task<(IActionResult? ErrorResult, UserInfo User, CampInfo Camp)> ResolveCampAccessAsync(
+    private async Task<(IActionResult? ErrorResult, Guid UserId, CampInfo Camp)> ResolveCampAccessAsync(
         string slug, CampOperationRequirement operation)
     {
         var camp = await GetCampBySlugAsync(slug);
         if (camp is null)
         {
-            return (NotFound(), null!, null!);
+            return (NotFound(), default, null!);
         }
 
-        var (currentUserError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (currentUserError is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return (currentUserError, null!, camp);
+            return (Unauthorized(), default, camp);
         }
 
         var result = await authorizationService.AuthorizeAsync(User, camp, operation);
         if (result.Succeeded)
         {
-            return (null, user, camp);
+            return (null, userId, camp);
         }
 
-        return (Forbid(), user, camp);
+        return (Forbid(), userId, camp);
     }
 }

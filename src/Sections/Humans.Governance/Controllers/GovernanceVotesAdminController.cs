@@ -43,8 +43,7 @@ internal sealed class GovernanceVotesAdminController(
     public async Task<IActionResult> Create(
         AssemblyVoteDraftFormViewModel model, string? submitAction)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         if (!ModelState.IsValid)
         {
@@ -54,7 +53,7 @@ internal sealed class GovernanceVotesAdminController(
 
         ApplyRole(model);
         var draft = model.ToDraft(orgTimeZone.Zone);
-        var (voteId, result) = await voteService.CreateDraftAsync(draft, actor.Id);
+        var (voteId, result) = await voteService.CreateDraftAsync(draft, actorId);
         if (voteId is null)
         {
             SetError(result == AssemblyVoteActionResult.ChainLocked
@@ -67,7 +66,7 @@ internal sealed class GovernanceVotesAdminController(
         // as unsaved, or a re-submit would create a second draft. It reports and redirects.
         if (IsTranslate(submitAction))
         {
-            await TranslateAsync(voteId.Value, actor.Id, "Draft created");
+            await TranslateAsync(voteId.Value, actorId, "Draft created");
             return RedirectToAction(nameof(Edit), new { voteId = voteId.Value });
         }
 
@@ -89,19 +88,18 @@ internal sealed class GovernanceVotesAdminController(
     public async Task<IActionResult> Edit(
         Guid voteId, AssemblyVoteDraftFormViewModel model, string? submitAction)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         if (!ModelState.IsValid)
             return await RedisplayEditAsync(voteId, model, BindingProblem());
 
         ApplyRole(model);
         var draft = model.ToDraft(orgTimeZone.Zone);
-        var result = await voteService.UpdateDraftAsync(voteId, draft, actor.Id);
+        var result = await voteService.UpdateDraftAsync(voteId, draft, actorId);
         if (result == AssemblyVoteActionResult.Ok && IsTranslate(submitAction))
         {
             // Saved already, so a translation failure reports rather than re-rendering.
-            await TranslateAsync(voteId, actor.Id, "Draft updated");
+            await TranslateAsync(voteId, actorId, "Draft updated");
             return RedirectToAction(nameof(Edit), new { voteId });
         }
 
@@ -126,10 +124,9 @@ internal sealed class GovernanceVotesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid voteId)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var result = await voteService.DeleteDraftAsync(voteId, actor.Id);
+        var result = await voteService.DeleteDraftAsync(voteId, actorId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Draft deleted.", nameof(Index)),
@@ -144,10 +141,9 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Open(Guid voteId)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var (result, earlierItem) = await voteService.OpenAsync(voteId, actor.Id);
+        var (result, earlierItem) = await voteService.OpenAsync(voteId, actorId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Vote opened.", nameof(Index)),
@@ -177,10 +173,9 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Stop(Guid voteId)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var result = await voteService.StopAsync(voteId, actor.Id);
+        var result = await voteService.StopAsync(voteId, actorId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Vote closed.", nameof(Index)),
@@ -195,10 +190,9 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Extend(Guid voteId, AssemblyVoteExtendFormModel model)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var result = await voteService.ExtendAsync(voteId, model.ToInstant(orgTimeZone.Zone), actor.Id);
+        var result = await voteService.ExtendAsync(voteId, model.ToInstant(orgTimeZone.Zone), actorId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Closing time extended.", nameof(Index)),
@@ -213,13 +207,12 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Cancel(Guid voteId, AssemblyVoteCancelFormModel model)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         if (string.IsNullOrWhiteSpace(model.Reason))
             return Error("A cancellation reason is required.", nameof(Index));
 
-        var result = await voteService.CancelAsync(voteId, model.Reason, actor.Id);
+        var result = await voteService.CancelAsync(voteId, model.Reason, actorId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Vote cancelled.", nameof(Index)),
@@ -234,10 +227,9 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Peek(Guid voteId)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var (result, elections, recorded) = await voteService.PeekAsync(voteId, actor.Id);
+        var (result, elections, recorded) = await voteService.PeekAsync(voteId, actorId);
         if (result is null) return NotFound();
 
         // The vote closed before the click landed (or the admin typed the URL). Nothing was
@@ -251,7 +243,7 @@ internal sealed class GovernanceVotesAdminController(
 
         // The member read supplies the option labels; it carries no tally of its own, so it
         // discloses nothing beyond the peek.
-        var vote = await voteService.GetVoteForMemberAsync(voteId, actor.Id);
+        var vote = await voteService.GetVoteForMemberAsync(voteId, actorId);
 
         return View("~/Views/Governance/Votes/Admin/Peek.cshtml", new AssemblyVotePeekViewModel
         {
@@ -265,14 +257,13 @@ internal sealed class GovernanceVotesAdminController(
     [HttpGet("{voteId:guid}/Ballots")]
     public async Task<IActionResult> Ballots(Guid voteId)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
-        var ballots = await voteService.GetBallotsForBoardAsync(voteId, actor.Id);
+        var ballots = await voteService.GetBallotsForBoardAsync(voteId, actorId);
         if (ballots is null) return NotFound();
 
         // Ballots store option keys; the member-facing read supplies the labels.
-        var vote = await voteService.GetVoteForMemberAsync(voteId, actor.Id);
+        var vote = await voteService.GetVoteForMemberAsync(voteId, actorId);
 
         return View("~/Views/Governance/Votes/Admin/Ballots.cshtml", new AssemblyVoteBallotsViewModel
         {

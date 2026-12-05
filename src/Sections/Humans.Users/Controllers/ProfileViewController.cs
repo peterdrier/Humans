@@ -67,15 +67,14 @@ internal sealed class ProfileViewController(
         if (profileInfo.Id != id)
             return RedirectToAction(nameof(ViewProfile), new { id = profileInfo.Id });
 
-        var viewer = await GetCurrentUserInfoAsync();
-        if (viewer is null)
+        if (GetCurrentUserId() is not { } viewerId)
         {
             return NotFound();
         }
 
-        var isOwnProfile = viewer.Id == id;
+        var isOwnProfile = viewerId == id;
         var viewerRunsShifts = !isOwnProfile
-            && await shiftMgmt.CanManageOrApproveAnyShiftsAsync(viewer.Id);
+            && await shiftMgmt.CanManageOrApproveAnyShiftsAsync(viewerId);
 
         var canViewSentMessages = await CanViewSentMessagesAsync(isOwnProfile, viewerRunsShifts);
         bool? hasMedicalConditions = !isOwnProfile

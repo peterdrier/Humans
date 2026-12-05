@@ -27,11 +27,10 @@ internal sealed class CantinaProfileController(
     {
         try
         {
-            var user = await GetCurrentUserInfoAsync();
-            if (user is null)
+            if (GetCurrentUserId() is not { } userId)
                 return NotFound();
 
-            var vm = DietaryViewModel.FromProfile(await dietary.GetDietaryProfileAsync(user.Id));
+            var vm = DietaryViewModel.FromProfile(await dietary.GetDietaryProfileAsync(userId));
             vm.ReturnAction = returnAction;
             return View(vm);
         }
@@ -66,13 +65,12 @@ internal sealed class CantinaProfileController(
             return View(model);
         }
 
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var errorKey = await dietary.SaveAsync(user.Id, model.ToAnswers(user.Id));
+            var errorKey = await dietary.SaveAsync(userId, model.ToAnswers(userId));
             if (errorKey is not null)
             {
                 ModelState.AddModelError(string.Empty, localizer[errorKey].Value);
@@ -93,13 +91,12 @@ internal sealed class CantinaProfileController(
     // Skips answer validation: nothing posted besides the choice is kept.
     private async Task<IActionResult> DeclineAsync(string? returnAction)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var errorKey = await dietary.DeclineAsync(user.Id);
+            var errorKey = await dietary.DeclineAsync(userId);
             if (errorKey is not null)
                 SetError(localizer[errorKey].Value);
             else

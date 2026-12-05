@@ -84,15 +84,14 @@ internal sealed class ProfileEmailsController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> SetPrimary(Guid emailId)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var authz = await authorizationService.AuthorizeAsync(User, user.Id, UserEmailOperations.Edit);
+        var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
             return Forbid();
 
-        await SetPrimaryEmailAsync(user.Id, emailId, user.Id, isAdminContext: false);
+        await SetPrimaryEmailAsync(userId, emailId, userId, isAdminContext: false);
         return RedirectToAction(nameof(Emails));
     }
 
@@ -101,21 +100,20 @@ internal sealed class ProfileEmailsController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> SetEmailVisibility(Guid emailId, string? visibility)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var authz = await authorizationService.AuthorizeAsync(User, user.Id, UserEmailOperations.Edit);
+        var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
             return Forbid();
 
         var parsedVisibility = ParseEmailVisibility(visibility);
 
-        var result = await userEmailService.SetVisibilityAsync(user.Id, emailId, parsedVisibility, actorUserId: user.Id);
+        var result = await userEmailService.SetVisibilityAsync(userId, emailId, parsedVisibility, actorUserId: userId);
         if (!result.Succeeded)
         {
             logger.LogWarning("Email SetEmailVisibility refused for email {EmailId}, user {UserId}, actor {ActorId}: {Reason}",
-                emailId, user.Id, user.Id, result.ErrorKey);
+                emailId, userId, userId, result.ErrorKey);
             SetError(LocalizeEmailRefusal(result.ErrorKey ?? "Common_Error"));
             return RedirectToAction(nameof(Emails));
         }
@@ -135,22 +133,21 @@ internal sealed class ProfileEmailsController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> DeleteEmail(Guid emailId)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var authz = await authorizationService.AuthorizeAsync(User, user.Id, UserEmailOperations.Edit);
+        var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
             return Forbid();
 
-        var deleted = await userEmailService.DeleteEmailAsync(user.Id, emailId, actorUserId: user.Id);
+        var deleted = await userEmailService.DeleteEmailAsync(userId, emailId, actorUserId: userId);
         if (deleted.Succeeded)
         {
             SetSuccess(localizer["Users_Profile_EmailDeleted"].Value);
         }
         else
         {
-            logger.LogWarning("Email deletion refused for email {EmailId}, user {UserId}: {Reason}", emailId, user.Id, deleted.ErrorKey);
+            logger.LogWarning("Email deletion refused for email {EmailId}, user {UserId}: {Reason}", emailId, userId, deleted.ErrorKey);
             SetError(LocalizeEmailRefusal(deleted.ErrorKey ?? "Users_EmailGrid_DeleteRejectedHasProvider"));
         }
 
@@ -162,16 +159,15 @@ internal sealed class ProfileEmailsController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> ClearPrimary(Guid emailId)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var authz = await authorizationService.AuthorizeAsync(User, user.Id, UserEmailOperations.Edit);
+        var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
             return Forbid();
 
-        var result = await userEmailService.ClearPrimaryAsync(user.Id, emailId, user.Id);
-        SetPrimaryEmailClearedResult(result, user.Id, emailId, user.Id);
+        var result = await userEmailService.ClearPrimaryAsync(userId, emailId, userId);
+        SetPrimaryEmailClearedResult(result, userId, emailId, userId);
 
         return RedirectToAction(nameof(Emails));
     }
@@ -194,11 +190,10 @@ internal sealed class ProfileEmailsController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Link(string provider, string? returnUrl = null)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var authz = await authorizationService.AuthorizeAsync(User, user.Id, UserEmailOperations.Edit);
+        var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
             return Forbid();
 
@@ -219,16 +214,15 @@ internal sealed class ProfileEmailsController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Unlink(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var authz = await authorizationService.AuthorizeAsync(User, user.Id, UserEmailOperations.Edit);
+        var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
             return Forbid();
 
-        var result = await userEmailService.UnlinkAsync(user.Id, id, user.Id);
-        SetEmailUnlinkedResult(result, user.Id, id, user.Id);
+        var result = await userEmailService.UnlinkAsync(userId, id, userId);
+        SetEmailUnlinkedResult(result, userId, id, userId);
 
         return RedirectToAction(nameof(Emails));
     }
@@ -308,11 +302,10 @@ internal sealed class ProfileEmailsController(
         if (!authz.Succeeded)
             return Forbid();
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Forbid();
 
-        await SetPrimaryEmailAsync(id, emailId, actor.Id, isAdminContext: true);
+        await SetPrimaryEmailAsync(id, emailId, actorId, isAdminContext: true);
 
         return RedirectToAction(nameof(AdminEmails), new { id });
     }
@@ -339,12 +332,11 @@ internal sealed class ProfileEmailsController(
         if (!authz.Succeeded)
             return Forbid();
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Forbid();
 
-        var result = await userEmailService.ClearPrimaryAsync(id, emailId, actor.Id);
-        SetPrimaryEmailClearedResult(result, id, emailId, actor.Id);
+        var result = await userEmailService.ClearPrimaryAsync(id, emailId, actorId);
+        SetPrimaryEmailClearedResult(result, id, emailId, actorId);
 
         return RedirectToAction(nameof(AdminEmails), new { id });
     }
@@ -363,19 +355,18 @@ internal sealed class ProfileEmailsController(
             return RedirectToAction(nameof(AdminEmails), new { id });
         }
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Forbid();
 
         var targetUser = await userManager.FindByIdAsync(id.ToString());
         if (targetUser is null)
             return NotFound();
 
-        var result = await userEmailService.AddEmailAsync(id, email, actorUserId: actor.Id);
+        var result = await userEmailService.AddEmailAsync(id, email, actorUserId: actorId);
         if (result.ErrorKey is { } errorKey)
         {
             logger.LogWarning("Admin email addition refused for user {UserId} by {ActorId}: {ErrorKey}",
-                id, actor.Id, errorKey);
+                id, actorId, errorKey);
             SetError(LocalizeEmailRefusal(errorKey));
             return RedirectToAction(nameof(AdminEmails), new { id });
         }
@@ -444,11 +435,10 @@ internal sealed class ProfileEmailsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AdminVerifyEmail(Guid id, Guid emailId)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Forbid();
 
-        var result = await userEmailService.AdminMarkVerifiedAsync(id, emailId, actor.Id);
+        var result = await userEmailService.AdminMarkVerifiedAsync(id, emailId, actorId);
         if (result.NoPendingVerification)
         {
             logger.LogWarning("Admin email verification refused: no pending plain email {EmailId} for user {UserId}", emailId, id);
@@ -475,12 +465,11 @@ internal sealed class ProfileEmailsController(
         if (!authz.Succeeded)
             return Forbid();
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Forbid();
 
-        var result = await userEmailService.UnlinkAsync(id, emailId, actor.Id);
-        SetEmailUnlinkedResult(result, id, emailId, actor.Id);
+        var result = await userEmailService.UnlinkAsync(id, emailId, actorId);
+        SetEmailUnlinkedResult(result, id, emailId, actorId);
 
         return RedirectToAction(nameof(AdminEmails), new { id });
     }
@@ -493,12 +482,11 @@ internal sealed class ProfileEmailsController(
         if (!authz.Succeeded)
             return Forbid();
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Forbid();
 
-        var deleted = await userEmailService.DeleteEmailAsync(id, emailId, actorUserId: actor.Id);
-        SetAdminEmailDeletedResult(id, emailId, actor.Id, deleted);
+        var deleted = await userEmailService.DeleteEmailAsync(id, emailId, actorUserId: actorId);
+        SetAdminEmailDeletedResult(id, emailId, actorId, deleted);
 
         return RedirectToAction(nameof(AdminEmails), new { id });
     }
@@ -524,15 +512,14 @@ internal sealed class ProfileEmailsController(
         if (!authz.Succeeded)
             return Forbid();
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Forbid();
 
-        var result = await userEmailService.SetVisibilityAsync(id, emailId, visibility, actorUserId: actor.Id);
+        var result = await userEmailService.SetVisibilityAsync(id, emailId, visibility, actorUserId: actorId);
         if (!result.Succeeded)
         {
             logger.LogWarning("Email AdminSetVisibility refused for email {EmailId}, user {UserId}, actor {ActorId}: {Reason}",
-                emailId, id, actor.Id, result.ErrorKey);
+                emailId, id, actorId, result.ErrorKey);
             SetError(LocalizeEmailRefusal(result.ErrorKey ?? "Common_Error"));
             return RedirectToAction(nameof(AdminEmails), new { id });
         }

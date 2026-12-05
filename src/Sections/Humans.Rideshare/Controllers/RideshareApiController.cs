@@ -24,8 +24,7 @@ internal sealed class RideshareApiController(
     [HttpGet("board")]
     public async Task<IActionResult> Board([FromQuery] string? date, [FromQuery] RideshareDirection? direction)
     {
-        var (error, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId());
         var dir = direction ?? RideshareDirection.Inbound;
@@ -36,7 +35,7 @@ internal sealed class RideshareApiController(
         var people = await UserService.GetUserInfosAsync(
             trips.Select(t => t.UserId).Concat(requests.Select(r => r.UserId)));
 
-        var json = BoardFeatureCollection.Build(snapshot, day, dir, user.Id, people, localizer, logger);
+        var json = BoardFeatureCollection.Build(snapshot, day, dir, userId, people, localizer, logger);
         return Content(json, "application/geo+json");
     }
 }

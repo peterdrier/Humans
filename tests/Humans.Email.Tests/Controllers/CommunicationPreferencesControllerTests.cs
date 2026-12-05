@@ -67,14 +67,6 @@ public class CommunicationPreferencesControllerTests
     }
 
     [HumansFact]
-    public async Task Index_NoViewer_IsNotFound()
-    {
-        _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>((UserInfo?)null));
-
-        (await _controller.Index()).Should().BeOfType<NotFoundResult>();
-    }
-
-    [HumansFact]
     public async Task UpdatePreference_AccountResolved_DetachesWrite()
     {
         async ValueTask<UserInfo?> ReadViewerAsync(CancellationToken ct)
@@ -91,21 +83,16 @@ public class CommunicationPreferencesControllerTests
     }
 
     [HumansTheory]
-    [InlineData("emailEnabled", true)]
-    [InlineData("alertEnabled", true)]
-    [InlineData("emailEnabled", false)]
-    [InlineData("alertEnabled", false)]
-    public async Task UpdatePreference_InvalidBinding_DoesNotChangeChannels(string field, bool viewerExists)
+    [InlineData("emailEnabled")]
+    [InlineData("alertEnabled")]
+    public async Task UpdatePreference_InvalidBinding_DoesNotChangeChannels(string field)
     {
-        if (!viewerExists)
-            _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>((UserInfo?)null));
         _controller.ModelState.AddModelError(field, "Not a boolean.");
         var result = await _controller.UpdatePreference(MessageCategory.Marketing,
             !string.Equals(field, "emailEnabled", StringComparison.Ordinal),
             !string.Equals(field, "alertEnabled", StringComparison.Ordinal));
 
-        if (viewerExists) Assert.IsType<BadRequestObjectResult>(result);
-        else Assert.IsType<UnauthorizedResult>(result);
+        Assert.IsType<BadRequestObjectResult>(result);
         Assert.Empty(_commPrefService.ReceivedCalls());
     }
 

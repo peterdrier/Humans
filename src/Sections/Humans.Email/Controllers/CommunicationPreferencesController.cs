@@ -25,11 +25,10 @@ internal sealed class CommunicationPreferencesController(
     {
         try
         {
-            var user = await GetCurrentUserInfoAsync();
-            if (user is null)
+            if (GetCurrentUserId() is not { } userId)
                 return NotFound();
 
-            return View(model: user.Id);
+            return View(model: userId);
         }
         catch (Exception ex)
         {
@@ -46,12 +45,11 @@ internal sealed class CommunicationPreferencesController(
     {
         try
         {
-            var user = await GetCurrentUserInfoAsync();
-            if (user is null)
+            if (GetCurrentUserId() is not { } userId)
                 return Unauthorized();
             if (!ModelState.IsValid)
             {
-                logger.LogWarning("Rejected malformed communication preference update for {UserId}", user.Id);
+                logger.LogWarning("Rejected malformed communication preference update for {UserId}", userId);
                 return BadRequest(ModelState);
             }
 
@@ -59,7 +57,7 @@ internal sealed class CommunicationPreferencesController(
                 return BadRequest(localizer["Email_CommPrefs_AlwaysOnCategoryCannotChange"].Value);
 
             var outcome = await commPrefService.UpdatePreferenceAsync(
-                user.Id, category, optedOut: !emailEnabled, inboxEnabled: alertEnabled, "Profile", actorUserId: user.Id);
+                userId, category, optedOut: !emailEnabled, inboxEnabled: alertEnabled, "Profile", actorUserId: userId);
             if (outcome == PreferenceUpdateOutcome.UserUnavailable) return Unauthorized();
             if (outcome == PreferenceUpdateOutcome.Locked)
                 return BadRequest(localizer["Email_CommPrefs_TicketingLockedCannotChange"].Value);

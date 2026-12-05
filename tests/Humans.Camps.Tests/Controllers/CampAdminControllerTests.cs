@@ -59,25 +59,6 @@ public class CampAdminControllerTests
     }
 
     [HumansFact]
-    public async Task Export_ActorMissing_ReadsNoContacts()
-    {
-        var actorId = Guid.NewGuid();
-        var camps = Substitute.For<ICampManagement>();
-        camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, []));
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, UserInfo>());
-        var audit = Substitute.For<IAuditLogService>();
-        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
-        var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, audit: audit);
-        Assert.IsType<UnauthorizedResult>(await controller.ExportCamps());
-        Assert.Empty(camps.ReceivedCalls());
-        Assert.Empty(audit.ReceivedCalls());
-        await users.Received(1).GetUserInfoAsync(actorId);
-        await users.DidNotReceive().GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task Roles_Definitions_OrderByPositionThenName()
     {
         var camps = Substitute.For<ICampManagement>();
@@ -101,18 +82,14 @@ public class CampAdminControllerTests
     }
 
     [HumansTheory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task Export_Always_AuditsAdminWithRows(bool hasSeason, bool mergedAlias)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Export_Always_AuditsAdminWithRows(bool hasSeason)
     {
         var camps = Substitute.For<ICampManagement>();
         var users = Substitute.For<IUserService>();
         var audit = Substitute.For<IAuditLogService>();
         var actorId = Guid.NewGuid();
-        var resolvedActorId = mergedAlias ? Guid.NewGuid() : actorId;
-        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUser(resolvedActorId));
         var leadId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
         var camp = new CampInfo(Guid.NewGuid(), "camp", "contact@example.org", "+34600000000", false, 1, []);
@@ -141,7 +118,7 @@ public class CampAdminControllerTests
             csv.Should().Contain("contact@example.org").And.Contain("Lead <lead@example.org>");
         file.FileDownloadName.Should().Be("barrios-2026.csv");
         await audit.Received(1).LogAsync(CampsAuditActions.CampsExported, "Camps", Guid.Empty,
-            $"Camp contact and lead list exported for 2026: {(hasSeason ? 1 : 0)} rows", resolvedActorId);
+            $"Camp contact and lead list exported for 2026: {(hasSeason ? 1 : 0)} rows", actorId);
     }
 
     [HumansFact]
@@ -264,25 +241,17 @@ public class CampAdminControllerTests
     }
 
     [HumansTheory]
-    [InlineData("Open", true)]
-    [InlineData("Close", true)]
-    [InlineData("LockDate", true)]
-    [InlineData("Open", false)]
-    [InlineData("Close", false)]
-    [InlineData("LockDate", false)]
-    [InlineData("Reactivate", true)]
-    [InlineData("Delete", true)]
-    [InlineData("Reactivate", false)]
-    [InlineData("Delete", false)]
-    public async Task AuditedAdminAction_MissingUser_IsRefused(string action, bool userExists)
+    [InlineData("Open")]
+    [InlineData("Close")]
+    [InlineData("LockDate")]
+    [InlineData("Reactivate")]
+    [InlineData("Delete")]
+    public async Task AuditedAdminAction_SignedInUser_IsTheActor(string action)
     {
         var camps = Substitute.For<ICampManagement>();
         var users = Substitute.For<IUserService>();
         var actorId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
-        if (userExists)
-            users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
-                .Returns(new ValueTask<UserInfo?>(MakeUser(actorId)));
         camps.ReactivateSeasonAsync(targetId, actorId).Returns(new CampAdminMutationResult(true));
         camps.DeleteCampAsync(targetId, actorId).Returns(new CampAdminMutationResult(true));
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
@@ -298,13 +267,6 @@ public class CampAdminControllerTests
             "Delete" => await controller.Delete(targetId),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
-
-        if (!userExists)
-        {
-            result.Should().BeOfType<UnauthorizedResult>();
-            camps.ReceivedCalls().Should().BeEmpty();
-            return;
-        }
 
         switch (action)
         {

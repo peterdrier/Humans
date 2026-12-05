@@ -13,7 +13,8 @@ line into 37 service sites and added malformed-URL tolerance to clients. Each co
 **How to apply:**
 - Before adding a check, name what produces the state. Nothing does → no check.
 - Users already resolves a merged id to its survivor, so a resolved read is tombstoned only for an erased account.
-  The current user is checked by the base controller (`ResolveCurrentUserOr…Async`); don't re-check by hand.
+  The signed-in user is the user: a merged or deleted account is walled by the membership filter before any
+  ordinary action runs, so take `GetCurrentUserId()` and don't look the user up or re-check its state.
   The same check repeated across callers belongs in one owner read, not in each caller.
 - A malformed setting only an admin can enter needs no tolerance code. Let the call that uses it fail and log;
   never at boot or DI resolution ([`no-startup-guards`](../architecture/no-startup-guards.md)).

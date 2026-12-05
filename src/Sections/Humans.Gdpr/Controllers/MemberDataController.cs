@@ -28,13 +28,12 @@ internal sealed class MemberDataController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> RequestDeletion()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(user.Id));
+            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(userId));
             if (flash.Success)
                 SetSuccess(flash.Format(localizer));
             else
@@ -42,7 +41,7 @@ internal sealed class MemberDataController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to process deletion request for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to process deletion request for user {UserId}", userId);
             SetError(localizer["Gdpr_Deletion_RequestFailed"].Value);
         }
 
@@ -54,13 +53,12 @@ internal sealed class MemberDataController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> DownloadData()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var export = await gdprService.ExportForUserAsync(user.Id);
+            var export = await gdprService.ExportForUserAsync(userId);
 
             var bytes = GdprExportSerializer.Serialize(export);
             var fileName = $"nobodies-data-export-{clock.GetCurrentInstant().ToDateTimeUtc().ToInvariantDate()}.json";
@@ -69,7 +67,7 @@ internal sealed class MemberDataController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to export data for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to export data for user {UserId}", userId);
             SetError(sharedLocalizer["Error_TryAgainLater"].Value);
             return RedirectToAction("Index", "MyData");
         }

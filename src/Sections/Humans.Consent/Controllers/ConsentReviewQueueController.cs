@@ -77,14 +77,13 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> Clear(Guid userId, string? notes)
     {
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
 
         try
         {
             var result = await reviewQueue.ClearAsync(
-                userId, currentUser.Id, notes);
+                userId, currentUserId, notes);
 
             if (!result.Success)
             {
@@ -112,13 +111,12 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> BulkClear([FromForm] List<Guid> selectedUserIds)
     {
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
 
         try
         {
-            var cleared = await reviewQueue.BulkClearAsync(selectedUserIds, currentUser.Id);
+            var cleared = await reviewQueue.BulkClearAsync(selectedUserIds, currentUserId);
             SetBulkClearResultMessage(cleared, selectedUserIds.Count);
         }
         catch (Exception ex)
@@ -155,14 +153,13 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> Flag(Guid userId, string? notes)
     {
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
 
         try
         {
             var result = await reviewQueue.FlagAsync(
-                userId, currentUser.Id, notes);
+                userId, currentUserId, notes);
 
             if (!result.Success)
             {
@@ -187,14 +184,13 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> Reject(Guid userId, string? reason)
     {
-        var currentUser = await GetCurrentUserInfoAsync();
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
 
         try
         {
             var result = await onboarding.RejectSignupAsync(
-                userId, currentUser.Id, reason);
+                userId, currentUserId, reason);
 
             SetRejectSignupResultMessage(result);
         }

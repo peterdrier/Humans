@@ -34,11 +34,7 @@ internal sealed class ShiftsController(
     [HttpGet("")]
     public async Task<IActionResult> Index(Guid? departmentId, string? fromDate, string? toDate, string? period, string? day = null, [FromQuery(Name = "tags")] List<Guid>? tagIds = null, string? sort = null, [FromQuery(Name = "periods")] List<string>? periods = null)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (currentUserNotFound is not null)
-        {
-            return currentUserNotFound;
-        }
+        if (await GetCurrentUserInfoAsync() is not { } user) return Challenge();
 
         if (RedirectIfNameMissing(user) is { } nameGate) return nameGate;
 
@@ -135,8 +131,7 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleDay(Guid shiftId)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (currentUserNotFound is not null) return currentUserNotFound;
+        if (await GetCurrentUserInfoAsync() is not { } user) return Challenge();
 
         if (RedirectIfNameMissing(user) is not null)
             return RedirectHeader(Url.Action(
@@ -212,16 +207,15 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BailRange(Guid signupBlockId)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (currentUserNotFound is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return currentUserNotFound;
+            return Challenge();
         }
 
-        var result = await signupService.BailRangeAsync(signupBlockId, user.Id);
+        var result = await signupService.BailRangeAsync(signupBlockId, userId);
         if (result.ErrorKey is { } errorKey)
         {
-            logger.LogWarning("Rejected shift range bail {SignupBlockId} for user {UserId}: {Reason}", signupBlockId, user.Id, errorKey);
+            logger.LogWarning("Rejected shift range bail {SignupBlockId} for user {UserId}: {Reason}", signupBlockId, userId, errorKey);
             SetError(localizer[errorKey].Value);
         }
         else
@@ -236,13 +230,12 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Bail(Guid signupId, string? reason)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (currentUserNotFound is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return currentUserNotFound;
+            return Challenge();
         }
 
-        var result = await signupService.BailAsync(signupId, user.Id, reason);
+        var result = await signupService.BailAsync(signupId, userId, reason);
 
         if (!result.Success)
         {
@@ -257,22 +250,21 @@ internal sealed class ShiftsController(
     [HttpGet("Mine")]
     public async Task<IActionResult> Mine()
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (currentUserNotFound is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return currentUserNotFound;
+            return Challenge();
         }
 
         var es = await burnSettings.GetActiveAsync();
 
-        var userView = await shiftView.GetUserAsync(user.Id);
+        var userView = await shiftView.GetUserAsync(userId);
         var signups = userView.Signups;
 
         var now = clock.GetCurrentInstant();
         var model = new MyShiftsViewModel
         {
             EventSettings = es,
-            UserId = user.Id,
+            UserId = userId,
         };
 
         var teamIds = ShiftSignupBucketer.GetTeamIds(signups);
@@ -284,7 +276,7 @@ internal sealed class ShiftsController(
         {
             foreach (var teamId in teamIds)
             {
-                if (!await shiftMgmt.CanApproveSignupsAsync(user.Id, teamId))
+                if (!await shiftMgmt.CanApproveSignupsAsync(userId, teamId))
                     bailLockedTeamIds.Add(teamId);
             }
         }
@@ -317,24 +309,23 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveAvailability(List<int>? dayOffsets)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (currentUserNotFound is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return currentUserNotFound;
+            return Challenge();
         }
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed volunteer availability form for {UserId}", user.Id);
+            logger.LogWarning("Rejected malformed volunteer availability form for {UserId}", userId);
             return BadRequest(ModelState);
         }
 
         var es = await burnSettings.GetActiveAsync();
         if (es is null) return BadRequest(localizer["Shifts_VolTrack_NoActiveEvent"].Value);
 
-        if (!await volunteerTrackingService.SetAvailabilityAsync(user.Id, es.Id, dayOffsets ?? []))
+        if (!await volunteerTrackingService.SetAvailabilityAsync(userId, es.Id, dayOffsets ?? []))
         {
-            logger.LogWarning("Rejected volunteer availability outside event {EventId} for {UserId}", es.Id, user.Id);
+            logger.LogWarning("Rejected volunteer availability outside event {EventId} for {UserId}", es.Id, userId);
             return BadRequest(localizer["Shifts_AvailabilityInvalidDays"].Value);
         }
         SetSuccess(localizer["Shifts_AvailabilityUpdated"].Value);
@@ -345,19 +336,18 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveTagPreferences([FromForm(Name = "tagIds")] List<Guid>? tagIds)
     {
-        var (currentUserNotFound, user) = await ResolveCurrentUserOrChallengeAsync();
-        if (currentUserNotFound is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return currentUserNotFound;
+            return Challenge();
         }
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed volunteer tag preferences form for {UserId}", user.Id);
+            logger.LogWarning("Rejected malformed volunteer tag preferences form for {UserId}", userId);
             return BadRequest(ModelState);
         }
 
-        if (!await shiftMgmt.SetVolunteerTagPreferencesAsync(user.Id, tagIds ?? []))
+        if (!await shiftMgmt.SetVolunteerTagPreferencesAsync(userId, tagIds ?? []))
             return BadRequest(localizer["Shifts_TagPreferencesInvalid"].Value);
         SetSuccess(localizer["Shifts_TagPreferencesSaved"].Value);
         return RedirectToAction(nameof(Index));
@@ -377,8 +367,7 @@ internal sealed class ShiftsController(
             return Redirect("/Settings#shifts");
         }
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Challenge();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         // Shifts keeps only its own knobs, created on demand for Settings' active event.
         var active = await burnSettings.GetActiveAsync();
@@ -392,7 +381,7 @@ internal sealed class ShiftsController(
             active.Id, model.IsShiftBrowsingOpen,
             new BuildSubPeriodStarts(model.FirstCrewStartOffset, model.SetupWeekStartOffset,
                 model.PreEventWeekStartOffset, model.FinishingWeekendStartOffset),
-            actor.Id);
+            actorId);
 
         SetSuccess("Event settings saved.");
         return Redirect("/Settings#shifts");

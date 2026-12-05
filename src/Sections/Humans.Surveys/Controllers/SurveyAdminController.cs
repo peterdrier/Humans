@@ -42,10 +42,9 @@ internal sealed class SurveyAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Forbid();
+        if (GetCurrentUserId() is not { } userId) return Forbid();
 
-        var viewer = CurrentViewer(user.Id);
+        var viewer = CurrentViewer(userId);
         var summaries = await surveyService.GetAdminSummariesAsync(viewer);
         var ordered = summaries
             .OrderBy(s => s.Status)
@@ -72,10 +71,9 @@ internal sealed class SurveyAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(Guid id, string? returnUrl)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var viewer = CurrentViewer(actor.Id);
+        var viewer = CurrentViewer(actorId);
         var result = await surveyService.ApproveAsync(id, viewer);
         if (result.Succeeded)
         {
@@ -96,10 +94,9 @@ internal sealed class SurveyAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(Guid id, string note, string? returnUrl)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var viewer = CurrentViewer(actor.Id);
+        var viewer = CurrentViewer(actorId);
         var result = await surveyService.RejectAsync(id, viewer, note);
         if (!result.Succeeded)
         {
@@ -128,8 +125,7 @@ internal sealed class SurveyAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
         var detail = await surveyService.GetForEditAsync(id);
         if (detail is null) return NotFound();
@@ -137,7 +133,7 @@ internal sealed class SurveyAdminController(
         var auth = await authorizationService.AuthorizeAsync(User, detail, new SurveyOperationRequirement(SurveyOperation.Submit));
         if (!auth.Succeeded) return Forbid();
 
-        var result = await surveyService.SubmitForApprovalAsync(id, actor.Id);
+        var result = await surveyService.SubmitForApprovalAsync(id, actorId);
         if (result.Succeeded)
             SetSuccess(localizer["Surveys_Admin_Index_Submitted"]);
         else
@@ -154,10 +150,9 @@ internal sealed class SurveyAdminController(
     [Authorize(Policy = SurveysPolicies.Read)]
     public async Task<IActionResult> Official(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Forbid();
+        if (GetCurrentUserId() is not { } userId) return Forbid();
 
-        var link = await surveyService.GetOfficialLinkAsync(id, user.Id);
+        var link = await surveyService.GetOfficialLinkAsync(id, userId);
         if (link?.InvitationToken is { } token)
         {
             return RedirectToAction(nameof(SurveyController.Answer), "Survey", new { t = token });
@@ -287,19 +282,18 @@ internal sealed class SurveyAdminController(
         Guid id,
         [FromServices] ISurveyPreviewEmailService previewEmailService)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
         var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
 
-        var result = await previewEmailService.SendToUserAsync(id, actor.Id);
+        var result = await previewEmailService.SendToUserAsync(id, actorId);
         if (result.RecipientEmail is not null)
             SetSuccess(localizer["Surveys_PreviewEmailQueued", result.RecipientEmail]);
         else
         {
             logger.LogWarning("Survey preview email rejected for survey {SurveyId}, user {UserId}: {Reason}",
-                id, actor.Id, result.ErrorKey);
+                id, actorId, result.ErrorKey);
             SetError(localizer[result.ErrorKey ?? "Surveys_PreviewQueueFailed"]);
         }
 
@@ -313,17 +307,16 @@ internal sealed class SurveyAdminController(
         Guid id,
         [FromServices] ISurveyPreviewEmailService previewEmailService)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
         var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
 
-        var result = await previewEmailService.PreviewForUserAsync(id, actor.Id);
+        var result = await previewEmailService.PreviewForUserAsync(id, actorId);
         if (result.Preview is null)
         {
             logger.LogWarning("Survey email preview rejected for survey {SurveyId}, user {UserId}: {Reason}",
-                id, actor.Id, result.ErrorKey);
+                id, actorId, result.ErrorKey);
             SetError(localizer[result.ErrorKey ?? "Surveys_PreviewFailed"]);
             return RedirectToAction(nameof(Edit), new { id });
         }
@@ -342,12 +335,11 @@ internal sealed class SurveyAdminController(
     [RequestSizeLimit(55 * 1024 * 1024)] // Five 10 MB Information images plus multipart overhead; service enforces each image cap.
     public async Task<IActionResult> Save(SurveyBuilderViewModel model, string? submitAction)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected invalid survey builder form for user {UserId}, survey {SurveyId}", actor.Id, model.Id);
+            logger.LogWarning("Rejected invalid survey builder form for user {UserId}, survey {SurveyId}", actorId, model.Id);
             await PrepareBuilderForRenderAsync(model);
             return View("Builder", model);
         }
@@ -364,8 +356,8 @@ internal sealed class SurveyAdminController(
 
         var input = model.ToEditInput(OrgZone);
         var result = model.Id is null
-            ? await surveyService.CreateAsync(input, actor.Id)
-            : await surveyService.UpdateAsync(model.Id.Value, input, CurrentViewer(actor.Id));
+            ? await surveyService.CreateAsync(input, actorId)
+            : await surveyService.UpdateAsync(model.Id.Value, input, CurrentViewer(actorId));
         if (!result.Succeeded)
         {
             var error = result.Error;
@@ -382,7 +374,7 @@ internal sealed class SurveyAdminController(
         // would double-create), so it reports and redirects.
         if (string.Equals(submitAction, "save-translate", StringComparison.Ordinal))
         {
-            await ReportTranslationPassAsync(id, CurrentViewer(actor.Id));
+            await ReportTranslationPassAsync(id, CurrentViewer(actorId));
         }
         else
         {
@@ -432,9 +424,8 @@ internal sealed class SurveyAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Open(Guid id, bool continueToSend)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
-        var opened = await RunStatusTransitionAsync(id, () => surveyService.OpenAsync(id, actor.Id), "Survey opened.");
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
+        var opened = await RunStatusTransitionAsync(id, () => surveyService.OpenAsync(id, actorId), "Survey opened.");
         return opened && continueToSend
             ? RedirectToAction(nameof(Send), new { id })
             : RedirectToAction(nameof(Edit), new { id });
@@ -445,9 +436,8 @@ internal sealed class SurveyAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Close(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
-        await RunStatusTransitionAsync(id, () => surveyService.CloseAsync(id, actor.Id), "Survey closed.");
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
+        await RunStatusTransitionAsync(id, () => surveyService.CloseAsync(id, actorId), "Survey closed.");
         return RedirectToAction(nameof(Edit), new { id });
     }
 
@@ -487,10 +477,9 @@ internal sealed class SurveyAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SendInvites(Guid id)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
 
-        var result = await invitations.SendInvitesAsync(id, actor.Id);
+        var result = await invitations.SendInvitesAsync(id, actorId);
         if (result.Succeeded)
         {
             var message = $"Processed {result.InvitationsProcessed} invitation(s); {result.EmailsQueued} email(s) queued, {result.Failed} failed.";
@@ -529,13 +518,12 @@ internal sealed class SurveyAdminController(
         Guid questionId,
         List<string>? unavailableValues)
     {
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
         var result = await surveyService.SetRankedAvailabilityAsync(
             id,
             questionId,
             unavailableValues ?? [],
-            CurrentViewer(actor.Id));
+            CurrentViewer(actorId));
         if (result.Succeeded)
         {
             SetSuccess("Candidate availability updated; ranked results were recalculated.");
@@ -556,9 +544,8 @@ internal sealed class SurveyAdminController(
         var auth = await AuthorizeResultsAsync(id, SurveyOperation.ExportResults);
         if (auth is not null) return auth;
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Unauthorized();
-        var export = await surveyResults.GetResponseExportAsync(id, actor.Id);
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
+        var export = await surveyResults.GetResponseExportAsync(id, actorId);
         if (export is null) return NotFound();
 
         var bytes = SurveyCsvExportBuilder.Build(export);
@@ -571,9 +558,8 @@ internal sealed class SurveyAdminController(
         var auth = await AuthorizeResultsAsync(id, SurveyOperation.ExportResults);
         if (auth is not null) return auth;
 
-        var actor = await GetCurrentUserInfoAsync();
-        if (actor is null) return Unauthorized();
-        var export = await surveyResults.GetResponseExportAsync(id, actor.Id);
+        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
+        var export = await surveyResults.GetResponseExportAsync(id, actorId);
         if (export is null) return NotFound();
 
         return File(SurveyJsonExportBuilder.Build(export), "application/json", $"survey-{id}.json");

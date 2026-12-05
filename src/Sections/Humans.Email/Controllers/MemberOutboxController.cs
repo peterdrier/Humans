@@ -17,11 +17,10 @@ internal sealed class MemberOutboxController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> MyOutbox()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var messages = await outbox.GetMessagesForUserAsync(user.Id);
+        var messages = await outbox.GetMessagesForUserAsync(userId);
         return View("Outbox", messages);
     }
 

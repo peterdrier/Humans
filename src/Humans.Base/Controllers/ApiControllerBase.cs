@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using Humans.Base.Extensions;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -18,8 +17,13 @@ public abstract class ApiControllerBase(IUserService userService) : ControllerBa
 {
     protected IUserService UserService => userService;
 
+    /// <summary>
+    /// The signed-in user's id, read from the auth cookie. A merged or deleted account never reaches an ordinary
+    /// action (the membership filter walls it), so this id needs no lookup; null only on an anonymous request.
+    /// </summary>
     protected Guid? GetCurrentUserId() => User.GetUserId();
 
+    /// <summary>The signed-in user's record, for an action that needs more than <see cref="GetCurrentUserId"/>.</summary>
     protected async Task<UserInfo?> GetCurrentUserInfoAsync()
     {
         var id = GetCurrentUserId();
@@ -29,25 +33,5 @@ public abstract class ApiControllerBase(IUserService userService) : ControllerBa
     protected async Task<UserInfo?> FindUserInfoByIdAsync(Guid userId)
     {
         return await userService.GetUserInfoAsync(userId);
-    }
-
-    /// <summary>
-    /// Resolves the current user or returns 401 Unauthorized. Use this on
-    /// authenticated API actions so the "auth cookie still valid but the
-    /// user row is missing or tombstoned" race produces 401 rather than soft-failing into
-    /// empty data. <see cref="Microsoft.AspNetCore.Authorization.AuthorizeAttribute"/>
-    /// handles the no-cookie case at the framework layer; this helper
-    /// covers deleted accounts whose sessions remain valid at the action layer.
-    /// </summary>
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrUnauthorizedAsync()
-    {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is not null && user.IsTombstone)
-        {
-            HttpContext.RequestServices?.GetService<ILogger<ApiControllerBase>>()?
-                .LogWarning("Refused current-user resolution for unavailable account {UserId}", user.Id);
-            user = null;
-        }
-        return user is null ? (Unauthorized(), null!) : (null, user);
     }
 }

@@ -52,10 +52,9 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return errorResult;
+            return NotFound();
         }
 
         if (!serviceProvider.GetRequiredService<DemoRunStatus>().TryStart())
@@ -64,7 +63,7 @@ internal sealed class DevSeedController(
         }
         else
         {
-            var actorId = user.Id;
+            var actorId = userId;
             backgroundJobs.Enqueue<DemoWorldJob>(job => job.ExecuteAsync(reset, actorId, CancellationToken.None));
             SetSuccess(reset ? "Demo reset started." : "Demo build started.");
         }
@@ -82,20 +81,19 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return errorResult;
+            return NotFound();
         }
 
         try
         {
             var seeder = serviceProvider.GetRequiredService<IBudgetDemoSeeder>();
-            SetSuccess(await seeder.SeedAsync(user.Id));
+            SetSuccess(await seeder.SeedAsync(userId));
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to seed budget demo data for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to seed budget demo data for user {UserId}", userId);
             SetError("Budget seeding failed. Check logs for details.");
         }
 
@@ -112,20 +110,19 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        var (errorResult, user) = await RequireCurrentUserAsync();
-        if (errorResult is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return errorResult;
+            return NotFound();
         }
 
         try
         {
             var seeder = serviceProvider.GetRequiredService<DevelopmentCampRoleSeeder>();
-            SetSuccess(await seeder.SeedAsync(user.Id));
+            SetSuccess(await seeder.SeedAsync(userId));
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to seed camp roles for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to seed camp roles for user {UserId}", userId);
             SetError("Camp role seeding failed. Check logs for details.");
         }
 

@@ -28,10 +28,9 @@ internal sealed class GovernanceVotesController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var votes = await voteService.GetVotesForMemberAsync(user.Id);
+        var votes = await voteService.GetVotesForMemberAsync(userId);
         return View("~/Views/Governance/Votes/Index.cshtml", votes.OrderByDescending(v => v.Status == AssemblyVoteStatus.Open)
                 .ThenByDescending(v => v.ClosesAt).ToList());
     }
@@ -39,10 +38,9 @@ internal sealed class GovernanceVotesController(
     [HttpGet("{voteId:guid}")]
     public async Task<IActionResult> Details(Guid voteId)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var vote = await voteService.GetVoteForMemberAsync(voteId, user.Id);
+        var vote = await voteService.GetVoteForMemberAsync(voteId, userId);
         if (vote is null) return NotFound();
 
         var rankedOptions = vote.Kind == AssemblyVoteKind.RankedChoice
@@ -74,15 +72,14 @@ internal sealed class GovernanceVotesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Ballot(Guid voteId, AssemblyBallotFormViewModel model)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (voteId != model.VoteId) return NotFound();
 
         if (model.Choice == AssemblyBallotChoice.Ranked && !ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed ballot form for vote {VoteId} by {UserId}", voteId, user.Id);
+            logger.LogWarning("Rejected malformed ballot form for vote {VoteId} by {UserId}", voteId, userId);
             SetError(localizer["Governance_Votes_BallotInvalid"].Value);
-            return await RedisplayBallotAsync(voteId, user.Id, model);
+            return await RedisplayBallotAsync(voteId, userId, model);
         }
 
         // Two options at the same rank is an ambiguous ballot, and it stops here: projecting
@@ -90,7 +87,7 @@ internal sealed class GovernanceVotesController(
         if (model.HasDuplicateRanks())
         {
             SetError(localizer["Governance_Votes_BallotDuplicateRanks"].Value);
-            return await RedisplayBallotAsync(voteId, user.Id, model);
+            return await RedisplayBallotAsync(voteId, userId, model);
         }
 
         // No choice posted at all is an empty ballot, not an affirmative one.
@@ -100,7 +97,7 @@ internal sealed class GovernanceVotesController(
             return RedirectToAction(nameof(Details), new { voteId });
         }
 
-        var outcome = await voteService.CastBallotAsync(voteId, user.Id, choice, model.ToRanking());
+        var outcome = await voteService.CastBallotAsync(voteId, userId, choice, model.ToRanking());
 
         switch (outcome)
         {
@@ -128,10 +125,9 @@ internal sealed class GovernanceVotesController(
     [HttpGet("{voteId:guid}/Results")]
     public async Task<IActionResult> Results(Guid voteId)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var results = await voteService.GetResultsAsync(voteId, user.Id, IsViewerBoardOrAdmin());
+        var results = await voteService.GetResultsAsync(voteId, userId, IsViewerBoardOrAdmin());
         if (results is null) return NotFound();
 
         return View("~/Views/Governance/Votes/Results.cshtml", results);
@@ -146,10 +142,9 @@ internal sealed class GovernanceVotesController(
     [HttpGet("{voteId:guid}/Results.csv")]
     public async Task<IActionResult> ResultsCsv(Guid voteId)
     {
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var results = await voteService.GetResultsAsync(voteId, user.Id, viewerIsBoardOrAdmin: false);
+        var results = await voteService.GetResultsAsync(voteId, userId, viewerIsBoardOrAdmin: false);
         if (results is null) return NotFound();
 
         var bytes = WriteResultsCsv(results);

@@ -74,9 +74,7 @@ internal sealed class CityPlanningApiController(
         Guid campSeasonId,
         [FromBody] SaveCampPolygonRequest request)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
-        var userId = user.Id;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
         if (!await IsMapAdminAsync() &&
             !await cityPlanningService.CanUserEditAsync(userId, campSeasonId))
         {
@@ -102,9 +100,7 @@ internal sealed class CityPlanningApiController(
         Guid campSeasonId,
         Guid historyId)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
-        var userId = user.Id;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
         if (!await IsMapAdminAsync())
         {
             return Forbid();
@@ -194,10 +190,9 @@ internal sealed class CityPlanningApiController(
     [HttpGet("containers/{year:int}/export.geojson")]
     public async Task<IActionResult> ExportContainersGeoJson(int year)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
         var geoJson = await cityPlanningService.ExportContainersAsGeoJsonAsync(
-            year, user.Id, await IsMapAdminAsync());
+            year, userId, await IsMapAdminAsync());
         if (geoJson is null) return Forbid();
 
         return File(System.Text.Encoding.UTF8.GetBytes(geoJson), "application/geo+json", $"containers-{year}.geojson");
@@ -220,13 +215,12 @@ internal sealed class CityPlanningApiController(
         int year,
         [FromBody] SaveContainerPlacementRequest request)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         var error = await RequireContainerPlacementAsync(id, year);
         if (error is not null) return error;
 
-        var result = await containerService.SavePlacementAsync(id, year, request.GeoJson, user.Id);
+        var result = await containerService.SavePlacementAsync(id, year, request.GeoJson, userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container placement refused for {ContainerId}, year {Year}: {ErrorKey}", id, year, key);
@@ -244,8 +238,7 @@ internal sealed class CityPlanningApiController(
         int year,
         [FromForm] UpdateContainerPlacementNotesRequest request)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         var error = await RequireContainerPlacementAsync(id, year);
         if (error is not null) return error;
@@ -258,7 +251,7 @@ internal sealed class CityPlanningApiController(
 
         var result = await containerService.UpdatePlacementNotesAsync(
             id, year, request.PlacementNotes, imageUpload, request.RemovePlacementImage,
-            user.Id);
+            userId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container placement notes refused for {ContainerId}, year {Year}: {ErrorKey}", id, year, key);
@@ -279,13 +272,12 @@ internal sealed class CityPlanningApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ClearContainerPlacement(Guid id, int year)
     {
-        var (userError, user) = await ResolveCurrentUserOrUnauthorizedAsync();
-        if (userError is not null) return userError;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         var error = await RequireContainerPlacementAsync(id, year);
         if (error is not null) return error;
 
-        await containerService.ClearPlacementAsync(id, year, user.Id);
+        await containerService.ClearPlacementAsync(id, year, userId);
         return NoContent();
     }
 }

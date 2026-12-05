@@ -104,38 +104,6 @@ public class MailerLiteAdminControllerTests
             await _audienceSync.Received(1).SyncAsync(audience, _actorUserId, CancellationToken.None);
     }
 
-    [HumansTheory]
-    [InlineData(AccountScenario.Merged)]
-    [InlineData(AccountScenario.Missing)]
-    public async Task Commit_Actor_ResolvedBeforePlanning(AccountScenario account)
-    {
-        var survivor = Guid.NewGuid();
-        _userService.GetUserInfoAsync(_actorUserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            return account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = survivor }, [], [], profile: null);
-        });
-        var plan = new ImportPlan([Decision(SubscriberOutcome.CreateNewHuman)], TotalPulled: 1);
-        _importService.BuildPlanAsync(Arg.Any<CancellationToken>()).Returns(plan);
-        _importService.ApplyAsync(Arg.Any<ImportPlan>(), Arg.Any<Guid>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
-            .Returns(StubResult());
-        var controller = BuildSut();
-
-        var result = await controller.Commit(null);
-        if (account == AccountScenario.Missing)
-        {
-            result.Should().BeOfType<UnauthorizedResult>();
-            _importService.ReceivedCalls().Should().BeEmpty();
-        }
-        else
-        {
-            result.Should().BeOfType<RedirectToActionResult>();
-            await _importService.Received(1).BuildPlanAsync(Arg.Any<CancellationToken>());
-            await _importService.Received(1).ApplyAsync(plan, survivor, null, CancellationToken.None);
-        }
-        await _userService.Received(1).GetUserInfoAsync(_actorUserId, Arg.Any<CancellationToken>());
-    }
-
     [HumansFact]
     public async Task Commit_InvalidLimitBinding_AppliesNothing()
     {

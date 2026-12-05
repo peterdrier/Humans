@@ -38,7 +38,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApproveRequest(string slug, Guid requestId, ApproveRejectRequestModel model)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
@@ -47,11 +47,11 @@ internal sealed class TeamAdminController(
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid join request approval form for request {RequestId} in team {TeamId} by user {UserId}",
-                requestId, team.Id, user.Id);
+                requestId, team.Id, userId);
             return BadRequest(ModelState);
         }
 
-        var result = await _teamService.ApproveJoinRequestAsync(requestId, user.Id, model.Notes);
+        var result = await _teamService.ApproveJoinRequestAsync(requestId, userId, model.Notes);
         if (result.Succeeded)
         {
             SetSuccess(localizer["Teams_TeamAdmin_RequestApproved"].Value);
@@ -59,7 +59,7 @@ internal sealed class TeamAdminController(
         else
         {
             logger.LogWarning("Failed to approve join request {RequestId} for team {TeamId} by user {UserId}: {Reason}",
-                requestId, team.Id, user.Id, result.Refusal);
+                requestId, team.Id, userId, result.Refusal);
             SetError(result.Refusal!);
         }
 
@@ -70,7 +70,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RejectRequest(string slug, Guid requestId, ApproveRejectRequestModel model)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
@@ -79,11 +79,11 @@ internal sealed class TeamAdminController(
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid join request rejection form for request {RequestId} in team {TeamId} by user {UserId}",
-                requestId, team.Id, user.Id);
+                requestId, team.Id, userId);
             return BadRequest(ModelState);
         }
 
-        var result = await _teamService.RejectJoinRequestAsync(requestId, user.Id, model.Notes);
+        var result = await _teamService.RejectJoinRequestAsync(requestId, userId, model.Notes);
         if (result.Succeeded)
         {
             SetSuccess(localizer["Teams_TeamAdmin_RequestRejected"].Value);
@@ -91,7 +91,7 @@ internal sealed class TeamAdminController(
         else
         {
             logger.LogWarning("Failed to reject join request {RequestId} for team {TeamId} by user {UserId}: {Reason}",
-                requestId, team.Id, user.Id, result.ErrorKey ?? result.Refusal);
+                requestId, team.Id, userId, result.ErrorKey ?? result.Refusal);
             SetError(result.ErrorKey is { } errorKey ? localizer[errorKey].Value : result.Refusal!);
         }
 
@@ -102,14 +102,14 @@ internal sealed class TeamAdminController(
     public async Task<IActionResult> Members(string slug, int page = 1)
     {
         if (page < 1) page = 1;
-        var (teamError, user, team, canManage) = await ResolveTeamViewAsync(slug);
+        var (teamError, userId, team, canManage) = await ResolveTeamViewAsync(slug);
         if (teamError is not null)
         {
             return teamError;
         }
 
         var viewModel = await _membersPageBuilder.BuildAsync(
-            team, user.Id, canManage, page);
+            team, userId, canManage, page);
 
         return View(viewModel);
     }
@@ -148,16 +148,16 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveMember(string slug, Guid userId)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, actorId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
         }
 
-        var result = await _teamService.RemoveMemberAsync(team.Id, userId, user.Id);
+        var result = await _teamService.RemoveMemberAsync(team.Id, userId, actorId);
         if (result.ErrorKey is { } errorKey)
         {
-            logger.LogWarning("Refused member removal {MemberUserId} from team {TeamId} by user {UserId}: {ErrorKey}", userId, team.Id, user.Id, errorKey);
+            logger.LogWarning("Refused member removal {MemberUserId} from team {TeamId} by user {UserId}: {ErrorKey}", userId, team.Id, actorId, errorKey);
             SetError(localizer[errorKey].Value);
         }
         else
@@ -170,7 +170,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddMember(string slug, AddMemberModel model)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
@@ -183,10 +183,10 @@ internal sealed class TeamAdminController(
             return RedirectToAction(nameof(Members), new { slug });
         }
 
-        var result = await _teamService.AddMemberToTeamAsync(team.Id, model.UserId, user.Id);
+        var result = await _teamService.AddMemberToTeamAsync(team.Id, model.UserId, userId);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Refused member addition {MemberUserId} to team {TeamId} by user {UserId}: {Reason}", model.UserId, team.Id, user.Id, refusal);
+            logger.LogWarning("Refused member addition {MemberUserId} to team {TeamId} by user {UserId}: {Reason}", model.UserId, team.Id, userId, refusal);
             SetError(refusal);
         }
         else
@@ -199,7 +199,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ProvisionEmail(string slug, Guid userId, string emailPrefix)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, actorId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
@@ -212,7 +212,7 @@ internal sealed class TeamAdminController(
         }
 
         var result = await emailProvisioningService.ProvisionNobodiesEmailAsync(
-            userId, emailPrefix, user.Id, team.Id);
+            userId, emailPrefix, actorId, team.Id);
 
         if (!result.Success)
         {
@@ -325,7 +325,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateRole(string slug, CreateRoleDefinitionModel model)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
@@ -333,7 +333,7 @@ internal sealed class TeamAdminController(
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed role creation for team {TeamId} by user {UserId}", team.Id, user.Id);
+            logger.LogWarning("Rejected malformed role creation for team {TeamId} by user {UserId}", team.Id, userId);
             return BadRequest(ModelState);
         }
 
@@ -342,12 +342,12 @@ internal sealed class TeamAdminController(
             ? new TeamRoleDefinitionMutationResult(Refusal: "Each slot priority must be a defined priority value")
             : await _teamService.CreateRoleDefinitionAsync(
                 team.Id, model.Name, model.Description, model.SlotCount,
-                priorities, model.SortOrder, model.Period, user.Id, model.IsPublic,
+                priorities, model.SortOrder, model.Period, userId, model.IsPublic,
                 model.EstimatedHours);
 
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Role creation refused for team {TeamId} by user {UserId}: {Reason}", team.Id, user.Id, refusal);
+            logger.LogWarning("Role creation refused for team {TeamId} by user {UserId}: {Reason}", team.Id, userId, refusal);
             SetError(refusal);
         }
         else
@@ -364,7 +364,7 @@ internal sealed class TeamAdminController(
     {
         var isAjax = Request.Headers.XRequestedWith == "XMLHttpRequest";
 
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return isAjax ? Unauthorized() : teamError;
@@ -372,7 +372,7 @@ internal sealed class TeamAdminController(
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed role update for team {TeamId} by user {UserId}", team.Id, user.Id);
+            logger.LogWarning("Rejected malformed role update for team {TeamId} by user {UserId}", team.Id, userId);
             return BadRequest(ModelState);
         }
 
@@ -383,13 +383,13 @@ internal sealed class TeamAdminController(
             ? new TeamRoleDefinitionMutationResult(Refusal: "Each slot priority must be a defined priority value")
             : await _teamService.UpdateRoleDefinitionAsync(
                 roleId, model.Name, model.Description, model.SlotCount,
-                priorities, model.SortOrder, managementChange, model.Period, user.Id,
+                priorities, model.SortOrder, managementChange, model.Period, userId,
                 model.IsPublic, model.EstimatedHours);
 
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Role update refused for role {RoleId} in team {TeamId} by user {UserId}: {Reason}",
-                roleId, team.Id, user.Id, refusal);
+                roleId, team.Id, userId, refusal);
             if (isAjax)
                 return Json(new { success = false, message = refusal });
 
@@ -409,17 +409,17 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteRole(string slug, Guid roleId)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
         }
 
-        var result = await _teamService.DeleteRoleDefinitionAsync(roleId, user.Id);
+        var result = await _teamService.DeleteRoleDefinitionAsync(roleId, userId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Role deletion refused for role {RoleId} in team {TeamId} by user {UserId}: {Reason}",
-                roleId, team.Id, user.Id, refusal);
+                roleId, team.Id, userId, refusal);
             SetError(refusal);
         }
         else
@@ -434,7 +434,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleManagement(string slug, Guid roleId)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
@@ -445,11 +445,11 @@ internal sealed class TeamAdminController(
             return Forbid();
         }
 
-        var result = await _teamService.ToggleRoleIsManagementAsync(roleId, user.Id);
+        var result = await _teamService.ToggleRoleIsManagementAsync(roleId, userId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Management-role toggle refused for role {RoleId} in team {TeamId} by user {UserId}: {Reason}",
-                roleId, team.Id, user.Id, refusal);
+                roleId, team.Id, userId, refusal);
             SetError(refusal);
         }
         else
@@ -467,16 +467,16 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignRole(string slug, Guid roleId, AssignRoleModel model)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
         }
 
-        var result = await _teamService.AssignToRoleAsync(roleId, model.UserId, user.Id);
+        var result = await _teamService.AssignToRoleAsync(roleId, model.UserId, userId);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Role assignment refused for member {MemberUserId}, role {RoleId}, team {TeamId} by user {UserId}: {Reason}", model.UserId, roleId, team.Id, user.Id, refusal);
+            logger.LogWarning("Role assignment refused for member {MemberUserId}, role {RoleId}, team {TeamId} by user {UserId}: {Reason}", model.UserId, roleId, team.Id, userId, refusal);
             SetError(refusal);
         }
         else
@@ -489,16 +489,16 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnassignRole(string slug, Guid roleId, Guid memberId)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
         }
 
-        var result = await _teamService.UnassignFromRoleAsync(roleId, memberId, user.Id);
+        var result = await _teamService.UnassignFromRoleAsync(roleId, memberId, userId);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Role unassignment refused for member {MemberId}, role {RoleId}, team {TeamId} by user {UserId}: {Reason}", memberId, roleId, team.Id, user.Id, refusal);
+            logger.LogWarning("Role unassignment refused for member {MemberId}, role {RoleId}, team {TeamId} by user {UserId}: {Reason}", memberId, roleId, team.Id, userId, refusal);
             SetError(refusal);
         }
         else
@@ -539,13 +539,13 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditPage(string slug, EditTeamPageViewModel model)
     {
-        var (teamError, user, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
             return teamError;
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed team page update for team {TeamId} by user {UserId}", team.Id, user.Id);
+            logger.LogWarning("Rejected malformed team page update for team {TeamId} by user {UserId}", team.Id, userId);
             await PopulateEditTeamPageModelAsync(model, team);
             return View(model);
         }
@@ -558,7 +558,7 @@ internal sealed class TeamAdminController(
                 .ToList(),
             model.IsPublicPage,
             model.ShowCoordinatorsOnPublicPage,
-            user.Id);
+            userId);
 
         if (result.Succeeded)
         {
@@ -593,7 +593,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddEarlyEntry(string slug, AddTeamEarlyEntryInput input)
     {
-        var (teamError, user, team) = await ResolveEarlyEntryManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveEarlyEntryManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
@@ -615,10 +615,10 @@ internal sealed class TeamAdminController(
         }
 
         var result = await _teamService.AddEarlyEntryGrantAsync(
-            team.Id, input.UserId, parsed.Value, input.ProjectName, user.Id, input.EventSettingsId.GetValueOrDefault());
+            team.Id, input.UserId, parsed.Value, input.ProjectName, userId, input.EventSettingsId.GetValueOrDefault());
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Early entry grant refused for team {TeamId} by user {UserId}: {Reason}", team.Id, user.Id, refusal);
+            logger.LogWarning("Early entry grant refused for team {TeamId} by user {UserId}: {Reason}", team.Id, userId, refusal);
             SetError(refusal);
         }
         else
@@ -631,7 +631,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditEarlyEntry(string slug, EditTeamEarlyEntryInput input)
     {
-        var (teamError, user, team) = await ResolveEarlyEntryManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveEarlyEntryManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
@@ -653,10 +653,10 @@ internal sealed class TeamAdminController(
         }
 
         var result = await _teamService.EditEarlyEntryGrantAsync(
-            team.Id, input.GrantId, parsed.Value, input.ProjectName, user.Id, input.EventSettingsId.GetValueOrDefault());
+            team.Id, input.GrantId, parsed.Value, input.ProjectName, userId, input.EventSettingsId.GetValueOrDefault());
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Early entry update refused for grant {GrantId} in team {TeamId} by user {UserId}: {Reason}", input.GrantId, team.Id, user.Id, refusal);
+            logger.LogWarning("Early entry update refused for grant {GrantId} in team {TeamId} by user {UserId}: {Reason}", input.GrantId, team.Id, userId, refusal);
             SetError(refusal);
         }
         else
@@ -669,7 +669,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveEarlyEntry(string slug, Guid grantId)
     {
-        var (teamError, user, team) = await ResolveEarlyEntryManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveEarlyEntryManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;
@@ -680,10 +680,10 @@ internal sealed class TeamAdminController(
             return NotFound();
         }
 
-        var result = await _teamService.RemoveEarlyEntryGrantAsync(team.Id, grantId, user.Id);
+        var result = await _teamService.RemoveEarlyEntryGrantAsync(team.Id, grantId, userId);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Early entry removal refused for grant {GrantId} in team {TeamId} by user {UserId}: {Reason}", grantId, team.Id, user.Id, refusal);
+            logger.LogWarning("Early entry removal refused for grant {GrantId} in team {TeamId} by user {UserId}: {Reason}", grantId, team.Id, userId, refusal);
             SetError(refusal);
         }
         else

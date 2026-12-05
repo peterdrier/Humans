@@ -8,8 +8,8 @@ namespace Humans.Users.Contracts;
 public interface IUserService
 {
     /// <summary>
-    /// A merged-away id returns the survivor's record, so <c>.Id</c> may differ from <paramref name="userId"/>. A
-    /// GDPR-erased id returns its own <see cref="UserState.Deleted"/> row. Null only when no row exists.
+    /// A GDPR-erased id returns its own <see cref="UserState.Deleted"/> row. Null only when no row exists. A controller
+    /// needing only the signed-in user's id reads <c>GetCurrentUserId()</c> instead of calling this.
     /// </summary>
     ValueTask<UserInfo?> GetUserInfoAsync(Guid userId, CancellationToken ct = default);
 
