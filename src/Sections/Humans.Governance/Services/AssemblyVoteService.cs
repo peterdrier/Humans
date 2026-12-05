@@ -2273,7 +2273,7 @@ internal sealed class AssemblyVoteService(
             language);
 
     public async Task<(AssemblyVoteActionResult Result, string? RefusedItem, string? EarlierItem, int Opened)> OpenAgendaAsync(
-        Guid assemblyId, Guid adminUserId, CancellationToken ct = default)
+        Guid assemblyId, bool mailBoardOnly, Guid adminUserId, CancellationToken ct = default)
     {
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         if (assembly is null) return (AssemblyVoteActionResult.NotFound, null, null, 0);
@@ -2296,8 +2296,23 @@ internal sealed class AssemblyVoteService(
         finally
         {
             // Whatever stopped the loop, the items before it are open and their electorate is owed the email.
-            if (opened.Count > 0) await MailVotingOpenedAsync(assembly, opened, adminUserId);
+            if (opened.Count > 0) await MailVotingOpenedAsync(assembly, opened, mailBoardOnly, adminUserId);
         }
+    }
+
+    public async Task<(AssemblyVoteActionResult Result, int Recipients)> MailAgendaOpenedAsync(
+        Guid assemblyId, Guid adminUserId, CancellationToken ct = default)
+    {
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        if (assembly is null) return (AssemblyVoteActionResult.NotFound, 0);
+
+        var open = AgendaVotes(await repository.GetAllAsync(ct), assemblyId)
+            .Where(v => v.Status == AssemblyVoteStatus.Open)
+            .Select(v => v.Id)
+            .ToList();
+        return open.Count == 0
+            ? (AssemblyVoteActionResult.WrongState, 0)
+            : (AssemblyVoteActionResult.Ok, await MailVotingOpenedAsync(assembly, open, boardOnly: false, adminUserId));
     }
 
     public async Task<(AssemblyVoteActionResult Result, int Stopped)> StopAgendaAsync(
@@ -2318,11 +2333,13 @@ internal sealed class AssemblyVoteService(
     }
 
     /// <summary>
-    /// One email per human for the items just opened: the ones they are on the roster of, each
+    /// One email per human for the given open items: the ones they are on the roster of, each
     /// election with its candidates, and when voting ends. Keyed on the rendered text like the
-    /// announcement, so a repeated send of the same items mails nobody twice.
+    /// announcement, so a repeated send of the same items mails nobody twice. Board only mails the
+    /// roster's Board members, so they can try the vote before everyone hears of it.
     /// </summary>
-    private async Task MailVotingOpenedAsync(GeneralAssembly assembly, IReadOnlyList<Guid> openedIds, Guid actorUserId)
+    private async Task<int> MailVotingOpenedAsync(
+        GeneralAssembly assembly, IReadOnlyList<Guid> openedIds, bool boardOnly, Guid actorUserId)
     {
         // Not the request's token: the votes are already open.
         var ct = CancellationToken.None;
@@ -2332,7 +2349,7 @@ internal sealed class AssemblyVoteService(
         {
             if (await repository.GetByIdAsync(id, ct) is not { } vote) continue;
             votes.Add(vote);
-            roster.AddRange(await repository.GetRosterAsync(id, ct));
+            roster.AddRange((await repository.GetRosterAsync(id, ct)).Where(r => !boardOnly || r.IsBoardMember));
         }
 
         var startsAt = assembly.StartsAt.InZone(orgTimeZone.Zone).LocalDateTime;
@@ -2361,9 +2378,11 @@ internal sealed class AssemblyVoteService(
 
         await audit.LogAsync(
             GovernanceAuditActions.GeneralAssemblyVotingOpened, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
-            $"Opened voting on {votes.Count} item(s) of the General Assembly of {assembly.StartsAt.ToIso8601()} "
-            + $"and emailed {recipients} member(s). Recipients already sent this exact text are not mailed again.",
+            $"Emailed {recipients} {(boardOnly ? "Board member(s) only" : "member(s)")} that voting is open on {votes.Count} "
+            + $"item(s) of the General Assembly of {assembly.StartsAt.ToIso8601()}. "
+            + "Recipients already sent this exact text are not mailed again.",
             actorUserId);
+        return recipients;
     }
 
     private async Task<GeneralAssembly?> FindAssemblyAsync(Guid assemblyId, CancellationToken ct) =>

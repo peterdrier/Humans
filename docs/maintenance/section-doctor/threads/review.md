@@ -12,6 +12,11 @@ yourself only where the pack leaves a doubt.
 
 - **Score-blind**: no reforge scores, line counts or metrics enter the verdict. Approve only if
   you can name the concept that improved in one sentence.
+- Reject regardless of what it deletes: a helper or extension pulled out only to move code, a
+  bespoke query method added to a public contract (that is LINQ over the section's `Info`),
+  `public` narrowed to `internal` with no caller removed, a parameter bag that only hides a
+  signature, a generic action/mode dispatcher, debt moved into another section, a test removed
+  or weakened.
 - The proposer's summary is a hypothesis. A name under *Still referenced* in `blast.md` is a
   defect unless the diff plainly intends the reference to stay; a collapse is checked against
   `docs/architecture/code-review-rules.md` and the load-bearing weirdness list in the section's

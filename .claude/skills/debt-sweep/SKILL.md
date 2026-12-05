@@ -18,8 +18,8 @@ questions at the end.
 - **The ledger is the memory, not a scan.** Each run checks one theme cheaply instead of
   re-inventorying the repo; `--inventory` is the occasional full recount.
 - **Budget is time, not item count.** Items vary too much in size for a count to mean anything.
-- **Neighbours:** `refactor-swarm` stays the heavyweight, Peter-directed burndown; `section-doctor`
-  reads one whole section; `freshness-sweep` owns docs. This sweep owns code debt by class.
+- **Neighbours:** `section-doctor` reads one whole section; `freshness-sweep` owns docs. This sweep
+  owns code debt by class.
 
 ## Invocation
 
@@ -104,7 +104,7 @@ Until budget exhausted or theme drained, per item (one item or one tight cluster
 4. **EF verification** (items changing the persistent model): follow [`no-hand-edited-migrations`](../../../memory/architecture/no-hand-edited-migrations.md). Generate the owning context's migration with `dotnet ef`, inspect its snapshot diff, run `has-pending-model-changes` with that context and project, and pass the EF migration review gate before commit. Use `memory/architecture/no-hand-edited-migrations.md` for the context/project pair. A migration is allowed only when the item set out to change the schema. Drift the item did not intend → revert the item, record it (Phase 7 question or inbox), continue; the unattended loop never generates a migration to absorb a surprise. Code-only changes that cannot alter the schema need no EF tooling.
 5. **Forbidden-move grep** on the item diff: `#pragma warning disable HUM`, `[SuppressMessage`, *new* `[Grandfathered]`, `// ReSharper disable`, visibility narrowing that dodges a rule rather than fixes it. Any hit → revert the item, record in report.
    Also forbidden (judgment, not grep): **splitting a controller method into controller-local helpers** (private methods, static helpers, local functions, VM factories) **to satisfy a per-method metric**. The metric is a proxy for "no business logic in controllers" — the fix is a service move, or an honest "this is presentation; the threshold is miscalibrated" finding (grandfather stays, record it). Rejected and reverted wholesale on 2026-06-12.
-6. **`review: panel` themes only:** dispatch a second-opinion reviewer subagent — opus-tier, read-only, score-blind, default-reject (refactor-swarm posture): "is this fix a good idea, not merely green — name the concept that improved in one sentence." Name it `debt-review-<item>-opus`, description tagged `(opus)`. Reject → rework once; persistent reject → revert, skip item, record.
+6. **`review: panel` themes only:** dispatch a second-opinion reviewer subagent — opus-tier, read-only, score-blind, default-reject (section-doctor reviewer posture): "is this fix a good idea, not merely green — name the concept that improved in one sentence." Name it `debt-review-<item>-opus`, description tagged `(opus)`. Reject → rework once; persistent reject → revert, skip item, record.
 7. Commit with a one-line `debt(<theme-id>): <what>` message. Push every 3–5 items.
 
 Rules of the loop:
