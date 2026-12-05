@@ -19,26 +19,26 @@ async function placementResponse(request, failureMessage, expectJson = true) {
     }
 }
 
-export async function loadContainers(year) {
-    const res = await fetch(`/api/city-planning/containers/${year}`);
+export async function loadContainers(eventId) {
+    const res = await fetch(`/api/city-planning/containers/${eventId}`);
     if (!res.ok) throw new Error(`Failed to load containers: ${res.status}`);
     return res.json();
 }
 
-export async function savePlacement(id, year, geoJson) {
+export async function savePlacement(id, eventId, geoJson) {
     return placementResponse(
-        Humans.postJson(`/api/city-planning/containers/${id}/placement/${year}`, { geoJson }, { method: 'PUT' }),
+        Humans.postJson(`/api/city-planning/containers/${id}/placement/${eventId}`, { geoJson }, { method: 'PUT' }),
         CONFIG.I18N.SAVE_FAILED);
 }
 
-export async function updatePlacementNotes(id, year, formData) {
+export async function updatePlacementNotes(id, eventId, formData) {
     return placementResponse(
-        Humans.postForm(`/api/city-planning/containers/${id}/placement/${year}/notes`, formData, { method: 'PUT' }),
+        Humans.postForm(`/api/city-planning/containers/${id}/placement/${eventId}/notes`, formData, { method: 'PUT' }),
         CONFIG.I18N.SAVE_FAILED);
 }
 
-export async function clearPlacement(id, year) {
-    return placementResponse(fetch(`/api/city-planning/containers/${id}/placement/${year}`, {
+export async function clearPlacement(id, eventId) {
+    return placementResponse(fetch(`/api/city-planning/containers/${id}/placement/${eventId}`, {
         method: 'DELETE',
         headers: { 'RequestVerificationToken': Humans.csrfToken() },
     }), CONFIG.I18N.CLEAR_FAILED, false);

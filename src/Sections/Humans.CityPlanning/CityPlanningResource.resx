@@ -72,9 +72,9 @@
   <data name="CityPlanning_Admin_Download" xml:space="preserve"><value>Download</value></data>
   <data name="CityPlanning_Admin_Remove" xml:space="preserve"><value>Remove</value></data>
   <data name="CityPlanning_Admin_ExportCard" xml:space="preserve"><value>Export</value></data>
-  <data name="CityPlanning_Admin_ExportDescription" xml:space="preserve"><value>Download all camp polygons for {0} as a GeoJSON FeatureCollection.</value><comment>{0} = year</comment></data>
-  <data name="CityPlanning_Admin_DownloadGeoJson" xml:space="preserve"><value>Download GeoJSON ({0})</value><comment>{0} = year</comment></data>
-  <data name="CityPlanning_Admin_ContainersCard" xml:space="preserve"><value>Containers ({0})</value><comment>{0} = year</comment></data>
+  <data name="CityPlanning_Admin_ExportDescription" xml:space="preserve"><value>Download all camp polygons for {0} as a GeoJSON FeatureCollection.</value><comment>{0} = event name</comment></data>
+  <data name="CityPlanning_Admin_DownloadGeoJson" xml:space="preserve"><value>Download GeoJSON ({0})</value><comment>{0} = event name</comment></data>
+  <data name="CityPlanning_Admin_ContainersCard" xml:space="preserve"><value>Containers ({0})</value><comment>{0} = event name</comment></data>
   <data name="CityPlanning_Admin_ContainersDesc" xml:space="preserve"><value>Manage all containers — organisation-level and barrio containers.</value></data>
   <data name="CityPlanning_Admin_ManageContainers" xml:space="preserve"><value>Manage Containers</value></data>
   <data name="CityPlanning_Admin_ContainerPlacement" xml:space="preserve"><value>Container placement</value></data>
@@ -83,7 +83,7 @@
   <data name="CityPlanning_Admin_BarrioContainersEmpty" xml:space="preserve"><value>No containers for {0} yet.</value><comment>{0} = camp name</comment></data>
   <data name="CityPlanning_Admin_AddBarrioContainer" xml:space="preserve"><value>Add Container — {0}</value><comment>{0} = camp name</comment></data>
   <data name="CityPlanning_Admin_ImportCard" xml:space="preserve"><value>Import polygons</value></data>
-  <data name="CityPlanning_Admin_ImportDescription" xml:space="preserve"><value>Upload a GeoJSON FeatureCollection to bulk-update camp polygons for {0}. Features are matched by campName or campSlug property.</value><comment>{0} = year</comment></data>
+  <data name="CityPlanning_Admin_ImportDescription" xml:space="preserve"><value>Upload a GeoJSON FeatureCollection to bulk-update camp polygons for {0}. Features are matched by campName or campSlug property.</value><comment>{0} = event name</comment></data>
   <data name="CityPlanning_Admin_ImportFileLabel" xml:space="preserve"><value>GeoJSON file</value></data>
   <data name="CityPlanning_Admin_ImportPreviewBtn" xml:space="preserve"><value>Preview import</value></data>
   <data name="CityPlanning_Admin_ImportModalTitle" xml:space="preserve"><value>Import preview</value></data>

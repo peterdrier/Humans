@@ -39,21 +39,20 @@ internal sealed class ContainerController(
         // Place returns false for leads when phase is closed — drives the "phase closed" view message.
         var canPlace = await AuthorizeAsync(target, ContainerOperationRequirement.Place);
 
-        if (settingsService.GetActiveEventSettings() is not { Year: > 0 } activeEvent) return NotFound();
-        var year = activeEvent.Year;
+        if (settingsService.GetActiveEventSettings() is not { } activeEvent) return NotFound();
         var containers = await containerService.GetByCampAsync(camp.Id);
         var sortedContainers = containers
             .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var placements = await containerService.GetPlacementsByYearAsync(year);
-        var isPlacementOpen = await cityPlanningService.IsContainerPlacementOpenAsync(year);
+        var placements = await containerService.GetPlacementsForEventAsync(activeEvent.Id);
+        var isPlacementOpen = await cityPlanningService.IsContainerPlacementOpenAsync(activeEvent.Id);
 
         var containerIds = sortedContainers.Select(c => c.Id).ToHashSet();
         var vm = new ContainerIndexViewModel
         {
             CampSlug = camp.Slug,
             CampName = camp.Active?.Name ?? camp.Slug,
-            CurrentYear = year,
+            EventId = activeEvent.Id,
             IsLeadButPhaseClosed = !canPlace && !isPlacementOpen,
             Containers = sortedContainers,
             PlacementsByContainerId = placements

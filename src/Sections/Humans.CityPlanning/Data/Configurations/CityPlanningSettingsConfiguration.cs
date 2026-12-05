@@ -10,7 +10,8 @@ internal sealed class CityPlanningSettingsConfiguration : IEntityTypeConfigurati
     {
         builder.ToTable("city_settings");
 
-        builder.HasIndex(s => s.Year).IsUnique();
+        builder.HasIndex(s => s.Year);
+        builder.HasIndex(s => s.EventSettingsId).IsUnique();
 
         // Column keeps its old name: stored true/false read as forced open/closed.
         builder.Property(s => s.PlacementOverride).HasColumnName("IsPlacementOpen");

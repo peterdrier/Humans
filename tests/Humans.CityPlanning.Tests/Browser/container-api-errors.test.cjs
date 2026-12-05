@@ -8,7 +8,7 @@ const { installHumans } = require('../../browser-support/humans-js.cjs');
 function api(saveFailed, clearFailed, response) {
     const requests = [];
     const context = { document: {
-        getElementById: () => ({ dataset: { year: '2026', i18nSaveFailed: saveFailed, i18nClearFailed: clearFailed } }),
+        getElementById: () => ({ dataset: { eventId: 'event-1', i18nSaveFailed: saveFailed, i18nClearFailed: clearFailed } }),
         querySelector: () => ({ value: 'csrf' }),
     }, ESRI_TILES: [], MAP_BOUNDS: [], fetch: async (url, options) => { requests.push({ url, options }); return typeof response === 'function' ? response() : response; } };
     installHumans(context); vm.createContext(context);
@@ -17,9 +17,9 @@ function api(saveFailed, clearFailed, response) {
         const source = readFileSync(resolve(root, file), 'utf8').replace(/^import[^\n]*;\s*$/gm, '').replaceAll('export ', '');
         vm.runInContext(source, context);
     }
-    return { requests, save: () => context.savePlacement('A', 2026, '{}'),
-        notes: () => context.updatePlacementNotes('A', 2026, { set() {} }),
-        clear: () => context.clearPlacement('A', 2026) };
+    return { requests, save: () => context.savePlacement('A', 'event-1', '{}'),
+        notes: () => context.updatePlacementNotes('A', 'event-1', { set() {} }),
+        clear: () => context.clearPlacement('A', 'event-1') };
 }
 
 const resources = resolve(__dirname, '../../../src/Sections/Humans.Containers');

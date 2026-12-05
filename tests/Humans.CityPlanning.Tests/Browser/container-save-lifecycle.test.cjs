@@ -31,7 +31,7 @@ async function editor({ placedA = false, placedB = true } = {}) {
         easeTo() {}, getZoom: () => 19,
     };
     const context = {
-        CONFIG: { YEAR: 2026, IS_MAP_ADMIN: true, MAP_BOUNDS: [[0, 0], [2, 2]], ESRI_TILES: [],
+        CONFIG: { EVENT_ID: 'event-1', IS_MAP_ADMIN: true, MAP_BOUNDS: [[0, 0], [2, 2]], ESRI_TILES: [],
             I18N: { CONFIRM_CLEAR: 'Clear {0}', CLEAR_PLACEMENT: 'Clear' } },
         document: {
             getElementById: id => sections[id] ?? (id === 'rotation-handle' ? handle : toast),
