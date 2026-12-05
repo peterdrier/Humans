@@ -252,7 +252,7 @@ internal sealed class FinanceController(
             return RedirectToAction(nameof(Creditors));
         }
 
-        return File(Encoding.UTF8.GetBytes(result.Xml!), "application/xml", result.FileName!);
+        return File(Encoding.UTF8.GetBytes(result.Xml!), "application/xml", result.FileName);
     }
 
     /// <summary>Null, with the error set, when the cap is unusable.</summary>

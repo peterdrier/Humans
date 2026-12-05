@@ -156,7 +156,7 @@ public class SepaBankBookingTests
 
         second.Succeeded.Should().BeTrue();
         await _write.DidNotReceiveWithAnyArgs().PayPurchaseDocumentAsync(
-            default!, default, default, default, default!);
+            default!, default, default, default, default);
         await _write.Received(1).PostJournalEntryAsync(
             LineDate, Account, 57200001, 20m, Tag, Arg.Any<CancellationToken>());
         await _repo.Received(1).SaveSepaTransferBookingAsync(
@@ -206,7 +206,7 @@ public class SepaBankBookingTests
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Contain(reason);
         await _write.DidNotReceiveWithAnyArgs().PayPurchaseDocumentAsync(
-            default!, default, default, default, default!);
+            default!, default, default, default, default);
         await _write.DidNotReceiveWithAnyArgs().PostJournalEntryAsync(
             default, default, default, default, default!);
     }
@@ -237,7 +237,7 @@ public class SepaBankBookingTests
 
         result.Succeeded.Should().BeTrue();
         await _write.DidNotReceiveWithAnyArgs().PayPurchaseDocumentAsync(
-            default!, default, default, default, default!);
+            default!, default, default, default, default);
         await _write.DidNotReceiveWithAnyArgs().PostJournalEntryAsync(
             default, default, default, default, default!);
         await _repo.Received(1).SaveSepaTransferBookingAsync(
@@ -829,7 +829,7 @@ public class SepaBankBookingTests
 
         result.Succeeded.Should().BeTrue();
         await _write.DidNotReceiveWithAnyArgs().PayPurchaseDocumentAsync(
-            default!, default, default, default, default!);
+            default!, default, default, default, default);
         await _write.Received(1).PostJournalEntryAsync(
             LineDate, Account, 57200001, 30m, Tag, Arg.Any<CancellationToken>());
     }
@@ -2486,7 +2486,7 @@ public class SepaBankBookingTests
     private async Task AssertNothingPostedAsync()
     {
         await _write.DidNotReceiveWithAnyArgs().PayPurchaseDocumentAsync(
-            default!, default, default, default, default!);
+            default!, default, default, default, default);
         await _write.DidNotReceiveWithAnyArgs().PostJournalEntryAsync(
             default, default, default, default, default!);
         await _repo.DidNotReceiveWithAnyArgs().SaveSepaTransferBookingAsync(

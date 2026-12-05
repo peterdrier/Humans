@@ -111,9 +111,9 @@ internal sealed class NonCompliantMemberSuspension(
                     NotificationPriority.Critical,
                     NoticeResources.GetString("Users_AccountStatus_HeadingSuspended", culture)!,
                     [user.Id],
-                    body: NoticeResources.GetString("Users_AccountStatus_ConsentSuspendedBody", culture)!,
+                    body: NoticeResources.GetString("Users_AccountStatus_ConsentSuspendedBody", culture),
                     actionUrl: "/Consent",
-                    actionLabel: NoticeResources.GetString("Users_AccountStatus_ReviewConsents", culture)!,
+                    actionLabel: NoticeResources.GetString("Users_AccountStatus_ReviewConsents", culture),
                     cancellationToken: CancellationToken.None);
             }
             catch (Exception ex)

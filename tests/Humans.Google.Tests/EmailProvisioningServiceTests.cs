@@ -270,7 +270,7 @@ public class EmailProvisioningServiceTests
         result.Success.Should().BeTrue();
         issuedPassword.Should().NotBeNullOrEmpty();
         await f.Emails.Received(1).SendAsync(Arg.Is<EmailMessage>(message =>
-            message.RecipientEmail == "personal@example.org" && message.HtmlBody.Contains(System.Net.WebUtility.HtmlEncode(issuedPassword!))),
+            message.RecipientEmail == "personal@example.org" && message.HtmlBody.Contains(System.Net.WebUtility.HtmlEncode(issuedPassword))),
             Arg.Any<CancellationToken>());
         f.Notifications.ReceivedCalls().Should().ContainSingle();
     }

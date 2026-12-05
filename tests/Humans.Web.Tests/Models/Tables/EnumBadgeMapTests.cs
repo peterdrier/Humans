@@ -54,7 +54,7 @@ public class EnumBadgeMapTests
         {
             EnumBadgeMap.For(EmailOutboxStatus.Queued);
 
-            logger.DidNotReceiveWithAnyArgs().Warning(default!, default(object[])!);
+            logger.DidNotReceiveWithAnyArgs().Warning(default!, default(object[]));
         }
         finally
         {
