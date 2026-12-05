@@ -5,14 +5,14 @@
 
 <page-header title="Who's Onsite" />
 
-@if (Model.Year == 0)
+@if (Model.EventName is null)
 {
     <p class="text-muted">No active event configured.</p>
 }
 else
 {
     <p class="text-muted">
-        @Model.Rows.Count human@(Model.Rows.Count == 1 ? "" : "s") currently admitted for the @Model.Year event.
+        @Model.Rows.Count human@(Model.Rows.Count == 1 ? "" : "s") currently admitted for @Model.EventName.
         Sorted by most-recent arrival first.
     </p>
 

@@ -236,7 +236,7 @@ public class TicketDashboardViewTests
     public async Task MemberTicketCard_SellingInHumans_OffersBuyPage(bool vendorConfigured)
     {
         var html = await RenderAsync("MemberTicketStatus",
-            new MemberTicketStatusViewModel(Guid.NewGuid(), vendorConfigured, 0, 2027, null) { SellsInHumans = true },
+            new MemberTicketStatusViewModel(Guid.NewGuid(), vendorConfigured, 0, Guid.NewGuid(), null) { SellsInHumans = true },
             viewPath: "/Views/Shared/Components/MemberTicketStatus/Default.cshtml");
 
         Assert.Contains("Buy tickets", html);
@@ -248,7 +248,7 @@ public class TicketDashboardViewTests
     public async Task MemberTicketCard_NothingSellingNoVendor_SaysNotConfigured()
     {
         var html = await RenderAsync("MemberTicketStatus",
-            new MemberTicketStatusViewModel(Guid.NewGuid(), false, 0, 2027, null),
+            new MemberTicketStatusViewModel(Guid.NewGuid(), false, 0, Guid.NewGuid(), null),
             viewPath: "/Views/Shared/Components/MemberTicketStatus/Default.cshtml");
 
         Assert.Contains("t info isn", html);

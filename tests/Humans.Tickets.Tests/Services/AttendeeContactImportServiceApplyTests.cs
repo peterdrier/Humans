@@ -62,7 +62,7 @@ public class AttendeeContactImportServiceApplyTests
                 l => l.Count == 1 && l[0].Id == attendeeId), Arg.Any<CancellationToken>());
 
         await harness.UsersWrite.Received(1).RecordParticipationAsync(
-            targetUserId, 2026, scanned ? ParticipationStatus.Attended : ParticipationStatus.Ticketed,
+            targetUserId, ApplyHarness.ActiveEventId, scanned ? ParticipationStatus.Attended : ParticipationStatus.Ticketed,
             scanned ? scan : null, Arg.Any<CancellationToken>());
 
         await harness.Audit.Received(1).LogAsync(
@@ -107,7 +107,7 @@ public class AttendeeContactImportServiceApplyTests
                 if (string.Equals(cancelAt, "attendee-save", StringComparison.Ordinal)) await request.CancelAsync();
             });
         harness.UsersWrite.RecordParticipationAsync(
-                newUserId, 2026, ParticipationStatus.Ticketed, null, Arg.Any<CancellationToken>())
+                newUserId, ApplyHarness.ActiveEventId, ParticipationStatus.Ticketed, null, Arg.Any<CancellationToken>())
             .Returns(call =>
             {
                 call.Arg<CancellationToken>().ThrowIfCancellationRequested();
@@ -140,7 +140,7 @@ public class AttendeeContactImportServiceApplyTests
             "fresh@x.com", "Fresh Face", ContactSource.TicketTailor, CancellationToken.None);
 
         await harness.UsersWrite.Received(1).RecordParticipationAsync(
-            newUserId, 2026, ParticipationStatus.Ticketed,
+            newUserId, ApplyHarness.ActiveEventId, ParticipationStatus.Ticketed,
             null, CancellationToken.None);
     }
 
@@ -348,7 +348,7 @@ public class AttendeeContactImportServiceApplyTests
 
         // Participation flips once for the single user, not twice.
         await harness.UsersWrite.Received(1).RecordParticipationAsync(
-            targetUserId, 2026, scanned ? ParticipationStatus.Attended : ParticipationStatus.Ticketed,
+            targetUserId, ApplyHarness.ActiveEventId, scanned ? ParticipationStatus.Attended : ParticipationStatus.Ticketed,
             scanned ? scan - Duration.FromHours(1) : null, Arg.Any<CancellationToken>());
     }
 
@@ -492,9 +492,12 @@ internal sealed class ApplyHarness
 
     public void WithUnmatched(TicketAttendee a) => _unmatched.Add(a);
 
+    /// <summary>The active event's id, whatever its year.</summary>
+    public static readonly Guid ActiveEventId = Guid.NewGuid();
+
     public void WithActiveYear(int year)
     {
-        Shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: year));
+        Shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: ActiveEventId, year: year));
     }
 
     public AttendeeContactImportService Service => new(

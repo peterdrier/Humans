@@ -41,6 +41,7 @@ public sealed class EventParticipationServiceTests : IDisposable
     private readonly FakeClock _clock = new(Now);
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly TicketsDbContext _db;
     private readonly EventParticipationService _sut;
     private readonly TicketQueryService _queries;
@@ -50,17 +51,23 @@ public sealed class EventParticipationServiceTests : IDisposable
         var options = TestDbOptions.InMemory<TicketsDbContext>();
         _db = new TicketsDbContext(options);
         var repo = new EventParticipationRepository(new TestDbContextFactory<TicketsDbContext>(options));
+        IReadOnlyList<EventSettingsInfo> events =
+            [.. Enumerable.Range(2023, 5).Select(y => BurnFixtures.Burn(id: E(y), eventName: $"Burn {y}", year: y))];
+        _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns(events);
         _queries = new TicketQueryService(FixedOrgTimeZone.Madrid, Substitute.For<ITicketRepository>(),
             Substitute.For<ITicketTransferRepository>(), Substitute.For<IBudgetService>(),
             Substitute.For<ICampaignService>(), _users, Substitute.For<IUserEmailService>(),
             Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(),
-            Substitute.For<ISettingsService>(), _audit, _clock, repo,
+            _settings, _audit, _clock, repo,
             Substitute.For<Humans.Tickets.Services.Checkout.ITicketCheckoutService>());
-        _sut = new EventParticipationService(repo, _queries, _audit, _clock,
+        _sut = new EventParticipationService(repo, _queries, _settings, _audit, _clock,
             NullLogger<EventParticipationService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();
+
+    /// <summary>The event of a year. Seeded rows carry only their year, as rows from before event ids do.</summary>
+    private static Guid E(int year) => new(year, 0, 0, new byte[8]);
 
     private UserInfo SeedUser(params (int Year, ParticipationStatus Status, ParticipationSource Source)[] rows)
     {
@@ -87,7 +94,7 @@ public sealed class EventParticipationServiceTests : IDisposable
         _db.EventParticipations.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
 
     [HumansFact]
-    public async Task Read_UsesTicketsRows_ForEachYear()
+    public async Task Read_LegacyRows_ReadAsTheirYearsEvent()
     {
         var user = SeedUser(
             (2025, ParticipationStatus.Attended, ParticipationSource.TicketSync),
@@ -95,15 +102,15 @@ public sealed class EventParticipationServiceTests : IDisposable
 
         (await _queries.GetParticipationsAsync(user.Id)).Should().BeEquivalentTo(
         [
-            new { Year = 2025, Status = ParticipationStatus.Attended, OnsiteSince = (Instant?)Earlier },
-            new { Year = 2026, Status = ParticipationStatus.Ticketed, OnsiteSince = (Instant?)null },
+            new { EventSettingsId = (Guid?)E(2025), Status = ParticipationStatus.Attended, OnsiteSince = (Instant?)Earlier },
+            new { EventSettingsId = (Guid?)E(2026), Status = ParticipationStatus.Ticketed, OnsiteSince = (Instant?)null },
         ], o => o.ExcludingMissingMembers());
 
-        await _sut.RecordParticipationAsync(user.Id, 2026, ParticipationStatus.Attended, Now);
+        await _sut.RecordParticipationAsync(user.Id, E(2026), ParticipationStatus.Attended, Now);
 
         var read = await _queries.GetParticipationsAsync(user.Id);
-        read.Single(p => p.Year == 2026).OnsiteSince.Should().Be(Now);
-        read.Single(p => p.Year == 2025).Status.Should().Be(ParticipationStatus.Attended);
+        read.Single(p => p.EventSettingsId == E(2026)).OnsiteSince.Should().Be(Now);
+        read.Single(p => p.EventSettingsId == E(2025)).Status.Should().Be(ParticipationStatus.Attended);
         (await _queries.GetAllParticipationsAsync()).Should().BeEquivalentTo(read);
     }
 
@@ -123,12 +130,12 @@ public sealed class EventParticipationServiceTests : IDisposable
     {
         var user = SeedUser((2026, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared));
 
-        (await _sut.UndoNotAttendingAsync(user.Id, 2026)).Should().BeTrue();
+        (await _sut.UndoNotAttendingAsync(user.Id, E(2026))).Should().BeTrue();
 
         (await _queries.GetParticipationsAsync(user.Id)).Should().BeEmpty();
         (await _queries.GetAllParticipationsAsync()).Should().BeEmpty();
         (await RowsAsync(user.Id)).Should().BeEmpty();
-        (await _sut.UndoNotAttendingAsync(user.Id, 2026)).Should().BeFalse();
+        (await _sut.UndoNotAttendingAsync(user.Id, E(2026))).Should().BeFalse();
     }
 
     [HumansFact]
@@ -147,9 +154,9 @@ public sealed class EventParticipationServiceTests : IDisposable
 
         (await _queries.GetParticipationsAsync(user.Id)).Should().BeEmpty();
         (await _queries.GetAllParticipationsAsync()).Should().BeEmpty();
-        (await _sut.UndoNotAttendingAsync(user.Id, 2026)).Should().BeFalse();
+        (await _sut.UndoNotAttendingAsync(user.Id, E(2026))).Should().BeFalse();
 
-        await _sut.RecordParticipationAsync(user.Id, 2026, ParticipationStatus.Ticketed, null);
+        await _sut.RecordParticipationAsync(user.Id, E(2026), ParticipationStatus.Ticketed, null);
 
         (await _queries.GetParticipationsAsync(user.Id)).Should().ContainSingle()
             .Which.Status.Should().Be(ParticipationStatus.Ticketed);
@@ -160,9 +167,9 @@ public sealed class EventParticipationServiceTests : IDisposable
     {
         var user = SeedUser((2026, ParticipationStatus.Attended, ParticipationSource.TicketSync));
 
-        (await _sut.DeclareNotAttendingAsync(user.Id, 2026)).Should().BeFalse();
-        await _sut.RemoveTicketSyncParticipationAsync(user.Id, 2026);
-        await _sut.RecordParticipationAsync(user.Id, 2026, ParticipationStatus.Ticketed, null);
+        (await _sut.DeclareNotAttendingAsync(user.Id, E(2026))).Should().BeFalse();
+        await _sut.RemoveTicketSyncParticipationAsync(user.Id, E(2026));
+        await _sut.RecordParticipationAsync(user.Id, E(2026), ParticipationStatus.Ticketed, null);
 
         (await _queries.GetParticipationsAsync(user.Id)).Should().ContainSingle().Which.Should().BeEquivalentTo(
             new { Status = ParticipationStatus.Attended, CheckedInAt = (Instant?)Earlier },
@@ -175,10 +182,10 @@ public sealed class EventParticipationServiceTests : IDisposable
         var user = SeedUser((2026, ParticipationStatus.Attended, ParticipationSource.TicketSync),
             (2025, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared));
 
-        (await _sut.UndoCheckInAsync(user.Id, 2026)).Should().BeTrue();
-        (await _sut.UndoCheckInAsync(user.Id, 2026)).Should().BeFalse();
-        (await _sut.UndoCheckInAsync(user.Id, 2025)).Should().BeFalse();
-        (await _sut.UndoCheckInAsync(user.Id, 2024)).Should().BeFalse();
+        (await _sut.UndoCheckInAsync(user.Id, E(2026))).Should().BeTrue();
+        (await _sut.UndoCheckInAsync(user.Id, E(2026))).Should().BeFalse();
+        (await _sut.UndoCheckInAsync(user.Id, E(2025))).Should().BeFalse();
+        (await _sut.UndoCheckInAsync(user.Id, E(2024))).Should().BeFalse();
 
         var rows = await RowsAsync(user.Id);
         rows.Single(r => r.Year == 2026).Should().BeEquivalentTo(
@@ -192,12 +199,12 @@ public sealed class EventParticipationServiceTests : IDisposable
     {
         var user = SeedUser();
 
-        (await _sut.DeclareNotAttendingAsync(user.Id, 2026)).Should().BeTrue();
+        (await _sut.DeclareNotAttendingAsync(user.Id, E(2026))).Should().BeTrue();
         (await _queries.GetParticipationsAsync(user.Id)).Should().ContainSingle().Which.Should().BeEquivalentTo(
             new { Status = ParticipationStatus.NotAttending, Source = ParticipationSource.UserDeclared, DeclaredAt = (Instant?)Now },
             o => o.ExcludingMissingMembers());
 
-        (await _sut.UndoNotAttendingAsync(user.Id, 2026)).Should().BeTrue();
+        (await _sut.UndoNotAttendingAsync(user.Id, E(2026))).Should().BeTrue();
         (await RowsAsync(user.Id)).Should().BeEmpty();
     }
 
@@ -213,7 +220,7 @@ public sealed class EventParticipationServiceTests : IDisposable
             (attended.Id, ParticipationStatus.NotAttending),
         ];
 
-        (await _sut.BackfillParticipationsAsync(2025, entries, actorId)).Should().Be(1);
+        (await _sut.BackfillParticipationsAsync(E(2025), entries, actorId)).Should().Be(1);
 
         await _audit.Received(1).LogAsync(TicketsAuditActions.ParticipationBackfilled, nameof(User), user.Id,
             Arg.Is<string>(d => d.Contains("NoShow", StringComparison.Ordinal) && d.Contains("2025", StringComparison.Ordinal)),
@@ -221,7 +228,7 @@ public sealed class EventParticipationServiceTests : IDisposable
         _audit.ReceivedCalls().Should().HaveCount(1);
         (await _queries.GetParticipationsAsync(attended.Id)).Single().Status.Should().Be(ParticipationStatus.Attended);
 
-        (await _sut.BackfillParticipationsAsync(2025, entries, actorId)).Should().Be(0);
+        (await _sut.BackfillParticipationsAsync(E(2025), entries, actorId)).Should().Be(0);
         _audit.ReceivedCalls().Should().HaveCount(1);
     }
 
@@ -266,12 +273,39 @@ public sealed class EventParticipationServiceTests : IDisposable
     public async Task Erase_Rows_AreRetained()
     {
         var user = SeedUser();
-        await _sut.DeclareNotAttendingAsync(user.Id, 2026);
+        await _sut.DeclareNotAttendingAsync(user.Id, E(2026));
 
         await _sut.EraseForUserAsync(user.Id, CancellationToken.None);
 
         _sut.ErasureDeclaration[EventParticipationService.EventParticipationsSlice].Should().StartWith("Retained");
         (await RowsAsync(user.Id)).Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public async Task StampEventIds_LegacyRows_GetTheirYearsEvent()
+    {
+        var user = SeedUser(
+            (2025, ParticipationStatus.Attended, ParticipationSource.TicketSync),
+            (2019, ParticipationStatus.Attended, ParticipationSource.AdminBackfill));
+
+        (await _sut.GetEventIdPlanAsync()).Select(p => (p.Year, p.Event.Id)).Should().Equal((2025, E(2025)));
+        (await _sut.StampEventIdsAsync()).Should().Be(1);
+
+        var rows = await RowsAsync(user.Id);
+        rows.Single(r => r.Year == 2025).EventSettingsId.Should().Be(E(2025));
+        rows.Single(r => r.Year == 2019).EventSettingsId.Should().BeNull();
+    }
+
+    [HumansFact]
+    public void PickEventForYear_SeveralEvents_PicksEarliestLiveOne()
+    {
+        var deleted = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 3, 1))
+            with
+        { Status = EventSettingsStatus.Deleted };
+        var first = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 5, 1));
+        var second = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 8, 1));
+
+        EventParticipationService.PickEventForYear([second, deleted, first], 2026).Should().Be(first);
     }
 
     [HumansFact]
@@ -294,12 +328,12 @@ public sealed class EventParticipationServiceTests : IDisposable
         var tickets = Substitute.For<ITicketService>();
         tickets.GetParticipationsAsync(userId, Arg.Any<CancellationToken>()).Returns(
         [
-            new EventParticipationInfo(userId, 2025, ParticipationStatus.Attended, ParticipationSource.TicketSync, null, Earlier),
-            new EventParticipationInfo(userId, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync, null, Now),
+            new EventParticipationInfo(userId, E(2025), 2025, ParticipationStatus.Attended, ParticipationSource.TicketSync, null, Earlier),
+            new EventParticipationInfo(userId, E(2026), 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync, null, Now),
         ]);
         var settings = Substitute.For<ISettingsService>();
         settings.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(BurnFixtures.Burn(id: E(2026), year: 2026));
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), TicketsPolicies.Read)
             .Returns(viewerPassesPolicy ? AuthorizationResult.Success() : AuthorizationResult.Failed());
@@ -314,15 +348,15 @@ public sealed class EventParticipationServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task OnsiteChip_NoCheckInThisYear_RendersNothing()
+    public async Task OnsiteChip_NoCheckInThisEvent_RendersNothing()
     {
         var userId = Guid.NewGuid();
         var tickets = Substitute.For<ITicketService>();
         tickets.GetParticipationsAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            [new EventParticipationInfo(userId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null)]);
+            [new EventParticipationInfo(userId, E(2026), 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null)]);
         var settings = Substitute.For<ISettingsService>();
         settings.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(BurnFixtures.Burn(id: E(2026), year: 2026));
         var component = WithContext(new OnsiteChipViewComponent(tickets, settings, Substitute.For<IAuthorizationService>()));
 
         (await component.InvokeAsync(userId, ProfileCardViewMode.Self, inHoldings: true))
@@ -332,16 +366,16 @@ public sealed class EventParticipationServiceTests : IDisposable
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Declaration_SignedInMember_UsesActiveYear(bool declared)
+    public async Task Declaration_SignedInMember_UsesActiveEvent(bool declared)
     {
         var user = SeedUser();
         var participations = Substitute.For<IEventParticipationManagement>();
-        participations.DeclareNotAttendingAsync(user.Id, 2026, Arg.Any<CancellationToken>()).Returns(declared);
-        participations.UndoNotAttendingAsync(user.Id, 2026, Arg.Any<CancellationToken>()).Returns(false);
+        participations.DeclareNotAttendingAsync(user.Id, E(2026), Arg.Any<CancellationToken>()).Returns(declared);
+        participations.UndoNotAttendingAsync(user.Id, E(2026), Arg.Any<CancellationToken>()).Returns(false);
         var controller = NewController(user.Id, participations, activeYear: 2026);
 
         (await controller.DeclareNotAttending()).Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/");
-        await participations.Received(1).DeclareNotAttendingAsync(user.Id, 2026, Arg.Any<CancellationToken>());
+        await participations.Received(1).DeclareNotAttendingAsync(user.Id, E(2026), Arg.Any<CancellationToken>());
         controller.TempData[declared ? TempDataKeys.SuccessMessage : TempDataKeys.ErrorMessage]
             .Should().Be(declared ? "Tickets_NotAttending_Declared" : "Tickets_NotAttending_AlreadyAttended");
         controller.TempData.ContainsKey(declared ? TempDataKeys.ErrorMessage : TempDataKeys.SuccessMessage)
@@ -369,7 +403,7 @@ public sealed class EventParticipationServiceTests : IDisposable
     {
         var settings = Substitute.For<ISettingsService>();
         settings.GetActiveEventSettings()
-            .Returns(activeYear is { } year ? BurnFixtures.Burn(year: year) : null);
+            .Returns(activeYear is { } year ? BurnFixtures.Burn(id: E(year), year: year) : null);
         var localizer = Substitute.For<IStringLocalizer<TicketsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString((string)call[0], (string)call[0]));
         var controller = new TicketParticipationController(

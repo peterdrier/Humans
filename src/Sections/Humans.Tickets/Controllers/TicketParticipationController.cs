@@ -28,13 +28,13 @@ internal sealed class TicketParticipationController(
 
         try
         {
-            var eventYear = GetActiveEventYear();
-            if (eventYear is null)
+            var eventSettingsId = GetActiveEventId();
+            if (eventSettingsId is null)
             {
                 return Redirect("/");
             }
 
-            if (await participations.DeclareNotAttendingAsync(userId, eventYear.Value))
+            if (await participations.DeclareNotAttendingAsync(userId, eventSettingsId.Value))
                 SetSuccess(localizer["Tickets_NotAttending_Declared"].Value);
             else
                 SetError(localizer["Tickets_NotAttending_AlreadyAttended"].Value);
@@ -57,13 +57,13 @@ internal sealed class TicketParticipationController(
 
         try
         {
-            var eventYear = GetActiveEventYear();
-            if (eventYear is null)
+            var eventSettingsId = GetActiveEventId();
+            if (eventSettingsId is null)
             {
                 return Redirect("/");
             }
 
-            if (await participations.UndoNotAttendingAsync(userId, eventYear.Value))
+            if (await participations.UndoNotAttendingAsync(userId, eventSettingsId.Value))
                 SetSuccess(localizer["Tickets_NotAttending_Undone"].Value);
             else
                 SetError(localizer["Tickets_NotAttending_UndoFailed"].Value);
@@ -77,12 +77,11 @@ internal sealed class TicketParticipationController(
         return Redirect("/");
     }
 
-    private int? GetActiveEventYear()
+    private Guid? GetActiveEventId()
     {
-        var activeEvent = settingsService.GetActiveEventSettings();
-        if (activeEvent is not null && activeEvent.Year > 0)
+        if (settingsService.GetActiveEventSettings() is { } activeEvent)
         {
-            return activeEvent.Year;
+            return activeEvent.Id;
         }
 
         SetError(localizer["Tickets_NotAttending_NoActiveEvent"].Value);

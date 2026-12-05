@@ -25,6 +25,8 @@ namespace Humans.Tickets.Tests.Services;
 
 public sealed class TicketSyncServiceTests : TicketsTestHarness
 {
+    private static readonly Guid SyncEventId = Guid.NewGuid();
+
     private readonly ITicketVendorService _vendorService;
     private readonly IStripeService _stripeService;
     private readonly ICampaignWrite _campaignService;
@@ -884,7 +886,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(BurnFixtures.Burn(id: SyncEventId, year: 2026));
 
         var checkInInstant = Instant.FromUtc(2026, 7, 8, 14, 30);
 
@@ -901,7 +903,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await _service.SyncAsync();
 
         await _participations.Received(1).RecordParticipationAsync(
-            userId, 2026, ParticipationStatus.Attended,
+            userId, SyncEventId, ParticipationStatus.Attended,
             checkInInstant, Arg.Any<CancellationToken>());
 
         // Check-in is persisted on the attendee; its status is left "valid".
@@ -919,7 +921,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(BurnFixtures.Burn(id: SyncEventId, year: 2026));
 
         var earlier = Instant.FromUtc(2026, 7, 8, 10, 0);
         var later = Instant.FromUtc(2026, 7, 8, 18, 0);
@@ -942,7 +944,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await _service.SyncAsync();
 
         await _participations.Received(1).RecordParticipationAsync(
-            userId, 2026, ParticipationStatus.Attended,
+            userId, SyncEventId, ParticipationStatus.Attended,
             earlier, Arg.Any<CancellationToken>());
     }
 
@@ -955,7 +957,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(BurnFixtures.Burn(id: SyncEventId, year: 2026));
 
         _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new List<VendorOrderDto> { MakeOrderDto("ord_v", "Alice", "alice@example.com") });
@@ -968,7 +970,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await _service.SyncAsync();
 
         await _participations.Received(1).RecordParticipationAsync(
-            userId, 2026, ParticipationStatus.Ticketed,
+            userId, SyncEventId, ParticipationStatus.Ticketed,
             null, Arg.Any<CancellationToken>());
     }
 
@@ -984,12 +986,12 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(BurnFixtures.Burn(id: SyncEventId, year: 2026));
 
         _ticketReads.GetAllParticipationsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<EventParticipationInfo>
             {
-                new(userId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null)
+                new(userId, SyncEventId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null)
             });
 
         _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -1003,10 +1005,10 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await _service.SyncAsync();
 
         await _participations.DidNotReceive().RecordParticipationAsync(
-            Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<ParticipationStatus>(),
+            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ParticipationStatus>(),
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
         await _participations.DidNotReceive().RemoveTicketSyncParticipationAsync(
-            Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1019,12 +1021,12 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(BurnFixtures.Burn(id: SyncEventId, year: 2026));
 
         _ticketReads.GetAllParticipationsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<EventParticipationInfo>
             {
-                new(userId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null)
+                new(userId, SyncEventId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null)
             });
 
         _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -1038,9 +1040,9 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await _service.SyncAsync();
 
         await _participations.Received(1).RemoveTicketSyncParticipationAsync(
-            userId, 2026, Arg.Any<CancellationToken>());
+            userId, SyncEventId, Arg.Any<CancellationToken>());
         await _participations.DidNotReceive().RecordParticipationAsync(
-            Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<ParticipationStatus>(),
+            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ParticipationStatus>(),
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
     }
 
@@ -1055,12 +1057,12 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await SaveAllAsync();
 
         _shiftManagementService.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(BurnFixtures.Burn(id: SyncEventId, year: 2026));
 
         _ticketReads.GetAllParticipationsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<EventParticipationInfo>
             {
-                new(userId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null)
+                new(userId, SyncEventId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null)
             });
 
         var checkInInstant = Instant.FromUtc(2026, 7, 8, 14, 30);
@@ -1078,7 +1080,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await _service.SyncAsync();
 
         await _participations.Received(1).RecordParticipationAsync(
-            userId, 2026, ParticipationStatus.Attended,
+            userId, SyncEventId, ParticipationStatus.Attended,
             checkInInstant, Arg.Any<CancellationToken>());
     }
 

@@ -52,6 +52,7 @@ public sealed class Section :
     ISectionMemberDashboard,
     ISectionPolicies,
     ISectionSettings,
+    ISectionDataMigrations,
     IUserPart
 {
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -227,15 +228,33 @@ public sealed class Section :
     {
         var activeEvent = sp.GetRequiredService<ISettingsService>().GetActiveEventSettings();
         var count = 0;
-        if (activeEvent is { Year: > 0 })
+        if (activeEvent is not null)
         {
             var living = (await sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct))
                 .Select(u => u.Id).ToHashSet();
             count = (await sp.GetRequiredService<ITicketService>().GetAllParticipationsAsync(ct))
-                .Count(p => p.Year == activeEvent.Year && p.HasTicket && living.Contains(p.UserId));
+                .Count(p => p.EventSettingsId == activeEvent.Id && p.HasTicket && living.Contains(p.UserId));
         }
         return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture), Summary: $"{count} with ticket");
     }
+
+    internal const string EventIdsKey = "tickets.event-ids";
+
+    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    [
+        new(EventIdsKey, "Tickets",
+            "Give every participation record the event of its year",
+            "Participation records without an event id and the year fallback that reads them",
+            EventIdsStatusAsync, ApplyEventIdsAsync),
+    ];
+
+    private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+        new(["Year", "Event"],
+            [.. (await sp.GetRequiredService<EventParticipationService>().GetEventIdPlanAsync(ct))
+                .Select(p => (IReadOnlyList<string>)[p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
+
+    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
+        sp.GetRequiredService<EventParticipationService>().StampEventIdsAsync(ct);
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
