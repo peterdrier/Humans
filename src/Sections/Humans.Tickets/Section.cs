@@ -276,7 +276,7 @@ public sealed class Section :
             "Settles open checkout orders whose payment confirmation never arrived.");
 
         // The daily financial check of every platform against Humans' orders; reads only.
-        yield return new RecurringJobDescriptor("tickets-checkout-recon", typeof(TicketReconJob), "30 4 * * *",
+        yield return new RecurringJobDescriptor("tickets-checkout-recon", typeof(TicketReconJob), "45 4 * * *",
             "Checks every ticketing platform's money against Humans' orders, read only, and mails the ticketing team what doesn't match.");
 
         // Evening in Spain (cron is UTC): pays the resale refunds whose buyer's order has held.
@@ -284,7 +284,7 @@ public sealed class Section :
             "Refunds holders whose ticket sold in resale, once the buyer's payment has held. One audit entry per event.");
 
         // After users-account-deletions (00:00 UTC), so held deletions erase their orders before the event's data goes.
-        yield return new RecurringJobDescriptor("tickets-event-erasure", typeof(TicketEventErasureJob), "0 5 * * *",
+        yield return new RecurringJobDescriptor("tickets-event-erasure", typeof(TicketEventErasureJob), "10 5 * * *",
             "Erases each event's personal data at its ticketing platform once the post-event hold has passed.");
     }
 

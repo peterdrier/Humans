@@ -209,7 +209,7 @@ public sealed class Section :
     {
         // 90-day horizon.
         yield return new RecurringJobDescriptor(
-            "governance-term-renewal-reminder", typeof(TermRenewalReminderJob), "0 5 * * 1",
+            "governance-term-renewal-reminder", typeof(TermRenewalReminderJob), "15 5 * * 1",
             "Reminds Colaboradores and Asociados whose term ends within 90 days to apply for renewal.");
 
         // Tier term expiry. Five minutes after the hourly system-team sync's midnight run, which has

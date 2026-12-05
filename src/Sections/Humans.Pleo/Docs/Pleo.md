@@ -136,8 +136,8 @@ actor; otherwise its result is the sync row.
 
 ## Triggers
 
-- `pleo-sync`, nightly at 03:15 UTC (Hangfire, `PleoSyncJob`): the full sweep. A 4xx from Pleo ends the run with one warning and no retry;
-  transient failures (5xx, 429, network) keep Hangfire's retries.
+- `pleo-sync`, nightly at 03:15 UTC (Cron, `PleoSyncJob`): the full sweep. Any Pleo failure, a 4xx included,
+  fails the run, which shows red on `/Cron`; Cron does not retry.
 
 ## Cross-Section Dependencies
 

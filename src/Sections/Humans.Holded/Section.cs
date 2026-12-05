@@ -62,7 +62,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         services.AddScoped<IHoldedNightlySync, HoldedNightlySync>();
 
         services.AddScoped<HoldedSyncJob>();
-        services.AddHostedService<HoldedMirrorCatchUp>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
