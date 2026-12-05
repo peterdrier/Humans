@@ -206,7 +206,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
                 c.Metadata),
             Refund r => (r.PaymentIntentId, null, null, r.Metadata),
             Dispute d => (d.PaymentIntentId, null, null, d.Metadata),
-            _ => ((string?)null, (string?)null, (string?)null, (Dictionary<string, string>?)null),
+            _ => (null, null, null, null),
         };
 
         return new StripeBalanceTransaction

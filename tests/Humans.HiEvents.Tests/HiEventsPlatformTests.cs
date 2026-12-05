@@ -504,7 +504,7 @@ public class HiEventsPlatformTests
     {
         var name = string.Concat(Enumerable.Repeat("𐐀", 50));
 
-        HiEventsPlatform.SplitBuyerName(name).Should().Be((name, (string?)null));
+        HiEventsPlatform.SplitBuyerName(name).Should().Be((name, null));
     }
 
     [HumansFact]

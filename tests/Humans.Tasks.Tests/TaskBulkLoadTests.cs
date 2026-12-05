@@ -24,7 +24,7 @@ public sealed class TaskBulkLoadTests
         params string[] dependsOn) => new(key, team ?? Production, title, EventId: eventId, Start: start, Due: due, DependsOn: dependsOn);
 
     private Task<BulkLoadResult> LoadAsync(bool dryRun, params BulkLoadTask[] tasks) =>
-        ((ITaskWrite)_kit.Service).BulkLoadAsync(new BulkLoadRequest(tasks, dryRun), _kit.Actor);
+        _kit.Service.BulkLoadAsync(new BulkLoadRequest(tasks, dryRun), _kit.Actor);
 
     private Task<BulkLoadResult> LoadAsync(params BulkLoadTask[] tasks) => LoadAsync(false, tasks);
 

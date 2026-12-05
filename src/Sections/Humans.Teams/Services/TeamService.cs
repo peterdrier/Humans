@@ -1066,7 +1066,7 @@ internal sealed class TeamService(
         var willBeActiveDepartment = isActive && !parentTeamId.HasValue;
         var coordinatorUserIds = wasActiveDepartment != willBeActiveDepartment
             ? await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken)
-            : (IReadOnlyList<Guid>)[];
+            : [];
 
         var nameChanged = !string.Equals(team.Name, name, StringComparison.Ordinal);
         if (nameChanged)
@@ -1133,7 +1133,7 @@ internal sealed class TeamService(
         var now = clock.GetCurrentInstant();
 
         var coordinatorUserIds = team.ParentTeamId.HasValue
-            ? (IReadOnlyList<Guid>)[]
+            ? []
             : await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken);
         var closedUsers = await repo.DeactivateTeamAsync(teamId, now, cancellationToken);
         foreach (var userId in closedUsers)

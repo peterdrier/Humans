@@ -2707,7 +2707,7 @@ public class SurveyServiceTests
     [HumansFact]
     public async Task ResolveAnswerContextAsync_TokenFails_ReturnsTokenFailure()
     {
-        _tokenProvider.Resolve("bad").Returns(((Guid?)null, SurveyLinkFailure.Expired));
+        _tokenProvider.Resolve("bad").Returns((null, SurveyLinkFailure.Expired));
 
         var link = await CreateResponses().ResolveAnswerContextAsync("bad");
 
