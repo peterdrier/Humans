@@ -129,4 +129,12 @@ internal interface IExpenseRepository : IRepository
         NodaTime.Instant processedAt, CancellationToken ct = default);
     Task MarkOutboxProcessedAsync(
         Guid outboxEventId, NodaTime.Instant processedAt, CancellationToken ct = default);
+
+    /// <summary>Account merge: the merged-away account's reports become the survivor's. Returns the reports moved.</summary>
+    Task<int> ReassignSubmitterAsync(
+        Guid sourceUserId, Guid targetUserId, NodaTime.Instant updatedAt, CancellationToken ct = default);
+
+    /// <summary>Reports per submitter among <paramref name="userIds"/>; ids with none are absent.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> CountBySubmitterAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 }

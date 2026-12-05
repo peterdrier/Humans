@@ -2034,6 +2034,38 @@ public sealed class IssuesServiceTests
         comments[0].SenderUserId.Should().BeNull();
     }
 
+    [HumansFact]
+    public async Task ReassignAsync_MergedAwayAccount_MovesEveryReference()
+    {
+        var mergedAway = Guid.NewGuid();
+        var survivor = Guid.NewGuid();
+        var own = await SeedIssueRowAsync(mergedAway, IssueStatus.Open, "Reported before merge", "Tickets");
+        var other = await SeedIssueRowAsync(Guid.NewGuid(), IssueStatus.Open, "Assigned before merge", "Tickets");
+        (await _issuesDb.Issues.SingleAsync(i => i.Id == other)).AssigneeUserId = mergedAway;
+        _issuesDb.IssueComments.Add(new IssueComment
+        {
+            Id = Guid.NewGuid(),
+            IssueId = other,
+            SenderUserId = mergedAway,
+            Content = "Comment before merge",
+            CreatedAt = _clock.GetCurrentInstant()
+        });
+        await _issuesDb.SaveChangesAsync();
+        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
+            .Returns([UserInfo.Create(new User { Id = survivor }, [], [], null) with { MergedUserIds = [mergedAway] }]);
+
+        (await _service.PendingMergeMovesAsync(CancellationToken.None)).Should().Equal((mergedAway, survivor, 3));
+
+        await _service.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
+        await _service.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
+
+        _issuesDb.ChangeTracker.Clear();
+        (await _issuesDb.Issues.SingleAsync(i => i.Id == own)).ReporterUserId.Should().Be(survivor);
+        (await _issuesDb.Issues.SingleAsync(i => i.Id == other)).AssigneeUserId.Should().Be(survivor);
+        (await _issuesDb.IssueComments.SingleAsync()).SenderUserId.Should().Be(survivor);
+        (await _service.PendingMergeMovesAsync(CancellationToken.None)).Should().BeEmpty();
+    }
+
     /// <summary>Holds a role that owns the Tickets section, so Tickets issues are theirs.</summary>
     private static IssueViewer Handler() => new(Guid.NewGuid(), [TicketsRoles.TicketsAdmin]);
 
