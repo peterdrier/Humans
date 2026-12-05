@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Permissions.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Google.Contracts;
@@ -109,6 +110,25 @@ internal sealed class TeamPageService(
             parent?.Name,
             parent?.Slug);
     }
+
+    public async Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
+        Guid? userId, string query, CancellationToken cancellationToken = default)
+    {
+        var hits = await teamService.SearchAsync(query, int.MaxValue, cancellationToken);
+        if (hits.Count > 0 || !Guid.TryParse(query, out var teamId) || userId is not { } viewerId)
+            return hits;
+
+        if (await teamService.GetTeamAsync(teamId, cancellationToken) is not { IsHidden: true } team
+            || !await CanSeeHiddenTeamsAsync(viewerId, cancellationToken))
+            return hits;
+
+        return [new TeamSearchHit(team.Id, team.Name, StringSearchExtensions.ExactNameScore)];
+    }
+
+    private async Task<bool> CanSeeHiddenTeamsAsync(Guid userId, CancellationToken cancellationToken) =>
+        await systemRoleService.IsUserAdminAsync(userId, cancellationToken)
+        || await systemRoleService.IsUserBoardMemberAsync(userId, cancellationToken)
+        || await systemRoleService.IsUserTeamsAdminAsync(userId, cancellationToken);
 
     public async Task<IReadOnlyList<TeamRosterSlotSummary>> GetRosterAsync(
         string? priority,

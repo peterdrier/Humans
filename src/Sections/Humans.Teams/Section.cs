@@ -1,3 +1,4 @@
+using Humans.Auth.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -229,6 +230,7 @@ public sealed class Section :
 
     private static async Task<IReadOnlyList<SearchHit>> SearchTeamsAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<ITeamService>().SearchAsync(query, int.MaxValue, ct))
+        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(
+                sp.GetRequiredService<ICurrentUserContext>().UserId, query, ct))
             .Select(t => new SearchHit(t.TeamId, t.Name, t.Score))];
 }
