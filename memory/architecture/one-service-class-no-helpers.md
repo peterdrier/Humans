@@ -1,6 +1,6 @@
 ---
 name: one-service-class-no-helpers
-description: HARD RULE. Each service is one class in one file implementing its interface(s); never split it into Reader/Mutations/Notices helper classes it news up and forwards to, nor slice it across partial files. A big section splits into separate services along natural lines, each its own DI registration, with one writer per cached graph.
+description: "HARD RULE. A service is one class in one file: no helper classes it forwards to, no partial files (HUM0046). Big sections split into separate DI-registered services."
 ---
 
 A service is one class in one file. `XService` implements `IXService` for reads; only when code outside the

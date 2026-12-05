@@ -1,6 +1,6 @@
 ---
 name: authorization-conventions
-description: "Controllers use `[Authorize(Policy = ...)]`: `<Section>Policies.Read` on the class, `.Manage` on every write; views use `authorize-policy`. Never `[Authorize(Roles=...)]` or `User.IsInRole`."
+description: "Controllers use `[Authorize(Policy = ...)]`: `<Section>Policies.Read` on the class, `.Manage` on writes; views use `authorize-policy`. Never `Roles=` or `IsInRole`."
 ---
 
 Authorization is policy-based end to end; `IAuthorizationService` is the single evaluator.

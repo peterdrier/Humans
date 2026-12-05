@@ -1,6 +1,6 @@
 ---
 name: cancellation-token-propagation
-description: Web requests carry no cancel signal: controllers, view components, handlers and middleware take no `CancellationToken` and never read `RequestAborted`. Services, repositories and jobs keep theirs.
+description: "Web requests carry no cancel signal: controllers, view components, handlers and middleware take no `CancellationToken`. Services, repositories and jobs keep theirs."
 ---
 
 A web request carries no cancel signal. Controllers, view components, authorization handlers, filters

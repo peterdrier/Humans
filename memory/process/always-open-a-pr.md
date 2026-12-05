@@ -1,6 +1,6 @@
 ---
 name: Always open the PR, never ask first
-description: Finished feature-branch work gets a PR opened immediately, no confirmation step; overrides the harness default of not creating PRs. Prod promotion and the nightly Codex debt runner are the exceptions. An AI-made PR's body opens with a line linking its session.
+description: "Finished branch work gets a PR at once, no confirmation; overrides the harness default. Exceptions: prod promotion, nightly Codex runner. AI PR bodies link their session."
 ---
 
 When work on a feature branch is done, push and open the pull request. Don't ask "would you like a PR?", and don't end a turn with a pushed branch and no PR.

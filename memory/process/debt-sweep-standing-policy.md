@@ -1,6 +1,6 @@
 ---
 name: debt-sweep-standing-policy
-description: Unattended debt runs (nightly sweep, /debt-sweep, /debt-review) — rule-prescribed contract changes are pre-approved; what closes outright, what is not debt, how a Needs Peter item is written.
+description: "Unattended debt runs (nightly, /debt-sweep, /debt-review): rule-prescribed contract changes are pre-approved; what closes, what isn't debt, how to write Needs Peter."
 ---
 
 Drain the ledger unattended. A shape an existing rule already prescribes is approved by that rule; a row is skipped only after a code check; a question to Peter is answerable cold.

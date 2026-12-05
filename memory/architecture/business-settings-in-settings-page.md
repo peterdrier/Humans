@@ -1,6 +1,6 @@
 ---
 name: Business settings live on /Settings, never in appsettings
-description: Adding any value an admin may need to change (an account number, a threshold, an id mapping): it goes in the owning section's table and a /Settings tab, never an appsettings/IConfiguration key.
+description: "A value an admin may need to change (account number, threshold, id mapping) goes in the owning section's table and a /Settings tab, never an appsettings key."
 ---
 
 A value Peter or an admin decides (a Holded account, a limit, which Stripe account maps to which ledger account) is stored in the owning section's own settings table and edited on a tab of `/Settings`, contributed through `ISectionSettings`. Never an `appsettings.json` key, an `IOptions<T>` bound from configuration, or an environment variable.

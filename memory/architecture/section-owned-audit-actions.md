@@ -1,6 +1,6 @@
 ---
 name: Section-owned audit actions
-description: A section that writes an audit row declares the action itself (an `AuditActionDefinition` static field on its `<Section>AuditActions` contributor); never add anything to Humans.Audit for it.
+description: "A section that writes an audit row declares the action on its own `<Section>AuditActions` contributor; never add anything to Humans.Audit for it."
 ---
 
 An audit action belongs to the section that writes it. Declare it as a `public static readonly AuditActionDefinition` field on the section's `<Section>AuditActions : AuditActionContributor` class, register that class with `services.AddSingleton<IAuditActionContributor, <Section>AuditActions>()` in `Section.Register`, and pass the field to `IAuditLogService.LogAsync` and the two filtered reads.
