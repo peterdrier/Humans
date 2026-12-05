@@ -677,7 +677,7 @@ internal sealed class IssuesService(
             var reporter = await users.GetUserInfoAsync(issue.ReporterUserId, ct);
             var to = reporter?.Email;
 
-            if (reporter is not null && !reporter.IsTombstone &&
+            if (reporter is not null &&
                 !string.IsNullOrWhiteSpace(to))
             {
                 var language = reporter.PreferredLanguage;

@@ -2240,11 +2240,11 @@ internal sealed class TeamService(
     /// <summary>Exactly one of the id and the refusal is set.</summary>
     internal async Task<(Guid? UserId, string? Refusal)> ResolveMembershipTargetAsync(Guid userId, CancellationToken ct)
     {
-        var user = await UserService.GetUserInfoAsync(userId, ct);
+        if (await UserService.GetUserInfoAsync(userId, ct) is { } person)
+            return (person.Id, null);
+        var user = await UserService.GetRawUserInfoAsync(userId, ct);
         if (user is null)
             return (null, $"Cannot add account {userId} to a team: it does not exist.");
-        if (!user.IsTombstone)
-            return (user.Id, null);
         var merged = user.State == UserState.Merged || user.MergedToUserId is not null
             || user.IdentityEmailColumn?.EndsWith("@merged.local", StringComparison.OrdinalIgnoreCase) == true;
         return (null, merged

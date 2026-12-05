@@ -50,9 +50,10 @@ public class HumanViewComponent(
 
         if (userId != Guid.Empty)
         {
+            // An erased person from the past still renders under their erased name ("Deleted User").
             var info = raw
                 ? await userService.GetRawUserInfoAsync(userId)
-                : await userService.GetUserInfoAsync(userId);
+                : await userService.GetUserInfoAsync(userId) ?? await userService.GetRawUserInfoAsync(userId);
             if (info is not null)
             {
                 displayName = info.BurnerName;

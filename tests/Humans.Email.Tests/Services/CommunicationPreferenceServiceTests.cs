@@ -78,17 +78,11 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     private Task<List<CommunicationPreference>> RowsAsync(Guid userId) =>
         _db.CommunicationPreferences.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
 
-    [HumansTheory]
-    [InlineData(null, null)]
-    [InlineData(UserState.Deleted, null)]
-    [InlineData(UserState.Merged, null)]
-    [InlineData(UserState.Bare, "erased@gdpr.local")]
-    [InlineData(UserState.Bare, "erased@deleted.local")]
-    public async Task Update_UnavailableUser_WritesNothing(UserState? state, string? identityEmail)
+    [HumansFact]
+    public async Task Update_UnavailableUser_WritesNothing()
     {
         var userId = Guid.NewGuid();
-        var person = state is null ? null : Info(userId) with { State = state.Value, IdentityEmailColumn = identityEmail };
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(person));
+        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>((UserInfo?)null));
 
         await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing, optedOut: true, source: "OneClick");
         var applied = await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing,

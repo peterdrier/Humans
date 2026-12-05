@@ -24,21 +24,16 @@ public sealed class ProgramTests : GrantsTestHarness
             GrantProgramStatus.Open, managers);
 
     [HumansTheory]
-    [Xunit.InlineData(false, null)]
-    [Xunit.InlineData(false, UserState.Deleted)]
-    [Xunit.InlineData(false, UserState.Merged)]
-    [Xunit.InlineData(true, null)]
-    [Xunit.InlineData(true, UserState.Deleted)]
-    [Xunit.InlineData(true, UserState.Merged)]
-    public async Task ProgramSave_RefusesUnavailableManagersWithoutPersistingAnything(bool update, UserState? state)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task ProgramSave_RefusesUnavailableManagersWithoutPersistingAnything(bool update)
     {
         var actor = SeedUser();
         var current = SeedUser();
         var valid = SeedUser();
         var unavailable = SeedUser();
-        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable));
         Users.GetUserInfoAsync(unavailable, Arg.Any<CancellationToken>())
-            .Returns(state is { } value ? snapshot with { State = value } : null);
+            .Returns((UserInfo?)null);
         var program = update ? await SeedProgramAsync(managers: current) : null;
         var save = Save("Changed", managers: [valid, unavailable]);
 

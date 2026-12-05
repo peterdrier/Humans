@@ -42,12 +42,6 @@ public abstract class ApiControllerBase(IUserService userService) : ControllerBa
     protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrUnauthorizedAsync()
     {
         var user = await GetCurrentUserInfoAsync();
-        if (user is not null && user.IsTombstone)
-        {
-            HttpContext.RequestServices?.GetService<ILogger<ApiControllerBase>>()?
-                .LogWarning("Refused current-user resolution for unavailable account {UserId}", user.Id);
-            user = null;
-        }
         return user is null ? (Unauthorized(), null!) : (null, user);
     }
 }

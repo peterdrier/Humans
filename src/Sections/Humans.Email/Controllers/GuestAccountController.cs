@@ -96,7 +96,7 @@ internal sealed class GuestAccountController(
     {
         var user = await GetCurrentUserInfoAsync();
         if (user is not null)
-            return user.IsTombstone ? (null, null, false) : (user.Id, null, false);
+            return (user.Id, null, false);
 
         if (string.IsNullOrEmpty(utoken))
             return (null, null, false);

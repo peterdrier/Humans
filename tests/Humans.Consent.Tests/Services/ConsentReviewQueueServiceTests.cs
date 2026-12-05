@@ -150,44 +150,17 @@ public sealed class ConsentReviewQueueServiceTests
     }
 
     [HumansFact]
-    public async Task GetReviewQueueAsync_MergedTombstoneFlagged_IsExcludedFromFlagged()
-    {
-        // A merged tombstone whose surviving profile still carries a Flagged consent check must
-        // not appear in the flagged queue — there is no live account left to clear.
-        var mergedId = Guid.NewGuid();
-        var now = Instant.FromUnixTimeSeconds(1);
-        var profile = UserFixtures.Profile(
-            createdAt: now);
-        Review(mergedId, ConsentCheckStatus.Flagged);
-        var mergedUser = new User
-        {
-            Id = mergedId,
-            PreferredLanguage = "en",
-            MergedAt = now,
-            MergedToUserId = Guid.NewGuid(),
-        };
-
-        StubReviewQueueDependencies([ToUserInfo(mergedUser, profile, burnerName: "Burner", firstName: "Flagged", lastName: "Merged")]);
-
-        var data = await BuildSut().GetReviewQueueAsync();
-
-        data.Flagged.Should().NotContain(u => u.Id == mergedId);
-        data.Pending.Should().NotContain(u => u.Id == mergedId);
-    }
-
-    [HumansFact]
     public async Task BulkClearAsync_SelectedNotInQueue_AreSkipped()
     {
         // Bulk clear's eligibility IS queue membership: a selected id that is not a queue row
         // must not be cleared. Without this, the only thing standing between a crafted POST and
-        // clearing a rejected or merged profile is the queue-building code path.
+        // clearing a rejected profile is the queue-building code path.
         var now = Instant.FromUnixTimeSeconds(1);
 
         var flaggedId = Guid.NewGuid();
         var pendingId = Guid.NewGuid();
         var rejectedId = Guid.NewGuid();
         var unselectedId = Guid.NewGuid();
-        var mergedId = Guid.NewGuid();
 
         var flagged = MakeUserInfo(flaggedId, UserFixtures.Profile(
             createdAt: now), burnerName: "Burner", firstName: "In", lastName: "Flagged");
@@ -200,22 +173,12 @@ public sealed class ConsentReviewQueueServiceTests
         Review(rejectedId, ConsentCheckStatus.Flagged, rejectedAt: now);
         var unselected = MakeUserInfo(unselectedId, UserFixtures.Profile(
             createdAt: now), burnerName: "Burner", firstName: "Out", lastName: "Unselected");
-        var merged = ToUserInfo(
-            new User
-            {
-                Id = mergedId,
-                PreferredLanguage = "en",
-                MergedAt = now,
-                MergedToUserId = Guid.NewGuid(),
-            },
-            UserFixtures.Profile(createdAt: now), burnerName: "Burner", firstName: "Out", lastName: "Merged");
-        Review(mergedId, ConsentCheckStatus.Flagged);
 
-        StubReviewQueueDependencies([flagged, pending, rejected, unselected, merged]);
+        StubReviewQueueDependencies([flagged, pending, rejected, unselected]);
 
         var reviewerId = Guid.NewGuid();
         var result = await BuildSut().BulkClearAsync(
-            [flaggedId, pendingId, rejectedId, mergedId],
+            [flaggedId, pendingId, rejectedId],
             reviewerId);
 
         result.Should().Be(2);
@@ -227,7 +190,7 @@ public sealed class ConsentReviewQueueServiceTests
                     && row.CheckedByUserId == reviewerId && row.IsApproved));
         }
 
-        foreach (var untouched in new[] { rejectedId, unselectedId, mergedId })
+        foreach (var untouched in new[] { rejectedId, unselectedId })
         {
             await _reviewRepository.DidNotReceive().UpsertAsync(
                 Arg.Is<ConsentReview>(row => row.UserId == untouched), Arg.Any<CancellationToken>());

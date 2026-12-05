@@ -49,12 +49,6 @@ public abstract class HumansControllerBase(IUserService userService) : Controlle
     private async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserAsync(Func<IActionResult> onMissing)
     {
         var user = await GetCurrentUserInfoAsync();
-        if (user is not null && user.IsTombstone)
-        {
-            HttpContext.RequestServices?.GetService<ILogger<HumansControllerBase>>()?
-                .LogWarning("Refused current-user resolution for unavailable account {UserId}", user.Id);
-            user = null;
-        }
         return user is null ? (onMissing(), null!) : (null, user);
     }
 

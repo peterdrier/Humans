@@ -140,7 +140,7 @@ internal sealed class CachingUserService(
         // holding only this one row would stamp an empty chain onto a survivor.
         await EnsureWarmedAsync(ct).ConfigureAwait(false);
         var row = await GetAsync(userId, ct).ConfigureAwait(false);
-        return row is null ? null : Stamp(Resolve(row));
+        return row is not null && Resolve(row) is { IsTombstone: false } resolved ? Stamp(resolved) : null;
     }
 
     /// <inheritdoc cref="IUserService.GetRawUserInfoAsync" />
@@ -169,9 +169,7 @@ internal sealed class CachingUserService(
     public async Task<IReadOnlyCollection<UserInfo>> GetAllUserInfosAsync(CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct).ConfigureAwait(false);
-        // Tombstones are omitted — one entry per living human. Merge tombstones and
-        // GDPR-erased rows alike: outside Users a merge chain does not exist. Both stay
-        // reachable by id through GetUserInfoAsync.
+        // Merge tombstones and GDPR-erased rows alike: outside Users a merge chain does not exist.
         return Values.Where(r => !r.IsTombstone).Select(Stamp).ToArray();
     }
 

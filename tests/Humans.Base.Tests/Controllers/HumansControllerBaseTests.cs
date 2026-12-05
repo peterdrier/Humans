@@ -26,38 +26,22 @@ public sealed class HumansControllerBaseTests
     }
 
     public enum CurrentUserGuard { MvcNotFound, MvcChallenge, MvcUnauthorized, ApiUnauthorized }
-    public enum CurrentAccount { Missing, Deleted, LegacyTombstone, GdprErased, UnresolvedMerge, LiveAlias }
+    public enum CurrentAccount { Missing, LiveAlias }
 
     [HumansTheory]
     [Xunit.InlineData(CurrentUserGuard.MvcNotFound, CurrentAccount.Missing)]
-    [Xunit.InlineData(CurrentUserGuard.MvcNotFound, CurrentAccount.Deleted)]
-    [Xunit.InlineData(CurrentUserGuard.MvcNotFound, CurrentAccount.LegacyTombstone)]
-    [Xunit.InlineData(CurrentUserGuard.MvcNotFound, CurrentAccount.GdprErased)]
-    [Xunit.InlineData(CurrentUserGuard.MvcNotFound, CurrentAccount.UnresolvedMerge)]
     [Xunit.InlineData(CurrentUserGuard.MvcNotFound, CurrentAccount.LiveAlias)]
     [Xunit.InlineData(CurrentUserGuard.MvcChallenge, CurrentAccount.Missing)]
     [Xunit.InlineData(CurrentUserGuard.MvcUnauthorized, CurrentAccount.Missing)]
     [Xunit.InlineData(CurrentUserGuard.ApiUnauthorized, CurrentAccount.Missing)]
-    [Xunit.InlineData(CurrentUserGuard.ApiUnauthorized, CurrentAccount.Deleted)]
-    [Xunit.InlineData(CurrentUserGuard.ApiUnauthorized, CurrentAccount.LegacyTombstone)]
-    [Xunit.InlineData(CurrentUserGuard.ApiUnauthorized, CurrentAccount.GdprErased)]
-    [Xunit.InlineData(CurrentUserGuard.ApiUnauthorized, CurrentAccount.UnresolvedMerge)]
     [Xunit.InlineData(CurrentUserGuard.ApiUnauthorized, CurrentAccount.LiveAlias)]
-    public async Task ResolveCurrentUser_UnavailableAccount_ReturnsExistingRefusal(CurrentUserGuard guard, CurrentAccount account)
+    public async Task ResolveCurrentUser_MissingAccount_ReturnsRefusal(CurrentUserGuard guard, CurrentAccount account)
     {
         var requestedId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         UserInfo? person = account == CurrentAccount.Missing ? null
             : UserInfo.Create(new User { Id = account == CurrentAccount.LiveAlias ? survivorId : requestedId, Email = "member@example.org" }, [], [], null);
-        person = account switch
-        {
-            CurrentAccount.Deleted => person! with { State = UserState.Deleted },
-            CurrentAccount.LegacyTombstone => person! with { IdentityEmailColumn = "erased@deleted.local" },
-            CurrentAccount.GdprErased => person! with { IsGdprAnonymized = true },
-            CurrentAccount.UnresolvedMerge => person! with { MergedToUserId = Guid.NewGuid() },
-            _ => person
-        };
         users.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(person));
         ControllerBase controller = guard == CurrentUserGuard.ApiUnauthorized ? new ApiTestController(users) : new TestController(users);
         controller.ControllerContext = new ControllerContext

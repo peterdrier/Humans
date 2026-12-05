@@ -1161,13 +1161,9 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansTheory]
-    [InlineData(false, "missing")]
-    [InlineData(true, "missing")]
-    [InlineData(false, "deleted")]
-    [InlineData(true, "deleted")]
-    [InlineData(false, "merged")]
-    [InlineData(true, "merged")]
-    public async Task Voluntell_InvalidPerson_DoesNotCreateSignup(bool range, string kind)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Voluntell_InvalidPerson_DoesNotCreateSignup(bool range)
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         if (range)
@@ -1176,13 +1172,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             SeedAllDayShift(rota, -3);
         }
         var targetId = Guid.NewGuid();
-        UserInfo? target = string.Equals(kind, "missing", StringComparison.Ordinal) ? null
-            : UserFixtures.MakeUserInfo(targetId) with
-            {
-                State = string.Equals(kind, "deleted", StringComparison.Ordinal) ? UserState.Deleted : UserState.Merged,
-                MergedAt = Clock.GetCurrentInstant(),
-            };
-        _users.GetUserInfoAsync(targetId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(target));
+        _users.GetUserInfoAsync(targetId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>((UserInfo?)null));
         await SaveAllAsync();
 
         var result = range

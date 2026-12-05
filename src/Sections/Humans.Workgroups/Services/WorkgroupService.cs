@@ -260,7 +260,7 @@ internal sealed class WorkgroupService(
     internal async Task<Guid?> ResolveMemberTargetAsync(Guid userId, CancellationToken ct)
     {
         var user = await users.GetUserInfoAsync(userId, ct);
-        return user is null || user.IsTombstone ? null : user.Id;
+        return user?.Id;
     }
 
     public async Task<WorkgroupMutationResult<Guid>> CreateMeetingAsync(

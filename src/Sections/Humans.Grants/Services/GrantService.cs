@@ -89,7 +89,7 @@ internal sealed class GrantService(
     internal async Task<IReadOnlyList<Guid>?> ResolveAvailablePersonIdsAsync(Guid userId, CancellationToken ct)
     {
         var person = await users.GetUserInfoAsync(userId, ct);
-        if (person is not null && !person.IsTombstone) return person.AllUserIds;
+        if (person is not null) return person.AllUserIds;
 
         logger.LogWarning("Grant write refused for unavailable person {UserId}", userId);
         return null;
@@ -140,7 +140,7 @@ internal sealed class GrantService(
         {
             // Reuse a successful lookup; email still gets its independent attempt after a lookup failure.
             var recipient = person ?? await users.GetUserInfoAsync(grant.UserId, ct);
-            if (recipient is null || recipient.IsTombstone || string.IsNullOrWhiteSpace(recipient.Email))
+            if (recipient is null || string.IsNullOrWhiteSpace(recipient.Email))
             {
                 logger.LogWarning("Skipping grant {Kind} email for {UserId} on grant {GrantId}: unavailable recipient or no effective email",
                     kind, grant.UserId, grant.Id);
@@ -428,7 +428,7 @@ internal sealed class GrantService(
             person = await users.GetUserInfoAsync(grant.UserId, ct);
             recipientResolved = true;
         }, ct);
-        if (recipientResolved && (person is null || person.IsTombstone))
+        if (recipientResolved && person is null)
             return new("The grant holder is no longer available.");
 
         var year = await YearOfAsync(grant.Program, ct);
