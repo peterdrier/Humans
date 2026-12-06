@@ -186,6 +186,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
             AssemblyDate is { } assemblyDate ? LocalDate.FromDateTime(assemblyDate) : null,
             LocalDateTime.FromDateTime(ClosesAt).InZoneLeniently(orgZone).ToInstant(),
             Options
+                .Where(row => !row.IsBlank)
                 .Select((row, order) => new AssemblyVoteDraftOption(
                     row.Key ?? string.Empty, order, row.Label, row.UserId, string.IsNullOrWhiteSpace(row.Url) ? null : row.Url))
                 .ToList(),
@@ -256,6 +257,11 @@ internal sealed class AssemblyVoteDraftOptionFormRow
     public Dictionary<string, string> Label { get; set; } = [];
     public Guid? UserId { get; set; }
     public string? Url { get; set; }
+
+    /// <summary>A line added and left empty; it is dropped rather than refusing the whole save.</summary>
+    public bool IsBlank =>
+        string.IsNullOrWhiteSpace(Key) && UserId is null && string.IsNullOrWhiteSpace(Url)
+        && Label.Values.All(string.IsNullOrWhiteSpace);
 }
 
 /// <summary>Admin Peek: the live tally, rendered exactly as the results page would, before close.</summary>

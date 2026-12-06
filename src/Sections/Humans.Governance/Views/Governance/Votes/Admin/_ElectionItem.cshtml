@@ -161,6 +161,17 @@
 
         addBtn.addEventListener('click', function () { addLine(null); });
 
+        // A name typed in the member box but never picked from its list is not posted by the
+        // picker; it becomes the candidate's name, so the line is not saved without one.
+        rows.closest('form').addEventListener('submit', function () {
+            rows.querySelectorAll('.candidate-row').forEach(function (row) {
+                var typed = row.querySelector('[role="combobox"]').value.trim();
+                var member = row.querySelector('input[type="hidden"][name$=".UserId"]');
+                var name = row.querySelector('.candidate-name');
+                if (typed && !member.value && !name.value.trim()) name.value = typed;
+            });
+        });
+
         rows.addEventListener('click', function (ev) {
             var btn = ev.target.closest('.remove-candidate');
             if (btn) btn.closest('.candidate-row').remove();

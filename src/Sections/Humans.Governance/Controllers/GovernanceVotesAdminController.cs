@@ -67,7 +67,7 @@ internal sealed class GovernanceVotesAdminController(
         if (IsTranslate(submitAction))
         {
             await TranslateAsync(voteId.Value, actorId, "Draft created");
-            return RedirectToAction(nameof(Edit), new { voteId = voteId.Value });
+            return BackToList(model);
         }
 
         SetSuccess("Draft created.");
@@ -100,7 +100,7 @@ internal sealed class GovernanceVotesAdminController(
         {
             // Saved already, so a translation failure reports rather than re-rendering.
             await TranslateAsync(voteId, actorId, "Draft updated");
-            return RedirectToAction(nameof(Edit), new { voteId });
+            return BackToList(model);
         }
 
         switch (result)

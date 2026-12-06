@@ -85,8 +85,9 @@
         </div>
     </div>
 
-    <div class="card mb-3">
-        <div class="card-header fw-semibold">Introduction (Markdown)</div>
+    @* Folded once saved: the editors for every language would push the agenda off the screen. *@
+    <details class="card mb-3" open="@isNew">
+        <summary class="card-header fw-semibold">Introduction (Markdown)</summary>
         <div class="card-body">
             <p class="text-muted small">Call times, how to join, what to bring. Shown on the agenda page and in the announcement email.</p>
             @foreach (var culture in Model.Cultures)
@@ -98,7 +99,7 @@
                 </div>
             }
         </div>
-    </div>
+    </details>
 
     <div class="d-flex justify-content-between mb-4">
         <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
