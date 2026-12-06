@@ -806,10 +806,6 @@ internal sealed class Service(
                 g.Sum(x => x.TotalEur)))
             .ToList();
 
-        var productColumns = byItem
-            .Select(p => new CrossTabColumn(p.ProductId, p.ProductName, p.TotalQty))
-            .ToList();
-
         var counterpartyRows = counterparties
             .GroupBy(c => (c.Type, c.Id))
             .Select(g =>
@@ -825,7 +821,7 @@ internal sealed class Service(
             key.Year,
             byCounterparty,
             byItem,
-            new CrossTabDto(productColumns, counterpartyRows))
+            new CrossTabDto(byItem, counterpartyRows))
         { EventSettingsId = key.EventSettingsId, EventName = eventName };
     }
 
