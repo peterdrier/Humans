@@ -22,7 +22,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 using NodaTime;
 using NSubstitute;
-using TestContext = Xunit.TestContext;
 
 namespace Humans.Settings.Tests;
 

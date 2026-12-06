@@ -399,7 +399,7 @@ internal sealed class UserEmailService(
         var allowed = ContactFieldVisibilityRules.GetAllowedVisibilities(accessLevel);
 
         return info.UserEmails
-            .Where(e => e.IsVerified && e.Visibility != null && allowed.Contains(e.Visibility!.Value))
+            .Where(e => e.IsVerified && e.Visibility != null && allowed.Contains(e.Visibility.Value))
             .Select(e => new UserEmailDto(
                 e.Email,
                 e.IsPrimary,

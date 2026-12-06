@@ -68,7 +68,7 @@ public class NotificationBellViewTests
         var resources = new ResourceManager(typeof(NotificationsResource));
         var expected = string.Format(CultureInfo.CurrentCulture,
             resources.GetString("Notifications_HandledBy", CultureInfo.CurrentUICulture)!, name,
-            resources.GetString("Notifications_TimeAgo_JustNow", CultureInfo.CurrentUICulture)!);
+            resources.GetString("Notifications_TimeAgo_JustNow", CultureInfo.CurrentUICulture));
         WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking)).Should().Contain(expected);
         html.Should().Contain(HtmlEncoder.Default.Encode(name));
         html.Should().NotContain("<script>").And.Contain("data-human-popover");

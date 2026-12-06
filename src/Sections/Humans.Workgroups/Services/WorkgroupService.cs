@@ -1449,7 +1449,7 @@ internal sealed class WorkgroupService(
             .Select(person =>
         {
             var language = person.PreferredLanguage;
-            return (person.Id, Language: language.IsSupportedCultureCode() ? language! : "en");
+            return (person.Id, Language: language.IsSupportedCultureCode() ? language : "en");
         });
         var dispatched = 0;
         foreach (var group in recipients.GroupBy(person => person.Language, StringComparer.OrdinalIgnoreCase))

@@ -1414,7 +1414,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
         await _drivePermissions.DidNotReceiveWithAnyArgs().DeletePermissionAsync(default!, default!);
         await _drivePermissions.DidNotReceiveWithAnyArgs().CreatePermissionAsync(default!, default!, default!);
         await _removalNotifications.DidNotReceiveWithAnyArgs().NotifyRemovalAsync(
-            default!, default, default, default!, default);
+            default!, default, default, default, default);
     }
 
     [HumansTheory]
@@ -1489,7 +1489,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
         await _drivePermissions.DidNotReceiveWithAnyArgs().DeletePermissionAsync(default!, default!);
         await _drivePermissions.DidNotReceiveWithAnyArgs().CreatePermissionAsync(default!, default!, default!);
         await _removalNotifications.DidNotReceiveWithAnyArgs().NotifyRemovalAsync(
-            default!, default, default, default!, default);
+            default!, default, default, default, default);
     }
 
     [HumansFact]

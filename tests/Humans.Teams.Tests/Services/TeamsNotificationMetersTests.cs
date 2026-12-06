@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Teams.Tests.Services;
 

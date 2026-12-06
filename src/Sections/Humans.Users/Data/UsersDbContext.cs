@@ -1,4 +1,3 @@
-using Humans.Users.Domain;
 using Humans.Users.Contracts;
 using Humans.Users.Data.Configurations;
 using Microsoft.AspNetCore.Identity;

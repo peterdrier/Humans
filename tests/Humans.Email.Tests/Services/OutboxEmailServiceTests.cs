@@ -3,7 +3,6 @@ using Humans.Base.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using AwesomeAssertions;
-using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
 using Humans.Users.Contracts;
 using Humans.Email.Services;

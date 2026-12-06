@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using Humans.Users.Authorization;
 using Humans.Base.Constants;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Xunit;
 

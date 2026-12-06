@@ -676,7 +676,7 @@ public sealed class GeneralAssemblyTests : IDisposable
                 _fx.Clock.GetCurrentInstant() + Duration.FromDays(16), [], assemblyId, agendaOrder),
             _actorId);
         id.Should().NotBeNull();
-        return id!.Value;
+        return id.Value;
     }
 
     private (Guid Asociado, Guid Colaborador) StubTwoTiers()

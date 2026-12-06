@@ -7,7 +7,6 @@ using Humans.Google.Authorization;
 using Humans.Google.Services;
 using Humans.Teams.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NodaTime;
 using NSubstitute;
 using Xunit;

@@ -122,7 +122,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             [second.Id] = (await _innerSubstitute.GetCampByIdAsync(second.Id))!
         };
         _innerSubstitute.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(call => (IReadOnlyList<CampInfo>)source.Values.Where(camp => camp.Seasons.Any(season => season.Year == call.Arg<int>())).ToList());
+            .Returns(call => source.Values.Where(camp => camp.Seasons.Any(season => season.Year == call.Arg<int>())).ToList());
         var reads = 0;
         var publishedId = Guid.Empty;
         var fail = true;

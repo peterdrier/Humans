@@ -5,7 +5,6 @@ using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Consent.Data;
 using Humans.Consent.Services;
-using Humans.Base.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Humans.Teams.Contracts;

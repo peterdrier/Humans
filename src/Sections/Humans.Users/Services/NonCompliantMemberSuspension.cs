@@ -2,7 +2,6 @@ using Humans.Consent.Contracts;
 using System.Globalization;
 using System.Resources;
 using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Notifications.Contracts;
@@ -112,9 +111,9 @@ internal sealed class NonCompliantMemberSuspension(
                     NotificationPriority.Critical,
                     NoticeResources.GetString("Users_AccountStatus_HeadingSuspended", culture)!,
                     [user.Id],
-                    body: NoticeResources.GetString("Users_AccountStatus_ConsentSuspendedBody", culture)!,
+                    body: NoticeResources.GetString("Users_AccountStatus_ConsentSuspendedBody", culture),
                     actionUrl: "/Consent",
-                    actionLabel: NoticeResources.GetString("Users_AccountStatus_ReviewConsents", culture)!,
+                    actionLabel: NoticeResources.GetString("Users_AccountStatus_ReviewConsents", culture),
                     cancellationToken: CancellationToken.None);
             }
             catch (Exception ex)

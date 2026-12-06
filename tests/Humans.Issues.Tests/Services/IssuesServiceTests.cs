@@ -1,4 +1,3 @@
-using Humans.Issues.Jobs;
 using Humans.Teams.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Tickets.Contracts;

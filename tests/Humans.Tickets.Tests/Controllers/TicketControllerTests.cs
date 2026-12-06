@@ -1,12 +1,9 @@
-using Humans.Settings.Contracts;
 using CsvHelper;
 using Humans.Base.Csv;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Models;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Dtos;
-using Humans.Tickets.Services.Stores;
-using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;

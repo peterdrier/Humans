@@ -1,7 +1,6 @@
 using Humans.Google.Services;
 using Hangfire;
 using Humans.Base.Interfaces;
-using Humans.Google.Contracts;
 
 namespace Humans.Google.Jobs;
 

@@ -6,7 +6,6 @@ using Humans.Teams.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
-using Xunit;
 using Humans.Teams.ViewComponents;
 
 namespace Humans.Teams.Tests.Contributions;

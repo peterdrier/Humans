@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
-using AwesomeAssertions;
 using Humans.Email.Controllers;
 using Humans.Email.Services;
 using Microsoft.AspNetCore.Http;

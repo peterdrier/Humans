@@ -6,7 +6,6 @@ using Humans.Events.Controllers;
 using Humans.Events.Models;
 using Humans.Events.Services;
 using Humans.Events.Services.Dtos;
-using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

@@ -183,7 +183,7 @@ public class ServiceIssueInvoiceTests
             Arg.Any<CancellationToken>());
         await _service.IssueInvoiceAsync(order.Id, _actor);
         captured.Should().NotBeNull();
-        return captured!;
+        return captured;
     }
 
     [HumansFact]

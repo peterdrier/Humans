@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Humans.Shifts.Controllers;
 using Humans.Shifts.Helpers;
 using Humans.Shifts.Models;

@@ -4,7 +4,6 @@ using Humans.Notifications.Contracts;
 using Humans.Notifications.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Notifications.Tests.Services;
 

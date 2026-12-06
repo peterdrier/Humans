@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Http;
-using Xunit;
 using Humans.Base.Configuration;
 using Humans.Email.Controllers;
 using Humans.Email.Models;

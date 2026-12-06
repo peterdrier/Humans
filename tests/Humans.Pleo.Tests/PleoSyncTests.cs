@@ -599,7 +599,7 @@ public sealed class PleoSyncTests
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
         };
 
-        var result = await controller.Link(null!, LaCantinaRow);
+        var result = await controller.Link(null, LaCantinaRow);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(PleoController.Categories));
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be("That is not a Pleo category id.");

@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace Humans.Testing.Tests;
 
 /// <summary>

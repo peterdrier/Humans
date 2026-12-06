@@ -282,7 +282,7 @@ internal sealed class BoxOfficePlatform(
         if (charge is not { Paid: true })
             return new RefundResult(RefundState.Failed, null, "The order has no settled payment to refund.");
         // A repeat of a refund whose answer was lost gets that refund's own state, not the cap's refusal.
-        var earlier = (await ListRefundsAsync(session.PaymentIntentId!, ct)).FirstOrDefault(r =>
+        var earlier = (await ListRefundsAsync(session.PaymentIntentId, ct)).FirstOrDefault(r =>
             r.Metadata?.TryGetValue(RefundMetadataKey, out var id) == true
             && string.Equals(id, request.RefundId.ToString(), StringComparison.Ordinal));
         if (earlier is not null)

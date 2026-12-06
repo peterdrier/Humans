@@ -6,7 +6,6 @@ using Humans.Base.Constants;
 using Humans.Shifts.Authorization;
 using Humans.Shifts.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Xunit;
 

@@ -6,7 +6,6 @@ using Humans.Tickets.Domain.Checkout;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-using Xunit;
 
 namespace Humans.Integration.Tests.Repositories.Tickets;
 
