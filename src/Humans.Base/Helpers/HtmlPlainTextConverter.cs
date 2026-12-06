@@ -46,11 +46,11 @@ public static class HtmlPlainTextConverter
             var rows = table.QuerySelectorAll("caption,tr").Select(row =>
                 row.LocalName is "caption"
                     ? row.TextContent.Trim()
-                    : string.Join("\t", row.Children
+                    : string.Join('\t', row.Children
                         .Where(cell => cell.LocalName is "th" or "td")
                         .Select(cell => cell.TextContent.Trim())));
             table.Parent?.ReplaceChild(
-                document.CreateTextNode("\n\n" + string.Join("\n", rows) + "\n\n"), table);
+                document.CreateTextNode("\n\n" + string.Join('\n', rows) + "\n\n"), table);
         }
 
         // DOM text has already decoded entities once. Decoding again would turn

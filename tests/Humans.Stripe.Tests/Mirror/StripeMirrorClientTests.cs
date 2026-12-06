@@ -54,7 +54,7 @@ public sealed class StripeMirrorClientTests
     }
 
     private static string List(bool hasMore, params string[] items) =>
-        $$"""{"object":"list","has_more":{{(hasMore ? "true" : "false")}},"data":[{{string.Join(",", items)}}]}""";
+        $$"""{"object":"list","has_more":{{(hasMore ? "true" : "false")}},"data":[{{string.Join(',', items)}}]}""";
 
     private static string Route(StripeRequest r)
     {

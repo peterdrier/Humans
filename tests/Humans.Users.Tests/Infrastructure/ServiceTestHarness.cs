@@ -115,7 +115,7 @@ public abstract class ServiceTestHarness : IDisposable
         {
             Id = id ?? Guid.NewGuid(),
             Name = name,
-            Slug = name.ToLowerInvariant().Replace(" ", "-"),
+            Slug = name.ToLowerInvariant().Replace(' ', '-'),
             SystemTeamType = type,
             IsActive = isActive,
             RequiresApproval = requiresApproval,

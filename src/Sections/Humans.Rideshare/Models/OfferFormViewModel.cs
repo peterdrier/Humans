@@ -90,7 +90,7 @@ internal sealed class OfferFormViewModel
         MemberPlaceLabel = trip.MemberPlaceLabel,
         Latitude = trip.MemberLatitude,
         Longitude = trip.MemberLongitude,
-        WaypointLabels = string.Join("\n", trip.Waypoints.Select(w => w.Label)),
+        WaypointLabels = string.Join('\n', trip.Waypoints.Select(w => w.Label)),
         DepartureDate = trip.DepartureDate.ToInvariantDate(),
         ExpectedDurationDays = trip.ExpectedDurationDays,
         OvernightPlan = trip.OvernightPlan,

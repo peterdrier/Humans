@@ -269,8 +269,8 @@ internal sealed class CatalogService(
         if (refusals.Count > 0)
         {
             logger.LogWarning("Store catalog account save rejected for actor {ActorId}: {Reasons}",
-                actorUserId, string.Join(" ", refusals));
-            return AdminMutationResult.Refused(string.Join(" ", refusals));
+                actorUserId, string.Join(' ', refusals));
+            return AdminMutationResult.Refused(string.Join(' ', refusals));
         }
 
         var now = clock.GetCurrentInstant();

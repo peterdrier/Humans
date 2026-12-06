@@ -131,7 +131,7 @@ internal sealed partial class PleoBooking(
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(e.Note)) parts.Add($"Nota / note: {e.Note.Trim()}");
         if (!string.IsNullOrWhiteSpace(e.Cardholder)) parts.Add($"Titular / cardholder: {e.Cardholder.Trim()}");
-        return parts.Count == 0 ? null : string.Join("\n", parts);
+        return parts.Count == 0 ? null : string.Join('\n', parts);
     }
 
     internal static string ReceiptFileName(string receiptId, string contentType) => "pleo-" + receiptId + contentType switch
@@ -290,7 +290,7 @@ internal sealed partial class PleoBooking(
             var corrections = Corrections(id, current, -amount, held, names);
             if (corrections.Count > 0)
                 changes.Add(new PleoChangeRow(id, row.Entry, held,
-                    string.Join("; ", corrections.Select(c => c.Description[(c.Description.IndexOf(':') + 2)..])),
+                    string.Join("; ", corrections.Select(c => c.Description[(c.Description.IndexOf(':', StringComparison.Ordinal) + 2)..])),
                     corrections));
         }
         return changes;
