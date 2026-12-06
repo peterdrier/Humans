@@ -795,6 +795,7 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} fait déjà partie du Bureau.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} ne fait pas partie du Bureau.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>En attente de décision</value></data>
+  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Rien n'est ouvert à la décision pour le moment.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Tous les votes</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Voter</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Candidatures en attente de ton vote : {0}</value></data>

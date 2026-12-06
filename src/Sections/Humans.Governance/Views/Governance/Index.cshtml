@@ -45,13 +45,19 @@
             <partial name="~/Views/Governance/_AssemblyCard.cshtml" model="assembly" />
         }
 
-        @if (Model.OpenVotes.Count > 0 || Model.UnvotedApplicationCount > 0)
-        {
-            <div class="card mb-4">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold">@Localizer["Governance_NeedsDecision"]</span>
-                    <a asp-controller="GovernanceVotes" asp-action="Index" class="small">@Localizer["Governance_AllVotes"]</a>
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">@Localizer["Governance_NeedsDecision"]</span>
+                <a asp-controller="GovernanceVotes" asp-action="Index" class="small">@Localizer["Governance_AllVotes"]</a>
+            </div>
+            @if (Model.OpenVotes.Count == 0 && Model.UnvotedApplicationCount == 0)
+            {
+                <div class="card-body">
+                    <empty-state class="mb-0">@Localizer["Governance_NothingToDecide"]</empty-state>
                 </div>
+            }
+            else
+            {
                 <ul class="list-group list-group-flush">
                     @foreach (var vote in Model.OpenVotes)
                     {
@@ -84,8 +90,8 @@
                         </li>
                     }
                 </ul>
-            </div>
-        }
+            }
+        </div>
 
         @* Sections contribute their governance-layer tiles here; Governance names none of them. *@
         <vc:chrome-slot name="@Humans.Base.Interfaces.ChromeSlots.GovernanceDashboard" />

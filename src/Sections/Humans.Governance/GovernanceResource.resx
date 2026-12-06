@@ -333,6 +333,7 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} is already on the Board.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} is not on the Board.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Needs a decision</value></data>
+  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Nothing is open for a decision right now.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>All votes</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Vote</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Tier applications awaiting your vote: {0}</value><comment>{0} = number of applications</comment></data>
