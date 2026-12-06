@@ -1,15 +1,9 @@
+@model IReadOnlyList<AssemblyVotingViewModel>
 <div class="row justify-content-center mb-4">
     <div class="col-lg-8">
-        <div class="row g-3">
-            @await Html.PartialAsync("_DashboardActionCard", new DashboardActionCardViewModel
-            {
-                Controller = "GovernanceVotes",
-                Action = "Index",
-                Title = SharedLocalizer["Nav_Votes"].Value,
-                Description = Localizer["Governance_Dashboard_AssemblyVotesCardDescription"].Value,
-                IconCssClass = "fa-solid fa-check-to-slot",
-                Compact = true
-            })
-        </div>
+        @foreach (var assembly in Model)
+        {
+            <partial name="~/Views/Governance/_AssemblyCard.cshtml" model="assembly" />
+        }
     </div>
 </div>
