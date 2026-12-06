@@ -26,9 +26,6 @@ internal sealed class LLMsServiceFake : ILLMsService
             : Task.FromResult(CountTokensResult);
     }
 
-    public Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<LLMModelInfo>>([]);
-
     public async IAsyncEnumerable<LLMStreamEvent> StreamAsync(
         LLMRequest request,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)

@@ -61,9 +61,6 @@ internal sealed class LLMsService(
     public async Task<int> CountTokensAsync(string? model, string text, CancellationToken cancellationToken = default) =>
         await client.CountTokensAsync(model ?? await GetDefaultModelAsync(cancellationToken), text, cancellationToken);
 
-    public Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default) =>
-        client.ListModelsAsync(cancellationToken);
-
     public async Task<LLMsDashboard> GetDashboardAsync(CancellationToken ct = default)
     {
         var now = clock.GetCurrentInstant();
