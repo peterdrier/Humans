@@ -32,6 +32,12 @@
             @* No role gate: the builder only renders for a survey you may edit, so rehearsing
                it is yours too (SurveyOperation.Preview). *@
             <partial name="_SurveyPreviewMenu" model="@Model.Id!.Value" />
+            @if (!Model.IsDefinitionLocked)
+            {
+                <a asp-controller="SurveyAdmin" asp-action="Translate" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-language me-1" aria-hidden="true"></i>@Localizer["Surveys_Translate_Title"]
+                </a>
+            }
             <span class="badge @(Model.Status == SurveyStatus.Open ? "bg-success" : Model.Status == SurveyStatus.Closed ? "bg-secondary" : Model.Status == SurveyStatus.PendingApproval ? "bg-info text-dark" : "bg-warning text-dark")">@Localizer.EnumDisplay(Model.Status)</span>
             @if (Model.CanSubmit)
             {
@@ -95,19 +101,6 @@
     }
     <input type="hidden" asp-for="Status" />
     <fieldset class="border-0 p-0 m-0 w-100" disabled="@(Model.IsDefinitionLocked ? "disabled" : null)">
-
-    @* One culture is edited at a time; the badge counts fields still missing vs the default language. *@
-    <div class="d-flex flex-wrap align-items-center gap-1 mb-2" id="culture-tabs">
-        <span class="small text-muted me-1">@Localizer["Surveys_Admin_Builder_EditingLanguage"]</span>
-        @foreach (var c in CultureCatalog.SupportedCultureCodes)
-        {
-            <button type="button" data-culture="@c"
-                    class="btn btn-sm culture-tab @(c == Model.DefaultCulture ? "btn-primary" : "btn-outline-secondary")">
-                @c.ToDisplayLanguageName()
-                <span class="badge text-bg-warning missing-badge" style="display:none"></span>
-            </button>
-        }
-    </div>
 
     <div class="card mb-3">
         <div class="card-header py-2"><strong>@Localizer["Surveys_Admin_Builder_SurveySectionHeader"]</strong></div>
@@ -270,10 +263,6 @@
     <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mt-3">
         <button type="button" class="btn btn-outline-secondary btn-sm" id="add-question">@Localizer["Surveys_Admin_Builder_AddQuestion"]</button>
         <div class="d-flex flex-column flex-sm-row flex-wrap gap-2">
-            <button type="submit" name="submitAction" value="save-translate" class="btn btn-outline-primary"
-                    title="@Localizer["Surveys_Admin_Builder_SaveTranslateTitle"]">
-                @Localizer["Surveys_Admin_Builder_SaveTranslate"]
-            </button>
             @if (Model.ManagesEverySurvey)
             {
                 <button type="submit" name="submitAction" value="save-review" class="btn btn-outline-primary">
@@ -324,34 +313,12 @@
                                            '.survey-culture-field[data-culture="' + culture + '"] textarea');
             }
 
-            function updateMissingBadges() {
-                const src = defaultCulture.value;
-                const groups = Array.from(document.querySelectorAll('.survey-localized-field'));
-                document.querySelectorAll('.culture-tab').forEach(tab => {
-                    const badge = tab.querySelector('.missing-badge');
-                    const culture = tab.dataset.culture;
-                    if (culture === src) { badge.style.display = 'none'; return; }
-                    let missing = 0;
-                    groups.forEach(g => {
-                        const s = cultureInput(g, src);
-                        const t = cultureInput(g, culture);
-                        if (s && t && s.value.trim() && !t.value.trim()) missing++;
-                    });
-                    badge.textContent = missing;
-                    badge.style.display = missing ? '' : 'none';
-                });
-            }
-
-            document.querySelectorAll('.culture-tab').forEach(tab => tab.addEventListener('click', () => {
-                activeCulture = tab.dataset.culture;
-                document.querySelectorAll('.culture-tab').forEach(t => {
-                    t.classList.toggle('btn-primary', t === tab);
-                    t.classList.toggle('btn-outline-secondary', t !== tab);
-                });
+            // Authors write in the default language only; the other languages are filled on the Translate page.
+            defaultCulture.addEventListener('change', () => {
+                activeCulture = defaultCulture.value;
                 applyCulture();
                 refreshVisibleMarkdownEditors();
-                updateMissingBadges();
-            }));
+            });
 
             const audienceType = document.querySelector('select[name="AudienceType"]');
             const audienceTeamField = document.getElementById('audience-team-field');
@@ -740,18 +707,9 @@
                 else if (e.target.classList.contains('comment-options')) fillOptionSelect(e.target, e.target.closest('.question-card'));
             });
 
-            defaultCulture.addEventListener('change', updateMissingBadges);
-
-            let badgeTimer = null;
-            document.getElementById('survey-builder-form').addEventListener('input', function () {
-                clearTimeout(badgeTimer);
-                badgeTimer = setTimeout(updateMissingBadges, 500);
-            });
-
             questionCards().forEach(initCard);
             updateQuestionControls();
             applyCulture();
-            updateMissingBadges();
         })();
     </script>
 }

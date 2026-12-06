@@ -136,7 +136,6 @@
   <data name="Surveys_Admin_Builder_Close" xml:space="preserve"><value>Tanca</value></data>
   <data name="Surveys_Admin_Builder_LockedTitle" xml:space="preserve"><value>Aquesta votació vinculant d'Asociats està bloquejada.</value></data>
   <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Un cop oberta, les seves preguntes, redacció, configuració, dates, audiència i text d'invitació van passar a ser de només lectura. Encara pots previsualitzar-la, tancar-la, revisar la participació i, després de tancar-la, marcar opcions classificades com a no disponibles per al recompte.</value></data>
-  <data name="Surveys_Admin_Builder_EditingLanguage" xml:space="preserve"><value>Idioma d'edició:</value></data>
   <data name="Surveys_Admin_Builder_SurveySectionHeader" xml:space="preserve"><value>Enquesta</value></data>
   <data name="Surveys_Admin_Builder_Field_Title" xml:space="preserve"><value>Títol</value></data>
   <data name="Surveys_Admin_Builder_Field_Intro" xml:space="preserve"><value>Introducció</value></data>
@@ -164,8 +163,6 @@
   <data name="Surveys_Admin_Builder_Field_EmailMessage" xml:space="preserve"><value>Missatge del correu</value></data>
   <data name="Surveys_Admin_Builder_QuestionsHeader" xml:space="preserve"><value>Preguntes</value></data>
   <data name="Surveys_Admin_Builder_AddQuestion" xml:space="preserve"><value>+ Afegeix pregunta</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslateTitle" xml:space="preserve"><value>Desa i després tradueix automàticament, des de l'idioma predeterminat, els camps que encara falten en altres idiomes. El text existent mai se sobreescriu: revisa'l abans d'obrir.</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslate" xml:space="preserve"><value>Desa i tradueix el que falta</value></data>
   <data name="Surveys_Admin_Builder_SaveReview" xml:space="preserve"><value>Desa i revisa els destinataris</value></data>
   <data name="Surveys_Admin_Builder_SaveSurvey" xml:space="preserve"><value>Desa l'enquesta</value></data>
   <data name="Surveys_Admin_Builder_JS_Columns" xml:space="preserve"><value>Columnes</value></data>
@@ -311,15 +308,6 @@
   </data>
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>L’audiència «Connectat des de» requereix una data límit.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationsFilled" xml:space="preserve">
-    <value>Enquesta desada; {0} traducció/ons que faltaven s’han emplenat: revisa-les abans d’obrir-la.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_NoTranslationsNeeded" xml:space="preserve">
-    <value>Enquesta desada: no faltava cap traducció.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationFailed" xml:space="preserve">
-    <value>Enquesta desada, però la traducció ha fallat. Torna-ho a provar.</value>
   </data>
   <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Si us plau, completa: {0}</value></data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
@@ -469,4 +457,18 @@
   <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Enquadrament</value></data>
   <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Difícil de recordar</value></data>
   <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Una condició de ramificació esmenta una opció que la seva pregunta ja no té. IDs de les preguntes afectades: {0}.</value></data>
+  <data name="Surveys_Translate_Title" xml:space="preserve"><value>Tradueix</value></data>
+  <data name="Surveys_Translate_BackToCheck" xml:space="preserve"><value>Torna a la revisió</value></data>
+  <data name="Surveys_Translate_Languages" xml:space="preserve"><value>Idiomes</value></data>
+  <data name="Surveys_Translate_Missing" xml:space="preserve"><value>pendents</value></data>
+  <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Omple els buits amb traducció automàtica</value></data>
+  <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} traducció(ns) omplerta(es). Revisa-les abans d'enviar l'enquesta.</value></data>
+  <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Tots els idiomes ja estan complets.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>La traducció automàtica ha fallat. Torna-ho a provar.</value></data>
+  <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Traduccions desades.</value></data>
+  <data name="Surveys_Translate_Save" xml:space="preserve"><value>Desa {0}</value></data>
+  <data name="Surveys_Translate_Question" xml:space="preserve"><value>Pregunta {0}</value></data>
+  <data name="Surveys_Translate_Option" xml:space="preserve"><value>Opció</value></data>
+  <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Encara no hi ha res a traduir. Escriu primer l'enquesta.</value></data>
+  <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Escriu l'enquesta en {0} i revisa-la abans de traduir-la. Si canvies un text en {0}, se n'esborren les traduccions, perquè mai descriguin paraules que ja no hi són. Un idioma en blanc mostra el text en {0}.</value></data>
 </root>

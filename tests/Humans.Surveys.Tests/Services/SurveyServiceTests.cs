@@ -1015,6 +1015,48 @@ public class SurveyServiceTests
         await _repo.Received(1).UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
     }
 
+    private static LocalizedText EnEs(string en, string es)
+        => new(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = en, ["es"] = es });
+
+    [HumansFact]
+    public async Task UpdateAsync_DefaultTextChanged_DropsItsTranslations()
+    {
+        var id = Guid.NewGuid();
+        var existing = ExistingSurveyMatchingInput(id);
+        existing.Title = EnEs("Title", "Título");
+        existing.Intro = EnEs("Intro", "Introducción");
+        _repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Survey?>(existing));
+        Survey? saved = null;
+        await _repo.UpdateAsync(Arg.Do<Survey>(survey => saved = survey), Arg.Any<CancellationToken>());
+
+        await CreateService().UpdateAsync(id, Input() with
+        {
+            Title = EnEs("New title", "Título"),
+            Intro = EnEs("Intro", "Introducción"),
+        }, SurveysAdmin(Guid.NewGuid()));
+
+        saved!.Title.Values.Should().ContainSingle().Which.Value.Should().Be("New title");
+        saved.Intro.Values.Should().ContainKey("es");
+    }
+
+    [HumansFact]
+    public async Task SaveTranslationsAsync_BlankEntry_RemovesTranslation()
+    {
+        var id = Guid.NewGuid();
+        var existing = ExistingSurveyMatchingInput(id);
+        existing.Intro = EnEs("Intro", "Introducción");
+        _repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Survey?>(existing));
+        Survey? saved = null;
+        await _repo.UpdateAsync(Arg.Do<Survey>(survey => saved = survey), Arg.Any<CancellationToken>());
+
+        var result = await CreateService().SaveTranslationsAsync(
+            id, "es", new Dictionary<string, string>(StringComparer.Ordinal) { ["title"] = " Título ", ["intro"] = "" }, SurveysAdmin(Guid.NewGuid()));
+
+        result.Succeeded.Should().BeTrue();
+        saved!.Title.Values["es"].Should().Be("Título");
+        saved.Intro.Values.Should().NotContainKey("es");
+    }
+
     [HumansFact]
     public async Task UpdateAsync_FieldsChanged_AuditNamesThem()
     {

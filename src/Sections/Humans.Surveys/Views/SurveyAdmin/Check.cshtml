@@ -21,6 +21,12 @@
         <p class="text-muted"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>@Localizer["Surveys_Check_Notice"]</p>
 
         <div class="d-flex flex-wrap gap-2 mb-4">
+            @if (Model.CanTranslate)
+            {
+                <a asp-controller="SurveyAdmin" asp-action="Translate" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                    <i class="fa-solid fa-language me-1" aria-hidden="true"></i>@Localizer["Surveys_Translate_Title"]
+                </a>
+            }
             @if (Model.CanSubmit)
             {
                 <form asp-controller="SurveyAdmin" asp-action="Submit" asp-route-id="@Model.Id" method="post">

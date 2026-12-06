@@ -136,7 +136,6 @@
   <data name="Surveys_Admin_Builder_Close" xml:space="preserve"><value>Sluiten</value></data>
   <data name="Surveys_Admin_Builder_LockedTitle" xml:space="preserve"><value>Deze bindende Asociado-stemming is vergrendeld.</value></data>
   <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Sinds de opening zijn de vragen, formulering, instellingen, data, doelgroep en uitnodigingstekst alleen-lezen. Je kunt nog wel een voorbeeld bekijken, de stemming sluiten, de deelname inzien en — na sluiting — gerangschikte opties als niet beschikbaar markeren voor een hertelling.</value></data>
-  <data name="Surveys_Admin_Builder_EditingLanguage" xml:space="preserve"><value>Bewerkingstaal:</value></data>
   <data name="Surveys_Admin_Builder_SurveySectionHeader" xml:space="preserve"><value>Enquête</value></data>
   <data name="Surveys_Admin_Builder_Field_Title" xml:space="preserve"><value>Titel</value></data>
   <data name="Surveys_Admin_Builder_Field_Intro" xml:space="preserve"><value>Inleiding</value></data>
@@ -164,8 +163,6 @@
   <data name="Surveys_Admin_Builder_Field_EmailMessage" xml:space="preserve"><value>E-mailbericht</value></data>
   <data name="Surveys_Admin_Builder_QuestionsHeader" xml:space="preserve"><value>Vragen</value></data>
   <data name="Surveys_Admin_Builder_AddQuestion" xml:space="preserve"><value>+ Vraag toevoegen</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslateTitle" xml:space="preserve"><value>Slaat op en vertaalt vervolgens automatisch de velden die nog ontbreken in andere talen vanuit de standaardtaal. Bestaande tekst wordt nooit overschreven — controleer deze vóór het openen.</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslate" xml:space="preserve"><value>Opslaan + ontbrekende vertalen</value></data>
   <data name="Surveys_Admin_Builder_SaveReview" xml:space="preserve"><value>Opslaan en ontvangers controleren</value></data>
   <data name="Surveys_Admin_Builder_SaveSurvey" xml:space="preserve"><value>Enquête opslaan</value></data>
   <data name="Surveys_Admin_Builder_JS_Columns" xml:space="preserve"><value>Kolommen</value></data>
@@ -311,15 +308,6 @@
   </data>
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>Voor de doelgroep "Ingelogd sinds" is een peildatum vereist.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationsFilled" xml:space="preserve">
-    <value>Enquête opgeslagen; {0} ontbrekende vertaling(en) vooraf ingevuld — controleer ze vóór het openen.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_NoTranslationsNeeded" xml:space="preserve">
-    <value>Enquête opgeslagen — geen ontbrekende vertalingen om in te vullen.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationFailed" xml:space="preserve">
-    <value>Enquête opgeslagen, maar het vertalen is mislukt. Probeer het opnieuw.</value>
   </data>
   <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve">
     <value>Graag invullen: {0}</value>
@@ -483,4 +471,18 @@
   <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Framing</value></data>
   <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Moeilijk te herinneren</value></data>
   <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Een vertakkingsvoorwaarde noemt een optie die de vraag niet meer heeft. Betrokken vraag-ID's: {0}.</value></data>
+  <data name="Surveys_Translate_Title" xml:space="preserve"><value>Vertalen</value></data>
+  <data name="Surveys_Translate_BackToCheck" xml:space="preserve"><value>Terug naar de controle</value></data>
+  <data name="Surveys_Translate_Languages" xml:space="preserve"><value>Talen</value></data>
+  <data name="Surveys_Translate_Missing" xml:space="preserve"><value>ontbreken</value></data>
+  <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Lege velden machinaal vertalen</value></data>
+  <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} vertaling(en) ingevuld. Controleer ze voordat de enquête wordt verstuurd.</value></data>
+  <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Alle talen zijn al ingevuld.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>Machinevertaling is mislukt. Probeer het opnieuw.</value></data>
+  <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Vertalingen opgeslagen.</value></data>
+  <data name="Surveys_Translate_Save" xml:space="preserve"><value>{0} opslaan</value></data>
+  <data name="Surveys_Translate_Question" xml:space="preserve"><value>Vraag {0}</value></data>
+  <data name="Surveys_Translate_Option" xml:space="preserve"><value>Optie</value></data>
+  <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Nog niets te vertalen. Schrijf eerst de enquête.</value></data>
+  <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Schrijf de enquête in {0} en controleer haar voordat je vertaalt. Als je een tekst in {0} wijzigt, worden de vertalingen ervan gewist, zodat ze nooit woorden beschrijven die er niet meer zijn. Een lege taal toont de tekst in {0}.</value></data>
 </root>
