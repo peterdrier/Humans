@@ -1,0 +1,68 @@
+@model AssemblyVotingViewModel
+@inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
+@* The General Assembly card: its agenda, and while the viewer may vote, the way into the voting flow. *@
+@{
+    var assembly = Model.Agenda;
+    var orgZone = OrgTimeZone.Zone;
+    var voting = Model.Steps.All.Count > 0;
+}
+
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold">
+            @Localizer["Governance_Assembly_Title"]
+            @if (assembly.AnnouncedAt is null)
+            {
+                <span class="badge bg-warning text-dark ms-1">@Localizer["Governance_Assembly_NotAnnounced"]</span>
+            }
+            @if (voting)
+            {
+                <span class="badge bg-info text-dark ms-1">@Localizer["Governance_Flow_VotingOpen"]</span>
+            }
+        </span>
+        <a asp-controller="Governance" asp-action="Assembly" asp-route-assemblyId="@assembly.Id" class="small">@Localizer["Governance_Assembly_FullAgenda"]</a>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md order-2 order-md-1">
+                <p class="mb-2">
+                    <strong>@assembly.StartsAt.ToDate(orgZone)</strong> · @assembly.StartsAt.ToTime(orgZone) ·
+                    @if (assembly.MeetingUrl is { } meetingUrl)
+                    {
+                        <a href="@meetingUrl" target="_blank" rel="noopener noreferrer">@Localizer["Governance_Assembly_JoinMeeting"]</a>
+                    }
+                    else
+                    {
+                        @assembly.Location
+                    }
+                </p>
+                @if (assembly.Items.Count == 0)
+                {
+                    <p class="small text-muted mb-0">@Localizer["Governance_Assembly_NoItems"]</p>
+                }
+                else
+                {
+                    <ol class="mb-0 ps-3">
+                        @foreach (var item in assembly.Items)
+                        {
+                            <li class="@(voting ? "mb-1" : null)">
+                                @item.Title
+                                @if (Model.Steps.Find(item.VoteId) is { } step)
+                                {
+                                    <partial name="~/Views/Governance/_AssemblyVoteMarker.cshtml" model="step" />
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+            @if (voting)
+            {
+                @* First on a phone: the member came to vote. *@
+                <div class="col-md-auto order-1 order-md-2 text-center">
+                    <partial name="~/Views/Governance/_AssemblyVoteButton.cshtml" model="Model" />
+                </div>
+            }
+        </div>
+    </div>
+</div>

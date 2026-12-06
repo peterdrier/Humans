@@ -34,7 +34,8 @@ internal sealed class GovernanceIndexService(
             : 0;
 
         var openVotes = (await assemblyVotes.GetVotesForMemberAsync(userId, ct))
-            .Where(v => v.Status == AssemblyVoteStatus.Open)
+            // An assembly's items are voted from its own card, not from "Needs a decision".
+            .Where(v => v.Status == AssemblyVoteStatus.Open && v.GeneralAssemblyId is null)
             .ToList();
 
         var currentTier = rosters[GovernanceBody.Asociados].Contains(userId) ? MembershipTier.Asociado

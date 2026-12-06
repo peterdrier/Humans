@@ -51,6 +51,22 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetUpcomingAgendasAsync_StartedWithOpenItem_StaysListed()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var itemId = await AddItemAsync(assemblyId, "Budget", 1);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == itemId);
+        stored.Status = AssemblyVoteStatus.Open;
+        await _fx.Db.SaveChangesAsync();
+        _fx.Db.ChangeTracker.Clear();
+        _fx.Clock.Advance(Duration.FromDays(15) + Duration.FromHours(1));
+
+        (await _fx.Service.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: false))
+            .Select(a => a.Id).Should().Equal(assemblyId);
+    }
+
+    [HumansFact]
     public async Task GetAgendaAsync_Announced_ListsDraftsInAgendaOrder()
     {
         var assemblyId = await CreateAssemblyAsync();
@@ -92,6 +108,21 @@ public sealed class GeneralAssemblyTests : IDisposable
 
         // The outbox keeps one row per delivery id, so the second press mails nobody again.
         SentMessages().Select(m => m.DeliveryId).Should().HaveCount(2).And.OnlyContain(id => id == SentMessages()[0].DeliveryId);
+    }
+
+    [HumansFact]
+    public async Task MailVotingOpenedToAsync_DraftItems_OpensNothing()
+    {
+        var (asociado, _) = StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        await AddItemAsync(assemblyId, "Budget", 1);
+
+        var address = await _fx.Service.MailVotingOpenedToAsync(assemblyId, asociado);
+
+        address.Should().NotBeNull();
+        SentMessages().Should().ContainSingle().Which.HtmlBody.Should().Contain("Budget");
+        (await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: true))!.Items
+            .Should().OnlyContain(i => i.Status == AssemblyVoteStatus.Draft);
     }
 
     [HumansFact]
@@ -455,12 +486,12 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
-    public async Task OpenAgendaAsync_NotAnnounced_OpensNothing()
+    public async Task OpenAgendaAsync_BoardOnlyNotAnnounced_OpensNothing()
     {
         var assemblyId = await CreateAssemblyAsync();
         var item = await AddItemAsync(assemblyId, "Budget", 1);
 
-        var (result, _, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId);
+        var (result, _, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId);
 
         result.Should().Be(AssemblyVoteActionResult.NotAnnounced);
         opened.Should().Be(0);
@@ -484,6 +515,21 @@ public sealed class GeneralAssemblyTests : IDisposable
         opened.Should().Be(1);
         (await StatusOfAsync(first)).Should().Be(AssemblyVoteStatus.Open);
         (await StatusOfAsync(last)).Should().Be(AssemblyVoteStatus.Draft);
+    }
+
+    [HumansFact]
+    public async Task OpenAgendaAsync_NotAnnounced_PublishesWithOneEmail()
+    {
+        var (asociado, _) = StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        var item = await AddItemAsync(assemblyId, "Budget", 1);
+
+        var (result, _, _, _) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId);
+
+        result.Should().Be(AssemblyVoteActionResult.Ok);
+        (await StatusOfAsync(item)).Should().Be(AssemblyVoteStatus.Open);
+        (await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: false)).Should().NotBeNull();
+        SentMessages().Should().ContainSingle().Which.UserId.Should().Be(asociado);
     }
 
     [HumansFact]

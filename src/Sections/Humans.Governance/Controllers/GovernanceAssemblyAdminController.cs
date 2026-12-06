@@ -37,7 +37,10 @@ internal sealed class GovernanceAssemblyAdminController(
     public async Task<IActionResult> Index()
     {
         var assemblies = await voteService.GetAssembliesAsync();
-        return View(IndexView, assemblies.OrderByDescending(a => a.StartsAt).ToList());
+        var now = clock.GetCurrentInstant();
+        var upcoming = assemblies.Where(a => a.StartsAt >= now).OrderBy(a => a.StartsAt);
+        var past = assemblies.Where(a => a.StartsAt < now).OrderByDescending(a => a.StartsAt);
+        return View(IndexView, upcoming.Concat(past).ToList());
     }
 
     [HttpGet("Create")]
@@ -179,6 +182,35 @@ internal sealed class GovernanceAssemblyAdminController(
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
 
+    /// <summary>The voting-opened email as the signed-in admin would get it, for the preview dialog. Sends nothing.</summary>
+    [HttpGet("{assemblyId:guid}/VotingOpenedPreview")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> VotingOpenedPreview(
+        Guid assemblyId, [FromServices] IEmailPreviewService previews)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
+
+        if (await voteService.GetVotingOpenedAsync(assemblyId, actorId) is not { } message) return NotFound();
+        var preview = previews.RenderSystemMessage(message);
+        return Json(new { subject = preview.Subject, html = preview.HtmlBody });
+    }
+
+    /// <summary>Mails the voting-opened email to the signed-in admin only; nothing opens.</summary>
+    [HttpPost("{assemblyId:guid}/VotingOpenedToMe")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> VotingOpenedToMe(Guid assemblyId)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
+
+        if (await voteService.MailVotingOpenedToAsync(assemblyId, actorId) is { } address)
+            SetSuccess($"Sent to {address} only. Voting was not opened and nobody else was emailed.");
+        else
+            SetError("Not sent: your account has no email address.");
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
     /// <summary>Opens every draft item in agenda order through the per-vote Open, stopping at the first refusal.</summary>
     [HttpPost("{assemblyId:guid}/OpenVoting")]
     [ValidateAntiForgeryToken]
@@ -198,7 +230,7 @@ internal sealed class GovernanceAssemblyAdminController(
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
             case AssemblyVoteActionResult.NotAnnounced:
-                SetError("Announce the agenda first: the opening email links to it, and members cannot see it until then.");
+                SetError("Announce the agenda before a Board-only opening: members cannot find votes on an unpublished agenda.");
                 break;
             default:
                 SetError($"Opened {opened} item(s), then stopped at “{refusedItem}”: "

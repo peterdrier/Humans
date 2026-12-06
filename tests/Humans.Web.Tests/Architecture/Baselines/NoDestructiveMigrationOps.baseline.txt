@@ -948,3 +948,12 @@ src/Sections/Humans.CityPlanning/Data/Migrations/20261205141916_CityPlanningSett
 # Containers. Re-confirm on the PR before merge (every migration needs his OK).
 # Step 4 deviation: ships with the event-id change that needs it, as the Camps swap did.
 src/Sections/Humans.Tickets/Data/Migrations/20261205212818_TicketParticipationEventId.cs:DropIndex(name=IX_ticket_event_participations_UserId_Year,table=ticket_event_participations)#1
+
+# Users: the ProfilePictureUrl column on users, the old stored Google profile picture link.
+# Evidence: nothing reads it since peterdrier/Humans#2924 (2026-12-06), which stopped showing it;
+# pictures come only from uploads (UserInfo.ProfilePictureUrl builds the /Profile/Picture route).
+# Erasure and account merge only blanked it. The link points at Google, so no member data held
+# only here is lost. Down() re-adds the column empty.
+# Approval: Peter, 2026-12-06, decision card in the "Questions for Peter 2026-12-06" project
+# thread: drop User.ProfilePictureUrl (peterdrier/Humans#2802).
+src/Sections/Humans.Users/Data/Migrations/20261206153347_DropUserProfilePictureUrl.cs:DropColumn(name=ProfilePictureUrl,table=users)#1

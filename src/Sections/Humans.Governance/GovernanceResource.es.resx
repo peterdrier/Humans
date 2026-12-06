@@ -335,9 +335,6 @@
   <data name="Governance_Dashboard_GovernanceCardDescription" xml:space="preserve">
     <value>Asambleas, elecciones, y lo serio.</value>
   </data>
-  <data name="Governance_Dashboard_AssemblyVotesCardDescription" xml:space="preserve">
-    <value>Consulta las votaciones abiertas de la asociación y emite tu voto.</value>
-  </data>
   <data name="Governance_Votes_Title" xml:space="preserve">
     <value>Votaciones</value>
   </data>
@@ -999,9 +996,6 @@
   <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
     <value>Papeletas con la segunda por encima</value>
   </data>
-  <data name="Governance_Votes_NextItem" xml:space="preserve">
-    <value>Siguiente punto del orden del día: {0}</value>
-  </data>
   <data name="Governance_Votes_SupportHeading" xml:space="preserve">
     <value>A favor y en contra</value>
   </data>
@@ -1046,4 +1040,36 @@
   <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
     <value>Notas opcionales...</value>
   </data>
+  <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>La votación está abierta</value></data>
+  <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Vota ahora</value></data>
+  <data name="Governance_Flow_ReviewVotes" xml:space="preserve"><value>Revisa tus votos</value></data>
+  <data name="Governance_Flow_VotedOn" xml:space="preserve"><value>Has votado {0} de {1}</value></data>
+  <data name="Governance_Flow_YouVoted" xml:space="preserve"><value>Has votado</value></data>
+  <data name="Governance_Flow_NotVotedYet" xml:space="preserve"><value>Aún sin votar</value></data>
+  <data name="Governance_Flow_Crumb" xml:space="preserve"><value>Votación</value></data>
+  <data name="Governance_Flow_ItemOf" xml:space="preserve"><value>Punto {0} de {1}</value></data>
+  <data name="Governance_Flow_OpenOne" xml:space="preserve"><value>1 punto está abierto a votación</value></data>
+  <data name="Governance_Flow_OpenCount" xml:space="preserve"><value>{0} puntos están abiertos a votación</value></data>
+  <data name="Governance_Flow_Recorded" xml:space="preserve"><value>Tu voto sobre {0} está registrado.</value></data>
+  <data name="Governance_Flow_ChangeIt" xml:space="preserve"><value>Cambiarlo</value></data>
+  <data name="Governance_Flow_TextHeading" xml:space="preserve"><value>Sobre qué votas</value></data>
+  <data name="Governance_Flow_AlreadyVoted" xml:space="preserve"><value>Ya has votado este punto. Abajo ves tu voto actual. Cámbialo y guarda, o déjalo como está.</value></data>
+  <data name="Governance_Flow_YourVote" xml:space="preserve"><value>Tu voto</value></data>
+  <data name="Governance_Flow_RecordContinue" xml:space="preserve"><value>Registrar mi voto y seguir</value></data>
+  <data name="Governance_Flow_RecordFinish" xml:space="preserve"><value>Registrar mi voto y terminar</value></data>
+  <data name="Governance_Flow_Save" xml:space="preserve"><value>Guardar mi voto</value></data>
+  <data name="Governance_Flow_Skip" xml:space="preserve"><value>Saltar sin votar</value></data>
+  <data name="Governance_Flow_Keep" xml:space="preserve"><value>Dejar mi voto como está</value></data>
+  <data name="Governance_Flow_Footer" xml:space="preserve"><value>La votación termina durante la asamblea. Hasta entonces puedes cambiar cualquier voto.</value></data>
+  <data name="Governance_Flow_YourVotes" xml:space="preserve"><value>Tus votos</value></data>
+  <data name="Governance_Flow_AllIn" xml:space="preserve"><value>Tus votos están registrados</value></data>
+  <data name="Governance_Flow_OneMissing" xml:space="preserve"><value>Falta tu voto en un punto</value></data>
+  <data name="Governance_Flow_Missing" xml:space="preserve"><value>Falta tu voto en {0} puntos</value></data>
+  <data name="Governance_Flow_VotedAll" xml:space="preserve"><value>Has votado los {0} puntos.</value></data>
+  <data name="Governance_Flow_VotedSome" xml:space="preserve"><value>Has votado {0} de {1} puntos.</value></data>
+  <data name="Governance_Flow_VoteOn" xml:space="preserve"><value>Votar {0}. {1}</value></data>
+  <data name="Governance_Flow_Back" xml:space="preserve"><value>Volver a Gobernanza</value></data>
+  <data name="Governance_Flow_Change" xml:space="preserve"><value>Cambiar</value></data>
+  <data name="Governance_Flow_DidNotVote" xml:space="preserve"><value>No votaste</value></data>
+  <data name="Governance_Flow_ChangeVote" xml:space="preserve"><value>Cambia tu voto</value></data>
 </root>

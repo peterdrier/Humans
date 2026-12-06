@@ -952,7 +952,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     private async Task SeedUserAsync(Guid userId,
-        string displayName = "Test User", string? profilePictureUrl = null)
+        string displayName = "Test User")
     {
         var user = new User
         {
@@ -960,7 +960,6 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             DisplayName = displayName,
             UserName = $"test-{userId}@test.com",
             Email = $"test-{userId}@test.com",
-            ProfilePictureUrl = profilePictureUrl,
             PreferredLanguage = "en"
         };
         Db.Users.Add(user);
