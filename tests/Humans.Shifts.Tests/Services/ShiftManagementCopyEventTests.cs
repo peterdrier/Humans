@@ -26,6 +26,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
     private readonly TestEventCalendar _source;
     private readonly TestEventCalendar _target;
     private readonly Guid _actorId = Guid.NewGuid();
+    private readonly IShiftSignupService _signups = Substitute.For<IShiftSignupService>();
 
     public ShiftManagementCopyEventTests()
         : base(TestNow)
@@ -42,6 +43,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
             .With(Substitute.For<IUserService>())
             .With(Substitute.For<ISystemRoleService>())
             .With(Substitute.For<IPermissionService>())
+            .With(_signups)
             .Build();
 
         _service = new ShiftManagementService(
@@ -252,6 +254,36 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftsCopiedFromEvent, nameof(Rota), team.Id,
             Arg.Is<string>(d => d.Contains("2 rotas") && d.Contains("2 shifts")), _actorId);
+    }
+
+    [HumansFact]
+    public async Task CopyEventRotas_CopiedTeam_IsNotified()
+    {
+        var copiedTeam = SeedTeam();
+        var skippedTeam = SeedTeam(isActive: false);
+        SeedRota(_source.Id, copiedTeam, RotaPeriod.Event, 1);
+        SeedRota(_source.Id, skippedTeam, RotaPeriod.Event, 1);
+        await SaveAllAsync();
+
+        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+
+        await _signups.Received(1).NotifyShiftsReadyAsync(
+            Arg.Is<IReadOnlyList<TeamCopyOutcome>>(t => t.Count == 1 && t[0].TeamId == copiedTeam.Id), "Elsewhere 2027");
+    }
+
+    [HumansFact]
+    public async Task CopyEventRotas_NoticeThrows_CopyStillSaved()
+    {
+        _signups.NotifyShiftsReadyAsync(Arg.Any<IReadOnlyList<TeamCopyOutcome>>(), Arg.Any<string>())
+            .Returns(Task.FromException(new IOException("Notifications down")));
+        var team = SeedTeam();
+        SeedRota(_source.Id, team, RotaPeriod.Event, 1);
+        await SaveAllAsync();
+
+        var result = await _service.CopyEventRotasAsync(_source.Id, _actorId);
+
+        result.Refusal.Should().BeNull();
+        (await TargetRotasAsync()).Should().ContainSingle();
     }
 
     private TestEventCalendar AddCalendar(string name, LocalDate gateOpening, bool isActive)

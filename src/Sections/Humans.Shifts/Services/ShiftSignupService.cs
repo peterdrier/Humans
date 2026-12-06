@@ -1,3 +1,4 @@
+using Humans.Shifts.Services.Dtos;
 using System.Globalization;
 using System.Resources;
 using Humans.Base.Extensions;
@@ -798,7 +799,7 @@ internal sealed class ShiftSignupService(
             if (confirmedCount >= shift.MinVolunteers) return;
 
             await SendCoordinatorNoticeAsync(shift.Rota.TeamId, ShiftsNotificationSources.ShiftCoverageGap,
-                NotificationClass.Actionable, NotificationPriority.High, culture => (
+                NotificationClass.Actionable, NotificationPriority.High, $"/Shifts?departmentId={shift.Rota.TeamId}", culture => (
                     string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapTitle", culture)!, shift.Rota.Name, shift.DayOffset),
                     string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapBody", culture)!, confirmedCount, shift.MinVolunteers),
                     NoticeResources.GetString("Shifts_Notification_FindCover", culture)!));
@@ -823,7 +824,7 @@ internal sealed class ShiftSignupService(
             if (calendar is null) return;
 
             await SendCoordinatorNoticeAsync(rota.TeamId, ShiftsNotificationSources.ShiftSignupChange,
-                NotificationClass.Informational, NotificationPriority.Normal, culture =>
+                NotificationClass.Informational, NotificationPriority.Normal, $"/Shifts?departmentId={rota.TeamId}", culture =>
                 {
                     using var recipientCulture = new CultureScope(culture.Name);
                     var day = calendar.GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth();
@@ -840,9 +841,30 @@ internal sealed class ShiftSignupService(
         }
     }
 
+    public async Task NotifyShiftsReadyAsync(IReadOnlyList<TeamCopyOutcome> copied, string eventName)
+    {
+        foreach (var team in copied)
+        {
+            try
+            {
+                await SendCoordinatorNoticeAsync(team.TeamId, ShiftsNotificationSources.ShiftsReady,
+                    NotificationClass.Actionable, NotificationPriority.Normal, $"/Teams/{team.TeamSlug}/Shifts",
+                    culture => (
+                        string.Format(culture, NoticeResources.GetString("Shifts_Notification_ShiftsReadyTitle", culture)!, eventName),
+                        NoticeResources.GetString("Shifts_Notification_ShiftsReadyBody", culture)!,
+                        NoticeResources.GetString("Shifts_Notification_ReviewShifts", culture)!));
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send ShiftsReady notification for team {TeamId}", team.TeamId);
+            }
+        }
+    }
+
     private async Task SendCoordinatorNoticeAsync(
         Guid teamId, NotificationSourceDefinition source, NotificationClass notificationClass,
-        NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy)
+        NotificationPriority priority, string actionUrl,
+        Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy)
     {
         var team = await TeamService.GetTeamAsync(teamId);
         var coordinatorIds = team?.Members
@@ -867,7 +889,7 @@ internal sealed class ShiftSignupService(
             {
                 var (title, body, actionLabel) = createCopy(culture);
                 await notificationService.SendAsync(source, notificationClass, priority, title, recipients,
-                    body: body, actionUrl: $"/Shifts?departmentId={teamId}", actionLabel: actionLabel);
+                    body: body, actionUrl: actionUrl, actionLabel: actionLabel);
             }
             catch (Exception ex)
             {

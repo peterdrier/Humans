@@ -186,6 +186,20 @@ internal sealed class ShiftManagementService(
             }
         }
 
+        var copiedTeams = outcomes.Where(o => o.Status == TeamCopyStatus.Copied).ToList();
+        if (copiedTeams.Count > 0)
+        {
+            try
+            {
+                await serviceProvider.GetRequiredService<IShiftSignupService>()
+                    .NotifyShiftsReadyAsync(copiedTeams, target.EventName);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send ShiftsReady notifications for event {EventId}", target.Id);
+            }
+        }
+
         return new RotaCopyResult(null, outcomes, dropped, [.. toAdd.Select(r => r.Rota.Id)]);
     }
 

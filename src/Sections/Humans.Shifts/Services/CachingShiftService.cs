@@ -384,6 +384,13 @@ internal sealed class CachingShiftService(
     public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
         WithInnerAsync<ShiftSignupService, IReadOnlyList<UserDataSlice>>(s => s.ContributeForUserAsync(userId, ct));
 
+    public Task NotifyShiftsReadyAsync(IReadOnlyList<TeamCopyOutcome> copied, string eventName) =>
+        SignupsAsync(async s =>
+        {
+            await s.NotifyShiftsReadyAsync(copied, eventName);
+            return true;
+        });
+
     // ── Inner access ────────────────────────────────────────────────────
 
     private Task<T> MgmtAsync<T>(Func<IShiftManagement, Task<T>> call) => WithInnerAsync(call);
