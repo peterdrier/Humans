@@ -26,9 +26,6 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(10)
             .HasDefaultValue("en");
 
-        builder.Property(u => u.ProfilePictureUrl)
-            .HasMaxLength(2048);
-
         // Shadow property nothing reads or writes; mapped so EF keeps the column until its drop.
         builder.Property<string?>("GoogleEmail")
             .HasColumnName("GoogleEmail")

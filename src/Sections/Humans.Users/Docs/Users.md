@@ -62,7 +62,6 @@ Extends `IdentityUser<Guid>` with project-specific columns.
 | LastName | string? | Legal family name (max 256, private: self + Board). The sole source for `UserInfo.LastName`. Written by the profile save. |
 | PreferredLanguage | string | UI / email locale, default `"en"` (max 10) |
 | HighContrast | bool? | Black-and-white display: `true` on, `false` off, `null` follows the device's "increase contrast" setting. A display preference, never recorded or shown as an eyesight need. In the GDPR export; cleared on erasure and merge. |
-| ProfilePictureUrl | string? | Old Google profile picture URL (max 2048); nothing reads it, kept until the column is dropped |
 | CreatedAt | Instant | Set on insert; immutable (`init`) |
 | LastSignInAt | Instant? | Most recent login timestamp — distinguishes imported contacts (`null`) from active users |
 | ContactSource | ContactSource? | Where imported from (`Manual`, `MailerLite`, `TicketTailor`); null for self-registered users. |
