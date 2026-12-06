@@ -55,8 +55,19 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         if (notice == CanonicalNotice.Assignment)
             await _service.SendAssignmentNoticeAsync(source, Guid.NewGuid(), "Shifts_Notification_AssignedDay", "Rota", 1);
         else
-            await _service.NotifyCoverageGapAsync(new ShiftSignup { Id = Guid.NewGuid() },
-                new Shift { Id = Guid.NewGuid(), MinVolunteers = 1, Rota = new Rota { Id = Guid.NewGuid(), TeamId = team.Id, Name = "Rota" } });
+        {
+            var eventId = Guid.NewGuid();
+            Calendars[eventId] = new TestEventCalendar
+            {
+                Id = eventId, EventName = "Gap Event", TimeZoneId = "Europe/Madrid", GateOpeningDate = new LocalDate(2026, 7, 1),
+                BuildStartOffset = -14, EventEndOffset = 6, StrikeEndOffset = 9, IsActive = true,
+            };
+            await _service.NotifyCoverageGapAsync(new ShiftSignup { Id = Guid.NewGuid() }, new Shift
+            {
+                Id = Guid.NewGuid(), MinVolunteers = 1,
+                Rota = new Rota { Id = Guid.NewGuid(), TeamId = team.Id, Name = "Rota", EventSettingsId = eventId },
+            });
+        }
 
         var recipients = Notifier.ReceivedCalls().SelectMany(call => (IReadOnlyList<Guid>)call.GetArguments()[4]!).ToList();
         recipients.Should().BeEquivalentTo(notice == CanonicalNotice.CoverageGap ? new[] { live, other } : [live]);

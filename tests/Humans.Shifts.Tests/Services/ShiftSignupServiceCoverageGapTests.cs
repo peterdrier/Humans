@@ -92,13 +92,15 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         var culture = System.Globalization.CultureInfo.GetCultureInfo(language);
         var resources = new System.Resources.ResourceManager(typeof(ShiftsResource));
         string Copy(string key, params object[] args) => string.Format(culture, resources.GetString(key, culture)!, args);
-        gap[3].Should().Be(Copy("Shifts_Notification_CoverageGapTitle", "Rota", 1));
+        string shiftDate;
+        using (new CultureScope(language))
+            shiftDate = Calendars[calendar.Id].GateOpeningDate.PlusDays(1).ToWeekdayDayMonth();
+        gap[3].Should().Be(Copy("Shifts_Notification_CoverageGapTitle", "Rota", shiftDate));
         gap[5].Should().Be(Copy("Shifts_Notification_CoverageGapBody", 1, 2));
         gap[7].Should().Be(Copy("Shifts_Notification_FindCover"));
         var change = notices.Single(args => (NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftSignupChange);
         change[3].Should().Be(Copy("Shifts_Notification_SignupChangeTitle", "Rota"));
-        using var recipientCulture = new CultureScope(language);
-        change[5].Should().Be($"{Copy("Shifts_Notification_ChangeRemoved", "Rota", 1)} (Rota, {Calendars[calendar.Id].GateOpeningDate.PlusDays(1).ToWeekdayDayMonth()})");
+        change[5].Should().Be(Copy("Shifts_Notification_ChangeRemoved", "Rota", shiftDate));
         change[7].Should().Be(Copy("Shifts_Notification_View"));
         foreach (var notice in notices)
         {
@@ -110,7 +112,13 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
     [HumansFact]
     public async Task CoordinatorNotices_DispatchFailure_OthersStillSent()
     {
-        var (_, rota, _, userA, _) = await SeedScenarioAsync(2, 5);
+        var (calendar, rota, _, userA, _) = await SeedScenarioAsync(2, 5);
+        var day = Calendars[calendar.Id].GateOpeningDate.PlusDays(1);
+        string DateIn(string language)
+        {
+            using var scope = new CultureScope(language);
+            return day.ToWeekdayDayMonth();
+        }
         rota.Name = "Rota";
         var unavailable = Guid.NewGuid();
         var spanish = new[] { Guid.NewGuid(), Guid.NewGuid() };
@@ -143,11 +151,11 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             groups.Should().HaveCount(2);
             var fallback = groups.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(unavailable));
             fallback[3].Should().Be(source == ShiftsNotificationSources.ShiftCoverageGap
-                ? "Coverage gap: Rota day 1" : "Shift signup change: Rota");
+                ? $"Coverage gap: Rota on {DateIn("en")}" : "Shift signup change: Rota");
             var translated = groups.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(spanish[0]));
             ((IReadOnlyList<Guid>)translated[4]!).Should().BeEquivalentTo(spanish);
             translated[3].Should().Be(source == ShiftsNotificationSources.ShiftCoverageGap
-                ? "Falta de cobertura: Rota día 1" : "Cambio de inscripción a un turno: Rota");
+                ? $"Falta de cobertura: Rota el {DateIn("es")}" : "Cambio de inscripción a un turno: Rota");
         }
     }
 
@@ -294,7 +302,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             {
                 if ((NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftCoverageGap)
                 {
-                    args[3].Should().Be($"Coverage gap: {rota.Name} day {signupA.Shift.DayOffset}");
+                    args[3].Should().Be($"Coverage gap: {rota.Name} on {Calendars[rota.EventSettingsId].GateOpeningDate.PlusDays(signupA.Shift.DayOffset).ToWeekdayDayMonth()}");
                     args[5].Should().Be("Only 1/2 humans confirmed.");
                 }
                 else
