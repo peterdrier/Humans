@@ -78,7 +78,7 @@ internal sealed class EventsController(
         {
             var key = $"BulkErrors_{block.CampSlug}";
             if (TempData[key] is string json)
-                block.BulkUploadErrors = System.Text.Json.JsonSerializer.Deserialize<List<BulkRowError>>(json) ?? [];
+                block.BulkUploadErrors = System.Text.Json.JsonSerializer.Deserialize<List<BulkImportRowError>>(json) ?? [];
         }
 
         var model = new MySubmissionsViewModel
@@ -681,10 +681,7 @@ internal sealed class EventsController(
         }
         if (result.HasErrors)
         {
-            var viewErrors = result.Errors
-                .Select(e => new BulkRowError { RowNumber = e.RowNumber, Title = e.Title, Errors = e.Errors.ToList() })
-                .ToList();
-            TempData[$"BulkErrors_{slug}"] = System.Text.Json.JsonSerializer.Serialize(viewErrors);
+            TempData[$"BulkErrors_{slug}"] = System.Text.Json.JsonSerializer.Serialize(result.Errors);
             return RedirectToAction(nameof(MySubmissions));
         }
 
