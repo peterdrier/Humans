@@ -22,6 +22,8 @@ internal sealed class ShiftsAuditActions : AuditActionContributor
     // Rows written before this name existed are stored as EventSettingsUpdated.
     public static readonly AuditActionDefinition ShiftSettingsUpdated = new("ShiftSettingsUpdated", AuditKept.Forever);
 
+    public static readonly AuditActionDefinition ShiftsCopiedFromEvent = new("ShiftsCopiedFromEvent", AuditKept.Forever);
+
     public static readonly AuditActionDefinition ShiftSignupCreated = new("ShiftSignupCreated", AuditKept.Forever, Verb: "created signup for", SelfVerb: "signed up for", DescriptionIsTail: true);
 
     public static readonly AuditActionDefinition ShiftSignupReassigned = new("ShiftSignupReassigned", AuditKept.Forever, Verb: "reassigned shift signups for", DescriptionIsTail: true);

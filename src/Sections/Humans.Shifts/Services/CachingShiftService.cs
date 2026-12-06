@@ -124,6 +124,15 @@ internal sealed class CachingShiftService(
     public Task<bool> UpdateRotaAsync(UpdateRotaInput input) =>
         WriteAsync(() => MgmtAsync(m => m.UpdateRotaAsync(input)), () => [input.RotaId]);
 
+    public async Task<RotaCopyResult> CopyEventRotasAsync(
+        Guid sourceEventId, Guid actorUserId, CancellationToken ct = default)
+    {
+        RotaCopyResult? result = null;
+        return await WriteAsync(
+            async () => result = await MgmtAsync(m => m.CopyEventRotasAsync(sourceEventId, actorUserId, ct)),
+            () => result?.CreatedRotaIds ?? []);
+    }
+
     public Task<RotaMoveResult> MoveRotaToTeamAsync(MoveRotaInput input) =>
         WriteAsync(() => MgmtAsync(m => m.MoveRotaToTeamAsync(input)), () => [input.RotaId]);
 

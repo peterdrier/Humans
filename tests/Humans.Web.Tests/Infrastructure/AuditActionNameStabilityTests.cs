@@ -70,7 +70,7 @@ public sealed class AuditActionNameStabilityTests
         "RideshareSettingsUpdated", "RoleAssigned", "RoleEnded", "RotaMovedToTeam", "SepaBankLineSkipped",
         "SepaPayoutTransfer", "SepaPayoutTransferBooked", "SepaPayoutTransferWithdrawn", "ShiftSignupBailed",
         "ShiftSignupCancelled", "ShiftSignupConfirmed", "ShiftSignupCreated", "ShiftSignupNoShow",
-        "ShiftSignupReassigned", "ShiftSignupRefused", "ShiftSignupVoluntold", "SignupRejected",
+        "ShiftSignupReassigned", "ShiftSignupRefused", "ShiftSignupVoluntold", "ShiftsCopiedFromEvent", "SignupRejected",
         "StoreCounterpartyEdited", "StoreInvoiceIssued", "StoreLineAdded", "StoreLineRemoved", "StoreOrderCreated",
         "StoreOrderDeleted", "StoreOrderYearBackfilled", "StorePaymentDeleted", "StorePaymentExpired",
         "StorePaymentFailed", "StorePaymentMethodBackfilled", "StorePaymentRecorded", "StorePaymentSettled",

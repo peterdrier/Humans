@@ -66,6 +66,12 @@ internal interface IShiftManagement
     /// <summary>Keeps all shifts and signups. Audited.</summary>
     Task<RotaMoveResult> MoveRotaToTeamAsync(MoveRotaInput input);
 
+    /// <summary>
+    /// Copies every active team's rotas and shifts from <paramref name="sourceEventId"/> into the active event, hidden
+    /// from volunteers. Teams that already have rotas there are skipped. Audited per team copied.
+    /// </summary>
+    Task<RotaCopyResult> CopyEventRotasAsync(Guid sourceEventId, Guid actorUserId, CancellationToken ct = default);
+
     /// <summary>Returns a resource-key refusal for a missing rota or one with confirmed signups.</summary>
     Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId);
 
