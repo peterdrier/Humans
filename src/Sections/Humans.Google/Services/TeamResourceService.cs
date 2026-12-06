@@ -602,9 +602,8 @@ internal sealed partial class TeamResourceService(
                 result[teamId] = TeamResourceSummary.Empty;
                 continue;
             }
-            var hasMailGroup = rows.Any(r => r.ResourceType == GoogleResourceType.Group);
             var driveCount = rows.Count(r => r.ResourceType != GoogleResourceType.Group);
-            result[teamId] = new TeamResourceSummary(hasMailGroup, driveCount);
+            result[teamId] = new TeamResourceSummary(driveCount);
         }
         return result;
     }

@@ -10,8 +10,7 @@ public record MemberSyncStatus(
     List<TeamLink> TeamLinks,
     string? CurrentRole = null,
     string? ExpectedRole = null,
-    Guid? UserId = null,
-    string? ProfilePictureUrl = null);
+    Guid? UserId = null);
 
 public enum MemberSyncState
 {

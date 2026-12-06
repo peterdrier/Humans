@@ -331,8 +331,7 @@ internal sealed class GoogleGroupSyncService(
                 expected.DisplayName,
                 currentByEmail.ContainsKey(email) ? MemberSyncState.Correct : MemberSyncState.Missing,
                 [],
-                UserId: expected.UserId,
-                ProfilePictureUrl: expected.ProfilePictureUrl));
+                UserId: expected.UserId));
         }
 
         var serviceAccountEmail = await teamResourceClient.GetServiceAccountEmailAsync(ct);
