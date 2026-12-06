@@ -108,6 +108,7 @@
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.344" />
     <PackageVersion Include="Meziantou.Analyzer.Annotations" Version="1.8.0" />
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+    <PackageVersion Include="Chaff" Version="0.3.2" />
     <!-- Testing -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />

@@ -6,6 +6,7 @@ Runs during `dotnet build`:
 - **Meziantou.Analyzer** (MA0xxx) - Code quality
 - **Roslynator.Analyzers** (RCS0xxx) - C# analysis
 - **Microsoft.VisualStudio.Threading.Analyzers** - Async/threading
+- **Chaff** (SLOPxxxx) - Slop rules, at warning (never error); section doctors burn them down
 - **Humans.Analyzers** (HUMxxxx) - In-repo architecture rules ([catalogue + pattern](#humansanalyzers-build-time-architecture-rules))
 
 <!-- freshness:auto id="suppressions" prompt-file="docs/maintenance/freshness-sweep/prompts/suppressions.md" -->

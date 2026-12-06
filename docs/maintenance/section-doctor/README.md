@@ -88,6 +88,7 @@ around.
 ## Standing constraints
 
 - Business functionality does not change.
+- **Chaff (`SLOP*`) warnings are the doctor's to burn down.** Each run drives its section's count toward zero and never adds one.
 - No EF migrations, schema changes or data backfills — queue them. No analyzer suppressions.
   Never touch `[DontFix]`.
 - Public-surface additions need Peter; dead-surface deletion is the job (reviewer-gated).

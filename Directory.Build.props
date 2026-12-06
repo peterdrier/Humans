@@ -30,8 +30,10 @@
           service entry point per issue #691. Kept visible as warnings (not
           hidden via NoWarn in production projects) so new render-path
           violations stay surfaced.
+        - SLOP*: Chaff slop rules. Existing hits are debt each section doctor
+          drives to zero; they stay warnings so the build stays green meanwhile.
     -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);HUM0010;HUM0011;HUM_USER_DISPLAYNAME</WarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);HUM0010;HUM0011;HUM_USER_DISPLAYNAME;SLOP0001;SLOP0002;SLOP0003;SLOP0004;SLOP0005;SLOP0006;SLOP0007;SLOP0008;SLOP0009;SLOP0010;SLOP0011;SLOP0012</WarningsNotAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
@@ -111,6 +113,8 @@
     <!-- [CultureInsensitiveType] for MA0011/MA0076; compile-time only. -->
     <PackageReference Include="Meziantou.Analyzer.Annotations" PrivateAssets="all" />
     <Compile Include="$(MSBuildThisFileDirectory)CultureInsensitiveTypes.cs" Link="CultureInsensitiveTypes.cs" />
+
+    <PackageReference Include="Chaff" PrivateAssets="all" />
 
     <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers">
       <PrivateAssets>all</PrivateAssets>
