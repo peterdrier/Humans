@@ -3,7 +3,9 @@ using Humans.Permissions.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Google.Contracts;
 using Humans.Teams.Contracts;
+using Humans.Roles.Contracts;
 using Humans.Base.Enums;
+using SlotPriority = Humans.Teams.Contracts.SlotPriority;
 
 namespace Humans.Teams.Services;
 
@@ -11,7 +13,8 @@ internal sealed class TeamPageService(
     ITeamManagementService teamService,
     ITeamResourceService teamResourceService,
     ISystemRoleService systemRoleService,
-    IPermissionService permissions) : ITeamPageService
+    IPermissionService permissions,
+    IRoleService roles) : ITeamPageService
 {
     public async Task<TeamDirectoryResult> GetTeamDirectoryAsync(
         Guid? userId,
@@ -430,6 +433,9 @@ internal sealed class TeamPageService(
         var addedUserIds = new HashSet<Guid>();
 
         var teamsById = await teamService.GetTeamsAsync(cancellationToken);
+        var publicCoordinatorRoles = (await roles.GetRolesAsync(cancellationToken))
+            .Where(r => r.IsCoordinator && r.IsPublic && string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal))
+            .ToDictionary(r => r.Owner.Id, r => r.Name);
 
         var leads = new List<TeamPageChildTeamMemberSummary>();
         var rollupMembers = new List<TeamPageChildTeamMemberSummary>();
@@ -439,12 +445,13 @@ internal sealed class TeamPageService(
         {
             if (!teamsById.TryGetValue(child.Id, out var team))
                 continue;
-            var managementRoleName = team.RoleDefinitions?
-                .Where(d => d.IsManagement && d.IsPublic)
-                // First authored public management-role selector, not display ordering.
-                .OrderBy(d => d.SortOrder)
-                .ThenBy(d => d.Name, StringComparer.CurrentCulture)
-                .FirstOrDefault()?.Name;
+            var managementRoleName = publicCoordinatorRoles.GetValueOrDefault(child.Id)
+                ?? team.RoleDefinitions?
+                    .Where(d => d.IsManagement && d.IsPublic)
+                    // First authored public management-role selector, not display ordering.
+                    .OrderBy(d => d.SortOrder)
+                    .ThenBy(d => d.Name, StringComparer.CurrentCulture)
+                    .FirstOrDefault()?.Name;
 
             foreach (var cm in team.Members)
             {

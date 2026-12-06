@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using Humans.Roles.Services;
-using Humans.Teams.Contracts;
 
 namespace Humans.Roles.Models;
 

@@ -32,6 +32,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using SlotPriority = Humans.Teams.Contracts.SlotPriority;
+using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 using SystemRoleService = Humans.Auth.Services.SystemRoleService;
 using TeamService = Humans.Teams.Services.TeamService;
 
@@ -117,6 +119,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     private readonly IGoogleSyncWrite _googleSyncService = Substitute.For<IGoogleSyncWrite>();
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
     private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
+    private readonly IRoleService _roles = Infrastructure.TestRoles.With();
 
     public TeamServiceTests()
     {
@@ -156,6 +159,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             .With(TestTeamsEmails.Create())
             .With(_systemTeamSync)
             .With(_roleWrite)
+            .With(_roles)
             .With(_googleSyncService)
             .With<IGoogleSyncOutboxService>(googleOutboxService)
             .With<ITeamResourceService>(_teamResourceService)
@@ -172,7 +176,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             Clock,
             NullLogger<TeamService>.Instance);
         _pages = new TeamPageService(
-            _service, _teamResourceService, systemRoleService, permissions);
+            _service, _teamResourceService, systemRoleService, permissions, _roles);
     }
 
     [HumansTheory]

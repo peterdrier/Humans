@@ -90,6 +90,7 @@ Development is a pure consumer and depends on more sections than any other:
 | Users / Profiles | `IUserSignInService`, `IAccountProvisioningService.CreateAccountAsync`, `IUserService`, `IUserWrite`, `IUserEmailService`, `IProfileEditorService`, `IContactFieldService`, `IHumanLifecycleService`, `IAccountDeletionService` (demo cast retirement) |
 | Auth | `ISystemRoleService` for login eligibility; `ISystemRoleWrite` for persona role seeding; `RoleCatalog` for the persona list |
 | Teams | `ITeamService`, `ITeamWrite`, `ITeamSeeding`, `ISystemTeamSync` |
+| Roles | `IRoleSeeding`: the Coordinator and City Planning personas' coordinator roles |
 | Camps | `ICampService`, `ICampSeeding`, `ICampRoleSeeding` |
 | Consent | `IConsentSubmission`, `IConsentService` (`Contracts/` folder) |
 | City Planning | `CityPlanningOptions` (contracts leaf) - the dev city-planning team slug |

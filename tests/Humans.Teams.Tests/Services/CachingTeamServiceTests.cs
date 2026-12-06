@@ -71,7 +71,8 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
             _service,
             Substitute.For<Humans.Google.Contracts.ITeamResourceService>(),
             _systemRoleService,
-            TestTeamPermissions.Create(_systemRoleService, () => _service));
+            TestTeamPermissions.Create(_systemRoleService, () => _service),
+            Infrastructure.TestRoles.With());
     }
 
     [HumansFact]
@@ -171,7 +172,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetHoldingsAsync_TodaysCoordinatorsHoldTheirTeam()
+    public async Task GetHoldingsAsync_OldManagementHolder_HoldsTeam()
     {
         var coordinator = Guid.NewGuid();
         var manager = Guid.NewGuid();
@@ -184,10 +185,11 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
                 managementRoleHolderUserIds: new HashSet<Guid> { manager }),
         });
 
-        foreach (var userId in new[] { coordinator, manager })
-            (await _service.GetHoldingsAsync(userId)).Should().ContainSingle()
-                .Which.Should().Match<Humans.Permissions.Contracts.Holding>(h =>
-                    h.Owner == new Humans.Base.Authorization.Owner(TeamOwner.Kind, teamId) && h.IsCoordinator);
+        (await _service.GetHoldingsAsync(manager)).Should().ContainSingle()
+            .Which.Should().Match<Humans.Permissions.Contracts.Holding>(h =>
+                h.Owner == new Humans.Base.Authorization.Owner(TeamOwner.Kind, teamId) && h.IsCoordinator);
+        // The column alone grants nothing: moved coordinators hold through Roles.
+        (await _service.GetHoldingsAsync(coordinator)).Should().BeEmpty();
         (await _service.GetHoldingsAsync(member)).Should().BeEmpty();
     }
 

@@ -7,7 +7,6 @@ using Humans.Roles.Contracts;
 using Humans.Roles.Data;
 using Humans.Roles.Domain;
 using Humans.Roles.Services;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Localization;
 using NodaTime;
@@ -27,6 +26,7 @@ public sealed class RoleServiceTests
     private static readonly Guid Power = Guid.NewGuid();
     private static readonly Guid Art = Guid.NewGuid();
     private static readonly Guid Old = Guid.NewGuid();
+    private static readonly Guid SystemOwner = Guid.NewGuid();
 
     private static readonly OwnerNode[] Tree =
     [
@@ -35,6 +35,7 @@ public sealed class RoleServiceTests
         new(Power, Production, IsActive: true, IsSystem: false),
         new(Art, null, IsActive: true, IsSystem: false),
         new(Old, null, IsActive: false, IsSystem: false),
+        new(SystemOwner, null, IsActive: true, IsSystem: true),
     ];
 
     private static readonly Permission ShiftsManage = new(
@@ -410,6 +411,146 @@ public sealed class RoleServiceTests
         contacts.Should().Equal(lead);
     }
 
+    [HumansFact]
+    public async Task ImportAsync_NewRole_KeepsIdSlotsAssignedAt()
+    {
+        var id = Guid.NewGuid();
+        var holder = Guid.NewGuid();
+        var assignedAt = Instant.FromUtc(2025, 3, 1, 0, 0);
+
+        var refusal = await _service.ImportAsync(Owner(Cantina),
+            Import(id, "Bar lead", slots: 3, priorities: [SlotPriority.Critical], holders: [new(holder, 2, assignedAt)]), _actor);
+
+        refusal.Should().BeNull();
+        var role = _repository.Roles.Single(r => r.Id == id);
+        role.Priorities.Should().Equal(SlotPriority.Critical, SlotPriority.None, SlotPriority.None);
+        role.PermissionKeys.Should().BeEmpty();
+        role.Assignments.Should().ContainSingle(a => a.UserId == holder && a.Slot == 2 && a.AssignedAt == assignedAt);
+        _repository.Saves.Should().Be(1);
+        await _audit.Received(1).LogAsync(RolesAuditActions.HolderAdded, Arg.Any<string>(), id, Arg.Any<string>(),
+            _actor, holder, Arg.Any<string?>());
+    }
+
+    [HumansFact]
+    public async Task ImportAsync_IdAlreadyHere_DoesNothing()
+    {
+        var existing = Role(Cantina, "Renamed later");
+        _repository.Seed(existing);
+
+        var refusal = await _service.ImportAsync(Owner(Cantina),
+            Import(existing.Id, "Bar lead", holders: [new(Guid.NewGuid(), 0, Instant.MinValue)]), _actor);
+
+        refusal.Should().BeNull();
+        existing.Assignments.Should().BeEmpty();
+        _repository.Saves.Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task ImportAsync_SameNameRole_SeatsMissingHoldersInFreeSlots()
+    {
+        var kept = Guid.NewGuid();
+        var added = Guid.NewGuid();
+        var handMade = Role(Cantina, "Bar Lead", slots: 2);
+        handMade.Assignments.Add(new RoleAssignment { Id = Guid.NewGuid(), RoleId = handMade.Id, UserId = kept, Slot = 0 });
+        _repository.Seed(handMade);
+
+        var refusal = await _service.ImportAsync(Owner(Cantina),
+            Import(Guid.NewGuid(), "bar lead", slots: 2, holders: [new(kept, 1, Instant.MinValue), new(added, 0, Instant.MinValue)]),
+            _actor);
+
+        refusal.Should().BeNull();
+        _repository.Roles.Should().ContainSingle();
+        handMade.Assignments.Select(a => (a.UserId, a.Slot)).Should().BeEquivalentTo([(kept, 0), (added, 1)]);
+    }
+
+    [HumansTheory]
+    [InlineData("slots")]
+    [InlineData("coordinator")]
+    [InlineData("public")]
+    public async Task ImportAsync_SameNameRoleThatDoesNotFit_Refuses(string mismatch)
+    {
+        var handMade = Role(Cantina, "Bar lead");
+        _repository.Seed(handMade);
+        var import = Import(Guid.NewGuid(), "Bar lead", holders: string.Equals(mismatch, "slots", StringComparison.Ordinal)
+            ? [new(Guid.NewGuid(), 0, Instant.MinValue), new(Guid.NewGuid(), 1, Instant.MinValue)]
+            : []) with
+        {
+            IsCoordinator = string.Equals(mismatch, "coordinator", StringComparison.Ordinal),
+            IsPublic = !string.Equals(mismatch, "public", StringComparison.Ordinal),
+            SlotCount = 2,
+        };
+
+        var refusal = await _service.ImportAsync(Owner(Cantina), import, _actor);
+
+        var expectedFragment = mismatch switch
+        {
+            "slots" => "free slot",
+            "coordinator" => "coordinator",
+            _ => "public visibility",
+        };
+        refusal.Should().Contain(expectedFragment);
+        handMade.Assignments.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ImportAsync_MissingOwner_RefusesWithReason()
+    {
+        var refusal = await _service.ImportAsync(Owner(Guid.NewGuid()), Import(Guid.NewGuid(), "Bar lead"), _actor);
+
+        refusal.Should().Contain("does not exist");
+        _repository.Roles.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ImportAsync_InactiveOwner_Refuses()
+    {
+        var refusal = await _service.ImportAsync(Owner(Old), Import(Guid.NewGuid(), "Bar lead"), _actor);
+
+        refusal.Should().Contain("inactive");
+        _repository.Roles.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ImportAsync_SystemOwner_RefusesWithReason()
+    {
+        var refusal = await _service.ImportAsync(Owner(SystemOwner), Import(Guid.NewGuid(), "Bar lead"), _actor);
+
+        refusal.Should().Contain("system owner");
+        _repository.Roles.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ImportAsync_NoActor_AuditsAsSystemRun()
+    {
+        var id = Guid.NewGuid();
+
+        await _service.ImportAsync(Owner(Cantina), Import(id, "Bar lead"), actorUserId: null);
+
+        await _audit.Received(1).LogAsync(RolesAuditActions.RoleCreated, Arg.Any<string>(), id, Arg.Any<string>(),
+            RoleService.ImportJobName, Cantina, Team);
+    }
+
+    [HumansFact]
+    public async Task SeedCoordinatorsAsync_NoCoordinatorRole_CreatesOneHoldingEveryone()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+
+        await _service.SeedCoordinatorsAsync(Owner(Cantina), [first, second]);
+        await _service.SeedCoordinatorsAsync(Owner(Cantina), [first]);
+
+        var role = _repository.Roles.Single();
+        role.IsCoordinator.Should().BeTrue();
+        role.SlotCount.Should().Be(2);
+        role.Priorities.Should().HaveCount(2);
+        role.Assignments.Select(a => (a.UserId, a.Slot)).Should().BeEquivalentTo([(first, 0), (second, 1)]);
+        _repository.Saves.Should().Be(1);
+    }
+
+    private static RoleImport Import(Guid id, string name, int slots = 1, IReadOnlyList<SlotPriority>? priorities = null,
+        IReadOnlyList<RoleImportHolder>? holders = null) =>
+        new(id, name, null, slots, priorities ?? [], 0, RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: false,
+            holders ?? []);
     private void Arrange(string actor)
     {
         var parts = actor.Split(':');
@@ -520,6 +661,19 @@ public sealed class RoleServiceTests
         }
 
         public Task UpdateAsync(Role role, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task<bool> SaveWithAssignmentsAsync(
+            Role role, bool isNew, IReadOnlyList<RoleAssignment> added, CancellationToken ct = default)
+        {
+            if (isNew)
+                Roles.Add(role);
+            foreach (var assignment in added)
+                role.Assignments.Add(assignment);
+            Saves++;
+            return Task.FromResult(true);
+        }
+
+        public int Saves { get; private set; }
 
         public Task<bool> DeleteAsync(Guid roleId, CancellationToken ct = default) =>
             Task.FromResult(Roles.RemoveAll(r => r.Id == roleId) > 0);
