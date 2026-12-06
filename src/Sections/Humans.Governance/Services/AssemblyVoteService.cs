@@ -2081,9 +2081,14 @@ internal sealed class AssemblyVoteService(
         bool viewerIsBoardOrAdmin, CancellationToken ct = default)
     {
         var now = clock.GetCurrentInstant();
+        // Members vote during the meeting, so a started assembly stays listed while any item is open.
+        var voting = (await SettleAllAsync(ct))
+            .Where(v => v.Status == AssemblyVoteStatus.Open && v.GeneralAssemblyId is not null)
+            .Select(v => v.GeneralAssemblyId!.Value)
+            .ToHashSet();
         var agendas = new List<GeneralAssemblyAgenda>();
         foreach (var assembly in (await repository.GetAssembliesAsync(ct))
-            .Where(a => a.StartsAt > now && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
+            .Where(a => (a.StartsAt > now || voting.Contains(a.Id)) && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
             .OrderBy(a => a.StartsAt))
         {
             if (await AgendaForAsync(assembly, viewerIsBoardOrAdmin, ct) is { } agenda) agendas.Add(agenda);

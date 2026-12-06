@@ -1,4 +1,5 @@
 using Humans.Base.Extensions;
+using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NodaTime;
@@ -39,3 +40,21 @@ internal sealed class GeneralAssemblyFormViewModel
         };
     }
 }
+
+/// <summary>An assembly with the viewer's voting steps: the assembly card, the agenda page and its vote button.</summary>
+internal sealed record AssemblyVotingViewModel(GeneralAssemblyAgenda Agenda, AssemblyVoteSteps Steps);
+
+/// <summary>One step of the voting flow; <see cref="Recorded"/> is the step whose vote was just saved.</summary>
+internal sealed class AssemblyVoteItemViewModel
+{
+    public required GeneralAssemblyAgenda Agenda { get; init; }
+    public required AssemblyVoteSteps Steps { get; init; }
+    public required AssemblyVoteDetailViewModel Ballot { get; init; }
+    public AssemblyVoteStep? Recorded { get; init; }
+}
+
+/// <summary>A non-draft agenda item on "Your votes", with the viewer's own ballot only.</summary>
+internal sealed record AssemblyVoteSummaryRow(int Number, AssemblyVoteDetail Vote, bool IsStep);
+
+internal sealed record AssemblyVoteSummaryViewModel(
+    GeneralAssemblyAgenda Agenda, AssemblyVoteSteps Steps, IReadOnlyList<AssemblyVoteSummaryRow> Rows);

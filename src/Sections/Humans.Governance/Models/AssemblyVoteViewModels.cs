@@ -20,12 +20,15 @@ internal sealed class AssemblyVoteDetailViewModel
     /// </summary>
     public AssemblyBallotChoice? SelectedChoice { get; init; }
 
-    /// <summary>The next published item of the same assembly, linked once the viewer has a ballot here.</summary>
-    public GeneralAssemblyAgendaItem? NextItem { get; init; }
-
     /// <summary>The choice the radios render as checked: the rejected submission's, else the standing ballot's.</summary>
     public AssemblyBallotChoice? ChoiceToShow => SelectedChoice ?? Vote.OwnBallot?.Choice;
 }
+
+/// <summary>
+/// The ballot form partial: <paramref name="Flow"/> posts back into the assembly voting flow, with
+/// <paramref name="Submit"/> as its one large button.
+/// </summary>
+internal sealed record AssemblyBallotFormModel(AssemblyVoteDetailViewModel Detail, string Submit, bool Flow);
 
 /// <summary><see cref="Selection"/> is the rank chosen in this row, or null when left unranked.</summary>
 internal sealed class AssemblyRankedBallotOptionRow
@@ -53,6 +56,9 @@ internal sealed class AssemblyBallotFormViewModel
     public AssemblyBallotChoice? Choice { get; set; }
 
     public List<AssemblyRankedBallotOptionRow> RankedOptions { get; set; } = [];
+
+    /// <summary>Posted from the assembly voting flow: the answer goes to the flow's next screen.</summary>
+    public bool Flow { get; set; }
 
     /// <summary>
     /// True when a ranked submission gave two options the same rank. Projecting to keys would

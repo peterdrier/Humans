@@ -154,8 +154,8 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid assemblyId, bool viewerIsBoardOrAdmin, CancellationToken ct = default);
 
     /// <summary>
-    /// Every assembly still to start that the viewer may see (see <see cref="GetAgendaAsync"/>),
-    /// soonest first.
+    /// Every assembly still to start, or with an item still open for voting, that the viewer may see
+    /// (see <see cref="GetAgendaAsync"/>), soonest first.
     /// </summary>
     Task<IReadOnlyList<GeneralAssemblyAgenda>> GetUpcomingAgendasAsync(bool viewerIsBoardOrAdmin, CancellationToken ct = default);
 

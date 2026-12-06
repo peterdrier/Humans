@@ -999,9 +999,6 @@
   <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
     <value>Stimmzettel mit der zweiten vorn</value>
   </data>
-  <data name="Governance_Votes_NextItem" xml:space="preserve">
-    <value>Nächster Tagesordnungspunkt: {0}</value>
-  </data>
   <data name="Governance_Votes_SupportHeading" xml:space="preserve">
     <value>Ja und Nein</value>
   </data>
@@ -1046,4 +1043,36 @@
   <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
     <value>Optionale Notizen...</value>
   </data>
+  <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>Die Abstimmung läuft</value></data>
+  <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Jetzt abstimmen</value></data>
+  <data name="Governance_Flow_ReviewVotes" xml:space="preserve"><value>Deine Stimmen ansehen</value></data>
+  <data name="Governance_Flow_VotedOn" xml:space="preserve"><value>Du hast über {0} von {1} abgestimmt</value></data>
+  <data name="Governance_Flow_YouVoted" xml:space="preserve"><value>Abgestimmt</value></data>
+  <data name="Governance_Flow_NotVotedYet" xml:space="preserve"><value>Noch nicht abgestimmt</value></data>
+  <data name="Governance_Flow_Crumb" xml:space="preserve"><value>Abstimmung</value></data>
+  <data name="Governance_Flow_ItemOf" xml:space="preserve"><value>Punkt {0} von {1}</value></data>
+  <data name="Governance_Flow_OpenOne" xml:space="preserve"><value>1 Punkt steht zur Abstimmung</value></data>
+  <data name="Governance_Flow_OpenCount" xml:space="preserve"><value>{0} Punkte stehen zur Abstimmung</value></data>
+  <data name="Governance_Flow_Recorded" xml:space="preserve"><value>Deine Stimme zu {0} ist gespeichert.</value></data>
+  <data name="Governance_Flow_ChangeIt" xml:space="preserve"><value>Ändern</value></data>
+  <data name="Governance_Flow_TextHeading" xml:space="preserve"><value>Worüber du abstimmst</value></data>
+  <data name="Governance_Flow_AlreadyVoted" xml:space="preserve"><value>Du hast über diesen Punkt schon abgestimmt. Unten siehst du deine aktuelle Stimme. Ändere sie und speichere, oder lass sie, wie sie ist.</value></data>
+  <data name="Governance_Flow_YourVote" xml:space="preserve"><value>Deine Stimme</value></data>
+  <data name="Governance_Flow_RecordContinue" xml:space="preserve"><value>Stimme speichern und weiter</value></data>
+  <data name="Governance_Flow_RecordFinish" xml:space="preserve"><value>Stimme speichern und abschließen</value></data>
+  <data name="Governance_Flow_Save" xml:space="preserve"><value>Stimme speichern</value></data>
+  <data name="Governance_Flow_Skip" xml:space="preserve"><value>Überspringen, ohne abzustimmen</value></data>
+  <data name="Governance_Flow_Keep" xml:space="preserve"><value>Meine Stimme so lassen</value></data>
+  <data name="Governance_Flow_Footer" xml:space="preserve"><value>Die Abstimmung endet während der Versammlung. Bis dahin kannst du jede Stimme ändern.</value></data>
+  <data name="Governance_Flow_YourVotes" xml:space="preserve"><value>Deine Stimmen</value></data>
+  <data name="Governance_Flow_AllIn" xml:space="preserve"><value>Deine Stimmen sind abgegeben</value></data>
+  <data name="Governance_Flow_OneMissing" xml:space="preserve"><value>Ein Punkt wartet noch auf deine Stimme</value></data>
+  <data name="Governance_Flow_Missing" xml:space="preserve"><value>{0} Punkte warten noch auf deine Stimme</value></data>
+  <data name="Governance_Flow_VotedAll" xml:space="preserve"><value>Du hast über alle {0} Punkte abgestimmt.</value></data>
+  <data name="Governance_Flow_VotedSome" xml:space="preserve"><value>Du hast über {0} von {1} Punkten abgestimmt.</value></data>
+  <data name="Governance_Flow_VoteOn" xml:space="preserve"><value>Abstimmen über {0}. {1}</value></data>
+  <data name="Governance_Flow_Back" xml:space="preserve"><value>Zurück zu Governance</value></data>
+  <data name="Governance_Flow_Change" xml:space="preserve"><value>Ändern</value></data>
+  <data name="Governance_Flow_DidNotVote" xml:space="preserve"><value>Du hast nicht abgestimmt</value></data>
+  <data name="Governance_Flow_ChangeVote" xml:space="preserve"><value>Stimme ändern</value></data>
 </root>

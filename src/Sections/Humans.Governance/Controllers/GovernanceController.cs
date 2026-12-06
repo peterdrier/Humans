@@ -4,6 +4,7 @@ using Humans.Base.Models.Tables;
 using Humans.Google.Contracts;
 using Humans.Governance.Domain;
 using Humans.Governance.Services;
+using Humans.Governance.Services.Dtos;
 using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,6 +34,7 @@ internal sealed class GovernanceController(
         var boardInfos = await UserService.GetUserInfosAsync(data.BoardMemberIds);
         var positions = await boardSeats.GetPositionsAsync();
         var upcomingAssemblies = await voteService.GetUpcomingAgendasAsync(RoleChecks.IsAdminOrBoard(User));
+        IReadOnlyList<AssemblyVoteListItem> myVotes = upcomingAssemblies.Count == 0 ? [] : await voteService.GetVotesForMemberAsync(userId);
 
         var viewModel = new GovernanceIndexViewModel
         {
@@ -56,7 +58,7 @@ internal sealed class GovernanceController(
             OpenVotes = data.OpenVotes.OrderBy(v => v.ClosesAt).ToList(),
             UnvotedApplicationCount = data.UnvotedApplicationCount,
             YourAccess = [.. data.YourAccess.OrderBy(a => a.Body)],
-            UpcomingAssemblies = upcomingAssemblies
+            UpcomingAssemblies = [.. upcomingAssemblies.Select(a => new AssemblyVotingViewModel(a, AssemblyVoteSteps.For(a, myVotes)))]
         };
 
         return View(viewModel);
@@ -66,8 +68,13 @@ internal sealed class GovernanceController(
     [HttpGet("Assembly/{assemblyId:guid}")]
     public async Task<IActionResult> Assembly(Guid assemblyId)
     {
+        if (GetCurrentUserId() is not { } userId)
+            return NotFound();
+
         var agenda = await voteService.GetAgendaAsync(assemblyId, RoleChecks.IsAdminOrBoard(User));
-        return agenda is null ? NotFound() : View(agenda);
+        return agenda is null
+            ? NotFound()
+            : View(new AssemblyVotingViewModel(agenda, AssemblyVoteSteps.For(agenda, await voteService.GetVotesForMemberAsync(userId))));
     }
 
     [HttpGet("{body:regex(^(Asociados|Colaboradores|Board)$)}")]

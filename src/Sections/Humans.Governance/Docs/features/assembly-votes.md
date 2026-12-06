@@ -21,7 +21,7 @@ As an Admin, I open a prepared vote so the eligible electorate is fixed and rece
 
 ### US-V3: Cast and change my ballot
 
-As a roster member, I vote from my phone, review my recorded ballot and amend it before closing. In an election I order candidates I accept and leave others unranked; after voting on an agenda item I can continue to the next published item.
+As a roster member, I vote from my phone, review my recorded ballot and amend it before closing. In an election I order candidates I accept and leave others unranked; an assembly's items I vote one per screen from its "Vote now" button, and its vote pages send me there to vote.
 
 ### US-V4: Close the vote
 
