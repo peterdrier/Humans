@@ -68,7 +68,6 @@ internal sealed class LLMsService(
     {
         var now = clock.GetCurrentInstant();
         var calls = await repo.GetSinceAsync(now - DashboardWindow, ct);
-        var latest = await repo.GetLatestAsync(ct: ct);
         var defaultModel = await GetDefaultModelAsync(ct);
         var keyConfigured = !string.IsNullOrWhiteSpace(options.Value.ApiKey);
         var models = keyConfigured ? await ListModelIdsAsync(ct) : [];
@@ -108,7 +107,6 @@ internal sealed class LLMsService(
             DefaultModel: defaultModel,
             Models: models,
             OutOfCredit: await IsOutOfCreditAsync(ct),
-            LatestCall: latest is null ? null : ToRow(latest),
             Callers: callers,
             Days: days,
             Problems: problems);
@@ -197,5 +195,5 @@ internal sealed class LLMsService(
     };
 
     private static LLMsCallRow ToRow(LLMCall c) =>
-        new(c.StartedAt, c.Caller, c.Model, c.Outcome, c.Error, c.DurationMs);
+        new(c.StartedAt, c.Caller, c.Model, c.Outcome, c.Error);
 }
