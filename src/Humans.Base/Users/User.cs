@@ -36,9 +36,6 @@ public class User : IdentityUser<Guid>
     [PersonalData]
     public bool? HighContrast { get; set; }
 
-    [PersonalData]
-    public string? ProfilePictureUrl { get; set; }
-
     public Instant CreatedAt { get; init; }
 
     public Instant? LastSignInAt { get; set; }

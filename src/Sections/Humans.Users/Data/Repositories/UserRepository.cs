@@ -200,7 +200,6 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
         ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
-        user.ProfilePictureUrl = null;
         user.HighContrast = null;
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
@@ -335,7 +334,6 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
         ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
-        user.ProfilePictureUrl = null;
         user.HighContrast = null;
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
