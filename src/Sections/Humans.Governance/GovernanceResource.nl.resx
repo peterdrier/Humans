@@ -335,9 +335,6 @@
   <data name="Governance_Dashboard_GovernanceCardDescription" xml:space="preserve">
     <value>Ledenvergaderingen, verkiezingen en de serieuze zaken.</value>
   </data>
-  <data name="Governance_Dashboard_AssemblyVotesCardDescription" xml:space="preserve">
-    <value>Bekijk de open stemmingen van de vereniging en breng je stem uit.</value>
-  </data>
   <data name="Governance_Votes_Title" xml:space="preserve">
     <value>Stemmingen</value>
   </data>
