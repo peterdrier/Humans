@@ -2111,7 +2111,7 @@ internal sealed class TeamService(
 
         if (priorities.Any(priority => !Enum.IsDefined(priority)))
             return "Each slot priority must be a defined priority value";
-        if (string.Join(",", priorities).Length > 500)
+        if (string.Join(',', priorities).Length > 500)
             return "There are too many slots with these priorities. Reduce the number of slots.";
         if (estimatedHours is < 0)
             return "Estimated hours cannot be negative";

@@ -1509,7 +1509,7 @@ public sealed class CampaignServiceTests
     private TeamInfo SeedTeam(string name)
     {
         var team = new TeamInfo(
-            Guid.NewGuid(), name, null, name.ToLowerInvariant().Replace(" ", "-", StringComparison.Ordinal),
+            Guid.NewGuid(), name, null, name.ToLowerInvariant().Replace(' ', '-'),
             IsActive: true, IsSystemTeam: false, SystemTeamType.None, RequiresApproval: false,
             IsPublicPage: false, IsHidden: false, IsPromotedToDirectory: false,
             _clock.GetCurrentInstant(), []);

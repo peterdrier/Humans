@@ -469,7 +469,7 @@ public class SepaBankBookingTests
     {
         // The row a refused chunk left behind: booked, refs recorded, line `partial`. The sweep reads
         // the line and leaves it alone — re-sending ids Holded already linked is not a re-issue.
-        var refs = string.Join(",", Enumerable.Range(1, 110).Select(i => "pay-" + i.ToString(CultureInfo.InvariantCulture)));
+        var refs = string.Join(',', Enumerable.Range(1, 110).Select(i => "pay-" + i.ToString(CultureInfo.InvariantCulture)));
         SeedRows(Row(TransferId, _userId, amount: 1100m, bookedAt: FixedNow, movementId: MovementId, paymentRefs: refs));
         SeedMovements(Movement(amount: -1100m, status: "partial"));
 
@@ -520,7 +520,7 @@ public class SepaBankBookingTests
     public async Task Sweep_ShutdownDuringChunks_FinishesThem()
     {
         using var shutdown = new CancellationTokenSource();
-        var refs = string.Join(",", Enumerable.Range(1, 70).Select(i => "pay-" + i.ToString(CultureInfo.InvariantCulture)));
+        var refs = string.Join(',', Enumerable.Range(1, 70).Select(i => "pay-" + i.ToString(CultureInfo.InvariantCulture)));
         SeedRows(Row(TransferId, _userId, amount: 700m, bookedAt: FixedNow, movementId: MovementId, paymentRefs: refs));
         var reads = 0;
         _feed.ListBankMovementsAsync(Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(),
@@ -656,7 +656,7 @@ public class SepaBankBookingTests
     {
         // The sweep's re-issue is the same call as the booking's: one call first, chunks when Holded
         // refuses the long list, stamp only on `reconciled`.
-        var refs = string.Join(",", Enumerable.Range(1, 70).Select(i => "pay-" + i.ToString(CultureInfo.InvariantCulture)));
+        var refs = string.Join(',', Enumerable.Range(1, 70).Select(i => "pay-" + i.ToString(CultureInfo.InvariantCulture)));
         SeedRows(Row(TransferId, _userId, amount: 700m, bookedAt: FixedNow, movementId: MovementId, paymentRefs: refs));
         var reads = 0;
         _feed.ListBankMovementsAsync(

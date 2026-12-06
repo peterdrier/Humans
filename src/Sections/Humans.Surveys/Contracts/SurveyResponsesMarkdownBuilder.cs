@@ -21,7 +21,7 @@ public static class SurveyResponsesMarkdownBuilder
 
         var sb = new StringBuilder();
         sb.Append("| ").Append(string.Join(" | ", headers)).Append(" |\n");
-        sb.Append('|').Append(string.Join("|", headers.Select(_ => " --- "))).Append("|\n");
+        sb.Append('|').Append(string.Join('|', headers.Select(_ => " --- "))).Append("|\n");
 
         foreach (var row in rows)
         {
@@ -59,7 +59,7 @@ public static class SurveyResponsesMarkdownBuilder
     internal static string CellValue(SurveyExportQuestion question, SurveyExportAnswer answer) => question.Type switch
     {
         SurveyQuestionType.SingleChoice or SurveyQuestionType.MultiChoice =>
-            string.Join("|", answer.SelectedValues),
+            string.Join('|', answer.SelectedValues),
         SurveyQuestionType.Grid =>
             JsonSerializer.Serialize(
                 (answer.GridSelections ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal))

@@ -204,7 +204,7 @@ internal sealed class ShiftSignupService(
             shiftsInRange = conflictSelection.Shifts;
             if (shiftsInRange.Count == 0)
                 return conflictSelection.Warnings.Count > 0
-                    ? SignupResult.Fail(string.Join(" ", conflictSelection.Warnings) + " " + localizer["Shifts_Signup_RangeNothingToAdd"].Value)
+                    ? SignupResult.Fail(string.Join(' ', conflictSelection.Warnings) + " " + localizer["Shifts_Signup_RangeNothingToAdd"].Value)
                     : SignupResult.Fail(localizer["Shifts_Signup_RangeEmpty"]);
 
             var capacitySelection = await SelectCapacityAvailableRangeShiftsAsync(shiftsInRange);
@@ -212,7 +212,7 @@ internal sealed class ShiftSignupService(
                 return SignupResult.Fail(localizer["Shifts_Signup_RangeAtCapacity"]);
 
             warning = conflictSelection.Warnings.Count > 0
-                ? string.Join(" ", conflictSelection.Warnings)
+                ? string.Join(' ', conflictSelection.Warnings)
                 : null;
             if (capacitySelection.FullDayOffsets.Count > 0)
             {
@@ -433,7 +433,7 @@ internal sealed class ShiftSignupService(
         await NotifyGroupChangeAsync(approved, "Shifts_Notification_ChangeApproved");
         await NotifyVolunteerOfReviewAsync(approved, reviewerUserId, "Shifts_Notification_Approved", _ => null);
 
-        var warning = warnings.Count > 0 ? string.Join(" ", warnings.Distinct(StringComparer.Ordinal)) : null;
+        var warning = warnings.Count > 0 ? string.Join(' ', warnings.Distinct(StringComparer.Ordinal)) : null;
         return SignupResult.Ok(approved[0].Id, warning);
     }
 

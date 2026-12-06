@@ -27,7 +27,7 @@ internal sealed class TeamRoleDefinitionConfiguration : IEntityTypeConfiguration
             .IsRequired()
             .HasMaxLength(500)
             .HasConversion(
-                v => string.Join(",", v.Select(p => p.ToString())),
+                v => string.Join(',', v.Select(p => p.ToString())),
                 v => string.IsNullOrEmpty(v)
                     ? new List<SlotPriority>()
                     : v.Split(',', StringSplitOptions.RemoveEmptyEntries)

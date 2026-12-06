@@ -332,7 +332,7 @@ internal sealed class StoreController(
                 parts.Add($"{result.FailedCount} refund(s) failed in Stripe and no longer count.");
             if (result.CanceledCount > 0)
                 parts.Add($"{result.CanceledCount} refund(s) were canceled in Stripe and no longer count.");
-            var message = parts.Count == 0 ? "No new Stripe refunds to record." : string.Join(" ", parts);
+            var message = parts.Count == 0 ? "No new Stripe refunds to record." : string.Join(' ', parts);
             if (result.FailedCount + result.CanceledCount > 0) SetError(message);
             else SetSuccess(message);
         }

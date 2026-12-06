@@ -125,7 +125,7 @@ public abstract class TeamsTestHarness : IDisposable
         {
             Id = id ?? Guid.NewGuid(),
             Name = name,
-            Slug = name.ToLowerInvariant().Replace(" ", "-", StringComparison.Ordinal),
+            Slug = name.ToLowerInvariant().Replace(' ', '-'),
             SystemTeamType = type,
             IsActive = isActive,
             RequiresApproval = requiresApproval,

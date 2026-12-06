@@ -30,7 +30,7 @@ internal static class TestGrantsEmails
         {
             var key = call.Arg<string>();
             var args = call.Arg<object[]>();
-            return new LocalizedString(key, $"{key}#{CultureInfo.CurrentUICulture.Name}:{string.Join("|", args)}");
+            return new LocalizedString(key, $"{key}#{CultureInfo.CurrentUICulture.Name}:{string.Join('|', args)}");
         });
         return New(localizer);
     }

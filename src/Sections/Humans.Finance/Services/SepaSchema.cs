@@ -30,7 +30,7 @@ internal static class SepaSchema
         if (problems.Count > 0)
             throw new SepaPaymentFileException(
                 "The generated SEPA file does not validate against pain.001.001.09: "
-                + string.Join(" ", problems));
+                + string.Join(' ', problems));
     }
 
     private static XmlSchemaSet Load()

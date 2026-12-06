@@ -70,7 +70,7 @@ public sealed class StripeAccountReadTests
         new() { Name = "HiEvents", Id = "acct_hi", KeyVariable = "STRIPE_HIEVENTS_KEY", ApiKey = key };
 
     private static string List(string url, params string[] items) =>
-        $$"""{"object":"list","url":"{{url}}","has_more":false,"data":[{{string.Join(",", items)}}]}""";
+        $$"""{"object":"list","url":"{{url}}","has_more":false,"data":[{{string.Join(',', items)}}]}""";
 
     private static string Intent(string id, string orderId, long? fee = null, string status = "succeeded")
     {

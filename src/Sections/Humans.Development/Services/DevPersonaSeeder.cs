@@ -306,7 +306,7 @@ internal sealed class DevPersonaSeeder(
     public async Task EnsureBarrioCampAsync(string personaSlug, Guid leadUserId)
     {
         var campSlug = personaSlug[..^"-lead".Length];
-        var campName = campSlug.Replace("-", " ", StringComparison.Ordinal);
+        var campName = campSlug.Replace('-', ' ');
         campName = string.Concat(campName[..1].ToUpperInvariant(), campName.AsSpan(1));
 
         // A season belongs to an event: without an active one there is nothing to seed into.

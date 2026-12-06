@@ -4880,7 +4880,7 @@ public class SurveyServiceTests
         var followUp = result!.Questions.Single(q => q.QuestionId == whyId);
         followUp.FollowUpOf.Should().Be(choiceId);
         followUp.AskedWhen.Should().Equal("No", "Maybe");
-        followUp.FreeTextByParentChoice.Select(g => (g.Label, string.Join("|", g.Texts)))
+        followUp.FreeTextByParentChoice.Select(g => (g.Label, string.Join('|', g.Texts)))
             .Should().Equal(("No", "too dear|later"), ("Maybe", "unsure"));
     }
 
@@ -4918,7 +4918,7 @@ public class SurveyServiceTests
 
         var result = await CreateResults().GetResultsAsync(surveyId);
 
-        result!.Questions.Single().FreeTextByParentChoice.Select(g => (g.Label, string.Join("|", g.Texts)))
+        result!.Questions.Single().FreeTextByParentChoice.Select(g => (g.Label, string.Join('|', g.Texts)))
             .Should().Equal(("Yes", "fine"), ("No", "too dear"));
     }
 

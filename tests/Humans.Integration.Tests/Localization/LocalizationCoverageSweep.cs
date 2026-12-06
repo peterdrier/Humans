@@ -243,7 +243,7 @@ internal static class SweepReport
         var trimmed = run.Trim();
         if (trimmed.Length > MaxRunLength)
             trimmed = trimmed[..MaxRunLength] + "…";
-        return "`" + trimmed.Replace("`", "'", StringComparison.Ordinal) + "`";
+        return "`" + trimmed.Replace('`', '\'') + "`";
     }
 
     private static void AppendList(StringBuilder sb, string heading, IEnumerable<string> items)
