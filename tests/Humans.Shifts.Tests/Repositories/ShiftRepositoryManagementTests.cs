@@ -281,6 +281,35 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         sourcePrefs.Should().BeEmpty("the source row was folded away, not left orphaned");
     }
 
+    [HumansFact]
+    public async Task AddRotasAsync_TaggedRotaWithShifts_PersistsWholeGraph()
+    {
+        var es = NewEvent();
+        var tag = new ShiftTag { Id = Guid.NewGuid(), Name = "Heavy lifting" };
+        _shiftsDbContext.EventSettings.Add(es);
+        _shiftsDbContext.ShiftTags.Add(tag);
+        await _shiftsDbContext.SaveChangesAsync();
+        var rota = new Rota
+        {
+            Id = Guid.NewGuid(),
+            EventSettingsId = es.Id,
+            TeamId = Guid.NewGuid(),
+            Name = "Copied",
+            Period = RotaPeriod.Build,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow,
+        };
+        rota.Shifts.Add(NewShift(rota, dayOffset: -3));
+        rota.Shifts.Add(NewShift(rota, dayOffset: -2));
+
+        await _repo.AddRotasAsync([(rota, [tag.Id])]);
+
+        var saved = await _repo.GetRotaRowsAsync([rota.Id]);
+        saved.Should().ContainSingle();
+        saved[0].Shifts.Should().HaveCount(2);
+        saved[0].Tags.Select(t => t.Id).Should().Equal(tag.Id);
+    }
+
     private EventSettings NewEvent() => new()
     {
         Id = Guid.NewGuid(),
