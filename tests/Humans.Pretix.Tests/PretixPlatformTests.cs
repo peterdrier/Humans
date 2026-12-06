@@ -13,12 +13,11 @@ namespace Humans.Pretix.Tests;
 public class PretixPlatformTests
 {
     private static readonly Guid OrderId = Guid.Parse("0193a1b2-0000-7000-8000-000000000001");
-    private static readonly Guid EventId = Guid.NewGuid();
     private static readonly string Code = PretixPlatform.OrderCode(OrderId);
     private static readonly string OrderPath = $"{Api}orders/{Code}/";
 
     private static PlatformOrderRequest Request(string culture = "es-ES", string currency = "EUR") => new(
-        OrderId, EventId, "nowhere2027", "Bea Buyer", "bea@example.org", currency, culture,
+        OrderId, "nowhere2027", "Bea Buyer", "bea@example.org", currency, culture,
         [
             new PlatformOrderLine(OrderLineKind.Ticket, "Entry", 22500, 0.21m, "Ana Holder"),
             new PlatformOrderLine(OrderLineKind.Donation, "Donation", 77500, 0m, null),

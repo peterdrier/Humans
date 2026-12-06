@@ -184,8 +184,7 @@ public sealed class TicketQueryServiceHoldingsTests
         var result = await _service.GetUserTicketHoldingsAsync(UserA);
 
         var row = result.Tickets.Should().ContainSingle().Subject;
-        row.AttendeeId.Should().Be(mine.Id);
-        row.CheckedInAt.Should().Be(scannedAt);
+        row.Should().Be(new UserTicketHoldingRow(mine.AttendeeName, mine.AttendeeEmail, mine.Status));
     }
 
     private static UserInfo UserWithVerifiedEmail(Guid id, string email) =>

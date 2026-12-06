@@ -817,11 +817,9 @@ internal sealed class TicketQueryService(
         var tickets = attendees
             .Where(a => TicketAttendeeOwnership.IsCurrentOwner(a, userId))
             .Select(a => new UserTicketHoldingRow(
-                a.Id,
                 a.AttendeeName,
                 a.AttendeeEmail,
-                a.Status,
-                CheckedInAt: a.CheckedInAt))
+                a.Status))
             .ToList();
 
         var ticketCount = await ComputeUserTicketCountAsync(userId, ct);

@@ -57,7 +57,7 @@ public sealed class BoxOfficePlatformTests
             _stripe, new FakeClock(Now), NullLogger<BoxOfficePlatform>.Instance, _http);
 
     private static PlatformOrderRequest Order(Instant expiresAt, params PlatformOrderLine[] lines) => new(
-        Guid.NewGuid(), Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "es-ES", lines, expiresAt,
+        Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "es-ES", lines, expiresAt,
         new Uri("https://humans.example/Tickets/Buy/Order/x"));
 
     /// <summary>A real <c>Stripe-Signature</c> header, so the parse runs Stripe.NET's own verification.</summary>
@@ -140,7 +140,7 @@ public sealed class BoxOfficePlatformTests
         var orderId = Guid.NewGuid();
 
         var session = await Platform().CreateOrderAsync(new PlatformOrderRequest(
-            orderId, Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "ca-ES",
+            orderId, null, "Ana García", "ana@example.com", "EUR", "ca-ES",
             [
                 new PlatformOrderLine(OrderLineKind.Ticket, "Ticket: Wave 1", 22500, 0.10m, "Ana García"),
                 new PlatformOrderLine(OrderLineKind.Donation, "Donation", 77500, 0m, null),
@@ -188,7 +188,7 @@ public sealed class BoxOfficePlatformTests
     public async Task Checkout_NonEuroOrder_IsRefused()
     {
         var act = () => Platform().CreateOrderAsync(new PlatformOrderRequest(
-            Guid.NewGuid(), Guid.NewGuid(), null, "A", "a@example.com", "USD", "en", [new PlatformOrderLine(OrderLineKind.Ticket, "T", 100, 0m, "A")],
+            Guid.NewGuid(), null, "A", "a@example.com", "USD", "en", [new PlatformOrderLine(OrderLineKind.Ticket, "T", 100, 0m, "A")],
             Now, new Uri("https://humans.example/")));
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
