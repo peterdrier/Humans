@@ -1,38 +1,25 @@
 # Maintenance Log
 
-Tracks when recurring maintenance processes were last run.
+Tracks when recurring maintenance jobs last ran.
+
+**The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (prod triage, Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log ([`maintenance-log-update`](../../memory/process/maintenance-log-update.md)).
 
 **Notes are one line: current state + links.** Run narrative belongs in the run's PR body (or the
-process's own per-run file, e.g. `docs/health/runs/`) — never in this table. Completed one-time
-work doesn't get a row; PRs and git history record it. Rows here exist so the next session knows
-what's overdue.
+job's own per-run file, e.g. `docs/health/runs/`) — never in this table. A job that opens no PR
+skips its bump, so Last Run means the last run that left something behind.
 
-| Process | Last Run | Next Due | Cadence | Est. Cost | Notes |
-|---------|----------|----------|---------|-----------|-------|
-| NuGet vulnerability check | 2026-12-06 | 2026-12-13 | Weekly | — | `dotnet list package --vulnerable`. 2026-12-06: 0 vulnerable (incl. transitive). |
-| Freshness sweep (diff) | 2026-12-02 | 2026-12-09 | Weekly | — | `/freshness-sweep` — report at `docs/freshness/last-report.md`; narrative lives in each sweep's PR body. 2026-12-02: General Assembly agenda and elections, legacy Google-sync columns dropped, pending-only things to do; nothing prunable. |
-| Section doctor | 2026-08-17 | — | 1–2×/day | — | `/section-doctor` — frozen row (nobodies-collective/Humans#1069); each run writes `docs/health/runs/<date>-<Section>.md`. |
-| Debt sweep | 2026-11-13 | 2026-11-14 | Daily | — | Nightly [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
-| Freshness sweep (full) | — | — | Weekly | — | `/freshness-sweep --full` — full regeneration of every catalog entry. First run pending. |
-| Code simplification | 2026-06-11 | — | After features | codex: ~5% | Per-section pass: #969–#980. |
-| ReSharper InspectCode | 2026-06-10 | 2026-06-17 | Weekly | — | `/resharper` — fix Tier 1+2 warnings. Last: #928. |
-| Context cleanup | 2026-11-12 | 2026-12-12 | Monthly | — | AGENTS.md, .claude/, memory/ |
-| Feature spec sync | 2026-04-05 | 2026-05-05 | Monthly | — | section `Docs/features/` specs + docs/features/global/ vs implementation |
-| i18n audit | 2026-02-24 | 2026-03-24 | Monthly | gemini: ~2% | Missing translations |
-| GDPR audit | — | — | Quarterly | — | Exports, consent, PII logging |
-| Migration squash check | 2026-02-24 | 2026-03-24 | Monthly | — | Check `/Debug/DbVersion` on prod, QA (humans.n.burn.camp), and local dev. Oldest `lastApplied` across all three is the safe squash boundary. |
-| Architecture ratchet sweep (`arch-sweep`) | 2026-06-24 | 2026-07-08 | Bi-weekly | — | `dotnet test --filter "FullyQualifiedName~Architecture.Rules"`; baselines at `tests/Humans.Application.Tests/Architecture/`. 2026-06-24: all green, 0 regressions. |
-| NuGet full update | 2026-12-06 | 2026-12-13 | Weekly | — | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md), Sunday dispatcher slot. Last: peterdrier/Humans#2933. |
-| About page package sync | 2026-12-06 | 2026-12-13 | Weekly | — | Sync `Views/About/Index.cshtml` versions to `Directory.Packages.props` after NuGet updates. Last: peterdrier/Humans#2933. |
-| Repo stats + README milestones refresh | 2026-06-12 | 2026-07-12 | Monthly | — | `generate-stats.sh` rows + hand-maintained headers in `docs/development-stats.md`, `docs/reforge-history.csv`, README milestones. |
-| GitHub issue triage | 2026-06-10 | 2026-06-17 | Weekly | — | Last: 36 unscheduled → q2/q3; plan `local/sprint-2026-06-10.md`. |
-| App triage (`/triage`) | 2026-07-13 | 2026-07-20 | Weekly | — | Logs + agent + in-app issues (prod). Last findings → #926–#931; in-app execution deferred by Peter. |
-| Access matrix verification | 2026-06-13 | 2026-06-20 | Weekly | — | Compare each section's `Section.cs` vs controller auth. Open P2: `TeamAdminController` action-level auth unverified (#832). |
-| Service ownership migration | 2026-04-15 | As needed | Per-section | — | Governance landed as first full end-to-end spike in PR #503. |
-| Agent section Phase 1 | 2026-04-21 | Phase 1.5 | Per-phase | — | Next: flip `AgentSettings.PreloadConfig = Tier2` once the Anthropic org is promoted. |
-| §15i FullProfile landmark (issue #635) | 2026-05-04 | Drop-column follow-up | One-time | — | Shipped in PR #403. Pending after prod soak: drop `Profile.IsSuspended`, `UserEmail.IsNotificationTarget`; promote `Profile.State` to NOT NULL. |
-| Section refactor history snapshot | 2026-06-11 | Each swarm wave | Per-wave | — | See "Section Refactor History" table below; re-snapshot scores each wave. |
-| Screenshot review | 2026-04-20 | 2026-05-20 | Monthly | — | Review `TODO: screenshot` placeholders in `docs/guide/`; process: `docs/architecture/screenshot-maintenance.md`. |
+| Process | Last Run | Next Due | Cadence | Notes |
+|---------|----------|----------|---------|-------|
+| Dependency upgrades | 2026-12-06 | 2026-12-13 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers CDN libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last: peterdrier/Humans#2933. |
+| Section doctor | see `docs/health/runs/` | — | Mon, Tue, Thu, Fri | [`section-doctor/README.md`](../maintenance/section-doctor/README.md); each run writes `docs/health/runs/<date>-<Section>.md` and never this log. |
+| Freshness sweep | 2026-12-02 | 2026-12-09 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. |
+| Drift radar | — | 2026-12-12 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. |
+| Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
+| Issue drain | — | — | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). |
+| Debt review | — | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). |
+| Questions for Peter | — | — | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). |
+| Debt sweep (Codex nightly) | 2026-11-13 | 2026-11-14 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
+| Prod triage (`/triage`) | 2026-07-13 | 2026-07-20 | Weekly | Own scheduled task (needs the prod API key). Logs + agent + in-app issues. Last findings → #926–#931. |
 
 ## Section Refactor History
 
