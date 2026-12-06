@@ -92,7 +92,7 @@ internal sealed class DuplicateAccountService(
                         continue;
 
                     var firstSource = entries.First().Source;
-                    var emailStart = firstSource.IndexOf('(');
+                    var emailStart = firstSource.IndexOf('(', StringComparison.Ordinal);
                     var emailEnd = firstSource.IndexOfAny([',', ')'], emailStart + 1);
                     var rawEmail = emailStart >= 0 && emailEnd > emailStart
                         ? firstSource[(emailStart + 1)..emailEnd]

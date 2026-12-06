@@ -1120,7 +1120,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         {
             Id = Guid.NewGuid(),
             Name = name,
-            Slug = name.ToLowerInvariant().Replace(" ", "-"),
+            Slug = name.ToLowerInvariant().Replace(" ", "-", StringComparison.Ordinal),
             SystemTeamType = systemTeamType,
             ParentTeamId = parentTeamId,
             CreatedAt = TestNow,

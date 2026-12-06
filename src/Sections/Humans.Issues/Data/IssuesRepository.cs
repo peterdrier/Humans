@@ -59,9 +59,9 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
 
     private static string EscapeLikePattern(string value)
         => value
-            .Replace("\\", "\\\\")
-            .Replace("%", "\\%")
-            .Replace("_", "\\_");
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
 
     public async Task SaveTrackedIssueAsync(Issue issue, CancellationToken ct = default)
     {

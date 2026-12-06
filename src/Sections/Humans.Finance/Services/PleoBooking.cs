@@ -290,7 +290,7 @@ internal sealed partial class PleoBooking(
             var corrections = Corrections(id, current, -amount, held, names);
             if (corrections.Count > 0)
                 changes.Add(new PleoChangeRow(id, row.Entry, held,
-                    string.Join("; ", corrections.Select(c => c.Description[(c.Description.IndexOf(':') + 2)..])),
+                    string.Join("; ", corrections.Select(c => c.Description[(c.Description.IndexOf(':', StringComparison.Ordinal) + 2)..])),
                     corrections));
         }
         return changes;
