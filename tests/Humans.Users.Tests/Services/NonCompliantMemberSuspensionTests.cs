@@ -4,8 +4,6 @@ using Microsoft.Extensions.Logging;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
-using Humans.Web.Services;
-using Humans.Base.Interfaces;
 using Humans.Users.Jobs;
 using Humans.Audit.Contracts;
 using Humans.Email.Contracts;

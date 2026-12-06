@@ -1,6 +1,4 @@
 using Humans.AuditLog.Data;
-using Humans.Camps.Contracts;
-using Humans.Camps.Data;
 using Humans.Store.Data;
 using Humans.Users.Contracts;
 using System.Net;

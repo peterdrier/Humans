@@ -195,7 +195,7 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be(nameof(CityPlanningController.Containers));
         redirect.RouteValues.Should().NotBeNull();
-        redirect.RouteValues!["eventId"].Should().Be(eventId);
+        redirect.RouteValues["eventId"].Should().Be(eventId);
     }
 
     private static ContainerDto ContainerDtoFor(Guid id) =>

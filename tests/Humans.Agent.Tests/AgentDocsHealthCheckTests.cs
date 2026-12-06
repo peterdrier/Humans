@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Octokit;
-using Xunit;
 
 namespace Humans.Agent.Tests;
 

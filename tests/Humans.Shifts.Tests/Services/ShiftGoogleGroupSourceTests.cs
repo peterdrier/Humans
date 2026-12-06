@@ -8,7 +8,6 @@ using Humans.Shifts.Services.Dtos;
 using Humans.Teams.Contracts;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Shifts.Tests.Services;
 

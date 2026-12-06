@@ -300,7 +300,7 @@ public class ShiftAdminControllerTests
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
             metadata, bindingInfo: null, modelName: "");
         await binder.BindModelAsync(binding);
-        services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", binding.Result.Model!);
+        services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", binding.Result.Model);
 
         var result = staffing
             ? await controller.ConfigureStaffing(Slug, rotaId, (StaffingGridModel)binding.Result.Model!)

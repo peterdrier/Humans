@@ -5,7 +5,6 @@ using Humans.Permissions.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Xunit;
 

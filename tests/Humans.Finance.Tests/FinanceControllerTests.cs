@@ -372,7 +372,7 @@ public class FinanceControllerTests
         IReadOnlyList<CreditorAccountRow> rows,
         IReadOnlyList<CreditorContactBinding>? unresolved = null) =>
         _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>())
-            .Returns((rows, unresolved ?? [], (string?)null));
+            .Returns((rows, unresolved ?? [], null));
 
     private static CreditorsPageVm PageOf(IActionResult result) =>
         result.Should().BeOfType<ViewResult>().Subject.Model
@@ -1284,7 +1284,6 @@ public class FinanceControllerTests
         BurnerName: burnerName,
         IsGdprAnonymized: false,
         PreferredLanguage: "en",
-        FallbackPictureUrl: null,
         CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
         LastSignInAt: null,
         DeletionRequestedAt: null,

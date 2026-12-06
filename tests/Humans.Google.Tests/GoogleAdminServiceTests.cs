@@ -942,7 +942,7 @@ public class GoogleAdminServiceTests
     {
         var teamId = Guid.NewGuid();
         _teamServiceWrite.SetGoogleGroupPrefixAsync(teamId, "test-team", Arg.Any<CancellationToken>())
-            .Returns((true, (string?)null));
+            .Returns((true, null));
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(MakeTeamInfo(teamId, "Test Team", "test-team"));
         _googleSyncService.EnsureTeamGroupAsync(teamId, false, Arg.Any<CancellationToken>())
@@ -959,7 +959,7 @@ public class GoogleAdminServiceTests
     public async Task LinkGroupToTeamAsync_ReturnsErrorIfTeamNotFound()
     {
         _teamServiceWrite.SetGoogleGroupPrefixAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns((false, (string?)null));
+            .Returns((false, null));
 
         var result = await _service.LinkGroupToTeamAsync(Guid.NewGuid(), "prefix", Xunit.TestContext.Current.CancellationToken);
         result.ErrorMessage.Should().Contain("not found");

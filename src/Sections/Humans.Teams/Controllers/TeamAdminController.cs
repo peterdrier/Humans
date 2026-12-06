@@ -274,6 +274,8 @@ internal sealed class TeamAdminController(
         }
 
         var definitions = await _teamService.GetRoleDefinitionsAsync(team.Id);
+        if (definitions.Count == 0)
+            return Redirect($"/Roles/{TeamOwner.Kind}/{team.Slug}");
         var members = team.Members
             .OrderBy(m => m.Role)
             .ThenBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)

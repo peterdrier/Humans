@@ -30,7 +30,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
-using Xunit;
 using Humans.Events.Data;
 using Humans.Surveys.Data;
 using Humans.Google.Data;
@@ -282,7 +281,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             .UseNpgsql(connectionString, npgsql =>
             {
                 npgsql.UseNodaTime();
-                npgsql.MigrationsAssembly(typeof(UsersDbContext).Assembly.GetName().Name!);
+                npgsql.MigrationsAssembly(typeof(UsersDbContext).Assembly.GetName().Name);
                 npgsql.MigrationsHistoryTable(historyTable);
             })
             .LogTo(commandLog.Add)
@@ -340,7 +339,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             {
                 npgsql.UseNodaTime();
                 // Must match what AddSectionDbContext configures at runtime.
-                npgsql.MigrationsAssembly(typeof(TContext).Assembly.GetName().Name!);
+                npgsql.MigrationsAssembly(typeof(TContext).Assembly.GetName().Name);
                 npgsql.MigrationsHistoryTable(SectionMigrationsHistory.TableFor<TContext>());
             })
             .Options;

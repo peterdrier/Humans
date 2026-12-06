@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Humans.CityPlanning.Authorization;
 using Humans.CityPlanning.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Humans.Users.Contracts;
 using Xunit;

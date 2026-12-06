@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Onboarding.Contracts;

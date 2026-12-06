@@ -15,7 +15,6 @@ using Humans.Email.Domain;
 using Humans.Email.Services;
 using Humans.Email.Jobs;
 using Humans.Base.Configuration;
-using Humans.Base.Interfaces;
 using Humans.Base.Services.Metering;
 using Humans.Settings.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;

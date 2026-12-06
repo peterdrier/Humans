@@ -4,7 +4,6 @@ using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Xunit;
 
 namespace Humans.Governance.Tests.Services;
 

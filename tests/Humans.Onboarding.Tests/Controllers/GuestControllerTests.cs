@@ -117,9 +117,9 @@ public class GuestControllerTests
         var action = new ActionContext(http, route, new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
         var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary()) { Model = model };
         using var writer = new StringWriter();
-        var context = new ViewContext(action, result.View!, data,
+        var context = new ViewContext(action, result.View, data,
             new TempDataDictionary(http, Substitute.For<ITempDataProvider>()), writer, new HtmlHelperOptions());
-        await result.View!.RenderAsync(context);
+        await result.View.RenderAsync(context);
         return writer.ToString();
     }
 

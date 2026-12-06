@@ -17,7 +17,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 using NSubstitute;
 using AwesomeAssertions;
-using Humans.Campaigns.Controllers;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Campaigns.Tests.Controllers;

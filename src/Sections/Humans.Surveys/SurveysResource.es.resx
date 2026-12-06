@@ -136,7 +136,6 @@
   <data name="Surveys_Admin_Builder_Close" xml:space="preserve"><value>Cerrar</value></data>
   <data name="Surveys_Admin_Builder_LockedTitle" xml:space="preserve"><value>Esta votación vinculante de Asociados está bloqueada.</value></data>
   <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Al abrirse, sus preguntas, redacción, ajustes, fechas, audiencia y texto de invitación pasaron a ser de solo lectura. Aún puedes previsualizarla, cerrarla, revisar la participación y, tras el cierre, marcar opciones clasificadas como no disponibles para el recuento.</value></data>
-  <data name="Surveys_Admin_Builder_EditingLanguage" xml:space="preserve"><value>Idioma de edición:</value></data>
   <data name="Surveys_Admin_Builder_SurveySectionHeader" xml:space="preserve"><value>Encuesta</value></data>
   <data name="Surveys_Admin_Builder_Field_Title" xml:space="preserve"><value>Título</value></data>
   <data name="Surveys_Admin_Builder_Field_Intro" xml:space="preserve"><value>Introducción</value></data>
@@ -164,8 +163,6 @@
   <data name="Surveys_Admin_Builder_Field_EmailMessage" xml:space="preserve"><value>Mensaje del correo</value></data>
   <data name="Surveys_Admin_Builder_QuestionsHeader" xml:space="preserve"><value>Preguntas</value></data>
   <data name="Surveys_Admin_Builder_AddQuestion" xml:space="preserve"><value>+ Añadir pregunta</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslateTitle" xml:space="preserve"><value>Guarda y luego traduce automáticamente, desde el idioma predeterminado, los campos que aún faltan en otros idiomas. El texto existente nunca se sobrescribe: revísalo antes de abrir la encuesta.</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslate" xml:space="preserve"><value>Guardar y traducir lo que falta</value></data>
   <data name="Surveys_Admin_Builder_SaveReview" xml:space="preserve"><value>Guardar y revisar destinatarios</value></data>
   <data name="Surveys_Admin_Builder_SaveSurvey" xml:space="preserve"><value>Guardar encuesta</value></data>
   <data name="Surveys_Admin_Builder_JS_Columns" xml:space="preserve"><value>Columnas</value></data>
@@ -311,15 +308,6 @@
   </data>
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>La audiencia «Conectado desde» requiere una fecha límite.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationsFilled" xml:space="preserve">
-    <value>Encuesta guardada; {0} traducción(es) que faltaban se han rellenado: revísalas antes de abrirla.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_NoTranslationsNeeded" xml:space="preserve">
-    <value>Encuesta guardada: no faltaba ninguna traducción.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationFailed" xml:space="preserve">
-    <value>Encuesta guardada, pero la traducción ha fallado. Inténtalo de nuevo.</value>
   </data>
   <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve">
     <value>Por favor, completa: {0}</value>
@@ -483,4 +471,18 @@
   <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Encuadre</value></data>
   <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Difícil de recordar</value></data>
   <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Una condición de ramificación nombra una opción que su pregunta ya no tiene. IDs de las preguntas afectadas: {0}.</value></data>
+  <data name="Surveys_Translate_Title" xml:space="preserve"><value>Traducir</value></data>
+  <data name="Surveys_Translate_BackToCheck" xml:space="preserve"><value>Volver a la revisión</value></data>
+  <data name="Surveys_Translate_Languages" xml:space="preserve"><value>Idiomas</value></data>
+  <data name="Surveys_Translate_Missing" xml:space="preserve"><value>pendientes</value></data>
+  <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Rellenar huecos con traducción automática</value></data>
+  <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} traducción(es) rellenada(s). Revísalas antes de enviar la encuesta.</value></data>
+  <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Todos los idiomas ya están completos.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>La traducción automática ha fallado. Inténtalo de nuevo.</value></data>
+  <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Traducciones guardadas.</value></data>
+  <data name="Surveys_Translate_Save" xml:space="preserve"><value>Guardar {0}</value></data>
+  <data name="Surveys_Translate_Question" xml:space="preserve"><value>Pregunta {0}</value></data>
+  <data name="Surveys_Translate_Option" xml:space="preserve"><value>Opción</value></data>
+  <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Aún no hay nada que traducir. Escribe primero la encuesta.</value></data>
+  <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Escribe la encuesta en {0} y revísala antes de traducirla. Si cambias un texto en {0}, se borran sus traducciones, para que nunca describan palabras que ya no están. Un idioma en blanco muestra el texto en {0}.</value></data>
 </root>

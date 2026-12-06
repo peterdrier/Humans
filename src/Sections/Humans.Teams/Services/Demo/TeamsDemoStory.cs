@@ -1,4 +1,5 @@
 using Humans.Base.Demo;
+using Humans.Roles.Contracts;
 using Humans.Teams.Contracts;
 
 namespace Humans.Teams.Services.Demo;
@@ -7,10 +8,10 @@ namespace Humans.Teams.Services.Demo;
 /// The demo departments of <see cref="TeamsDemo.Teams"/>, each staffed by active cast volunteers, two of them its
 /// coordinators. Membership is checked on every run, so a member a tester removed comes back.
 /// </summary>
-internal sealed class TeamsDemoStory(ITeamManagementService teams, ITeamService teamReads) : IDemoStory
+internal sealed class TeamsDemoStory(
+    ITeamManagementService teams, ITeamService teamReads, IRoleService roles, IRoleSeeding roleSeeding) : IDemoStory
 {
     private const string NameSuffix = " (demo)";
-    private const string CoordinatorRole = "Coordinator";
     private const int CoordinatorCount = 2;
 
     public DemoStoryKey Key => TeamsDemo.StoryKey;
@@ -92,29 +93,13 @@ internal sealed class TeamsDemoStory(ITeamManagementService teams, ITeamService 
                 throw new InvalidOperationException($"Could not add a demo member to '{team.Name}': {added.Refusal ?? added.ErrorKey}");
         }
 
-        var definitions = await teams.GetRoleDefinitionsAsync(teamId, ct);
-        var coordinator = definitions.FirstOrDefault(d => d.IsManagement);
-        if (coordinator is null)
-        {
-            var created = await teams.CreateRoleDefinitionAsync(
-                teamId, CoordinatorRole, description: null, slotCount: CoordinatorCount, priorities: [SlotPriority.Critical, SlotPriority.Important],
-                sortOrder: 0, RolePeriod.YearRound, actorUserId, cancellationToken: ct);
-            var definitionId = created.Definition?.Id
-                ?? throw new InvalidOperationException($"Could not add a coordinator role to '{team.Name}': {created.Refusal}");
-            var toggled = await teams.ToggleRoleIsManagementAsync(definitionId, actorUserId, ct);
-            if (!toggled.Succeeded)
-                throw new InvalidOperationException($"Could not make '{team.Name}' coordinators managers: {toggled.Refusal}");
-            coordinator = (await teams.GetRoleDefinitionsAsync(teamId, ct)).Single(d => d.Id == definitionId);
-        }
-
-        // A coordinator a tester put in counts: the demo only fills empty seats.
-        var holders = team.ManagementRoleHolderUserIds ?? new HashSet<Guid>();
-        var missing = CoordinatorCount - holders.Count;
-        foreach (var userId in members.Where(id => !holders.Contains(id)).Take(Math.Max(0, missing)))
-        {
-            var assigned = await teams.AssignToRoleAsync(coordinator.Id, userId, actorUserId, ct);
-            if (!assigned.Succeeded)
-                throw new InvalidOperationException($"Could not make a demo coordinator in '{team.Name}': {assigned.Refusal}");
-        }
+        // A coordinator a tester put in counts: the demo only fills empty seats. Seeded in Roles, so a demo leaves
+        // nothing for teams.move-roles.
+        var owner = TeamOwner.Of(teamId);
+        var holders = (await roles.GetRolesAsync(ct)).FirstOrDefault(r => r.IsCoordinator && r.Owner == owner)?.Holders
+            .Select(h => h.UserId).ToHashSet() ?? [];
+        var missing = members.Where(id => !holders.Contains(id)).Take(Math.Max(0, CoordinatorCount - holders.Count)).ToList();
+        if (missing.Count > 0)
+            await roleSeeding.SeedCoordinatorsAsync(owner, missing, ct);
     }
 }

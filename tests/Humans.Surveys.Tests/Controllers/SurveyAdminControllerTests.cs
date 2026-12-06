@@ -300,15 +300,14 @@ public sealed class SurveyAdminControllerTests
 
         if (dependencyFailure)
         {
-            Func<Task> act = async () => await sut.Save(model, "save-translate");
+            Func<Task> act = async () => await sut.Save(model, null);
             await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Private storage diagnostic");
             sut.ModelState.Should().BeEmpty();
             sut.TempData.Should().BeEmpty();
-            await surveys.DidNotReceiveWithAnyArgs().PreFillTranslationsAsync(default, default!, default);
             return;
         }
 
-        var result = await sut.Save(model, "save-translate");
+        var result = await sut.Save(model, null);
 
         var view = result.Should().BeOfType<ViewResult>().Which;
         view.ViewName.Should().Be("Builder");
@@ -316,7 +315,6 @@ public sealed class SurveyAdminControllerTests
         var error = sut.ModelState[string.Empty]!.Errors.Should().ContainSingle().Subject.ErrorMessage;
         error.Should().Be(localizer["Surveys_Validation_SubjectLength", 200, "ca"].Value);
         sut.TempData.Should().NotContainKey(TempDataKeys.SuccessMessage);
-        await surveys.DidNotReceiveWithAnyArgs().PreFillTranslationsAsync(default, default!, default);
     }
 
     [HumansTheory]
@@ -324,13 +322,13 @@ public sealed class SurveyAdminControllerTests
     [Xunit.InlineData("io")]
     [Xunit.InlineData("http")]
     [Xunit.InlineData("provider-cancellation")]
-    public async Task Save_TranslationFails_ReportsCommittedSave(string failureKind)
+    public async Task FillTranslations_Fails_ReportsError(string failureKind)
     {
         var actor = Guid.NewGuid();
         var id = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
-        surveys.CreateAsync(Arg.Any<SurveyEditInput>(), actor, Arg.Any<CancellationToken>())
-            .Returns(new SurveySaveResult(id));
+        surveys.GetForEditAsync(id, Arg.Any<CancellationToken>())
+            .Returns(new SurveyDetail(id, SurveyStatus.Draft, Editable("Mine"), actor));
         Exception failure = failureKind switch
         {
             "io" => new IOException("Private translation diagnostic"),
@@ -339,25 +337,51 @@ public sealed class SurveyAdminControllerTests
             _ => new InvalidOperationException("Private translation diagnostic")
         };
         surveys.PreFillTranslationsAsync(id, Arg.Any<IReadOnlyList<string>>(), Arg.Any<SurveyViewer>())
-            .Returns<int>(_ =>
-            {
-                throw failure;
-            });
+            .Returns<int>(_ => throw failure);
         var localizer = SpanishLocalizer();
-        var sut = CreateController(surveys, userId: actor, localizer: localizer);
+        var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actor,
+            localizer: localizer);
 
-        var model = new SurveyBuilderViewModel
-        {
-            Title = new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Saved" },
-        };
-        var result = await sut.Save(model, "save-translate");
+        var result = await sut.FillTranslations(id, "es");
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Which;
-        redirect.ActionName.Should().Be(nameof(SurveyAdminController.Edit));
-        redirect.RouteValues!["id"].Should().Be(id);
-        sut.TempData[TempDataKeys.ErrorMessage].Should().Be(localizer["Surveys_Admin_Builder_Saved_TranslationFailed"].Value);
-        sut.ModelState.IsValid.Should().BeTrue();
-        await surveys.Received(1).CreateAsync(Arg.Any<SurveyEditInput>(), actor, Arg.Any<CancellationToken>());
+        redirect.ActionName.Should().Be(nameof(SurveyAdminController.Translate));
+        sut.TempData[TempDataKeys.ErrorMessage].Should().Be(localizer["Surveys_Translate_FillFailed"].Value);
+    }
+
+    [HumansFact]
+    public async Task SaveTranslations_Refused_KeepsPostedText()
+    {
+        var (id, actor) = (Guid.NewGuid(), Guid.NewGuid());
+        var surveys = Substitute.For<ISurveyService>();
+        surveys.GetForEditAsync(id, Arg.Any<CancellationToken>())
+            .Returns(new SurveyDetail(id, SurveyStatus.Draft, Editable("Mine"), actor));
+        surveys.SaveTranslationsAsync(id, "es", Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<SurveyViewer>())
+            .Returns(new SurveySaveResult(Error: new("Surveys_Validation_SubjectLength", "Too long", 200, "es")));
+        var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actor);
+
+        var result = await sut.SaveTranslations(id, "es", new(StringComparer.Ordinal) { ["title"] = "Mío, a mano" });
+
+        var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<SurveyTranslateViewModel>().Which;
+        model.Fields.Single(field => string.Equals(field.Key, "title", StringComparison.Ordinal)).Translation.Should().Be("Mío, a mano");
+        sut.ModelState.IsValid.Should().BeFalse();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(null, false, SurveyStatus.Draft)]
+    [Xunit.InlineData(RoleNames.Admin, false, SurveyStatus.Open)]
+    public async Task Translate_NotEditable_Forbids(string? role, bool owner, SurveyStatus status)
+    {
+        var (id, actor) = (Guid.NewGuid(), Guid.NewGuid());
+        var surveys = Substitute.For<ISurveyService>();
+        var editable = status == SurveyStatus.Open ? Editable("Vote") with { IsAsociadoVote = true } : Editable("Theirs");
+        surveys.GetForEditAsync(id, Arg.Any<CancellationToken>())
+            .Returns(new SurveyDetail(id, status, editable, owner ? actor : Guid.NewGuid()));
+        var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actor, role: role);
+
+        (await sut.Translate(id, "es")).Should().BeOfType<ForbidResult>();
+        (await sut.SaveTranslations(id, "es", [])).Should().BeOfType<ForbidResult>();
+        await surveys.DidNotReceiveWithAnyArgs().SaveTranslationsAsync(default, default!, default!, default!);
     }
 
     [HumansFact]

@@ -725,7 +725,7 @@ internal sealed class RideshareService(
             var recipient = await users.GetUserInfoAsync(recipientUserId, CancellationToken.None);
             var preferredLanguage = recipient?.PreferredLanguage;
             var language = preferredLanguage.IsSupportedCultureCode()
-                ? preferredLanguage!
+                ? preferredLanguage
                 : CultureCatalog.DefaultCultureCode;
             string title, body, actionLabel;
             // CultureScope so ambient-culture formatting (ToWeekdayDayMonth) follows the recipient too.

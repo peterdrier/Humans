@@ -7,7 +7,6 @@ using AwesomeAssertions;
 using Humans.Base.Configuration;
 using Humans.Google.Health;
 using Humans.Google.Services;
-using Humans.Google.Services.Workspace;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;

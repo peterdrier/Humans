@@ -97,6 +97,7 @@ public class TeamControllerPageContentTests
             Slot("alpha", "Lead", 1, SlotPriority.Important),
             Slot("Alpha", "Lead", 3, SlotPriority.None)
         });
+        pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns(new[] { Slot("Alpha", "Lead", 1, SlotPriority.None) });
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new[] { "Alpha", "Beta", "Zulu" }
             .Select(name => new TeamInfo(Guid.NewGuid(), name, null, name.ToLowerInvariant(), true, false,
                 SystemTeamType.None, false, false, false, false, Instant.FromUtc(2026, 1, 1, 0, 0), []))
@@ -119,6 +120,23 @@ public class TeamControllerPageContentTests
         model.PriorityFilter.Should().Be("Important");
         model.StatusFilter.Should().Be("Open");
         model.PeriodFilter.Should().Be("Event");
+    }
+
+    [HumansFact]
+    public async Task Roster_NoOldRolesLeft_RedirectsToRoles()
+    {
+        using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
+        var pages = Substitute.For<ITeamPageService>();
+        pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns(Array.Empty<TeamRosterSlotSummary>());
+        var controller = new TeamController(
+            Substitute.For<ITeamManagementService>(), pages, Substitute.For<IUserService>(),
+            Substitute.For<ITeamResourceService>(), services.GetRequiredService<IStringLocalizer<TeamsResource>>(),
+            services.GetRequiredService<IStringLocalizer<SharedResource>>(), Substitute.For<IAuthorizationService>(),
+            NullLogger<TeamController>.Instance);
+
+        var result = await controller.Roster("Critical", null, null);
+
+        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Roles");
     }
 
     [HumansTheory]

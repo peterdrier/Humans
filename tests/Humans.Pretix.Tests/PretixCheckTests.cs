@@ -1,6 +1,5 @@
 using System.Net;
 using AwesomeAssertions;
-using Xunit;
 using static Humans.Pretix.Tests.PretixTestHost;
 
 namespace Humans.Pretix.Tests;

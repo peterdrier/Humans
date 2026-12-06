@@ -1,5 +1,4 @@
 using Humans.Consent.Jobs;
-using Humans.Base.Interfaces;
 using Microsoft.Extensions.Logging;
 using NodaTime.Testing;
 using System.Globalization;

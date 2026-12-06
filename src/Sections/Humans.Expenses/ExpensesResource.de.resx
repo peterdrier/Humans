@@ -266,6 +266,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Eingereicht und genehmigt</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>In Holded erfasst</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} stehen dir zu</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} stehen dem Mitglied zu</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Enthält {0} Sonstiges (Vorschüsse / Anpassungen in Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} bezahlt — Saldo 0 €</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} am {1} bezahlt — Saldo 0 €</value></data>

@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
-using Humans.Base.Interfaces;
 
 namespace Humans.Holded.Tests.Services;
 

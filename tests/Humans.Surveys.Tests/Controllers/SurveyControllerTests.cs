@@ -60,7 +60,7 @@ public sealed class SurveyControllerTests
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
             metadata, bindingInfo: null, modelName: "");
         await binder.BindModelAsync(binding);
-        services.GetRequiredService<IObjectModelValidator>().Validate(sut.ControllerContext, null, "", binding.Result.Model!);
+        services.GetRequiredService<IObjectModelValidator>().Validate(sut.ControllerContext, null, "", binding.Result.Model);
         if (choice is not null)
             sut.ModelState.IsValid.Should().BeTrue(string.Join("; ", sut.ModelState.Select(field =>
                 $"{field.Key}: {field.Value!.ValidationState} {string.Join(", ", field.Value.Errors.Select(error => error.ErrorMessage))}")));

@@ -72,7 +72,6 @@ public sealed record UserInfo(
     string BurnerName,
     bool IsGdprAnonymized,
     string PreferredLanguage,
-    string? FallbackPictureUrl,
     Instant CreatedAt,
     Instant? LastSignInAt,
     Instant? DeletionRequestedAt,
@@ -119,13 +118,13 @@ public sealed record UserInfo(
     public IReadOnlyList<Guid> AllUserIds => MergedUserIds.Count == 0 ? [Id] : [Id, .. MergedUserIds];
 
     /// <summary>
-    /// The only source of picture URLs: the custom upload when present, else the legacy
-    /// <see cref="User.ProfilePictureUrl"/>.
+    /// The only source of picture URLs: the custom upload, else null so the initials show. Never the stored
+    /// Google picture link: pages must not load images from Google.
     /// </summary>
     public string? ProfilePictureUrl =>
         Profile is { HasCustomPicture: true }
             ? $"/Profile/Picture?id={Id}&v={Profile.UpdatedAt.ToUnixTimeTicks()}"
-            : FallbackPictureUrl;
+            : null;
 
     /// <summary>Mirrors <see cref="User.Email"/>.</summary>
     public string? Email
@@ -257,7 +256,6 @@ public sealed record UserInfo(
             BurnerName: burnerName,
             IsGdprAnonymized: isGdprAnonymized,
             PreferredLanguage: user.PreferredLanguage,
-            FallbackPictureUrl: user.ProfilePictureUrl,
             CreatedAt: user.CreatedAt,
             LastSignInAt: user.LastSignInAt,
             DeletionRequestedAt: user.DeletionRequestedAt,

@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
 using Humans.Users.Data.Repositories;
-using Humans.Users.Domain;
 using Humans.Users.Helpers;
 using NodaTime;
 using Humans.Users.Services;

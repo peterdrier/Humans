@@ -5,13 +5,11 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Expenses.Contracts;
 using Humans.Budget.Contracts;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Humans.Base.Constants;
 using Humans.Expenses.Authorization;
 using Humans.Preapprovals.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using NodaTime;
 

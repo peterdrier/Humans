@@ -136,7 +136,7 @@ internal sealed class EmailsViewModelBuilder(
         {
             if (string.IsNullOrEmpty(r.Provider) || string.IsNullOrEmpty(r.ProviderKey))
                 continue;
-            rowsByKey.TryAdd((r.Provider!, r.ProviderKey!), r);
+            rowsByKey.TryAdd((r.Provider, r.ProviderKey), r);
         }
 
         return logins.Select(l =>

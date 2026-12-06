@@ -1433,7 +1433,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         (await _service.RenameTicketAsync(ticket.Id, "Bo Smith", "bo@example.com", "Asked nicely", false, _adminId))
             .Refusal.Should().BeNull();
         ticket.HolderUserId.Should().Be(fresh);
-        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default!, default);
+        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default);
     }
 
     [HumansFact]
@@ -1445,7 +1445,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
             .Refusal.Should().StartWith("Give a reason");
         (await _service.RenameTicketAsync(ticket.Id, "Cy", "cy@example.com", new string('x', 501), false, _adminId))
             .Refusal.Should().StartWith("Keep the reason under");
-        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default!, default);
+        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default);
     }
 
     [HumansFact]
@@ -1460,7 +1460,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         (await _service.RenameTicketAsync(ticket.Id, "Cy", "cy@example.com", "Asked nicely", false, _adminId))
             .Refusal.Should().StartWith("Only a full price ticket");
         ticket.HolderUserId.Should().Be(_buyerId);
-        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default!, default);
+        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default);
 
         (await _service.RenameTicketAsync(ticket.Id, "Ana María García", "ana@example.com", "Typo in the legal name", false, _adminId))
             .Refusal.Should().BeNull();

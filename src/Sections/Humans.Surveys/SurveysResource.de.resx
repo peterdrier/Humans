@@ -136,7 +136,6 @@
   <data name="Surveys_Admin_Builder_Close" xml:space="preserve"><value>Schließen</value></data>
   <data name="Surveys_Admin_Builder_LockedTitle" xml:space="preserve"><value>Diese bindende Asociado-Abstimmung ist gesperrt.</value></data>
   <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Nach dem Öffnen wurden Fragen, Formulierungen, Einstellungen, Termine, Zielgruppe und Einladungstext schreibgeschützt. Sie können sie weiterhin in der Vorschau ansehen, schließen, die Teilnahme einsehen und nach dem Schließen Rang-Optionen für die Neuauszählung als nicht verfügbar markieren.</value></data>
-  <data name="Surveys_Admin_Builder_EditingLanguage" xml:space="preserve"><value>Bearbeitungssprache:</value></data>
   <data name="Surveys_Admin_Builder_SurveySectionHeader" xml:space="preserve"><value>Umfrage</value></data>
   <data name="Surveys_Admin_Builder_Field_Title" xml:space="preserve"><value>Titel</value></data>
   <data name="Surveys_Admin_Builder_Field_Intro" xml:space="preserve"><value>Einleitung</value></data>
@@ -164,8 +163,6 @@
   <data name="Surveys_Admin_Builder_Field_EmailMessage" xml:space="preserve"><value>E-Mail-Nachricht</value></data>
   <data name="Surveys_Admin_Builder_QuestionsHeader" xml:space="preserve"><value>Fragen</value></data>
   <data name="Surveys_Admin_Builder_AddQuestion" xml:space="preserve"><value>+ Frage hinzufügen</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslateTitle" xml:space="preserve"><value>Speichert und übersetzt anschließend maschinell die Felder, die in anderen Sprachen noch fehlen, ausgehend von der Standardsprache. Vorhandener Text wird nie überschrieben — vor dem Öffnen prüfen.</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslate" xml:space="preserve"><value>Speichern + Fehlendes übersetzen</value></data>
   <data name="Surveys_Admin_Builder_SaveReview" xml:space="preserve"><value>Speichern und Empfänger prüfen</value></data>
   <data name="Surveys_Admin_Builder_SaveSurvey" xml:space="preserve"><value>Umfrage speichern</value></data>
   <data name="Surveys_Admin_Builder_JS_Columns" xml:space="preserve"><value>Spalten</value></data>
@@ -311,15 +308,6 @@
   </data>
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>Für die Zielgruppe „Angemeldet seit“ ist ein Stichtag erforderlich.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationsFilled" xml:space="preserve">
-    <value>Umfrage gespeichert; {0} fehlende Übersetzung(en) vorausgefüllt — prüfe sie vor dem Öffnen.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_NoTranslationsNeeded" xml:space="preserve">
-    <value>Umfrage gespeichert — es fehlten keine Übersetzungen.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationFailed" xml:space="preserve">
-    <value>Umfrage gespeichert, aber die Übersetzung ist fehlgeschlagen. Bitte versuche es erneut.</value>
   </data>
   <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Bitte ausfüllen: {0}</value></data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
@@ -469,4 +457,18 @@
   <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Rahmung</value></data>
   <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Schwer zu erinnern</value></data>
   <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Eine Verzweigungsbedingung nennt eine Option, die ihre Frage nicht mehr hat. Betroffene Fragen-IDs: {0}.</value></data>
+  <data name="Surveys_Translate_Title" xml:space="preserve"><value>Übersetzen</value></data>
+  <data name="Surveys_Translate_BackToCheck" xml:space="preserve"><value>Zurück zur Prüfung</value></data>
+  <data name="Surveys_Translate_Languages" xml:space="preserve"><value>Sprachen</value></data>
+  <data name="Surveys_Translate_Missing" xml:space="preserve"><value>fehlen</value></data>
+  <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Lücken maschinell übersetzen</value></data>
+  <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} Übersetzung(en) ergänzt. Prüfe sie, bevor die Umfrage verschickt wird.</value></data>
+  <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Alle Sprachen sind bereits ausgefüllt.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>Die maschinelle Übersetzung ist fehlgeschlagen. Bitte versuche es erneut.</value></data>
+  <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Übersetzungen gespeichert.</value></data>
+  <data name="Surveys_Translate_Save" xml:space="preserve"><value>{0} speichern</value></data>
+  <data name="Surveys_Translate_Question" xml:space="preserve"><value>Frage {0}</value></data>
+  <data name="Surveys_Translate_Option" xml:space="preserve"><value>Option</value></data>
+  <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Noch nichts zu übersetzen. Schreibe zuerst die Umfrage.</value></data>
+  <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Schreibe die Umfrage auf {0} und prüfe sie vor dem Übersetzen. Wenn du einen Text auf {0} änderst, werden seine Übersetzungen gelöscht, damit sie nie Wörter beschreiben, die nicht mehr da sind. Eine leere Sprache zeigt den Text auf {0}.</value></data>
 </root>

@@ -6,7 +6,6 @@ using Humans.Users.Services;
 using Humans.Users.Tests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Users.Tests.Services.Users;
 

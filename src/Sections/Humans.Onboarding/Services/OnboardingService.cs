@@ -93,7 +93,7 @@ internal sealed class OnboardingService(
                 [userId],
                 body: body,
                 actionUrl: "/Profile",
-                actionLabel: NoticeResources.GetString("Onboarding_Notification_ViewProfile", culture)!,
+                actionLabel: NoticeResources.GetString("Onboarding_Notification_ViewProfile", culture),
                 cancellationToken: ct);
         }
         catch (Exception ex)
