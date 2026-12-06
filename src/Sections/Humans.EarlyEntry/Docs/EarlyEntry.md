@@ -50,6 +50,12 @@ sections' own data.
 `/Shifts/Admin/EarlyEntry` — the cross-source roster. The URL predates the section and is kept
 verbatim; the nav entry is the section's own "Early Entry" group. The route is no ownership claim.
 
+- `GET /Shifts/Admin/EarlyEntry?from=&to=` — the roster plus **arrivals by day**: per entry date, how many arrive
+  and how many are on site by then. Both dates are optional and inclusive, and filter on each human's earliest entry date.
+- `GET /Shifts/Admin/EarlyEntry/Xlsx?from=&to=` — the same range as a workbook: an "Arrivals by day" sheet and a
+  "Roster" sheet (entry date, burner name, legal name, sources). Every download writes an
+  `EarlyEntryRosterExported` audit row naming the actor, row count and range.
+
 ## Actors & Roles
 
 | Actor | Capabilities |
@@ -62,7 +68,7 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
 ## Invariants
 
 - The section owns no tables and injects no repository; the orchestrator's only dependency is
-  the provider fan-out.
+  the provider fan-out. Its one write is the export audit row, through the Audit crosscut.
 - The fan-out is sequential — a simplicity choice, not a thread-safety requirement
   (design-rules.md, *Crosscuts, orchestrators and fan-out*); each provider reads through its own section.
 - **Nothing outlives the request.** The scoped service fans out over the providers once per
@@ -70,6 +76,9 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
   on the next request and no section has to tell this one about its writes
   (`EarlyEntryServiceTests.GetForUserAsync_SameScope_GathersOnce`,
   `EarlyEntryArchitectureTests.Section_RegistersOrchestratorPerRequest`).
+- An arrival day's **on site** count runs over the whole roster, so a range that starts mid-way still
+  counts the people who arrived before it (`EarlyEntryRosterControllerTests.Index_DateRange_OnSiteCountsEarlierArrivals`).
+  It assumes nobody leaves before the gate opens.
 - Per human: earliest date wins, sources are distinct and ordinal-compared in provider order,
   and `HasMultiple` is `Sources.Count > 1`.
 - The roster is gated by the section's own `EarlyEntryPolicies.Roster`. Early entry references no Shifts project.
