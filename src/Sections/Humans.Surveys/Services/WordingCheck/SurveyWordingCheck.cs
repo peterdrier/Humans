@@ -68,17 +68,17 @@ internal sealed class SurveyWordingCheck(
         {
             logger.LogWarning("Wording check for survey {SurveyId} failed: {Reason}", survey.Id, failure.Reason);
             return failure.OutOfCredit
-                ? WordingCheckResult.Failed(WordingCheckFailure.OutOfCredit, facts)
-                : WordingCheckResult.Failed(WordingCheckFailure.CallFailed, facts, failure.Reason);
+                ? WordingCheckResult.Failed(WordingCheckFailure.OutOfCredit)
+                : WordingCheckResult.Failed(WordingCheckFailure.CallFailed, failure.Reason);
         }
         if (final is null)
-            return WordingCheckResult.Failed(WordingCheckFailure.CallFailed, facts, "stream_incomplete");
+            return WordingCheckResult.Failed(WordingCheckFailure.CallFailed, "stream_incomplete");
         if (final.Final?.StopReason is "refusal")
-            return WordingCheckResult.Failed(WordingCheckFailure.Declined, facts);
+            return WordingCheckResult.Failed(WordingCheckFailure.Declined);
         if (final.Final?.StopReason is "max_tokens")
-            return WordingCheckResult.Failed(WordingCheckFailure.CutOff, facts);
+            return WordingCheckResult.Failed(WordingCheckFailure.CutOff);
 
-        var result = WordingCheckParser.Parse(text.ToString(), survey.Editable, facts);
+        var result = WordingCheckParser.Parse(text.ToString(), survey.Editable);
         if (result.Failure is not null)
             logger.LogWarning("Wording check for survey {SurveyId} returned an answer that did not parse: {Reason}",
                 survey.Id, result.FailureDetail);

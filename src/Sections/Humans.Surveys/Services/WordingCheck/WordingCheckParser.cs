@@ -10,7 +10,7 @@ namespace Humans.Surveys.Services.WordingCheck;
 /// </summary>
 internal static class WordingCheckParser
 {
-    internal static WordingCheckResult Parse(string json, SurveyEditInput survey, SurveyAudienceFacts facts)
+    internal static WordingCheckResult Parse(string json, SurveyEditInput survey)
     {
         JsonDocument document;
         try
@@ -19,14 +19,14 @@ internal static class WordingCheckParser
         }
         catch (JsonException)
         {
-            return WordingCheckResult.Failed(WordingCheckFailure.Unreadable, facts, "invalid_json");
+            return WordingCheckResult.Failed(WordingCheckFailure.Unreadable, "invalid_json");
         }
 
         using (document)
         {
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
-                return WordingCheckResult.Failed(WordingCheckFailure.Unreadable, facts, "not_an_object");
+                return WordingCheckResult.Failed(WordingCheckFailure.Unreadable, "not_an_object");
 
             var culture = survey.DefaultCulture;
             var title = ReadText(root, "title", survey.Title.ResolveOptional(culture, culture));
@@ -69,7 +69,7 @@ internal static class WordingCheckParser
                     rewrite));
             }
 
-            return new WordingCheckResult(title, intro, checks, facts);
+            return new WordingCheckResult(title, intro, checks);
         }
     }
 

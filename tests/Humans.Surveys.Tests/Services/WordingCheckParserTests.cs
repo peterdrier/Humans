@@ -13,10 +13,6 @@ public class WordingCheckParserTests
     private static readonly Guid ColourId = Guid.NewGuid();
     private static readonly Guid WhyId = Guid.NewGuid();
 
-    private static readonly SurveyAudienceFacts Facts = new(
-        "One team.", 9, false, 1, "Every answer is named.", 3, false, 0, 1, 9,
-        new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase));
-
     private static LocalizedText L(string en) => new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = en });
 
     private static QuestionInput Question(Guid id, int order, SurveyQuestionType type, string prompt,
@@ -50,7 +46,7 @@ public class WordingCheckParserTests
               "findings":[{"code":"leading","why":"Signals."},{"code":"made_up","why":"No."}]}]}
             """;
 
-        var result = WordingCheckParser.Parse(json, Survey(), Facts);
+        var result = WordingCheckParser.Parse(json, Survey());
 
         result.Questions.Single(q => q.QuestionId == ColourId).Findings
             .Should().ContainSingle().Which.Kind.Should().Be(WordingFinding.Leading);
@@ -61,7 +57,7 @@ public class WordingCheckParserTests
     {
         const string json = """{"questions":[{"number":3,"hears":"Why I chose red.","findings":[]}]}""";
 
-        var result = WordingCheckParser.Parse(json, Survey(), Facts);
+        var result = WordingCheckParser.Parse(json, Survey());
 
         result.Questions.Select(q => (q.QuestionId, q.Number)).Should().Equal((ColourId, 2), (WhyId, 3));
         result.Questions.Single(q => q.QuestionId == WhyId).Hears.Should().Be("Why I chose red.");
@@ -70,7 +66,7 @@ public class WordingCheckParserTests
     [HumansFact]
     public void Parse_NotJson_ReturnsUnreadable()
     {
-        var result = WordingCheckParser.Parse("Sorry, I cannot", Survey(), Facts);
+        var result = WordingCheckParser.Parse("Sorry, I cannot", Survey());
 
         result.Failure.Should().Be(WordingCheckFailure.Unreadable);
     }
@@ -84,7 +80,7 @@ public class WordingCheckParserTests
                          "ratingMin":null,"ratingMax":null,"ratingMinLabel":null,"ratingMaxLabel":null}}]}
             """;
 
-        var result = WordingCheckParser.Parse(json, Survey(), Facts);
+        var result = WordingCheckParser.Parse(json, Survey());
 
         result.Questions.Single(q => q.QuestionId == ColourId).Rewrite.Should().BeNull();
     }
@@ -94,7 +90,7 @@ public class WordingCheckParserTests
     {
         const string json = """{"title":{"findings":[],"rewrite":"Team survey"},"questions":[]}""";
 
-        var result = WordingCheckParser.Parse(json, Survey(), Facts);
+        var result = WordingCheckParser.Parse(json, Survey());
 
         result.Title!.Rewrite.Should().BeNull();
     }
