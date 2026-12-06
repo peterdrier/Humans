@@ -17,24 +17,22 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     private const string AdminImportJsPath = "/_content/Humans.CityPlanning/js/city-planning/barrio-map/admin-import.js";
     private const string HelpImagePath = "/_content/Humans.CityPlanning/img/city-planning/barrio-draw.png";
 
-    private static readonly int Year = 2026;
-
-    private static (string Url, string Copy)[] Pages =>
+    private static (string Url, string Copy)[] Pages(Guid eventId) =>
     [
         ("/CityPlanning", "Barrio zones"),                                          // CityPlanning_BarrioZones
         ("/CityPlanning/BarrioMap", "Barrio placement map"),                        // CityPlanning_BarrioMapTitle
         ("/CityPlanning/BarrioMap/Admin", "Barrio Map Admin"),                      // CityPlanning_Admin_Title
-        ($"/CityPlanning/ContainerMap/{Year}", "Container legend"),                 // Containers_MapLegend_Title
-        ($"/CityPlanning/BarrioMap/Admin/Containers/{Year}", "Container placement"),   // CityPlanning_Admin_ContainerPlacement
+        ($"/CityPlanning/ContainerMap/{eventId}", "Container legend"),              // Containers_MapLegend_Title
+        ($"/CityPlanning/BarrioMap/Admin/Containers/{eventId}", "Container placement"), // CityPlanning_Admin_ContainerPlacement
     ];
 
     [HumansFact(Timeout = 120000)]
     public async Task CityPlanningPages_Render_ApplyTagHelpers()
     {
-        await Factory.SeedActiveEventAsync();
+        var eventId = await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        foreach (var (url, copy) in Pages)
+        foreach (var (url, copy) in Pages(eventId))
         {
             var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
@@ -95,7 +93,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     {
         // An RCL asset comes from the static-web-assets manifest; a file provider that can't see it emits the bare src
         // with no ?v= rather than failing.
-        await Factory.SeedActiveEventAsync();
+        var eventId = await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         var expectations = new (string Url, string Asset)[]
@@ -103,7 +101,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
             ("/CityPlanning", MainJsPath),
             ("/CityPlanning/BarrioMap", BarrioMapJsPath),
             ("/CityPlanning/BarrioMap/Admin", AdminImportJsPath),
-            ($"/CityPlanning/ContainerMap/{Year}", ContainerMapJsPath),
+            ($"/CityPlanning/ContainerMap/{eventId}", ContainerMapJsPath),
         };
 
         foreach (var (url, asset) in expectations)
