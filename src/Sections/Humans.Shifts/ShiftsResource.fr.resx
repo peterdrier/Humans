@@ -1326,4 +1326,6 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Tes créneaux pour {0} sont prêts à être revus</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Tes plannings ont été copiés de la dernière édition et sont masqués aux bénévoles. Ajuste-les, puis utilise le bouton en forme d'œil pour afficher chaque planning aux bénévoles.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revoir les créneaux →</value></data>
+  <data name="Shifts_ShiftDash_CopyReminder" xml:space="preserve"><value>Cette édition n'a pas encore de plannings.</value></data>
+  <data name="Shifts_ShiftDash_CopyReminderLink" xml:space="preserve"><value>Copier les créneaux de la dernière édition</value></data>
 </root>

@@ -1327,4 +1327,6 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Je diensten voor {0} staan klaar om te bekijken</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Je roosters zijn gekopieerd van het vorige evenement en zijn verborgen voor vrijwilligers. Pas ze aan en gebruik dan de oogknop om elk rooster aan vrijwilligers te tonen.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Diensten bekijken →</value></data>
+  <data name="Shifts_ShiftDash_CopyReminder" xml:space="preserve"><value>Dit evenement heeft nog geen roosters.</value></data>
+  <data name="Shifts_ShiftDash_CopyReminderLink" xml:space="preserve"><value>Diensten van het vorige evenement kopiëren</value></data>
 </root>

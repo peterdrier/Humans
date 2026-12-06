@@ -22,6 +22,14 @@
         <span class="badge bg-secondary fs-6">@Localizer["Shifts_ShiftDash_ShiftsCount", Model.Shifts.Count]</span>
     </page-header>
 
+    @if (Model.Departments.Count == 0)
+    {
+        <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" authorize-policy="@PolicyNames.AdminOnly">
+            <span>@Localizer["Shifts_ShiftDash_CopyReminder"]</span>
+            <a class="btn btn-sm btn-primary" asp-controller="ShiftCopyAdmin" asp-action="Index">@Localizer["Shifts_ShiftDash_CopyReminderLink"]</a>
+        </div>
+    }
+
 
     @{
         string weeksPart = remainderDays == 0

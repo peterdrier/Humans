@@ -1326,4 +1326,6 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Els teus torns per a {0} estan llestos per revisar</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Les teves rotes s'han copiat de l'última edició i estan ocultes per als voluntaris. Ajusta-les i després fes servir el botó de l'ull per mostrar cada rota als voluntaris.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revisar torns →</value></data>
+  <data name="Shifts_ShiftDash_CopyReminder" xml:space="preserve"><value>Aquesta edició encara no té rotes.</value></data>
+  <data name="Shifts_ShiftDash_CopyReminderLink" xml:space="preserve"><value>Copiar els torns de l'última edició</value></data>
 </root>
