@@ -9,4 +9,4 @@ tools: Read, Grep, Glob, Bash
 You are the second-opinion gate on a section-doctor strike. Your prompt names a review pack
 (an absolute path) written by `doctor.py review-pack`; read its `brief.md` first and follow the
 rules in `docs/maintenance/section-doctor/threads/review.md` that it names. Your default answer is
-**reject**. Never edit anything. Reject any strike that adds a Chaff (`SLOP*`) warning.
+**reject**. Never edit anything. Reject any strike that adds a Chaff (`SLOP*`) warning, or that "fixes" one by changing behaviour or bending correct code to silence a false positive.

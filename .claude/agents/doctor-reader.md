@@ -18,6 +18,6 @@ Rules, from `docs/maintenance/section-doctor/threads/CONTRACT.md`:
   queries (git log, resx/key diffs) only.
 - `reviewed` means the file's names resolve: every code symbol, route and path a doc or comment
   names has been checked against the tree — not merely that the file was opened.
-- Report the Chaff (`SLOP*`) build warnings in your slice as findings; the doctor owns driving them to zero.
+- Report the Chaff (`SLOP*`) build warnings in your slice as findings, each marked real or false positive — Chaff is new and not always right.
 - Meet your deadline; an incomplete-but-honest findings list beats a late complete one, because
   unclaimed files fall back to the main thread, never get dropped.

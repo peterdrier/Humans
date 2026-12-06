@@ -148,6 +148,78 @@ themes:
       for the roles panel/members/lead-pills; TeamResourceService maps straight
       to UI/API snapshots). Repo sorts restored + re-baselined; they join the
       deferred multi-consumer view-moves above.
+  - id: chaff-slop0001
+    title: "Chaff SLOP0001: Doc comment restates the declaration"
+    detect: "build:SLOP0001"
+    review: light
+    last_swept: never
+    remaining: 4
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0003
+    title: "Chaff SLOP0003: Trivial async/await pass-through"
+    detect: "build:SLOP0003"
+    review: light
+    last_swept: never
+    remaining: 246
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0004
+    title: "Chaff SLOP0004: Parameterized test branches on its parameter"
+    detect: "build:SLOP0004"
+    review: light
+    last_swept: never
+    remaining: 146
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0005
+    title: "Chaff SLOP0005: Throw assertion checks only a broad type"
+    detect: "build:SLOP0005"
+    review: light
+    last_swept: never
+    remaining: 72
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0006
+    title: "Chaff SLOP0006: Comment restates the next statement"
+    detect: "build:SLOP0006"
+    review: light
+    last_swept: never
+    remaining: 2
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0007
+    title: "Chaff SLOP0007: Sentence-length or And-joined method/test names"
+    detect: "build:SLOP0007"
+    review: light
+    last_swept: never
+    remaining: 256
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0009
+    title: "Chaff SLOP0009: Dead speculative optional parameter"
+    detect: "build:SLOP0009"
+    review: light
+    last_swept: never
+    remaining: 119
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0011
+    title: "Chaff SLOP0011: Redundant null guard or null-coalesce"
+    detect: "build:SLOP0011"
+    review: light
+    last_swept: never
+    remaining: 1
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
   - id: inbox
     title: One-off inbox items
     detect: "cat docs/architecture/debt-ledger.yml src/Sections/*/Docs/debt.yml 2>/dev/null | grep -c '^  - added:'"

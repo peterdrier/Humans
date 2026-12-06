@@ -88,7 +88,7 @@ around.
 ## Standing constraints
 
 - Business functionality does not change.
-- **Chaff (`SLOP*`) warnings are the doctor's to burn down.** Each run drives its section's count toward zero and never adds one.
+- **Chaff (`SLOP*`) warnings:** a run may burn down its section's and never adds one. Chaff is new: treat each warning as a hypothesis — verify it before fixing, and file a false positive on `peterdrier/chaff` instead of bending the code or suppressing it.
 - No EF migrations, schema changes or data backfills — queue them. No analyzer suppressions.
   Never touch `[DontFix]`.
 - Public-surface additions need Peter; dead-surface deletion is the job (reviewer-gated).
