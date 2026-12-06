@@ -164,7 +164,7 @@ public class AgentAdminStatusServiceTests
         // Default store snapshot has UpdatedAt = MinValue until LoadAsync.
         var settings = Substitute.For<IAgentSettingsService>();
         settings.Current.Returns(new AgentSettingsDto(
-            Enabled: false, Model: "claude-sonnet-4-6",
+            Enabled: false,
             DailyMessageCap: 30, HourlyMessageCap: 10, DailyTokenCap: 50_000,
             RetentionDays: 90, UpdatedAt: Instant.MinValue));
 
@@ -201,7 +201,7 @@ public class AgentAdminStatusServiceTests
     {
         var settings = Substitute.For<IAgentSettingsService>();
         settings.Current.Returns(new AgentSettingsDto(
-            Enabled: true, Model: "claude-sonnet-4-6",
+            Enabled: true,
             DailyMessageCap: 30, HourlyMessageCap: 10, DailyTokenCap: 50_000,
             RetentionDays: 90, UpdatedAt: Instant.FromUtc(2026, 5, 1, 0, 0)));
         return settings;

@@ -59,13 +59,14 @@ public sealed record LLMStreamEvent(
     IReadOnlyList<LLMContentBlock>? AssistantContent = null,
     LLMFailure? Failure = null);
 
-/// <summary>Token counts, cumulative within one call. <c>StopReason</c> is the provider's, or <c>error</c>.</summary>
+/// <summary>Token counts, cumulative within one call, with the resolved model id. <c>StopReason</c> is the provider's, or <c>error</c>.</summary>
 public sealed record LLMUsage(
     int InputTokens,
     int OutputTokens,
     int CacheReadTokens,
     int CacheCreationTokens,
-    string? StopReason);
+    string? StopReason,
+    string? Model = null);
 
 /// <summary>
 /// Why a call failed, as a short code, never the provider's message. <c>OutOfCredit</c>: the provider refused the call

@@ -29,7 +29,6 @@ internal sealed class AgentAdminStatusService(
         var rows = await repo.ListMessagesSinceAsync(startOfWindow, cancellationToken);
 
         var settings1 = settings.Current;
-        var defaultModel = settings1.Model;
 
         // Conversation counts from the parent table — handles convs with no new messages in window.
         var convCount24Hours = await repo.CountConversationsInWindowAsync(window24Hours, now, cancellationToken);
@@ -40,10 +39,10 @@ internal sealed class AgentAdminStatusService(
         var usage7Days = BuildUsage(rows, window7Days, convCount7Days);
         var usage30Days = BuildUsage(rows, window30Days, convCount30Days);
 
-        var spend24Hours = BuildSpend(rows, window24Hours, defaultModel);
-        var spend7Days = BuildSpend(rows, window7Days, defaultModel);
-        var spend30Days = BuildSpend(rows, window30Days, defaultModel);
-        var spendMtd = BuildSpend(rows, firstOfMonth, defaultModel);
+        var spend24Hours = BuildSpend(rows, window24Hours);
+        var spend7Days = BuildSpend(rows, window7Days);
+        var spend30Days = BuildSpend(rows, window30Days);
+        var spendMtd = BuildSpend(rows, firstOfMonth);
 
         var outcomes7Days = rows
             .Where(r => r.CreatedAt >= window7Days && !string.IsNullOrEmpty(r.Outcome))
@@ -131,14 +130,14 @@ internal sealed class AgentAdminStatusService(
     }
 
     private static AgentSpendStats BuildSpend(
-        IReadOnlyList<AgentStatusMessageRow> rows, Instant since, string defaultModel)
+        IReadOnlyList<AgentStatusMessageRow> rows, Instant since)
     {
         // Per-message pricing so windows spanning a model change still report correctly.
         decimal input = 0m, output = 0m, cacheRead = 0m;
         foreach (var r in rows)
         {
             if (r.CreatedAt < since) break;
-            var model = string.IsNullOrEmpty(r.Model) ? defaultModel : r.Model;
+            var model = r.Model;
             var per = AgentPricing.Compute(r.PromptTokens, r.OutputTokens, r.CachedTokens, model);
             input += per.InputUsd;
             output += per.OutputUsd;

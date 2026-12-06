@@ -127,7 +127,7 @@ public class AgentControllerTests
 
         var settings = Substitute.For<IAgentSettingsService>();
         settings.Current.Returns(new AgentSettingsDto(
-            Enabled: enabled, Model: "m",
+            Enabled: enabled,
             DailyMessageCap: 10, HourlyMessageCap: 5, DailyTokenCap: 50_000,
             RetentionDays: 30, UpdatedAt: Instant.MinValue));
 

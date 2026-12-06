@@ -35,6 +35,38 @@ public sealed class LLMsServiceTests
     private static LLMStreamEvent Final(string stopReason, LLMFailure? failure = null) =>
         new(null, null, new LLMUsage(100, 20, 5, 3, stopReason), Failure: failure);
 
+    [HumansFact]
+    public async Task StreamAsync_DefaultRequested_ReportsResolvedModel()
+    {
+        _settings.GetValueAsync(SettingKeys.LLMsDefaultModel, Arg.Any<CancellationToken>())
+            .Returns("claude-configured");
+        var service = CreateService(
+            new LLMStreamEvent(null, null, null, Usage: new LLMUsage(100, 1, 0, 0, null)),
+            Final("end_turn"));
+        var events = new List<LLMStreamEvent>();
+
+        await foreach (var evt in service.StreamAsync(Request with { Model = null }))
+            events.Add(evt);
+
+        events[0].Usage!.Model.Should().Be("claude-configured");
+        events[1].Final!.Model.Should().Be("claude-configured");
+        _logged!.Model.Should().Be("claude-configured");
+    }
+
+    [HumansFact]
+    public async Task CountTokensAsync_DefaultRequested_UsesConfiguredModel()
+    {
+        _settings.GetValueAsync(SettingKeys.LLMsDefaultModel, Arg.Any<CancellationToken>())
+            .Returns("claude-configured");
+        var client = Substitute.For<IAnthropicClient>();
+        client.CountTokensAsync("claude-configured", "System", Arg.Any<CancellationToken>()).Returns(42);
+        var service = new LLMsService(client, _repo, Options.Create(new AnthropicOptions()),
+            new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, Substitute.For<IAuditLogService>(),
+            NullLogger<LLMsService>.Instance);
+
+        (await service.CountTokensAsync(null, "System")).Should().Be(42);
+    }
+
     [HumansTheory]
     [Xunit.InlineData("end_turn", false, false, nameof(LLMCallOutcome.Succeeded))]
     [Xunit.InlineData("refusal", false, false, nameof(LLMCallOutcome.Refused))]

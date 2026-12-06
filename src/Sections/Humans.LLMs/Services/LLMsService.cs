@@ -38,8 +38,13 @@ internal sealed class LLMsService(
         LLMStreamEvent? final = null;
         try
         {
-            await foreach (var evt in client.StreamAsync(request, cancellationToken))
+            await foreach (var chunk in client.StreamAsync(request, cancellationToken))
             {
+                var evt = chunk with
+                {
+                    Final = chunk.Final is { } completed ? completed with { Model = request.Model } : null,
+                    Usage = chunk.Usage is { } usage ? usage with { Model = request.Model } : null
+                };
                 latest = evt.Final ?? evt.Usage ?? latest;
                 if (evt.Final is not null)
                     final = evt;
@@ -53,8 +58,8 @@ internal sealed class LLMsService(
         }
     }
 
-    public Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default) =>
-        client.CountTokensAsync(model, text, cancellationToken);
+    public async Task<int> CountTokensAsync(string? model, string text, CancellationToken cancellationToken = default) =>
+        await client.CountTokensAsync(model ?? await GetDefaultModelAsync(cancellationToken), text, cancellationToken);
 
     public Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default) =>
         client.ListModelsAsync(cancellationToken);

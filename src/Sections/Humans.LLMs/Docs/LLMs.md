@@ -90,3 +90,5 @@ The register of every caller and what it sends to Anthropic. A new caller adds i
   the only caller of `ILLMsRepository`, which owns `llm_calls`.
 - `AnthropicClient` (internal, singleton, behind `IAnthropicClient`) is the only code that touches the Anthropic SDK.
   Config: `Anthropic:ApiKey` (`Anthropic__ApiKey`).
+
+Stream usage and final events carry the resolved model id, including when the caller requests the default with `Model: null`. Token counts also accept a null model to use the configured default.

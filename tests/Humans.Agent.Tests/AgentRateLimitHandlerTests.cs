@@ -74,7 +74,6 @@ public class AgentRateLimitHandlerTests
         var svc = Substitute.For<IAgentSettingsService>();
         svc.Current.Returns(new AgentSettingsDto(
             s.Enabled,
-            s.Model,
             s.DailyMessageCap,
             s.HourlyMessageCap,
             s.DailyTokenCap,

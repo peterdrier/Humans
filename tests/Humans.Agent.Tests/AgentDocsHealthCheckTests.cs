@@ -47,7 +47,7 @@ public class AgentDocsHealthCheckTests
     {
         var agent = Substitute.For<IAgentSettingsService>();
         agent.Current.Returns(new AgentSettingsDto(
-            Enabled: true, Model: "m",
+            Enabled: true,
             DailyMessageCap: 10, HourlyMessageCap: 5, DailyTokenCap: 50_000,
             RetentionDays: 30, UpdatedAt: Instant.MinValue));
         return new AgentDocsHealthCheck(agent, source, NullLogger<AgentDocsHealthCheck>.Instance)
