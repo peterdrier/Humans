@@ -9,7 +9,7 @@ what's overdue.
 
 | Process | Last Run | Next Due | Cadence | Est. Cost | Notes |
 |---------|----------|----------|---------|-----------|-------|
-| NuGet vulnerability check | 2026-10-21 | 2026-10-28 | Weekly | — | `dotnet list package --vulnerable`. 2026-10-21: 0 vulnerable (incl. transitive). |
+| NuGet vulnerability check | 2026-12-06 | 2026-12-13 | Weekly | — | `dotnet list package --vulnerable`. 2026-12-06: 0 vulnerable (incl. transitive). |
 | Freshness sweep (diff) | 2026-12-02 | 2026-12-09 | Weekly | — | `/freshness-sweep` — report at `docs/freshness/last-report.md`; narrative lives in each sweep's PR body. 2026-12-02: General Assembly agenda and elections, legacy Google-sync columns dropped, pending-only things to do; nothing prunable. |
 | Section doctor | 2026-08-17 | — | 1–2×/day | — | `/section-doctor` — frozen row (nobodies-collective/Humans#1069); each run writes `docs/health/runs/<date>-<Section>.md`. |
 | Debt sweep | 2026-11-13 | 2026-11-14 | Daily | — | Nightly [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
@@ -22,8 +22,8 @@ what's overdue.
 | GDPR audit | — | — | Quarterly | — | Exports, consent, PII logging |
 | Migration squash check | 2026-02-24 | 2026-03-24 | Monthly | — | Check `/Debug/DbVersion` on prod, QA (humans.n.burn.camp), and local dev. Oldest `lastApplied` across all three is the safe squash boundary. |
 | Architecture ratchet sweep (`arch-sweep`) | 2026-06-24 | 2026-07-08 | Bi-weekly | — | `dotnet test --filter "FullyQualifiedName~Architecture.Rules"`; baselines at `tests/Humans.Application.Tests/Architecture/`. 2026-06-24: all green, 0 regressions. |
-| NuGet full update | 2026-10-21 | 2026-11-21 | Monthly | — | Non-security package updates. Last: 2026-10-21 patch/minor batch; majors in their own PRs. |
-| About page package sync | 2026-10-21 | 2026-11-21 | Monthly | — | Sync `Views/About/Index.cshtml` versions to `Directory.Packages.props` after NuGet updates. Last: 2026-10-21 NuGet batch. |
+| NuGet full update | 2026-12-06 | 2026-12-13 | Weekly | — | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md), Sunday dispatcher slot. Last: peterdrier/Humans#2933. |
+| About page package sync | 2026-12-06 | 2026-12-13 | Weekly | — | Sync `Views/About/Index.cshtml` versions to `Directory.Packages.props` after NuGet updates. Last: peterdrier/Humans#2933. |
 | Repo stats + README milestones refresh | 2026-06-12 | 2026-07-12 | Monthly | — | `generate-stats.sh` rows + hand-maintained headers in `docs/development-stats.md`, `docs/reforge-history.csv`, README milestones. |
 | GitHub issue triage | 2026-06-10 | 2026-06-17 | Weekly | — | Last: 36 unscheduled → q2/q3; plan `local/sprint-2026-06-10.md`. |
 | App triage (`/triage`) | 2026-07-13 | 2026-07-20 | Weekly | — | Logs + agent + in-app issues (prod). Last findings → #926–#931; in-app execution deferred by Peter. |
