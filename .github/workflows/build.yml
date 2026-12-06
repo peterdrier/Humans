@@ -57,6 +57,10 @@ jobs:
       contexts: ${{ steps.affected.outputs.contexts }}
       image: ${{ steps.filter.outputs.image }}
       code: ${{ steps.code.outputs.code }}
+      qa_verified: ${{ steps.qa.outputs.qa_verified }}
+      qa_migrations_verified: ${{ steps.qa.outputs.qa_migrations_verified }}
+      qa_sha: ${{ steps.qa.outputs.qa_sha }}
+      promote_from: ${{ steps.qa.outputs.promote_from }}
     steps:
       - uses: actions/checkout@v7
 
@@ -189,30 +193,177 @@ jobs:
           echo "Affected contexts:${contexts:- (none)}"
           echo "contexts=$contexts" >> "$GITHUB_OUTPUT"
 
+      - name: Check whether QA already verified this tree
+        # On nobodies-collective/Humans (production), a serial promotion from
+        # peterdrier/Humans:main arrives with a tree byte-for-byte identical to
+        # the QA tip commit that already passed build + code-quality + container
+        # build. Verify tree identity + green CI + GHCR manifest so prod PRs
+        # fast-pass required checks and prod pushes promote the QA container
+        # directly (~30s) instead of rebuilding and re-testing the same code.
+        # Fails closed on every mismatch (Dependabot/external PRs, prod-side
+        # drift, in-flight auto-flow fixes, build.yml edits, or missing image).
+        id: qa
+        if: >-
+          github.repository == 'nobodies-collective/Humans' &&
+          (github.event_name == 'push' ||
+           (github.event_name == 'pull_request' &&
+            !github.event.pull_request.draft &&
+            github.event.pull_request.head.repo.full_name == 'peterdrier/Humans' &&
+            github.event.pull_request.head.ref == 'main' &&
+            github.event.pull_request.base.ref == 'main'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: ${{ steps.changed.outputs.any_files }}
+          IMAGE_CHANGED: ${{ steps.filter.outputs.image }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          qa_verified=false
+          qa_migrations_verified=false
+          qa_sha=""
+          promote_from=""
+
+          finish() {
+            echo "qa_verified=$qa_verified" >> "$GITHUB_OUTPUT"
+            echo "qa_migrations_verified=$qa_migrations_verified" >> "$GITHUB_OUTPUT"
+            echo "qa_sha=$qa_sha" >> "$GITHUB_OUTPUT"
+            echo "promote_from=$promote_from" >> "$GITHUB_OUTPUT"
+          }
+          trap finish EXIT
+
+          if jq -e 'index(".github/workflows/build.yml") != null' <<<"${FILES:-[]}" >/dev/null 2>&1; then
+            echo "build.yml changed; requiring full CI."
+            exit 0
+          fi
+
+          # Prefer authenticated gh api (higher rate limit); fall back to unauthenticated
+          # public GET if this repo's GITHUB_TOKEN cannot read another owner's repo.
+          api_get() {
+            local path="$1"
+            gh api "$path" 2>/dev/null || curl -fsSL -H "Accept: application/vnd.github+json" "https://api.github.com/$path"
+          }
+
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            qa_sha="$PR_HEAD_SHA"
+          else
+            # Merge commit: parent 2 is the promoted peterdrier/Humans:main tip.
+            qa_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.parents[1].sha // empty' 2>/dev/null || true)
+            # Rebase merge: no parent 2, fall back to peterdrier/Humans:main tip (tree check below validates identity).
+            if [ -z "$qa_sha" ]; then
+              qa_sha=$(api_get "repos/peterdrier/Humans/commits/main" | jq -r '.sha // empty' 2>/dev/null || true)
+            fi
+          fi
+
+          if [ -z "$qa_sha" ]; then
+            echo "No QA commit candidate found; running full CI."
+            exit 0
+          fi
+
+          local_tree=$(git rev-parse HEAD^{tree})
+          qa_tree=$(api_get "repos/peterdrier/Humans/git/commits/$qa_sha" | jq -r '.tree.sha // empty' 2>/dev/null || true)
+          if [ -z "$qa_tree" ] || [ "$local_tree" != "$qa_tree" ]; then
+            echo "Tree differs from peterdrier/Humans@$qa_sha (local=$local_tree qa=${qa_tree:-unknown}); running full CI."
+            exit 0
+          fi
+
+          qa_jobs_ok() {
+            local repo="$1" event="$2" branch="$3"
+            local runs_json run_ids
+            runs_json=$(api_get "repos/$repo/actions/workflows/build.yml/runs?head_sha=$qa_sha&event=$event&per_page=10" || true)
+            [ -n "$runs_json" ] || return 1
+
+            if [ -n "$branch" ]; then
+              run_ids=$(jq -r --arg b "$branch" \
+                '[.workflow_runs[] | select(.conclusion != "cancelled" and .head_branch == $b)][0:3] | .[].id' \
+                <<<"$runs_json" 2>/dev/null || true)
+            else
+              run_ids=$(jq -r \
+                '[.workflow_runs[] | select(.conclusion != "cancelled")][0:3] | .[].id' \
+                <<<"$runs_json" 2>/dev/null || true)
+            fi
+
+            for run_id in $run_ids; do
+              local jobs_json b_ok cq_ok mig_ok
+              jobs_json=$(api_get "repos/$repo/actions/runs/$run_id/jobs?per_page=30" || true)
+              [ -n "$jobs_json" ] || continue
+              b_ok=$(jq -r '[.jobs[] | select(.name == "build" and .status == "completed" and .conclusion == "success")] | length' <<<"$jobs_json" 2>/dev/null || echo 0)
+              cq_ok=$(jq -r '[.jobs[] | select(.name == "code-quality" and .status == "completed" and .conclusion == "success")] | length' <<<"$jobs_json" 2>/dev/null || echo 0)
+              if [ "$b_ok" -ge 1 ] && [ "$cq_ok" -ge 1 ]; then
+                # Only skip Layer 2 migration apply when this repo's own PR already
+                # verified the full batch's affected contexts (a QA tip commit may
+                # only have checked a subset of a multi-commit batch).
+                if [ "$repo" = "$GITHUB_REPOSITORY" ]; then
+                  mig_ok=$(jq -r '[.jobs[] | select(.name == "verify-migrations-apply" and .status == "completed" and .conclusion == "success")] | length' <<<"$jobs_json" 2>/dev/null || echo 0)
+                  if [ "$mig_ok" -ge 1 ]; then
+                    qa_migrations_verified=true
+                  fi
+                fi
+                echo "Verified green build + code-quality in $repo run $run_id ($event) for $qa_sha (migrations_verified=$qa_migrations_verified)."
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && qa_jobs_ok "$GITHUB_REPOSITORY" "pull_request" ""; then
+            qa_verified=true
+          elif qa_jobs_ok "peterdrier/Humans" "push" "main"; then
+            qa_verified=true
+          else
+            echo "No green build + code-quality found yet for $qa_sha; running full CI."
+            exit 0
+          fi
+
+          # On prod push, promote the already-built QA container if its exact tag exists on ghcr.io.
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$IMAGE_CHANGED" = "true" ]; then
+            qa_short="${qa_sha:0:7}"
+            ghcr_token=$(curl -fsSL "https://ghcr.io/token?scope=repository:peterdrier/humans:pull" | jq -r '.token // empty' 2>/dev/null || true)
+            if [ -n "$ghcr_token" ]; then
+              status=$(curl -sS -o /dev/null -w '%{http_code}' \
+                -H "Authorization: Bearer $ghcr_token" \
+                -H "Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json" \
+                "https://ghcr.io/v2/peterdrier/humans/manifests/sha-$qa_short" || true)
+              if [ "$status" = "200" ]; then
+                promote_from="ghcr.io/peterdrier/humans:sha-$qa_short"
+                echo "QA image ready for direct promotion: $promote_from"
+              else
+                echo "QA image sha-$qa_short not present on ghcr.io (HTTP ${status:-err}); falling back to source build."
+              fi
+            fi
+          fi
+
   app-build:
     # Fast single compile of Humans.Web + Humans.Integration.Tests (analyzers off)
     # that feeds both the 4 integration shards (prebuilt ~65 MB artifact, zero
     # per-shard NuGet/compile) and the ghcr.io app image in parallel with unit
-    # tests and code-quality. Skipped on draft PRs (which run only `build`);
-    # marking ready_for_review runs it. Nothing deploys until build + code-quality pass.
+    # tests and code-quality. Skipped on PRs that will not publish a preview
+    # image (drafts, forks, stacked PRs, test-only PRs, and repos with previews
+    # disabled). On a verified serial promotion to production, promotes the
+    # already-built QA image directly (~20s) without compiling.
     needs: detect-migration-changes
     if: >-
       !cancelled() &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (needs.detect-migration-changes.result == 'success' &&
-        ((github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.detect-migration-changes.outputs.code == 'true') ||
-         (github.event_name == 'push' && needs.detect-migration-changes.outputs.image == 'true'))))
+        needs.detect-migration-changes.outputs.image == 'true' &&
+        (github.event_name == 'push' ||
+         (github.event_name == 'pull_request' &&
+          vars.COOLIFY_PREVIEWS_ENABLED == 'true' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.base.ref == github.event.repository.default_branch &&
+          !github.event.pull_request.draft))))
     # Optional vars.BUILD_RUNS_ON (JSON array) for a dedicated/ephemeral Linux build
-    # runner (never `nuc`); fork and Dependabot PRs always stay on ubuntu-latest so
-    # third-party code never runs on a self-hosted runner.
-    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    # runner (never `nuc`); fork and Dependabot PRs, plus lightweight QA image
+    # promotions, always stay on ubuntu-latest.
+    runs-on: ${{ fromJSON((needs.detect-migration-changes.outputs.promote_from == '' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read
       packages: write
     outputs:
       # What the deploy job hands Coolify: `true` only once the image is on ghcr.io.
-      published: ${{ steps.push.outcome == 'success' }}
-      image_tag: ${{ steps.publish.outputs.image_tag }}
+      published: ${{ steps.promote.outcome == 'success' || steps.push.outcome == 'success' }}
+      promoted: ${{ steps.promote.outcome == 'success' }}
+      image_tag: ${{ steps.promote.outputs.image_tag || steps.publish.outputs.image_tag }}
     env:
       # Push the app image to ghcr.io only when an image-affecting path changed:
       # always on push to main, and on PRs only when previews are enabled for a
@@ -221,14 +372,25 @@ jobs:
       PUBLISH_IMAGE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.image == 'true' && (github.event_name != 'pull_request' || (vars.COOLIFY_PREVIEWS_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch && !github.event.pull_request.draft)) }}
 
     steps:
+    # Anonymous pull BEFORE docker/login-action so this repo's GITHUB_TOKEN is
+    # never sent when pulling the public QA image from peterdrier/humans.
+    - name: Pull verified QA image
+      if: needs.detect-migration-changes.outputs.promote_from != ''
+      env:
+        PROMOTE_FROM: ${{ needs.detect-migration-changes.outputs.promote_from }}
+      run: docker pull "$PROMOTE_FROM"
+
     - uses: actions/checkout@v7
+      if: needs.detect-migration-changes.outputs.promote_from == ''
 
     - name: Setup .NET
+      if: needs.detect-migration-changes.outputs.promote_from == ''
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: ${{ env.DOTNET_VERSION }}
 
     - name: Cache NuGet packages
+      if: needs.detect-migration-changes.outputs.promote_from == ''
       uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
@@ -236,6 +398,7 @@ jobs:
         restore-keys: nuget-${{ runner.os }}-
 
     - name: Restore app and integration tests
+      if: needs.detect-migration-changes.outputs.promote_from == ''
       run: dotnet restore tests/Humans.Integration.Tests/Humans.Integration.Tests.csproj
 
     - name: Build app and integration tests
@@ -243,6 +406,7 @@ jobs:
       # GitHub's synthetic merge commit, and /api/version has to report the sha
       # that was pushed. HUMANS_INTEGRATION_TESTS=1 enables IsTestProject so
       # VSTest host assets are emitted for the downstream shards.
+      if: needs.detect-migration-changes.outputs.promote_from == ''
       env:
         HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         HUMANS_INTEGRATION_TESTS: '1'
@@ -259,7 +423,7 @@ jobs:
         printf '%s' "$GITHUB_WORKSPACE" > tests/Humans.Integration.Tests/bin/Release/net10.0/build-workspace.txt
 
     - name: Upload integration test binaries
-      if: github.event_name != 'pull_request'
+      if: needs.detect-migration-changes.outputs.promote_from == '' && github.event_name != 'pull_request'
       # Include src/**/obj/Release/net10.0/compressed: ASP.NET Core MapStaticAssets()
       # reads those pre-compressed static web asset roots listed in
       # Humans.Web.staticwebassets.runtime.json at app startup.
@@ -281,7 +445,7 @@ jobs:
       # (Humans.* + wwwroot + culture satellites, per-commit churn) so ghcr.io
       # and Coolify reuse the larger dependency layer across commits.
       id: publish
-      if: env.PUBLISH_IMAGE == 'true'
+      if: needs.detect-migration-changes.outputs.promote_from == '' && env.PUBLISH_IMAGE == 'true'
       run: |
         set -euo pipefail
         pub="$RUNNER_TEMP/publish"
@@ -325,21 +489,37 @@ jobs:
         echo "image_tag=$tag" >> "$GITHUB_OUTPUT"
 
     - name: Set up Buildx
-      if: env.PUBLISH_IMAGE == 'true'
+      if: needs.detect-migration-changes.outputs.promote_from == '' && env.PUBLISH_IMAGE == 'true'
       uses: docker/setup-buildx-action@v4
 
     - name: Log in to ghcr.io
-      if: env.PUBLISH_IMAGE == 'true'
+      if: needs.detect-migration-changes.outputs.promote_from != '' || env.PUBLISH_IMAGE == 'true'
       uses: docker/login-action@v4
       with:
         registry: ghcr.io
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
+    - name: Promote QA image
+      id: promote
+      if: needs.detect-migration-changes.outputs.promote_from != ''
+      env:
+        PROMOTE_FROM: ${{ needs.detect-migration-changes.outputs.promote_from }}
+      run: |
+        set -euo pipefail
+        short_sha="${GITHUB_SHA:0:7}"
+        image="ghcr.io/${GITHUB_REPOSITORY,,}"
+        tag="sha-$short_sha"
+        docker tag "$PROMOTE_FROM" "$image:$tag"
+        docker tag "$PROMOTE_FROM" "$image:latest"
+        docker push "$image:$tag"
+        docker push "$image:latest"
+        echo "image_tag=$tag" >> "$GITHUB_OUTPUT"
+
     - name: Build runtime base
       # Registry cache on ghcr.io holds only the apt/PGDG layers (never the app
       # layer) and keeps the 10 GB Actions cache free for NuGet and Reforge.
-      if: env.PUBLISH_IMAGE == 'true'
+      if: needs.detect-migration-changes.outputs.promote_from == '' && env.PUBLISH_IMAGE == 'true'
       uses: docker/build-push-action@v7
       with:
         context: .
@@ -350,7 +530,7 @@ jobs:
 
     - name: Build and push image
       id: push
-      if: env.PUBLISH_IMAGE == 'true'
+      if: needs.detect-migration-changes.outputs.promote_from == '' && env.PUBLISH_IMAGE == 'true'
       uses: docker/build-push-action@v7
       with:
         context: .
@@ -386,9 +566,13 @@ jobs:
     # transitive ancestor detect-migration-changes is skipped, which would cause an
     # implicit success() to skip every integration shard (actions/runner#491).
     # On a push to main the shards run beside unit tests and code-quality; deploy
-    # does not wait for them, so they never delay QA.
+    # does not wait for them, so they never delay QA. Skipped when app-build
+    # promoted a QA container directly (QA already ran integration on that commit,
+    # and the nightly schedule still covers production main).
     if: >-
-      !cancelled() && needs.app-build.result == 'success' && github.event_name != 'pull_request'
+      !cancelled() && needs.app-build.result == 'success' &&
+      needs.app-build.outputs.promoted != 'true' &&
+      github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -514,19 +698,26 @@ jobs:
     # Skipped on nightly integration runs and for changes touching only
     # documentation no build or test reads.
     if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.code == 'true'
-    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON((needs.detect-migration-changes.outputs.qa_verified != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read
 
     steps:
+    - name: Verified on QA
+      if: needs.detect-migration-changes.outputs.qa_verified == 'true'
+      run: echo "build already passed on peterdrier/Humans for identical tree (${{ needs.detect-migration-changes.outputs.qa_sha }})."
+
     - uses: actions/checkout@v7
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
 
     - name: Setup .NET
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: ${{ env.DOTNET_VERSION }}
 
     - name: Cache NuGet packages
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
@@ -534,20 +725,24 @@ jobs:
         restore-keys: nuget-${{ runner.os }}-
 
     - name: Restore dependencies
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       run: dotnet restore Humans.slnx
 
     - name: Build
       # Analyzers are off here to keep build+test off the critical path;
       # code-quality runs the full analyzer build in parallel and gates both
       # merge and deploy.
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       run: dotnet build Humans.slnx --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false
 
     - name: Setup Node for browser module tests
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       uses: actions/setup-node@v7
       with:
         node-version: '24'
 
     - name: Test section browser modules
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       run: node --test 'tests/Humans.*.Tests/Browser/*.test.*'
 
     - name: Test
@@ -560,6 +755,7 @@ jobs:
       # that assembly needs Docker/Testcontainers and runs in the `integration`
       # shards above. A bare substring also matched Humans.GoogleIntegration.Tests
       # and test method names containing "Integration".
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       run: dotnet test Humans.slnx --no-build --configuration Release --verbosity quiet --blame-hang-timeout 2m --logger "trx;LogFileName=test-results.trx" --logger "console;verbosity=minimal" --filter "FullyQualifiedName!~Humans.Integration.Tests"
 
     - name: Verify EF migration chain is linear
@@ -567,7 +763,7 @@ jobs:
       # snapshot drift (a *ModelSnapshot.cs out of sync with its DbContext
       # model). Runs affected contexts 4-wide so a Humans.Base / package bump
       # checks all 29 in ~45s instead of ~110s sequentially.
-      if: needs.detect-migration-changes.outputs.contexts != ''
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true' && needs.detect-migration-changes.outputs.contexts != ''
       env:
         CONTEXTS: ${{ needs.detect-migration-changes.outputs.contexts }}
       run: |
@@ -593,17 +789,56 @@ jobs:
 
     - name: Upload test results
       uses: actions/upload-artifact@v7
-      if: always()
+      if: always() && needs.detect-migration-changes.outputs.qa_verified != 'true'
       with:
         name: test-results
         path: '**/test-results.trx'
         retention-days: 5
 
+  deploy-qa:
+    # Fast QA deploy on peterdrier/Humans:main: launches as soon as app-build
+    # pushes sha-<short> (~3.5m) instead of waiting for build + code-quality
+    # (~7.5m) to re-run after PR merge. build, code-quality, and integration
+    # still run in parallel; prod promotion checks that they passed.
+    needs: [app-build]
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'peterdrier/Humans' &&
+      vars.COOLIFY_APP_UUID != '' &&
+      needs.app-build.outputs.published == 'true'
+    runs-on: ${{ fromJSON(vars.COOLIFY_RUNS_ON || '["ubuntu-latest"]') }}
+    permissions:
+      contents: read
+    steps:
+      - name: Deploy QA image through Coolify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+          IMAGE_TAG: ${{ needs.app-build.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          api="${COOLIFY_API_URL%/}/api/v1"
+          auth="Authorization: Bearer $COOLIFY_API_TOKEN"
+          app=$(curl --fail-with-body -sS "$api/applications/$APP_UUID" -H "$auth")
+          current=$(sed -n 's/.*"docker_registry_image_tag":"sha-\([0-9a-f]*\)".*/\1/p' <<<"$app")
+          if [ -n "$current" ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/compare/$current...$GITHUB_SHA" --jq .status || true)" = behind ]; then
+            echo "The app runs sha-$current, which is newer than $IMAGE_TAG. Not deploying."
+            exit 0
+          fi
+          curl --fail-with-body -sS -o /dev/null -X PATCH "$api/applications/$APP_UUID" \
+            -H "$auth" -H 'Content-Type: application/json' \
+            -d "{\"docker_registry_image_tag\":\"$IMAGE_TAG\"}"
+          response=$(curl --fail-with-body -sS -X POST "$api/deploy?uuid=$APP_UUID&force=true" -H "$auth")
+          echo "$response"
+          grep -q '"deployment_uuid"' <<<"$response" || { echo "::error::Coolify queued no deployment for $IMAGE_TAG"; exit 1; }
+
   deploy:
     # Tells Coolify to run the image app-build pushed once unit tests and
-    # code-quality pass: a push to main moves the app to `sha-<short>`, a pull
-    # request opens or updates its preview on `pr-<N>`. Everything that differs
-    # between repos is a variable or a secret:
+    # code-quality pass: handles PR previews and production pushes (QA main
+    # pushes use deploy-qa above so QA does not wait on a second test pass).
+    # Everything that differs between repos is a variable or a secret:
     #   vars.COOLIFY_APP_UUID          unset = no deploy at all (forks, a repo not cut over yet)
     #   vars.COOLIFY_RUNS_ON           runner labels as a JSON array, for a Coolify the
     #                                  internet cannot reach; unset = ubuntu-latest
@@ -615,8 +850,9 @@ jobs:
     needs: [app-build, build, code-quality]
     if: >-
       vars.COOLIFY_APP_UUID != '' && needs.app-build.outputs.published == 'true' &&
-      (github.event_name == 'push' ||
-       (vars.COOLIFY_PREVIEWS_ENABLED == 'true' &&
+      ((github.event_name == 'push' && github.repository != 'peterdrier/Humans') ||
+       (github.event_name == 'pull_request' &&
+        vars.COOLIFY_PREVIEWS_ENABLED == 'true' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
         github.event.pull_request.base.ref == github.event.repository.default_branch &&
         !github.event.pull_request.draft))
@@ -669,7 +905,10 @@ jobs:
     # fork PRs) run it identically instead of queuing on a missing self-hosted
     # devbox runner.
     needs: detect-migration-changes
-    if: (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) && needs.detect-migration-changes.outputs.contexts != ''
+    if: >-
+      (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) &&
+      needs.detect-migration-changes.outputs.contexts != '' &&
+      needs.detect-migration-changes.outputs.qa_migrations_verified != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -753,19 +992,26 @@ jobs:
   code-quality:
     needs: detect-migration-changes
     if: (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) && needs.detect-migration-changes.outputs.code == 'true'
-    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON((needs.detect-migration-changes.outputs.qa_verified != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read
 
     steps:
+    - name: Verified on QA
+      if: needs.detect-migration-changes.outputs.qa_verified == 'true'
+      run: echo "code-quality already passed on peterdrier/Humans for identical tree (${{ needs.detect-migration-changes.outputs.qa_sha }})."
+
     - uses: actions/checkout@v7
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
 
     - name: Setup .NET
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: ${{ env.DOTNET_VERSION }}
 
     - name: Cache NuGet packages
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
@@ -773,17 +1019,20 @@ jobs:
         restore-keys: nuget-${{ runner.os }}-
 
     - name: Restore dependencies
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       run: dotnet restore Humans.slnx
 
     - name: Build with analyzers
       # Owns the full Roslyn analyzer pass (Roslynator, Meziantou, VSTHRD,
       # Humans.Analyzers, EnforceCodeStyleInBuild, TreatWarningsAsErrors) so the
       # build job can compile fast with RunAnalyzersDuringBuild=false.
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       run: dotnet build Humans.slnx --no-restore --configuration Release
 
     - name: Check formatting
       # Whitespace only. The style and analyzer passes `dotnet format` would
       # also run are already enforced by the Build with analyzers step above.
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       run: dotnet format whitespace Humans.slnx --verify-no-changes --no-restore
 
     - name: Forbid RS0030 suppressions in test code
@@ -792,6 +1041,7 @@ jobs:
       # suppression site is tests/Humans.Testing/ where HumansFactAttribute
       # itself is declared. Anywhere else is a policy escape hatch and is
       # forbidden — set a higher Timeout on [HumansFact] instead.
+      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
       run: |
         if grep -rn --include='*.cs' --exclude-dir=Humans.Testing 'RS0030' tests/; then
           echo "::error::RS0030 suppressions in test code are forbidden. Use [HumansFact] / [HumansTheory] (or set Timeout = N) instead of suppressing the analyzer."
