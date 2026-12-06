@@ -71,7 +71,7 @@ public sealed class SystemRolesControllerTests
     }
 
     private static ValueTask<UserInfo?> UserAsync(Guid id) => new(new UserInfo(
-        id, "Member", false, "en", null, Instant.FromUnixTimeSeconds(0),
+        id, "Member", false, "en", Instant.FromUnixTimeSeconds(0),
         null, null, null, null, null, null,
         null, null, null, [], [], null));
 

@@ -38,7 +38,7 @@ public sealed class MemberOutboxControllerTests
 
     private void GivenKnownUser(Guid id) =>
         _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new UserInfo(
-            id, "Member", false, "en", null, Instant.FromUnixTimeSeconds(0),
+            id, "Member", false, "en", Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
             null, null, null, [], [], null));
 

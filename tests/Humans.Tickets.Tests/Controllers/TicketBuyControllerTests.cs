@@ -27,7 +27,7 @@ public class TicketBuyControllerTests
     {
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(
-            new UserInfo(_userId, "Buyer", false, "en", null, Now, Now, null, null, null, null, null, null, null, null, [], [], null));
+            new UserInfo(_userId, "Buyer", false, "en", Now, Now, null, null, null, null, null, null, null, null, [], [], null));
         return new TicketBuyController(_checkout, Substitute.For<ISignInLinkService>(), Substitute.For<IEarlyEntryService>(),
             users, Substitute.For<IStringLocalizer<TicketsResource>>().AddFormatting(), NullLogger<TicketBuyController>.Instance)
         {
@@ -134,7 +134,7 @@ public class TicketBuyControllerTests
     {
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(ViewerId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
-            new UserInfo(ViewerId, "Viewer", false, "en", null, Instant.MinValue, null, null, null, null, null, null, null, null,
+            new UserInfo(ViewerId, "Viewer", false, "en", Instant.MinValue, null, null, null, null, null, null, null, null,
                 "viewer@example.com", [], [], null)));
         var http = new DefaultHttpContext
         {
