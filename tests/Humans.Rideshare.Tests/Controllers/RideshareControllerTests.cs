@@ -249,12 +249,12 @@ public sealed class RideshareControllerTests
             controller.ModelState.IsValid.Should().BeTrue();
             if (offer)
                 await _rideshare.Received(1).UpdateOfferAsync(Arg.Any<Guid>(), _me,
-                    Arg.Is<TripSave>(save => (int)save.Direction == 0 && (int)save.VehicleType == 0
-                        && (int)save.LuggageCapacity == 0 && (int)save.CostSharing == 0
+                    Arg.Is<TripSave>(save => save.Direction == default && save.VehicleType == default
+                        && save.LuggageCapacity == default && save.CostSharing == default
                         && save.ExpectedDurationDays == 1 && save.SeatsOffered == 1 && save.WillingToDetour == choice));
             else
                 await _rideshare.Received(1).UpdateRequestAsync(Arg.Any<Guid>(), _me,
-                    Arg.Is<RequestSave>(save => (int)save.Direction == 0 && (int)save.LuggageLoad == 0 && save.PartySize == 1 && save.CanContributeToFuel == choice));
+                    Arg.Is<RequestSave>(save => save.Direction == default && save.LuggageLoad == default && save.PartySize == 1 && save.CanContributeToFuel == choice));
         }
     }
 
@@ -525,7 +525,7 @@ public sealed class RideshareControllerTests
     }
 
     private static UserInfo User(Guid id) => new(
-        id, "Ada", false, "en", null, Now,
+        id, "Ada", false, "en", Now,
         null, null, null, null, null, null,
         null, null, null, [], [], null);
 }

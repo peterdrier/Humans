@@ -363,7 +363,7 @@ internal sealed class ShiftsController(
             // Name the broken rule: a bare "invalid" leaves the operator guessing which field to fix.
             var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)
                 .Where(m => !string.IsNullOrWhiteSpace(m)).Distinct(StringComparer.Ordinal).ToList();
-            SetError(errors.Count > 0 ? string.Join(" ", errors) : "Invalid event settings.");
+            SetError(errors.Count > 0 ? string.Join(' ', errors) : "Invalid event settings.");
             return Redirect("/Settings#shifts");
         }
 

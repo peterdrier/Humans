@@ -12,7 +12,6 @@ using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Store.Authorization;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;

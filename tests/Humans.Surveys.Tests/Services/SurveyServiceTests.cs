@@ -1015,6 +1015,48 @@ public class SurveyServiceTests
         await _repo.Received(1).UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
     }
 
+    private static LocalizedText EnEs(string en, string es)
+        => new(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = en, ["es"] = es });
+
+    [HumansFact]
+    public async Task UpdateAsync_DefaultTextChanged_DropsItsTranslations()
+    {
+        var id = Guid.NewGuid();
+        var existing = ExistingSurveyMatchingInput(id);
+        existing.Title = EnEs("Title", "Título");
+        existing.Intro = EnEs("Intro", "Introducción");
+        _repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Survey?>(existing));
+        Survey? saved = null;
+        await _repo.UpdateAsync(Arg.Do<Survey>(survey => saved = survey), Arg.Any<CancellationToken>());
+
+        await CreateService().UpdateAsync(id, Input() with
+        {
+            Title = EnEs("New title", "Título"),
+            Intro = EnEs("Intro", "Introducción"),
+        }, SurveysAdmin(Guid.NewGuid()));
+
+        saved!.Title.Values.Should().ContainSingle().Which.Value.Should().Be("New title");
+        saved.Intro.Values.Should().ContainKey("es");
+    }
+
+    [HumansFact]
+    public async Task SaveTranslationsAsync_BlankEntry_RemovesTranslation()
+    {
+        var id = Guid.NewGuid();
+        var existing = ExistingSurveyMatchingInput(id);
+        existing.Intro = EnEs("Intro", "Introducción");
+        _repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Survey?>(existing));
+        Survey? saved = null;
+        await _repo.UpdateAsync(Arg.Do<Survey>(survey => saved = survey), Arg.Any<CancellationToken>());
+
+        var result = await CreateService().SaveTranslationsAsync(
+            id, "es", new Dictionary<string, string>(StringComparer.Ordinal) { ["title"] = " Título ", ["intro"] = "" }, SurveysAdmin(Guid.NewGuid()));
+
+        result.Succeeded.Should().BeTrue();
+        saved!.Title.Values["es"].Should().Be("Título");
+        saved.Intro.Values.Should().NotContainKey("es");
+    }
+
     [HumansFact]
     public async Task UpdateAsync_FieldsChanged_AuditNamesThem()
     {
@@ -1521,7 +1563,6 @@ public class SurveyServiceTests
             BurnerName: "Voter",
             IsGdprAnonymized: false,
             PreferredLanguage: "en",
-            FallbackPictureUrl: null,
             CreatedAt: Instant.MinValue,
             LastSignInAt: null,
             DeletionRequestedAt: null,
@@ -2692,7 +2733,7 @@ public class SurveyServiceTests
     }
 
     private static UserInfo UserInfoWithName(Guid id, string burnerName, string culture = "en") => new(
-        id, burnerName, false, culture, null, Instant.MinValue, null, null, null, null,
+        id, burnerName, false, culture, Instant.MinValue, null, null, null, null,
         null, null, null, null, null,
         [], [], null);
 
@@ -2707,7 +2748,7 @@ public class SurveyServiceTests
     [HumansFact]
     public async Task ResolveAnswerContextAsync_TokenFails_ReturnsTokenFailure()
     {
-        _tokenProvider.Resolve("bad").Returns(((Guid?)null, SurveyLinkFailure.Expired));
+        _tokenProvider.Resolve("bad").Returns((null, SurveyLinkFailure.Expired));
 
         var link = await CreateResponses().ResolveAnswerContextAsync("bad");
 
@@ -4839,7 +4880,7 @@ public class SurveyServiceTests
         var followUp = result!.Questions.Single(q => q.QuestionId == whyId);
         followUp.FollowUpOf.Should().Be(choiceId);
         followUp.AskedWhen.Should().Equal("No", "Maybe");
-        followUp.FreeTextByParentChoice.Select(g => (g.Label, string.Join("|", g.Texts)))
+        followUp.FreeTextByParentChoice.Select(g => (g.Label, string.Join('|', g.Texts)))
             .Should().Equal(("No", "too dear|later"), ("Maybe", "unsure"));
     }
 
@@ -4877,7 +4918,7 @@ public class SurveyServiceTests
 
         var result = await CreateResults().GetResultsAsync(surveyId);
 
-        result!.Questions.Single().FreeTextByParentChoice.Select(g => (g.Label, string.Join("|", g.Texts)))
+        result!.Questions.Single().FreeTextByParentChoice.Select(g => (g.Label, string.Join('|', g.Texts)))
             .Should().Equal(("Yes", "fine"), ("No", "too dear"));
     }
 

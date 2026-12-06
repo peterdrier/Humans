@@ -1,4 +1,3 @@
-using Humans.Base.Interfaces;
 using Humans.Monitor.Jobs;
 using Microsoft.Extensions.Logging;
 using Humans.Google.Contracts;
@@ -664,7 +663,6 @@ public class DriveActivityMonitorServiceTests
             BurnerName: email,
             IsGdprAnonymized: false,
             PreferredLanguage: "en",
-            FallbackPictureUrl: null,
             CreatedAt: _clock.GetCurrentInstant(),
             LastSignInAt: null,
             DeletionRequestedAt: null,
@@ -685,7 +683,6 @@ public class DriveActivityMonitorServiceTests
             BurnerName: "Deleted User",
             IsGdprAnonymized: true,
             PreferredLanguage: "en",
-            FallbackPictureUrl: null,
             CreatedAt: _clock.GetCurrentInstant(),
             LastSignInAt: null,
             DeletionRequestedAt: null,

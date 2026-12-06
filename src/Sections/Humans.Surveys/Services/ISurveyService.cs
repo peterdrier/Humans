@@ -34,6 +34,14 @@ internal interface ISurveyService : IApplicationService
     Task<int> PreFillTranslationsAsync(
         Guid surveyId, IReadOnlyList<string> targetCultures, SurveyViewer viewer, CancellationToken ct = default);
 
+    /// <summary>
+    /// Saves one language's translations, keyed by <see cref="SurveyText.Key"/>. A blank entry removes that
+    /// translation, so the field falls back to the default language; keys not posted are left alone.
+    /// </summary>
+    Task<SurveySaveResult> SaveTranslationsAsync(
+        Guid surveyId, string culture, IReadOnlyDictionary<string, string> texts, SurveyViewer viewer,
+        CancellationToken ct = default);
+
     /// <summary>Opens a Draft or Closed survey (a closed Asociado vote cannot reopen); refuses PendingApproval, which only approval opens.</summary>
     Task<SurveyReviewResult> OpenAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
 

@@ -32,7 +32,6 @@ namespace Humans.Teams.Tests.Controllers;
 
 public class TeamAdminControllerMembersTests
 {
-
     [HumansTheory]
     [InlineData(0, false)]
     [InlineData(1, false)]

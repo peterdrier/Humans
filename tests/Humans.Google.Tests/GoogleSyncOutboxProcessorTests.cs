@@ -9,10 +9,8 @@ using NodaTime.Testing;
 using NSubstitute;
 using Humans.Teams.Contracts;
 using Humans.Google.Data;
-using Humans.Base.Interfaces;
 using Humans.Base.Enums;
 using Humans.Google.Services;
-using Humans.Google.Tests.Infrastructure;
 using Humans.Users.Contracts;
 
 namespace Humans.Google.Tests;

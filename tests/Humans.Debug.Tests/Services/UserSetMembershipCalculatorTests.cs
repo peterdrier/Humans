@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Email.Contracts;
 using AwesomeAssertions;
 using Humans.Debug.Services;
@@ -93,7 +94,7 @@ public class UserSetMembershipCalculatorTests
                     id => id,
                     id => hasShift.Contains(id)
                         ? new ShiftUserSummary([], [MakeActiveSignup()])
-                        : ShiftUserSummary.Empty(id));
+                        : ShiftUserSummary.Empty());
                 return new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(dict);
             });
 
@@ -121,7 +122,7 @@ public class UserSetMembershipCalculatorTests
 
     private static EventSettingsInfo MakeBurnSettings(int year) => new(
         Id: EventIdOf(year),
-        EventName: "Elsewhere " + year,
+        EventName: "Elsewhere " + year.ToString(CultureInfo.InvariantCulture),
         Year: year,
         TimeZoneId: "Europe/Madrid",
         GateOpeningDate: new LocalDate(year, 7, 1),

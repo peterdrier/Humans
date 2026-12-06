@@ -45,7 +45,7 @@ internal sealed class TicketReconService(
         if (PlatformFor(platformKey) is not { } platform)
             return null;
         if (!platform.IsConfigured)
-            return TicketReconBuilder.Unreadable(platformKey, from, to, $"{platformKey} is not configured, so it cannot be read.");
+            return TicketReconBuilder.Unreadable(platformKey, $"{platformKey} is not configured, so it cannot be read.");
 
         var allSettings = await repository.ListTicketingSettingsAsync(ct);
         var orders = await AllOrdersAsync(allSettings, ct);
@@ -75,7 +75,7 @@ internal sealed class TicketReconService(
                                        || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
             logger.LogWarning(ex, "Reconciliation could not read {Platform} event {EventRef}", platformKey, eventRef);
-            return TicketReconBuilder.Unreadable(platformKey, from, to,
+            return TicketReconBuilder.Unreadable(platformKey,
                 $"{platformKey}{(eventRef is null ? "" : $" event {eventRef}")} could not be read: {ex.Message}");
         }
 
@@ -109,13 +109,13 @@ internal sealed class TicketReconService(
                                        || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
             logger.LogWarning(ex, "Payment reconciliation could not read {Platform}", platformKey);
-            return TicketPaymentReconBuilder.Unreadable(platformKey, from, to,
+            return TicketPaymentReconBuilder.Unreadable(platformKey,
                 $"{platformKey}'s payment account could not be read: {ex.Message}");
         }
 
         if (ledger is null)
             return null;
-        return TicketPaymentReconBuilder.Build(platformKey, from, to, ledger, orders, returnedLater, SharedAccount);
+        return TicketPaymentReconBuilder.Build(platformKey, ledger, orders, returnedLater, SharedAccount);
     }
 
     /// <summary>Three reconcile runs past expiry: by then the reconcile should have settled the order either way.</summary>

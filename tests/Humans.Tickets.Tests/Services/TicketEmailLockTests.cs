@@ -3,7 +3,6 @@ using Humans.Tickets.Contracts;
 using Humans.Tickets.Services;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Tickets.Tests.Services;
 

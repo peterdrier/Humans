@@ -493,7 +493,7 @@ internal sealed class WorkgroupService(
     private static bool RepeatsWithinADay(string rule) =>
         rule.Split(';').Any(part =>
         {
-            var equals = part.IndexOf('=');
+            var equals = part.IndexOf('=', StringComparison.Ordinal);
             return equals >= 0
                 && string.Equals(part[..equals].Trim(), "FREQ", StringComparison.OrdinalIgnoreCase)
                 && part[(equals + 1)..].Trim().ToUpperInvariant() is "SECONDLY" or "MINUTELY" or "HOURLY";
@@ -1449,7 +1449,7 @@ internal sealed class WorkgroupService(
             .Select(person =>
         {
             var language = person.PreferredLanguage;
-            return (person.Id, Language: language.IsSupportedCultureCode() ? language! : "en");
+            return (person.Id, Language: language.IsSupportedCultureCode() ? language : "en");
         });
         var dispatched = 0;
         foreach (var group in recipients.GroupBy(person => person.Language, StringComparer.OrdinalIgnoreCase))

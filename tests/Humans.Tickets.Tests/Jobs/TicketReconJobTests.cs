@@ -11,7 +11,6 @@ using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using Xunit;
 
 namespace Humans.Tickets.Tests.Jobs;
 
@@ -61,7 +60,7 @@ public sealed class TicketReconJobTests
         var order = new TicketCheckoutOrder { Id = Guid.NewGuid(), PlatformKey = "boxoffice", State = TicketCheckoutOrderState.Paid, TotalMinor = 30000, FeeMinor = 450 };
         var fee = new PaymentLedgerEntry("txn_1", Now, PaymentLedgerEntryKind.Charge, 30000, 470, order.Id, null);
         _recon.ReconcilePaymentsAsync("boxoffice", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns(TicketPaymentReconBuilder.Build("boxoffice", Opened, Now, new PaymentLedger([fee], []), [order]));
+            .Returns(TicketPaymentReconBuilder.Build("boxoffice", new PaymentLedger([fee], []), [order]));
         _recon.ReconcilePlatformAsync("pretix", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Throws(new InvalidOperationException("boom"));
 

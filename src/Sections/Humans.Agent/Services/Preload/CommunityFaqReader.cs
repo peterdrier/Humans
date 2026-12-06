@@ -236,11 +236,11 @@ internal sealed class CommunityFaqReader(
             var line = raw.TrimEnd('\r').Trim();
             if (line.StartsWith("Last updated", StringComparison.OrdinalIgnoreCase))
             {
-                var colon = line.IndexOf(':');
+                var colon = line.IndexOf(':', StringComparison.Ordinal);
                 var value = colon >= 0 && colon < line.Length - 1 ? line[(colon + 1)..].Trim() : line;
                 // Keep only the date itself; drop trailing pipeline prose like
                 // "· windows merged through ..." so the provenance header stays terse.
-                var sep = value.IndexOf('·');
+                var sep = value.IndexOf('·', StringComparison.Ordinal);
                 return sep > 0 ? value[..sep].Trim() : value;
             }
         }

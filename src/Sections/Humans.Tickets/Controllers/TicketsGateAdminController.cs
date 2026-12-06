@@ -38,7 +38,7 @@ internal sealed class TicketsGateAdminController(
         var result = await gateAccount.SetPasswordAsync(password, actorId);
         if (!result.Succeeded)
         {
-            SetError(string.Join(" ", result.Errors.Select(e => e.Description)));
+            SetError(string.Join(' ', result.Errors.Select(e => e.Description)));
             return RedirectToAction(nameof(Index));
         }
 

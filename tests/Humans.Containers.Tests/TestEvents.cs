@@ -1,6 +1,5 @@
 using Humans.Containers.Data;
 using Humans.Settings.Contracts;
-using Humans.Testing;
 using NSubstitute;
 
 namespace Humans.Containers.Tests;

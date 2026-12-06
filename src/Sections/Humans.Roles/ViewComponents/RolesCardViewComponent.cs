@@ -1,21 +1,20 @@
 using Humans.Base.Authorization;
 using Humans.Base.Extensions;
+using Humans.Roles.Contracts;
 using Humans.Roles.Models;
 using Humans.Roles.Services;
-using Humans.Teams.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Roles.ViewComponents;
 
 /// <summary>
-/// A team's roles on the team page. Parameters bind from <see cref="TeamRolesCardArgs"/>. Renders nothing when there is
+/// An owner's roles on its page. Parameters bind from <see cref="RolesCardArgs"/>. Renders nothing when there is
 /// nothing to see and nothing to manage.
 /// </summary>
-internal sealed class TeamRolesCardViewComponent(IRoleManagementService roles) : ViewComponent
+internal sealed class RolesCardViewComponent(IRoleManagementService roles) : ViewComponent
 {
-    public async Task<IViewComponentResult> InvokeAsync(Guid teamId)
+    public async Task<IViewComponentResult> InvokeAsync(Owner owner)
     {
-        var owner = new Owner(TeamOwner.Kind, teamId);
         if (UserClaimsPrincipal.GetUserId() is not { } userId) return Content(string.Empty);
         if ((await roles.GetOwnersAsync()).FirstOrDefault(o => o.Owner == owner) is not { } view) return Content(string.Empty);
 

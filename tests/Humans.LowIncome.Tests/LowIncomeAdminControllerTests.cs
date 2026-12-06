@@ -28,7 +28,7 @@ public sealed class LowIncomeAdminControllerTests
     private LowIncomeAdminController NewController()
     {
         _users.GetUserInfoAsync(_actor, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(new UserInfo(
-            _actor, "Admin", false, "en", null, Instant.FromUtc(2026, 1, 1, 0, 0),
+            _actor, "Admin", false, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, null, null, null, null,
             null, null, null, [], [],
             UserFixtures.Profile())));

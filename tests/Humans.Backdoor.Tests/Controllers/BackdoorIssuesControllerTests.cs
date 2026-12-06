@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Backdoor.Authentication;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
@@ -37,7 +38,7 @@ public class BackdoorIssuesControllerTests
     [InlineData(1, true)]
     public void TriageJson_UndefinedEnumValue_IsInvalid(int value, bool valid)
     {
-        var status = JsonSerializer.Deserialize<UpdateIssueStatusModel>("{\"Status\":" + value + "}")!;
+        var status = JsonSerializer.Deserialize<UpdateIssueStatusModel>("{\"Status\":" + value.ToString(CultureInfo.InvariantCulture) + "}")!;
         var create = JsonSerializer.Deserialize<ApiCreateIssueModel>(
             JsonSerializer.Serialize(new { ReporterUserId = KeyOwnerId, Category = value }))!;
         create.Title = "Title";

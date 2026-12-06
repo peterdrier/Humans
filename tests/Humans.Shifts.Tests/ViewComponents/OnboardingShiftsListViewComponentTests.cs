@@ -52,7 +52,7 @@ public sealed class OnboardingShiftsListViewComponentTests
             },
         };
         _shiftView.GetUserAsync(_viewer, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<ShiftUserSummary>(ShiftUserSummary.Empty(_viewer)));
+            .Returns(new ValueTask<ShiftUserSummary>(ShiftUserSummary.Empty()));
     }
 
     private Task<IViewComponentResult> InvokeAsync(Guid eventId, UrgentShiftInfo[] rows, IReadOnlyList<Guid>? shown = null)
@@ -104,7 +104,7 @@ public sealed class OnboardingShiftsListViewComponentTests
         var shown = UrgentShiftFixtures.Urgent();
         var hidden = UrgentShiftFixtures.Urgent();
         _shiftView.GetUserAsync(_viewer, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<ShiftUserSummary>(ShiftFixtures.UserSummary(_viewer,
+            .Returns(new ValueTask<ShiftUserSummary>(ShiftFixtures.UserSummary(
                 [ShiftFixtures.Signup(shiftId: shown.Shift.Id, status: SignupStatus.Pending)])));
 
         var result = await InvokeAsync(Event.Id, [shown, hidden], [shown.Shift.Id]);

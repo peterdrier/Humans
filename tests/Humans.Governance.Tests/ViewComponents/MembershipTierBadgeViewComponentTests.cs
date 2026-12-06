@@ -14,7 +14,7 @@ namespace Humans.Governance.Tests.ViewComponents;
 public sealed class MembershipTierBadgeViewComponentTests
 {
     private static MembershipTierBadgeViewComponent Create(
-        IGovernanceService governance, CancellationToken ct = default, bool isBoard = false)
+        IGovernanceService governance, bool isBoard = false)
     {
         var roles = Substitute.For<ISystemRoleService>();
         roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(isBoard);

@@ -8,7 +8,7 @@ namespace Humans.Expenses.Tests.Models;
 /// <summary>
 /// The payee card answers "who gets paid, and to which account" — a question about the *submitter*,
 /// never the viewer. It used to render the viewer's own IBAN on someone else's report, so a finance
-/// admin checking payment readiness got their own answer. These pin the split.
+/// admin checking payment readiness got their own answer.
 /// </summary>
 public class ExpenseDetailViewModelTests
 {
@@ -48,63 +48,23 @@ public class ExpenseDetailViewModelTests
         };
 
     [HumansFact]
-    public void Payee_FinanceAdmin_SeesSubmittersSnapshot()
+    public void Payee_Coordinator_SeesMaskedSnapshot()
     {
-        var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: true);
-
-        vm.PayeeName.Should().Be("Ada Lovelace");            // legal name, unmasked
-        vm.PayeeMaskedIban.Should().NotBeNullOrEmpty();
-        vm.PayeeMaskedIban.Should().NotContain("0200051332"); // masked, never the full account
-    }
-
-    [HumansFact]
-    public void Payee_Submitter_SeesOwnSnapshot()
-    {
-        var vm = Vm(Report(), isSubmitter: true, isFinanceAdmin: false);
-
-        vm.PayeeName.Should().Be("Ada Lovelace");
-        vm.PayeeMaskedIban.Should().NotBeNullOrEmpty();
-    }
-
-    [HumansFact]
-    public void Payee_PlainViewer_IsHidden()
-    {
-        // A coordinator endorses, but does not pay — the legal name is unmasked, so it stops here.
-        var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: false);
-
-        vm.CanSeePayee.Should().BeFalse();
-        vm.PayeeName.Should().BeNull();
-        vm.PayeeMaskedIban.Should().BeNull();
-    }
-
-    [HumansFact]
-    public void Payee_Coordinator_SeesNamesNotIban()
-    {
+        // Anyone who may view the report sees the payee; only the raw IBAN is withheld.
         var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: false, canSeeNames: true);
 
-        vm.VisibleSubmitterUserId.Should().Be(vm.Report.SubmitterUserId);
-        vm.VisibleLegalName.Should().Be("Ada Lovelace");
-        vm.PayeeMaskedIban.Should().BeNull();
-    }
-
-    [HumansFact]
-    public void Payee_Submitter_SeesNamesWithMaskedIban()
-    {
-        var vm = Vm(Report(), isSubmitter: true, isFinanceAdmin: false, canSeeNames: true);
-
-        vm.VisibleSubmitterUserId.Should().Be(vm.Report.SubmitterUserId);
-        vm.VisibleLegalName.Should().Be("Ada Lovelace");
+        vm.PayeeName.Should().Be("Ada Lovelace");
         vm.PayeeMaskedIban.Should().NotBeNullOrEmpty().And.NotContain("0200051332");
+        vm.VisibleLegalName.Should().Be("Ada Lovelace");
     }
 
     [HumansFact]
-    public void Payee_UnrelatedMember_IsHidden()
+    public void Names_WithoutCanSeeNames_AreHidden()
     {
         var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: false);
 
         vm.VisibleSubmitterUserId.Should().BeNull();
         vm.VisibleLegalName.Should().BeNull();
-        vm.PayeeMaskedIban.Should().BeNull();
     }
 
     [HumansFact]

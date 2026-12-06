@@ -18,7 +18,6 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using Serilog.Events;
 using Serilog.Parsing;
-using TestContext = Xunit.TestContext;
 
 namespace Humans.Debug.Tests;
 

@@ -485,7 +485,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
 
     private static string EscapeLikePattern(string value) =>
         value
-            .Replace("\\", "\\\\")
-            .Replace("%", "\\%")
-            .Replace("_", "\\_");
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
 }

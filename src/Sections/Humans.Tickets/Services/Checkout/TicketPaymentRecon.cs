@@ -1,6 +1,5 @@
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Domain.Checkout;
-using NodaTime;
 
 namespace Humans.Tickets.Services.Checkout;
 
@@ -97,8 +96,6 @@ internal static class TicketPaymentReconBuilder
     /// </summary>
     public static TicketPaymentRecon Build(
         string platformKey,
-        Instant from,
-        Instant to,
         PaymentLedger ledger,
         IReadOnlyCollection<TicketCheckoutOrder> orders,
         IReadOnlyCollection<Guid>? returnedLater = null,
@@ -141,7 +138,7 @@ internal static class TicketPaymentReconBuilder
             null);
     }
 
-    public static TicketPaymentRecon Unreadable(string platformKey, Instant from, Instant to, string error) =>
+    public static TicketPaymentRecon Unreadable(string platformKey, string error) =>
         new(platformKey, new TicketPaymentTotals(0, 0, 0, 0, 0, 0), 0, 0, [], [], [], error);
 
     /// <summary>

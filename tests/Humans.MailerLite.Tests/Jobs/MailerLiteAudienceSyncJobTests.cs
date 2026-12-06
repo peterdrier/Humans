@@ -37,8 +37,8 @@ public class MailerLiteAudienceSyncJobTests
         {
             var error = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => job.ExecuteAsync());
-            Assert.Contains($"{(includesSecondAudience ? 0 : 1)} audiences failed", error.Message);
-            Assert.Contains($"{operationErrors} subscriber operations failed", error.Message);
+            Assert.Contains($"{(includesSecondAudience ? 0 : 1)} audiences failed", error.Message, StringComparison.Ordinal);
+            Assert.Contains($"{operationErrors} subscriber operations failed", error.Message, StringComparison.Ordinal);
         }
 
         await sync.Received(1).SyncAllAsync(null);

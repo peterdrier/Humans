@@ -1,7 +1,3 @@
-using Humans.Notifications.Contracts;
-using Humans.Base.Constants;
-using Humans.Notifications.Models;
-using Humans.Notifications.Data;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Notifications.Controllers;

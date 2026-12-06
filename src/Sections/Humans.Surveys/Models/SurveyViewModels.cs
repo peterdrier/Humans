@@ -27,7 +27,27 @@ internal sealed class SurveyWordingCheckViewModel
     public bool CanSubmit { get; init; }
     public bool CanOpen { get; init; }
     public bool CanApprove { get; init; }
+    public bool CanTranslate { get; init; }
 }
+
+/// <summary>The Translate page: one language at a time beside the default-language text.</summary>
+internal sealed class SurveyTranslateViewModel
+{
+    public Guid Id { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string DefaultCulture { get; init; } = string.Empty;
+    public string Culture { get; init; } = string.Empty;
+    public bool CanCheck { get; init; }
+
+    /// <summary>Every language but the default, with how many texts it still lacks.</summary>
+    public IReadOnlyList<(string Culture, int Missing)> Cultures { get; init; } = [];
+
+    /// <summary>Texts with default-language words, in the order a respondent meets them.</summary>
+    public IReadOnlyList<SurveyTranslateField> Fields { get; init; } = [];
+}
+
+internal sealed record SurveyTranslateField(
+    string Key, SurveyTextKind Kind, int? QuestionNumber, string Source, string Translation);
 
 /// <summary>The wording check's answer, loaded into the check page after it renders.</summary>
 internal sealed class SurveyWordingCheckResultViewModel

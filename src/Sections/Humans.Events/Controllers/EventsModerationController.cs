@@ -294,8 +294,8 @@ Guid? eventSettingsId = null)
         }
 
         var editUrl = guideEvent.CampId.HasValue
-            ? Url.Action("BarrioEdit", "Events", new { slug = campSlug, eventId }, Request.Scheme)!
-            : Url.Action("Edit", "Events", new { eventId }, Request.Scheme)!;
+            ? Url.Action("BarrioEdit", "Events", new { slug = campSlug, eventId }, Request.Scheme)
+            : Url.Action("Edit", "Events", new { eventId }, Request.Scheme);
 
         // ApplyModerationAsync owns the reason-required and pending-only rules.
         var outcome = await guide.ApplyModerationAsync(eventId, moderatorId, actionType, reason, editUrl);

@@ -103,7 +103,7 @@ public class HomeControllerTests
         var result = await WithException(BuildSut(Authenticated(Guid.NewGuid()))).Error();
 
         var model = Assert.IsType<ErrorViewModel>(Assert.IsType<ViewResult>(result).Model);
-        Assert.Contains("boom", model.ExceptionDetail);
+        Assert.Contains("boom", model.ExceptionDetail, StringComparison.Ordinal);
     }
 
     [HumansFact]

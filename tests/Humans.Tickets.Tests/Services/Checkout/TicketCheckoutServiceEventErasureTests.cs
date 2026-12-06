@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Tickets.Tests.Services.Checkout;
 

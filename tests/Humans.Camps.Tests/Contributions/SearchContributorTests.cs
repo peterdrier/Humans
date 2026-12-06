@@ -3,7 +3,6 @@ using Humans.Base.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
-using Xunit;
 using Humans.Camps.ViewComponents;
 
 namespace Humans.Camps.Tests.Contributions;

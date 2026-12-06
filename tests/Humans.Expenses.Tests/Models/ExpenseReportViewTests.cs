@@ -68,7 +68,7 @@ public class ExpenseReportViewTests
     [Xunit.InlineData(false, false)] // category coordinator: views the report, neither submitter nor finance admin
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(false, true)]
-    public async Task Detail_AccountWideRows_OnlySubmitterOrFinance(
+    public async Task Detail_AccountWideRows_ShowToEveryViewer(
         bool isSubmitter, bool isFinanceAdmin)
     {
         var html = await RenderAsync("Detail", new ExpenseDetailViewModel
@@ -91,11 +91,8 @@ public class ExpenseReportViewTests
             },
         });
 
-        var privileged = isSubmitter || isFinanceAdmin;
         html.Should().Contain("Payment status").And.Contain("Registered in Holded");
-        html.Contains("Includes", StringComparison.Ordinal).Should().Be(privileged);
-        html.Contains("913", StringComparison.Ordinal).Should().Be(privileged);
-        html.Contains("2026-03-09", StringComparison.Ordinal).Should().Be(privileged);
+        html.Should().Contain("Includes").And.Contain("913").And.Contain("2026-03-09");
         html.Contains("Holded sync", StringComparison.Ordinal).Should().Be(isFinanceAdmin);
     }
 
@@ -103,7 +100,7 @@ public class ExpenseReportViewTests
     [Xunit.InlineData(false, false)]
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(false, true)]
-    public async Task Detail_PaymentNotes_ShowOnlyToAudience(
+    public async Task Detail_OwedAmount_VoicedToViewer(
         bool isSubmitter, bool isFinanceAdmin)
     {
         var html = await RenderAsync("Detail", new ExpenseDetailViewModel
@@ -125,7 +122,8 @@ public class ExpenseReportViewTests
         });
 
         html.Contains("owed to you", StringComparison.Ordinal).Should().Be(isSubmitter);
-        html.Contains("Awaiting payment", StringComparison.Ordinal).Should().Be(isSubmitter || isFinanceAdmin);
+        html.Contains("owed to the member", StringComparison.Ordinal).Should().Be(!isSubmitter);
+        html.Should().Contain("Awaiting payment");
     }
 
     [HumansTheory]

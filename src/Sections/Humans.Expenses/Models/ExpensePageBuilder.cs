@@ -158,6 +158,6 @@ internal sealed class ExpensePageBuilder(
     {
         var iban = await finance.GetIbanAsync(userId, ct);
         var hasIban = !string.IsNullOrEmpty(iban);
-        return (hasIban, hasIban ? IbanFormatter.Mask(iban!) : null);
+        return (hasIban, hasIban ? IbanFormatter.Mask(iban) : null);
     }
 }

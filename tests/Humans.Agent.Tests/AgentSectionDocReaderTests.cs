@@ -1,4 +1,3 @@
-using NSubstitute;
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
 using Humans.Agent.Services.Preload;
@@ -102,7 +101,7 @@ public class AgentSectionDocReaderTests
     public void AliasTargets_Each_IsWhitelistedSection(string alias)
     {
         AgentSectionKeys.TryResolve(alias, out var target).Should().BeTrue();
-        MakeReader(new FakeSource()).KnownSections.Should().Contain(target!);
+        MakeReader(new FakeSource()).KnownSections.Should().Contain(target);
     }
 
     [HumansFact]

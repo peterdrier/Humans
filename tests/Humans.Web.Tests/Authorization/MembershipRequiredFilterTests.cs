@@ -329,7 +329,7 @@ public class MembershipRequiredFilterTests
         UserState state, Type type, string action, bool expectPass)
     {
         var (result, nextCalled) = await RunAsync(
-            "Stub", action, state, controllerType: type, actionMethod: type.GetMethod(action)!);
+            "Stub", action, state, controllerType: type, actionMethod: type.GetMethod(action));
 
         Assert.Equal(expectPass, nextCalled);
         Assert.Equal(expectPass, result is null);

@@ -1,4 +1,3 @@
-using Humans.Base.Interfaces;
 using Humans.Consent.Jobs;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;

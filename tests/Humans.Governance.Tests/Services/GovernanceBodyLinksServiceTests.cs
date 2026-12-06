@@ -8,7 +8,6 @@ using Humans.Governance.Services;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Governance.Tests.Services;
 

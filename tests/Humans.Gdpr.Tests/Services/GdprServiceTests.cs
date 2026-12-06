@@ -49,7 +49,6 @@ public class GdprServiceTests
         BurnerName: "Nobody",
         IsGdprAnonymized: false,
         PreferredLanguage: "en",
-        FallbackPictureUrl: null,
         CreatedAt: FixedNow,
         LastSignInAt: null,
         DeletionRequestedAt: null,

@@ -161,7 +161,7 @@ public sealed class BoardFeatureCollectionTests
             1, LuggageSize.Minimal, true, null, RequestStatus.Active, false, Now);
 
     private static UserInfo User(Guid id, string burnerName) => new(
-        id, burnerName, false, "en", null, Now,
+        id, burnerName, false, "en", Now,
         null, null, null, null, null, null,
         null, null, null, [], [], null);
 }

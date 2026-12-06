@@ -85,7 +85,7 @@ public sealed class GoogleGroupSyncServiceTests
             nameof(GoogleGroupSyncService), Arg.Any<string>(), "MEMBER", GoogleSyncSource.ScheduledSync,
             success: false, errorMessage: diff.ErrorMessage, userId: Arg.Any<Guid?>(), ct: CancellationToken.None);
         await _identities.DidNotReceiveWithAnyArgs().SetStatusFromSyncAsync(default, default!, default);
-        await _removalNotifications.DidNotReceiveWithAnyArgs().NotifyRemovalAsync(default!, default, default!, default!, default);
+        await _removalNotifications.DidNotReceiveWithAnyArgs().NotifyRemovalAsync(default!, default, default, default, default);
     }
 
     [HumansTheory]

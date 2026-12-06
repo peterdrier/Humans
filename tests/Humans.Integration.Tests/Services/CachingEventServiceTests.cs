@@ -4,7 +4,6 @@ using Humans.Events.Services.Dtos;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-using Xunit;
 using Humans.Events.Domain;
 
 namespace Humans.Integration.Tests.Services;

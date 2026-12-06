@@ -87,7 +87,7 @@ public sealed class BoxOfficePlatformTests
         """;
 
     private static string RefundList(params string[] refunds) =>
-        $$"""{"object":"list","url":"/v1/refunds","has_more":false,"data":[{{string.Join(",", refunds)}}]}""";
+        $$"""{"object":"list","url":"/v1/refunds","has_more":false,"data":[{{string.Join(',', refunds)}}]}""";
 
     private static string Refund(string id, string status, long amount, Guid? refundId = null) => $$$"""
         {"id":"{{{id}}}","object":"refund","status":"{{{status}}}","amount":{{{amount}}},"currency":"eur",

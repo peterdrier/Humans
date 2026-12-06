@@ -182,7 +182,6 @@ internal sealed class RotaCoordinatorMessageService(
             .DistinctBy(user => user.Id)
             .Select(user => user.BurnerName)
             .Where(n => !string.IsNullOrWhiteSpace(n))
-            .Select(n => n!)
             .ToList();
 
         return new TeamRotasRecipientPreview(groups.Count, names);

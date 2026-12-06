@@ -6,7 +6,6 @@ using Humans.Governance.Tests.Infrastructure;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Governance.Tests.Services;
 

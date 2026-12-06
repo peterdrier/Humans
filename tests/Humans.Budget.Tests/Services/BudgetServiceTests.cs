@@ -236,7 +236,7 @@ public sealed class BudgetServiceTests
             var principal = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, editor.ToString())], "test"));
             var context = new AuthorizationHandlerContext([requirement], principal,
-                (await _service.GetCategoryByIdAsync(category.Id))!);
+                await _service.GetCategoryByIdAsync(category.Id));
             await new BudgetAuthorizationHandler(_permissions, _userService).HandleAsync(context);
             context.HasSucceeded.Should().Be(!(refused || restriction == true));
         }

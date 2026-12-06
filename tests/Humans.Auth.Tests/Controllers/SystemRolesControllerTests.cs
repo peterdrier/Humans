@@ -71,7 +71,7 @@ public sealed class SystemRolesControllerTests
     }
 
     private static ValueTask<UserInfo?> UserAsync(Guid id) => new(new UserInfo(
-        id, "Member", false, "en", null, Instant.FromUnixTimeSeconds(0),
+        id, "Member", false, "en", Instant.FromUnixTimeSeconds(0),
         null, null, null, null, null, null,
         null, null, null, [], [], null));
 
@@ -165,7 +165,7 @@ public sealed class SystemRolesControllerTests
             .Should().NotContain(RoleNames.Board);
         (await BuildController().AddRole(TargetId, new CreateSystemRoleViewModel { RoleName = RoleNames.Board }))
             .Should().BeOfType<RedirectToActionResult>();
-        (await BuildController().RevokeRole(TargetId, seatId, null)).Should().BeOfType<RedirectToActionResult>();
+        (await BuildController().RevokeRole(seatId, null)).Should().BeOfType<RedirectToActionResult>();
 
         await _write.DidNotReceiveWithAnyArgs().AssignRoleAsync(default, default!, default, default);
         await _write.DidNotReceiveWithAnyArgs().RevokeRoleAsync(default, default, default);
@@ -209,7 +209,7 @@ public sealed class SystemRolesControllerTests
         GivenAuthorization(TeamsRoles.TeamsAdmin, succeeds: true);
         _write.RevokeRoleAsync(roleId, ActorId, "done", Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
 
-        var result = await BuildController().RevokeRole(Guid.NewGuid(), roleId, "done");
+        var result = await BuildController().RevokeRole(roleId, "done");
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be("AdminDetail");
@@ -223,7 +223,7 @@ public sealed class SystemRolesControllerTests
     {
         GivenKnownUsers();
 
-        (await BuildController().RevokeRole(TargetId, Guid.NewGuid(), null)).Should().BeOfType<NotFoundResult>();
+        (await BuildController().RevokeRole(Guid.NewGuid(), null)).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
@@ -235,7 +235,7 @@ public sealed class SystemRolesControllerTests
             .Returns(new SystemRoleDetailSnapshot(TargetId, RoleNames.Admin, "Member"));
         GivenAuthorization(RoleNames.Admin, succeeds: false);
 
-        var result = await BuildController().RevokeRole(TargetId, roleId, null);
+        var result = await BuildController().RevokeRole(roleId, null);
 
         result.Should().BeOfType<NotFoundResult>();
         await _write.DidNotReceive().RevokeRoleAsync(

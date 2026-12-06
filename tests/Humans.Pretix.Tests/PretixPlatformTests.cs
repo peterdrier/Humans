@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using Humans.Pretix.Services;
 using Humans.Tickets.Contracts;
 using NodaTime;
-using NSubstitute;
 using Xunit;
 using static Humans.Pretix.Tests.PretixTestHost;
 

@@ -1180,7 +1180,7 @@ internal sealed class CampController(
 
     private void ValidatePhoneE164(string? phone, string fieldName)
     {
-        if (!string.IsNullOrWhiteSpace(phone) && !phone.TrimStart().StartsWith("+", StringComparison.Ordinal))
+        if (!string.IsNullOrWhiteSpace(phone) && !phone.TrimStart().StartsWith('+'))
         {
             ModelState.AddModelError(fieldName,
                 sharedLocalizer["Validation_PhoneE164", campsLocalizer["Camps_ContactPhoneLabel"].Value].Value);

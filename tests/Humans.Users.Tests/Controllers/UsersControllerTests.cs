@@ -8,7 +8,6 @@ using Humans.Users.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Users.Tests.Controllers;
 

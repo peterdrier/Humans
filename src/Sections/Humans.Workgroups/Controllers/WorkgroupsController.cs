@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Humans.Workgroups.Authorization;
-using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
-using Humans.Base.Constants;
 using Humans.Base.Controllers;
 using Humans.Calendar;
 using Humans.Calendar.Contracts;

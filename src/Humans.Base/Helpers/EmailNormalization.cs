@@ -43,7 +43,7 @@ public static class EmailNormalization
             return email;
 
         var localPart = normalized[..^gmailSuffix.Length];
-        var plusIndex = localPart.IndexOf('+');
+        var plusIndex = localPart.IndexOf('+', StringComparison.Ordinal);
         if (plusIndex < 0)
             return normalized;
 

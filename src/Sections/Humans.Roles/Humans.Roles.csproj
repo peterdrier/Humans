@@ -24,8 +24,6 @@
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <!-- Permissions: owner kinds, the permission catalog, and Roles is a permission source. -->
     <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
-    <!-- RolePeriod and SlotPriority; they move here when Teams' old roles retire. -->
-    <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

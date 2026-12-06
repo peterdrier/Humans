@@ -417,7 +417,6 @@ internal sealed class ShiftAdminController(
             .DistinctBy(user => user.Id)
             .Select(user => user.BurnerName)
             .Where(n => !string.IsNullOrWhiteSpace(n))
-            .Select(n => n!)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

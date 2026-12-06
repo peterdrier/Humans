@@ -5,8 +5,6 @@ using Humans.Agent.Services.Stores;
 using NodaTime;
 using NSubstitute;
 using Humans.Agent.Domain;
-using Humans.LLMs.Contracts;
-using Microsoft.Extensions.Options;
 using Humans.Agent.Contracts;
 
 namespace Humans.Agent.Tests;

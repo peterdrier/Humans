@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Humans.Base.Attributes;
-using Microsoft.CodeAnalysis;
 
 namespace Humans.Analyzers.Tests;
 

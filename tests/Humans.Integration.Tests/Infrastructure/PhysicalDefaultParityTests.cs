@@ -8,7 +8,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
-using Xunit;
 using Humans.Users.Data;
 
 namespace Humans.Integration.Tests.Infrastructure;
@@ -119,7 +118,7 @@ public sealed class PhysicalDefaultParityTests(HumansTestDatabase database)
         optionsBuilder.UseNpgsql(connectionString, npgsql =>
         {
             npgsql.UseNodaTime();
-            npgsql.MigrationsAssembly(contextType.Assembly.GetName().Name!);
+            npgsql.MigrationsAssembly(contextType.Assembly.GetName().Name);
             npgsql.MigrationsHistoryTable(SectionMigrationsHistory.TableFor(contextType));
         });
         return (DbContext)Activator.CreateInstance(contextType, optionsBuilder.Options)!;

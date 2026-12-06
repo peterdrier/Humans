@@ -131,7 +131,6 @@
   <data name="Surveys_Admin_Builder_Close" xml:space="preserve"><value>Close</value></data>
   <data name="Surveys_Admin_Builder_LockedTitle" xml:space="preserve"><value>This binding Asociado vote is locked.</value></data>
   <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Once it opened, its questions, wording, settings, dates, audience and invitation copy became read-only. You may still preview it, close it, inspect participation, and—after close—mark ranked options unavailable for recounting.</value></data>
-  <data name="Surveys_Admin_Builder_EditingLanguage" xml:space="preserve"><value>Editing language:</value></data>
   <data name="Surveys_Admin_Builder_SurveySectionHeader" xml:space="preserve"><value>Survey</value></data>
   <data name="Surveys_Admin_Builder_Field_Title" xml:space="preserve"><value>Title</value></data>
   <data name="Surveys_Admin_Builder_Field_Intro" xml:space="preserve"><value>Intro</value></data>
@@ -159,8 +158,6 @@
   <data name="Surveys_Admin_Builder_Field_EmailMessage" xml:space="preserve"><value>Email message</value></data>
   <data name="Surveys_Admin_Builder_QuestionsHeader" xml:space="preserve"><value>Questions</value></data>
   <data name="Surveys_Admin_Builder_AddQuestion" xml:space="preserve"><value>+ Add question</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslateTitle" xml:space="preserve"><value>Saves, then machine-translates fields still missing in other languages from the default language. Existing text is never overwritten — review before opening.</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslate" xml:space="preserve"><value>Save + translate missing</value></data>
   <data name="Surveys_Admin_Builder_SaveReview" xml:space="preserve"><value>Save and review recipients</value></data>
   <data name="Surveys_Admin_Builder_SaveSurvey" xml:space="preserve"><value>Save survey</value></data>
   <data name="Surveys_Admin_Builder_JS_Columns" xml:space="preserve"><value>Columns</value></data>
@@ -306,15 +303,6 @@
   </data>
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>A "Logged in since" cutoff date is required for the LoggedInSince audience.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationsFilled" xml:space="preserve">
-    <value>Survey saved; {0} missing translation(s) pre-filled — review them before opening.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_NoTranslationsNeeded" xml:space="preserve">
-    <value>Survey saved — no missing translations to fill.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationFailed" xml:space="preserve">
-    <value>Survey saved, but translation failed. Please try again.</value>
   </data>
   <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Please complete: {0}</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
@@ -464,4 +452,18 @@
   <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Framing</value></data>
   <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Hard to recall</value></data>
   <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>A branching condition names an option its question no longer has. Affected question IDs: {0}.</value></data>
+  <data name="Surveys_Translate_Title" xml:space="preserve"><value>Translate</value></data>
+  <data name="Surveys_Translate_BackToCheck" xml:space="preserve"><value>Back to the check</value></data>
+  <data name="Surveys_Translate_Languages" xml:space="preserve"><value>Languages</value></data>
+  <data name="Surveys_Translate_Missing" xml:space="preserve"><value>missing</value></data>
+  <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Fill blanks by machine translation</value></data>
+  <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} translation(s) filled. Review them before the survey goes out.</value></data>
+  <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Every language is already filled.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>Machine translation failed. Please try again.</value></data>
+  <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Translations saved.</value></data>
+  <data name="Surveys_Translate_Save" xml:space="preserve"><value>Save {0}</value></data>
+  <data name="Surveys_Translate_Question" xml:space="preserve"><value>Question {0}</value></data>
+  <data name="Surveys_Translate_Option" xml:space="preserve"><value>Option</value></data>
+  <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Nothing to translate yet. Write the survey first.</value></data>
+  <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Write the survey in {0} and check it before translating. Changing a text in {0} clears its translations, so they never describe words that are gone. A language left blank shows the {0} text.</value></data>
 </root>

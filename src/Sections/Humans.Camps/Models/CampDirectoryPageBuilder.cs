@@ -1,5 +1,4 @@
 using Humans.Base.Enums;
-using Humans.Users.Contracts;
 
 namespace Humans.Camps.Models;
 

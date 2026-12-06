@@ -3,7 +3,6 @@ using System.Transactions;
 using NSubstitute;
 using Xunit;
 using Humans.Audit.Data;
-using Humans.Audit.Domain;
 using Humans.Audit.Services;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;

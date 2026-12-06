@@ -7,7 +7,6 @@ using Humans.Containers.Contracts;
 using Humans.Base.Enums;
 using Humans.Settings.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NodaTime;
 using NSubstitute;
 using Xunit;

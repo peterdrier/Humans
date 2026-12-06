@@ -37,7 +37,7 @@ public sealed class RequestScopedCancellationOnExternalWriteAnalyzer : Diagnosti
     /// would retire HUM0033 silently.
     /// </summary>
     public static readonly string ExternalWriteAttributeFullName =
-        typeof(ExternalWriteAttribute).FullName!;
+        typeof(ExternalWriteAttribute).FullName;
 
     private const string MvcNamespace = "Microsoft.AspNetCore.Mvc";
     private const string RequestAbortedPropertyName = "RequestAborted";

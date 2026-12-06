@@ -6,7 +6,6 @@ using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Stores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using NSubstitute;
 

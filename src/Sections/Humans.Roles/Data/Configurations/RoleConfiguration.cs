@@ -1,5 +1,5 @@
+using Humans.Roles.Contracts;
 using Humans.Roles.Domain;
-using Humans.Teams.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -25,7 +25,7 @@ internal sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
             .IsRequired()
             .HasMaxLength(500)
             .HasConversion(
-                v => string.Join(",", v.Select(p => p.ToString())),
+                v => string.Join(',', v.Select(p => p.ToString())),
                 v => string.IsNullOrEmpty(v)
                     ? new List<SlotPriority>()
                     : v.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<SlotPriority>).ToList(),
@@ -38,7 +38,7 @@ internal sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
             .IsRequired()
             .HasMaxLength(1000)
             .HasConversion(
-                v => string.Join(",", v),
+                v => string.Join(',', v),
                 v => string.IsNullOrEmpty(v)
                     ? new List<string>()
                     : v.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList(),

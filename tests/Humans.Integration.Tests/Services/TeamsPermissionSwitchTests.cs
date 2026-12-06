@@ -3,7 +3,6 @@ using Humans.Integration.Tests.Infrastructure;
 using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
 
 namespace Humans.Integration.Tests.Services;
 

@@ -162,7 +162,7 @@ public class ShiftSignupsBucketingTests
             burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(TestEvent);
             shiftView.GetUserAsync(_userId, Arg.Any<CancellationToken>())
                 .Returns(new ValueTask<ShiftUserSummary>(
-                    ShiftFixtures.UserSummary(_userId, signups)));
+                    ShiftFixtures.UserSummary(signups)));
         }
 
         var teamService = Substitute.For<ITeamService>();

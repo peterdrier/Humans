@@ -1007,7 +1007,7 @@ internal sealed class Service(
             return new CheckoutSessionResult(null, errorKey, maximumAmount);
         }
 
-        var name = order.CounterpartyName ?? Resources.GetString("Store_CheckoutCampOrder", CultureInfo.CurrentUICulture)!;
+        var name = order.CounterpartyName ?? Resources.GetString("Store_CheckoutCampOrder", CultureInfo.CurrentUICulture);
         var description = $"Nobodies Collective - {name}";
         var sessionUrl = await OpenCheckoutSessionAsync(
             order.Id, amountEur, returnUrl, order.CounterpartyEmail, description, ct);

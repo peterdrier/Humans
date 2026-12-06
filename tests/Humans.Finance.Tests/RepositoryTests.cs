@@ -5,7 +5,6 @@ using Humans.Finance.Data;
 using Humans.Finance.Domain;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
-using Xunit;
 
 namespace Humans.Finance.Tests;
 
@@ -148,7 +147,7 @@ public class RepositoryTests
         landed.PostedButNotBooked.Should().BeTrue();
 
         // Well past 512 characters: the column must hold every ref the run posted.
-        var refs = string.Join(",", Enumerable.Range(1, 30).Select(i => string.Create(CultureInfo.InvariantCulture, $"68f2a7c1e5b3d4a9f0c1b2{i:D2}")));
+        var refs = string.Join(',', Enumerable.Range(1, 30).Select(i => string.Create(CultureInfo.InvariantCulture, $"68f2a7c1e5b3d4a9f0c1b2{i:D2}")));
         await repo.SaveSepaTransferBookingAsync(transferId, Now, actor, "mv-1", null, refs);
 
         var row = (await repo.GetSepaPayoutTransferRowsAsync()).Should().ContainSingle().Subject;

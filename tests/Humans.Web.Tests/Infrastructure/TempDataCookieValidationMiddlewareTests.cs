@@ -47,7 +47,7 @@ public class TempDataCookieValidationMiddlewareTests
     }
 
     private static IList<SetCookieHeaderValue> ParseSetCookies(HttpResponse response)
-        => SetCookieHeaderValue.ParseList(response.Headers.SetCookie.Where(v => v is not null).ToList()!);
+        => SetCookieHeaderValue.ParseList(response.Headers.SetCookie.OfType<string>().ToList());
 
     /// <summary>The Cookie request header a browser would send back for a real provider's Set-Cookie headers.</summary>
     private static string ToRequestCookieHeader(HttpResponse response)

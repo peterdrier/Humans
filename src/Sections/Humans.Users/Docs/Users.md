@@ -62,7 +62,7 @@ Extends `IdentityUser<Guid>` with project-specific columns.
 | LastName | string? | Legal family name (max 256, private: self + Board). The sole source for `UserInfo.LastName`. Written by the profile save. |
 | PreferredLanguage | string | UI / email locale, default `"en"` (max 10) |
 | HighContrast | bool? | Black-and-white display: `true` on, `false` off, `null` follows the device's "increase contrast" setting. A display preference, never recorded or shown as an eyesight need. In the GDPR export; cleared on erasure and merge. |
-| ProfilePictureUrl | string? | Google profile picture URL (max 2048) |
+| ProfilePictureUrl | string? | Old Google profile picture URL (max 2048); nothing reads it, kept until the column is dropped |
 | CreatedAt | Instant | Set on insert; immutable (`init`) |
 | LastSignInAt | Instant? | Most recent login timestamp — distinguishes imported contacts (`null`) from active users |
 | ContactSource | ContactSource? | Where imported from (`Manual`, `MailerLite`, `TicketTailor`); null for self-registered users. |
@@ -212,7 +212,7 @@ Authentication routes are served by `AccountController`, which lives in `Humans.
 
 - A fake account (`UserInfo.IsFake`) is marked by the section that creates it, through `IUserWrite.MarkFakeAsync`: Tickets' gate-terminal seeder on every password set, Development's persona seeder on every role-persona sign-in. Guests stay unmarked so onboarding can be tested end to end. The marker grants and blocks nothing; the gate terminal's login, route restriction and policies still key on `SystemUserIds.GateTerminal`.
 
-- Base’s shared Human component reads `UserInfo.ProfilePictureUrl`, matching profile summaries: uploaded pictures use the canonical versioned route and humans without uploads retain their fallback picture.
+- Base’s shared Human component reads `UserInfo.ProfilePictureUrl`, matching profile summaries: uploaded pictures use the canonical versioned route and humans without uploads show initials.
 
 - Section-owned UI resource keys use `Users_` in all supported cultures, including dynamically selected phone labels; reflection-resolved `Enum_` keys retain their type-based names.
 
@@ -729,7 +729,7 @@ Email Problems remediation buttons use the shared `data-confirm` handler: each c
 - Public-mode profile cards expose legal names, emergency contacts and BoardNotes only to Board viewers; self and authorized non-public card modes retain those fields. Ordinary member cards show public profile information and visibility-filtered contact details. AdminNotes stay on administrative surfaces. Birthday month/day is ordinary profile-card information, not a private birth date.
 - Contact editing offers dynamic add/remove rows, an Other label and explicit visibility selection. The controller omits blank-valued current rows and assigns DisplayOrder from their submitted order; historical email contacts require explicit removal IDs. Cards display authored order, localized type/visibility icons and labels. They offer facilitated messaging to another member only when no visible email is displayed and the recipient accepts facilitated messages.
 - `/Users/Birthdays` selects the requested month 1–12, otherwise the current month in the viewer's session time zone. It includes browsable profiles with a birthday in that month, ordered by day; team labels include only active, non-hidden, non-system teams. The view shows day, Human-rendered identity and team names, month navigation and a privacy note. A member-dashboard card links to it.
-- Direct `/uploads/profile-pictures/*` requests return 404 before static files run; picture reads go through the metadata/GDPR gate in IProfilePictureService. File writes use the shared storage's temporary-sibling/rename behavior. Human rendering uses canonical `UserInfo.ProfilePictureUrl`: a versioned uploaded-picture URL when available, otherwise the stored fallback URL, then initials when no URL exists. No Google-photo import action is offered.
+- Direct `/uploads/profile-pictures/*` requests return 404 before static files run; picture reads go through the metadata/GDPR gate in IProfilePictureService. File writes use the shared storage's temporary-sibling/rename behavior. Human rendering uses canonical `UserInfo.ProfilePictureUrl`: a versioned uploaded-picture URL when available, otherwise initials. The stored Google picture link is never shown. No Google-photo import action is offered.
 
 ## People discovery
 

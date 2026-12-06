@@ -2,7 +2,6 @@ using System.Text;
 using System.Text.Json;
 using Humans.Base.Interfaces;
 using Humans.LLMs.Contracts;
-using Humans.Surveys.Contracts;
 using Humans.Surveys.Domain;
 
 namespace Humans.Surveys.Services.WordingCheck;

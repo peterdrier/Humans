@@ -328,7 +328,7 @@ internal sealed class GovernanceVotesAdminController(
 
     /// <summary>Names every posted field the form could not read, with what was wrong with it.</summary>
     private string BindingProblem() =>
-        "Not saved. " + string.Join(" ", ModelState
+        "Not saved. " + string.Join(' ', ModelState
             .Where(entry => entry.Value is { Errors.Count: > 0 })
             .Select(entry => $"{entry.Key}: {entry.Value!.Errors[0].ErrorMessage}"));
 

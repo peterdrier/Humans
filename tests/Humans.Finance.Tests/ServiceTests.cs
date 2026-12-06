@@ -1,9 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
+using System.Globalization;
 using Humans.Base.Caching;
 using Humans.Base.Extensions;
-using Humans.Finance.Controllers;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -1595,7 +1592,7 @@ public class HoldedFinanceServiceTests
                 Id = Guid.NewGuid(),
                 BudgetCategoryId = Guid.NewGuid(),
                 HoldedAccountNumber = 62900000 + index,
-                HoldedAccountId = "mapped-" + index,
+                HoldedAccountId = "mapped-" + index.ToString(CultureInfo.InvariantCulture),
                 Tag = tag,
                 CreatedAt = FixedNow,
                 UpdatedAt = FixedNow,

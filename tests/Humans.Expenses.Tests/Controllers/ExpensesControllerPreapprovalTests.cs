@@ -56,7 +56,7 @@ public sealed class ExpensesControllerPreapprovalTests
             .Returns(AuthorizationResult.Failed());
         _localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         _localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(call =>
-            new LocalizedString(call.Arg<string>(), $"{call.Arg<string>()}:{string.Join(",", call.Arg<object[]>())}"));
+            new LocalizedString(call.Arg<string>(), $"{call.Arg<string>()}:{string.Join(',', call.Arg<object[]>())}"));
     }
 
     [HumansFact]

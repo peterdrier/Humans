@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Humans.Base.Constants;
 using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using Humans.Consent.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Auth.Contracts;

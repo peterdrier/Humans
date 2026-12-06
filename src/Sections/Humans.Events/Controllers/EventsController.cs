@@ -174,7 +174,7 @@ internal sealed class EventsController(
         };
 
         // The service validates the window, recurrence and selections before the Submit transition.
-        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme)!;
+        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme);
         var result = await guide.SubmitEventAsync(guideEvent, viewUrl);
         if (result.ErrorKey is { } errorKey)
         {
@@ -463,7 +463,7 @@ internal sealed class EventsController(
         };
 
         // The service validates the window, recurrence and selections before the Submit transition.
-        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme)!;
+        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme);
         var result = await guide.SubmitEventAsync(guideEvent, viewUrl);
         if (result.ErrorKey is { } errorKey)
         {
@@ -653,7 +653,7 @@ internal sealed class EventsController(
         {
             logger.LogWarning("Bulk CSV validation failed for camp slug {Slug}: {ErrorKeys}",
                 slug, string.Join(", ", parsed.Errors.Select(parseError => parseError.Key)));
-            var detail = string.Join(" ", parsed.Errors.Select(parseError => localizer[parseError.Key, parseError.Args].Value));
+            var detail = string.Join(' ', parsed.Errors.Select(parseError => localizer[parseError.Key, parseError.Args].Value));
             SetError(localizer["Events_Upload_ParseErrorDetail", detail].Value);
             return RedirectToAction(nameof(MySubmissions));
         }

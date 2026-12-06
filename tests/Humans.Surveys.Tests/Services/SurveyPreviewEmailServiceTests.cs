@@ -43,7 +43,7 @@ public sealed class SurveyPreviewEmailServiceTests
         {
             users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
                 .Returns(new UserInfo(
-                    userId, "Author", false, "fr", null, Instant.FromUnixTimeSeconds(0),
+                    userId, "Author", false, "fr", Instant.FromUnixTimeSeconds(0),
                     null, null, null, null, null, null,
                     null, null, null, [], [], null) with
                 {
@@ -146,7 +146,7 @@ public sealed class SurveyPreviewEmailServiceTests
 
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserInfo(
-                userId, "Tester", false, "en", null, Instant.FromUnixTimeSeconds(0),
+                userId, "Tester", false, "en", Instant.FromUnixTimeSeconds(0),
                 null, null, null, null, null, null,
                 null, null, null, [], [], null) with
             { IdentityEmailColumn = "tester@example.com" });
@@ -197,7 +197,7 @@ public sealed class SurveyPreviewEmailServiceTests
 
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserInfo(
-                userId, "Tester", false, "fr", null, Instant.FromUnixTimeSeconds(0),
+                userId, "Tester", false, "fr", Instant.FromUnixTimeSeconds(0),
                 null, null, null, null, null, null,
                 null, null, null, [], [], null) with
             { IdentityEmailColumn = "tester@example.com" });
@@ -275,7 +275,7 @@ public sealed class SurveyPreviewEmailServiceTests
 
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserInfo(
-                userId, "Tester", false, "fr", null, Instant.FromUnixTimeSeconds(0),
+                userId, "Tester", false, "fr", Instant.FromUnixTimeSeconds(0),
                 null, null, null, null, null, null,
                 null, null, null, [], [], null) with
             { IdentityEmailColumn = "tester@example.com" });

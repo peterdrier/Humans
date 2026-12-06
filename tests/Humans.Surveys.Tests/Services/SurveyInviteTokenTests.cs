@@ -26,7 +26,7 @@ public class SurveyInviteTokenTests
             .Protect(Guid.NewGuid().ToString(), DateTimeOffset.UtcNow.AddDays(-1));
 
         new SurveyInviteTokenProvider(dataProtection).Resolve(expired)
-            .Should().Be(((Guid?)null, SurveyLinkFailure.Expired));
+            .Should().Be((null, SurveyLinkFailure.Expired));
     }
 
     [HumansFact]
