@@ -121,7 +121,9 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
                     .ReplaceApplicationStore<BackdoorOAuthClient, BackdoorOAuthClientStore>(ServiceLifetime.Singleton)
                     .ReplaceApplicationManager<BackdoorOAuthClient, BackdoorOAuthClientManager>()
                     .ReplaceAuthorizationStore<BackdoorOAuthConnection, BackdoorOAuthConnectionStore>(ServiceLifetime.Scoped)
-                    .ReplaceTokenStore<BackdoorOAuthToken, BackdoorOAuthTokenStore>(ServiceLifetime.Scoped);
+                    .ReplaceTokenStore<BackdoorOAuthToken, BackdoorOAuthTokenStore>(ServiceLifetime.Scoped)
+                    // OpenIddict's own entity cache never expires; the metadata reader's 1-hour cache must win.
+                    .DisableEntityCaching();
             })
             .AddServer(options =>
             {
