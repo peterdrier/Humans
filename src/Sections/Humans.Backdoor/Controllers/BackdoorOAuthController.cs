@@ -21,12 +21,13 @@ namespace Humans.Backdoor.Controllers;
 internal sealed class BackdoorOAuthController(
     IBackdoorConnectionService connections,
     IBackdoorApiKeyService keys,
+    BackdoorClientMetadataReader clients,
     IUserService users) : HumansControllerBase(users)
 {
     [HttpGet("")]
     public async Task<IActionResult> Authorize()
     {
-        var (request, client) = ReadRequest();
+        var (request, client) = await ReadRequestAsync();
         if (request is null || client is null) return BadRequest();
 
         var userId = GetCurrentUserId();
@@ -36,7 +37,7 @@ internal sealed class BackdoorOAuthController(
 
         return View(new BackdoorAuthorizeViewModel(
             client.ClientName,
-            new Uri(client.RedirectUri).Host,
+            new Uri(request.RedirectUri!).Host,
             Request.Query
                 .Where(p => !FormFields.Contains(p.Key))
                 .Select(p => new KeyValuePair<string, string>(p.Key, p.Value.ToString()))
@@ -47,7 +48,7 @@ internal sealed class BackdoorOAuthController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decide()
     {
-        var (request, client) = ReadRequest();
+        var (request, client) = await ReadRequestAsync();
         if (request is null || client is null) return BadRequest();
 
         var userId = GetCurrentUserId();
@@ -71,10 +72,10 @@ internal sealed class BackdoorOAuthController(
     private static readonly HashSet<string> FormFields =
         new([DecisionField, "__RequestVerificationToken"], StringComparer.OrdinalIgnoreCase);
 
-    private (OpenIddictRequest? Request, BackdoorOAuthClient? Client) ReadRequest()
+    private async Task<(OpenIddictRequest? Request, BackdoorOAuthClient? Client)> ReadRequestAsync()
     {
         var request = HttpContext.GetOpenIddictServerRequest();
-        return (request, BackdoorOAuthClients.Find(request?.ClientId));
+        return (request, await clients.FindAsync(request?.ClientId));
     }
 
     /// <summary>A token asked for another resource would be made out to it; this server only issues its own.</summary>

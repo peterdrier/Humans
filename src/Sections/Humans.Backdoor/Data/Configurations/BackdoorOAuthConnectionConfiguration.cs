@@ -1,3 +1,4 @@
+using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -11,7 +12,7 @@ internal sealed class BackdoorOAuthConnectionConfiguration : IEntityTypeConfigur
         builder.ToTable("backdoor_oauth_connections");
         builder.HasKey(c => c.Id);
 
-        builder.Property(c => c.ClientId).HasMaxLength(100).IsRequired();
+        builder.Property(c => c.ClientId).HasMaxLength(BackdoorOAuthClients.MaxClientIdLength).IsRequired();
         builder.Property(c => c.Status).HasMaxLength(50).IsRequired();
         builder.Property(c => c.Type).HasMaxLength(50).IsRequired();
         builder.Property(c => c.Scopes).HasMaxLength(500).IsRequired();

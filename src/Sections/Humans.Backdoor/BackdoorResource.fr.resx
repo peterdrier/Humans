@@ -73,9 +73,8 @@
   <data name="Backdoor_Connections_Revoked" xml:space="preserve"><value>Connexion révoquée.</value></data>
   <data name="Backdoor_Connections_Error_NotFound" xml:space="preserve"><value>Cette connexion n'existe plus.</value></data>
   <data name="Backdoor_Connect_Title" xml:space="preserve"><value>Connecter Claude</value></data>
-  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>Dans Claude, ajoute un connecteur personnalisé avec cette adresse. Dans les paramètres avancés, saisis l'ID client OAuth ci-dessous. Claude ouvre alors Humans, où tu te connectes et l'autorises.</value></data>
+  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>Dans Claude, ajoute un connecteur personnalisé avec cette adresse. Claude ouvre alors Humans, où tu te connectes et l'autorises.</value></data>
   <data name="Backdoor_Connect_Address" xml:space="preserve"><value>Adresse</value></data>
-  <data name="Backdoor_Connect_ClientId" xml:space="preserve"><value>ID client OAuth</value></data>
   <data name="Backdoor_Authorize_Title" xml:space="preserve"><value>Autoriser {0} à utiliser Humans en ton nom ?</value></data>
   <data name="Backdoor_Authorize_Body" xml:space="preserve"><value>{0} pourra utiliser les outils Humans auxquels tu as accès, en ton nom, jusqu'à ce que tu le révoques sur ta page de clés API ou que 30 jours passent.</value></data>
   <data name="Backdoor_Authorize_ReturnsTo" xml:space="preserve"><value>Après l'avoir autorisé, tu seras renvoyé vers :</value></data>

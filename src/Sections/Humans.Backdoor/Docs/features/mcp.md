@@ -15,13 +15,13 @@ An MCP connection lets an agent discover and call the tools a human may use, rat
 
 As an eligible API-key owner, I want to configure my tool with the MCP address and my key so it can discover the operations available to me.
 
-## Connect the Claude app
+## Connect an app
 
-As a human eligible to connect an app, I want to use Sign in with Humans so I can connect Claude without creating an API key.
+As a human eligible to connect an app, I want to use Sign in with Humans so I can connect Claude, Claude Code, Codex or another app without creating an API key.
 
 The connection journey is:
 
-1. Open the Connected apps/API keys page and use the displayed MCP address and Claude client id in the connector setup.
+1. Open the Connected apps/API keys page and add the displayed MCP address to the app (a custom connector in Claude; `codex mcp add` and `codex mcp login` in Codex); nothing else to type. Apps that only offer automatic registration (DCR), such as Cursor today, cannot connect.
 2. Sign in to Humans when the authorization tab opens.
 3. Review the app and return address, then allow or deny the connection. Approve only a sign-in you started yourself.
 4. Return to the app and use the tools it is allowed to list.
