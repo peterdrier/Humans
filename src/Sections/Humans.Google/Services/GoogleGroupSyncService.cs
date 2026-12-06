@@ -578,7 +578,7 @@ internal sealed class GoogleGroupSyncService(
     private Task LogRepeatedRefusalAsync(
         GroupClaim claim, GoogleResourceSnapshot? resource, MemberSyncStatus member, string error, CancellationToken ct)
     {
-        logger.LogInformation(
+        logger.LogWarning(
             "Google again rejected target member email {Email} for Google Group {GroupKey}; already reported",
             member.Email, claim.GroupKey);
         return googleSyncLog.LogAsync(
