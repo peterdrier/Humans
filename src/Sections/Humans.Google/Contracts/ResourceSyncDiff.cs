@@ -37,6 +37,9 @@ public class ResourceSyncDiff
     public string? Url { get; init; }
     public string? ErrorMessage { get; init; }
 
+    /// <summary>Every failure is a target rejection already recorded for the same group and address.</summary>
+    public bool OnlyKnownRejections { get; init; }
+
     public string? PermissionLevel { get; init; }
 
     public List<TeamLink> LinkedTeams { get; init; } = [];
