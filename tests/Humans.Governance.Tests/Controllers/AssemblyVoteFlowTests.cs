@@ -94,7 +94,9 @@ public sealed class AssemblyVoteFlowTests
 
         var result = await Controller().Ballot(_c, new AssemblyBallotFormViewModel
         {
-            VoteId = _c, Choice = AssemblyBallotChoice.Yes, Flow = true
+            VoteId = _c,
+            Choice = AssemblyBallotChoice.Yes,
+            Flow = true
         });
 
         result.Should().BeOfType<RedirectToActionResult>()
